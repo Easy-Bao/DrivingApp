@@ -2,6 +2,7 @@ import 'package:design_system/design_system.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:passenger/src/features/booking/booking_routes.dart';
 import 'package:passenger/src/features/home/presentation/bloc/home/home_cubit.dart';
 import 'package:passenger/src/features/home/presentation/bloc/home/home_state.dart';
 import 'package:passenger/src/features/home/presentation/widgets/destination_search_hint.dart';
@@ -24,71 +25,72 @@ class HomeSearchBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colorScheme;
     final radius = BorderRadius.circular(AppRadius.lg);
-    return Semantics(
-      button: true,
-      label: 'Search for a destination',
-      hint: 'Opens destination search',
-      child: Hero(
-        tag: 'search_bar_field',
-        child: Material(
-          color: colors.surfaceContainerLowest,
-          shape: RoundedRectangleBorder(
-            borderRadius: radius,
-            side: BorderSide(color: colors.outlineVariant),
-          ),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            borderRadius: radius,
-            enableFeedback: false,
-            splashFactory: NoSplash.splashFactory,
-            overlayColor: WidgetStateProperty.resolveWith(
-              (states) => states.contains(WidgetState.focused)
-                  ? colors.primary.withValues(alpha: 0.08)
-                  : Colors.transparent,
-            ),
-            onTap: onTap,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.lg,
-                vertical: 15,
+    return BlocBuilder<HomeCubit, HomeState>(
+      buildWhen: (previous, current) =>
+          previous.nearbyPlaceNames != current.nearbyPlaceNames ||
+          previous.recentLocations != current.recentLocations,
+      builder: (context, state) {
+        final suggestions = state.nearbyPlaceNames.isNotEmpty
+            ? state.nearbyPlaceNames
+            : state.recentLocations.isEmpty
+            ? const <String>[]
+            : [for (final location in state.recentLocations) location.title];
+        return Semantics(
+          button: true,
+          label: 'Search for a destination',
+          hint: 'Opens destination search',
+          child: Hero(
+            tag: BookingRoutes.searchBarHeroTag,
+            createRectTween: (begin, end) => RectTween(begin: begin, end: end),
+            child: Material(
+              color: colors.surfaceContainerLowest,
+              shape: RoundedRectangleBorder(
+                borderRadius: radius,
+                side: BorderSide(color: colors.outlineVariant),
               ),
-              child: Row(
-                children: [
-                  Icon(LucideIcons.search, color: colors.onSurface, size: 19),
-                  const SizedBox(width: AppSpacing.md),
-                  Expanded(
-                    child: BlocBuilder<HomeCubit, HomeState>(
-                      buildWhen: (previous, current) =>
-                          previous.nearbyPlaceNames !=
-                              current.nearbyPlaceNames ||
-                          previous.recentLocations != current.recentLocations,
-                      builder: (context, state) {
-                        final suggestions = state.nearbyPlaceNames.isNotEmpty
-                            ? state.nearbyPlaceNames
-                            : state.recentLocations.isEmpty
-                            ? const <String>[]
-                            : [
-                                for (final location in state.recentLocations)
-                                  location.title,
-                              ];
-                        return HomeDestinationSearchHint(
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                borderRadius: radius,
+                enableFeedback: false,
+                splashFactory: NoSplash.splashFactory,
+                overlayColor: WidgetStateProperty.resolveWith(
+                  (states) => states.contains(WidgetState.focused)
+                      ? colors.primary.withValues(alpha: 0.08)
+                      : Colors.transparent,
+                ),
+                onTap: onTap,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.lg,
+                    vertical: 15,
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        LucideIcons.search,
+                        color: colors.onSurface,
+                        size: 19,
+                      ),
+                      const SizedBox(width: AppSpacing.md),
+                      Expanded(
+                        child: HomeDestinationSearchHint(
                           suggestions: suggestions,
-                        );
-                      },
-                    ),
+                        ),
+                      ),
+                      const SizedBox(width: AppSpacing.sm),
+                      Icon(
+                        LucideIcons.arrow_right,
+                        color: colors.onSurfaceVariant,
+                        size: 16,
+                      ),
+                    ],
                   ),
-                  const SizedBox(width: AppSpacing.sm),
-                  Icon(
-                    LucideIcons.arrow_right,
-                    color: colors.onSurfaceVariant,
-                    size: 16,
-                  ),
-                ],
+                ),
               ),
             ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }

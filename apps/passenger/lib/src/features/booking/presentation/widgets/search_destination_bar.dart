@@ -1,3 +1,5 @@
+import 'dart:ui' show lerpDouble;
+
 import 'package:design_system/design_system.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:material_ui/material_ui.dart';
@@ -43,7 +45,10 @@ class SearchDestinationBar extends StatelessWidget {
                 child: Padding(
                   padding: EdgeInsets.symmetric(horizontal: (1.0 - t) * 56.0),
                   child: Hero(
-                    tag: 'search_bar_field',
+                    tag: BookingRoutes.searchBarHeroTag,
+                    createRectTween: (begin, end) =>
+                        RectTween(begin: begin, end: end),
+                    flightShuttleBuilder: _buildHeroShuttle,
                     child: Material(
                       color: colors.surface.withValues(alpha: 0),
                       child: Container(
@@ -242,6 +247,112 @@ class SearchDestinationBar extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+
+  Widget _buildHeroShuttle(
+    BuildContext flightContext,
+    Animation<double> animation,
+    HeroFlightDirection flightDirection,
+    BuildContext fromHeroContext,
+    BuildContext toHeroContext,
+  ) {
+    final colors = flightContext.colorScheme;
+    final bodyLarge = flightContext.textStyles.bodyLarge;
+    final otherHero =
+        (flightDirection == HeroFlightDirection.push
+                ? fromHeroContext.widget
+                : toHeroContext.widget)
+            as Hero;
+    final sourceMaterial = otherHero.child;
+    final isHomeSource =
+        sourceMaterial is Material &&
+        sourceMaterial.shape is RoundedRectangleBorder;
+    const pillRadius = BorderRadius.all(Radius.circular(26));
+    final startBorderRadius = isHomeSource
+        ? (sourceMaterial.shape! as RoundedRectangleBorder).borderRadius
+              .resolve(Directionality.of(flightContext))
+        : pillRadius;
+    final startColor = isHomeSource
+        ? (sourceMaterial.color ?? colors.surfaceContainerLowest)
+        : colors.surface;
+    final hasQuery = searchController.text.isNotEmpty;
+    final label = hasQuery ? searchController.text : 'Search destination';
+    final textColor = hasQuery ? colors.onSurface : colors.onSurfaceVariant;
+
+    return AnimatedBuilder(
+      animation: animation,
+      builder: (context, _) {
+        final progress = animation.value.clamp(0.0, 1.0);
+        final borderRadius =
+            BorderRadius.lerp(startBorderRadius, pillRadius, progress) ??
+            pillRadius;
+        final fillColor =
+            Color.lerp(startColor, colors.surface, progress) ?? colors.surface;
+        final horizontalPadding = isHomeSource
+            ? lerpDouble(AppSpacing.lg, 12, progress)!
+            : 12.0;
+        final iconExtent = isHomeSource
+            ? lerpDouble(19, AppSize.minimumTouchTarget, progress)!
+            : AppSize.minimumTouchTarget;
+        final iconSize = isHomeSource ? lerpDouble(19, 20, progress)! : 20.0;
+        final iconGap = isHomeSource
+            ? lerpDouble(AppSpacing.md, 8, progress)!
+            : 8.0;
+        final trailingArrowOpacity = isHomeSource
+            ? (1.0 - progress * 2.0).clamp(0.0, 1.0)
+            : 0.0;
+
+        return Material(
+          color: fillColor,
+          shape: RoundedRectangleBorder(
+            borderRadius: borderRadius,
+            side: BorderSide(color: colors.outlineVariant),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: Padding(
+            padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
+            child: Row(
+              children: [
+                SizedBox(
+                  width: iconExtent,
+                  child: Center(
+                    child: Icon(
+                      LucideIcons.search,
+                      color: colors.onSurface,
+                      size: iconSize,
+                    ),
+                  ),
+                ),
+                SizedBox(width: iconGap),
+                Expanded(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: bodyLarge?.copyWith(
+                      fontSize: 15,
+                      color: textColor,
+                      fontWeight: hasQuery ? FontWeight.w600 : FontWeight.w400,
+                    ),
+                  ),
+                ),
+                if (trailingArrowOpacity > 0) ...[
+                  const SizedBox(width: AppSpacing.sm),
+                  Opacity(
+                    opacity: trailingArrowOpacity,
+                    child: Icon(
+                      LucideIcons.arrow_right,
+                      color: colors.onSurfaceVariant,
+                      size: 16,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }

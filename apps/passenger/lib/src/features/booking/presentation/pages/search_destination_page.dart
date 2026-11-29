@@ -69,6 +69,8 @@ class _SearchDestinationPageState()
   late final Animation<double> _mapPinFadeAnimation;
   late final Animation<double> _collapsedControlsFadeAnimation;
   StreamSubscription<AppLifecycleStatus>? _lifecycleSubscription;
+  Animation<double>? _pendingAutofocusAnimation;
+  AnimationStatusListener? _pendingAutofocusStatusListener;
 
   Timer? _debounce;
   bool _isOpeningMapPin = false;
@@ -112,14 +114,44 @@ class _SearchDestinationPageState()
     );
     if (widget.autofocusSearch) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _focusNode.requestFocus();
+        _requestAutofocusWhenReady();
       });
     }
     unawaited(_initLocation());
   }
 
+  void _requestAutofocusWhenReady() {
+    if (!mounted) return;
+    final routeAnimation = ModalRoute.of(context)?.animation;
+    if (routeAnimation == null || routeAnimation.isCompleted) {
+      _focusNode.requestFocus();
+      return;
+    }
+    void onStatusChanged(AnimationStatus status) {
+      if (status != AnimationStatus.completed) return;
+      _clearPendingAutofocusListener();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _focusNode.requestFocus();
+      });
+    }
+
+    _pendingAutofocusAnimation = routeAnimation;
+    _pendingAutofocusStatusListener = onStatusChanged;
+    routeAnimation.addStatusListener(onStatusChanged);
+  }
+
+  void _clearPendingAutofocusListener() {
+    final listener = _pendingAutofocusStatusListener;
+    if (listener != null) {
+      _pendingAutofocusAnimation?.removeStatusListener(listener);
+    }
+    _pendingAutofocusAnimation = null;
+    _pendingAutofocusStatusListener = null;
+  }
+
   @override
   void dispose() {
+    _clearPendingAutofocusListener();
     _debounce?.cancel();
     unawaited(_lifecycleSubscription?.cancel());
     unawaited(MapProvider.clearAnnotations(_currentLocationMarker));

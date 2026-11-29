@@ -1,6 +1,7 @@
 abstract final class BookingRoutes() {
   static const String searchDestination = 'SearchDestination';
   static const String searchDestinationPath = 'home/search';
+  static const String searchBarHeroTag = 'search_bar_field';
   static const String destinationMap = 'DestinationMap';
   static const String destinationMapPath = 'home/activity-detail';
   static const String mapPin = 'MapPin';

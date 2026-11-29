@@ -78,8 +78,8 @@ class BookingModule._() {
         returnToMapPin: state.uri.queryParameters['returnToMapPin'] == '1',
         lifecycleCoordinator: Modular.get<AppLifecycleCoordinator>(),
       ),
-      transition: AppTransitions.push.toLeft,
-      transitionDuration: AppTransitions.pushDuration,
+      transition: AppTransitions.fade,
+      transitionDuration: AppTransitions.fadeDuration,
     ),
     ChildRoute(
       name: BookingRoutes.destinationMap,

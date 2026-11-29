@@ -405,7 +405,8 @@ class _MapPinPageState()
       label: 'Search destination',
       hint: 'Opens destination search',
       child: Hero(
-        tag: 'search_bar_field',
+        tag: BookingRoutes.searchBarHeroTag,
+        createRectTween: (begin, end) => RectTween(begin: begin, end: end),
         child: Material(
           color: colors.surface.withValues(alpha: 0),
           child: InkWell(

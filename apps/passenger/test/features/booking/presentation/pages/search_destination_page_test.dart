@@ -17,9 +17,20 @@ import 'package:mocktail/mocktail.dart';
 import 'package:passenger/src/features/auth/presentation/bloc/session/session_bloc.dart';
 import 'package:passenger/src/features/booking/booking_routes.dart';
 import 'package:passenger/src/features/booking/presentation/pages/search_destination_page.dart';
+import 'package:passenger/src/features/home/domain/entities/current_location.dart';
+import 'package:passenger/src/features/home/domain/entities/home_data.dart';
+import 'package:passenger/src/features/home/domain/repositories/current_location_repository.dart';
+import 'package:passenger/src/features/home/domain/repositories/home_repository.dart';
+import 'package:passenger/src/features/home/presentation/bloc/home/home_cubit.dart';
+import 'package:passenger/src/features/home/presentation/widgets/home_sections.dart';
 
 class _SessionBloc extends MockBloc<SessionEvent, SessionState>
     implements SessionBloc {}
+
+class _MockCurrentLocationRepository extends Mock
+    implements CurrentLocationRepository {}
+
+class _MockHomeRepository extends Mock implements HomeRepository {}
 
 class _FakeGeolocatorPlatform extends GeolocatorPlatform {
   double latitude = 37.3861;
@@ -739,6 +750,214 @@ void main() {
 
       expect(locationRepository.nearbyCallCount, 2);
       expect(find.text('Shoreline Lake'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'home search bar opens and closes destination search with hero flight and no horizontal slide',
+    (tester) async {
+      final homeLocationRepository = _MockCurrentLocationRepository();
+      final homeRepository = _MockHomeRepository();
+      final homeCubit = HomeCubit(
+        repository: homeRepository,
+        currentLocationRepository: homeLocationRepository,
+      );
+      when(homeLocationRepository.getCurrentLocation).thenAnswer(
+        (_) async => const Ok(CurrentLocation(latitude: 7.8, longitude: 123.4)),
+      );
+      when(homeLocationRepository.watchCurrentLocation)
+          .thenAnswer((_) => const Stream.empty());
+      when(
+        () => homeRepository.loadHomeData(
+          lat: any(named: 'lat'),
+          lng: any(named: 'lng'),
+        ),
+      ).thenAnswer(
+        (_) async =>
+            const Ok(HomeData(currentAddress: 'Pickup', recentLocations: [])),
+      );
+      addTearDown(homeCubit.close);
+
+      final router = GoRouter(
+        initialLocation: '/home',
+        routes: [
+          StatefulShellRoute.indexedStack(
+            builder: (_, _, shell) => shell,
+            branches: [
+              StatefulShellBranch(
+                routes: [
+                  GoRoute(
+                    path: '/home',
+                    pageBuilder: (_, state) => NoTransitionPage<void>(
+                      key: state.pageKey,
+                      // Scope HomeCubit inside the branch route just like HomeModule.
+                      child: BlocProvider<HomeCubit>.value(
+                        value: homeCubit,
+                        child: Scaffold(
+                          body: SafeArea(
+                            child: Padding(
+                              padding: const EdgeInsets.fromLTRB(
+                                AppLayout.pagePaddingWide,
+                                140,
+                                AppLayout.pagePaddingWide,
+                                0,
+                              ),
+                              child: Builder(
+                                builder: (context) => HomeSearchBar(
+                                  onTap: () => unawaited(
+                                    context.pushNamed(
+                                      BookingRoutes.searchDestination,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          GoRoute(
+            path: '/search',
+            name: BookingRoutes.searchDestination,
+            pageBuilder: (context, state) => CustomTransitionPage<void>(
+              key: state.pageKey,
+              transitionDuration: AppTransitions.fadeDuration,
+              reverseTransitionDuration: AppTransitions.fadeDuration,
+              transitionsBuilder: AppTransitions.fade.transitionsBuilder,
+              child: const SearchDestinationPage(),
+            ),
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+
+      await tester.pumpWidget(
+        MaterialApp.router(theme: AppTheme.main, routerConfig: router),
+      );
+      await tester.pumpAndSettle();
+
+      final homeBarFinder = find.byWidgetPredicate(
+        (widget) =>
+            widget is Hero && widget.tag == BookingRoutes.searchBarHeroTag,
+      );
+      final startRect = tester.getRect(homeBarFinder);
+
+      await tester.tap(homeBarFinder);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 150));
+
+      expect(find.byType(SlideTransition), findsNothing);
+      final searchPageFade = tester
+          .widgetList<FadeTransition>(
+            find.ancestor(
+              of: find.byType(SearchDestinationPage),
+              matching: find.byType(FadeTransition),
+            ),
+          )
+          .first;
+      expect(searchPageFade.opacity.value, closeTo(0.5, 0.05));
+
+      final midFlightShuttle = find.descendant(
+        of: find.byType(Overlay),
+        matching: find.text('Search destination'),
+      );
+      expect(midFlightShuttle, findsWidgets);
+      final midFlightRect = tester.getRect(
+        find
+            .ancestor(
+              of: midFlightShuttle.last,
+              matching: find.byType(Material),
+            )
+            .first,
+      );
+      expect(midFlightRect.top, lessThan(startRect.top));
+      expect(midFlightRect.center.dx, closeTo(startRect.center.dx, 0.5));
+      expect(tester.takeException(), isNull);
+
+      await tester.pumpAndSettle();
+      expect(find.byType(SearchDestinationPage), findsOneWidget);
+      expect(find.byType(TextField), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      await tester.tap(find.byType(AppMapBackButton));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 150));
+
+      expect(find.byType(SlideTransition), findsNothing);
+      expect(tester.takeException(), isNull);
+
+      await tester.pumpAndSettle();
+      expect(find.byType(SearchDestinationPage), findsNothing);
+      expect(find.byType(HomeSearchBar), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'autofocuses destination search after hero flight completes when opened from map pin',
+    (tester) async {
+      final router = GoRouter(
+        initialLocation: '/map-pin',
+        routes: [
+          GoRoute(
+            path: '/map-pin',
+            builder: (context, _) => Scaffold(
+              body: SafeArea(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Hero(
+                    tag: BookingRoutes.searchBarHeroTag,
+                    createRectTween: (begin, end) =>
+                        RectTween(begin: begin, end: end),
+                    child: Material(
+                      color: Colors.transparent,
+                      child: InkWell(
+                        onTap: () => unawaited(context.push('/search')),
+                        child: const SizedBox(
+                          height: 52,
+                          width: double.infinity,
+                          child: Center(child: Text('Search destination')),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          GoRoute(
+            path: '/search',
+            pageBuilder: (context, state) => CustomTransitionPage<void>(
+              key: state.pageKey,
+              transitionDuration: AppTransitions.fadeDuration,
+              reverseTransitionDuration: AppTransitions.fadeDuration,
+              transitionsBuilder: AppTransitions.fade.transitionsBuilder,
+              child: const SearchDestinationPage(
+                autofocusSearch: true,
+                returnToMapPin: true,
+              ),
+            ),
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+
+      await tester.pumpWidget(
+        MaterialApp.router(theme: AppTheme.main, routerConfig: router),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Search destination'));
+      await tester.pumpAndSettle();
+
+      final textField = tester.widget<TextField>(find.byType(TextField));
+      expect(textField.focusNode?.hasFocus, isTrue);
+      expect(tester.takeException(), isNull);
     },
   );
 }
