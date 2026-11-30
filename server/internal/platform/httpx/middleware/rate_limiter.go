@@ -1,6 +1,8 @@
 package middleware
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"fmt"
 	"log/slog"
 	"net/http"
@@ -90,39 +92,51 @@ func (limiter *RateLimiter) policyMiddleware(routePolicy RoutePolicy, next http.
 			next.ServeHTTP(writer, request)
 			return
 		}
-		key := fmt.Sprintf(
-			"rate:%s:%s:%d",
-			policy.scope,
-			RateLimitClientKey(ClientIPFromRequest(request)),
-			windowKey(time.Now(), limiter.config.Window),
-		)
-		count, err := limiter.store.Increment(request.Context(), key, limiter.config.Window)
-		if err != nil {
-			if policy.failClosed {
-				writeProtectionUnavailable(writer)
-				return
-			}
-			slog.WarnContext(
-				request.Context(),
-				"rate limiter store failed open",
-				"scope", policy.scope,
-				"error", err,
-			)
-			next.ServeHTTP(writer, request)
+		remaining, allowed := limiter.take(writer, request, policy, RateLimitClientKey(ClientIPFromRequest(request)))
+		if !allowed {
 			return
 		}
-		writer.Header().Set("X-RateLimit-Limit", strconv.FormatInt(policy.limit, 10))
-		writer.Header().Set("X-RateLimit-Remaining", strconv.FormatInt(max(0, policy.limit-count), 10))
-		if count > policy.limit {
-			writer.Header().Set(
-				"Retry-After",
-				strconv.FormatInt(retryAfterSeconds(time.Now(), limiter.config.Window), 10),
-			)
-			writeSecurityError(writer, http.StatusTooManyRequests, "too many requests")
-			return
+		if remaining >= 0 {
+			writeRateLimitHeaders(writer, policy.limit, remaining)
 		}
 		next.ServeHTTP(writer, request)
 	})
+}
+
+func (limiter *RateLimiter) take(
+	writer http.ResponseWriter,
+	request *http.Request,
+	policy rateLimitPolicy,
+	subject string,
+) (remaining int64, allowed bool) {
+	now := time.Now()
+	key := fmt.Sprintf("rate:%s:%s:%d", policy.scope, subject, windowKey(now, limiter.config.Window))
+	count, err := limiter.store.Increment(request.Context(), key, limiter.config.Window)
+	if err != nil {
+		if policy.failClosed {
+			writeProtectionUnavailable(writer)
+			return 0, false
+		}
+		slog.WarnContext(request.Context(), "rate limiter store failed open", "scope", policy.scope, "error", err)
+		return -1, true
+	}
+	if count > policy.limit {
+		writeRateLimitHeaders(writer, policy.limit, 0)
+		writer.Header().Set("Retry-After", strconv.FormatInt(retryAfterSeconds(now, limiter.config.Window), 10))
+		writeSecurityError(writer, http.StatusTooManyRequests, "too many requests")
+		return 0, false
+	}
+	return policy.limit - count, true
+}
+
+func writeRateLimitHeaders(writer http.ResponseWriter, limit, remaining int64) {
+	writer.Header().Set("X-RateLimit-Limit", strconv.FormatInt(limit, 10))
+	writer.Header().Set("X-RateLimit-Remaining", strconv.FormatInt(remaining, 10))
+}
+
+func authenticationSubjectKey(subject string) string {
+	digest := sha256.Sum256([]byte(subject))
+	return hex.EncodeToString(digest[:])
 }
 
 type rateLimitPolicy struct {

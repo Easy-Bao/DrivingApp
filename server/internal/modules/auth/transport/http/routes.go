@@ -40,10 +40,11 @@ func NewRouter(
 ) *Router {
 	router := &Router{
 		handler: NewHandler(Dependencies{
-			Register:     dependencies.Register,
-			Authenticate: dependencies.Authenticate,
-			OTP:          dependencies.OTP,
-			Verifier:     dependencies.Verifier,
+			Register:      dependencies.Register,
+			Authenticate:  dependencies.Authenticate,
+			OTP:           dependencies.OTP,
+			Verifier:      dependencies.Verifier,
+			RouteSecurity: dependencies.RouteSecurity,
 		}),
 		routeSecurity: dependencies.RouteSecurity,
 	}

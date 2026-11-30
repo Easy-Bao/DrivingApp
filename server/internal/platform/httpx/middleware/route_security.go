@@ -46,6 +46,20 @@ func (security *RouteSecurity) Middleware(policy RoutePolicy) func(http.Handler)
 	}
 }
 
+func (security *RouteSecurity) AllowAuthenticationSubject(
+	writer http.ResponseWriter,
+	request *http.Request,
+	subject string,
+) bool {
+	if security == nil || security.limiter == nil || security.limiter.store == nil || subject == "" {
+		return true
+	}
+	policy, _ := security.limiter.policy(RouteAuthentication)
+	policy.scope = "authentication-subject"
+	_, allowed := security.limiter.take(writer, request, policy, authenticationSubjectKey(subject))
+	return allowed
+}
+
 func (security *RouteSecurity) middlewareFor(policy RoutePolicy, next http.Handler) http.Handler {
 	handler := next
 	if policy == RouteCommand && security.idempotency != nil {

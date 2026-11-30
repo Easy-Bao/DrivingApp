@@ -6,31 +6,35 @@ import (
 
 	authapp "github.com/Easy-Bao/DrivingApp/server/internal/modules/auth/app"
 	"github.com/Easy-Bao/DrivingApp/server/internal/modules/auth/domain"
+	"github.com/Easy-Bao/DrivingApp/server/internal/platform/httpx/middleware"
 	sharedrequest "github.com/Easy-Bao/DrivingApp/server/internal/platform/httpx/request"
 	"github.com/Easy-Bao/DrivingApp/server/internal/platform/httpx/response"
 	"github.com/Easy-Bao/DrivingApp/server/internal/platform/security"
 )
 
 type Handler struct {
-	register     *authapp.RegisterService
-	authenticate *authapp.AuthenticateService
-	otp          *authapp.OTPService
-	verifier     *security.TokenManager
+	register      *authapp.RegisterService
+	authenticate  *authapp.AuthenticateService
+	otp           *authapp.OTPService
+	verifier      *security.TokenManager
+	routeSecurity *middleware.RouteSecurity
 }
 
 type Dependencies struct {
-	Register     *authapp.RegisterService
-	Authenticate *authapp.AuthenticateService
-	OTP          *authapp.OTPService
-	Verifier     *security.TokenManager
+	Register      *authapp.RegisterService
+	Authenticate  *authapp.AuthenticateService
+	OTP           *authapp.OTPService
+	Verifier      *security.TokenManager
+	RouteSecurity *middleware.RouteSecurity
 }
 
 func NewHandler(dependencies Dependencies) *Handler {
 	return &Handler{
-		register:     dependencies.Register,
-		authenticate: dependencies.Authenticate,
-		otp:          dependencies.OTP,
-		verifier:     dependencies.Verifier,
+		register:      dependencies.Register,
+		authenticate:  dependencies.Authenticate,
+		otp:           dependencies.OTP,
+		verifier:      dependencies.Verifier,
+		routeSecurity: dependencies.RouteSecurity,
 	}
 }
 func (handler *Handler) PassengerRegister(w http.ResponseWriter, r *http.Request) {
@@ -171,7 +175,11 @@ func (handler *Handler) login(w http.ResponseWriter, r *http.Request, role domai
 		}
 		role = requestedRole
 	}
-	account, tokens, err := handler.authenticate.ExecuteSessionAs(r.Context(), input.Email, input.Password, role)
+	email := domain.NormalizeEmail(input.Email)
+	if !handler.routeSecurity.AllowAuthenticationSubject(w, r, email) {
+		return
+	}
+	account, tokens, err := handler.authenticate.ExecuteSessionAs(r.Context(), email, input.Password, role)
 	if err != nil {
 		switch {
 		case errors.Is(err, domain.ErrAccountSuspended):

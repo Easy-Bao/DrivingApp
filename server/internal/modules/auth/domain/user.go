@@ -1,5 +1,7 @@
 package domain
 
+import "strings"
+
 type Role string
 
 const (
@@ -24,4 +26,8 @@ type User struct {
 // IsActive reports whether the account status allows authentication and account updates.
 func (user User) IsActive() bool {
 	return user.AccountStatus == "" || user.AccountStatus == "active"
+}
+
+func NormalizeEmail(email string) string {
+	return strings.ToLower(strings.TrimSpace(email))
 }

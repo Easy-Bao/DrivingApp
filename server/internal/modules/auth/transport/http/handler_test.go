@@ -3,11 +3,53 @@ package http
 import (
 	"encoding/json"
 	"net/http"
+	"net/http/httptest"
+	"strings"
 	"testing"
+	"time"
 
 	authapp "github.com/Easy-Bao/DrivingApp/server/internal/modules/auth/app"
 	"github.com/Easy-Bao/DrivingApp/server/internal/modules/auth/domain"
+	"github.com/Easy-Bao/DrivingApp/server/internal/platform/httpx/middleware"
+	"github.com/go-chi/chi/v5"
 )
+
+func TestLoginRoutesShareTheAccountAttemptBudget(t *testing.T) {
+	router := chi.NewRouter()
+	NewRouter(RouterDependencies{
+		RouteSecurity: middleware.NewRouteSecurity(middleware.RouteSecurityDependencies{
+			RateLimiter: middleware.NewRateLimiter(middleware.RateLimiterDependencies{
+				Store:  middleware.NewMemoryCounterStore(),
+				Config: middleware.RateLimitConfig{Authentication: 2, Window: 365 * 24 * time.Hour},
+			}),
+		}),
+	}).RegisterRoutes(router)
+	tests := []struct {
+		path   string
+		email  string
+		remote string
+		status int
+	}{
+		{"login", "passenger@example.test", "192.0.2.1:1000", http.StatusUnauthorized},
+		{"passenger/login", " Passenger@Example.Test ", "192.0.2.2:1000", http.StatusUnauthorized},
+		{"driver/login", "passenger@example.test", "192.0.2.3:1000", http.StatusTooManyRequests},
+		{"login", "another@example.test", "192.0.2.3:1000", http.StatusUnauthorized},
+	}
+	for _, test := range tests {
+		body := strings.NewReader(`{"email":"` + test.email + `","password":"invalid-test-password"}`)
+		request := httptest.NewRequest(http.MethodPost, "/api/v1/auth/"+test.path, body)
+		request.RemoteAddr = test.remote
+		request.Header.Set("Content-Type", "application/json")
+		recorder := httptest.NewRecorder()
+		router.ServeHTTP(recorder, request)
+		if recorder.Code != test.status {
+			t.Fatalf("%s: status = %d, want %d", test.path, recorder.Code, test.status)
+		}
+		if test.status == http.StatusTooManyRequests && recorder.Header().Get("Retry-After") == "" {
+			t.Fatal("throttle response missing Retry-After")
+		}
+	}
+}
 
 func TestAuthSessionResponseVerificationState(t *testing.T) {
 	account := domain.User{ID: 7, Email: "passenger@example.com", Role: domain.Passenger}

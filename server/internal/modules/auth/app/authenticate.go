@@ -99,7 +99,7 @@ func (service *AuthenticateService) execute(
 	if service == nil || service.repository == nil {
 		return domain.User{}, SessionTokens{}, domain.ErrInvalidCredentials
 	}
-	email = strings.ToLower(strings.TrimSpace(email))
+	email = domain.NormalizeEmail(email)
 	account, err := service.repository.FindByEmail(ctx, email)
 	if err != nil {
 		if !errors.Is(err, domain.ErrUserNotFound) {
