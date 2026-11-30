@@ -118,17 +118,13 @@ func (service *OTPService) ConfirmEmailChange(
 		service.log().WarnContext(ctx, "consume email change otp failed", "error", err)
 		return domain.ErrOTPUnavailable
 	}
-	if err := service.emailChanges.UpdateEmail(ctx, userID, account.Email, newEmail); err != nil {
+	if err := service.emailChanges.UpdateEmailAndRevokeSessions(ctx, account, newEmail); err != nil {
 		if errors.Is(err, domain.ErrEmailTaken) || errors.Is(err, domain.ErrEmailChangeStale) {
 			return err
 		}
 		service.log().WarnContext(ctx, "update verified account email failed", "error", err)
 		return domain.ErrOTPUnavailable
 	}
-	// The email is already committed and its OTP consumed, so a retry cannot
-	// finish revocation. Keep the old-address notification independent of it
-	// and retry revocation without the request's cancellation.
-	revokeErr := service.revokeSessionsAfterEmailChange(ctx, userID)
 	if service.emailNotifier != nil {
 		baseCtx := ctx
 		if baseCtx == nil {
@@ -144,36 +140,13 @@ func (service *OTPService) ConfirmEmailChange(
 			service.log().WarnContext(ctx, "notify previous email after account change failed", "error", notifyErr)
 		}
 	}
-	if revokeErr != nil {
-		return fmt.Errorf("revoke user sessions after email change: %w", revokeErr)
-	}
 	return nil
 }
 
 const (
-	_emailChangeRevokeAttempts = 3
-	_emailChangeRevokeTimeout  = 5 * time.Second
-	_emailChangeNotifyTimeout  = 10 * time.Second
-	_otpCleanupTimeout         = 2 * time.Second
+	_emailChangeNotifyTimeout = 10 * time.Second
+	_otpCleanupTimeout        = 2 * time.Second
 )
-
-func (service *OTPService) revokeSessionsAfterEmailChange(ctx context.Context, userID int) error {
-	if service.sessions == nil {
-		return nil
-	}
-	detached := context.WithoutCancel(ctx)
-	var err error
-	for attempt := range _emailChangeRevokeAttempts {
-		attemptCtx, cancel := context.WithTimeout(detached, _emailChangeRevokeTimeout)
-		err = service.sessions.RevokeAll(attemptCtx, userID, time.Now().UTC())
-		cancel()
-		if err == nil {
-			return nil
-		}
-		service.log().WarnContext(ctx, "revoke sessions after email change failed", "attempt", attempt+1, "error", err)
-	}
-	return err
-}
 
 func (service *OTPService) ensureEmailAvailable(ctx context.Context, userID int, email string) error {
 	account, err := service.users.FindByEmail(ctx, email)

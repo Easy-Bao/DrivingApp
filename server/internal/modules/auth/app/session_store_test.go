@@ -99,20 +99,3 @@ func (store *testRefreshSessionStore) Revoke(_ context.Context, tokenHash string
 	store.sessions[tokenHash] = item
 	return nil
 }
-
-func (store *testRefreshSessionStore) RevokeAll(_ context.Context, userID int, now time.Time) error {
-	store.mu.Lock()
-	defer store.mu.Unlock()
-	for tokenHash, item := range store.sessions {
-		graceActive := item.revokedAt != nil && item.rotationGraceUntil != nil &&
-			now.Before(*item.rotationGraceUntil)
-		if item.session.UserID != userID || (item.revokedAt != nil && !graceActive) {
-			continue
-		}
-		revokedAt := now
-		item.revokedAt = &revokedAt
-		item.rotationGraceUntil = nil
-		store.sessions[tokenHash] = item
-	}
-	return nil
-}

@@ -42,7 +42,7 @@ UPDATE refresh_sessions
 SET revoked_at = $2,
     rotation_grace_until = NULL
 WHERE user_id = $1
-  AND (revoked_at IS NULL OR rotation_grace_until > $2);
+  AND (revoked_at IS NULL OR rotation_grace_until IS NOT NULL);
 
 -- name: DeleteExpiredRefreshSessions :execrows
 DELETE FROM refresh_sessions

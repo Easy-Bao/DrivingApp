@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"strings"
-	"time"
 
 	"github.com/Easy-Bao/DrivingApp/server/internal/modules/auth/domain"
 )
@@ -114,24 +113,15 @@ func (service *OTPService) ResetPasswordForRole(
 		service.log().WarnContext(ctx, "consume password reset otp failed", "error", err)
 		return domain.ErrOTPUnavailable
 	}
-	if service.sessions == nil {
-		return domain.ErrRefreshSessionUnavailable
-	}
-	if err := service.sessions.RevokeAll(ctx, account.ID, time.Now().UTC()); err != nil {
-		return UnavailableError(err)
-	}
 	passwordHash, err := service.hashPassword(password)
 	if err != nil {
 		return fmt.Errorf("hash reset password: %w", err)
 	}
-	if err := service.users.UpdatePassword(ctx, account.ID, passwordHash); err != nil {
+	if err := service.users.UpdatePasswordAndRevokeSessions(ctx, account, passwordHash); err != nil {
+		if errors.Is(err, domain.ErrPasswordResetStale) {
+			return domain.ErrInvalidOTP
+		}
 		return fmt.Errorf("update reset password: %w", err)
-	}
-	// Sessions created by logins that verified the old password between the
-	// first revocation and the update are removed here; later logins are
-	// rejected by the credential recheck during authentication.
-	if err := service.sessions.RevokeAll(ctx, account.ID, time.Now().UTC()); err != nil {
-		return UnavailableError(err)
 	}
 	return nil
 }

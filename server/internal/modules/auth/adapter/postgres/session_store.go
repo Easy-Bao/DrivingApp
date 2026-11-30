@@ -101,6 +101,12 @@ func (repository *RefreshSessionRepository) Rotate(
 	}()
 
 	transactionQueries := repository.queries.WithTx(transaction)
+	if _, err := transactionQueries.LockUserByID(ctx, replacementUserID); err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return domain.ErrInvalidRefreshToken
+		}
+		return fmt.Errorf("lock account for refresh rotation: %w", err)
+	}
 	current, err := transactionQueries.GetActiveRefreshSessionForUpdate(
 		ctx,
 		databasepostgres.GetActiveRefreshSessionForUpdateParams{
@@ -151,23 +157,6 @@ func (repository *RefreshSessionRepository) Revoke(ctx context.Context, tokenHas
 		RevokedAt: pgutil.ToTimestamptz(now),
 	}); err != nil {
 		return fmt.Errorf("revoke refresh session: %w", err)
-	}
-	return nil
-}
-
-func (repository *RefreshSessionRepository) RevokeAll(ctx context.Context, userID int, now time.Time) error {
-	if err := repository.validate(); err != nil {
-		return fmt.Errorf("validate refresh session repository: %w", err)
-	}
-	dbUserID, err := pgutil.ToInt32(userID, "user id")
-	if err != nil {
-		return fmt.Errorf("convert refresh session user id: %w", err)
-	}
-	if err := repository.queries.RevokeUserRefreshSessions(ctx, databasepostgres.RevokeUserRefreshSessionsParams{
-		UserID:    dbUserID,
-		RevokedAt: pgutil.ToTimestamptz(now),
-	}); err != nil {
-		return fmt.Errorf("revoke user refresh sessions: %w", err)
 	}
 	return nil
 }

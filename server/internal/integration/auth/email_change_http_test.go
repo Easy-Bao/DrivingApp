@@ -39,20 +39,19 @@ func (notifier *emailChangeNotifier) NotifyEmailChanged(_ context.Context, previ
 	return nil
 }
 
-func (repository *repository) UpdateEmail(
+func (repository *repository) UpdateEmailAndRevokeSessions(
 	_ context.Context,
-	userID int,
-	expectedEmail string,
+	expected domain.User,
 	newEmail string,
 ) error {
 	for currentEmail, account := range repository.users {
-		if account.Email == newEmail && account.ID != userID {
+		if account.Email == newEmail && account.ID != expected.ID {
 			return domain.ErrEmailTaken
 		}
-		if account.ID != userID {
+		if account.ID != expected.ID {
 			continue
 		}
-		if account.Email != expectedEmail {
+		if account.Email != expected.Email || account.PasswordHash != expected.PasswordHash {
 			return domain.ErrEmailChangeStale
 		}
 		delete(repository.users, currentEmail)

@@ -13,6 +13,7 @@ var (
 	ErrInvalidEmail                = errors.New("email address is invalid")
 	ErrEmailUnchanged              = errors.New("email address is unchanged")
 	ErrEmailChangeStale            = errors.New("email change request is no longer valid")
+	ErrPasswordResetStale          = errors.New("password reset request is no longer valid")
 	ErrAccountConflict             = errors.New("email or phone already registered")
 	ErrInvalidRole                 = errors.New("invalid account role")
 	ErrOTPRequired                 = errors.New("otp is required")

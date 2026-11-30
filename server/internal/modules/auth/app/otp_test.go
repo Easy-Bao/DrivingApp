@@ -28,7 +28,9 @@ func (repository *otpRepository) FindByEmail(context.Context, string) (domain.Us
 func (repository *otpRepository) FindByID(context.Context, int) (domain.User, error) {
 	return repository.account, nil
 }
-func (repository *otpRepository) UpdatePassword(context.Context, int, string) error { return nil }
+func (repository *otpRepository) UpdatePasswordAndRevokeSessions(context.Context, domain.User, string) error {
+	return nil
+}
 func (repository *otpRepository) MarkVerified(context.Context, int) error {
 	repository.marked = true
 	return nil

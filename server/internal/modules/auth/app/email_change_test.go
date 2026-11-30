@@ -13,7 +13,8 @@ import (
 )
 
 type emailChangeUsers struct {
-	accounts map[int]domain.User
+	accounts  map[int]domain.User
+	updateErr error
 }
 
 func (store *emailChangeUsers) Create(_ context.Context, account domain.User) (domain.User, error) {
@@ -46,13 +47,13 @@ func (store *emailChangeUsers) FindByID(_ context.Context, userID int) (domain.U
 	return account, nil
 }
 
-func (store *emailChangeUsers) UpdatePassword(_ context.Context, userID int, passwordHash string) error {
-	account, exists := store.accounts[userID]
+func (store *emailChangeUsers) UpdatePasswordAndRevokeSessions(_ context.Context, expected domain.User, passwordHash string) error {
+	account, exists := store.accounts[expected.ID]
 	if !exists {
 		return domain.ErrUserNotFound
 	}
 	account.PasswordHash = passwordHash
-	store.accounts[userID] = account
+	store.accounts[expected.ID] = account
 	return nil
 }
 
@@ -74,24 +75,26 @@ func (store *emailChangeUsers) MarkVerifiedWithSession(
 	return store.MarkVerified(ctx, userID)
 }
 
-func (store *emailChangeUsers) UpdateEmail(
+func (store *emailChangeUsers) UpdateEmailAndRevokeSessions(
 	_ context.Context,
-	userID int,
-	expectedEmail string,
+	expected domain.User,
 	newEmail string,
 ) error {
-	account, exists := store.accounts[userID]
-	if !exists || account.Email != expectedEmail {
+	if store.updateErr != nil {
+		return store.updateErr
+	}
+	account, exists := store.accounts[expected.ID]
+	if !exists || account.Email != expected.Email || account.PasswordHash != expected.PasswordHash {
 		return domain.ErrEmailChangeStale
 	}
 	for otherID, other := range store.accounts {
-		if otherID != userID && strings.EqualFold(other.Email, newEmail) {
+		if otherID != expected.ID && strings.EqualFold(other.Email, newEmail) {
 			return domain.ErrEmailTaken
 		}
 	}
 	account.Email = newEmail
 	account.IsVerified = true
-	store.accounts[userID] = account
+	store.accounts[expected.ID] = account
 	return nil
 }
 
@@ -153,13 +156,9 @@ var _ authapp.OTPSender = (*emailChangeSender)(nil)
 type emailChangeNotifier struct {
 	previousEmail string
 	newEmail      string
-	lastCtxErr    error
 }
 
-func (notifier *emailChangeNotifier) NotifyEmailChanged(ctx context.Context, previousEmail, newEmail string) error {
-	if ctx != nil {
-		notifier.lastCtxErr = ctx.Err()
-	}
+func (notifier *emailChangeNotifier) NotifyEmailChanged(_ context.Context, previousEmail, newEmail string) error {
 	notifier.previousEmail = previousEmail
 	notifier.newEmail = newEmail
 	return nil
@@ -290,111 +289,18 @@ func TestEmailChangeCodeExpiresWhenThePasswordChanges(t *testing.T) {
 	}
 }
 
-func TestConfirmEmailChangeRevokesActiveRefreshSessions(t *testing.T) {
-	hash, err := bcrypt.GenerateFromPassword([]byte("current-password"), bcrypt.MinCost)
-	if err != nil {
-		t.Fatalf("hash password: %v", err)
-	}
-	users := &emailChangeUsers{accounts: map[int]domain.User{
-		42: {
-			ID:           42,
-			Email:        "old@example.test",
-			Role:         domain.Passenger,
-			PasswordHash: string(hash),
-			IsVerified:   true,
-		},
-	}}
-	sender := &emailChangeSender{}
-	notifier := &emailChangeNotifier{}
-	sessions := newTestRefreshSessionStore()
-	err = sessions.Create(context.Background(), domain.RefreshSession{
-		UserID:    42,
-		TokenHash: authapp.HashRefreshToken("token-for-user-42"),
-		ExpiresAt: time.Now().Add(time.Hour),
-	})
-	if err != nil {
-		t.Fatalf("create session: %v", err)
-	}
-	service := authapp.NewOTPService(authapp.OTPDependencies{
-		Users:         users,
-		EmailChanges:  users,
-		EmailNotifier: notifier,
-		Store:         &emailChangeOTPStore{},
-		Gateway:       sender,
-		Sessions:      sessions,
-	})
-
-	ctx := context.Background()
-	if err := service.RequestEmailChange(ctx, 42, "current-password", "new@example.test"); err != nil {
+func TestConfirmEmailChangeDoesNotNotifyAfterFailedWrite(t *testing.T) {
+	service, users, sender, notifier := newEmailChangeService(t)
+	const newEmail = "next@example.test"
+	if err := service.RequestEmailChange(t.Context(), 42, "current-password", newEmail); err != nil {
 		t.Fatalf("request email change: %v", err)
 	}
-	if err := service.ConfirmEmailChange(ctx, 42, "new@example.test", sender.code); err != nil {
-		t.Fatalf("confirm email change: %v", err)
+	users.updateErr = domain.ErrRefreshSessionUnavailable
+	if err := service.ConfirmEmailChange(t.Context(), 42, newEmail, sender.code); !errors.Is(err, domain.ErrOTPUnavailable) {
+		t.Fatalf("confirm email change: %v, want unavailable", err)
 	}
-	_, err = sessions.FindActive(ctx, authapp.HashRefreshToken("token-for-user-42"), time.Now())
-	if !errors.Is(err, domain.ErrInvalidRefreshToken) {
-		t.Fatalf("expected session to be revoked after email change, got %v", err)
-	}
-}
-
-type flakyRevokeSessions struct {
-	*testRefreshSessionStore
-	failures int
-	calls    int
-}
-
-func (store *flakyRevokeSessions) RevokeAll(ctx context.Context, userID int, now time.Time) error {
-	store.calls++
-	if store.calls <= store.failures {
-		return errors.New("session store unavailable")
-	}
-	if err := ctx.Err(); err != nil {
-		return err
-	}
-	return store.testRefreshSessionStore.RevokeAll(ctx, userID, now)
-}
-
-func TestConfirmEmailChangeRetriesRevocationAfterCommit(t *testing.T) {
-	hash, err := bcrypt.GenerateFromPassword([]byte("current-password"), bcrypt.MinCost)
-	if err != nil {
-		t.Fatalf("hash password: %v", err)
-	}
-	users := &emailChangeUsers{accounts: map[int]domain.User{
-		42: {ID: 42, Email: "old@example.test", Role: domain.Passenger, PasswordHash: string(hash), IsVerified: true},
-	}}
-	sender := &emailChangeSender{}
-	notifier := &emailChangeNotifier{}
-	sessions := &flakyRevokeSessions{testRefreshSessionStore: newTestRefreshSessionStore(), failures: 2}
-	if err := sessions.Create(context.Background(), domain.RefreshSession{
-		UserID:    42,
-		TokenHash: authapp.HashRefreshToken("token-for-user-42"),
-		ExpiresAt: time.Now().Add(time.Hour),
-	}); err != nil {
-		t.Fatalf("create session: %v", err)
-	}
-	service := authapp.NewOTPService(authapp.OTPDependencies{
-		Users:         users,
-		EmailChanges:  users,
-		EmailNotifier: notifier,
-		Store:         &emailChangeOTPStore{},
-		Gateway:       sender,
-		Sessions:      sessions,
-	})
-
-	if err := service.RequestEmailChange(context.Background(), 42, "current-password", "new@example.test"); err != nil {
-		t.Fatalf("request email change: %v", err)
-	}
-	// A canceled request must not stop the already-committed revocation.
-	canceled, cancel := context.WithCancel(context.Background())
-	cancel()
-	if err := service.ConfirmEmailChange(canceled, 42, "new@example.test", sender.code); err != nil {
-		t.Fatalf("confirm email change: %v", err)
-	}
-	if _, err := sessions.FindActive(context.Background(), authapp.HashRefreshToken("token-for-user-42"), time.Now()); !errors.Is(err, domain.ErrInvalidRefreshToken) {
-		t.Fatalf("expected session to be revoked after retries, got %v", err)
-	}
-	if notifier.lastCtxErr != nil {
-		t.Fatalf("NotifyEmailChanged() observed canceled caller context: %v", notifier.lastCtxErr)
+	if notifier.newEmail != "" {
+		t.Fatal("notified old address before a successful write")
 	}
 }
 

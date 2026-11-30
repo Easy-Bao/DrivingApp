@@ -368,9 +368,9 @@ func (repository *pendingUserRepository) FindByID(_ context.Context, id int) (do
 	return domain.User{}, domain.ErrUserNotFound
 }
 
-func (repository *pendingUserRepository) UpdatePassword(_ context.Context, id int, passwordHash string) error {
+func (repository *pendingUserRepository) UpdatePasswordAndRevokeSessions(_ context.Context, expected domain.User, passwordHash string) error {
 	for email, account := range repository.users {
-		if account.ID == id {
+		if account.ID == expected.ID {
 			account.PasswordHash = passwordHash
 			repository.users[email] = account
 		}

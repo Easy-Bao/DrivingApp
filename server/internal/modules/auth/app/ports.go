@@ -12,9 +12,8 @@ type EmailChangeNotifier interface {
 	NotifyEmailChanged(ctx context.Context, previousEmail, newEmail string) error
 }
 
-// EmailChangeStore updates a verified account email only if its current value is unchanged.
 type EmailChangeStore interface {
-	UpdateEmail(ctx context.Context, userID int, expectedEmail, newEmail string) error
+	UpdateEmailAndRevokeSessions(ctx context.Context, expected domain.User, newEmail string) error
 }
 
 // OTPSender isolates OTP use cases from the delivery provider.
@@ -45,7 +44,6 @@ type SessionStore interface {
 	FindActive(ctx context.Context, tokenHash string, now time.Time) (domain.RefreshSession, error)
 	Rotate(ctx context.Context, tokenHash string, replacement domain.RefreshSession, now time.Time) error
 	Revoke(ctx context.Context, tokenHash string, now time.Time) error
-	RevokeAll(ctx context.Context, userID int, now time.Time) error
 }
 
 // TokenIssuer keeps token signing behind the auth application boundary.
@@ -60,7 +58,7 @@ type UserStore interface {
 	CreateWithSession(ctx context.Context, user domain.User, session domain.RefreshSession) (domain.User, error)
 	FindByEmail(ctx context.Context, email string) (domain.User, error)
 	FindByID(ctx context.Context, id int) (domain.User, error)
-	UpdatePassword(ctx context.Context, id int, passwordHash string) error
+	UpdatePasswordAndRevokeSessions(ctx context.Context, expected domain.User, passwordHash string) error
 	// UpgradePasswordHash replaces expectedHash with passwordHash only while
 	// expectedHash is still current, so a concurrent password change wins.
 	// It reports whether the stored hash was replaced.

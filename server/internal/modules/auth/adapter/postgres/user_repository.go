@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"time"
 
 	authports "github.com/Easy-Bao/DrivingApp/server/internal/modules/auth/app"
 	"github.com/Easy-Bao/DrivingApp/server/internal/modules/auth/domain"
@@ -226,24 +227,66 @@ func (repository *UserRepository) FindByID(ctx context.Context, userID int) (dom
 	return profile, nil
 }
 
-func (repository *UserRepository) UpdatePassword(ctx context.Context, userID int, passwordHash string) error {
+func (repository *UserRepository) UpdatePasswordAndRevokeSessions(
+	ctx context.Context,
+	expected domain.User,
+	passwordHash string,
+) error {
+	return repository.changeCredential(ctx, expected, domain.ErrPasswordResetStale, func(queries *databasepostgres.Queries, userID int32) error {
+		rows, err := queries.UpdateUserPassword(ctx, databasepostgres.UpdateUserPasswordParams{
+			ID:           userID,
+			PasswordHash: passwordHash,
+		})
+		if err != nil {
+			return fmt.Errorf("update password: %w", err)
+		}
+		if rows != 1 {
+			return domain.ErrPasswordResetStale
+		}
+		return nil
+	})
+}
+
+func (repository *UserRepository) changeCredential(
+	ctx context.Context,
+	expected domain.User,
+	stale error,
+	update func(*databasepostgres.Queries, int32) error,
+) error {
 	if err := repository.validate(); err != nil {
 		return fmt.Errorf("validate user repository: %w", err)
 	}
-	dbUserID, err := pgutil.ToInt32(userID, "user id")
+	dbUserID, err := pgutil.ToInt32(expected.ID, "user id")
 	if err != nil {
 		return fmt.Errorf("convert user id: %w", err)
 	}
 
-	rows, err := repository.queries.UpdateUserPassword(ctx, databasepostgres.UpdateUserPasswordParams{
-		ID:           dbUserID,
-		PasswordHash: passwordHash,
+	err = pgx.BeginFunc(ctx, repository.pool, func(tx pgx.Tx) error {
+		queries := repository.queries.WithTx(tx)
+		current, err := queries.LockUserByID(ctx, dbUserID)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return stale
+		}
+		if err != nil {
+			return fmt.Errorf("lock account for credential change: %w", err)
+		}
+		if current.Email != expected.Email || current.PasswordHash != expected.PasswordHash ||
+			current.Role != string(expected.Role) || current.AccountStatus != "active" {
+			return stale
+		}
+		if err := update(queries, dbUserID); err != nil {
+			return err
+		}
+		if err := queries.RevokeUserRefreshSessions(ctx, databasepostgres.RevokeUserRefreshSessionsParams{
+			UserID:    dbUserID,
+			RevokedAt: pgutil.ToTimestamptz(time.Now().UTC()),
+		}); err != nil {
+			return fmt.Errorf("%w: revoke refresh sessions: %w", domain.ErrRefreshSessionUnavailable, err)
+		}
+		return nil
 	})
 	if err != nil {
-		return fmt.Errorf("update password for user %d: %w", userID, err)
-	}
-	if rows == 0 {
-		return fmt.Errorf("update password for user %d: %w", userID, pgx.ErrNoRows)
+		return fmt.Errorf("change credentials for account %d: %w", expected.ID, err)
 	}
 	return nil
 }
@@ -272,34 +315,28 @@ func (repository *UserRepository) UpgradePasswordHash(
 	return rows > 0, nil
 }
 
-func (repository *UserRepository) UpdateEmail(
+func (repository *UserRepository) UpdateEmailAndRevokeSessions(
 	ctx context.Context,
-	userID int,
-	expectedEmail string,
+	expected domain.User,
 	newEmail string,
 ) error {
-	if err := repository.validate(); err != nil {
-		return fmt.Errorf("validate user repository: %w", err)
-	}
-	dbUserID, err := pgutil.ToInt32(userID, "user id")
-	if err != nil {
-		return fmt.Errorf("convert user id: %w", err)
-	}
-	rows, err := repository.queries.UpdateUserEmail(ctx, databasepostgres.UpdateUserEmailParams{
-		UserID:        dbUserID,
-		ExpectedEmail: expectedEmail,
-		NewEmail:      newEmail,
-	})
-	if err != nil {
+	return repository.changeCredential(ctx, expected, domain.ErrEmailChangeStale, func(queries *databasepostgres.Queries, userID int32) error {
+		rows, err := queries.UpdateUserEmail(ctx, databasepostgres.UpdateUserEmailParams{
+			UserID:        userID,
+			ExpectedEmail: expected.Email,
+			NewEmail:      newEmail,
+		})
 		if pgutil.IsUniqueViolation(err) {
 			return domain.ErrEmailTaken
 		}
-		return fmt.Errorf("update email for user %d: %w", userID, err)
-	}
-	if rows == 0 {
-		return domain.ErrEmailChangeStale
-	}
-	return nil
+		if err != nil {
+			return fmt.Errorf("update email: %w", err)
+		}
+		if rows != 1 {
+			return domain.ErrEmailChangeStale
+		}
+		return nil
+	})
 }
 
 func (repository *UserRepository) withProfile(ctx context.Context, account domain.User) (domain.User, error) {

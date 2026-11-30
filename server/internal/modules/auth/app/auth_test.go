@@ -55,9 +55,9 @@ func (r *repository) FindByID(_ context.Context, id int) (domain.User, error) {
 	}
 	return domain.User{}, domain.ErrUserNotFound
 }
-func (r *repository) UpdatePassword(_ context.Context, id int, passwordHash string) error {
+func (r *repository) UpdatePasswordAndRevokeSessions(_ context.Context, expected domain.User, passwordHash string) error {
 	for email, account := range r.users {
-		if account.ID == id {
+		if account.ID == expected.ID {
 			account.PasswordHash = passwordHash
 			r.users[email] = account
 		}
@@ -230,7 +230,11 @@ type resetDuringLoginRepository struct {
 }
 
 func (r *resetDuringLoginRepository) UpgradePasswordHash(ctx context.Context, id int, expectedHash, passwordHash string) (bool, error) {
-	if err := r.repository.UpdatePassword(ctx, id, r.resetHash); err != nil {
+	account, err := r.repository.FindByID(ctx, id)
+	if err != nil {
+		return false, err
+	}
+	if err := r.repository.UpdatePasswordAndRevokeSessions(ctx, account, r.resetHash); err != nil {
 		return false, err
 	}
 	return r.repository.UpgradePasswordHash(ctx, id, expectedHash, passwordHash)

@@ -48,9 +48,9 @@ func (repository *repository) FindByID(_ context.Context, id int) (domain.User, 
 	return domain.User{}, nil
 }
 
-func (repository *repository) UpdatePassword(_ context.Context, id int, passwordHash string) error {
+func (repository *repository) UpdatePasswordAndRevokeSessions(_ context.Context, expected domain.User, passwordHash string) error {
 	for email, account := range repository.users {
-		if account.ID == id {
+		if account.ID == expected.ID {
 			account.PasswordHash = passwordHash
 			repository.users[email] = account
 		}
@@ -223,20 +223,6 @@ func (store *testRefreshSessionStore) Revoke(_ context.Context, tokenHash string
 	revokedAt := now
 	item.revokedAt = &revokedAt
 	store.sessions[tokenHash] = item
-	return nil
-}
-
-func (store *testRefreshSessionStore) RevokeAll(_ context.Context, userID int, now time.Time) error {
-	store.mu.Lock()
-	defer store.mu.Unlock()
-	for tokenHash, item := range store.sessions {
-		if item.session.UserID != userID || item.revokedAt != nil {
-			continue
-		}
-		revokedAt := now
-		item.revokedAt = &revokedAt
-		store.sessions[tokenHash] = item
-	}
 	return nil
 }
 
