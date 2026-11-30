@@ -4,9 +4,10 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"github.com/Easy-Bao/DrivingApp/server/internal/modules/auth/domain"
 	"strings"
 	"time"
+
+	"github.com/Easy-Bao/DrivingApp/server/internal/modules/auth/domain"
 )
 
 func (service *OTPService) RequestPasswordReset(ctx context.Context, email string) error {
@@ -49,18 +50,16 @@ func (service *OTPService) VerifyPasswordResetOTPForRole(
 	if code == "" {
 		return domain.ErrOTPRequired
 	}
-	if err := service.store.Verify(ctx, "reset", normalizedEmail, code); err != nil {
+	account, err := service.resetAccount(ctx, normalizedEmail, role)
+	if err != nil {
+		return err
+	}
+	if err := service.store.Verify(ctx, credentialOTPPurpose("reset", account, ""), account.Email, code); err != nil {
 		if errors.Is(err, domain.ErrInvalidOTP) || errors.Is(err, domain.ErrOTPMaxAttemptsExceeded) {
 			return err
 		}
 		service.log().WarnContext(ctx, "verify password reset otp failed", "error", err)
 		return domain.ErrOTPUnavailable
-	}
-	if _, err := service.accountForRole(ctx, normalizedEmail, role); err != nil {
-		if errors.Is(err, domain.ErrAccountSuspended) || errors.Is(err, domain.ErrOTPUnavailable) {
-			return err
-		}
-		return domain.ErrInvalidOTP
 	}
 	return nil
 }
@@ -80,7 +79,7 @@ func (service *OTPService) RequestPasswordResetForRole(ctx context.Context, emai
 		}
 		return fmt.Errorf("find account for password reset: %w", err)
 	}
-	return service.requestCode(ctx, "reset", account.Email)
+	return service.requestCode(ctx, credentialOTPPurpose("reset", account, ""), account.Email)
 }
 
 func (service *OTPService) ResetPasswordForRole(
@@ -104,19 +103,16 @@ func (service *OTPService) ResetPasswordForRole(
 	if code == "" {
 		return domain.ErrOTPRequired
 	}
-	if err := service.store.Consume(ctx, "reset", normalizedEmail, code); err != nil {
+	account, err := service.resetAccount(ctx, normalizedEmail, role)
+	if err != nil {
+		return err
+	}
+	if err := service.store.Consume(ctx, credentialOTPPurpose("reset", account, ""), account.Email, code); err != nil {
 		if errors.Is(err, domain.ErrInvalidOTP) || errors.Is(err, domain.ErrOTPMaxAttemptsExceeded) {
 			return err
 		}
 		service.log().WarnContext(ctx, "consume password reset otp failed", "error", err)
 		return domain.ErrOTPUnavailable
-	}
-	account, err := service.accountForRole(ctx, normalizedEmail, role)
-	if err != nil {
-		if errors.Is(err, domain.ErrAccountSuspended) || errors.Is(err, domain.ErrOTPUnavailable) {
-			return err
-		}
-		return domain.ErrInvalidOTP
 	}
 	if service.sessions == nil {
 		return domain.ErrRefreshSessionUnavailable
@@ -138,4 +134,12 @@ func (service *OTPService) ResetPasswordForRole(
 		return UnavailableError(err)
 	}
 	return nil
+}
+
+func (service *OTPService) resetAccount(ctx context.Context, email string, role domain.Role) (domain.User, error) {
+	account, err := service.accountForRole(ctx, email, role)
+	if errors.Is(err, domain.ErrInvalidCredentials) || errors.Is(err, domain.ErrAccountSuspended) {
+		return domain.User{}, domain.ErrInvalidOTP
+	}
+	return account, err
 }

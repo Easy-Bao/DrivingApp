@@ -247,10 +247,37 @@ func TestSuspendedAccountCannotRequestOrResetPassword(t *testing.T) {
 		t.Fatal("reset code was sent to a suspended driver account")
 	}
 
-	store.values["reset:driver@example.test"] = "123456"
 	err = service.ResetPasswordForRole(context.Background(), "driver@example.test", "123456", "new-secret-8", domain.Driver)
-	if !errors.Is(err, domain.ErrAccountSuspended) {
-		t.Fatalf("ResetPasswordForRole() error = %v, want ErrAccountSuspended", err)
+	if !errors.Is(err, domain.ErrInvalidOTP) {
+		t.Fatalf("ResetPasswordForRole() error = %v, want generic invalid code", err)
+	}
+}
+
+func TestPasswordResetCodeRequiresTheOriginalCredentialState(t *testing.T) {
+	ctx := t.Context()
+	account := domain.User{ID: 8, Email: "passenger@example.test", Role: domain.Passenger, PasswordHash: "original-hash"}
+	repo := &otpRepository{account: account}
+	gateway := &otpGateway{}
+	service := authapp.NewOTPService(authapp.OTPDependencies{
+		Users:   repo,
+		Store:   &otpMemoryStore{values: map[string]string{}},
+		Gateway: gateway,
+	})
+	if err := service.RequestPasswordReset(ctx, account.Email); err != nil {
+		t.Fatalf("request password reset: %v", err)
+	}
+	if err := service.VerifyPasswordResetOTP(ctx, account.Email, gateway.sent); err != nil {
+		t.Fatalf("verify code for original account: %v", err)
+	}
+
+	repo.account.PasswordHash = "replacement-hash"
+	if err := service.ResetPassword(ctx, account.Email, gateway.sent, "synthetic-new-password"); !errors.Is(err, domain.ErrInvalidOTP) {
+		t.Fatalf("reset after credential change: %v, want invalid code", err)
+	}
+	repo.account = account
+	repo.account.ID++
+	if err := service.VerifyPasswordResetOTP(ctx, account.Email, gateway.sent); !errors.Is(err, domain.ErrInvalidOTP) {
+		t.Fatalf("verify code for different account: %v, want invalid code", err)
 	}
 }
 

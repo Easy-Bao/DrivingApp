@@ -273,6 +273,23 @@ func TestEmailChangeConsumesOTPBeforeUpdatingAccount(t *testing.T) {
 	}
 }
 
+func TestEmailChangeCodeExpiresWhenThePasswordChanges(t *testing.T) {
+	service, users, sender, notifier := newEmailChangeService(t)
+	const newEmail = "next@example.test"
+	if err := service.RequestEmailChange(t.Context(), 42, "current-password", newEmail); err != nil {
+		t.Fatalf("request email change: %v", err)
+	}
+	account := users.accounts[42]
+	account.PasswordHash = testPasswordHash(t, "new-synthetic-password")
+	users.accounts[42] = account
+
+	err := service.ConfirmEmailChange(t.Context(), 42, newEmail, sender.code)
+	if !errors.Is(err, domain.ErrInvalidOTP) || users.accounts[42].Email != account.Email || notifier.newEmail != "" {
+		t.Fatalf("confirmation after password change: err=%v, account changed=%t, notified=%t",
+			err, users.accounts[42].Email != account.Email, notifier.newEmail != "")
+	}
+}
+
 func TestConfirmEmailChangeRevokesActiveRefreshSessions(t *testing.T) {
 	hash, err := bcrypt.GenerateFromPassword([]byte("current-password"), bcrypt.MinCost)
 	if err != nil {

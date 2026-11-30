@@ -3,14 +3,16 @@ package app
 import (
 	"context"
 	"crypto/rand"
+	"crypto/sha256"
 	"errors"
 	"fmt"
-	"github.com/Easy-Bao/DrivingApp/server/internal/modules/auth/domain"
-	"github.com/Easy-Bao/DrivingApp/server/internal/platform/security"
 	"log/slog"
 	"math/big"
 	"strings"
 	"time"
+
+	"github.com/Easy-Bao/DrivingApp/server/internal/modules/auth/domain"
+	"github.com/Easy-Bao/DrivingApp/server/internal/platform/security"
 )
 
 const _otpLifetime = 10 * time.Minute
@@ -154,6 +156,11 @@ func (service *OTPService) accountForRole(ctx context.Context, email string, rol
 		return domain.User{}, domain.ErrAccountSuspended
 	}
 	return account, nil
+}
+
+func credentialOTPPurpose(purpose string, account domain.User, target string) string {
+	state := fmt.Sprintf("%d\x00%s\x00%s\x00%s\x00%s", account.ID, account.Role, account.Email, account.PasswordHash, target)
+	return fmt.Sprintf("%s:%x", purpose, sha256.Sum256([]byte(state)))
 }
 
 func (service *OTPService) log() *slog.Logger {

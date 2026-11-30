@@ -2,15 +2,14 @@ package app
 
 import (
 	"context"
-	"crypto/sha256"
-	"encoding/hex"
 	"errors"
 	"fmt"
-	"github.com/Easy-Bao/DrivingApp/server/internal/modules/auth/domain"
-	"github.com/Easy-Bao/DrivingApp/server/internal/platform/security"
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/Easy-Bao/DrivingApp/server/internal/modules/auth/domain"
+	"github.com/Easy-Bao/DrivingApp/server/internal/platform/security"
 )
 
 func (service *OTPService) RequestEmailChange(
@@ -55,7 +54,7 @@ func (service *OTPService) RequestEmailChange(
 	if err != nil {
 		return fmt.Errorf("generate email change otp: %w", err)
 	}
-	purpose := emailChangePurpose(userID, account.Email, newEmail)
+	purpose := credentialOTPPurpose("email-change", account, newEmail)
 	userKey := strconv.Itoa(userID)
 	if err := service.store.Put(ctx, purpose, userKey, code, _otpLifetime); err != nil {
 		service.log().WarnContext(ctx, "store email change otp failed", "error", err)
@@ -110,7 +109,7 @@ func (service *OTPService) ConfirmEmailChange(
 		return err
 	}
 
-	purpose := emailChangePurpose(userID, account.Email, newEmail)
+	purpose := credentialOTPPurpose("email-change", account, newEmail)
 	userKey := strconv.Itoa(userID)
 	if err := service.store.Consume(ctx, purpose, userKey, code); err != nil {
 		if errors.Is(err, domain.ErrInvalidOTP) || errors.Is(err, domain.ErrOTPMaxAttemptsExceeded) {
@@ -197,10 +196,4 @@ func normalizeChangeEmail(raw string) (string, error) {
 		return "", domain.ErrInvalidEmail
 	}
 	return email, nil
-}
-
-func emailChangePurpose(userID int, currentEmail, newEmail string) string {
-	change := strings.ToLower(strings.TrimSpace(currentEmail)) + "\x00" + newEmail
-	digest := sha256.Sum256([]byte(change))
-	return "email-change:" + strconv.Itoa(userID) + ":" + hex.EncodeToString(digest[:])
 }
