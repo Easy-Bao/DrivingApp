@@ -72,6 +72,26 @@ func (issuer) IssueWithRole(subject, _ string) (string, error) {
 	return "token:" + subject, nil
 }
 
+func TestAuthenticateRejectsAccountWithoutStoredCredential(t *testing.T) {
+	const email = "passenger@example.test"
+	const testPassword = "synthetic-password"
+	repo := &repository{users: map[string]domain.User{
+		email: {ID: 1, Email: email, Role: domain.Passenger},
+	}}
+	service := authapp.NewAuthenticateService(authapp.AuthenticateDependencies{
+		Repository: repo,
+		Tokens:     issuer{},
+		Sessions:   newTestRefreshSessionStore(),
+		DummyHash:  testPasswordHash(t, testPassword),
+	})
+
+	_, tokens, err := service.ExecuteSession(t.Context(), email, testPassword)
+	if !errors.Is(err, domain.ErrInvalidCredentials) || tokens != (authapp.SessionTokens{}) {
+		t.Fatalf("authentication without a stored credential: error = %v, issued credentials = %t",
+			err, tokens != (authapp.SessionTokens{}))
+	}
+}
+
 func TestPassengerAndDriverRegistrationUseCases(t *testing.T) {
 	repository := &repository{users: map[string]domain.User{}}
 	service := newTestRegisterService(authapp.RegisterDependencies{

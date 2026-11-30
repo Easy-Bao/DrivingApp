@@ -109,11 +109,11 @@ func (service *AuthenticateService) execute(
 		_ = security.VerifyPassword(service.getDummyHash(), password)
 		return domain.User{}, SessionTokens{}, domain.ErrInvalidCredentials
 	}
-	hashToVerify := account.PasswordHash
-	if hashToVerify == "" {
-		hashToVerify = service.getDummyHash()
+	if account.PasswordHash == "" {
+		_ = security.VerifyPassword(service.getDummyHash(), password)
+		return domain.User{}, SessionTokens{}, domain.ErrInvalidCredentials
 	}
-	if !security.VerifyPassword(hashToVerify, password) {
+	if !security.VerifyPassword(account.PasswordHash, password) {
 		return domain.User{}, SessionTokens{}, domain.ErrInvalidCredentials
 	}
 	if role != "" && account.Role != role {
