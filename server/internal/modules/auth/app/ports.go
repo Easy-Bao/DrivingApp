@@ -34,6 +34,7 @@ type OTPStore interface {
 type PendingRegistrationStore interface {
 	Put(ctx context.Context, registration domain.PendingRegistration, ttl time.Duration) error
 	Get(ctx context.Context, email string) (domain.PendingRegistration, error)
+	RefreshTTL(ctx context.Context, email string, ttl time.Duration) error
 	Delete(ctx context.Context, email string) error
 }
 

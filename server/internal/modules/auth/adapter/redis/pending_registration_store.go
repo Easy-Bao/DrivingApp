@@ -56,6 +56,20 @@ func (store *PendingRegistrationStore) Get(ctx context.Context, email string) (d
 	return record.toDomain(), nil
 }
 
+func (store *PendingRegistrationStore) RefreshTTL(ctx context.Context, email string, ttl time.Duration) error {
+	if err := store.validate(); err != nil {
+		return err
+	}
+	updated, err := store.client.PExpire(ctx, pendingKey(email), ttl).Result()
+	if err != nil {
+		return fmt.Errorf("refresh pending registration ttl: %w", err)
+	}
+	if !updated {
+		return domain.ErrPendingRegistrationNotFound
+	}
+	return nil
+}
+
 func (store *PendingRegistrationStore) Delete(ctx context.Context, email string) error {
 	if err := store.validate(); err != nil {
 		return err

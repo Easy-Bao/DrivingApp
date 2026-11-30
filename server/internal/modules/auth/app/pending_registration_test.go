@@ -64,6 +64,7 @@ func TestRetryingUnverifiedPassengerRegistrationReplacesPendingData(t *testing.T
 	repository := newPendingUserRepository()
 	pending := &pendingRegistrationStore{}
 	gateway := &otpGateway{}
+	code := "111111"
 	sessions := newTestRefreshSessionStore()
 	register := newTestRegisterService(authapp.RegisterDependencies{
 		Repository: repository,
@@ -77,6 +78,9 @@ func TestRetryingUnverifiedPassengerRegistrationReplacesPendingData(t *testing.T
 			Gateway:  gateway,
 			Tokens:   otpIssuer{},
 			Sessions: sessions,
+			GenerateCode: func() (string, error) {
+				return code, nil
+			},
 		},
 		authapp.WithPendingRegistration(pending, register),
 	)
@@ -87,6 +91,8 @@ func TestRetryingUnverifiedPassengerRegistrationReplacesPendingData(t *testing.T
 	if err != nil {
 		t.Fatalf("first registration: %v", err)
 	}
+	firstCode := gateway.sent
+	code = "222222"
 	_, err = service.RegisterPassenger(context.Background(), authapp.RegisterInput{
 		Email: " PASSENGER@example.test ", Phone: "+639171234512", Name: "Second", Password: "second-password",
 	})
@@ -98,11 +104,18 @@ func TestRetryingUnverifiedPassengerRegistrationReplacesPendingData(t *testing.T
 	if err != nil {
 		t.Fatalf("get pending registration: %v", err)
 	}
-	if stored.Name != "Second" || stored.PasswordHash == testPasswordHash(t, "first-password") {
-		t.Fatalf("pending registration was not replaced: %#v", stored)
+	if stored.Name != "Second" {
+		t.Fatal("pending registration was not replaced")
+	}
+	if _, _, err := service.VerifyPassenger(t.Context(), stored.Email, firstCode); !errors.Is(err, domain.ErrInvalidOTP) {
+		t.Fatalf("verify replacement with previous code: %v, want invalid OTP", err)
 	}
 	if len(repository.users) != 0 {
 		t.Fatal("retrying an unverified registration must not create a database user")
+	}
+	account, _, err := service.VerifyPassenger(t.Context(), stored.Email, gateway.sent)
+	if err != nil || account.Name != "Second" {
+		t.Fatalf("verify replacement with matching code: %v", err)
 	}
 }
 
@@ -186,7 +199,7 @@ func (gateway *failingOTPGateway) Send(_ context.Context, _, code string) error 
 	return nil
 }
 
-func TestRegisterPassengerRestoresPreviousPendingAndInvalidatesPriorOTPOnSendFailure(t *testing.T) {
+func TestFailedPassengerRegistrationDoesNotReplacePendingAttempt(t *testing.T) {
 	repository := newPendingUserRepository()
 	pending := &pendingRegistrationStore{}
 	gateway := &failingOTPGateway{}
@@ -197,7 +210,7 @@ func TestRegisterPassengerRestoresPreviousPendingAndInvalidatesPriorOTPOnSendFai
 		Tokens:     otpIssuer{},
 		Sessions:   sessions,
 	})
-	codes := []string{"111111", "222222"}
+	codes := []string{"111111", "222222", "333333"}
 	codeIndex := 0
 	service := authapp.NewOTPService(
 		authapp.OTPDependencies{
@@ -220,27 +233,31 @@ func TestRegisterPassengerRestoresPreviousPendingAndInvalidatesPriorOTPOnSendFai
 	}); err != nil {
 		t.Fatalf("initial registration: %v", err)
 	}
-	firstCode := gateway.sent
-
 	gateway.err = errors.New("smtp unavailable")
 	_, err := service.RegisterPassenger(context.Background(), authapp.RegisterInput{
-		Email: "alice@example.test", Phone: "+639171234599", Name: "Mallory", Password: "mallory-password",
+		Email: "alice@example.test", Phone: "+639171234599", Name: "Replacement", Password: "replacement-password",
 	})
 	if !errors.Is(err, domain.ErrOTPUnavailable) {
 		t.Fatalf("failed retry error = %v, want ErrOTPUnavailable", err)
 	}
 
-	// Previous pending registration must be preserved (not deleted or replaced by Mallory's data).
 	stored, err := pending.Get(context.Background(), "alice@example.test")
 	if err != nil {
-		t.Fatalf("previous pending registration was lost: %v", err)
+		t.Fatalf("pending registration was lost: %v", err)
 	}
 	if stored.Name != "Alice" {
-		t.Fatalf("stored pending name = %q, want Alice", stored.Name)
+		t.Fatalf("stored pending name = %q, want unchanged", stored.Name)
 	}
-	// Earlier OTP was invalidated before any overwrite attempt.
-	if _, _, err := service.VerifyPassenger(context.Background(), "alice@example.test", firstCode); !errors.Is(err, domain.ErrInvalidOTP) {
-		t.Fatalf("expected prior OTP to be invalidated, got %v", err)
+	if _, _, err := service.VerifyPassenger(t.Context(), stored.Email, codes[1]); !errors.Is(err, domain.ErrInvalidOTP) {
+		t.Fatalf("expected undelivered OTP to be invalidated, got %v", err)
+	}
+	gateway.err = nil
+	if err := service.RequestVerification(t.Context(), stored.Email); err != nil {
+		t.Fatalf("request new code: %v", err)
+	}
+	account, _, err := service.VerifyPassenger(t.Context(), stored.Email, gateway.sent)
+	if err != nil || account.Name != "Alice" {
+		t.Fatalf("verify prior registration after resend: %v", err)
 	}
 }
 
@@ -274,8 +291,8 @@ func TestRequestVerificationRefreshesPendingRegistrationTTL(t *testing.T) {
 	if err := service.RequestVerification(context.Background(), "pending@example.test"); err != nil {
 		t.Fatalf("RequestVerification() error = %v", err)
 	}
-	if pending.putCount != beforePuts+1 {
-		t.Fatalf("pending.Put call count = %d, want %d (TTL refresh)", pending.putCount, beforePuts+1)
+	if pending.putCount != beforePuts || pending.refreshCount != 1 {
+		t.Fatalf("resend must refresh the TTL without rewriting the pending record")
 	}
 }
 
@@ -408,6 +425,7 @@ type pendingRegistrationStore struct {
 	registration *domain.PendingRegistration
 	deleteErr    error
 	putCount     int
+	refreshCount int
 }
 
 func (store *pendingRegistrationStore) Put(
@@ -426,6 +444,14 @@ func (store *pendingRegistrationStore) Get(_ context.Context, email string) (dom
 		return domain.PendingRegistration{}, domain.ErrPendingRegistrationNotFound
 	}
 	return *store.registration, nil
+}
+
+func (store *pendingRegistrationStore) RefreshTTL(_ context.Context, email string, _ time.Duration) error {
+	if store.registration == nil || store.registration.Email != email {
+		return domain.ErrPendingRegistrationNotFound
+	}
+	store.refreshCount++
+	return nil
 }
 
 func (store *pendingRegistrationStore) Delete(_ context.Context, _ string) error {

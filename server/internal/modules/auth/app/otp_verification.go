@@ -2,12 +2,14 @@ package app
 
 import (
 	"context"
+	"crypto/sha256"
 	"errors"
 	"fmt"
-	"github.com/Easy-Bao/DrivingApp/server/internal/modules/auth/domain"
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/Easy-Bao/DrivingApp/server/internal/modules/auth/domain"
 )
 
 func (service *OTPService) RegisterPassenger(
@@ -40,43 +42,18 @@ func (service *OTPService) RegisterPassenger(
 	if err != nil {
 		return domain.PendingRegistration{}, fmt.Errorf("prepare passenger registration: %w", err)
 	}
-	previousPending, prevErr := service.pending.Get(ctx, registration.Email)
-	hasPreviousPending := prevErr == nil
-	if prevErr != nil && !errors.Is(prevErr, domain.ErrPendingRegistrationNotFound) {
-		service.log().WarnContext(ctx, "check existing pending passenger registration failed", "error", prevErr)
-		return domain.PendingRegistration{}, domain.ErrOTPUnavailable
-	}
-
-	code, err := service.generateOTP()
-	if err != nil {
-		return domain.PendingRegistration{}, fmt.Errorf("generate verification otp: %w", err)
-	}
-	// Replace any existing verification OTP before overwriting pending data so
-	// an earlier code cannot verify a newer registration's credentials.
-	if err := service.store.Put(ctx, "verification", registration.Email, code, _otpLifetime); err != nil {
-		service.log().WarnContext(ctx, "store otp failed", "error", err, "purpose", "verification")
-		return domain.PendingRegistration{}, fmt.Errorf("%w: store otp: %w", domain.ErrOTPUnavailable, err)
+	purpose := pendingVerificationPurpose(registration)
+	if err := service.requestCode(ctx, purpose, registration.Email); err != nil {
+		return domain.PendingRegistration{}, fmt.Errorf("request verification code: %w", err)
 	}
 	if err := service.pending.Put(ctx, registration, _otpLifetime); err != nil {
-		service.deleteOTP(ctx, "verification", registration.Email)
+		service.deleteOTP(ctx, purpose, registration.Email)
 		service.log().WarnContext(ctx, "store pending passenger registration failed", "error", err)
 		return domain.PendingRegistration{}, fmt.Errorf(
 			"%w: store pending passenger registration: %w",
 			domain.ErrOTPUnavailable,
 			err,
 		)
-	}
-	if err := service.gateway.Send(ctx, registration.Email, code); err != nil {
-		service.deleteOTP(ctx, "verification", registration.Email)
-		service.log().WarnContext(ctx, "send otp failed", "error", err, "purpose", "verification")
-		if hasPreviousPending {
-			if restoreErr := service.pending.Put(ctx, previousPending, _otpLifetime); restoreErr != nil {
-				service.log().WarnContext(ctx, "restore previous passenger registration cleanup", "error", restoreErr)
-			}
-		} else if cleanupErr := service.pending.Delete(ctx, registration.Email); cleanupErr != nil {
-			service.log().WarnContext(ctx, "remove failed passenger registration cleanup", "error", cleanupErr)
-		}
-		return domain.PendingRegistration{}, fmt.Errorf("request verification code: %w: send otp: %w", domain.ErrOTPUnavailable, err)
 	}
 	return registration, nil
 }
@@ -104,11 +81,14 @@ func (service *OTPService) RequestVerification(ctx context.Context, email string
 	if service.pending != nil {
 		registration, pendingErr := service.pending.Get(ctx, email)
 		if pendingErr == nil && registration.Role == domain.Passenger {
-			if putErr := service.pending.Put(ctx, registration, _otpLifetime); putErr != nil {
-				service.log().WarnContext(ctx, "refresh pending registration ttl failed", "error", putErr)
+			if refreshErr := service.pending.RefreshTTL(ctx, registration.Email, _otpLifetime); refreshErr != nil {
+				if errors.Is(refreshErr, domain.ErrPendingRegistrationNotFound) {
+					return nil
+				}
+				service.log().WarnContext(ctx, "refresh pending registration ttl failed", "error", refreshErr)
 				return domain.ErrOTPUnavailable
 			}
-			return service.requestCode(ctx, "verification", registration.Email)
+			return service.requestCode(ctx, pendingVerificationPurpose(registration), registration.Email)
 		}
 		if pendingErr != nil && !errors.Is(pendingErr, domain.ErrPendingRegistrationNotFound) {
 			service.log().WarnContext(ctx, "find pending registration for verification failed", "error", pendingErr)
@@ -146,17 +126,13 @@ func (service *OTPService) verifyPassenger(
 	if code == "" {
 		return domain.User{}, SessionTokens{}, domain.ErrOTPRequired
 	}
-	if err := service.store.Consume(ctx, "verification", email, code); err != nil {
-		if errors.Is(err, domain.ErrInvalidOTP) || errors.Is(err, domain.ErrOTPMaxAttemptsExceeded) {
-			return domain.User{}, SessionTokens{}, err
-		}
-		service.log().WarnContext(ctx, "consume passenger verification otp failed", "error", err)
-		return domain.User{}, SessionTokens{}, domain.ErrOTPUnavailable
-	}
 	account, err := service.users.FindByEmail(ctx, email)
 	if err == nil && account.ID != 0 {
 		if account.Role != domain.Passenger || account.IsVerified {
 			return domain.User{}, SessionTokens{}, domain.ErrInvalidOTP
+		}
+		if err := service.consumePassengerVerification(ctx, "verification", email, code); err != nil {
+			return domain.User{}, SessionTokens{}, err
 		}
 		if !account.IsActive() {
 			return domain.User{}, SessionTokens{}, domain.ErrAccountSuspended
@@ -200,6 +176,9 @@ func (service *OTPService) verifyPassenger(
 	if registration.Role != domain.Passenger {
 		return domain.User{}, SessionTokens{}, domain.ErrInvalidOTP
 	}
+	if err := service.consumePassengerVerification(ctx, pendingVerificationPurpose(registration), email, code); err != nil {
+		return domain.User{}, SessionTokens{}, err
+	}
 	var tokens SessionTokens
 	if withSession {
 		account, tokens, err = service.registrations.CommitPendingPassengerSession(ctx, registration)
@@ -218,6 +197,21 @@ func (service *OTPService) verifyPassenger(
 		service.log().WarnContext(ctx, "remove verified passenger registration cleanup", "error", err)
 	}
 	return account, tokens, nil
+}
+
+func pendingVerificationPurpose(registration domain.PendingRegistration) string {
+	return fmt.Sprintf("verification-pending:%x", sha256.Sum256([]byte(registration.PasswordHash)))
+}
+
+func (service *OTPService) consumePassengerVerification(ctx context.Context, purpose, email, code string) error {
+	if err := service.store.Consume(ctx, purpose, email, code); err != nil {
+		if errors.Is(err, domain.ErrInvalidOTP) || errors.Is(err, domain.ErrOTPMaxAttemptsExceeded) {
+			return err
+		}
+		service.log().WarnContext(ctx, "consume passenger verification otp failed", "error", err)
+		return domain.ErrOTPUnavailable
+	}
+	return nil
 }
 
 func (service *OTPService) IssueRefreshToken(ctx context.Context, account domain.User) (string, error) {
