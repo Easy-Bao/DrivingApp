@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:bloc_test/bloc_test.dart';
 import 'package:design_system/design_system.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -45,6 +47,27 @@ void main() {
       ),
     );
   }
+
+  testWidgets('shows progress only until account details are available', (
+    tester,
+  ) async {
+    final cachedProfile = profileCubit.state;
+    final states = StreamController<ProfileState>();
+    addTearDown(states.close);
+    whenListen(
+      profileCubit,
+      states.stream,
+      initialState: const ProfileState(isLoading: true),
+    );
+
+    await tester.pumpWidget(buildSubject());
+    expect(find.byType(LinearProgressIndicator), findsOneWidget);
+
+    states.add(cachedProfile.copyWith(isLoading: true));
+    await tester.pump();
+    expect(find.text('Test Passenger'), findsOneWidget);
+    expect(find.byType(LinearProgressIndicator), findsNothing);
+  });
 
   testWidgets('keeps the profile summary informational', (tester) async {
     await tester.pumpWidget(buildSubject());

@@ -55,7 +55,7 @@ class AccountPage extends StatelessWidget {
                           ),
                           const SizedBox(height: AppSpacing.xxl),
                           _buildProfileSummary(context, visibleState),
-                          if (isAuthenticated && visibleState.isLoading) ...[
+                          if (visibleState.isInitialLoading) ...[
                             const SizedBox(height: AppSpacing.md),
                             const LinearProgressIndicator(minHeight: 2),
                           ],

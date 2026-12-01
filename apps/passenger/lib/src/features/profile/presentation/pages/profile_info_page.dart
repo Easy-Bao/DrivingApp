@@ -337,12 +337,13 @@ class _ProfileInfoPageState extends State<ProfileInfoPage> {
                           children: [
                             BlocBuilder<ProfileCubit, ProfileState>(
                               buildWhen: (previous, current) =>
-                                  previous.isLoading != current.isLoading ||
+                                  previous.isInitialLoading !=
+                                      current.isInitialLoading ||
                                   previous.errorMessage != current.errorMessage,
                               builder: (context, profileState) => Column(
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
                                 children: [
-                                  if (profileState.isLoading) ...[
+                                  if (profileState.isInitialLoading) ...[
                                     const LinearProgressIndicator(minHeight: 2),
                                     const SizedBox(height: AppSpacing.lg),
                                   ],

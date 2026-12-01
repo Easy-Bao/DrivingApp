@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:bloc_test/bloc_test.dart';
@@ -57,6 +58,27 @@ void main() {
       ),
     );
   }
+
+  testWidgets('keeps personal details visible without a refresh bar', (
+    tester,
+  ) async {
+    final cachedProfile = profileCubit.state;
+    final states = StreamController<ProfileState>();
+    addTearDown(states.close);
+    whenListen(
+      profileCubit,
+      states.stream,
+      initialState: const ProfileState(isLoading: true),
+    );
+
+    await tester.pumpWidget(buildSubject());
+    expect(find.byType(LinearProgressIndicator), findsOneWidget);
+
+    states.add(cachedProfile.copyWith(isLoading: true));
+    await tester.pump();
+    expect(find.text('Test Passenger'), findsWidgets);
+    expect(find.byType(LinearProgressIndicator), findsNothing);
+  });
 
   testWidgets('is editable immediately and reveals Save only after a change', (
     tester,

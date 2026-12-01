@@ -26,6 +26,9 @@ class ProfileState extends Equatable {
   final bool isSaving;
   final String? errorMessage;
 
+  bool get isInitialLoading =>
+      isLoading && name.isEmpty && phone.isEmpty && email.isEmpty;
+
   ProfileState copyWith({
     String? name,
     String? phone,
