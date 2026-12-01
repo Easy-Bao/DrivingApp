@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:developer' as developer;
 
 import 'package:design_system/design_system.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -10,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:passenger/src/features/auth/presentation/bloc/session/session_bloc.dart';
 import 'package:passenger/src/features/booking/booking_routes.dart';
 import 'package:passenger/src/features/booking/presentation/bloc/search_destination/search_destination_cubit.dart';
+import 'package:passenger/src/features/booking/presentation/widgets/destination_search_map.dart';
 import 'package:passenger/src/features/booking/presentation/widgets/search_destination_bar.dart';
 import 'package:passenger/src/features/booking/presentation/widgets/search_destination_results.dart';
 
@@ -19,6 +19,7 @@ class const SearchDestinationPage({
   this.autofocusSearch = false,
   this.returnToMapPin = false,
   this.lifecycleCoordinator,
+  this.mapRetention,
 }) extends StatefulWidget {
   static const searchDebounceDuration = Duration(milliseconds: 300);
 
@@ -26,6 +27,7 @@ class const SearchDestinationPage({
   final bool autofocusSearch;
   final bool returnToMapPin;
   final AppLifecycleCoordinator? lifecycleCoordinator;
+  final DestinationSearchMapRetention? mapRetention;
 
   @override
   State<SearchDestinationPage> createState() => _SearchDestinationPageState();
@@ -76,11 +78,6 @@ class _SearchDestinationPageState()
   bool _isOpeningMapPin = false;
   bool _isOpeningRideSelection = false;
   bool _isPopping = false;
-  Widget? _cachedMapView;
-  AppMapController? _mapController;
-  bool _mapReady = false;
-  MapPointAnnotationManager? _currentLocationMarker;
-  int _locationMarkerRequestId = 0;
 
   @override
   void initState() {
@@ -154,7 +151,6 @@ class _SearchDestinationPageState()
     _clearPendingAutofocusListener();
     _debounce?.cancel();
     unawaited(_lifecycleSubscription?.cancel());
-    unawaited(MapProvider.clearAnnotations(_currentLocationMarker));
     _focusNode.removeListener(_onFocusChanged);
     _focusNode.dispose();
     _searchController.removeListener(_onSearchChanged);
@@ -277,29 +273,7 @@ class _SearchDestinationPageState()
         longitude: position.longitude,
         markLoadingNearby: shouldReloadNearby,
       );
-      final controller = _mapController;
-      if (controller != null) {
-        try {
-          await MapProvider.moveCamera(
-            controller,
-            position.latitude,
-            position.longitude,
-            zoom: 14.5,
-            animate: false,
-          );
-          if (!mounted) return;
-          unawaited(
-            _updateCurrentLocationMarker(position.latitude, position.longitude),
-          );
-        } catch (error, stackTrace) {
-          developer.log(
-            'Unable to move destination search camera to user location.',
-            error: error,
-            stackTrace: stackTrace,
-          );
-        }
-      }
-      if (mounted && shouldReloadNearby) {
+      if (shouldReloadNearby) {
         unawaited(_cubit.loadNearbyPlaces());
       }
     } else if (mounted &&
@@ -389,57 +363,6 @@ class _SearchDestinationPageState()
     }
   }
 
-  Widget _getMapView(double lat, double lng) {
-    return _cachedMapView ??= MapProvider.buildMapView(
-      latitude: lat,
-      longitude: lng,
-      zoom: 14.5,
-      interactive: true,
-      onMapCreated: (controller) {
-        _mapController = controller;
-        _locationMarkerRequestId++;
-        _currentLocationMarker = null;
-        if (_mapReady) setState(() => _mapReady = false);
-      },
-      onMapLoaded: () {
-        if (!mounted) return;
-        setState(() => _mapReady = true);
-        unawaited(
-          _updateCurrentLocationMarker(
-            _cubit.state.userLatitude ?? lat,
-            _cubit.state.userLongitude ?? lng,
-          ),
-        );
-      },
-    );
-  }
-
-  Future<void> _updateCurrentLocationMarker(double lat, double lng) async {
-    final controller = _mapController;
-    if (controller == null || !_mapReady) return;
-    final requestId = ++_locationMarkerRequestId;
-
-    final previousMarker = _currentLocationMarker;
-    _currentLocationMarker = null;
-    if (previousMarker != null) {
-      await MapProvider.clearAnnotations(previousMarker);
-    }
-    if (!mounted || !_mapReady || requestId != _locationMarkerRequestId) return;
-
-    final marker = await MapProvider.addMarker(
-      controller,
-      lat,
-      lng,
-      isOrigin: true,
-      color: TripMapMarkerStyle.ownLocation,
-    );
-    if (mounted && requestId == _locationMarkerRequestId) {
-      _currentLocationMarker = marker;
-    } else {
-      await MapProvider.clearAnnotations(marker);
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final screenSize = MediaQuery.sizeOf(context);
@@ -460,10 +383,8 @@ class _SearchDestinationPageState()
         BlocBuilder<SearchDestinationCubit, SearchDestinationState>(
           bloc: _cubit,
           buildWhen: (previous, current) =>
-              (previous.userLatitude == null) !=
-                  (current.userLatitude == null) ||
-              (previous.userLongitude == null) !=
-                  (current.userLongitude == null),
+              previous.userLatitude != current.userLatitude ||
+              previous.userLongitude != current.userLongitude,
           builder: (context, state) {
             final lat = state.userLatitude;
             final lng = state.userLongitude;
@@ -475,7 +396,11 @@ class _SearchDestinationPageState()
                 unawaited(_expandController.reverse());
               },
               child: lat != null && lng != null
-                  ? _getMapView(lat, lng)
+                  ? DestinationSearchMap(
+                      latitude: lat,
+                      longitude: lng,
+                      retention: widget.mapRetention,
+                    )
                   : ColoredBox(
                       color: context.colorScheme.surfaceContainerHighest,
                       child: const Center(child: CircularProgressIndicator()),

@@ -24,6 +24,7 @@ import 'package:passenger/src/features/booking/presentation/pages/finding_driver
 import 'package:passenger/src/features/booking/presentation/pages/map_pin_page.dart';
 import 'package:passenger/src/features/booking/presentation/pages/ride_selection_page.dart';
 import 'package:passenger/src/features/booking/presentation/pages/search_destination_page.dart';
+import 'package:passenger/src/features/booking/presentation/widgets/destination_search_map.dart';
 import 'package:passenger/src/features/driver_profile/domain/repositories/driver_profile_repository.dart';
 import 'package:passenger/src/features/home/home_routes.dart';
 import 'package:passenger/src/features/profile/presentation/bloc/profile_cubit.dart';
@@ -77,6 +78,10 @@ class BookingModule._() {
         autofocusSearch: state.uri.queryParameters['focus'] == '1',
         returnToMapPin: state.uri.queryParameters['returnToMapPin'] == '1',
         lifecycleCoordinator: Modular.get<AppLifecycleCoordinator>(),
+        mapRetention: switch (state.extra) {
+          final DestinationSearchMapRetention retention => retention,
+          _ => null,
+        },
       ),
       transition: AppTransitions.fade,
       transitionDuration: AppTransitions.fadeDuration,

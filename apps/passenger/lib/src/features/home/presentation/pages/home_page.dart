@@ -16,6 +16,7 @@ import 'package:passenger/src/features/active_ride/presentation/bloc/track_drive
 import 'package:passenger/src/features/auth/presentation/bloc/session/session_bloc.dart';
 import 'package:passenger/src/features/booking/booking_routes.dart';
 import 'package:passenger/src/features/booking/presentation/bloc/booking/booking_bloc.dart';
+import 'package:passenger/src/features/booking/presentation/widgets/destination_search_map.dart';
 import 'package:passenger/src/features/home/presentation/bloc/home/home_cubit.dart';
 import 'package:passenger/src/features/home/presentation/widgets/home_dialogs.dart';
 import 'package:passenger/src/features/home/presentation/widgets/home_sections.dart';
@@ -50,6 +51,7 @@ class const HomePage({
 }
 
 class _HomePageState extends State<HomePage> {
+  final _destinationMap = DestinationSearchMapRetention();
   late final BookingBloc _bookingBloc;
   late final HomeCubit _homeCubit;
   late final StreamSubscription<void> _routePopSubscription;
@@ -93,6 +95,7 @@ class _HomePageState extends State<HomePage> {
 
   @override
   void dispose() {
+    _destinationMap.dispose();
     unawaited(_routePopSubscription.cancel());
     unawaited(_lifecycleSubscription.cancel());
     super.dispose();
@@ -104,7 +107,7 @@ class _HomePageState extends State<HomePage> {
       (bloc) => bloc.state.isAuthenticated,
     );
 
-    return MultiBlocListener(
+    final homeContent = MultiBlocListener(
       listeners: [
         BlocListener<LocationAccessCubit, LocationAccessViewState>(
           listener: _handleLocationAccess,
@@ -220,6 +223,10 @@ class _HomePageState extends State<HomePage> {
           ],
         ),
       ),
+    );
+    return DestinationSearchMapParking(
+      retention: _destinationMap,
+      child: homeContent,
     );
   }
 
@@ -497,6 +504,7 @@ class _HomePageState extends State<HomePage> {
   }
 
   Future<void> _openDestinationFlow() async {
+    if (_destinationMap.isPresenting) return;
     if (!await _canStartOrContinueBooking() || !mounted) return;
     _isNavigationInFlight = true;
     try {
@@ -504,6 +512,7 @@ class _HomePageState extends State<HomePage> {
       await context.pushNamed(
         BookingRoutes.searchDestination,
         queryParameters: {'pickupAddress': address},
+        extra: _destinationMap,
       );
     } finally {
       _isNavigationInFlight = false;

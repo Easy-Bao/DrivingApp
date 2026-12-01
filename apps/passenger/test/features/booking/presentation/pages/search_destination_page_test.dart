@@ -17,6 +17,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:passenger/src/features/auth/presentation/bloc/session/session_bloc.dart';
 import 'package:passenger/src/features/booking/booking_routes.dart';
 import 'package:passenger/src/features/booking/presentation/pages/search_destination_page.dart';
+import 'package:passenger/src/features/booking/presentation/widgets/destination_search_map.dart';
 import 'package:passenger/src/features/home/domain/entities/current_location.dart';
 import 'package:passenger/src/features/home/domain/entities/home_data.dart';
 import 'package:passenger/src/features/home/domain/repositories/current_location_repository.dart';
@@ -754,8 +755,10 @@ void main() {
   );
 
   testWidgets(
-    'home search bar opens and closes destination search with hero flight and no horizontal slide',
+    'home search preserves the map across fade and hero transitions',
     (tester) async {
+      final mapRetention = DestinationSearchMapRetention();
+      addTearDown(mapRetention.dispose);
       final homeLocationRepository = _MockCurrentLocationRepository();
       final homeRepository = _MockHomeRepository();
       final homeCubit = HomeCubit(
@@ -793,20 +796,24 @@ void main() {
                       // Scope HomeCubit inside the branch route just like HomeModule.
                       child: BlocProvider<HomeCubit>.value(
                         value: homeCubit,
-                        child: Scaffold(
-                          body: SafeArea(
-                            child: Padding(
-                              padding: const EdgeInsets.fromLTRB(
-                                AppLayout.pagePaddingWide,
-                                140,
-                                AppLayout.pagePaddingWide,
-                                0,
-                              ),
-                              child: Builder(
-                                builder: (context) => HomeSearchBar(
-                                  onTap: () => unawaited(
-                                    context.pushNamed(
-                                      BookingRoutes.searchDestination,
+                        child: DestinationSearchMapParking(
+                          retention: mapRetention,
+                          child: Scaffold(
+                            body: SafeArea(
+                              child: Padding(
+                                padding: const EdgeInsets.fromLTRB(
+                                  AppLayout.pagePaddingWide,
+                                  140,
+                                  AppLayout.pagePaddingWide,
+                                  0,
+                                ),
+                                child: Builder(
+                                  builder: (context) => HomeSearchBar(
+                                    onTap: () => unawaited(
+                                      context.pushNamed(
+                                        BookingRoutes.searchDestination,
+                                        extra: mapRetention,
+                                      ),
                                     ),
                                   ),
                                 ),
@@ -829,7 +836,9 @@ void main() {
               transitionDuration: AppTransitions.fadeDuration,
               reverseTransitionDuration: AppTransitions.fadeDuration,
               transitionsBuilder: AppTransitions.fade.transitionsBuilder,
-              child: const SearchDestinationPage(),
+              child: SearchDestinationPage(
+                mapRetention: state.extra as DestinationSearchMapRetention?,
+              ),
             ),
           ),
         ],
@@ -882,6 +891,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(SearchDestinationPage), findsOneWidget);
       expect(find.byType(TextField), findsOneWidget);
+      final firstMap = tester.element(find.byType(maps.AppMapView));
       expect(tester.takeException(), isNull);
 
       await tester.tap(find.byType(AppMapBackButton));
@@ -894,6 +904,24 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(SearchDestinationPage), findsNothing);
       expect(find.byType(HomeSearchBar), findsOneWidget);
+      expect(find.byType(maps.AppMapView), findsNothing);
+      expect(
+        tester.element(find.byType(maps.AppMapView, skipOffstage: false)),
+        same(firstMap),
+      );
+      expect(tester.takeException(), isNull);
+
+      await tester.tap(homeBarFinder);
+      await tester.pumpAndSettle();
+      expect(tester.element(find.byType(maps.AppMapView)), same(firstMap));
+
+      await tester.tap(find.byType(AppMapBackButton));
+      await tester.pumpAndSettle();
+      expect(firstMap.mounted, isTrue);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
+      expect(firstMap.mounted, isFalse);
       expect(tester.takeException(), isNull);
     },
   );
