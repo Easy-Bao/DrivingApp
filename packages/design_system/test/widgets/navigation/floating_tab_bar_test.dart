@@ -44,4 +44,49 @@ void main() {
       expect(selected, 1);
     },
   );
+
+  testWidgets('reduced motion moves the capsule only on selection', (
+    tester,
+  ) async {
+    final pagePosition = ValueNotifier<double>(0);
+    addTearDown(pagePosition.dispose);
+    var selectedIndex = 0;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: MediaQuery(
+          data: const MediaQueryData(disableAnimations: true),
+          child: Scaffold(
+            bottomNavigationBar: StatefulBuilder(
+              builder: (context, setState) => AppFloatingTabBar(
+                destinations: const [
+                  AppTabDestination(icon: Icons.home, label: 'Home'),
+                  AppTabDestination(icon: Icons.history, label: 'Activity'),
+                ],
+                selectedIndex: selectedIndex,
+                pagePosition: pagePosition,
+                onDestinationSelected: (index) {
+                  setState(() => selectedIndex = index);
+                },
+                itemKeyPrefix: 'tab',
+                indicatorKey: 'tab-indicator',
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    final capsule = find.byKey(const ValueKey('tab-indicator-capsule'));
+    final start = tester.getRect(capsule);
+    pagePosition.value = 0.5;
+    await tester.pump();
+    expect(tester.getRect(capsule), start);
+
+    await tester.tap(find.text('Activity'));
+    await tester.pump();
+    final activity = find.byKey(const ValueKey('tab-1'));
+    expect(tester.getSize(capsule), start.size);
+    expect(tester.getCenter(capsule).dx, tester.getCenter(activity).dx);
+  });
 }

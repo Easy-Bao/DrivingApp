@@ -102,7 +102,7 @@ void main() {
     );
   }
 
-  testWidgets('driver active tab capsule animates to the selected link', (
+  testWidgets('driver active tab stretches and settles on the selected link', (
     tester,
   ) async {
     var selectedIndex = 0;
@@ -167,60 +167,29 @@ void main() {
     expectStaticDestination(3, 'Account');
     expect(tester.takeException(), isNull);
 
-    final indicator = find.byKey(
-      const ValueKey<String>('driver-tab-indicator'),
+    final capsule = find.byKey(
+      const ValueKey<String>('driver-tab-indicator-capsule'),
     );
-    expect(indicator, findsOneWidget);
-    double capsuleScale(int index) {
-      final capsule = find.byKey(
-        ValueKey<String>('driver-tab-indicator-$index'),
-      );
-      return capsule.evaluate().isEmpty
-          ? 0
-          : tester.widget<Transform>(capsule).transform[0];
-    }
+    final start = tester.getRect(capsule);
+    final earnings = find.byKey(const ValueKey<String>('driver-tab-item-2'));
 
-    double capsuleOpacity(int index) {
-      final capsule = find.byKey(
-        ValueKey<String>('driver-tab-indicator-$index'),
-      );
-      if (capsule.evaluate().isEmpty) return 0;
-      final decoratedBox = tester.widget<DecoratedBox>(
-        find.descendant(of: capsule, matching: find.byType(DecoratedBox)),
-      );
-      return (decoratedBox.decoration as BoxDecoration).color?.a ?? 0;
-    }
-
-    final initialEarningsCapsuleScale = capsuleScale(2);
-
-    await tester.tap(find.byKey(const ValueKey<String>('driver-tab-item-2')));
+    await tester.tap(earnings);
     await tester.pump();
     expect(selectedIndex, 2);
-    final initialTargetCapsuleScale = capsuleScale(2);
 
-    await tester.pump(const Duration(milliseconds: 160));
-    final middleTargetCapsuleScale = capsuleScale(2);
-    expect(middleTargetCapsuleScale, greaterThan(initialTargetCapsuleScale));
-    expect(capsuleOpacity(2), greaterThan(0));
+    await tester.pump(const Duration(milliseconds: 70));
+    final inFlight = tester.getRect(capsule);
 
     await tester.pumpAndSettle();
-    final finalTargetCapsuleScale = capsuleScale(2);
-    expect(finalTargetCapsuleScale, greaterThan(middleTargetCapsuleScale));
-    expect(finalTargetCapsuleScale, greaterThan(initialEarningsCapsuleScale));
+    final end = tester.getRect(capsule);
+    expect(inFlight.width, greaterThan(start.width));
+    expect(
+      inFlight.center.dx,
+      allOf(greaterThan(start.center.dx), lessThan(end.center.dx)),
+    );
+    expect(end.size, start.size);
+    expect(end.center.dx, closeTo(tester.getCenter(earnings).dx, 0.1));
     expectStaticDestination(0, 'Dashboard');
     expectStaticDestination(2, 'Earnings');
-    expect(
-      tester
-          .getCenter(
-            find.byKey(const ValueKey<String>('driver-tab-indicator-2')),
-          )
-          .dx,
-      closeTo(
-        tester
-            .getCenter(find.byKey(const ValueKey<String>('driver-tab-item-2')))
-            .dx,
-        0.1,
-      ),
-    );
   });
 }

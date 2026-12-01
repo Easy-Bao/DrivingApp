@@ -60,6 +60,13 @@ class AppFloatingTabBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final activeIndex = selectedIndex.clamp(0, destinations.length - 1).toInt();
+    if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) {
+      return _buildBar(
+        context,
+        activeIndex: activeIndex,
+        pagePosition: activeIndex.toDouble(),
+      );
+    }
 
     final positionListenable = pagePosition;
     if (positionListenable != null) {
@@ -73,10 +80,8 @@ class AppFloatingTabBar extends StatelessWidget {
       );
     }
 
-    final disableAnimations =
-        MediaQuery.maybeDisableAnimationsOf(context) ?? false;
     return TweenAnimationBuilder<double>(
-      duration: disableAnimations ? Duration.zero : animationDuration,
+      duration: animationDuration,
       curve: Curves.easeOutCubic,
       tween: Tween<double>(end: activeIndex.toDouble()),
       builder: (context, position, child) =>

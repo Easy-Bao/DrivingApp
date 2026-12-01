@@ -11,64 +11,81 @@ void main() {
     expect(SwipeActiveTabIndicator.selectionProgress(double.infinity, 0), 1);
   });
 
-  testWidgets('scales from the center and fades with page allocation', (
-    tester,
-  ) async {
+  testWidgets('stretches one solid capsule as the page moves', (tester) async {
+    await tester.pumpWidget(_indicatorAt(0));
+    final start = tester.getRect(_capsule);
+
     await tester.pumpWidget(_indicatorAt(0.5));
+    expect(_capsule, findsOneWidget);
+    final halfway = tester.getRect(_capsule);
+    final decoration = tester.widget<DecoratedBox>(_capsule).decoration;
+    expect((decoration as BoxDecoration).color, Colors.black);
+    expect(halfway.center, start.center.translate(60, 0));
+    expect(halfway.left, greaterThan(start.left));
+    expect(halfway.width, greaterThan(start.width));
+    expect(halfway.height, lessThan(start.height));
 
-    final first = find.byKey(const ValueKey<String>('indicator-0'));
-    final second = find.byKey(const ValueKey<String>('indicator-1'));
+    await tester.pumpWidget(_indicatorAt(1));
+    final end = tester.getRect(_capsule);
+    expect(end, start.shift(const Offset(120, 0)));
+    expect(halfway.right, lessThan(end.right));
 
-    expect(tester.widget<Transform>(first).transform[0], closeTo(0.675, 0.001));
-    expect(
-      tester.widget<Transform>(second).transform[0],
-      closeTo(0.675, 0.001),
-    );
-    expect(_capsuleAlpha(tester, first), closeTo(0.5, 0.001));
-    expect(_capsuleAlpha(tester, second), closeTo(0.5, 0.001));
-
-    final firstCenter = tester.getCenter(first);
-    final firstDecoration = tester.getRect(
-      find.descendant(of: first, matching: find.byType(DecoratedBox)),
-    );
-    expect(firstCenter.dx, closeTo(firstDecoration.center.dx, 0.001));
+    await tester.pumpWidget(_indicatorAt(0.5));
+    expect(tester.getRect(_capsule), halfway);
+    await tester.pumpWidget(_indicatorAt(0));
+    expect(tester.getRect(_capsule), start);
   });
 
-  testWidgets('only the active tab renders a full-size capsule', (
+  testWidgets('mirrors the liquid indicator in right-to-left layouts', (
     tester,
   ) async {
-    await tester.pumpWidget(_indicatorAt(1));
+    await tester.pumpWidget(_indicatorAt(0, direction: TextDirection.rtl));
+    final start = tester.getRect(_capsule);
 
-    final active = find.byKey(const ValueKey<String>('indicator-1'));
-    expect(active, findsOneWidget);
-    expect(tester.widget<Transform>(active).transform[0], closeTo(1, 0.001));
-    expect(_capsuleAlpha(tester, active), closeTo(1, 0.001));
-    expect(find.byKey(const ValueKey<String>('indicator-0')), findsNothing);
+    await tester.pumpWidget(_indicatorAt(0.5, direction: TextDirection.rtl));
+    final halfway = tester.getRect(_capsule);
+    expect(halfway.center, start.center.translate(-60, 0));
+    expect(halfway.width, greaterThan(start.width));
+
+    await tester.pumpWidget(_indicatorAt(1, direction: TextDirection.rtl));
+    expect(tester.getRect(_capsule), start.shift(const Offset(-120, 0)));
+  });
+
+  testWidgets('clamps page positions without losing the indicator', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_indicatorAt(0));
+    final start = tester.getRect(_capsule);
+    await tester.pumpWidget(_indicatorAt(double.nan));
+    expect(tester.getRect(_capsule), start);
+    await tester.pumpWidget(_indicatorAt(-0.1));
+    expect(tester.getRect(_capsule), start);
+    await tester.pumpWidget(_indicatorAt(1.1));
+    expect(tester.getRect(_capsule), start.shift(const Offset(120, 0)));
   });
 }
 
-Widget _indicatorAt(double pagePosition) {
-  return MaterialApp(
-    home: Scaffold(
-      body: Center(
-        child: SizedBox(
-          width: 240,
-          height: 54,
-          child: SwipeActiveTabIndicator(
-            pagePosition: pagePosition,
-            itemCount: 2,
-            color: Colors.black,
-            capsuleKeyPrefix: 'indicator',
-          ),
+final _capsule = find.descendant(
+  of: find.byType(SwipeActiveTabIndicator),
+  matching: find.byType(DecoratedBox),
+);
+
+Widget _indicatorAt(
+  double pagePosition, {
+  TextDirection direction = TextDirection.ltr,
+}) {
+  return Directionality(
+    textDirection: direction,
+    child: Center(
+      child: SizedBox(
+        width: 240,
+        height: 54,
+        child: SwipeActiveTabIndicator(
+          pagePosition: pagePosition,
+          itemCount: 2,
+          color: Colors.black,
         ),
       ),
     ),
   );
-}
-
-double _capsuleAlpha(WidgetTester tester, Finder capsule) {
-  final decoratedBox = tester.widget<DecoratedBox>(
-    find.descendant(of: capsule, matching: find.byType(DecoratedBox)),
-  );
-  return (decoratedBox.decoration as BoxDecoration).color?.a ?? 0;
 }

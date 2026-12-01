@@ -167,35 +167,13 @@ void main() {
     expectStaticDestination(2, 'Inbox');
     expectStaticDestination(3, 'Me');
     expect(tester.takeException(), isNull);
-    final indicator = find.byKey(
-      const ValueKey<String>('passenger-floating-tab-indicator'),
+    final capsule = find.byKey(
+      const ValueKey<String>('passenger-floating-tab-indicator-capsule'),
     );
-    expect(indicator, findsOneWidget);
-    double capsuleScale(int index) {
-      final capsule = find.byKey(
-        ValueKey<String>('passenger-floating-tab-indicator-$index'),
-      );
-      return capsule.evaluate().isEmpty
-          ? 0
-          : tester.widget<Transform>(capsule).transform[0];
-    }
-
-    double capsuleOpacity(int index) {
-      final capsule = find.byKey(
-        ValueKey<String>('passenger-floating-tab-indicator-$index'),
-      );
-      if (capsule.evaluate().isEmpty) return 0;
-      final decoratedBox = tester.widget<DecoratedBox>(
-        find.descendant(of: capsule, matching: find.byType(DecoratedBox)),
-      );
-      return (decoratedBox.decoration as BoxDecoration).color?.a ?? 0;
-    }
-
-    final initialHomeCapsuleScale = capsuleScale(0);
+    final homeCapsule = tester.getRect(capsule);
 
     // A first-use swipe must load the adjacent branch while the page is still
-    // following the finger. The active capsules should follow the same live
-    // page allocation before the gesture is released.
+    // following the finger. The highlight also moves before release.
     final firstPreviewGesture = await tester.startGesture(
       tester.getCenter(find.byKey(const ValueKey<String>('home-page'))),
     );
@@ -203,29 +181,36 @@ void main() {
     await tester.pump();
     expect(find.byKey(const ValueKey<String>('home-page')), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('activity-page')), findsOneWidget);
-    expect(capsuleScale(0), lessThan(initialHomeCapsuleScale));
-    expect(capsuleScale(1), greaterThan(0));
-    expect(capsuleOpacity(0), lessThan(1));
-    expect(capsuleOpacity(1), greaterThan(0));
+    final dragging = tester.getRect(capsule);
+    expect(dragging.center.dx, greaterThan(homeCapsule.center.dx));
+    expect(dragging.width, greaterThan(homeCapsule.width));
     await firstPreviewGesture.moveBy(const Offset(100, 0));
     await firstPreviewGesture.up();
     await tester.pumpAndSettle();
     expect(router.state.uri.path, HomeRoutes.fullHomePath);
+    expect(tester.getRect(capsule), homeCapsule);
 
     await tester.tap(find.text('Activity'));
     await tester.pump();
     expect(router.state.uri.path, RideHistoryRoutes.fullRideHistoryPath);
     expect(find.byType(PageView), findsOneWidget);
-    final initialActivityCapsuleScale = capsuleScale(1);
-    await tester.pump(const Duration(milliseconds: 160));
-    final middleActivityCapsuleScale = capsuleScale(1);
-    expect(
-      middleActivityCapsuleScale,
-      greaterThan(initialActivityCapsuleScale),
-    );
+    await tester.pump(const Duration(milliseconds: 90));
+    final inFlight = tester.getRect(capsule);
     await tester.pumpAndSettle();
-    final finalActivityCapsuleScale = capsuleScale(1);
-    expect(finalActivityCapsuleScale, greaterThan(middleActivityCapsuleScale));
+    final activityCapsule = tester.getRect(capsule);
+    expect(activityCapsule.size, homeCapsule.size);
+    expect(inFlight.width, greaterThan(activityCapsule.width));
+    expect(
+      inFlight.center.dx,
+      allOf(
+        greaterThan(homeCapsule.center.dx),
+        lessThan(activityCapsule.center.dx),
+      ),
+    );
+    expect(
+      activityCapsule.center.dx,
+      closeTo(tester.getCenter(find.text('Activity')).dx, 0.1),
+    );
     expectStaticDestination(0, 'Home');
     expectStaticDestination(1, 'Activity');
     expect(find.byKey(const ValueKey<String>('activity-page')), findsOneWidget);
@@ -240,6 +225,7 @@ void main() {
     await cancelGesture.up();
     await tester.pumpAndSettle();
     expect(router.state.uri.path, RideHistoryRoutes.fullRideHistoryPath);
+    expect(tester.getRect(capsule), activityCapsule);
 
     final commitGesture = await tester.startGesture(
       tester.getCenter(find.byKey(const ValueKey<String>('activity-page'))),
@@ -251,6 +237,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(router.state.uri.path, HomeRoutes.fullHomePath);
     expect(find.byKey(const ValueKey<String>('home-page')), findsOneWidget);
+    expect(tester.getRect(capsule), homeCapsule);
 
     expect(tester.takeException(), isNull);
   });

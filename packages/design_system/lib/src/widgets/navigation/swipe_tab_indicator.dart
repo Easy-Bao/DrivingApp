@@ -1,10 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
-/// The active tab owns the full capsule at an exact page position. During a
-/// swipe, each participating capsule keeps its tab allocation, fades with its
-/// allocation, and scales from its center. This keeps the indicator in the
-/// same coordinate space as the page being dragged without resizing the
-/// navigation slots.
+/// A single capsule follows the page. Its leading edge moves first and its
+/// trailing edge catches up, deforming the indicator without moving the tabs.
 class const SwipeActiveTabIndicator({
   super.key,
   required this.pagePosition,
@@ -17,7 +14,7 @@ class const SwipeActiveTabIndicator({
 }) extends StatelessWidget {
   static const defaultHorizontalInset = 3.0;
   static const defaultVerticalInset = 3.0;
-  static const minimumScale = 0.35;
+  static const _verticalSqueezeFactor = 0.32;
 
   final double pagePosition;
   final int itemCount;
@@ -40,50 +37,44 @@ class const SwipeActiveTabIndicator({
     return LayoutBuilder(
       builder: (context, constraints) {
         final destinationWidth = constraints.maxWidth / itemCount;
-        final safePagePosition = pagePosition.isFinite ? pagePosition : 0.0;
+        final restingWidth = destinationWidth - horizontalInset * 2;
+        final restingHeight = constraints.maxHeight - verticalInset * 2;
+        if (restingWidth <= 0 || restingHeight <= 0) {
+          return const SizedBox.shrink();
+        }
+
+        final position = pagePosition.isFinite
+            ? pagePosition.clamp(0.0, (itemCount - 1).toDouble())
+            : 0.0;
+        final fraction = position - position.floor();
+        final stretch = fraction * (1 - fraction);
+        final inset =
+            verticalInset + restingHeight * stretch * _verticalSqueezeFactor;
+        final keyPrefix = capsuleKeyPrefix;
 
         return Stack(
           fit: StackFit.expand,
           children: [
-            for (var index = 0; index < itemCount; index++)
-              _buildCapsule(destinationWidth, safePagePosition, index),
+            PositionedDirectional(
+              start: (position - stretch) * destinationWidth + horizontalInset,
+              top: inset,
+              bottom: inset,
+              width: restingWidth + 2 * stretch * destinationWidth,
+              child: IgnorePointer(
+                child: DecoratedBox(
+                  key: keyPrefix == null
+                      ? null
+                      : ValueKey<String>('$keyPrefix-capsule'),
+                  decoration: BoxDecoration(
+                    color: color,
+                    borderRadius: borderRadius,
+                  ),
+                ),
+              ),
+            ),
           ],
         );
       },
-    );
-  }
-
-  Widget _buildCapsule(
-    double destinationWidth,
-    double safePagePosition,
-    int index,
-  ) {
-    final progress = selectionProgress(safePagePosition, index);
-    final width = destinationWidth - horizontalInset * 2;
-    if (width <= 0 || progress <= 0) return const SizedBox.shrink();
-
-    final scale = minimumScale + (1 - minimumScale) * progress;
-    final start = destinationWidth * index + horizontalInset;
-    return PositionedDirectional(
-      start: start,
-      top: verticalInset,
-      bottom: verticalInset,
-      width: width,
-      child: Transform.scale(
-        key: capsuleKeyPrefix == null
-            ? null
-            : ValueKey<String>('$capsuleKeyPrefix-$index'),
-        scale: scale,
-        alignment: Alignment.center,
-        child: IgnorePointer(
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              color: color.withValues(alpha: color.a * progress),
-              borderRadius: borderRadius,
-            ),
-          ),
-        ),
-      ),
     );
   }
 }
