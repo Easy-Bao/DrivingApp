@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:design_system/design_system.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:foundation/foundation.dart';
+import 'package:go_router/go_router.dart' show GoRouter;
 import 'package:go_router_modular/go_router_modular.dart';
 import 'package:maps/maps.dart';
 import 'package:material_ui/material_ui.dart';
@@ -24,9 +25,11 @@ class App extends StatefulWidget {
 }
 
 class _AppState extends State<App> with WidgetsBindingObserver {
+  late final GoRouter _router;
   late final SessionBloc _sessionBloc;
   late final LocationAccessCubit _locationAccessCubit;
   late final AppLifecycleCoordinator _lifecycleCoordinator;
+  late bool _showLocationOverlay;
   NetworkAvailabilityCoordinator? _networkAvailability;
 
   @override
@@ -50,7 +53,7 @@ class _AppState extends State<App> with WidgetsBindingObserver {
         ),
       ],
       child: MaterialApp.router(
-        routerConfig: Modular.routerConfig,
+        routerConfig: _router,
         theme: AppTheme.main,
         debugShowCheckedModeBanner: false,
         title: 'EasyRide Passenger',
@@ -84,7 +87,7 @@ class _AppState extends State<App> with WidgetsBindingObserver {
               ),
             ],
             child: LocationAccessOverlayScope(
-              enabled: _isPassengerRoute,
+              enabled: _showLocationOverlay,
               child: child ?? const SizedBox.shrink(),
             ),
           );
@@ -119,6 +122,7 @@ class _AppState extends State<App> with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    _router.routerDelegate.removeListener(_onRouteChanged);
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -126,6 +130,9 @@ class _AppState extends State<App> with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
+    _router = Modular.routerConfig;
+    _showLocationOverlay = _isPassengerRoute;
+    _router.routerDelegate.addListener(_onRouteChanged);
     _sessionBloc = Modular.get<SessionBloc>()..add(const SessionStarted());
     _locationAccessCubit = Modular.get<LocationAccessCubit>();
     _lifecycleCoordinator = Modular.get<AppLifecycleCoordinator>();
@@ -147,11 +154,19 @@ class _AppState extends State<App> with WidgetsBindingObserver {
     });
   }
 
-  bool get _isPassengerRoute => Modular
-      .routerConfig
-      .routerDelegate
-      .currentConfiguration
-      .uri
-      .path
-      .startsWith(AppRoutes.passengerModulePath);
+  bool get _isPassengerRoute {
+    final delegate = _router.routerDelegate;
+    return delegate.currentConfiguration.isNotEmpty &&
+        delegate.state.uri.path.startsWith(AppRoutes.passengerModulePath);
+  }
+
+  void _onRouteChanged() {
+    if (_showLocationOverlay == _isPassengerRoute) return;
+    WidgetsBinding.instance.scheduleFrameCallback((_) {
+      if (!mounted) return;
+      final enabled = _isPassengerRoute;
+      if (_showLocationOverlay == enabled) return;
+      setState(() => _showLocationOverlay = enabled);
+    });
+  }
 }
