@@ -38,21 +38,35 @@ class AppMapView extends StatefulWidget {
 
 class _AppMapViewState extends State<AppMapView> {
   AppMapController? _mapController;
+  bool _styleLoaded = false;
+  bool _hasStyledFrame = false;
   bool _mapLoaded = false;
   bool _mapLoadFailed = false;
   bool _chromeHidden = false;
   (String, int)? _preparingMap;
   int _mapGeneration = 0;
 
+  bool get _mapVisible => _hasStyledFrame || _mapLoaded;
+
+  bool _isCurrentMap((String, int) identity) =>
+      mounted && identity == (widget.styleUri, _mapGeneration);
+
+  void _resetMap() {
+    _mapController = null;
+    _styleLoaded = false;
+    _hasStyledFrame = false;
+    _mapLoaded = false;
+    _mapLoadFailed = false;
+    _chromeHidden = false;
+    _preparingMap = null;
+    _mapGeneration++;
+  }
+
   @override
   void didUpdateWidget(AppMapView oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.styleUri != oldWidget.styleUri) {
-      _mapController = null;
-      _mapLoaded = false;
-      _mapLoadFailed = false;
-      _chromeHidden = false;
-      _preparingMap = null;
+      _resetMap();
       return;
     }
 
@@ -113,10 +127,7 @@ class _AppMapViewState extends State<AppMapView> {
   }
 
   Future<void> _finishLoading((String, int) identity) async {
-    if (!mounted ||
-        _mapLoaded ||
-        _preparingMap == identity ||
-        identity != (widget.styleUri, _mapGeneration)) {
+    if (!_isCurrentMap(identity) || _mapLoaded || _preparingMap == identity) {
       return;
     }
     _preparingMap = identity;
@@ -125,14 +136,14 @@ class _AppMapViewState extends State<AppMapView> {
       if (controller != null) {
         await _hideMapChrome(controller);
       }
-      if (!mounted || identity != (widget.styleUri, _mapGeneration)) return;
+      if (!_isCurrentMap(identity)) return;
       setState(() {
         _mapLoaded = true;
         _mapLoadFailed = false;
       });
       widget.onMapLoaded?.call();
     } catch (_) {
-      if (mounted && identity == (widget.styleUri, _mapGeneration)) {
+      if (_isCurrentMap(identity) && !_mapVisible) {
         setState(() => _mapLoadFailed = true);
       }
     } finally {
@@ -156,12 +167,21 @@ class _AppMapViewState extends State<AppMapView> {
         zoom: widget.zoom,
         padding: widget.padding,
       ),
+      onStyleLoadedListener: (_) {
+        if (_isCurrentMap(mapIdentity)) _styleLoaded = true;
+      },
+      onRenderFrameFinishedListener: (_) {
+        if (!_isCurrentMap(mapIdentity) || !_styleLoaded || _mapVisible) {
+          return;
+        }
+        setState(() {
+          _hasStyledFrame = true;
+          _mapLoadFailed = false;
+        });
+      },
       onMapLoadedListener: (_) => unawaited(_finishLoading(mapIdentity)),
       onMapLoadErrorListener: (_) {
-        if (!mounted ||
-            _mapLoaded ||
-            _mapLoadFailed ||
-            mapIdentity != (widget.styleUri, _mapGeneration)) {
+        if (!_isCurrentMap(mapIdentity) || _mapVisible || _mapLoadFailed) {
           return;
         }
         setState(() => _mapLoadFailed = true);
@@ -179,7 +199,7 @@ class _AppMapViewState extends State<AppMapView> {
         }
       },
       onMapCreated: (controller) {
-        if (!mounted || mapIdentity != (widget.styleUri, _mapGeneration)) {
+        if (!_isCurrentMap(mapIdentity)) {
           return;
         }
 
@@ -202,7 +222,7 @@ class _AppMapViewState extends State<AppMapView> {
       fit: StackFit.expand,
       children: [
         map,
-        if (!_mapLoaded)
+        if (!_mapVisible)
           ColoredBox(
             color: Theme.of(context).colorScheme.surfaceContainerHighest,
             child: Center(
@@ -220,13 +240,7 @@ class _AppMapViewState extends State<AppMapView> {
                         ),
                         const SizedBox(height: 12),
                         FilledButton(
-                          onPressed: () => setState(() {
-                            _mapController = null;
-                            _mapLoadFailed = false;
-                            _chromeHidden = false;
-                            _preparingMap = null;
-                            _mapGeneration++;
-                          }),
+                          onPressed: () => setState(_resetMap),
                           child: const Text('Retry'),
                         ),
                       ] else ...[

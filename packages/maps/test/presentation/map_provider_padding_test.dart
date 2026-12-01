@@ -125,6 +125,59 @@ void main() {
     expect(find.text('Loading map…'), findsNothing);
   });
 
+  testWidgets('shows the first styled frame before all tiles finish loading', (
+    tester,
+  ) async {
+    final platform = _TestMapPlatform();
+    MapboxMapsFlutterPlatform.instance = platform;
+    var loadedCalls = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: MapProvider.buildMapView(
+            latitude: 14.5,
+            longitude: 120.9,
+            onMapLoaded: () => loadedCalls++,
+          ),
+        ),
+      ),
+    );
+
+    final interval = _loadedEvent().timeInterval;
+    final frame = RenderFrameFinishedEventData(
+      timeInterval: interval,
+      renderMode: RenderMode.PARTIAL,
+      needsRepaint: true,
+      placementChanged: false,
+    );
+    platform.onMapEvent!(frame);
+    await tester.pump();
+    expect(find.text('Loading map…'), findsOneWidget);
+
+    platform.onMapEvent!(StyleLoadedEventData(timeInterval: interval));
+    await tester.pump();
+    expect(find.text('Loading map…'), findsOneWidget);
+
+    platform.onMapEvent!(frame);
+    await tester.pump();
+    expect(find.text('Loading map…'), findsNothing);
+    expect(loadedCalls, 0);
+
+    platform.onMapEvent!(
+      MapLoadingErrorEventData(
+        type: MapLoadErrorType.TILE,
+        message: 'One tile is unavailable',
+        timestamp: 0,
+      ),
+    );
+    await tester.pump();
+    expect(find.text('Retry'), findsNothing);
+
+    platform.onMapEvent!(_loadedEvent());
+    await tester.pump();
+    expect(loadedCalls, 1);
+  });
+
   testWidgets('buildMapView preserves and forwards camera padding', (
     tester,
   ) async {
