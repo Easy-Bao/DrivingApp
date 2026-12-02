@@ -11,11 +11,14 @@ import 'package:passenger/src/features/active_ride/presentation/widgets/safety_r
 
 class _MockTrackRepository extends Mock implements TrackRepository {}
 
+bool? _submitted;
+
 Future<void> _openSheet(
   WidgetTester tester,
   TrackRepository repository, {
   double textScale = 1,
 }) async {
+  _submitted = null;
   await tester.pumpWidget(
     MaterialApp(
       theme: AppTheme.main,
@@ -25,17 +28,25 @@ Future<void> _openSheet(
         child: child!,
       ),
       home: Scaffold(
-        body: SafetyReportButton(
-          rideId: 'ride-7',
-          driverName: 'Alex Driver',
-          vehiclePlate: 'ABC 2034',
-          vehicleType: 'Tricycle',
-          trackRepository: repository,
+        body: Builder(
+          builder: (context) => TextButton(
+            onPressed: () async {
+              _submitted = await showSafetyReportSheet(
+                context,
+                rideId: 'ride-7',
+                driverName: 'Alex Driver',
+                vehiclePlate: 'ABC 2034',
+                vehicleType: 'Tricycle',
+                trackRepository: repository,
+              );
+            },
+            child: const Text('Open'),
+          ),
         ),
       ),
     ),
   );
-  await tester.tap(find.byTooltip('Report a safety issue'));
+  await tester.tap(find.text('Open'));
   await tester.pumpAndSettle();
 }
 
@@ -59,7 +70,7 @@ void main() {
 
     expect(find.text('Report a driver issue'), findsOneWidget);
     expect(find.text('Alex Driver'), findsOneWidget);
-    expect(find.text('ABC 2034 | Tricycle'), findsOneWidget);
+    expect(find.text('ABC 2034 · Tricycle'), findsOneWidget);
     expect(find.byType(ChoiceChip), findsNWidgets(10));
     expect(find.byIcon(LucideIcons.x), findsNothing);
     expect(find.byIcon(Icons.close), findsNothing);
@@ -141,13 +152,7 @@ void main() {
       await tester.tap(find.text('Done'));
       await tester.pumpAndSettle();
       expect(find.byType(BottomSheet), findsNothing);
-      expect(
-        find.byKey(const ValueKey('passenger-safety-issue-reported')),
-        findsOneWidget,
-      );
-      expect(find.text('Issue reported'), findsOneWidget);
-      expect(find.byTooltip('Report a safety issue'), findsNothing);
-      await tester.pump(const Duration(seconds: 4));
+      expect(_submitted, isTrue);
     },
   );
 

@@ -1,101 +1,6 @@
 import 'package:design_system/design_system.dart';
-import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:passenger/src/features/active_ride/domain/repositories/track_repository.dart';
-
-class const SafetyReportButton({
-  super.key,
-  required this.rideId,
-  this.driverName = '',
-  this.vehiclePlate = '',
-  this.vehicleType = '',
-  required this.trackRepository,
-}) extends StatefulWidget {
-  final String? rideId;
-  final String driverName;
-  final String vehiclePlate;
-  final String vehicleType;
-  final TrackRepository trackRepository;
-
-  @override
-  State<SafetyReportButton> createState() => _SafetyReportButtonState();
-}
-
-class _SafetyReportButtonState extends State<SafetyReportButton> {
-  bool _hasReported = false;
-
-  @override
-  void didUpdateWidget(covariant SafetyReportButton oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (widget.rideId != oldWidget.rideId) {
-      _hasReported = false;
-    }
-  }
-
-  Future<void> _openReportSheet() async {
-    final rideId = widget.rideId;
-    if (rideId == null || rideId.isEmpty || _hasReported) return;
-    final submitted = await showSafetyReportSheet(
-      context,
-      rideId: rideId,
-      driverName: widget.driverName,
-      vehiclePlate: widget.vehiclePlate,
-      vehicleType: widget.vehicleType,
-      trackRepository: widget.trackRepository,
-    );
-    if (submitted && mounted) {
-      setState(() => _hasReported = true);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    if (_hasReported) {
-      final semanticColors = context.semanticColors;
-      return Semantics(
-        container: true,
-        liveRegion: true,
-        child: Padding(
-          key: const ValueKey('passenger-safety-issue-reported'),
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.md,
-            vertical: AppSpacing.sm,
-          ),
-          child: Text(
-            'Issue reported',
-            style: context.textStyles.labelLarge?.copyWith(
-              color: semanticColors.onSuccessContainer,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ),
-      );
-    }
-
-    final colors = context.colorScheme;
-    final canReport = widget.rideId != null && widget.rideId!.isNotEmpty;
-    return Tooltip(
-      message: 'Report a safety issue',
-      child: TextButton.icon(
-        onPressed: canReport ? _openReportSheet : null,
-        style:
-            TextButton.styleFrom(
-              foregroundColor: colors.onSurfaceVariant,
-              enableFeedback: false,
-              splashFactory: NoSplash.splashFactory,
-            ).copyWith(
-              overlayColor: WidgetStateProperty.resolveWith(
-                (states) => states.contains(WidgetState.focused)
-                    ? colors.primary.withValues(alpha: 0.12)
-                    : Colors.transparent,
-              ),
-            ),
-        icon: const Icon(LucideIcons.flag_triangle_right, size: 16),
-        label: const Text('Report an issue'),
-      ),
-    );
-  }
-}
 
 Future<bool> showSafetyReportSheet(
   BuildContext context, {
@@ -154,7 +59,7 @@ class const _ReportTripSummary({
     final vehicleLabel = [
       plate.trim(),
       vehicle.trim(),
-    ].where((value) => value.isNotEmpty).join(' | ');
+    ].where((value) => value.isNotEmpty).join(' · ');
     final displayName = name.trim();
     final initials = displayName
         .split(RegExp(r'\s+'))
