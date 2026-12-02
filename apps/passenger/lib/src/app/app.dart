@@ -17,7 +17,6 @@ import 'package:passenger/src/features/booking/presentation/bloc/booking/booking
 import 'package:passenger/src/features/booking/presentation/bloc/booking_draft/booking_draft_cubit.dart';
 import 'package:passenger/src/features/profile/domain/repositories/profile_repository.dart';
 import 'package:passenger/src/features/profile/presentation/bloc/profile_cubit.dart';
-import 'package:passenger/src/features/profile/presentation/widgets/profile_session_loader.dart';
 
 class App extends StatefulWidget {
   const App({super.key});
@@ -42,7 +41,6 @@ class _AppState extends State<App> with WidgetsBindingObserver {
         BlocProvider<BookingDraftCubit>.value(
           value: Modular.get<BookingDraftCubit>(),
         ),
-        BlocProvider<ProfileCubit>.value(value: Modular.get<ProfileCubit>()),
         BlocProvider<TrackDriverCubit>(
           create: (_) {
             return TrackDriverCubit(
@@ -88,11 +86,9 @@ class _AppState extends State<App> with WidgetsBindingObserver {
                 },
               ),
             ],
-            child: ProfileSessionLoader(
-              child: LocationAccessOverlayScope(
-                enabled: _showLocationOverlay,
-                child: child ?? const SizedBox.shrink(),
-              ),
+            child: LocationAccessOverlayScope(
+              enabled: _showLocationOverlay,
+              child: child ?? const SizedBox.shrink(),
             ),
           );
           final networkAvailability = _networkAvailability;

@@ -14,8 +14,6 @@ import 'package:passenger/src/features/auth/auth_routes.dart';
 import 'package:passenger/src/features/auth/presentation/bloc/session/session_bloc.dart';
 import 'package:passenger/src/features/booking/booking_routes.dart';
 import 'package:passenger/src/features/booking/presentation/bloc/booking_draft/booking_draft_cubit.dart';
-import 'package:passenger/src/features/profile/domain/repositories/profile_repository.dart';
-import 'package:passenger/src/features/profile/presentation/bloc/profile_cubit.dart';
 
 const _searchPath =
     '${AppRoutes.passengerModulePath}${BookingRoutes.searchDestinationPath}';
@@ -25,8 +23,6 @@ class _MockSessionBloc extends MockBloc<SessionEvent, SessionState>
 
 class _MockLocationAccessRepository extends Mock
     implements LocationAccessRepository {}
-
-class _MockProfileRepository extends Mock implements ProfileRepository {}
 
 class _TestModule extends Module {
   _TestModule(this.session, this.location);
@@ -42,10 +38,7 @@ class _TestModule extends Module {
       ..addLazySingleton<AppLifecycleCoordinator>(
         (_) => AppLifecycleCoordinator(),
       )
-      ..addLazySingleton<BookingDraftCubit>((_) => BookingDraftCubit())
-      ..addLazySingleton<ProfileCubit>(
-        (_) => ProfileCubit(repository: _MockProfileRepository()),
-      );
+      ..addLazySingleton<BookingDraftCubit>((_) => BookingDraftCubit());
   }
 
   @override
