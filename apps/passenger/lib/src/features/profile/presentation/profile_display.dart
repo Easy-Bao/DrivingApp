@@ -33,3 +33,18 @@ String profileInitials(String name) {
 }
 
 bool _isPersonName(String value) => value.isNotEmpty && !value.contains('@');
+
+/// Formats a Philippine mobile number as `+63 917 000 0001`, returning other
+/// values unchanged so unexpected formats still render.
+String formatProfilePhone(String phone) {
+  final trimmed = phone.trim();
+  var digits = trimmed.replaceAll(RegExp(r'\D'), '');
+  if (digits.startsWith('63')) {
+    digits = digits.substring(2);
+  } else if (digits.startsWith('0')) {
+    digits = digits.substring(1);
+  }
+  if (digits.length != 10) return trimmed;
+  return '+63 ${digits.substring(0, 3)} ${digits.substring(3, 6)} '
+      '${digits.substring(6)}';
+}

@@ -9,7 +9,6 @@ import 'package:mocktail/mocktail.dart';
 import 'package:passenger/src/features/auth/presentation/bloc/session/session_bloc.dart';
 import 'package:passenger/src/features/profile/presentation/bloc/profile_cubit.dart';
 import 'package:passenger/src/features/profile/presentation/pages/account_page.dart';
-import 'package:passenger/src/features/profile/presentation/widgets/profile_avatar.dart';
 
 class MockProfileCubit extends MockCubit<ProfileState>
     implements ProfileCubit {}
@@ -69,17 +68,38 @@ void main() {
     expect(find.byType(LinearProgressIndicator), findsNothing);
   });
 
-  testWidgets('keeps the profile summary informational', (tester) async {
+  testWidgets('opens personal details from the profile card', (tester) async {
     await tester.pumpWidget(buildSubject());
 
-    await tester.tap(find.text('Test Passenger'));
-    await tester.tap(find.byType(ProfileAvatar));
-
-    expect(find.text('Profile Info'), findsNothing);
-    expect(find.byIcon(Icons.edit), findsNothing);
+    expect(find.text('Test Passenger'), findsOneWidget);
+    expect(find.text('+63 917 000 0001'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey<String>('passenger-account-profile')),
+      findsOneWidget,
+    );
+    expect(find.text('Personal Details'), findsNothing);
     expect(find.text('Safety Center'), findsNothing);
     expect(find.text('Settings'), findsNothing);
+    expect(
+      find.bySemanticsLabel(
+        'Test Passenger, +63 917 000 0001, Personal details',
+      ),
+      findsOneWidget,
+    );
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('falls back to email when no phone is on file', (tester) async {
+    when(() => profileCubit.state).thenReturn(
+      const ProfileState(
+        name: 'Test Passenger',
+        email: 'passenger@example.com',
+      ),
+    );
+
+    await tester.pumpWidget(buildSubject());
+
+    expect(find.text('passenger@example.com'), findsOneWidget);
   });
 
   testWidgets('shows the session name instead of an email fallback name', (
@@ -113,7 +133,11 @@ void main() {
 
     expect(find.text('Test Passenger'), findsNothing);
     expect(find.text('Passenger'), findsOneWidget);
-    expect(find.text('Add your mobile number'), findsOneWidget);
+    expect(find.text('Add your mobile number'), findsNothing);
+    expect(
+      find.byKey(const ValueKey<String>('passenger-account-profile')),
+      findsNothing,
+    );
     expect(
       find.byKey(const ValueKey('passenger-account-logout')),
       findsNothing,
@@ -143,8 +167,9 @@ void main() {
       var logoutCount = 0;
       await tester.pumpWidget(buildSubject(onLogout: () => logoutCount++));
 
-      expect(find.text('Personal Details'), findsOneWidget);
-      expect(find.text('Saved Places'), findsOneWidget);
+      expect(find.text('Saved places'), findsOneWidget);
+      expect(find.text('Profile and saved places'), findsNothing);
+      expect(find.text('ACCOUNT'), findsNothing);
       expect(find.text('Settings'), findsNothing);
       expect(find.text('PREFERENCES'), findsNothing);
       expect(find.text('Help Center'), findsNothing);
@@ -166,7 +191,12 @@ void main() {
 
       await tester.tap(find.byKey(const ValueKey('passenger-account-logout')));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Log out'));
+      await tester.tap(
+        find.descendant(
+          of: find.byType(AppConfirmDialog),
+          matching: find.text('Log out'),
+        ),
+      );
       await tester.pumpAndSettle();
       expect(logoutCount, 1);
     },
@@ -223,9 +253,7 @@ void main() {
     );
 
     final detailsTile = tester.widget<InkWell>(
-      find.byKey(
-        const ValueKey<String>('passenger-account-item-Personal Details'),
-      ),
+      find.byKey(const ValueKey<String>('passenger-account-profile')),
     );
     expect(detailsTile.enableFeedback, isFalse);
     expect(detailsTile.splashFactory, NoSplash.splashFactory);

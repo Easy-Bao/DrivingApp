@@ -52,4 +52,17 @@ void main() {
       expect(profileInitials('Émile 😀Doe'), 'É😀');
     });
   });
+
+  group('formatProfilePhone', () {
+    test('groups Philippine mobile numbers', () {
+      expect(formatProfilePhone('+639170000001'), '+63 917 000 0001');
+      expect(formatProfilePhone('09170000001'), '+63 917 000 0001');
+      expect(formatProfilePhone('+63 917 000 0001'), '+63 917 000 0001');
+    });
+
+    test('leaves unexpected values untouched', () {
+      expect(formatProfilePhone(' 12345 '), '12345');
+      expect(formatProfilePhone(''), '');
+    });
+  });
 }
