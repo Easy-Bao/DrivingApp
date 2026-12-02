@@ -11,7 +11,7 @@ final class TrackRepositoryImpl({required this._remoteDataSource})
   final RideRemoteDataSource _remoteDataSource;
 
   @override
-  Future<List<List<double>>?> getRoutePolyline({
+  Future<DriverRoute?> getDriverRoute({
     required double startLat,
     required double startLng,
     required double endLat,
@@ -25,7 +25,10 @@ final class TrackRepositoryImpl({required this._remoteDataSource})
         endLng,
       );
       if (route != null && route.hasGeometry) {
-        return route.validPolylinePoints;
+        return (
+          points: route.validPolylinePoints,
+          durationSeconds: route.durationSeconds,
+        );
       }
       return null;
     } catch (error) {

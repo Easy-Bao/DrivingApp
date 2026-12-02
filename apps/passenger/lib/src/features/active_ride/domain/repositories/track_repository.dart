@@ -1,8 +1,10 @@
 import 'package:foundation/foundation.dart';
 import 'package:passenger/src/features/active_ride/active_ride.dart';
 
+typedef DriverRoute = ({List<List<double>> points, int durationSeconds});
+
 abstract interface class TrackRepository {
-  Future<List<List<double>>?> getRoutePolyline({
+  Future<DriverRoute?> getDriverRoute({
     required double startLat,
     required double startLng,
     required double endLat,

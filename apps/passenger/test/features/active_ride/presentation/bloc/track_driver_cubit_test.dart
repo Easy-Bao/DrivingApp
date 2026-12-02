@@ -108,17 +108,20 @@ void main() {
     test('preserves active polling after cancelTripRequest fails', () async {
       var pollCount = 0;
       when(
-        () => repo.getRoutePolyline(
+        () => repo.getDriverRoute(
           startLat: any(named: 'startLat'),
           startLng: any(named: 'startLng'),
           endLat: any(named: 'endLat'),
           endLng: any(named: 'endLng'),
         ),
       ).thenAnswer(
-        (_) async => const [
-          [120.9842, 14.5995],
-          [120.9942, 14.6095],
-        ],
+        (_) async => (
+          points: const [
+            [120.9842, 14.5995],
+            [120.9942, 14.6095],
+          ],
+          durationSeconds: 300,
+        ),
       );
       when(() => repo.getRideStatusUpdate('ride-42')).thenAnswer((_) async {
         return const Ok(
@@ -237,7 +240,7 @@ void main() {
       'reuses the active synchronization path for a realtime resync',
       () async {
         when(
-          () => repo.getRoutePolyline(
+          () => repo.getDriverRoute(
             startLat: any(named: 'startLat'),
             startLng: any(named: 'startLng'),
             endLat: any(named: 'endLat'),
@@ -311,7 +314,7 @@ void main() {
             const Ok(DriverLocation(latitude: 7.828, longitude: 123.434)),
       );
       when(
-        () => repo.getRoutePolyline(
+        () => repo.getDriverRoute(
           startLat: any(named: 'startLat'),
           startLng: any(named: 'startLng'),
           endLat: any(named: 'endLat'),
@@ -374,7 +377,7 @@ void main() {
                 : const Ok(DriverLocation(latitude: 2, longitude: 2));
           });
       when(
-        () => repo.getRoutePolyline(
+        () => repo.getDriverRoute(
           startLat: any(named: 'startLat'),
           startLng: any(named: 'startLng'),
           endLat: any(named: 'endLat'),
@@ -435,18 +438,21 @@ void main() {
       'emits TrackDriverInProgress when repo returns route polyline',
       build: () {
         when(
-          () => repo.getRoutePolyline(
+          () => repo.getDriverRoute(
             startLat: any(named: 'startLat'),
             startLng: any(named: 'startLng'),
             endLat: any(named: 'endLat'),
             endLng: any(named: 'endLng'),
           ),
         ).thenAnswer(
-          (_) async => [
-            [123.434, 7.828],
-            [123.435, 7.829],
-            [123.436, 7.830],
-          ],
+          (_) async => (
+            points: const [
+              [123.434, 7.828],
+              [123.435, 7.829],
+              [123.436, 7.830],
+            ],
+            durationSeconds: 300,
+          ),
         );
         when(() => repo.getRideStatusUpdate(any())).thenAnswer(
           (_) async => const Ok(
@@ -486,7 +492,7 @@ void main() {
       'emits TrackDriverInProgress with the server location when route is unavailable',
       build: () {
         when(
-          () => repo.getRoutePolyline(
+          () => repo.getDriverRoute(
             startLat: any(named: 'startLat'),
             startLng: any(named: 'startLng'),
             endLat: any(named: 'endLat'),
@@ -570,13 +576,15 @@ void main() {
       'emits TrackDriverCompleted when server reports RideStatus.completed',
       build: () {
         when(
-          () => repo.getRoutePolyline(
+          () => repo.getDriverRoute(
             startLat: any(named: 'startLat'),
             startLng: any(named: 'startLng'),
             endLat: any(named: 'endLat'),
             endLng: any(named: 'endLng'),
           ),
-        ).thenAnswer((_) async => []);
+        ).thenAnswer(
+          (_) async => (points: const <List<double>>[], durationSeconds: 0),
+        );
         when(() => session.readActiveRideId())
             .thenAnswer((_) async => 'ride-1');
         when(() => repo.getRideStatusUpdate('ride-1')).thenAnswer(
@@ -655,13 +663,13 @@ void main() {
     }) async {
       when(() => session.readActiveRideId()).thenAnswer((_) async => rideId);
       when(
-        () => repo.getRoutePolyline(
+        () => repo.getDriverRoute(
           startLat: any(named: 'startLat'),
           startLng: any(named: 'startLng'),
           endLat: any(named: 'endLat'),
           endLng: any(named: 'endLng'),
         ),
-      ).thenAnswer((_) async => route);
+      ).thenAnswer((_) async => (points: route, durationSeconds: 300));
       when(() => repo.getRideStatusUpdate(rideId)).thenAnswer(
         (_) async => const Ok(
           RideUpdate(
@@ -708,6 +716,7 @@ void main() {
           route: routeWithInvalidLead,
         );
         expect(state.routePoints, equals(routeWithInvalidLead));
+        expect(state.eta, '5 min');
       },
     );
 
@@ -722,6 +731,7 @@ void main() {
           ],
         );
         expect(state.routePoints, isNull);
+        expect(state.eta, isEmpty);
       },
     );
 

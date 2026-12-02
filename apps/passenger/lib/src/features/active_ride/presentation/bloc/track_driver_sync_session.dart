@@ -48,6 +48,8 @@ class TrackDriverSyncSession {
   final Future<void> Function() onStopBackgroundTelemetry;
 
   List<List<double>>? _routePoints;
+  int? _pickupEtaSeconds;
+  int? _destinationEtaSeconds;
   double _progress = 0.0;
   double _lastDriverLatitude;
   double _lastDriverLongitude;
@@ -166,15 +168,16 @@ class TrackDriverSyncSession {
         rideUpdate.status != RideStatus.inTransit &&
         _canRetryRoute(_pickupRouteLastAttempt, now)) {
       _pickupRouteLastAttempt = now;
-      final candidate = await repository.getRoutePolyline(
+      final candidate = await repository.getDriverRoute(
         startLat: resolvedDriverLat,
         startLng: resolvedDriverLng,
         endLat: endLat,
         endLng: endLng,
       );
       if (!isCurrentOperation(generation)) return;
-      if (_hasRouteGeometry(candidate)) {
-        _routePoints = candidate;
+      if (candidate != null && _hasRouteGeometry(candidate.points)) {
+        _routePoints = candidate.points;
+        _pickupEtaSeconds = candidate.durationSeconds;
       }
     }
     if (locationFetched &&
@@ -183,15 +186,16 @@ class TrackDriverSyncSession {
         targetLongitude != null &&
         _canRetryRoute(_destinationRouteLastAttempt, now)) {
       _destinationRouteLastAttempt = now;
-      final candidate = await repository.getRoutePolyline(
+      final candidate = await repository.getDriverRoute(
         startLat: resolvedDriverLat,
         startLng: resolvedDriverLng,
         endLat: targetLatitude,
         endLng: targetLongitude,
       );
       if (!isCurrentOperation(generation)) return;
-      if (_hasRouteGeometry(candidate)) {
-        _routePoints = candidate;
+      if (candidate != null && _hasRouteGeometry(candidate.points)) {
+        _routePoints = candidate.points;
+        _destinationEtaSeconds = candidate.durationSeconds;
         _progress = 0;
       }
     }
@@ -260,10 +264,15 @@ class TrackDriverSyncSession {
     return false;
   }
 
-  static String _etaLabelFor(RideStatus status) => switch (status) {
-    RideStatus.accepted => 'To Pickup',
-    RideStatus.arrived => 'Arrived',
-    RideStatus.inTransit => 'On Trip',
-    _ => 'Calculating...',
-  };
+  String _etaLabelFor(RideStatus status) => formatEtaMinutes(switch (status) {
+    RideStatus.accepted => _pickupEtaSeconds,
+    RideStatus.inTransit => _destinationEtaSeconds,
+    _ => null,
+  });
+
+  static String formatEtaMinutes(int? seconds) {
+    if (seconds == null || seconds <= 0) return '';
+    final minutes = (seconds / 60).ceil();
+    return '$minutes min';
+  }
 }
