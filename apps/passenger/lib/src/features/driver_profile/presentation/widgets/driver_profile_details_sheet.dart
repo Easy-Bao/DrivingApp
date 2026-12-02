@@ -62,7 +62,11 @@ class _DriverProfileDetailsSheetState extends State<DriverProfileDetailsSheet> {
   }
 
   void _onScroll() {
-    if (!_scrollController.hasClients || _loadMoreErrorMessage != null) return;
+    if (!_scrollController.hasClients ||
+        _loadMoreErrorMessage != null ||
+        _reviewsErrorMessage != null) {
+      return;
+    }
     if (_scrollController.position.pixels >=
         _scrollController.position.maxScrollExtent - 200) {
       unawaited(_loadMoreDriverReviews());
@@ -113,7 +117,17 @@ class _DriverProfileDetailsSheetState extends State<DriverProfileDetailsSheet> {
         _loadMoreErrorMessage = null;
         _isLoadingStats = false;
       });
+      _fillViewportAfterLayout();
     }
+  }
+
+  /// A short page cannot be scrolled, so keep loading until the list fills
+  /// the sheet or the driver has no more reviews.
+  void _fillViewportAfterLayout() {
+    if (!_hasMore) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _onScroll();
+    });
   }
 
   Future<void> _loadMoreDriverReviews() async {
@@ -150,6 +164,7 @@ class _DriverProfileDetailsSheetState extends State<DriverProfileDetailsSheet> {
         _loadMoreErrorMessage = loadMoreError;
         _isLoadingMore = false;
       });
+      if (loadMoreError == null) _fillViewportAfterLayout();
     }
   }
 

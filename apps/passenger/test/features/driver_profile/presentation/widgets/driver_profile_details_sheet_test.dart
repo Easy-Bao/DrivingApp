@@ -102,6 +102,81 @@ void main() {
   );
 
   testWidgets(
+    'loads the next page when the first page is too short to scroll',
+    (tester) async {
+      tester.view.physicalSize = const Size(800, 1800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final repository = _MockDriverProfileRepository();
+      when(() => repository.fetchStats('driver-1')).thenAnswer(
+        (_) async => const Ok(DriverProfileStats(completedTrips: 7)),
+      );
+      when(
+        () =>
+            repository.fetchReviews('driver-1', page: 1, limit: 3, cursor: ''),
+      ).thenAnswer(
+        (_) async => const Ok(
+          OffsetPage<DriverReview>(
+            items: [
+              DriverReview(
+                passengerName: 'Alex',
+                comment: 'Smooth.',
+                rating: 5,
+              ),
+            ],
+            nextOffset: 1,
+            hasMore: true,
+            nextCursor: 'cursor-page-2',
+          ),
+        ),
+      );
+      when(
+        () => repository.fetchReviews(
+          'driver-1',
+          page: 2,
+          limit: 3,
+          cursor: 'cursor-page-2',
+        ),
+      ).thenAnswer(
+        (_) async => const Ok(
+          OffsetPage<DriverReview>(
+            items: [
+              DriverReview(
+                passengerName: 'Dana',
+                comment: 'On time.',
+                rating: 5,
+              ),
+            ],
+            nextOffset: 2,
+            hasMore: false,
+          ),
+        ),
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.main,
+          home: Scaffold(
+            body: DriverProfileDetailsSheet(
+              driverId: 'driver-1',
+              driverName: 'Jordan Reyes',
+              vehicleType: 'Tricycle',
+              plateNumber: 'ABC-123',
+              rating: '4.9',
+              repository: repository,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Dana'), findsOneWidget);
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+    },
+  );
+
+  testWidgets(
     'shows error state and retries instead of pretending there are no reviews',
     (tester) async {
       final repository = _MockDriverProfileRepository();
