@@ -216,10 +216,7 @@ void main() {
       );
       await cubit.load('707');
 
-      expect(
-        cubit.state.errorMessage,
-        'Cannot reach the server. Check that the server is running and try again.',
-      );
+      expect(cubit.state.errorMessage, 'Unable to connect. Try again.');
       await cubit.close();
     },
   );

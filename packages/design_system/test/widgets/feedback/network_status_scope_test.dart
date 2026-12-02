@@ -70,10 +70,7 @@ void main() {
         find.byKey(const ValueKey<String>('app-network-status-banner')),
         findsOneWidget,
       );
-      expect(
-        find.text('No internet connection. Reconnecting...'),
-        findsOneWidget,
-      );
+      expect(find.text('No connection'), findsOneWidget);
       expect(find.byType(Icon), findsNothing);
       expect(find.text('Inline failure'), findsNothing);
 
@@ -116,10 +113,7 @@ void main() {
         const ValueKey<String>('app-network-status-banner'),
       );
       expect(bannerFinder, findsOneWidget);
-      expect(
-        find.text('No internet connection. Reconnecting...'),
-        findsOneWidget,
-      );
+      expect(find.text('No connection'), findsOneWidget);
       expect(
         find.descendant(of: bannerFinder, matching: find.byType(Icon)),
         findsNothing,

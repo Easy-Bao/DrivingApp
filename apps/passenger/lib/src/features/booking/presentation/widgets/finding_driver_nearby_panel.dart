@@ -274,7 +274,7 @@ class _FindingDriverNearbyPanelState extends State<FindingDriverNearbyPanel> {
                                 const SizedBox(height: 2),
                                 Text(
                                   widget.availability.hasLoaded
-                                      ? 'No drivers available yet. We’ll keep checking nearby.'
+                                      ? 'No drivers nearby yet.'
                                       : 'Available drivers will appear here.',
                                   style: context.textStyles.bodySmall?.copyWith(
                                     color: colors.onSurfaceVariant,

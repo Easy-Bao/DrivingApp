@@ -30,16 +30,9 @@ void main() {
 
     verify(() => repository.resetPassword(email: 'driver@example.com'))
         .called(1);
+    expect(find.text('Something went wrong. Try again.'), findsOneWidget);
     expect(
-      find.text('The server could not complete your request. Try again.'),
-      findsOneWidget,
-    );
-    expect(
-      tester
-          .getTopLeft(
-            find.text('The server could not complete your request. Try again.'),
-          )
-          .dy,
+      tester.getTopLeft(find.text('Something went wrong. Try again.')).dy,
       greaterThan(tester.getBottomLeft(find.byType(TextField)).dy),
     );
     expect(tester.takeException(), isNull);

@@ -395,7 +395,7 @@ class ChatCubit({required this._chatRepository, this.currentUserId})
             errorMessage: state.isRoomLocked
                 ? null
                 : _everConnected
-                ? 'Connection lost. Reconnecting automatically...'
+                ? 'Connection lost. Reconnecting…'
                 : state.errorMessage,
           ),
         );

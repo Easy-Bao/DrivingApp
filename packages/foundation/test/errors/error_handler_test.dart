@@ -11,7 +11,7 @@ void main() {
       const ServerFailure('database password leaked by the server'),
     );
 
-    expect(message, 'The server could not complete your request. Try again.');
+    expect(message, 'Something went wrong. Try again.');
     expect(message, isNot(contains('database')));
   });
 
@@ -33,11 +33,8 @@ void main() {
       const DataParsingException(message: 'missing field driver_id'),
     );
 
-    expect(failure.title, 'Invalid server response');
-    expect(
-      failure.userMessage,
-      'Received an unexpected response format. Try again.',
-    );
+    expect(failure.title, 'Something went wrong');
+    expect(failure.userMessage, 'Something went wrong. Try again.');
     expect(failure.userMessage, isNot(contains('driver_id')));
   });
 
@@ -52,7 +49,7 @@ void main() {
       ErrorHandler.getErrorMessage(
         const NetworkFailure('SocketException: connection refused'),
       ),
-      "Couldn't connect. Check your internet connection and try again.",
+      'Check your internet and try again.',
     );
     expect(
       ErrorHandler.getErrorMessage(
@@ -68,14 +65,14 @@ void main() {
       403: "You don't have permission to do that.",
       400: 'Check the highlighted fields.',
       422: 'Check the highlighted fields.',
-      404: 'The requested item was not found on the server.',
+      404: 'This is no longer available.',
       408: 'The request took too long. Try again.',
-      409: 'This information changed on the server. Refresh and try again.',
+      409: 'This was updated. Refresh and try again.',
       429: 'Too many requests. Wait a moment and try again.',
-      502: 'The server received an invalid response upstream. Try again later.',
-      503: 'The service is unavailable. Try again later.',
+      502: 'Service unavailable. Try again shortly.',
+      503: 'Service unavailable. Try again shortly.',
       504: 'The request took too long. Try again.',
-      500: 'The server encountered an error. Try again later.',
+      500: 'Something went wrong. Try again.',
     };
 
     for (final entry in expectedMessages.entries) {
@@ -98,7 +95,7 @@ void main() {
     final failure = ErrorHandler.getAppFailure(technicalError);
 
     expect(failure.title, 'Service unavailable');
-    expect(failure.userMessage, contains('service is unavailable'));
+    expect(failure.userMessage, 'Service unavailable. Try again shortly.');
     expect(failure.actionText, 'Retry');
     expect(failure.type, ErrorType.server);
     expect(failure.technicalLog, same(technicalError));
@@ -115,7 +112,7 @@ void main() {
             osError: OSError('Connection refused', 111),
           ),
         ),
-        'Cannot reach the server. Check that the server is running and try again.',
+        'Unable to connect. Try again.',
       );
       expect(
         ErrorHandler.getErrorMessage(
@@ -123,7 +120,7 @@ void main() {
             category: NetworkErrorCategory.connectionRefused,
           ),
         ),
-        'Cannot reach the server. Check that the server is running and try again.',
+        'Unable to connect. Try again.',
       );
       expect(
         ErrorHandler.getErrorMessage(
@@ -132,11 +129,11 @@ void main() {
             osError: OSError('Network is unreachable', 101),
           ),
         ),
-        "Couldn't connect. Check your internet connection and try again.",
+        'Check your internet and try again.',
       );
       expect(
         ErrorHandler.getErrorMessage(const HandshakeException('tls failed')),
-        'Could not verify a secure server connection. Check your network or device clock and try again.',
+        'Secure connection failed. Check your network.',
       );
       expect(
         ErrorHandler.getErrorMessage(
@@ -145,7 +142,7 @@ void main() {
             type: DioExceptionType.cancel,
           ),
         ),
-        'The request was cancelled before completing. Try again.',
+        'Request canceled. Try again.',
       );
       expect(
         ErrorHandler.getErrorMessage(TimeoutException('internal timeout')),
@@ -158,7 +155,7 @@ void main() {
             osError: OSError('Connection refused', 61),
           ),
         ),
-        'Cannot reach the server. Check that the server is running and try again.',
+        'Unable to connect. Try again.',
       );
     },
   );

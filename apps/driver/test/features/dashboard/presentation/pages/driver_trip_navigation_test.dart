@@ -227,7 +227,7 @@ void main() {
             states.add(
               DashboardState(
                 activeRides: [trip],
-                errorMessage: "Couldn't connect. Check your internet connection and try again.",
+                errorMessage: 'Check your internet and try again.',
               ),
             );
             await tester.pumpAndSettle();

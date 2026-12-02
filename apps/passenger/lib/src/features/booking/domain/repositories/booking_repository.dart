@@ -26,21 +26,21 @@ extension BookingRepositoryResultApi on BookingRepository {
     BookingSessionRequest request,
   ) => captureResult(
     () => createSession(request),
-    message: 'Booking services are temporarily unavailable.',
+    message: 'Booking is unavailable. Try again shortly.',
   );
 
   Future<Result<List<BookingOffer>, DomainFailure>> fetchOffersResult(
     String sessionId,
   ) => captureResult(
     () => fetchOffers(sessionId),
-    message: 'Booking services are temporarily unavailable.',
+    message: 'Booking is unavailable. Try again shortly.',
   );
 
   Future<Result<BidSessionSnapshot, DomainFailure>> fetchSessionResult(
     String sessionId,
   ) => captureResult(
     () => fetchSession(sessionId),
-    message: 'Booking services are temporarily unavailable.',
+    message: 'Booking is unavailable. Try again shortly.',
   );
 
   Future<Result<AcceptedBooking, DomainFailure>> acceptOfferResult({
@@ -48,12 +48,12 @@ extension BookingRepositoryResultApi on BookingRepository {
     required String offerId,
   }) => captureResult(
     () => acceptOffer(sessionId: sessionId, offerId: offerId),
-    message: 'Booking services are temporarily unavailable.',
+    message: 'Booking is unavailable. Try again shortly.',
   );
 
   Future<Result<void, DomainFailure>> cancelSessionResult(String sessionId) =>
       captureResult(
         () => cancelSession(sessionId),
-        message: 'Booking services are temporarily unavailable.',
+        message: 'Booking is unavailable. Try again shortly.',
       );
 }

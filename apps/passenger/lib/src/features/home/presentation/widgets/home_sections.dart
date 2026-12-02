@@ -246,9 +246,9 @@ class HomeRecentActivitySection extends StatelessWidget {
       return const SizedBox.shrink();
     }
     final title = switch (state.failureKind) {
-      RideHistoryFailureKind.connection => 'Connection error',
-      RideHistoryFailureKind.server => 'Server error',
-      RideHistoryFailureKind.other => 'Could not load recent activity',
+      RideHistoryFailureKind.connection => 'No connection',
+      RideHistoryFailureKind.server ||
+      RideHistoryFailureKind.other => 'Unable to load activity',
     };
     return AppRetryErrorView(
       title: title,

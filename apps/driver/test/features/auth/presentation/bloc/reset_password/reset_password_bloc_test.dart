@@ -101,9 +101,7 @@ void main() {
       );
       expect(states, const [
         ResetPasswordResending(),
-        ResetPasswordResendFailure(
-          'The server could not complete your request. Try again.',
-        ),
+        ResetPasswordResendFailure('Something went wrong. Try again.'),
       ]);
     },
   );

@@ -107,7 +107,7 @@ final class HomeRepositoryImpl({required this._homeRemoteDataSource})
     }
     return FailureMapper.fromException(
       error,
-      serverMessage: 'Home data is temporarily unavailable. Please try again.',
+      serverMessage: 'Unable to load home. Try again.',
       validationMessage: 'Invalid home data request.',
     );
   }

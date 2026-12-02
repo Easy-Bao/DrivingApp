@@ -56,7 +56,7 @@ Failure mapBookingFailure(
   }
   if (error is FormatException || error is DataParsingException) {
     return ValidationFailure(
-      parsingMessage ?? 'The server response is invalid.',
+      parsingMessage ?? 'Something went wrong. Try again.',
     );
   }
   if (handleCache && error is CacheException) {

@@ -240,9 +240,7 @@ Failure _mapFailure(Object error) {
     );
   }
   if (error is CacheException) {
-    return const CacheFailure(
-      'Saved profile information is unavailable. Please try again.',
-    );
+    return const CacheFailure('Saved profile unavailable. Try again.');
   }
   if (error is ServerException) {
     if (error.statusCode == 401) {

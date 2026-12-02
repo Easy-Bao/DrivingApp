@@ -67,9 +67,7 @@ extension _BookingBlocSessionRecovery on BookingBloc {
           snapshot = value;
       }
       if (snapshot.id != sessionId) {
-        throw const ValidationFailure(
-          'The saved request did not match the server response.',
-        );
+        throw const ValidationFailure('Your ride request changed. Try again.');
       }
 
       if (snapshot.isAccepted) {

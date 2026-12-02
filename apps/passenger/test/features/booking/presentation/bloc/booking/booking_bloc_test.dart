@@ -500,7 +500,7 @@ void main() {
             .having(
               (state) => state.message,
               'message',
-              "Couldn't connect. Check your internet connection and try again.",
+              'Check your internet and try again.',
             )
             .having(
               (state) => state.isNoDriverFound,

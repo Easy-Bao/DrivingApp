@@ -211,18 +211,13 @@ void main() {
             earnings: 0,
             completedTrips: 0,
             hasError: true,
-            errorMessage: 'Cannot reach the server. Check that the server is running and try again.',
+            errorMessage: 'Unable to connect. Try again.',
           ),
         ),
       ),
     );
 
-    expect(
-      find.text(
-        'Cannot reach the server. Check that the server is running and try again.',
-      ),
-      findsOneWidget,
-    );
+    expect(find.text('Unable to connect. Try again.'), findsOneWidget);
     expect(find.text("Today's stats are unavailable."), findsNothing);
   });
 }

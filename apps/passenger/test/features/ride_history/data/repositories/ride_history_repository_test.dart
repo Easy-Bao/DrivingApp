@@ -96,10 +96,7 @@ void main() {
 
     result.fold((failure) {
       expect(failure, isA<ServerFailure>());
-      expect(
-        failure.message,
-        'Activity is temporarily unavailable. Please try again.',
-      );
+      expect(failure.message, 'Unable to load activity. Try again.');
       expect(failure.message, isNot(contains('database-password-leak')));
     }, (_) => fail('Expected a server failure.'));
   });

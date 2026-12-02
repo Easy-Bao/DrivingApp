@@ -31,14 +31,14 @@ final class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
       final responseData = response.data;
       if (responseData is! Map) {
         throw const DataParsingException(
-          message: 'Authentication service returned an invalid response.',
+          message: 'Something went wrong. Try again.',
         );
       }
       try {
         return decodeObjectMap(responseData);
       } on FormatException {
         throw const DataParsingException(
-          message: 'Authentication service returned an invalid response.',
+          message: 'Something went wrong. Try again.',
         );
       }
     } on DioException catch (error) {
@@ -59,14 +59,14 @@ final class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
     final responseData = responseBody['data'];
     if (responseBody['success'] != true || responseData is! Map) {
       throw const DataParsingException(
-        message: 'Authentication service returned an invalid response.',
+        message: 'Something went wrong. Try again.',
       );
     }
     try {
       return decodeObjectMap(responseData);
     } on FormatException {
       throw const DataParsingException(
-        message: 'Authentication service returned an invalid response.',
+        message: 'Something went wrong. Try again.',
       );
     }
   }
@@ -74,18 +74,17 @@ final class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
   String _safeErrorMessage(DioException error) {
     final statusCode = error.response?.statusCode;
     if (statusCode == null) {
-      return 'Cannot reach the authentication service. Check your connection and try again.';
+      return 'Unable to connect. Try again.';
     }
     if (statusCode >= 500) {
-      return 'The authentication service is temporarily unavailable. Please try again.';
+      return 'Sign-in is unavailable. Try again shortly.';
     }
     return switch (statusCode) {
-      400 ||
-      422 => 'The request could not be completed. Please check your details.',
+      400 || 422 => 'Check your details and try again.',
       401 || 403 => 'Incorrect email or password.',
-      404 => 'The requested authentication action is unavailable.',
+      404 => 'This action is unavailable.',
       409 => 'This email is already registered.',
-      _ => 'Authentication request failed. Please try again.',
+      _ => 'Something went wrong. Try again.',
     };
   }
 

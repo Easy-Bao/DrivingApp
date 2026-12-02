@@ -86,7 +86,7 @@ void main() {
         isA<ServerException>().having(
           (e) => e.message,
           'message',
-          'The authentication service is temporarily unavailable. Please try again.',
+          'Sign-in is unavailable. Try again shortly.',
         ),
       ),
     );

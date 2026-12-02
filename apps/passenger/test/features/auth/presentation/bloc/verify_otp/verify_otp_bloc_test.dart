@@ -65,7 +65,7 @@ void main() {
           .having(
             (state) => state.errorMessage,
             'error message',
-            'The server could not complete your request. Try again.',
+            'Something went wrong. Try again.',
           )
           .having((state) => state.canResend, 'canResend', isTrue),
     ],

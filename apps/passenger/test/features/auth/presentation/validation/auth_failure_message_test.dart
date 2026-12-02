@@ -8,7 +8,7 @@ void main() {
       safeAuthFailureMessage(
         const ServerFailure('database password leaked by the server'),
       ),
-      'The server could not complete your request. Try again.',
+      'Something went wrong. Try again.',
     );
   });
 

@@ -291,7 +291,7 @@ class _TrackDriverPageState extends State<TrackDriverPage> {
       if (mounted && !canceled) {
         AppSnackBar.show(
           context,
-          "Couldn't cancel the ride. Try again.",
+          'Unable to cancel the ride. Try again.',
           isError: true,
         );
       }
@@ -299,7 +299,7 @@ class _TrackDriverPageState extends State<TrackDriverPage> {
       if (mounted) {
         AppSnackBar.show(
           context,
-          "Couldn't cancel the ride. Try again.",
+          'Unable to cancel the ride. Try again.',
           isError: true,
         );
       }

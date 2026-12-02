@@ -88,10 +88,7 @@ void main() {
         expect(result.isErr, isTrue);
         result.fold((failure) {
           expect(failure, isA<PlaceNetworkError>());
-          expect(
-            failure.message,
-            'The service is unavailable. Try again later.',
-          );
+          expect(failure.message, 'Service unavailable. Try again shortly.');
         }, (_) => fail('Expected failure for HTTP 503'));
       },
     );

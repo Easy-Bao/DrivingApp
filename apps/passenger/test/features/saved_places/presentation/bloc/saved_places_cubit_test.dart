@@ -130,7 +130,7 @@ void main() {
         const SavedPlacesState(
           places: [],
           isLoading: false,
-          errorMessage: 'An unexpected error occurred. Try again.',
+          errorMessage: 'Something went wrong. Try again.',
           errorSource: SavedPlacesErrorSource.load,
         ),
       ],

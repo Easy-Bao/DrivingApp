@@ -64,7 +64,7 @@ final class RideHistoryRepositoryImpl({required this._remoteDataSource})
     }
     return FailureMapper.fromException(
       error,
-      serverMessage: 'Activity is temporarily unavailable. Please try again.',
+      serverMessage: 'Unable to load activity. Try again.',
       cacheMessage: 'Unable to read saved activity data.',
     );
   }

@@ -108,10 +108,7 @@ void main() {
       );
       expect(find.text('Looking nearby'), findsOneWidget);
       expect(find.text('Request driver'), findsNothing);
-      expect(
-        find.text('No drivers available yet. We’ll keep checking nearby.'),
-        findsOneWidget,
-      );
+      expect(find.text('No drivers nearby yet.'), findsOneWidget);
     },
   );
 

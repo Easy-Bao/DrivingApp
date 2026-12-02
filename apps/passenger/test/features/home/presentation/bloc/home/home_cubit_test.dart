@@ -106,8 +106,7 @@ void main() {
         const HomeState(isLoading: true),
         const HomeState(
           isLoading: false,
-          locationErrorMessage:
-              'The server could not complete your request. Try again.',
+          locationErrorMessage: 'Something went wrong. Try again.',
         ),
       ],
     );

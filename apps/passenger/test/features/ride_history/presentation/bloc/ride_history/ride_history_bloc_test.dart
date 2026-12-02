@@ -228,7 +228,7 @@ void main() {
             .having(
               (s) => s.message,
               'error message',
-              'The server could not complete your request. Try again.',
+              'Something went wrong. Try again.',
             )
             .having(
               (s) => s.failureKind,

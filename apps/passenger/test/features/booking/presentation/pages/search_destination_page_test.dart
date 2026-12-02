@@ -656,7 +656,7 @@ void main() {
 
       expect(find.text('Nearby places unavailable'), findsOneWidget);
       expect(
-        find.text('The service is unavailable. Try again later.'),
+        find.text('Service unavailable. Try again shortly.'),
         findsOneWidget,
       );
       expect(find.text('No nearby places found'), findsNothing);

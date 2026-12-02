@@ -305,14 +305,14 @@ final class AuthRepositoryImpl implements AuthRepository {
       final success = responseBody['success'] == true;
       if (!success) {
         return const Err(
-          ServerFailure("Couldn't reset your password. Try again."),
+          ServerFailure('Unable to reset your password. Try again.'),
         );
       }
       return const Ok(null);
     } catch (error) {
       final failure = FailureMapper.fromException(
         error,
-        serverMessage: 'Password reset failed. Please try again.',
+        serverMessage: 'Unable to reset your password. Try again.',
         validationMessage: 'That verification code is invalid or expired. Request a new code and try again.',
       );
       if (failure is ValidationFailure) {

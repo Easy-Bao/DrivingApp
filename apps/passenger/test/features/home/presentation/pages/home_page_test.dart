@@ -905,7 +905,7 @@ void main() {
       when(savedPlaces.loadPlaces).thenAnswer((_) async {});
       when(() => history.state).thenReturn(
         const RideHistoryError(
-          message: 'Cannot reach the server. Check that the server is running and try again.',
+          message: 'Unable to connect. Try again.',
           failureKind: RideHistoryFailureKind.connection,
           retryAutomatically: true,
         ),
@@ -945,13 +945,8 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Connection error'), findsOneWidget);
-      expect(
-        find.text(
-          'Cannot reach the server. Check that the server is running and try again.',
-        ),
-        findsOneWidget,
-      );
+      expect(find.text('No connection'), findsOneWidget);
+      expect(find.text('Unable to connect. Try again.'), findsOneWidget);
       expect(find.text('Retry activity'), findsOneWidget);
     },
   );

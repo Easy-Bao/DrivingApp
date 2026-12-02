@@ -122,8 +122,8 @@ Failure _mapFailure(Object error) => mapBookingFailure(
   error,
   permissionMessage: 'You do not have permission to manage this booking.',
   timeoutMessage: 'Booking request timed out.',
-  networkMessage: 'Unable to reach booking services. Check your connection.',
-  serverMessage: 'Booking services are temporarily unavailable.',
+  networkMessage: 'Unable to load booking. Check your connection.',
+  serverMessage: 'Booking is unavailable. Try again shortly.',
   validationFailure: const ValidationFailure(
     'The booking request was rejected.',
   ),

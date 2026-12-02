@@ -57,10 +57,7 @@ void main() {
     );
     final failure = FailureMapper.fromException(cancelException);
     expect(failure, isA<UnexpectedFailure>());
-    expect(
-      failure.message,
-      'The request was cancelled before completing. Try again.',
-    );
+    expect(failure.message, 'Request canceled. Try again.');
 
     final badCertException = DioException(
       requestOptions: RequestOptions(path: '/test'),

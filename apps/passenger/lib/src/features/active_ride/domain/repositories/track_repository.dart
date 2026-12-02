@@ -52,7 +52,7 @@ extension TrackRepositoryResultAdapters on TrackRepository {
     String rideId,
   ) => captureResult(
     () => getRideStatusUpdate(rideId),
-    message: 'Ride status is temporarily unavailable. Please try again.',
+    message: 'Ride status unavailable. Try again.',
   );
 
   Future<Result<RideSnapshot, DomainFailure>> fetchRideResult(String rideId) =>
@@ -72,7 +72,7 @@ extension TrackRepositoryResultAdapters on TrackRepository {
     String rideId,
   ) => captureResult(
     () => fetchDriverLocation(rideId),
-    message: 'Driver location is temporarily unavailable. Please try again.',
+    message: 'Driver location unavailable. Try again.',
   );
 
   Future<Result<void, DomainFailure>> cancelRideResult({
@@ -81,7 +81,7 @@ extension TrackRepositoryResultAdapters on TrackRepository {
     String details = '',
   }) => captureResult(
     () => cancelRide(rideId: rideId, reason: reason, details: details),
-    message: 'The ride could not be cancelled. Please try again.',
+    message: 'Unable to cancel the ride. Try again.',
   );
 
   Future<Result<void, DomainFailure>> emergencyStopResult({
@@ -90,7 +90,7 @@ extension TrackRepositoryResultAdapters on TrackRepository {
     String details = '',
   }) => captureResult(
     () => emergencyStop(rideId: rideId, reason: reason, details: details),
-    message: 'The ride could not be ended for safety. Please try again.',
+    message: 'Unable to end the ride. Try again.',
   );
 
   Future<Result<void, DomainFailure>> publishPassengerLocationResult({

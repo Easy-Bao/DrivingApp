@@ -14,7 +14,6 @@ extension DriverRepositoryResultApi on DriverRepository {
     required double lng,
   }) => captureResult(
     () => getNearbyDrivers(lat: lat, lng: lng),
-    message:
-        'Driver availability is temporarily unavailable. Please try again.',
+    message: 'Unable to check drivers. Try again.',
   );
 }

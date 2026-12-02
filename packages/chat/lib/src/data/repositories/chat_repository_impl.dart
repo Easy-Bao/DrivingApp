@@ -328,9 +328,8 @@ Failure _mapChatFailure(Object error, String message) {
   return FailureMapper.fromException(
     error,
     serverMessage: message,
-    networkMessage:
-        'Unable to connect to chat. Check your connection and try again.',
-    timeoutMessage: 'Chat request timed out. Please try again.',
+    networkMessage: 'Unable to connect to chat. Check your connection.',
+    timeoutMessage: 'Chat timed out. Try again.',
   );
 }
 

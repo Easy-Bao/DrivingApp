@@ -45,8 +45,7 @@ final class TrackRepositoryImpl({required this._remoteDataSource})
       return Err(
         FailureMapper.fromException(
           error,
-          serverMessage:
-              'Ride status is temporarily unavailable. Please try again.',
+          serverMessage: 'Ride status unavailable. Try again.',
         ),
       );
     }
@@ -126,8 +125,7 @@ final class TrackRepositoryImpl({required this._remoteDataSource})
       return Err(
         FailureMapper.fromException(
           error,
-          serverMessage:
-              'Driver location is temporarily unavailable. Please try again.',
+          serverMessage: 'Driver location unavailable. Try again.',
         ),
       );
     }
@@ -153,8 +151,7 @@ final class TrackRepositoryImpl({required this._remoteDataSource})
       return Err(
         FailureMapper.fromException(
           error,
-          serverMessage:
-              'The ride status could not be updated. Please try again.',
+          serverMessage: 'Unable to update the ride. Try again.',
         ),
       );
     }
@@ -180,7 +177,7 @@ final class TrackRepositoryImpl({required this._remoteDataSource})
       return Err(
         FailureMapper.fromException(
           error,
-          serverMessage: 'The ride could not be cancelled. Please try again.',
+          serverMessage: 'Unable to cancel the ride. Try again.',
         ),
       );
     }
@@ -217,8 +214,7 @@ final class TrackRepositoryImpl({required this._remoteDataSource})
       return Err(
         FailureMapper.fromException(
           error,
-          serverMessage:
-              'The ride could not be ended for safety. Please try again.',
+          serverMessage: 'Unable to end the ride. Try again.',
         ),
       );
     }

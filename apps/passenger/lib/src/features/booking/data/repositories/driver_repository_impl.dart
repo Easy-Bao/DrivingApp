@@ -19,12 +19,10 @@ final class DriverRepositoryImpl({
     error,
     permissionMessage: 'You do not have permission to view nearby drivers.',
     timeoutMessage: 'Driver availability request timed out.',
-    networkMessage:
-        'Unable to check nearby drivers. Check your connection and try again.',
-    serverMessage:
-        'Driver availability is temporarily unavailable. Please try again.',
+    networkMessage: 'Unable to check nearby drivers. Check your connection.',
+    serverMessage: 'Unable to check drivers. Try again.',
     validationFailure: const ValidationFailure('Invalid request data.'),
-    parsingMessage: 'Nearby driver data is invalid. Please try again.',
+    parsingMessage: 'Unable to load nearby drivers. Try again.',
     handleCache: true,
   );
 

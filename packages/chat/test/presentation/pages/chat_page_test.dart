@@ -247,9 +247,7 @@ void main() {
           accessDenied ? findsNothing : findsOneWidget,
         );
         expect(
-          find.text(
-            "Couldn't connect. Check your internet connection and try again.",
-          ),
+          find.text('Check your internet and try again.'),
           accessDenied ? findsNothing : findsOneWidget,
         );
         final emptyLabel = find.text('No messages yet');

@@ -101,7 +101,7 @@ void main() {
           .having(
             (state) => state.errorMessage,
             'safe error message',
-            'The server could not complete your request. Try again.',
+            'Something went wrong. Try again.',
           ),
     ],
   );
@@ -154,7 +154,7 @@ void main() {
           .having(
             (state) => state.errorMessage,
             'safe refresh error',
-            'The server could not complete your request. Try again.',
+            'Something went wrong. Try again.',
           ),
     ],
   );

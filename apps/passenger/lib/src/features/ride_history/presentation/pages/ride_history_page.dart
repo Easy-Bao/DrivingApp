@@ -130,14 +130,12 @@ class _RideHistoryPageState extends State<RideHistoryPage> {
                           subtitle: widget.subtitle,
                           title: switch (failureKind) {
                             RideHistoryFailureKind.connection =>
-                              'Connection problem',
-                            RideHistoryFailureKind.server => 'Server issue',
+                              'No connection',
+                            RideHistoryFailureKind.server ||
                             RideHistoryFailureKind.other =>
-                              'Could not load activity',
+                              'Unable to load activity',
                           },
-                          message: retryAutomatically
-                              ? '$message We’ll try again automatically.'
-                              : message,
+                          message: message,
                           icon: failureKind == RideHistoryFailureKind.connection
                               ? LucideIcons.wifi_off
                               : LucideIcons.circle_alert,

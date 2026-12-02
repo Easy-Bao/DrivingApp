@@ -115,7 +115,7 @@ void main() {
       expect(cubit.state.allNearbyPlaces, isEmpty);
       expect(
         cubit.state.nearbyError,
-        'The service is unavailable. Try again later.',
+        'Service unavailable. Try again shortly.',
       );
 
       repository.nearbyError = null;
@@ -237,16 +237,10 @@ void main() {
     );
 
     expect(cubit.state.isSearching, isFalse);
-    expect(
-      cubit.state.searchError,
-      'The service is unavailable. Try again later.',
-    );
+    expect(cubit.state.searchError, 'Service unavailable. Try again shortly.');
 
     cubit.clearSearch();
     expect(cubit.state.searchError, isNull);
-    expect(
-      cubit.state.nearbyError,
-      'The service is unavailable. Try again later.',
-    );
+    expect(cubit.state.nearbyError, 'Service unavailable. Try again shortly.');
   });
 }

@@ -130,7 +130,7 @@ Failure _mapFailure(Object error) {
     }
     if (statusCode == null) {
       return const NetworkFailure(
-        'Unable to reach driver profiles. Check your connection.',
+        'Unable to load driver profiles. Check your connection.',
       );
     }
     return ServerFailure.withStatusCode(

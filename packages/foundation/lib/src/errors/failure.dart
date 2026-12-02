@@ -109,7 +109,7 @@ class AppFailure {
 
     if (error is CacheFailure || error is CacheException) {
       return createFailure(
-        title: 'Saved information unavailable',
+        title: 'Saved data unavailable',
         userMessage: 'Saved information is unavailable. Try again.',
         actionText: 'Retry',
         type: ErrorType.unknown,
@@ -118,8 +118,8 @@ class AppFailure {
 
     if (error is ServerFailure) {
       return createFailure(
-        title: 'Server error',
-        userMessage: 'The server could not complete your request. Try again.',
+        title: 'Something went wrong',
+        userMessage: 'Something went wrong. Try again.',
         actionText: 'Retry',
         type: ErrorType.server,
       );
@@ -127,7 +127,7 @@ class AppFailure {
 
     if (error is UnexpectedFailure) {
       return createFailure(
-        title: 'Unexpected error',
+        title: 'Something went wrong',
         userMessage: error.message,
         actionText: 'Retry',
         type: ErrorType.unknown,
@@ -139,8 +139,8 @@ class AppFailure {
     }
 
     return createFailure(
-      title: 'Unexpected error',
-      userMessage: 'An unexpected error occurred. Try again.',
+      title: 'Something went wrong',
+      userMessage: 'Something went wrong. Try again.',
       actionText: 'Retry',
       type: ErrorType.unknown,
     );
@@ -166,7 +166,7 @@ class AppFailure {
     }
     if (category == NetworkErrorCategory.invalidJson) {
       return createFailure(
-        title: 'Invalid server response',
+        title: 'Something went wrong',
         userMessage: mapped.message,
         actionText: 'Retry',
         type: ErrorType.server,
@@ -174,7 +174,7 @@ class AppFailure {
     }
     if (category == NetworkErrorCategory.invalidServerResponse) {
       return createFailure(
-        title: 'Invalid response format',
+        title: 'Something went wrong',
         userMessage: mapped.message,
         actionText: 'Retry',
         type: ErrorType.server,
@@ -182,7 +182,7 @@ class AppFailure {
     }
     if (category == NetworkErrorCategory.requestCancelled) {
       return createFailure(
-        title: 'Request cancelled',
+        title: 'Request canceled',
         userMessage: mapped.message,
         actionText: 'Retry',
         type: ErrorType.unknown,
@@ -203,33 +203,32 @@ class AppFailure {
   ) {
     return switch (reason) {
       NetworkFailureReason.serverUnreachable => createFailure(
-        title: 'Server unreachable',
-        userMessage: 'Cannot reach the server. Check that the server is running and try again.',
+        title: 'Unable to connect',
+        userMessage: 'Unable to connect. Try again.',
         actionText: 'Retry',
         type: ErrorType.network,
       ),
       NetworkFailureReason.offline => createFailure(
-        title: 'No internet connection',
-        userMessage:
-            "Couldn't connect. Check your internet connection and try again.",
+        title: 'No connection',
+        userMessage: 'Check your internet and try again.',
         actionText: 'Retry',
         type: ErrorType.network,
       ),
       NetworkFailureReason.dnsLookup => createFailure(
-        title: 'Server address unavailable',
-        userMessage: 'Could not find the server address. Check your internet connection and try again.',
+        title: 'Unable to connect',
+        userMessage: 'Unable to connect. Check your connection.',
         actionText: 'Retry',
         type: ErrorType.network,
       ),
       NetworkFailureReason.tlsHandshake => createFailure(
         title: 'Secure connection failed',
-        userMessage: 'Could not verify a secure server connection. Check your network or device clock and try again.',
+        userMessage: 'Secure connection failed. Check your network.',
         actionText: 'Retry',
         type: ErrorType.network,
       ),
       NetworkFailureReason.connectionInterrupted => createFailure(
-        title: 'Connection interrupted',
-        userMessage: 'The connection to the server was interrupted. Try again.',
+        title: 'Connection lost',
+        userMessage: 'Connection lost. Try again.',
         actionText: 'Retry',
         type: ErrorType.network,
       ),
@@ -302,30 +301,28 @@ class BusinessRuleFailure extends Failure {
 
 class NetworkFailure extends Failure {
   const NetworkFailure([
-    super.message =
-        "Couldn't connect. Check your internet connection and try again.",
+    super.message = 'Check your internet and try again.',
     this.reason = NetworkFailureReason.offline,
   ]);
 
   const NetworkFailure.serverUnreachable([
-    super.message = 'Cannot reach the server. Check that the server is running and try again.',
+    super.message = 'Unable to connect. Try again.',
   ]) : reason = NetworkFailureReason.serverUnreachable;
 
   const NetworkFailure.offline([
-    super.message =
-        "Couldn't connect. Check your internet connection and try again.",
+    super.message = 'Check your internet and try again.',
   ]) : reason = NetworkFailureReason.offline;
 
   const NetworkFailure.dnsLookup([
-    super.message = 'Could not find the server address. Check your internet connection and try again.',
+    super.message = 'Unable to connect. Check your connection.',
   ]) : reason = NetworkFailureReason.dnsLookup;
 
   const NetworkFailure.tlsHandshake([
-    super.message = 'Could not verify a secure server connection. Check your network or device clock and try again.',
+    super.message = 'Secure connection failed. Check your network.',
   ]) : reason = NetworkFailureReason.tlsHandshake;
 
   const NetworkFailure.connectionInterrupted([
-    super.message = 'The connection to the server was interrupted. Try again.',
+    super.message = 'Connection lost. Try again.',
   ]) : reason = NetworkFailureReason.connectionInterrupted;
 
   final NetworkFailureReason reason;
@@ -346,7 +343,7 @@ class CacheFailure extends Failure {
 
 class ServerFailure extends Failure {
   const ServerFailure([
-    super.message = 'The server could not complete your request. Try again.',
+    super.message = 'Something went wrong. Try again.',
     this.statusCode,
   ]);
 
@@ -363,9 +360,7 @@ class ServerFailure extends Failure {
 }
 
 class UnexpectedFailure extends Failure {
-  const UnexpectedFailure([
-    super.message = 'An unexpected error occurred. Try again.',
-  ]);
+  const UnexpectedFailure([super.message = 'Something went wrong. Try again.']);
 }
 
 ({String title, String userMessage, String? actionText, ErrorType type})
@@ -390,7 +385,7 @@ describeHttpStatusFailure(int statusCode) => switch (statusCode) {
   ),
   404 => (
     title: 'Not found',
-    userMessage: 'The requested item was not found on the server.',
+    userMessage: 'This is no longer available.',
     actionText: 'Retry',
     type: ErrorType.server,
   ),
@@ -401,9 +396,8 @@ describeHttpStatusFailure(int statusCode) => switch (statusCode) {
     type: ErrorType.server,
   ),
   409 => (
-    title: 'Request conflict',
-    userMessage:
-        'This information changed on the server. Refresh and try again.',
+    title: 'Information changed',
+    userMessage: 'This was updated. Refresh and try again.',
     actionText: 'Refresh',
     type: ErrorType.validation,
   ),
@@ -414,15 +408,14 @@ describeHttpStatusFailure(int statusCode) => switch (statusCode) {
     type: ErrorType.server,
   ),
   502 => (
-    title: 'Bad gateway',
-    userMessage:
-        'The server received an invalid response upstream. Try again later.',
+    title: 'Service unavailable',
+    userMessage: 'Service unavailable. Try again shortly.',
     actionText: 'Retry',
     type: ErrorType.server,
   ),
   503 => (
     title: 'Service unavailable',
-    userMessage: 'The service is unavailable. Try again later.',
+    userMessage: 'Service unavailable. Try again shortly.',
     actionText: 'Retry',
     type: ErrorType.server,
   ),
@@ -433,14 +426,14 @@ describeHttpStatusFailure(int statusCode) => switch (statusCode) {
     type: ErrorType.server,
   ),
   >= 500 => (
-    title: 'Server error',
-    userMessage: 'The server encountered an error. Try again later.',
+    title: 'Something went wrong',
+    userMessage: 'Something went wrong. Try again.',
     actionText: 'Retry',
     type: ErrorType.server,
   ),
   _ => (
     title: 'Request failed',
-    userMessage: 'The server could not process this request. Try again.',
+    userMessage: 'Unable to complete that. Try again.',
     actionText: 'Retry',
     type: ErrorType.unknown,
   ),
@@ -456,8 +449,7 @@ Failure? mapDiagnosticCategoryToFailure(
     NetworkErrorCategory.hostUnreachable =>
       const NetworkFailure.serverUnreachable(),
     NetworkErrorCategory.deviceOffline => NetworkFailure.offline(
-      offlineMessage ??
-          "Couldn't connect. Check your internet connection and try again.",
+      offlineMessage ?? 'Check your internet and try again.',
     ),
     NetworkErrorCategory.dnsFailure => const NetworkFailure.dnsLookup(),
     NetworkErrorCategory.tlsFailure => const NetworkFailure.tlsHandshake(),
@@ -471,13 +463,13 @@ Failure? mapDiagnosticCategoryToFailure(
       504,
     ),
     NetworkErrorCategory.requestCancelled => const UnexpectedFailure(
-      'The request was cancelled before completing. Try again.',
+      'Request canceled. Try again.',
     ),
     NetworkErrorCategory.invalidJson => const ServerFailure(
-      'Received an unexpected response format. Try again.',
+      'Something went wrong. Try again.',
     ),
     NetworkErrorCategory.invalidServerResponse => const ServerFailure(
-      'Received an unreadable response from the server. Try again.',
+      'Something went wrong. Try again.',
     ),
     _ => null,
   };

@@ -116,7 +116,7 @@ void main() {
         home: Scaffold(
           body: AppRetryErrorView(
             title: 'Connection error',
-            message: 'Cannot reach the server. Check that the server is running and try again.',
+            message: 'Unable to connect. Try again.',
             actionLabel: 'Retry activity',
             onRetry: () => retried++,
           ),
@@ -125,12 +125,7 @@ void main() {
     );
 
     expect(find.text('Connection error'), findsOneWidget);
-    expect(
-      find.text(
-        'Cannot reach the server. Check that the server is running and try again.',
-      ),
-      findsOneWidget,
-    );
+    expect(find.text('Unable to connect. Try again.'), findsOneWidget);
     await tester.tap(find.text('Retry activity'));
     expect(retried, 1);
   });

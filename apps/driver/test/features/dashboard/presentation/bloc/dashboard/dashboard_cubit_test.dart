@@ -145,8 +145,7 @@ void main() {
         const DashboardState(isLoadingStats: true),
         const DashboardState(
           isLoadingStats: false,
-          statsErrorMessage:
-              'The server could not complete your request. Try again.',
+          statsErrorMessage: 'Something went wrong. Try again.',
         ),
       ],
     );
@@ -189,8 +188,7 @@ void main() {
           hasLoadedStats: true,
           earnings: 385.50,
           completedTrips: 7,
-          statsErrorMessage:
-              'The server could not complete your request. Try again.',
+          statsErrorMessage: 'Something went wrong. Try again.',
         ),
       ],
       verify: (_) {
@@ -891,8 +889,7 @@ void main() {
       expect: () => [
         const DashboardState(isOnline: true),
         const DashboardState(
-          errorMessage:
-              "Couldn't connect. Check your internet connection and try again.",
+          errorMessage: 'Check your internet and try again.',
         ),
       ],
     );
@@ -913,8 +910,7 @@ void main() {
         const DashboardState(isOnline: false),
         const DashboardState(
           isOnline: true,
-          errorMessage:
-              "Couldn't connect. Check your internet connection and try again.",
+          errorMessage: 'Check your internet and try again.',
         ),
       ],
     );

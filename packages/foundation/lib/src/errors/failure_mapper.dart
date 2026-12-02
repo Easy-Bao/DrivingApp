@@ -3,11 +3,9 @@ import 'package:foundation/src/errors/exceptions.dart';
 import 'package:foundation/src/errors/failure.dart';
 import 'package:foundation/src/errors/network_diagnostic.dart';
 
-const _defaultServerMessage =
-    'The server could not complete your request. Try again.';
+const _defaultServerMessage = 'Something went wrong. Try again.';
 const _defaultValidationMessage = 'Check the highlighted fields.';
-const _defaultNetworkMessage =
-    "Couldn't connect. Check your internet connection and try again.";
+const _defaultNetworkMessage = 'Check your internet and try again.';
 const _defaultTimeoutMessage = 'The request took too long. Try again.';
 const _defaultCacheMessage = 'Saved information is unavailable. Try again.';
 
