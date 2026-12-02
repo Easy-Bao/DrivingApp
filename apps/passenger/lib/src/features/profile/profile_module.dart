@@ -1,10 +1,7 @@
-import 'dart:async';
-
 import 'package:design_system/design_system.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router_modular/go_router_modular.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:passenger/src/core/session/session_store.dart';
 import 'package:passenger/src/features/auth/presentation/bloc/session/session_bloc.dart';
 import 'package:passenger/src/features/profile/data/datasources/profile_remote_data_source.dart';
@@ -13,6 +10,7 @@ import 'package:passenger/src/features/profile/domain/repositories/profile_repos
 import 'package:passenger/src/features/profile/presentation/bloc/profile_cubit.dart';
 import 'package:passenger/src/features/profile/presentation/pages/account_page.dart';
 import 'package:passenger/src/features/profile/presentation/pages/profile_info_page.dart';
+import 'package:passenger/src/features/profile/presentation/widgets/profile_session_loader.dart';
 import 'package:passenger/src/features/profile/profile_routes.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -40,7 +38,7 @@ class ProfileModule._() {
       ProfileRoutes.profileInfoPath,
       child: (context, GoRouterState state) => BlocProvider<ProfileCubit>.value(
         value: Modular.get<ProfileCubit>(),
-        child: const _ProfileRouteLoader(child: ProfileInfoPage()),
+        child: const ProfileSessionLoader(child: ProfileInfoPage()),
       ),
       transition: AppTransitions.push.toLeft,
       transitionDuration: AppTransitions.pushDuration,
@@ -53,7 +51,7 @@ class ProfileModule._() {
       ProfileRoutes.accountPath,
       child: (context, GoRouterState state) => BlocProvider<ProfileCubit>.value(
         value: Modular.get<ProfileCubit>(),
-        child: _ProfileRouteLoader(
+        child: ProfileSessionLoader(
           child: AccountPage(
             onLogout: () =>
                 BlocProvider.of<SessionBloc>(context)
@@ -65,24 +63,4 @@ class ProfileModule._() {
       transitionDuration: Duration.zero,
     ),
   ];
-}
-
-class _ProfileRouteLoader extends StatefulWidget {
-  const _ProfileRouteLoader({required this.child});
-
-  final Widget child;
-
-  @override
-  State<_ProfileRouteLoader> createState() => _ProfileRouteLoaderState();
-}
-
-class _ProfileRouteLoaderState extends State<_ProfileRouteLoader> {
-  @override
-  void initState() {
-    super.initState();
-    unawaited(BlocProvider.of<ProfileCubit>(context).loadProfile());
-  }
-
-  @override
-  Widget build(BuildContext context) => widget.child;
 }
