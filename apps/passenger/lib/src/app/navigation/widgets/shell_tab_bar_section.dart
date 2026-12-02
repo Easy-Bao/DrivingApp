@@ -29,6 +29,7 @@ class ShellTabBarSection extends StatelessWidget {
     required this.onResumeRide,
     required this.onResumeMatchedRide,
     required this.onOpenFindingDriver,
+    required this.onRetryDriverSearch,
     required this.onConfirmCancelDriverSearch,
     required this.onDismissBookingNotice,
     required this.onContinuePendingBooking,
@@ -44,12 +45,9 @@ class ShellTabBarSection extends StatelessWidget {
   final BookingFailure? dismissedBookingFailure;
   final Future<void> Function() onResumeRide;
   final Future<void> Function(String? rideId) onResumeMatchedRide;
-  final void Function(
-    ActiveDriverSearch search, {
-    BookingBloc? bookingBloc,
-    bool resetFirst,
-  })
-  onOpenFindingDriver;
+  final ValueChanged<ActiveDriverSearch> onOpenFindingDriver;
+  final void Function(BookingBloc bookingBloc, ActiveDriverSearch search)
+  onRetryDriverSearch;
   final Future<void> Function(BookingBloc bookingBloc, String destinationName)
   onConfirmCancelDriverSearch;
   final void Function(BookingBloc bookingBloc, BookingFailure failure)
@@ -368,11 +366,7 @@ class ShellTabBarSection extends StatelessWidget {
           actionLabel: retrySearch != null ? 'Retry' : null,
           onAction: retrySearch == null
               ? null
-              : () => onOpenFindingDriver(
-                  retrySearch,
-                  bookingBloc: bookingBloc,
-                  resetFirst: true,
-                ),
+              : () => onRetryDriverSearch(bookingBloc, retrySearch),
           onDismiss: () => onDismissBookingNotice(bookingBloc, state),
         );
     }

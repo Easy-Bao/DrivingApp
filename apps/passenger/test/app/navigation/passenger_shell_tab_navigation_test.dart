@@ -1089,6 +1089,7 @@ void main() {
   testWidgets(
     'updates floating tab bar from Looking for drivers to No driver found when nearby search times out',
     (tester) async {
+      registerFallbackValue(const ResetBookingEvent());
       final sessionBloc = SessionBloc(
         sessionRepository: _SessionRepositoryStub(),
       )..add(const SessionAuthenticatedRequested(passengerId: 'passenger-1'));
@@ -1142,6 +1143,7 @@ void main() {
       when(() => bookingBloc.retryableDriverSearch).thenAnswer(
         (_) => currentState is BookingFailure ? searchContext : null,
       );
+      var findingDriverOpened = false;
 
       final router = _createRouter(
         inboxCubit,
@@ -1149,6 +1151,7 @@ void main() {
         navigationCoordinator,
         lifecycleCoordinator,
         bookingBloc: bookingBloc,
+        onFindingDriverOpened: (_) => findingDriverOpened = true,
       );
       addTearDown(() async {
         router.dispose();
@@ -1185,6 +1188,21 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('Retry'), findsOneWidget);
+
+      await tester.tap(find.text('Retry'));
+      await tester.pump();
+
+      final retried = verify(() => bookingBloc.add(captureAny()))
+          .captured
+          .single;
+      expect(
+        retried,
+        isA<StartNearbyDriverSearchEvent>()
+            .having((event) => event.trip, 'trip', trip)
+            .having((event) => event.pickupLat, 'pickupLat', 7.82)
+            .having((event) => event.pickupLng, 'pickupLng', 123.43),
+      );
+      expect(findingDriverOpened, isFalse);
     },
   );
 

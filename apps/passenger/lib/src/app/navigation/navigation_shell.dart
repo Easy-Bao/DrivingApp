@@ -417,6 +417,7 @@ class _ShellLayoutState extends State<ShellLayout> {
                   onResumeRide: _resumeFromShell,
                   onResumeMatchedRide: _resumeMatchedRideFromShell,
                   onOpenFindingDriver: _openFindingDriverFromShell,
+                  onRetryDriverSearch: _retryDriverSearchFromShell,
                   onConfirmCancelDriverSearch: _confirmCancelDriverSearch,
                   onDismissBookingNotice: _dismissBookingNotice,
                   onContinuePendingBooking: _continuePendingBookingFromShell,
@@ -534,15 +535,24 @@ class _ShellLayoutState extends State<ShellLayout> {
     }
   }
 
-  void _openFindingDriverFromShell(
-    ActiveDriverSearch search, {
-    BookingBloc? bookingBloc,
-    bool resetFirst = false,
-  }) {
+  void _retryDriverSearchFromShell(
+    BookingBloc bookingBloc,
+    ActiveDriverSearch search,
+  ) {
     if (!mounted) return;
-    if (resetFirst) {
-      bookingBloc?.add(const ResetBookingEvent());
-    }
+    bookingBloc.add(
+      StartNearbyDriverSearchEvent(
+        trip: search.trip,
+        pickupLat: search.pickupLat,
+        pickupLng: search.pickupLng,
+        distanceKm: search.distanceKm,
+        durationMinutes: search.durationMinutes,
+      ),
+    );
+  }
+
+  void _openFindingDriverFromShell(ActiveDriverSearch search) {
+    if (!mounted) return;
     final trip = search.trip;
     unawaited(
       context.pushNamed(
