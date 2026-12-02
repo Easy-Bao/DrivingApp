@@ -240,10 +240,7 @@ void main() {
     );
     await tester.pump();
 
-    expect(
-      find.text('Selected photo exceeds 2 MB. Choose a smaller image.'),
-      findsOneWidget,
-    );
+    expect(find.text('Choose a photo up to 2 MB.'), findsOneWidget);
     expect(
       find.byKey(const ValueKey<String>('passenger-profile-save')),
       findsNothing,

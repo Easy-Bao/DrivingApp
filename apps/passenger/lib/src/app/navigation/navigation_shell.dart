@@ -302,7 +302,7 @@ class _ShellLayoutState extends State<ShellLayout> {
             if (wasExpired) {
               AppSnackBar.show(
                 context,
-                'Session expired. Please sign in again.',
+                'Session expired. Sign in again.',
                 tone: AppSnackBarTone.warning,
               );
             }

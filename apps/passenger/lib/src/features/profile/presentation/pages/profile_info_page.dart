@@ -151,7 +151,7 @@ class _ProfileInfoPageState extends State<ProfileInfoPage> {
       final state = BlocProvider.of<ProfileCubit>(context).state;
       AppSnackBar.show(
         context,
-        state.saveErrorMessage ?? "Couldn't update your profile. Try again.",
+        state.saveErrorMessage ?? 'Unable to update your profile. Try again.',
         isError: true,
       );
       return;
@@ -190,7 +190,7 @@ class _ProfileInfoPageState extends State<ProfileInfoPage> {
           if (!mounted) return;
           AppSnackBar.show(
             context,
-            'Selected photo exceeds 2 MB. Choose a smaller image.',
+            'Choose a photo up to 2 MB.',
             isError: true,
           );
           return;

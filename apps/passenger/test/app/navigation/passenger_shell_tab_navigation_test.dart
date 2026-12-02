@@ -1244,7 +1244,7 @@ void main() {
 
     sessionBloc.add(const SessionGuestRequested(expired: true));
     await tester.pumpAndSettle();
-    expect(find.text('Session expired. Please sign in again.'), findsOneWidget);
+    expect(find.text('Session expired. Sign in again.'), findsOneWidget);
     ScaffoldMessenger.of(tester.element(find.byType(SnackBar)))
         .removeCurrentSnackBar();
     await tester.pump();

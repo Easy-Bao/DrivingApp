@@ -194,7 +194,7 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
       if (mounted) {
         AppSnackBar.show(
           context,
-          'Unable to select picture. Please try again.',
+          'Unable to select picture. Try again.',
           isError: true,
         );
       }
