@@ -149,12 +149,9 @@ class const _NearbyDriverSelectionChip({
           borderRadius: radius,
           enableFeedback: false,
           splashFactory: NoSplash.splashFactory,
-          overlayColor: WidgetStateProperty.resolveWith(
-            (states) => states.contains(WidgetState.focused)
-                ? (isSelected ? scheme.onPrimary : scheme.primary).withValues(
-                    alpha: isSelected ? 0.16 : 0.12,
-                  )
-                : Colors.transparent,
+          overlayColor: AppQuietInteraction.focusOverlay(
+            isSelected ? scheme.onPrimary : scheme.primary,
+            alpha: isSelected ? 0.16 : 0.12,
           ),
           child: Container(
             constraints: const BoxConstraints(

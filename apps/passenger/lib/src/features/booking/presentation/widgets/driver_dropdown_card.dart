@@ -6,6 +6,7 @@ import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:passenger/src/features/booking/booking.dart';
 import 'package:passenger/src/features/booking/presentation/bloc/booking/booking_bloc.dart';
+import 'package:passenger/src/features/booking/presentation/widgets/booking_button_styles.dart';
 import 'package:passenger/src/features/driver_profile/domain/entities/driver_review.dart';
 import 'package:passenger/src/features/driver_profile/domain/repositories/driver_profile_repository.dart';
 import 'package:passenger/src/features/driver_profile/presentation/widgets/driver_profile_details_sheet.dart';
@@ -153,7 +154,7 @@ class _DriverDropdownCardState()
       color: context.colorScheme.onSurfaceVariant,
     );
     if (bloc == null) {
-      return Text('No Passenger Feedback Yet.', style: emptyStyle);
+      return Text('No feedback yet.', style: emptyStyle);
     }
     return BlocBuilder<BookingBloc, BookingState>(
       bloc: bloc,
@@ -175,7 +176,7 @@ class _DriverDropdownCardState()
                   ),
                 )
               : feedback.reviews.isEmpty
-              ? Text('No Passenger Feedback Yet.', style: emptyStyle)
+              ? Text('No feedback yet.', style: emptyStyle)
               : ListView.separated(
                   primary: false,
                   padding: EdgeInsets.zero,
@@ -419,7 +420,7 @@ class _DriverDropdownCardState()
                                                   ),
                                                 ),
                                                 child: Text(
-                                                  'Top Match',
+                                                  'Top match',
                                                   style: context
                                                       .textStyles
                                                       .labelSmall
@@ -452,25 +453,11 @@ class _DriverDropdownCardState()
                                   ),
                                   IconButton(
                                     onPressed: widget.onCloseDropdownPressed,
-                                    style:
-                                        IconButton.styleFrom(
-                                          foregroundColor:
-                                              colors.onSurfaceVariant,
-                                          enableFeedback: false,
-                                          splashFactory: NoSplash.splashFactory,
-                                        ).copyWith(
-                                          overlayColor:
-                                              WidgetStateProperty.resolveWith(
-                                                (states) =>
-                                                    states.contains(
-                                                      WidgetState.focused,
-                                                    )
-                                                    ? colors.primary.withValues(
-                                                        alpha: 0.12,
-                                                      )
-                                                    : Colors.transparent,
-                                              ),
-                                        ),
+                                    tooltip: 'Close',
+                                    style: AppQuietInteraction.iconButtonStyle(
+                                      colors,
+                                      foregroundColor: colors.onSurfaceVariant,
+                                    ),
                                     icon: const Icon(LucideIcons.x, size: 19.0),
                                   ),
                                 ],
@@ -512,7 +499,7 @@ class _DriverDropdownCardState()
                                         const SizedBox(width: 6.0),
                                         Text(
                                           widget.driver.hasPassengerOnboard
-                                              ? 'Passenger Onboard'
+                                              ? 'On a trip'
                                               : 'Available',
                                           style: context.textStyles.labelSmall
                                               ?.copyWith(
@@ -588,7 +575,7 @@ class _DriverDropdownCardState()
                                 ),
                               ),
                               Text(
-                                'Recent Feedback',
+                                'Recent feedback',
                                 style: context.textStyles.labelSmall?.copyWith(
                                   fontWeight: FontWeight.w600,
                                   color: colors.onSurfaceVariant,
@@ -601,42 +588,16 @@ class _DriverDropdownCardState()
                                 width: double.infinity,
                                 child: OutlinedButton(
                                   onPressed: widget.onViewFullProfilePressed,
-                                  style:
-                                      OutlinedButton.styleFrom(
-                                        backgroundColor:
-                                            colors.surfaceContainerLowest,
-                                        foregroundColor: colors.onSurface,
-                                        side: BorderSide(
-                                          color: colors.outlineVariant,
-                                        ),
-                                        enableFeedback: false,
-                                        splashFactory: NoSplash.splashFactory,
-                                        minimumSize: const Size.fromHeight(
-                                          AppSize.minimumTouchTarget,
-                                        ),
-                                        shape: RoundedRectangleBorder(
-                                          borderRadius: BorderRadius.circular(
-                                            AppRadius.lg,
-                                          ),
-                                        ),
-                                        textStyle: context.textStyles.labelLarge
-                                            ?.copyWith(
-                                              fontWeight: FontWeight.w600,
-                                            ),
-                                      ).copyWith(
-                                        overlayColor:
-                                            WidgetStateProperty.resolveWith(
-                                              (states) =>
-                                                  states.contains(
-                                                    WidgetState.focused,
-                                                  )
-                                                  ? colors.primary.withValues(
-                                                      alpha: 0.12,
-                                                    )
-                                                  : Colors.transparent,
+                                  style: bookingOutlinedButtonStyle(context)
+                                      .copyWith(
+                                        minimumSize:
+                                            const WidgetStatePropertyAll(
+                                              Size.fromHeight(
+                                                AppSize.minimumTouchTarget,
+                                              ),
                                             ),
                                       ),
-                                  child: const Text('View Full Profile'),
+                                  child: const Text('View full profile'),
                                 ),
                               ),
                               const SizedBox(height: AppSpacing.sm),
@@ -644,39 +605,16 @@ class _DriverDropdownCardState()
                                 width: double.infinity,
                                 child: FilledButton(
                                   onPressed: widget.onSelectDriverPressed,
-                                  style:
-                                      FilledButton.styleFrom(
-                                        backgroundColor: colors.primary,
-                                        foregroundColor: colors.onPrimary,
-                                        elevation: 0,
-                                        enableFeedback: false,
-                                        splashFactory: NoSplash.splashFactory,
-                                        minimumSize: const Size.fromHeight(
-                                          AppSize.minimumTouchTarget,
-                                        ),
-                                        shape: RoundedRectangleBorder(
-                                          borderRadius: BorderRadius.circular(
-                                            AppRadius.lg,
-                                          ),
-                                        ),
-                                        textStyle: context.textStyles.labelLarge
-                                            ?.copyWith(
-                                              fontWeight: FontWeight.w600,
-                                            ),
-                                      ).copyWith(
-                                        overlayColor:
-                                            WidgetStateProperty.resolveWith(
-                                              (states) =>
-                                                  states.contains(
-                                                    WidgetState.focused,
-                                                  )
-                                                  ? colors.onPrimary.withValues(
-                                                      alpha: 0.16,
-                                                    )
-                                                  : Colors.transparent,
+                                  style: bookingPrimaryButtonStyle(context)
+                                      .copyWith(
+                                        minimumSize:
+                                            const WidgetStatePropertyAll(
+                                              Size.fromHeight(
+                                                AppSize.minimumTouchTarget,
+                                              ),
                                             ),
                                       ),
-                                  child: const Text('Book This Driver'),
+                                  child: const Text('Book this driver'),
                                 ),
                               ),
                             ],

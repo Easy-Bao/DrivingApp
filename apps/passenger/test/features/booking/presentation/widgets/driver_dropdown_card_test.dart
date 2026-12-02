@@ -56,19 +56,19 @@ void main() {
   ) async {
     await tester.pumpWidget(const MaterialApp(home: _DriverCardHarness()));
 
-    expect(find.text('View Full Profile'), findsOneWidget);
+    expect(find.text('View full profile'), findsOneWidget);
 
-    await tester.tap(find.text('View Full Profile'));
+    await tester.tap(find.text('View full profile'));
     await tester.pump(const Duration(milliseconds: 200));
 
     expect(find.text('Driver profile'), findsOneWidget);
     expect(find.byKey(const ValueKey('driver-profile-back')), findsOneWidget);
-    expect(find.text('View Full Profile'), findsNothing);
+    expect(find.text('View full profile'), findsNothing);
 
     await tester.tap(find.byKey(const ValueKey('driver-profile-back')));
     await tester.pump(const Duration(milliseconds: 200));
 
-    expect(find.text('View Full Profile'), findsOneWidget);
+    expect(find.text('View full profile'), findsOneWidget);
   });
 
   testWidgets('completes the card entrance on the shared page duration', (
