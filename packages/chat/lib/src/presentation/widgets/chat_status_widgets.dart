@@ -76,6 +76,10 @@ class const ChatEmptyState({
                         enableFeedback: false,
                         splashFactory: NoSplash.splashFactory,
                         minimumSize: const Size(0, AppSize.minimumTouchTarget),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.xl,
+                          vertical: AppSpacing.md,
+                        ),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(AppRadius.md),
                         ),
@@ -84,7 +88,7 @@ class const ChatEmptyState({
                           colors.primary,
                         ),
                       ),
-                  child: const Text('Try again'),
+                  child: const Text('Try again', textAlign: TextAlign.center),
                 ),
               ],
             ),

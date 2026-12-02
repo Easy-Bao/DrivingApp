@@ -352,4 +352,45 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     await tester.pumpAndSettle();
   });
+
+  testWidgets(
+    'keeps disconnected composer hint single-line on narrow viewports',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(320, 640));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      final controller = TextEditingController();
+      addTearDown(controller.dispose);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.main,
+          home: Scaffold(
+            body: Align(
+              alignment: Alignment.bottomCenter,
+              child: ChatComposer(
+                controller: controller,
+                canSendMessage: false,
+                isConnected: false,
+                isRoomLocked: false,
+                isSendingImage: false,
+                lockReasonMessage: '',
+                onChanged: (_) {},
+                onSend: () {},
+                onCameraPressed: () {},
+                onGalleryPressed: () {},
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final field = tester.widget<TextField>(find.byType(TextField));
+      expect(field.decoration?.hintText, 'Reconnecting...');
+      expect(field.decoration?.hintMaxLines, 1);
+      expect(tester.getSize(find.byType(TextField)).height, lessThan(52));
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

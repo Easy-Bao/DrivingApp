@@ -108,7 +108,8 @@ class const ChatComposer({
                             ? lockReasonMessage
                             : isConnected
                             ? 'Type a message...'
-                            : 'Reconnect to send a message',
+                            : 'Reconnecting...',
+                        hintMaxLines: 1,
                         hintStyle: context.textStyles.bodyMedium?.copyWith(
                           color: colors.onSurfaceVariant,
                         ),
