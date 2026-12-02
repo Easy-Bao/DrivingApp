@@ -15,9 +15,10 @@ const (
 	_defaultMaxUserConnections   = 8
 )
 
-// Hub owns local WebSocket queues. Priority buffer eviction drops telemetry and
-// chat events first when a queue reaches capacity to protect critical lifecycle events
-// and avoid terminating mobile connections during cellular network jitter.
+// Hub owns local WebSocket queues. Priority buffer eviction drops telemetry,
+// typing and read receipts first when a queue reaches capacity, protecting
+// lifecycle events and chat messages without terminating mobile connections
+// during cellular network jitter.
 type Hub struct {
 	mutex         sync.RWMutex
 	topics        map[string]map[*Subscription]struct{}
@@ -227,9 +228,10 @@ func (hub *Hub) Publish(envelope event.Envelope) {
 
 func isDroppable(eventType event.Type) bool {
 	switch eventType {
+	// Chat messages are never dropped: clients reload history only after a
+	// reconnect, so a message evicted from a live queue would stay missing.
 	case event.DriverLocationUpdated,
 		event.PassengerLocationUpdated,
-		event.ChatMessageCreated,
 		event.ChatMessagesRead,
 		event.ChatTypingChanged,
 		event.PresenceUpdated:

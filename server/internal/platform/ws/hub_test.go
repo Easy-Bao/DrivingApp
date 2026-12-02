@@ -246,6 +246,57 @@ func TestHubEvictsDroppableEventsWithoutClosingSubscription(t *testing.T) {
 	}
 }
 
+func TestHubClosesChatRoomQueueInsteadOfDroppingMessages(t *testing.T) {
+	t.Parallel()
+
+	hub := NewHub()
+	subscription := hub.Subscribe("room:42")
+	defer subscription.Close()
+
+	publish := func(id string, eventType event.Type) {
+		t.Helper()
+		envelope, err := event.New(id, eventType, time.Now().UTC(), event.Scope{RoomID: "42"}, map[string]any{"id": id})
+		if err != nil {
+			t.Fatalf("New() error = %v", err)
+		}
+		hub.Publish(envelope)
+	}
+
+	publish("typing-0", event.ChatTypingChanged)
+	for i := 1; i < _outboundQueueSize; i++ {
+		publish(fmt.Sprintf("message-%d", i), event.ChatMessageCreated)
+	}
+	publish("message-overflow-1", event.ChatMessageCreated)
+	if len(subscription.Events()) != _outboundQueueSize {
+		t.Fatalf("queue length = %d, want %d", len(subscription.Events()), _outboundQueueSize)
+	}
+
+	publish("message-overflow-2", event.ChatMessageCreated)
+	received := make([]string, 0, _outboundQueueSize)
+	closed := false
+	for !closed {
+		select {
+		case envelope, ok := <-subscription.Events():
+			if !ok {
+				closed = true
+				continue
+			}
+			received = append(received, envelope.ID)
+		default:
+			t.Fatalf("queue stayed open after %d events; a chat message was dropped", len(received))
+		}
+	}
+	if len(received) != _outboundQueueSize {
+		t.Fatalf("delivered %d events before close, want %d", len(received), _outboundQueueSize)
+	}
+	if received[0] != "message-1" || received[len(received)-1] != "message-overflow-1" {
+		t.Fatalf("typing was not evicted first: first=%s last=%s", received[0], received[len(received)-1])
+	}
+	if isDroppable(event.ChatMessageCreated) {
+		t.Fatal("chat messages must not be droppable")
+	}
+}
+
 func TestHubConcurrentPublishersOnFullQueueDoNotBlockClose(t *testing.T) {
 	t.Parallel()
 
