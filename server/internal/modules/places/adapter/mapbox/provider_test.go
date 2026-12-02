@@ -9,6 +9,7 @@ import (
 	"net/url"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -77,20 +78,28 @@ func TestNearbyUsesCategorySearchAndParsesMapboxCategories(t *testing.T) {
 	}
 }
 
-func TestNearbyUsesOneRequestForDefaultCategories(t *testing.T) {
-	requestCount := 0
+func TestNearbySamplesDefaultCategoriesAcrossTheRadius(t *testing.T) {
+	var requestCount atomic.Int32
+	var proximitiesMu sync.Mutex
+	proximities := make(map[string]struct{})
 	provider := NewRoutingProvider("test-token")
 	provider.client = &http.Client{
 		Transport: roundTripFunc(func(request *http.Request) (*http.Response, error) {
-			requestCount++
+			requestCount.Add(1)
 			if !strings.Contains(request.URL.Path, "/category/") {
-				t.Fatalf("nearby used an invalid endpoint: %s", request.URL.Path)
+				t.Errorf("nearby used an invalid endpoint: %s", request.URL.Path)
 			}
 			for category := range strings.SplitSeq(_defaultNearbyCategoriesCSV, ",") {
 				if !strings.Contains(request.URL.Path, category) {
-					t.Fatalf("nearby omitted category %q from %s", category, request.URL.Path)
+					t.Errorf("nearby omitted category %q from %s", category, request.URL.Path)
 				}
 			}
+			if request.URL.Query().Get("bbox") == "" {
+				t.Errorf("nearby request is not bounded: %s", request.URL.RawQuery)
+			}
+			proximitiesMu.Lock()
+			proximities[request.URL.Query().Get("proximity")] = struct{}{}
+			proximitiesMu.Unlock()
 			return responseWithBody(request, `{"features":[
 				{"id":"food-1","properties":{"name":"Food Place"},"geometry":{"coordinates":[123.4361,7.8282]}}
 			]}`), nil
@@ -106,10 +115,50 @@ func TestNearbyUsesOneRequestForDefaultCategories(t *testing.T) {
 		t.Fatalf("nearby failed: %v", err)
 	}
 	if len(places) != 1 {
-		t.Fatalf("expected one nearby place, got %d", len(places))
+		t.Fatalf("expected one deduplicated nearby place, got %d", len(places))
 	}
-	if requestCount != 1 {
-		t.Fatalf("expected one default nearby request, got %d", requestCount)
+	want := int32(len(_nearbySampleBearings) + 1)
+	if got := requestCount.Load(); got != want {
+		t.Fatalf("nearby request count = %d, want one per sample point (%d)", got, want)
+	}
+	if len(proximities) != int(want) {
+		t.Fatalf("nearby sampled %d distinct points, want %d", len(proximities), want)
+	}
+}
+
+func TestNearbyDropsPlacesBeyondTheRadius(t *testing.T) {
+	provider := NewRoutingProvider("test-token")
+	provider.client = &http.Client{
+		Transport: roundTripFunc(func(request *http.Request) (*http.Response, error) {
+			return responseWithBody(request, `{"features":[
+				{"id":"close","properties":{"name":"Close"},"geometry":{"coordinates":[123.4361,7.8582]}},
+				{"id":"edge","properties":{"name":"Edge"},"geometry":{"coordinates":[123.4361,7.8682]}},
+				{"id":"far","properties":{"name":"Far"},"geometry":{"coordinates":[123.4361,7.9082]}}
+			]}`), nil
+		}),
+	}
+
+	places, err := provider.Nearby(
+		context.Background(),
+		domain.Coordinates{Latitude: 7.8282, Longitude: 123.4361},
+		1,
+	)
+	if err != nil {
+		t.Fatalf("nearby failed: %v", err)
+	}
+	if len(places) != 2 || places[0].ID != "close" || places[1].ID != "edge" {
+		t.Fatalf("nearby places = %#v, want close and edge within %.0f km", places, _nearbyRadiusKm)
+	}
+}
+
+func TestOffsetCoordinatesMovesTheRequestedDistance(t *testing.T) {
+	origin := domain.Coordinates{Latitude: 7.8282, Longitude: 123.4361}
+	for _, bearing := range _nearbySampleBearings {
+		moved := offsetCoordinates(origin, _nearbySampleRingKm, bearing)
+		distance := geo.DistanceKm(origin.Latitude, origin.Longitude, moved.Latitude, moved.Longitude)
+		if math.Abs(distance-_nearbySampleRingKm) > 0.05 {
+			t.Fatalf("bearing %.0f moved %.3f km, want %.1f km", bearing, distance, _nearbySampleRingKm)
+		}
 	}
 }
 
@@ -673,13 +722,13 @@ func TestProviderClient4xxDoesNotTripCircuitBreaker(t *testing.T) {
 }
 
 func TestNearbyDefaultCategoriesKeepCommasAndCachePages(t *testing.T) {
-	requestCount := 0
-	var rawPath string
+	var requestCount atomic.Int32
+	var rawPath atomic.Value
 	provider := NewRoutingProvider("test-token")
 	provider.client = &http.Client{
 		Transport: roundTripFunc(func(request *http.Request) (*http.Response, error) {
-			requestCount++
-			rawPath = request.URL.EscapedPath()
+			requestCount.Add(1)
+			rawPath.Store(request.URL.EscapedPath())
 			return responseWithBody(request, `{"features":[
 				{"id":"far","properties":{"name":"Far"},"geometry":{"coordinates":[123.4500,7.8282]}},
 				{"id":"near","properties":{"name":"Near"},"geometry":{"coordinates":[123.4362,7.8282]}},
@@ -693,9 +742,11 @@ func TestNearbyDefaultCategoriesKeepCommasAndCachePages(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Nearby page 1 error = %v", err)
 	}
-	if strings.Contains(rawPath, "%2C") || strings.Contains(rawPath, "%2c") {
-		t.Fatalf("default category path escaped commas: %s", rawPath)
+	escapedPath, _ := rawPath.Load().(string)
+	if strings.Contains(escapedPath, "%2C") || strings.Contains(escapedPath, "%2c") {
+		t.Fatalf("default category path escaped commas: %s", escapedPath)
 	}
+	requestsForPageOne := requestCount.Load()
 	if len(page1) != 2 || page1[0].ID != "near" || page1[1].ID != "far" {
 		t.Fatalf("default nearby did not dedup/sort: %#v", page1)
 	}
@@ -704,7 +755,7 @@ func TestNearbyDefaultCategoriesKeepCommasAndCachePages(t *testing.T) {
 	if err != nil || len(page2) != 0 {
 		t.Fatalf("Nearby page 2 = (%#v, %v), want empty slice", page2, err)
 	}
-	if requestCount != 1 {
-		t.Fatalf("Mapbox request count across pages 1 and 2 = %d, want 1", requestCount)
+	if got := requestCount.Load(); got != requestsForPageOne {
+		t.Fatalf("Mapbox request count after page 2 = %d, want cached %d", got, requestsForPageOne)
 	}
 }

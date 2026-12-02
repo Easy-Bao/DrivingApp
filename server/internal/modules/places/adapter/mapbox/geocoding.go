@@ -63,49 +63,15 @@ func (provider *RoutingProvider) Nearby(
 		return paginateNearbyPlaces(cached, page), nil
 	}
 
-	categories := provider.nearbyCategories
-	var places []domain.Place
-	if len(categories) == 0 {
-		result := provider.nearbyCategory(
-			ctx,
-			origin,
-			_defaultNearbyCategoriesCSV,
-		)
-		if result.err != nil {
-			return nil, result.err
-		}
-		places = result.places
-	} else {
-		results := make([]categoryResult, 0, len(categories))
-		var resultsMu sync.Mutex
-		var waitGroup sync.WaitGroup
-		for _, category := range categories {
-			waitGroup.Go(func() {
-				result := provider.nearbyCategory(ctx, origin, category)
-				resultsMu.Lock()
-				results = append(results, result)
-				resultsMu.Unlock()
-			})
-		}
-		waitGroup.Wait()
-
-		places = make([]domain.Place, 0)
-		var firstErr error
-		for _, result := range results {
-			if result.err != nil {
-				if firstErr == nil {
-					firstErr = result.err
-				}
-				continue
-			}
-			places = append(places, result.places...)
-		}
-		if len(places) == 0 && firstErr != nil {
-			return nil, firstErr
-		}
+	places, err := provider.sampleNearby(ctx, origin)
+	if err != nil {
+		return nil, err
 	}
 
 	places = uniqueNearbyPlaces(places)
+	places = slices.DeleteFunc(places, func(place domain.Place) bool {
+		return place.DistanceKm > _nearbyRadiusKm
+	})
 	slices.SortStableFunc(places, func(left, right domain.Place) int {
 		if distanceOrder := cmp.Compare(left.DistanceKm, right.DistanceKm); distanceOrder != 0 {
 			return distanceOrder
@@ -115,6 +81,90 @@ func (provider *RoutingProvider) Nearby(
 	provider.storeNearby(cacheKey, places)
 
 	return paginateNearbyPlaces(places, page), nil
+}
+
+// sampleNearby queries every configured category from the origin and from
+// points on a ring around it, all bounded to the nearby radius, so the merged
+// list covers the whole radius instead of only the closest results.
+func (provider *RoutingProvider) sampleNearby(
+	ctx context.Context,
+	origin domain.Coordinates,
+) ([]domain.Place, error) {
+	categories := provider.nearbyCategories
+	if len(categories) == 0 {
+		categories = []string{_defaultNearbyCategoriesCSV}
+	}
+	samples := make([]domain.Coordinates, 0, len(_nearbySampleBearings)+1)
+	samples = append(samples, origin)
+	for _, bearing := range _nearbySampleBearings {
+		samples = append(samples, offsetCoordinates(origin, _nearbySampleRingKm, bearing))
+	}
+	bounds := nearbyBounds(origin, _nearbyRadiusKm)
+
+	results := make([]categoryResult, 0, len(samples)*len(categories))
+	var resultsMu sync.Mutex
+	var waitGroup sync.WaitGroup
+	for _, sample := range samples {
+		for _, category := range categories {
+			waitGroup.Go(func() {
+				result := provider.nearbyCategory(ctx, origin, sample, bounds, category)
+				resultsMu.Lock()
+				results = append(results, result)
+				resultsMu.Unlock()
+			})
+		}
+	}
+	waitGroup.Wait()
+
+	places := make([]domain.Place, 0)
+	var firstErr error
+	for _, result := range results {
+		if result.err != nil {
+			if firstErr == nil {
+				firstErr = result.err
+			}
+			continue
+		}
+		places = append(places, result.places...)
+	}
+	if len(places) == 0 && firstErr != nil {
+		return nil, firstErr
+	}
+	return places, nil
+}
+
+// offsetCoordinates moves origin by distanceKm along bearingDegrees using an
+// equirectangular approximation, which is accurate well within the few
+// kilometres used for nearby sampling.
+func offsetCoordinates(
+	origin domain.Coordinates,
+	distanceKm float64,
+	bearingDegrees float64,
+) domain.Coordinates {
+	bearing := bearingDegrees * math.Pi / 180
+	latitude := origin.Latitude + distanceKm*math.Cos(bearing)/_kmPerDegreeLatitude
+	longitude := origin.Longitude + distanceKm*math.Sin(bearing)/kmPerDegreeLongitude(origin.Latitude)
+	return domain.Coordinates{
+		Latitude:  math.Max(-90, math.Min(90, latitude)),
+		Longitude: math.Max(-180, math.Min(180, longitude)),
+	}
+}
+
+// nearbyBounds returns a Mapbox bbox of minLon,minLat,maxLon,maxLat around
+// origin.
+func nearbyBounds(origin domain.Coordinates, radiusKm float64) string {
+	latitudeDelta := radiusKm / _kmPerDegreeLatitude
+	longitudeDelta := radiusKm / kmPerDegreeLongitude(origin.Latitude)
+	return strings.Join([]string{
+		coordinate(math.Max(-180, origin.Longitude-longitudeDelta)),
+		coordinate(math.Max(-90, origin.Latitude-latitudeDelta)),
+		coordinate(math.Min(180, origin.Longitude+longitudeDelta)),
+		coordinate(math.Min(90, origin.Latitude+latitudeDelta)),
+	}, ",")
+}
+
+func kmPerDegreeLongitude(latitude float64) float64 {
+	return math.Max(_kmPerDegreeLatitude*math.Cos(latitude*math.Pi/180), 1e-6)
 }
 
 func nearbyCacheKey(origin domain.Coordinates, categories []string) string {
@@ -182,12 +232,15 @@ func paginateNearbyPlaces(places []domain.Place, page int) []domain.Place {
 func (provider *RoutingProvider) nearbyCategory(
 	ctx context.Context,
 	origin domain.Coordinates,
+	proximity domain.Coordinates,
+	bounds string,
 	category string,
 ) categoryResult {
 	queryParams := url.Values{
 		"access_token": {provider.token},
 		"limit":        {"25"},
-		"proximity":    {coordinate(origin.Longitude) + "," + coordinate(origin.Latitude)},
+		"proximity":    {coordinate(proximity.Longitude) + "," + coordinate(proximity.Latitude)},
+		"bbox":         {bounds},
 	}
 	var response featureResponse
 	endpoint := _searchURL + "/category/" + escapeCategoryPath(category) + "?" + queryParams.Encode()

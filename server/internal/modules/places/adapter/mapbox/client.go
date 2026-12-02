@@ -32,7 +32,15 @@ const (
 	_routeCacheMaxEntries           = 128
 	_nearbyCacheTTL                 = 2 * time.Minute
 	_nearbyCacheMaxEntries          = 128
+	_nearbyRadiusKm                 = 5.0
+	_nearbySampleRingKm             = 2.5
+	_kmPerDegreeLatitude            = 111.32
 )
+
+// _nearbySampleBearings spreads category lookups around the origin. Mapbox
+// ranks category results by proximity and caps each response, so a single
+// lookup in a dense area returns only the closest few hundred metres.
+var _nearbySampleBearings = [...]float64{0, 90, 180, 270}
 
 const _defaultNearbyCategoriesCSV = "food_and_drink,hotel,hospital,school,gas_station,bank,shopping_mall,park"
 
