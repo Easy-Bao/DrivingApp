@@ -945,7 +945,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('No connection'), findsOneWidget);
+      expect(find.text('No internet connection'), findsOneWidget);
       expect(find.text('Unable to connect. Try again.'), findsOneWidget);
       expect(find.text('Retry activity'), findsOneWidget);
     },

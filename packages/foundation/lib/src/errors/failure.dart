@@ -209,7 +209,7 @@ class AppFailure {
         type: ErrorType.network,
       ),
       NetworkFailureReason.offline => createFailure(
-        title: 'No connection',
+        title: 'No internet connection',
         userMessage: 'Check your internet and try again.',
         actionText: 'Retry',
         type: ErrorType.network,

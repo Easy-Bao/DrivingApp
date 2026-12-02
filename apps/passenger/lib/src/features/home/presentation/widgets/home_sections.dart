@@ -246,7 +246,7 @@ class HomeRecentActivitySection extends StatelessWidget {
       return const SizedBox.shrink();
     }
     final title = switch (state.failureKind) {
-      RideHistoryFailureKind.connection => 'No connection',
+      RideHistoryFailureKind.connection => 'No internet connection',
       RideHistoryFailureKind.server ||
       RideHistoryFailureKind.other => 'Unable to load activity',
     };

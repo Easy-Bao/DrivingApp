@@ -130,7 +130,7 @@ class _RideHistoryPageState extends State<RideHistoryPage> {
                           subtitle: widget.subtitle,
                           title: switch (failureKind) {
                             RideHistoryFailureKind.connection =>
-                              'No connection',
+                              'No internet connection',
                             RideHistoryFailureKind.server ||
                             RideHistoryFailureKind.other =>
                               'Unable to load activity',
