@@ -284,27 +284,20 @@ class _TrackDriverPageState extends State<TrackDriverPage> {
     if (_isCancellingTrip || !mounted) return;
 
     setState(() => _isCancellingTrip = true);
+    var canceled = false;
     try {
-      final canceled = await _trackDriverCubit.cancelTripRequest(
-        reason: reason,
-      );
-      if (mounted && !canceled) {
-        AppSnackBar.show(
-          context,
-          'Unable to cancel the ride. Try again.',
-          isError: true,
-        );
-      }
+      canceled = await _trackDriverCubit.cancelTripRequest(reason: reason);
     } catch (_) {
-      if (mounted) {
-        AppSnackBar.show(
-          context,
-          'Unable to cancel the ride. Try again.',
-          isError: true,
-        );
-      }
+      canceled = false;
     } finally {
       if (mounted) setState(() => _isCancellingTrip = false);
+    }
+    if (mounted && !canceled) {
+      AppSnackBar.show(
+        context,
+        'Unable to cancel the ride. Try again.',
+        isError: true,
+      );
     }
   }
 
