@@ -7,9 +7,11 @@ import 'package:chat/src/presentation/bloc/chat_state.dart';
 import 'package:chat/src/presentation/chat_page_config.dart';
 import 'package:chat/src/presentation/utils/chat_message_grouping.dart';
 import 'package:chat/src/presentation/widgets/chat_composer.dart';
+import 'package:chat/src/presentation/widgets/chat_header.dart';
 import 'package:chat/src/presentation/widgets/chat_message_bubble.dart';
 import 'package:chat/src/presentation/widgets/chat_quick_replies.dart';
 import 'package:chat/src/presentation/widgets/chat_status_widgets.dart';
+import 'package:chat/src/presentation/widgets/chat_typing_row.dart';
 import 'package:design_system/design_system.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -309,9 +311,9 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
     required String peerName,
     required bool canSendMessage,
   }) {
-    final colors = context.colorScheme;
     final messages = state.messages;
-    final typingOffset = state.isPeerTyping ? 1 : 0;
+    // The first row hosts the typing bubble so it can grow in and out.
+    const typingOffset = 1;
     // Newest first so the list stays anchored to the composer.
     int messageIndexFor(int index) =>
         messages.length - 1 - (index - typingOffset);
@@ -332,7 +334,7 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
       itemCount: messages.length + typingOffset,
       findChildIndexCallback: (key) {
         if (key is! ValueKey<String>) return null;
-        if (key.value == _typingRowKey) return state.isPeerTyping ? 0 : null;
+        if (key.value == _typingRowKey) return 0;
         final index = messages.lastIndexWhere(
           (message) => message.displayKey == key.value,
         );
@@ -340,11 +342,10 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
       },
       itemBuilder: (context, index) {
         if (index < typingOffset) {
-          return AppChatTypingIndicator(
+          return ChatTypingRow(
             key: const ValueKey<String>(_typingRowKey),
-            bubbleColor: colors.surfaceContainerHighest,
-            dotColor: colors.onSurfaceVariant,
-            semanticLabel: '$peerName is typing',
+            isVisible: state.isPeerTyping,
+            peerName: peerName,
           );
         }
         final messageIndex = messageIndexFor(index);
@@ -418,27 +419,40 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                   ),
                 ),
               ),
+              titleSpacing: 0,
               actions: [
                 if (state.peer?.canCall == true && !state.isAccessDenied)
-                  IconButton(
-                    tooltip: widget.config.callTooltip,
-                    onPressed: _isCalling ? null : _callPeer,
-                    style: AppQuietInteraction.iconButtonStyle(colors),
-                    icon: _isCalling
-                        ? SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: colors.onSurface,
-                            ),
-                          )
-                        : const Icon(LucideIcons.phone, size: 19),
+                  Padding(
+                    padding: const EdgeInsets.only(right: AppSpacing.sm),
+                    child: IconButton.filledTonal(
+                      tooltip: widget.config.callTooltip,
+                      onPressed: _isCalling ? null : _callPeer,
+                      style: IconButton.styleFrom(
+                        backgroundColor: colors.surfaceContainerHigh,
+                        foregroundColor: colors.onSurface,
+                        enableFeedback: false,
+                        splashFactory: NoSplash.splashFactory,
+                      ),
+                      icon: _isCalling
+                          ? SizedBox.square(
+                              dimension: 18,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: colors.onSurface,
+                              ),
+                            )
+                          : const Icon(LucideIcons.phone, size: 19),
+                    ),
                   ),
               ],
-              title: ChatPeerHeader(
+              title: ChatHeader(
                 name: peerName,
-                subtitle: state.peer?.vehicleLabel ?? '',
+                vehicle: state.peer?.vehicleLabel ?? '',
+                isPeerTyping: state.isPeerTyping,
+                isReconnecting:
+                    !state.isConnected &&
+                    !state.isRoomLocked &&
+                    messages.isNotEmpty,
               ),
             ),
             body: Column(

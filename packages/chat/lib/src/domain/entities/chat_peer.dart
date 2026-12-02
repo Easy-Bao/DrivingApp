@@ -14,7 +14,7 @@ class const ChatPeer({
   final String plate;
   final String vehicle;
   String get vehicleLabel =>
-      [plate, vehicle].where((value) => value.isNotEmpty).join(' | ');
+      [plate, vehicle].where((value) => value.isNotEmpty).join(' · ');
 
   @override
   List<Object?> get props => [name, plate, vehicle, phone, contactAllowed];

@@ -13,6 +13,8 @@ export 'src/presentation/bloc/chat_state.dart';
 export 'src/presentation/chat_page_config.dart';
 export 'src/presentation/pages/chat_page.dart';
 export 'src/presentation/widgets/chat_composer.dart';
+export 'src/presentation/widgets/chat_header.dart';
 export 'src/presentation/widgets/chat_message_bubble.dart';
 export 'src/presentation/widgets/chat_quick_replies.dart';
 export 'src/presentation/widgets/chat_status_widgets.dart';
+export 'src/presentation/widgets/chat_typing_row.dart';

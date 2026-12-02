@@ -330,7 +330,7 @@ void main() {
     expect(find.text('Chat is closed for this trip.'), findsOneWidget);
     expect(find.byType(ChatEndedFooter), findsOneWidget);
     expect(find.text('Alex Driver'), findsOneWidget);
-    expect(find.text('ABC 123 | Motorcycle'), findsOneWidget);
+    expect(find.text('ABC 123 · Motorcycle'), findsOneWidget);
     expect(find.byType(CircleAvatar), findsOneWidget);
     expect(find.byType(Image), findsOneWidget);
     expect(
