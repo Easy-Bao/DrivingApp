@@ -282,6 +282,79 @@ void main() {
       expect(find.text('View'), findsOneWidget);
     },
   );
+
+  testWidgets(
+    'explains a destination saved at the pickup instead of a route error',
+    (tester) async {
+      const destination = maps.Place(
+        id: 'saved_home',
+        name: 'Home',
+        fullAddress: 'Mountain View',
+        latitude: 37.4,
+        longitude: -122.1,
+      );
+      final booking = _BookingBloc();
+      final session = _SessionBloc();
+      final profile = _ProfileCubit();
+      final fares = _FareRepository();
+      final locations = _LocationRepository();
+      final drafts = BookingDraftCubit();
+      addTearDown(drafts.close);
+      when(() => booking.state).thenReturn(const BookingInitial());
+      when(() => booking.hasActiveBooking).thenReturn(false);
+      when(() => booking.hasActiveDriverSearch).thenReturn(false);
+      when(() => session.state)
+          .thenReturn(const AuthenticatedSession(passengerId: '1'));
+      when(() => profile.state).thenReturn(const ProfileState());
+      when(
+        () => profile.loadProfile(refreshRemote: any(named: 'refreshRemote')),
+      ).thenAnswer((_) async {});
+      MapboxMapsFlutterPlatform.instance = _MapPlatform();
+      final scope = ModularTestScope.fresh().withInstance(
+        AppLifecycleCoordinator(),
+      );
+      scope.setUp();
+      addTearDown(() async {
+        await scope.get<AppLifecycleCoordinator>().dispose();
+        scope.tearDown();
+      });
+      await maps.MapProvider.initialize(
+        nativeService: maps.MapNativeService(
+          placeServiceBaseUri: Uri.parse('http://test.local'),
+          apiClient: locations,
+        ),
+      );
+      maps.MapProvider.clearLookupCaches();
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.main,
+          home: MultiBlocProvider(
+            providers: [
+              BlocProvider<BookingBloc>.value(value: booking),
+              BlocProvider<SessionBloc>.value(value: session),
+              BlocProvider<ProfileCubit>.value(value: profile),
+              BlocProvider<BookingDraftCubit>.value(value: drafts),
+            ],
+            child: RideSelectionPage(
+              destination: destination,
+              fareRepository: fares,
+              pickupLatitude: 37.4001,
+              pickupLongitude: -122.1001,
+              pickupAddress: 'Mountain View',
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text(destinationAtPickupMessage), findsOneWidget);
+      expect(find.text('Unable to find a route for this trip.'), findsNothing);
+      expect(find.text('Try again'), findsNothing);
+      verifyNever(() => locations.getRoute(body: any(named: 'body')));
+      expect(tester.takeException(), isNull);
+    },
+  );
 }
 
 final class _MapPlatform extends MapboxMapsFlutterPlatform {

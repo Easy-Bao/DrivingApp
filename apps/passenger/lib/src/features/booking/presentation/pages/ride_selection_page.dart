@@ -23,6 +23,10 @@ import 'package:passenger/src/features/booking/presentation/widgets/ride_tip_sel
 import 'package:passenger/src/features/home/home_routes.dart';
 import 'package:passenger/src/features/profile/presentation/bloc/profile_cubit.dart';
 
+const double minimumTripDistanceKm = 0.05;
+const String destinationAtPickupMessage =
+    'Destination is too close to your pickup. Choose another place.';
+
 class RideSelectionPage extends StatefulWidget {
   const RideSelectionPage({
     super.key,
@@ -106,6 +110,18 @@ class _RideSelectionPageState extends State<RideSelectionPage> {
     return widget.duration ?? '';
   }
 
+  bool get _isDestinationAtPickup {
+    final pickup = _pickupCoordinate;
+    if (pickup == null) return false;
+    final gapKm = MapNativeService.calculateHaversine(
+      pickup.lat,
+      pickup.lng,
+      widget.destination.latitude,
+      widget.destination.longitude,
+    );
+    return gapKm < minimumTripDistanceKm;
+  }
+
   double? get _effectiveDistanceKm =>
       _positiveValue(_route?.distanceKm) ?? _positiveValue(widget.distanceKm);
 
@@ -182,6 +198,15 @@ class _RideSelectionPageState extends State<RideSelectionPage> {
       });
       return;
     }
+    if (_isDestinationAtPickup) {
+      setState(() {
+        _isLoadingFare = false;
+        _fareError = destinationAtPickupMessage;
+        _fareResult = null;
+        _customFareController.clear();
+      });
+      return;
+    }
     if (mounted) {
       setState(() {
         _isLoadingFare = true;
@@ -200,7 +225,7 @@ class _RideSelectionPageState extends State<RideSelectionPage> {
       if (distanceKm == null || durationMinutes == null) {
         setState(() {
           _isLoadingFare = false;
-          _fareError = 'We couldn’t determine the route details for this trip.';
+          _fareError = 'Unable to find a route for this trip.';
           _fareResult = null;
           _customFareController.clear();
         });
@@ -215,8 +240,7 @@ class _RideSelectionPageState extends State<RideSelectionPage> {
       if (mounted) {
         setState(() {
           _isLoadingFare = false;
-          _fareError =
-              'We couldn’t load the fare for this route. Please try again.';
+          _fareError = 'Unable to load the fare. Try again.';
           _fareResult = null;
           _customFareController.clear();
         });
@@ -672,7 +696,9 @@ class _RideSelectionPageState extends State<RideSelectionPage> {
                       customFareError: _customFareError,
                       isLoadingFare: _isLoadingFare,
                       fareError: _fareError,
-                      onRetryFare: _retryFareCalculation,
+                      onRetryFare: _fareError == destinationAtPickupMessage
+                          ? null
+                          : _retryFareCalculation,
                       onCustomFareChanged: _onCustomFareChanged,
                       notesController: _notesController,
                       onNotesChanged: _onNotesChanged,
