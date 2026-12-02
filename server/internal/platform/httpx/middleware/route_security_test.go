@@ -2,6 +2,7 @@ package middleware
 
 import (
 	"context"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"slices"
@@ -237,5 +238,68 @@ func TestRouteSecurityEnforcesRateLimitAndGuardsBeforeIdempotency(t *testing.T) 
 	})).ServeHTTP(spoofRes, spoofReq)
 	if spoofRes.Code != http.StatusRequestEntityTooLarge {
 		t.Fatalf("spoofed multipart status = %d, want 413", spoofRes.Code)
+	}
+}
+
+func TestRouteSecurityGivesAuthorizedUploadsTimeForSlowBodies(t *testing.T) {
+	security := NewRouteSecurity(RouteSecurityDependencies{
+		Config: SecurityConfig{JSONBodyLimit: 1 << 10, UploadBodyLimit: 1 << 10},
+	})
+	authenticate := func(next http.Handler) http.Handler { return next }
+	readBody := http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+		body, err := io.ReadAll(request.Body)
+		if err != nil {
+			writer.WriteHeader(http.StatusRequestTimeout)
+			return
+		}
+		_, _ = writer.Write(body)
+	})
+	mux := http.NewServeMux()
+	route := func(policy RoutePolicy) http.Handler {
+		handler := http.Handler(readBody)
+		chain := security.Authenticated(policy, authenticate)
+		for _, middleware := range slices.Backward(chain) {
+			handler = middleware(handler)
+		}
+		return handler
+	}
+	mux.Handle("/upload", route(RouteDocumentUpload))
+	mux.Handle("/json", route(RouteRead))
+	server := httptest.NewUnstartedServer(mux)
+	server.Config.ReadTimeout = 150 * time.Millisecond
+	server.Start()
+	defer server.Close()
+
+	slowPost := func(path string) (int, string, error) {
+		reader, writer := io.Pipe()
+		go func() {
+			for range 4 {
+				time.Sleep(100 * time.Millisecond)
+				if _, err := writer.Write([]byte("chunk")); err != nil {
+					return
+				}
+			}
+			_ = writer.Close()
+		}()
+		request, err := http.NewRequest(http.MethodPost, server.URL+path, reader)
+		if err != nil {
+			return 0, "", err
+		}
+		request.Header.Set("Content-Type", "application/octet-stream")
+		response, err := server.Client().Do(request)
+		if err != nil {
+			return 0, "", err
+		}
+		defer response.Body.Close()
+		body, err := io.ReadAll(response.Body)
+		return response.StatusCode, string(body), err
+	}
+
+	status, body, err := slowPost("/upload")
+	if err != nil || status != http.StatusOK || body != strings.Repeat("chunk", 4) {
+		t.Fatalf("upload status=%d body=%q err=%v, want the whole slow body", status, body, err)
+	}
+	if status, _, err := slowPost("/json"); err == nil && status == http.StatusOK {
+		t.Fatal("a slow body on an ordinary route outlived the server read timeout")
 	}
 }

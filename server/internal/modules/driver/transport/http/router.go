@@ -54,6 +54,7 @@ func (router *Router) RegisterRoutes(mux chi.Router) {
 		router.routeSecurity.Middleware(middleware.RouteDocumentUpload),
 		authenticate,
 		driverOnly,
+		middleware.ExtendUploadDeadline,
 		middleware.Deprecation(canonicalPath),
 	).Post(legacyPath, router.handler.Upload)
 	mux.With(

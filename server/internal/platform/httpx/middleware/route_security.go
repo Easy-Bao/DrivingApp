@@ -2,7 +2,13 @@ package middleware
 
 import (
 	"net/http"
+	"time"
 )
+
+// _uploadRequestTimeout bounds one upload. The server-wide read and write
+// timeouts suit JSON requests but cut off a photo or document sent over a slow
+// mobile uplink.
+const _uploadRequestTimeout = 2 * time.Minute
 
 type RouteSecurity struct {
 	config      SecurityConfig
@@ -86,6 +92,9 @@ func (security *RouteSecurity) Authenticated(
 		chain = append(chain, authenticate)
 	}
 	chain = append(chain, guards...)
+	if policy == RouteDocumentUpload {
+		chain = append(chain, ExtendUploadDeadline)
+	}
 	if policy == RouteCommand && security != nil && security.idempotency != nil {
 		chain = append(chain, security.idempotency.Middleware)
 	}
@@ -113,4 +122,19 @@ func bodyLimitMiddleware(policy RoutePolicy, jsonLimit, uploadLimit int64) func(
 		return DocumentUploadBodyLimit(jsonLimit, uploadLimit)
 	}
 	return JSONBodyLimit(jsonLimit)
+}
+
+// ExtendUploadDeadline gives an authorized upload enough time to send its body
+// and store it. It belongs after authentication so unauthenticated clients keep
+// the short server-wide deadlines.
+func ExtendUploadDeadline(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+		deadline := time.Now().Add(_uploadRequestTimeout)
+		controller := http.NewResponseController(writer)
+		// Writers without connection deadlines, such as test recorders, keep
+		// their defaults.
+		_ = controller.SetReadDeadline(deadline)
+		_ = controller.SetWriteDeadline(deadline)
+		next.ServeHTTP(writer, request)
+	})
 }
