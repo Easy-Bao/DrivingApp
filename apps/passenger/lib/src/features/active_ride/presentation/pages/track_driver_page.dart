@@ -446,7 +446,7 @@ class _TrackDriverPageState extends State<TrackDriverPage> {
                       final vehicleSummary = state.isTracking
                           ? [state.activeVehicleType, state.activeVehiclePlate]
                                 .where((value) => value.trim().isNotEmpty)
-                                .join(' • ')
+                                .join(' · ')
                           : null;
 
                       return LayoutBuilder(

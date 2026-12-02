@@ -13,7 +13,6 @@ class const TrackDriverPanel({
   this.driverName,
   this.vehicleSummary,
   this.driverRating,
-  this.driverAvatarUrl,
   required this.unreadChatMessagesCount,
   this.showContactActions = true,
   this.isCancellingTrip = false,
@@ -30,7 +29,6 @@ class const TrackDriverPanel({
   final String? driverName;
   final String? vehicleSummary;
   final String? driverRating;
-  final String? driverAvatarUrl;
   final int unreadChatMessagesCount;
   final bool showContactActions;
   final bool isCancellingTrip;
@@ -84,7 +82,7 @@ class const TrackDriverPanel({
       child: Padding(
         padding: const EdgeInsets.fromLTRB(
           AppLayout.pagePadding,
-          AppSpacing.md,
+          AppSpacing.xl,
           AppLayout.pagePadding,
           AppSpacing.lg,
         ),
@@ -92,17 +90,6 @@ class const TrackDriverPanel({
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Center(
-              child: Container(
-                width: 36,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: colors.outlineVariant,
-                  borderRadius: BorderRadius.circular(AppRadius.pill),
-                ),
-              ),
-            ),
-            const SizedBox(height: AppSpacing.xl),
             AnimatedSwitcher(
               duration: reduceMotion
                   ? Duration.zero
@@ -181,17 +168,12 @@ class const TrackDriverPanel({
             const SizedBox(height: AppSpacing.lg),
             Row(
               children: [
-                Container(
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    border: Border.all(color: colors.outlineVariant),
-                  ),
-                  child: AppNetworkImage(
-                    imageUrl: driverAvatarUrl,
-                    width: 46,
-                    height: 46,
-                    borderRadius: BorderRadius.circular(23),
-                    fallbackIcon: LucideIcons.user_round,
+                ExcludeSemantics(
+                  child: CircleAvatar(
+                    radius: 23,
+                    backgroundColor: colors.surfaceContainerHigh,
+                    foregroundColor: colors.onSurfaceVariant,
+                    child: const Icon(LucideIcons.user_round, size: 22),
                   ),
                 ),
                 const SizedBox(width: AppSpacing.md),
@@ -201,6 +183,8 @@ class const TrackDriverPanel({
                     children: [
                       Text(
                         name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: context.textStyles.titleMedium?.copyWith(
                           color: colors.onSurface,
                           fontWeight: FontWeight.w600,
@@ -209,6 +193,8 @@ class const TrackDriverPanel({
                       const SizedBox(height: 2),
                       Text(
                         vehicle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: context.textStyles.bodySmall?.copyWith(
                           color: colors.onSurfaceVariant,
                         ),
@@ -251,10 +237,8 @@ class const TrackDriverPanel({
                             enableFeedback: false,
                             splashFactory: NoSplash.splashFactory,
                           ).copyWith(
-                            overlayColor: WidgetStateProperty.resolveWith(
-                              (states) => states.contains(WidgetState.focused)
-                                  ? colors.primary.withValues(alpha: 0.12)
-                                  : Colors.transparent,
+                            overlayColor: AppQuietInteraction.focusOverlay(
+                              colors.primary,
                             ),
                           ),
                       icon: const Icon(LucideIcons.message_circle, size: 19),
@@ -270,56 +254,28 @@ class const TrackDriverPanel({
               alignment: Alignment.centerLeft,
               child: TextButton.icon(
                 onPressed: onReportDriverPressed,
-                style:
-                    TextButton.styleFrom(
-                      foregroundColor: colors.onSurfaceVariant,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.xs,
-                      ),
-                      minimumSize: const Size(0, AppSize.minimumTouchTarget),
-                      enableFeedback: false,
-                      splashFactory: NoSplash.splashFactory,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(AppRadius.md),
-                      ),
-                    ).copyWith(
-                      overlayColor: WidgetStateProperty.resolveWith(
-                        (states) => states.contains(WidgetState.focused)
-                            ? colors.primary.withValues(alpha: 0.12)
-                            : Colors.transparent,
-                      ),
-                    ),
+                style: AppQuietInteraction.textButtonStyle(
+                  colors,
+                  foregroundColor: colors.onSurfaceVariant,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.xs,
+                  ),
+                ),
                 icon: const Icon(LucideIcons.flag, size: 16),
                 label: const Text('Report issue'),
               ),
             ),
-            if (!onTrip)
+            if (!onTrip) ...[
+              const SizedBox(height: AppSpacing.sm),
               OutlinedButton(
-                style:
-                    OutlinedButton.styleFrom(
-                      foregroundColor: colors.error,
-                      side: BorderSide.none,
-                      enableFeedback: false,
-                      splashFactory: NoSplash.splashFactory,
-                      minimumSize: const Size.fromHeight(
-                        AppSize.minimumTouchTarget,
-                      ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(AppRadius.lg),
-                      ),
-                      textStyle: context.textStyles.labelLarge?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ).copyWith(
-                      overlayColor: WidgetStateProperty.resolveWith(
-                        (states) => states.contains(WidgetState.focused)
-                            ? colors.error.withValues(alpha: 0.12)
-                            : Colors.transparent,
-                      ),
-                    ),
+                style: AppQuietInteraction.outlinedButtonStyle(
+                  context,
+                  foregroundColor: colors.error,
+                ),
                 onPressed: isCancellingTrip ? null : onCancelTripPressed,
                 child: Text(isCancellingTrip ? 'Canceling…' : 'Cancel ride'),
               ),
+            ],
           ],
         ),
       ),

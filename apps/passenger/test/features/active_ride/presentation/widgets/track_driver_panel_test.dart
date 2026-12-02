@@ -64,7 +64,14 @@ void main() {
       final cancelButton = tester.widget<OutlinedButton>(
         find.widgetWithText(OutlinedButton, 'Cancel ride'),
       );
-      expect(cancelButton.style?.side?.resolve({}), BorderSide.none);
+      expect(
+        cancelButton.style?.foregroundColor?.resolve({}),
+        AppTheme.main.colorScheme.error,
+      );
+      expect(
+        cancelButton.style?.side?.resolve({})?.color,
+        AppTheme.main.colorScheme.error.withValues(alpha: 0.45),
+      );
       expect(cancelButton.style?.enableFeedback, isFalse);
       expect(cancelButton.style?.splashFactory, NoSplash.splashFactory);
       expect(
