@@ -110,5 +110,3 @@ class const AppNetworkImage({
     );
   }
 }
-
-typedef AppNetworkImageWidget = AppNetworkImage;

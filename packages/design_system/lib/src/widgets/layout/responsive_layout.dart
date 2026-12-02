@@ -70,45 +70,6 @@ class const AppPageHeader({
   }
 }
 
-class const AppPageFrame({
-  super.key,
-  required this.child,
-  this.padding,
-  this.maxWidth = AppLayout.pageMaxWidth,
-}) extends StatelessWidget {
-  final Widget child;
-  final EdgeInsetsGeometry? padding;
-  final double maxWidth;
-
-  @override
-  Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final horizontalPadding =
-            constraints.maxWidth >= AppLayout.wideBreakpoint
-            ? AppLayout.pagePaddingWide
-            : AppLayout.pagePadding;
-        final contentPadding =
-            padding ??
-            EdgeInsets.fromLTRB(
-              horizontalPadding,
-              AppLayout.pagePadding,
-              horizontalPadding,
-              AppLayout.pagePadding,
-            );
-
-        return Align(
-          alignment: Alignment.topCenter,
-          child: ConstrainedBox(
-            constraints: BoxConstraints(maxWidth: maxWidth),
-            child: Padding(padding: contentPadding, child: child),
-          ),
-        );
-      },
-    );
-  }
-}
-
 class const AppSecondaryPage({
   super.key,
   required this.title,

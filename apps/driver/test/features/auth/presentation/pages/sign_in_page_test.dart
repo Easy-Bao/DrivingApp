@@ -82,7 +82,6 @@ void main() {
         home: SignInPage(signInBloc: SignInBloc(repository)),
       ),
     );
-    expect(find.byType(AppAuthBrand), findsNothing);
     expect(find.text('Email'), findsOneWidget);
     expect(find.text('Password'), findsOneWidget);
     expect(find.textContaining('By signing in'), findsOneWidget);

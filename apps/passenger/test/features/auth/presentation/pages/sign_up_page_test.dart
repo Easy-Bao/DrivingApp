@@ -65,7 +65,6 @@ void main() {
         tester.widget<TextField>(find.byType(TextField).last).autofillHints,
         contains(AutofillHints.newPassword),
       );
-      expect(find.byType(AppAuthBrand), findsNothing);
     },
   );
 

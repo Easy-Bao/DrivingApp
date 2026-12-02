@@ -11,7 +11,6 @@ export 'package:design_system/src/tokens/spacing.dart';
 export 'package:design_system/src/tokens/status_colors.dart';
 export 'package:design_system/src/transitions/app_transitions.dart';
 export 'package:design_system/src/transitions/page_transition.dart';
-export 'package:design_system/src/widgets/brand/auth_brand.dart';
 export 'package:design_system/src/widgets/brand/google_logo.dart';
 export 'package:design_system/src/widgets/composites/chat_animations.dart';
 export 'package:design_system/src/widgets/composites/chat_picture.dart';
@@ -19,7 +18,6 @@ export 'package:design_system/src/widgets/composites/compact_route_timeline.dart
 export 'package:design_system/src/widgets/composites/location_access_overlay.dart';
 export 'package:design_system/src/widgets/composites/password_reset_flow.dart';
 export 'package:design_system/src/widgets/composites/settings_navigation.dart';
-export 'package:design_system/src/widgets/composites/trip_history_filter_sheet.dart';
 export 'package:design_system/src/widgets/composites/trip_reference.dart';
 export 'package:design_system/src/widgets/composites/trip_safety_report_form.dart';
 export 'package:design_system/src/widgets/feedback/completion_view.dart';

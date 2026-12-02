@@ -202,8 +202,6 @@ class const SafeClientErrorView({
   }
 }
 
-typedef SafeClientErrorWidget = SafeClientErrorView;
-
 class AppRetryErrorView extends StatelessWidget {
   const AppRetryErrorView({
     super.key,
