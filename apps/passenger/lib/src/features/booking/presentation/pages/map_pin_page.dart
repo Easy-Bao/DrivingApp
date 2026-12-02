@@ -16,17 +16,20 @@ enum MapPinFlow { pickup, destination, savedPlace }
 
 extension MapPinFlowCopy on MapPinFlow {
   String get locationLabel => switch (this) {
-    MapPinFlow.pickup => 'Pickup location',
-    MapPinFlow.destination => 'Destination location',
-    MapPinFlow.savedPlace => 'Saved place location',
+    MapPinFlow.pickup => 'Pickup',
+    MapPinFlow.destination => 'Destination',
+    MapPinFlow.savedPlace => 'Saved place',
   };
 
   String get confirmationLabel => switch (this) {
-    MapPinFlow.pickup => 'Confirm pickup location',
+    MapPinFlow.pickup => 'Confirm pickup',
     MapPinFlow.destination => 'Confirm destination',
-    MapPinFlow.savedPlace => 'Confirm saved place location',
+    MapPinFlow.savedPlace => 'Use this location',
   };
 }
+
+const _placeholderAddress = 'Move the map to choose a location';
+const _resolvingAddress = 'Finding address…';
 
 class const MapPinPage({
   super.key,
@@ -44,7 +47,7 @@ class _MapPinPageState()
     extends State<MapPinPage>
     with SingleTickerProviderStateMixin {
   AppMapController? _mapController;
-  String _address = 'Move the map to select a location';
+  String _address = _placeholderAddress;
   String _subAddress = '';
   bool _isGeocoding = false;
   bool _isLocatingCurrent = false;
@@ -117,7 +120,7 @@ class _MapPinPageState()
       if (!_hasUserPannedMap) {
         unawaited(_reverseGeocode(pos.latitude, pos.longitude));
       }
-    } else if (mounted && _address == 'Move the map to select a location') {
+    } else if (mounted && _address == _placeholderAddress) {
       final lat = _centerLat;
       final lng = _centerLng;
       if (lat != null && lng != null) {
@@ -171,7 +174,7 @@ class _MapPinPageState()
     setState(() {
       _centerLat = lat;
       _centerLng = lng;
-      _address = 'Locating...';
+      _address = _resolvingAddress;
       _subAddress = '';
       _isGeocoding = true;
     });
@@ -219,7 +222,7 @@ class _MapPinPageState()
       if (position == null) {
         AppSnackBar.show(
           context,
-          'Unable to find your current location. Check location access and try again.',
+          'Unable to find your location. Check location access.',
           tone: AppSnackBarTone.error,
         );
         return;
@@ -258,9 +261,7 @@ class _MapPinPageState()
     if (!mounted || _isOpeningDestinationSearch) return;
     _isOpeningDestinationSearch = true;
     final pickupAddress = [
-      if (_address != 'Move the map to select a location' &&
-          _address != 'Locating...')
-        _address,
+      if (_hasResolvedAddress) _address,
       if (_subAddress.isNotEmpty) _subAddress,
     ].join(', ');
     try {
@@ -276,6 +277,9 @@ class _MapPinPageState()
       _isOpeningDestinationSearch = false;
     }
   }
+
+  bool get _hasResolvedAddress =>
+      _address != _placeholderAddress && _address != _resolvingAddress;
 
   void _popOnce([Object? result]) {
     if (!mounted || _isPopping) return;
