@@ -86,7 +86,6 @@ class _TripCompletionPageState extends State<TripCompletionPage> {
       if (!mounted || cubit.state.submittedReview == null) return;
       submittedReview = cubit.state.submittedReview;
       unawaited(HapticFeedback.lightImpact());
-      AppSnackBar.show(context, 'Thanks for rating your ride.');
     }
     if (mounted) _leave(submittedReview: submittedReview);
   }

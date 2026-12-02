@@ -349,10 +349,6 @@ class _HomePageState extends State<HomePage> {
       );
       if (newPlace != null && mounted) {
         await cubit.addPlace(newPlace);
-        if (mounted &&
-            cubit.state.errorSource != SavedPlacesErrorSource.persistence) {
-          AppSnackBar.show(context, '${newPlace.label} saved.');
-        }
       }
     } finally {
       _isSavedPlaceFlowOpen = false;
@@ -587,9 +583,6 @@ class _HomePageState extends State<HomePage> {
             cubit.state.errorSource == SavedPlacesErrorSource.persistence;
         if (!hadPersistenceError) {
           await cubit.invalidateAndReload();
-          if (mounted) {
-            AppSnackBar.show(context, '${updatedPlace.label} updated.');
-          }
         }
       }
     }

@@ -180,7 +180,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('shows Account created confirmation on direct sign-up success', (
+  testWidgets('goes straight home without a confirmation on sign-up success', (
     tester,
   ) async {
     final repository = _AuthRepository();
@@ -247,6 +247,6 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Passenger Home'), findsOneWidget);
-    expect(find.text('Account created.'), findsOneWidget);
+    expect(find.byType(SnackBar), findsNothing);
   });
 }

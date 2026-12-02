@@ -85,7 +85,6 @@ class _VerifyOtpPageContentState extends State<_VerifyOtpPageContent> {
               ),
             );
           } else {
-            AppSnackBar.show(context, 'Email verified.');
             BlocProvider.of<SessionBloc>(context).add(const SessionStarted());
             context.goNamed(HomeRoutes.home);
           }

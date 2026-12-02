@@ -88,14 +88,6 @@ class _SavedPlacePageState extends State<SavedPlacePage> {
         return;
       }
       await cubit.invalidateAndReload();
-      if (mounted) {
-        AppSnackBar.show(
-          context,
-          isUpdating
-              ? '${configuredPlace.label} updated.'
-              : '${configuredPlace.label} saved.',
-        );
-      }
     } finally {
       _isPlaceFlowOpen = false;
     }
@@ -123,8 +115,6 @@ class _SavedPlacePageState extends State<SavedPlacePage> {
         if (error != null &&
             cubit.state.errorSource == SavedPlacesErrorSource.persistence) {
           _showFailureSnackBar(error);
-        } else {
-          AppSnackBar.show(context, '${newPlace.label} saved.');
         }
       }
     } finally {
@@ -185,7 +175,6 @@ class _SavedPlacePageState extends State<SavedPlacePage> {
     if (!mounted) return;
     final cubit = BlocProvider.of<SavedPlacesCubit>(context);
     if (index < 0 || index >= cubit.state.places.length) return;
-    final placeLabel = cubit.state.places[index].label;
     await cubit.setDefaultPlace(index);
     if (!mounted) return;
 
@@ -193,9 +182,7 @@ class _SavedPlacePageState extends State<SavedPlacePage> {
     if (error != null &&
         cubit.state.errorSource == SavedPlacesErrorSource.persistence) {
       _showFailureSnackBar(error);
-      return;
     }
-    AppSnackBar.show(context, '$placeLabel set as Home quick action.');
   }
 
   void _showFailureSnackBar(String message) {

@@ -47,10 +47,7 @@ void main() {
     expect(cubit.state.defaultPlace?.label, 'Near Bathroom');
     expect(cubit.state.places.where((place) => place.isDefault), hasLength(1));
     expect(find.text('On Home'), findsOneWidget);
-    expect(
-      find.text('Near Bathroom set as Home quick action.'),
-      findsOneWidget,
-    );
+    expect(find.byType(SnackBar), findsNothing);
 
     await cubit.close();
   });

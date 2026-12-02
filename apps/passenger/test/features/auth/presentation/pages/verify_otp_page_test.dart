@@ -101,7 +101,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Passenger Home'), findsOneWidget);
-      expect(find.text('Email verified.'), findsOneWidget);
+      expect(find.text('Email verified.'), findsNothing);
     },
   );
 }

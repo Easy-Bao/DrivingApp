@@ -150,7 +150,7 @@ void main() {
       ),
     ).called(1);
     expect(find.text('Home'), findsOneWidget);
-    expect(find.text('Thanks for rating your ride.'), findsOneWidget);
+    expect(find.byType(SnackBar), findsNothing);
   });
 
   testWidgets('failed rating keeps the draft and offers retry through Done', (
@@ -291,7 +291,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Open rating'), findsOneWidget);
-    expect(find.text('Thanks for rating your ride.'), findsOneWidget);
+    expect(find.byType(SnackBar), findsNothing);
     expect(returnedReview?.rating, 5);
   });
 }
