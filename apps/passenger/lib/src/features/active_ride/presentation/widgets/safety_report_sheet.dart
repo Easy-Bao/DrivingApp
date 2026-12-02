@@ -61,27 +61,12 @@ class _SafetyReportButtonState extends State<SafetyReportButton> {
             horizontal: AppSpacing.md,
             vertical: AppSpacing.sm,
           ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              ExcludeSemantics(
-                child: Icon(
-                  LucideIcons.circle_check,
-                  size: 16,
-                  color: semanticColors.success,
-                ),
-              ),
-              const SizedBox(width: AppSpacing.sm),
-              Flexible(
-                child: Text(
-                  'Issue reported',
-                  style: context.textStyles.labelLarge?.copyWith(
-                    color: semanticColors.onSuccessContainer,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-            ],
+          child: Text(
+            'Issue reported',
+            style: context.textStyles.labelLarge?.copyWith(
+              color: semanticColors.onSuccessContainer,
+              fontWeight: FontWeight.w600,
+            ),
           ),
         ),
       );

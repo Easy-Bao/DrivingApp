@@ -1,5 +1,4 @@
 import 'package:design_system/design_system.dart';
-import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:material_ui/material_ui.dart';
 
 class const CancelBookingDialog({
@@ -33,7 +32,6 @@ class const CancelBookingDialog({
       cancelLabel: keepLabel,
       confirmButtonKey: const ValueKey<String>('confirm-cancel-booking-button'),
       cancelButtonKey: const ValueKey<String>('keep-booking-button'),
-      icon: isActiveRequest ? LucideIcons.circle_alert : LucideIcons.search_x,
       tone: AppConfirmDialogTone.destructive,
       isDestructive: true,
       onConfirm: () => Navigator.pop(context, true),

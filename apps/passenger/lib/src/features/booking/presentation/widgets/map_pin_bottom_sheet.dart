@@ -145,10 +145,11 @@ class MapPinBottomSheet extends StatelessWidget {
           ),
           SizedBox(
             width: double.infinity,
-            height: AppSize.controlHeight,
             child: FilledButton(
               onPressed: isGeocoding || isLocatingCurrent ? null : onConfirm,
               style: FilledButton.styleFrom(
+                minimumSize: const Size.fromHeight(AppSize.controlHeight),
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 backgroundColor: colors.primary,
                 foregroundColor: colors.onPrimary,
                 disabledBackgroundColor: colors.primary.withValues(alpha: 0.45),
@@ -157,10 +158,14 @@ class MapPinBottomSheet extends StatelessWidget {
                 ),
                 enableFeedback: false,
                 splashFactory: NoSplash.splashFactory,
-                padding: EdgeInsets.zero,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.lg,
+                  vertical: AppSpacing.sm,
+                ),
               ),
               child: Text(
                 isGeocoding ? 'Locating…' : confirmationLabel,
+                textAlign: TextAlign.center,
                 style: textStyles.labelLarge?.copyWith(
                   color: colors.onPrimary,
                   fontWeight: FontWeight.w700,

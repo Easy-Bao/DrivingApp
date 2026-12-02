@@ -505,29 +505,23 @@ class _FindingDriverNearbyPanelState extends State<FindingDriverNearbyPanel> {
     final backButton = TextButton(
       onPressed: busy ? null : onBack,
       style: _secondaryTextButtonStyle(colors.onSurfaceVariant, colors.primary),
-      child: const Text('Back to trip'),
+      child: const Text('Back to trip', textAlign: TextAlign.center),
     );
+    final cancelLabel = isCanceling ? 'Canceling…' : 'Cancel search';
     final cancelButton = TextButton(
       key: const ValueKey('nearby-drivers-cancel-search'),
       onPressed: busy ? null : onCancel,
       style: _secondaryTextButtonStyle(colors.error, colors.error),
-      child: Text(isCanceling ? 'Canceling…' : 'Cancel search'),
+      child: Text(cancelLabel, textAlign: TextAlign.center),
     );
-    final stack =
-        MediaQuery.sizeOf(context).width < 320 ||
-        MediaQuery.textScalerOf(context).scale(14) > 21;
-    if (stack) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [backButton, cancelButton],
-      );
-    }
-    return Row(
-      children: [
-        Expanded(child: backButton),
-        const SizedBox(width: AppSpacing.sm),
-        Expanded(child: cancelButton),
-      ],
+    return AppResponsiveActionRow(
+      reverseInRow: false,
+      spacing: AppSpacing.sm,
+      stackedSpacing: AppSpacing.xs,
+      primaryLabel: 'Back to trip',
+      secondaryLabel: cancelLabel,
+      primary: backButton,
+      secondary: cancelButton,
     );
   }
 }

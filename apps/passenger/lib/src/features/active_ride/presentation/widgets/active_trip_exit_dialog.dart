@@ -1,5 +1,4 @@
 import 'package:design_system/design_system.dart';
-import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:material_ui/material_ui.dart';
 
 enum ActiveTripExitAction { keepTracking, minimize, cancel }
@@ -15,117 +14,146 @@ class const ActiveTripExitDialog({
   @override
   Widget build(BuildContext context) {
     final colors = context.colorScheme;
-    return AlertDialog(
+    final textStyles = context.textStyles;
+    return Dialog(
       backgroundColor: colors.surfaceContainerLowest,
-      surfaceTintColor: Colors.transparent,
+      elevation: 0,
+      insetPadding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.xxl,
+        vertical: AppSpacing.xxl,
+      ),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppRadius.xl),
         side: BorderSide(color: colors.outlineVariant),
       ),
-      icon: Container(
-        width: 48,
-        height: 48,
-        decoration: BoxDecoration(
-          color: colors.surfaceContainerLowest,
-          shape: BoxShape.circle,
-          border: Border.all(color: colors.outlineVariant),
-        ),
-        alignment: Alignment.center,
-        child: Icon(LucideIcons.navigation, size: 20, color: colors.onSurface),
-      ),
-      title: Text(
-        'Trip in progress',
-        textAlign: TextAlign.center,
-        style: context.textStyles.titleMedium?.copyWith(
-          fontWeight: FontWeight.w700,
-          color: colors.onSurface,
-        ),
-      ),
-      content: Text(
-        'You have an ongoing ride with $driverName.\n\nWhat would you like to do?',
-        textAlign: TextAlign.center,
-        style: context.textStyles.bodyMedium?.copyWith(
-          color: colors.onSurfaceVariant,
-          height: 1.45,
-        ),
-      ),
-      actions: [
-        if (canCancel)
-          TextButton(
-            onPressed: () =>
-                Navigator.pop(context, ActiveTripExitAction.cancel),
-            style:
-                TextButton.styleFrom(
-                  foregroundColor: colors.error,
-                  enableFeedback: false,
-                  splashFactory: NoSplash.splashFactory,
-                  minimumSize: const Size(0, AppSize.minimumTouchTarget),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(AppRadius.md),
-                  ),
-                  textStyle: context.textStyles.labelLarge?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
-                ).copyWith(
-                  overlayColor: WidgetStateProperty.resolveWith(
-                    (states) => states.contains(WidgetState.focused)
-                        ? colors.error.withValues(alpha: 0.12)
-                        : Colors.transparent,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 400),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(AppSpacing.xxl),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Semantics(
+                header: true,
+                child: Text(
+                  'Trip in progress',
+                  style: textStyles.titleLarge?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: colors.onSurface,
                   ),
                 ),
-            child: const Text('Cancel ride'),
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              Text(
+                'You have an ongoing ride with $driverName.\n\nWhat would you like to do?',
+                style: textStyles.bodyMedium?.copyWith(
+                  color: colors.onSurfaceVariant,
+                  height: 1.45,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.xxl),
+              FilledButton(
+                onPressed: () =>
+                    Navigator.pop(context, ActiveTripExitAction.keepTracking),
+                style:
+                    FilledButton.styleFrom(
+                      backgroundColor: colors.primary,
+                      foregroundColor: colors.onPrimary,
+                      elevation: 0,
+                      enableFeedback: false,
+                      splashFactory: NoSplash.splashFactory,
+                      minimumSize: const Size.fromHeight(
+                        AppSize.minimumTouchTarget,
+                      ),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.lg,
+                        vertical: AppSpacing.md,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(AppRadius.md),
+                      ),
+                      textStyle: textStyles.labelLarge?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ).copyWith(
+                      overlayColor: WidgetStateProperty.resolveWith(
+                        (states) => states.contains(WidgetState.focused)
+                            ? colors.onPrimary.withValues(alpha: 0.16)
+                            : Colors.transparent,
+                      ),
+                    ),
+                child: const Text('Keep tracking', textAlign: TextAlign.center),
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              OutlinedButton(
+                onPressed: () =>
+                    Navigator.pop(context, ActiveTripExitAction.minimize),
+                style:
+                    OutlinedButton.styleFrom(
+                      foregroundColor: colors.onSurface,
+                      side: BorderSide(color: colors.outlineVariant),
+                      enableFeedback: false,
+                      splashFactory: NoSplash.splashFactory,
+                      minimumSize: const Size.fromHeight(
+                        AppSize.minimumTouchTarget,
+                      ),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.lg,
+                        vertical: AppSpacing.md,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(AppRadius.md),
+                      ),
+                      textStyle: textStyles.labelLarge?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ).copyWith(
+                      overlayColor: WidgetStateProperty.resolveWith(
+                        (states) => states.contains(WidgetState.focused)
+                            ? colors.primary.withValues(alpha: 0.12)
+                            : Colors.transparent,
+                      ),
+                    ),
+                child: const Text('Go to home', textAlign: TextAlign.center),
+              ),
+              if (canCancel) ...[
+                const SizedBox(height: AppSpacing.xs),
+                TextButton(
+                  onPressed: () =>
+                      Navigator.pop(context, ActiveTripExitAction.cancel),
+                  style:
+                      TextButton.styleFrom(
+                        foregroundColor: colors.error,
+                        enableFeedback: false,
+                        splashFactory: NoSplash.splashFactory,
+                        minimumSize: const Size.fromHeight(
+                          AppSize.minimumTouchTarget,
+                        ),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.lg,
+                          vertical: AppSpacing.md,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(AppRadius.md),
+                        ),
+                        textStyle: textStyles.labelLarge?.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ).copyWith(
+                        overlayColor: WidgetStateProperty.resolveWith(
+                          (states) => states.contains(WidgetState.focused)
+                              ? colors.error.withValues(alpha: 0.12)
+                              : Colors.transparent,
+                        ),
+                      ),
+                  child: const Text('Cancel ride', textAlign: TextAlign.center),
+                ),
+              ],
+            ],
           ),
-        TextButton(
-          onPressed: () =>
-              Navigator.pop(context, ActiveTripExitAction.minimize),
-          style:
-              TextButton.styleFrom(
-                foregroundColor: colors.onSurface,
-                enableFeedback: false,
-                splashFactory: NoSplash.splashFactory,
-                minimumSize: const Size(0, AppSize.minimumTouchTarget),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(AppRadius.md),
-                ),
-                textStyle: context.textStyles.labelLarge?.copyWith(
-                  fontWeight: FontWeight.w600,
-                ),
-              ).copyWith(
-                overlayColor: WidgetStateProperty.resolveWith(
-                  (states) => states.contains(WidgetState.focused)
-                      ? colors.primary.withValues(alpha: 0.12)
-                      : Colors.transparent,
-                ),
-              ),
-          child: const Text('Go to home'),
         ),
-        FilledButton(
-          onPressed: () =>
-              Navigator.pop(context, ActiveTripExitAction.keepTracking),
-          style:
-              FilledButton.styleFrom(
-                backgroundColor: colors.primary,
-                foregroundColor: colors.onPrimary,
-                elevation: 0,
-                enableFeedback: false,
-                splashFactory: NoSplash.splashFactory,
-                minimumSize: const Size(0, AppSize.minimumTouchTarget),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(AppRadius.md),
-                ),
-                textStyle: context.textStyles.labelLarge?.copyWith(
-                  fontWeight: FontWeight.w600,
-                ),
-              ).copyWith(
-                overlayColor: WidgetStateProperty.resolveWith(
-                  (states) => states.contains(WidgetState.focused)
-                      ? colors.onPrimary.withValues(alpha: 0.16)
-                      : Colors.transparent,
-                ),
-              ),
-          child: const Text('Keep tracking'),
-        ),
-      ],
+      ),
     );
   }
 }

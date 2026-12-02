@@ -426,30 +426,15 @@ class _RideDetailsPageState extends State<RideDetailsPage> {
                                   horizontal: AppSpacing.xs,
                                   vertical: AppSpacing.sm,
                                 ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    ExcludeSemantics(
-                                      child: Icon(
-                                        LucideIcons.circle_check,
-                                        size: 16,
-                                        color: context.semanticColors.success,
+                                child: Text(
+                                  'Issue reported',
+                                  style: context.textStyles.labelLarge
+                                      ?.copyWith(
+                                        color: context
+                                            .semanticColors
+                                            .onSuccessContainer,
+                                        fontWeight: FontWeight.w600,
                                       ),
-                                    ),
-                                    const SizedBox(width: AppSpacing.sm),
-                                    Flexible(
-                                      child: Text(
-                                        'Issue reported',
-                                        style: context.textStyles.labelLarge
-                                            ?.copyWith(
-                                              color: context
-                                                  .semanticColors
-                                                  .onSuccessContainer,
-                                              fontWeight: FontWeight.w600,
-                                            ),
-                                      ),
-                                    ),
-                                  ],
                                 ),
                               ),
                             )

@@ -54,5 +54,34 @@ void main() {
     expect(find.text('Keep tracking'), findsOneWidget);
     expect(find.text('Go to home'), findsOneWidget);
     expect(find.text('Cancel ride'), findsNothing);
+    expect(find.byType(Icon), findsNothing);
+  });
+
+  testWidgets('stacks actions cleanly at 2.0x text scale on 320px', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(320, 568));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.main,
+        home: const MediaQuery(
+          data: MediaQueryData(
+            size: Size(320, 568),
+            textScaler: TextScaler.linear(2),
+          ),
+          child: Scaffold(body: ActiveTripExitDialog(driverName: 'Alex')),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final keepRect = tester.getRect(find.byType(FilledButton));
+    final homeRect = tester.getRect(find.byType(OutlinedButton));
+    final cancelRect = tester.getRect(find.byType(TextButton));
+    expect(keepRect.bottom, lessThanOrEqualTo(homeRect.top));
+    expect(homeRect.bottom, lessThanOrEqualTo(cancelRect.top));
+    expect(tester.takeException(), isNull);
   });
 }

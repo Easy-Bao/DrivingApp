@@ -1057,14 +1057,6 @@ class const _DriverMatchedTransitionSheet({this.driverName})
                 ],
               ),
             ),
-            const SizedBox(width: AppSpacing.md),
-            SizedBox.square(
-              dimension: 18,
-              child: CircularProgressIndicator(
-                strokeWidth: 2,
-                color: semanticColors.success,
-              ),
-            ),
           ],
         ),
       ),

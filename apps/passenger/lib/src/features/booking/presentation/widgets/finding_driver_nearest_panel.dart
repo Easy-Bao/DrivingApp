@@ -34,120 +34,127 @@ class const FindingDriverNearestPanel({
         AppLayout.pagePadding,
         AppSpacing.lg,
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Row(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.sizeOf(context).height * 0.8,
+        ),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: colors.surfaceContainerLowest,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: colors.outlineVariant),
-                ),
-                alignment: Alignment.center,
-                child: Icon(
-                  LucideIcons.user_round,
-                  color: colors.onSurface,
-                  size: 20,
-                ),
-              ),
-              const SizedBox(width: AppSpacing.md),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Nearest Driver',
-                      style: context.textStyles.labelSmall?.copyWith(
-                        color: colors.onSurfaceVariant,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    const SizedBox(height: 1),
-                    Text(
-                      driver.displayName,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: context.textStyles.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w700,
-                        color: colors.onSurface,
-                      ),
-                    ),
-                    Text(
-                      driver.vehicleSummary,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: context.textStyles.bodySmall?.copyWith(
-                        color: colors.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: AppSpacing.sm),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
+              Row(
                 children: [
-                  Text(
-                    formatPesoAmount(fare),
-                    style: context.textStyles.titleMedium?.tabular.copyWith(
-                      fontWeight: FontWeight.w700,
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: colors.surfaceContainerLowest,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: colors.outlineVariant),
+                    ),
+                    alignment: Alignment.center,
+                    child: Icon(
+                      LucideIcons.user_round,
                       color: colors.onSurface,
+                      size: 20,
                     ),
                   ),
-                  Text(
-                    'Estimated Fare',
-                    style: context.textStyles.labelSmall?.copyWith(
-                      color: colors.onSurfaceVariant,
+                  const SizedBox(width: AppSpacing.md),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Nearest Driver',
+                          style: context.textStyles.labelSmall?.copyWith(
+                            color: colors.onSurfaceVariant,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(height: 1),
+                        Text(
+                          driver.displayName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: context.textStyles.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w700,
+                            color: colors.onSurface,
+                          ),
+                        ),
+                        Text(
+                          driver.vehicleSummary,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: context.textStyles.bodySmall?.copyWith(
+                            color: colors.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
                     ),
+                  ),
+                  const SizedBox(width: AppSpacing.sm),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Text(
+                        formatPesoAmount(fare),
+                        style: context.textStyles.titleMedium?.tabular.copyWith(
+                          fontWeight: FontWeight.w700,
+                          color: colors.onSurface,
+                        ),
+                      ),
+                      Text(
+                        'Estimated Fare',
+                        style: context.textStyles.labelSmall?.copyWith(
+                          color: colors.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
-            ],
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
-            child: Divider(
-              height: 1,
-              color: colors.outlineVariant.withValues(alpha: 0.7),
-            ),
-          ),
-          Row(
-            children: [
-              _metric(
-                context,
-                icon: Icons.star_rounded,
-                label: '${driver.rating.toStringAsFixed(1)} Rating',
-                color: context.semanticColors.rating,
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+                child: Divider(
+                  height: 1,
+                  color: colors.outlineVariant.withValues(alpha: 0.7),
+                ),
               ),
-              const SizedBox(width: AppSpacing.sm),
-              _metric(
-                context,
-                icon: LucideIcons.navigation,
-                label:
-                    '${DistanceFormatter.fromKilometers(driver.distanceKm)} Away',
+              Wrap(
+                alignment: WrapAlignment.spaceEvenly,
+                spacing: AppSpacing.md,
+                runSpacing: AppSpacing.xs,
+                children: [
+                  _metric(
+                    context,
+                    icon: Icons.star_rounded,
+                    label: '${driver.rating.toStringAsFixed(1)} Rating',
+                    iconColor: context.semanticColors.rating,
+                  ),
+                  _metric(
+                    context,
+                    label:
+                        '${DistanceFormatter.fromKilometers(driver.distanceKm)} Away',
+                  ),
+                  _metric(
+                    context,
+                    label: driver.hasPassengerOnboard ? 'On Trip' : 'Available',
+                    labelColor: driver.hasPassengerOnboard
+                        ? context.semanticColors.warning
+                        : context.semanticColors.success,
+                  ),
+                ],
               ),
-              const SizedBox(width: AppSpacing.sm),
-              _metric(
-                context,
-                icon: driver.hasPassengerOnboard
-                    ? LucideIcons.users
-                    : LucideIcons.user_check,
-                label: driver.hasPassengerOnboard ? 'On Trip' : 'Available',
-                color: driver.hasPassengerOnboard
-                    ? context.semanticColors.warning
-                    : context.semanticColors.success,
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton(
+              const SizedBox(height: 14),
+              AppResponsiveActionRow(
+                primaryLabel: 'Choose Driver',
+                secondaryLabel: 'View Profile',
+                spacing: 10,
+                labelStyle: context.textStyles.labelLarge?.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
+                secondary: OutlinedButton(
                   onPressed: onViewFullProfilePressed,
                   style:
                       OutlinedButton.styleFrom(
@@ -156,7 +163,14 @@ class const FindingDriverNearestPanel({
                         side: BorderSide(color: colors.outlineVariant),
                         enableFeedback: false,
                         splashFactory: NoSplash.splashFactory,
-                        minimumSize: const Size(0, AppSize.controlHeight),
+                        minimumSize: const Size.fromHeight(
+                          AppSize.controlHeight,
+                        ),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.lg,
+                          vertical: AppSpacing.md,
+                        ),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(AppRadius.lg),
                         ),
@@ -170,12 +184,12 @@ class const FindingDriverNearestPanel({
                               : Colors.transparent,
                         ),
                       ),
-                  child: const Text('View Profile'),
+                  child: const Text(
+                    'View Profile',
+                    textAlign: TextAlign.center,
+                  ),
                 ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: FilledButton(
+                primary: FilledButton(
                   onPressed: onBookDirectPressed,
                   style:
                       FilledButton.styleFrom(
@@ -184,7 +198,14 @@ class const FindingDriverNearestPanel({
                         elevation: 0,
                         enableFeedback: false,
                         splashFactory: NoSplash.splashFactory,
-                        minimumSize: const Size(0, AppSize.controlHeight),
+                        minimumSize: const Size.fromHeight(
+                          AppSize.controlHeight,
+                        ),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.lg,
+                          vertical: AppSpacing.md,
+                        ),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(AppRadius.lg),
                         ),
@@ -198,23 +219,34 @@ class const FindingDriverNearestPanel({
                               : Colors.transparent,
                         ),
                       ),
-                  child: const Text('Choose Driver'),
+                  child: const Text(
+                    'Choose Driver',
+                    textAlign: TextAlign.center,
+                  ),
                 ),
               ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.xs),
-          Row(
-            children: [
-              Expanded(
-                child: TextButton(
+              const SizedBox(height: AppSpacing.xs),
+              AppResponsiveActionRow(
+                reverseInRow: false,
+                spacing: AppSpacing.sm,
+                stackedSpacing: AppSpacing.xs,
+                primaryLabel: 'Compare All Drivers',
+                secondaryLabel: 'Cancel Ride',
+                primary: TextButton(
                   onPressed: onSearchAllDriversPressed,
                   style:
                       TextButton.styleFrom(
                         foregroundColor: colors.onSurfaceVariant,
                         enableFeedback: false,
                         splashFactory: NoSplash.splashFactory,
-                        minimumSize: const Size(0, AppSize.minimumTouchTarget),
+                        minimumSize: const Size.fromHeight(
+                          AppSize.minimumTouchTarget,
+                        ),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.md,
+                          vertical: AppSpacing.sm,
+                        ),
                       ).copyWith(
                         overlayColor: WidgetStateProperty.resolveWith(
                           (states) => states.contains(WidgetState.focused)
@@ -222,18 +254,26 @@ class const FindingDriverNearestPanel({
                               : Colors.transparent,
                         ),
                       ),
-                  child: const Text('Compare All Drivers'),
+                  child: const Text(
+                    'Compare All Drivers',
+                    textAlign: TextAlign.center,
+                  ),
                 ),
-              ),
-              Expanded(
-                child: TextButton(
+                secondary: TextButton(
                   onPressed: isCanceling ? null : onCancelRidePressed,
                   style:
                       TextButton.styleFrom(
                         foregroundColor: colors.error,
                         enableFeedback: false,
                         splashFactory: NoSplash.splashFactory,
-                        minimumSize: const Size(0, AppSize.minimumTouchTarget),
+                        minimumSize: const Size.fromHeight(
+                          AppSize.minimumTouchTarget,
+                        ),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.md,
+                          vertical: AppSpacing.sm,
+                        ),
                       ).copyWith(
                         overlayColor: WidgetStateProperty.resolveWith(
                           (states) => states.contains(WidgetState.focused)
@@ -250,42 +290,41 @@ class const FindingDriverNearestPanel({
                             color: colors.error,
                           ),
                         )
-                      : const Text('Cancel Ride'),
+                      : const Text('Cancel Ride', textAlign: TextAlign.center),
                 ),
               ),
             ],
           ),
-        ],
+        ),
       ),
     );
   }
 
   Widget _metric(
     BuildContext context, {
-    required IconData icon,
+    IconData? icon,
     required String label,
-    Color? color,
+    Color? iconColor,
+    Color? labelColor,
   }) {
-    final resolvedColor = color ?? context.colorScheme.onSurface;
-    return Expanded(
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(icon, size: 14, color: resolvedColor),
-          const SizedBox(width: 4),
-          Flexible(
-            child: Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: context.textStyles.labelSmall?.tabular.copyWith(
-                fontWeight: FontWeight.w600,
-                color: context.colorScheme.onSurface,
-              ),
-            ),
+    final colors = context.colorScheme;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (icon != null) ...[
+          ExcludeSemantics(
+            child: Icon(icon, size: 14, color: iconColor ?? colors.onSurface),
           ),
+          const SizedBox(width: 4),
         ],
-      ),
+        Text(
+          label,
+          style: context.textStyles.labelSmall?.tabular.copyWith(
+            fontWeight: FontWeight.w600,
+            color: labelColor ?? colors.onSurface,
+          ),
+        ),
+      ],
     );
   }
 }

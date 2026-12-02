@@ -140,8 +140,13 @@ class _RideOptionsPanelState extends State<RideOptionsPanel> {
               : Colors.transparent,
         ),
         child: Container(
-          height: AppSize.minimumTouchTarget,
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+          constraints: const BoxConstraints(
+            minHeight: AppSize.minimumTouchTarget,
+          ),
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.md,
+            vertical: AppSpacing.sm,
+          ),
           decoration: BoxDecoration(
             color: isActive
                 ? colors.primary.withValues(alpha: 0.05)
@@ -151,15 +156,15 @@ class _RideOptionsPanelState extends State<RideOptionsPanel> {
               color: isActive ? colors.primary : colors.outlineVariant,
             ),
           ),
-          child: Center(
-            child: Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: context.textStyles.labelMedium?.tabular.copyWith(
-                fontWeight: FontWeight.w600,
-                color: colors.onSurface,
-              ),
+          alignment: Alignment.center,
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style: context.textStyles.labelMedium?.tabular.copyWith(
+              fontWeight: FontWeight.w600,
+              color: colors.onSurface,
             ),
           ),
         ),
@@ -295,39 +300,63 @@ class _RideOptionsPanelState extends State<RideOptionsPanel> {
             ],
           ),
           const SizedBox(height: AppSpacing.lg),
-          Row(
-            children: [
-              Expanded(
-                child: _buildActionButton(
-                  key: const ValueKey('custom-offer-trigger'),
-                  label: hasCustomOffer
-                      ? 'Your offer: ${formatPesoAmount(enteredFare)}'
-                      : 'Offer',
-                  isActive: hasCustomOffer,
-                  onTap: () => _showView(_RideOptionsView.offer),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: _buildActionButton(
-                  key: const ValueKey('tip-trigger'),
-                  label: widget.selectedTipAmount > 0
-                      ? 'Tip: ${formatPesoAmount(widget.selectedTipAmount.toDouble())}'
-                      : 'Tip',
-                  isActive: widget.selectedTipAmount > 0,
-                  onTap: () => _showView(_RideOptionsView.tip),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: _buildActionButton(
-                  key: const ValueKey('trip-note-trigger'),
-                  label: note.isNotEmpty ? 'Note added' : 'Note',
-                  isActive: note.isNotEmpty,
-                  onTap: () => _showView(_RideOptionsView.note),
-                ),
-              ),
-            ],
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final offerLabel = hasCustomOffer
+                  ? 'Your offer: ${formatPesoAmount(enteredFare)}'
+                  : 'Offer';
+              final tipLabel = widget.selectedTipAmount > 0
+                  ? 'Tip: ${formatPesoAmount(widget.selectedTipAmount.toDouble())}'
+                  : 'Tip';
+              final noteLabel = note.isNotEmpty ? 'Note added' : 'Note';
+              final optionTextStyle = context.textStyles.labelMedium?.tabular
+                  .copyWith(fontWeight: FontWeight.w600);
+              final fitsInRow = appLabelsFitSingleLine(
+                context,
+                labels: [offerLabel, tipLabel, noteLabel],
+                maxCellWidth: (constraints.maxWidth - 20) / 3,
+                style: optionTextStyle,
+                horizontalAllowance: AppSpacing.md * 2 + 4,
+              );
+              final offerButton = _buildActionButton(
+                key: const ValueKey('custom-offer-trigger'),
+                label: offerLabel,
+                isActive: hasCustomOffer,
+                onTap: () => _showView(_RideOptionsView.offer),
+              );
+              final tipButton = _buildActionButton(
+                key: const ValueKey('tip-trigger'),
+                label: tipLabel,
+                isActive: widget.selectedTipAmount > 0,
+                onTap: () => _showView(_RideOptionsView.tip),
+              );
+              final noteButton = _buildActionButton(
+                key: const ValueKey('trip-note-trigger'),
+                label: noteLabel,
+                isActive: note.isNotEmpty,
+                onTap: () => _showView(_RideOptionsView.note),
+              );
+              if (fitsInRow) {
+                return Row(
+                  children: [
+                    Expanded(child: offerButton),
+                    const SizedBox(width: 10),
+                    Expanded(child: tipButton),
+                    const SizedBox(width: 10),
+                    Expanded(child: noteButton),
+                  ],
+                );
+              }
+              return Wrap(
+                spacing: 10,
+                runSpacing: AppSpacing.sm,
+                children: [
+                  IntrinsicWidth(child: offerButton),
+                  IntrinsicWidth(child: tipButton),
+                  IntrinsicWidth(child: noteButton),
+                ],
+              );
+            },
           ),
           const SizedBox(height: AppSpacing.lg),
         ],

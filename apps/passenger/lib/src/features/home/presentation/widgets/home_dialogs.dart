@@ -10,7 +10,6 @@ Future<void> showHomeActiveRideBlockedDialog(
 }) {
   return _showHomeNoticeDialog(
     context,
-    icon: LucideIcons.car,
     title: 'Active Ride in Progress',
     content:
         'You already have an active trip with $driverName. Please complete or cancel your ongoing ride before booking another.',
@@ -35,14 +34,12 @@ Future<void> showHomeActiveBookingBlockedDialog(
 
   final String title;
   final String content;
-  final IconData icon;
   final String? primaryLabel;
   VoidCallback? primaryAction;
 
   if (isMatchedOrRecovered) {
     title = 'Driver Accepted Your Trip';
     content = 'Your driver has already accepted your ride. Please resume or complete your ongoing trip before booking another.';
-    icon = LucideIcons.car;
     primaryLabel = 'Resume Trip';
     final matchedRideId = switch (bookingState) {
       BookingDriverMatched(:final rideId) => rideId,
@@ -53,13 +50,11 @@ Future<void> showHomeActiveBookingBlockedDialog(
   } else if (isRecoveryFailure) {
     title = 'Booking Request in Progress';
     content = 'We are still confirming your active ride request. Retry checking its status before booking another.';
-    icon = LucideIcons.circle_alert;
     primaryLabel = 'Retry';
     primaryAction = onRetryRecovery;
   } else if (isRecovering) {
     title = 'Booking Request in Progress';
     content = 'We are checking your current ride request. Please wait a moment before booking another.';
-    icon = LucideIcons.clock;
     primaryLabel = activeSearch != null ? 'View Request' : null;
     primaryAction = activeSearch == null
         ? null
@@ -72,7 +67,6 @@ Future<void> showHomeActiveBookingBlockedDialog(
     content = destinationName.isNotEmpty
         ? 'You are already looking for a driver to $destinationName. View or cancel it before starting another booking.'
         : 'You are already looking for a driver. View or cancel your current search before starting another booking.';
-    icon = LucideIcons.clock;
     primaryLabel = activeSearch != null ? 'View Search' : null;
     primaryAction = activeSearch == null
         ? null
@@ -83,7 +77,6 @@ Future<void> showHomeActiveBookingBlockedDialog(
     content = destinationName.isNotEmpty
         ? 'You already have a ride request to $destinationName waiting for a driver. View or cancel it before booking another.'
         : 'You already have a ride request waiting for a driver. Please wait for a response or cancel it before booking another.';
-    icon = LucideIcons.clock;
     primaryLabel = activeSearch != null ? 'View Request' : null;
     primaryAction = activeSearch == null
         ? null
@@ -92,8 +85,6 @@ Future<void> showHomeActiveBookingBlockedDialog(
 
   return _showHomeNoticeDialog(
     context,
-    icon: icon,
-    isErrorIcon: isRecoveryFailure,
     title: title,
     content: content,
     primaryLabel: primaryLabel,
@@ -103,104 +94,25 @@ Future<void> showHomeActiveBookingBlockedDialog(
 
 Future<void> _showHomeNoticeDialog(
   BuildContext context, {
-  required IconData icon,
   required String title,
   required String content,
-  bool isErrorIcon = false,
   String? primaryLabel,
   VoidCallback? onPrimaryAction,
 }) {
+  final hasPrimaryAction = primaryLabel != null && onPrimaryAction != null;
   return showDialog<void>(
     context: context,
-    builder: (dialogContext) {
-      final colors = dialogContext.colorScheme;
-      return AlertDialog(
-        backgroundColor: colors.surfaceContainerLowest,
-        surfaceTintColor: Colors.transparent,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadius.xl),
-          side: BorderSide(color: colors.outlineVariant),
-        ),
-        icon: Container(
-          width: 48,
-          height: 48,
-          decoration: BoxDecoration(
-            color: colors.surfaceContainerLowest,
-            shape: BoxShape.circle,
-            border: Border.all(color: colors.outlineVariant),
-          ),
-          alignment: Alignment.center,
-          child: Icon(
-            icon,
-            size: 20,
-            color: isErrorIcon ? colors.error : colors.onSurface,
-          ),
-        ),
-        title: Text(
-          title,
-          textAlign: TextAlign.center,
-          style: dialogContext.textStyles.titleMedium?.copyWith(
-            fontWeight: FontWeight.w600,
-            color: colors.onSurface,
-          ),
-        ),
-        content: Text(
-          content,
-          textAlign: TextAlign.center,
-          style: dialogContext.textStyles.bodyMedium?.copyWith(
-            color: colors.onSurfaceVariant,
-            height: 1.45,
-          ),
-        ),
-        actionsAlignment: MainAxisAlignment.end,
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            style:
-                TextButton.styleFrom(
-                  foregroundColor: colors.onSurfaceVariant,
-                  enableFeedback: false,
-                  splashFactory: NoSplash.splashFactory,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(AppRadius.md),
-                  ),
-                ).copyWith(
-                  overlayColor: WidgetStateProperty.resolveWith(
-                    (states) => states.contains(WidgetState.focused)
-                        ? colors.primary.withValues(alpha: 0.12)
-                        : Colors.transparent,
-                  ),
-                ),
-            child: const Text('Dismiss'),
-          ),
-          if (primaryLabel != null && onPrimaryAction != null)
-            FilledButton(
-              onPressed: () {
-                Navigator.pop(dialogContext);
-                onPrimaryAction();
-              },
-              style:
-                  FilledButton.styleFrom(
-                    backgroundColor: colors.primary,
-                    foregroundColor: colors.onPrimary,
-                    elevation: 0,
-                    enableFeedback: false,
-                    splashFactory: NoSplash.splashFactory,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(AppRadius.md),
-                    ),
-                  ).copyWith(
-                    overlayColor: WidgetStateProperty.resolveWith(
-                      (states) => states.contains(WidgetState.focused)
-                          ? colors.onPrimary.withValues(alpha: 0.16)
-                          : Colors.transparent,
-                    ),
-                  ),
-              child: Text(primaryLabel),
-            ),
-        ],
-      );
-    },
+    builder: (dialogContext) => AppConfirmDialog(
+      title: title,
+      message: content,
+      confirmLabel: hasPrimaryAction ? primaryLabel : 'Dismiss',
+      cancelLabel: hasPrimaryAction ? 'Dismiss' : null,
+      onConfirm: () {
+        Navigator.pop(dialogContext);
+        if (hasPrimaryAction) onPrimaryAction();
+      },
+      onCancel: hasPrimaryAction ? () => Navigator.pop(dialogContext) : null,
+    ),
   );
 }
 
@@ -255,35 +167,33 @@ Future<void> showSavedPlaceChipOptionsSheet(
                 Navigator.of(sheetContext).pop();
                 await onRemove();
               },
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 36,
-                      height: 36,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: colors.error.withValues(alpha: 0.3),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(
+                  minHeight: AppSize.minimumTouchTarget,
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+                  child: Row(
+                    children: [
+                      ExcludeSemantics(
+                        child: Icon(
+                          LucideIcons.trash_2,
+                          color: colors.error,
+                          size: 18,
                         ),
                       ),
-                      alignment: Alignment.center,
-                      child: Icon(
-                        LucideIcons.trash_2,
-                        color: colors.error,
-                        size: 17,
+                      const SizedBox(width: AppSpacing.md),
+                      Expanded(
+                        child: Text(
+                          'Remove shortcut',
+                          style: sheetContext.textStyles.bodyLarge?.copyWith(
+                            color: colors.error,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: AppSpacing.md),
-                    Text(
-                      'Remove shortcut',
-                      style: sheetContext.textStyles.bodyLarge?.copyWith(
-                        color: colors.error,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),

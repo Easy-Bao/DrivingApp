@@ -1,5 +1,4 @@
 import 'package:design_system/design_system.dart';
-import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:material_ui/material_ui.dart';
 
 class TripCancellationDialog extends StatefulWidget {
@@ -71,6 +70,7 @@ class _TripCancellationDialogState extends State<TripCancellationDialog> {
             ),
             const SizedBox(height: AppSpacing.md),
             Container(
+              width: double.infinity,
               padding: const EdgeInsets.symmetric(
                 horizontal: AppSpacing.md,
                 vertical: AppSpacing.md,
@@ -80,97 +80,87 @@ class _TripCancellationDialogState extends State<TripCancellationDialog> {
                 borderRadius: BorderRadius.circular(AppRadius.md),
                 border: Border.all(color: colors.outlineVariant),
               ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(
-                    LucideIcons.info,
-                    size: 18,
-                    color: colors.onSurfaceVariant,
-                  ),
-                  const SizedBox(width: AppSpacing.md),
-                  Expanded(
-                    child: Text(
-                      'Select a reason so EasyRide can record what happened. No cancellation fee is collected in the app.',
-                      style: context.textStyles.bodySmall?.copyWith(
-                        color: colors.onSurfaceVariant,
-                        height: 1.4,
-                      ),
-                    ),
-                  ),
-                ],
+              child: Text(
+                'Select a reason so EasyRide can record what happened. No cancellation fee is collected in the app.',
+                style: context.textStyles.bodySmall?.copyWith(
+                  color: colors.onSurfaceVariant,
+                  height: 1.4,
+                ),
               ),
             ),
             const SizedBox(height: AppSpacing.xl),
-            Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton(
-                    style:
-                        OutlinedButton.styleFrom(
-                          backgroundColor: colors.surfaceContainerLowest,
-                          foregroundColor: colors.onSurface,
-                          side: BorderSide(color: colors.outlineVariant),
-                          enableFeedback: false,
-                          splashFactory: NoSplash.splashFactory,
-                          minimumSize: const Size.fromHeight(
-                            AppSize.controlHeight,
-                          ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(AppRadius.lg),
-                          ),
-                          textStyle: context.textStyles.labelLarge?.copyWith(
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ).copyWith(
-                          overlayColor: WidgetStateProperty.resolveWith(
-                            (states) => states.contains(WidgetState.focused)
-                                ? colors.primary.withValues(alpha: 0.12)
-                                : Colors.transparent,
-                          ),
-                        ),
-                    onPressed: () => Navigator.pop(context),
-                    child: const Text('Keep ride'),
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.md),
-                Expanded(
-                  child: FilledButton(
-                    key: const ValueKey('confirm-cancel-ride-button'),
-                    style:
-                        FilledButton.styleFrom(
-                          backgroundColor: colors.error,
-                          foregroundColor: colors.onError,
-                          disabledBackgroundColor:
-                              colors.surfaceContainerHighest,
-                          disabledForegroundColor: colors.onSurfaceVariant
-                              .withValues(alpha: 0.38),
-                          elevation: 0,
-                          enableFeedback: false,
-                          splashFactory: NoSplash.splashFactory,
-                          minimumSize: const Size.fromHeight(
-                            AppSize.controlHeight,
-                          ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(AppRadius.lg),
-                          ),
-                          textStyle: context.textStyles.labelLarge?.copyWith(
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ).copyWith(
-                          overlayColor: WidgetStateProperty.resolveWith(
-                            (states) => states.contains(WidgetState.focused)
-                                ? colors.onError.withValues(alpha: 0.16)
-                                : Colors.transparent,
-                          ),
-                        ),
-                    onPressed: _selectedReason == null
-                        ? null
-                        : () => Navigator.pop(context, _selectedReason),
-                    child: const Text('Cancel ride'),
-                  ),
-                ),
-              ],
+            AppResponsiveActionRow(
+              primaryLabel: 'Cancel ride',
+              secondaryLabel: 'Keep ride',
+              labelStyle: context.textStyles.labelLarge?.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
+              secondary: OutlinedButton(
+                style:
+                    OutlinedButton.styleFrom(
+                      backgroundColor: colors.surfaceContainerLowest,
+                      foregroundColor: colors.onSurface,
+                      side: BorderSide(color: colors.outlineVariant),
+                      enableFeedback: false,
+                      splashFactory: NoSplash.splashFactory,
+                      minimumSize: const Size.fromHeight(AppSize.controlHeight),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.lg,
+                        vertical: AppSpacing.md,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(AppRadius.lg),
+                      ),
+                      textStyle: context.textStyles.labelLarge?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ).copyWith(
+                      overlayColor: WidgetStateProperty.resolveWith(
+                        (states) => states.contains(WidgetState.focused)
+                            ? colors.primary.withValues(alpha: 0.12)
+                            : Colors.transparent,
+                      ),
+                    ),
+                onPressed: () => Navigator.pop(context),
+                child: const Text('Keep ride', textAlign: TextAlign.center),
+              ),
+              primary: FilledButton(
+                key: const ValueKey('confirm-cancel-ride-button'),
+                style:
+                    FilledButton.styleFrom(
+                      backgroundColor: colors.error,
+                      foregroundColor: colors.onError,
+                      disabledBackgroundColor: colors.surfaceContainerHighest,
+                      disabledForegroundColor: colors.onSurfaceVariant
+                          .withValues(alpha: 0.38),
+                      elevation: 0,
+                      enableFeedback: false,
+                      splashFactory: NoSplash.splashFactory,
+                      minimumSize: const Size.fromHeight(AppSize.controlHeight),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.lg,
+                        vertical: AppSpacing.md,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(AppRadius.lg),
+                      ),
+                      textStyle: context.textStyles.labelLarge?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ).copyWith(
+                      overlayColor: WidgetStateProperty.resolveWith(
+                        (states) => states.contains(WidgetState.focused)
+                            ? colors.onError.withValues(alpha: 0.16)
+                            : Colors.transparent,
+                      ),
+                    ),
+                onPressed: _selectedReason == null
+                    ? null
+                    : () => Navigator.pop(context, _selectedReason),
+                child: const Text('Cancel ride', textAlign: TextAlign.center),
+              ),
             ),
           ],
         ),

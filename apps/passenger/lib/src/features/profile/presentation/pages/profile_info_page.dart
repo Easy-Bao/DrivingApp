@@ -433,7 +433,6 @@ class _ProfileInfoPageState extends State<ProfileInfoPage> {
       confirmButtonKey: const ValueKey<String>(
         'passenger-profile-discard-confirm',
       ),
-      icon: LucideIcons.triangle_alert,
       tone: AppConfirmDialogTone.warning,
       isDestructive: true,
     );

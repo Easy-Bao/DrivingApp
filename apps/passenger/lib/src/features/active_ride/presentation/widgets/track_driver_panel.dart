@@ -59,7 +59,6 @@ class const TrackDriverPanel({
     final milestone = onTrip
         ? _PassengerTripMilestone(
             key: const ValueKey('passenger-milestone-in-transit'),
-            icon: LucideIcons.navigation,
             label: 'Trip in progress',
             backgroundColor: context.semanticColors.infoContainer,
             foregroundColor: context.semanticColors.onInfoContainer,
@@ -67,7 +66,6 @@ class const TrackDriverPanel({
         : arrived
         ? _PassengerTripMilestone(
             key: const ValueKey('passenger-milestone-arrived'),
-            icon: LucideIcons.circle_check,
             label: 'Driver arrived',
             backgroundColor: context.semanticColors.successContainer,
             foregroundColor: context.semanticColors.onSuccessContainer,
@@ -331,12 +329,10 @@ class const TrackDriverPanel({
 
 class const _PassengerTripMilestone({
   super.key,
-  required this.icon,
   required this.label,
   required this.backgroundColor,
   required this.foregroundColor,
 }) extends StatelessWidget {
-  final IconData icon;
   final String label;
   final Color backgroundColor;
   final Color foregroundColor;
@@ -355,23 +351,12 @@ class const _PassengerTripMilestone({
           color: backgroundColor,
           borderRadius: BorderRadius.circular(AppRadius.pill),
         ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ExcludeSemantics(
-              child: Icon(icon, size: 15, color: foregroundColor),
-            ),
-            const SizedBox(width: AppSpacing.xs + 2),
-            Flexible(
-              child: Text(
-                label,
-                style: context.textStyles.labelMedium?.copyWith(
-                  color: foregroundColor,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
-          ],
+        child: Text(
+          label,
+          style: context.textStyles.labelMedium?.copyWith(
+            color: foregroundColor,
+            fontWeight: FontWeight.w600,
+          ),
         ),
       ),
     );

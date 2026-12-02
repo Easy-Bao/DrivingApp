@@ -282,7 +282,6 @@ class AccountPage extends StatelessWidget {
       message: 'You will need to sign in again to book rides or view your trip history.',
       confirmLabel: 'Log out',
       cancelLabel: 'Cancel',
-      icon: LucideIcons.log_out,
       tone: AppConfirmDialogTone.destructive,
       isDestructive: true,
     );
@@ -295,12 +294,17 @@ class AccountPage extends StatelessWidget {
     final colorScheme = context.colorScheme;
     return SizedBox(
       key: const ValueKey<String>('passenger-account-logout'),
-      height: AppSize.controlHeight,
       width: double.infinity,
-      child: OutlinedButton.icon(
+      child: OutlinedButton(
         onPressed: () => unawaited(_confirmLogout(context)),
         style:
             OutlinedButton.styleFrom(
+              minimumSize: const Size.fromHeight(AppSize.controlHeight),
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.lg,
+                vertical: AppSpacing.md,
+              ),
               foregroundColor: colorScheme.error,
               backgroundColor: Colors.transparent,
               side: BorderSide(color: colorScheme.outlineVariant),
@@ -317,8 +321,7 @@ class AccountPage extends StatelessWidget {
                 return Colors.transparent;
               }),
             ),
-        icon: const Icon(LucideIcons.log_out, size: 17),
-        label: const Text('Log Out'),
+        child: const Text('Log Out', textAlign: TextAlign.center),
       ),
     );
   }

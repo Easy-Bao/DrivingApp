@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:design_system/design_system.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:go_router_modular/go_router_modular.dart';
 import 'package:maps/maps.dart';
 import 'package:material_ui/material_ui.dart' hide Route;
@@ -213,46 +212,22 @@ class _DestinationMapPageState() extends State<DestinationMapPage> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(14),
-                        decoration: BoxDecoration(
-                          color: context.colorScheme.surfaceContainerHighest,
-                          borderRadius: BorderRadius.circular(AppRadius.lg),
-                        ),
-                        child: Icon(
-                          LucideIcons.map_pin,
-                          color: context.colorScheme.onSurface,
-                          size: 22,
-                        ),
-                      ),
-                      const SizedBox(width: 16),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              widget.placeName,
-                              style: context.textStyles.titleLarge?.copyWith(
-                                fontWeight: FontWeight.w800,
-                                color: context.colorScheme.onSurface,
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              _isLoading ? 'Fetching address…' : _fullAddress,
-                              style: context.textStyles.bodySmall?.copyWith(
-                                color: context.colorScheme.onSurfaceVariant,
-                                fontWeight: FontWeight.w500,
-                              ),
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
+                  Text(
+                    widget.placeName,
+                    style: context.textStyles.titleLarge?.copyWith(
+                      fontWeight: FontWeight.w800,
+                      color: context.colorScheme.onSurface,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    _isLoading ? 'Fetching address…' : _fullAddress,
+                    style: context.textStyles.bodySmall?.copyWith(
+                      color: context.colorScheme.onSurfaceVariant,
+                      fontWeight: FontWeight.w500,
+                    ),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                   ),
                   if (_loadError case final loadError?) ...[
                     const SizedBox(height: AppSpacing.md),
@@ -272,7 +247,6 @@ class _DestinationMapPageState() extends State<DestinationMapPage> {
                   const SizedBox(height: 20),
                   SizedBox(
                     width: double.infinity,
-                    height: AppSize.controlHeight,
                     child: FilledButton(
                       onPressed: () {
                         final resolvedAddress = _fullAddress.trim().isNotEmpty
@@ -299,6 +273,14 @@ class _DestinationMapPageState() extends State<DestinationMapPage> {
                         );
                       },
                       style: FilledButton.styleFrom(
+                        minimumSize: const Size.fromHeight(
+                          AppSize.controlHeight,
+                        ),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.lg,
+                          vertical: AppSpacing.sm,
+                        ),
                         backgroundColor: context.colorScheme.primary,
                         foregroundColor: context.colorScheme.onPrimary,
                         enableFeedback: false,
@@ -310,6 +292,7 @@ class _DestinationMapPageState() extends State<DestinationMapPage> {
                       ),
                       child: Text(
                         'Book ride',
+                        textAlign: TextAlign.center,
                         style: context.textStyles.titleSmall?.copyWith(
                           color: context.colorScheme.onPrimary,
                           fontWeight: FontWeight.w800,
