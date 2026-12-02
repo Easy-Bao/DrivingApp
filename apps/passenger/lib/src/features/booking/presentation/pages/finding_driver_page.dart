@@ -673,59 +673,47 @@ class _FindingDriverPageContentState() extends State<FindingDriverPageContent> {
           ? currentSelected
           : null;
     });
+    final mappedDrivers = nearbyDrivers.take(10).toList(growable: false);
     _lastSyncedDriverPins = null;
-    final liveMapBloc = BlocProvider.of<LiveMapBloc>(context);
-    liveMapBloc.add(const ClearMapAnnotationsEvent());
-    liveMapBloc.add(
-      AddMapMarkerEvent(
-        lat: state.pickupLat,
-        lng: state.pickupLng,
-        isOrigin: true,
-      ),
-    );
-    liveMapBloc.add(
-      AddMapMarkerEvent(
-        lat: state.driver.lat,
-        lng: state.driver.lng,
-        color: AppPalette.obsidian,
-        onTap: () {
-          if (!mounted) return;
-          setState(() {
-            _selectedDriver = state.driver;
-            _isViewingDriverProfile = false;
-          });
-        },
-      ),
-    );
-    for (final nearby in nearbyDrivers.take(10)) {
-      if (nearby.id != state.driver.id) {
-        liveMapBloc.add(
-          AddMapMarkerEvent(
-            lat: nearby.lat,
-            lng: nearby.lng,
-            color: AppPalette.obsidian,
-            onTap: () {
-              if (!mounted) return;
-              setState(() {
-                _selectedDriver = nearby;
-                _isViewingDriverProfile = false;
-              });
-            },
-          ),
-        );
-      }
-    }
-    liveMapBloc.add(
-      FitMapToCoordinatesEvent(
-        coordinates: [
-          LatLng(state.pickupLat, state.pickupLng),
-          ...nearbyDrivers
-              .take(10)
-              .map((driver) => LatLng(driver.lat, driver.lng)),
-        ],
-        maxZoom: 14.5,
-      ),
-    );
+    BlocProvider.of<LiveMapBloc>(context)
+      ..add(
+        ReplaceMapMarkersEvent(
+          markers: [
+            AddMapMarkerEvent(
+              lat: state.pickupLat,
+              lng: state.pickupLng,
+              isOrigin: true,
+            ),
+            for (final driver in [
+              state.driver,
+              ...mappedDrivers.where((driver) => driver.id != state.driver.id),
+            ])
+              AddMapMarkerEvent(
+                lat: driver.lat,
+                lng: driver.lng,
+                color: AppPalette.obsidian,
+                onTap: () => _previewDriver(driver),
+              ),
+          ],
+        ),
+      )
+      ..add(
+        FitMapToCoordinatesEvent(
+          coordinates: [
+            LatLng(state.pickupLat, state.pickupLng),
+            for (final driver in mappedDrivers) LatLng(driver.lat, driver.lng),
+          ],
+          maxZoom: 14.5,
+        ),
+      );
+  }
+
+  void _previewDriver(Driver? driver) {
+    if (!mounted) return;
+    setState(() {
+      _selectedDriver = driver;
+      _isViewingDriverProfile = false;
+    });
   }
 
   Widget _buildBottomSheet(BuildContext context, BookingState state) {
@@ -942,21 +930,11 @@ class _FindingDriverPageContentState() extends State<FindingDriverPageContent> {
                     isViewingDriverProfile: _isViewingDriverProfile,
                     profileRepository: widget.profileRepository,
                     onBackPressed: _returnHome,
-                    onSelectNearbyChip: (driver) {
-                      setState(() {
-                        _selectedDriver = driver;
-                        _isViewingDriverProfile = false;
-                      });
-                    },
+                    onSelectNearbyChip: _previewDriver,
                     onViewFullProfile: _showDriverProfile,
                     onHideDriverProfile: _hideDriverProfile,
                     onStartDirectBooking: _startDirectBooking,
-                    onCloseDropdown: () {
-                      setState(() {
-                        _selectedDriver = null;
-                        _isViewingDriverProfile = false;
-                      });
-                    },
+                    onCloseDropdown: () => _previewDriver(null),
                   ),
                   Align(
                     alignment: Alignment.bottomCenter,

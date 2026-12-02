@@ -60,6 +60,106 @@ final class _MapPlatform extends MapboxMapsFlutterPlatform {
 }
 
 void main() {
+  testWidgets('draws the nearest driver and nearby pins as one map snapshot', (
+    tester,
+  ) async {
+    registerFallbackValue(const ClearMapAnnotationsEvent());
+    registerFallbackValue(const ResetBookingEvent());
+    MapboxMapsFlutterPlatform.instance = _MapPlatform();
+    final booking = _Booking();
+    final nearby = _Nearby();
+    final map = _Map();
+    final bookingStates = StreamController<BookingState>();
+    Driver driver(String id, double latitude) => Driver(
+      id: id,
+      name: 'Driver $id',
+      vehicleType: 'Tricycle',
+      plateNumber: 'ABC 123',
+      rating: 4.8,
+      lat: latitude,
+      lng: 120.91,
+      distanceKm: latitude - 14.6,
+      etaMinutes: 2,
+      score: 1,
+    );
+    final nearest = driver('a', 14.61);
+    when(() => nearby.state).thenReturn(const NearbyDriversState());
+    when(() => nearby.stream).thenAnswer((_) => const Stream.empty());
+    whenListen(
+      booking,
+      bookingStates.stream,
+      initialState: const BookingInitial(),
+    );
+    when(() => booking.hasActiveDriverSearch).thenReturn(true);
+    when(() => booking.activeDriverSearch).thenReturn(null);
+    final events = <LiveMapEvent>[];
+    when(() => map.add(any())).thenAnswer(
+      (call) => events.add(call.positionalArguments.first as LiveMapEvent),
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.main,
+        home: MultiBlocProvider(
+          providers: [
+            BlocProvider<BookingBloc>.value(value: booking),
+            BlocProvider<NearbyDriversCubit>.value(value: nearby),
+            BlocProvider<LiveMapBloc>.value(value: map),
+          ],
+          child: FindingDriverPageContent(
+            fare: 30,
+            distance: '2 km',
+            duration: '5 min',
+            destination: const Place(
+              id: 'destination',
+              name: 'Destination',
+              fullAddress: 'Destination',
+              latitude: 14.7,
+              longitude: 121,
+            ),
+            pickupLatitude: 14.6,
+            pickupLongitude: 120.9,
+            profileRepository: _Profiles(),
+          ),
+        ),
+      ),
+    );
+    events.clear();
+
+    bookingStates.add(
+      NearestDriverFound(
+        driver: nearest,
+        nearbyDrivers: [driver('b', 14.62), nearest],
+        trip: const BidSessionTrip(
+          fare: 30,
+          destination: Place(
+            id: 'destination',
+            name: 'Destination',
+            fullAddress: 'Destination',
+            latitude: 14.7,
+            longitude: 121,
+          ),
+          distance: '2 km',
+          duration: '5 min',
+        ),
+        pickupLat: 14.6,
+        pickupLng: 120.9,
+      ),
+    );
+    await tester.pump();
+
+    expect(events.whereType<AddMapMarkerEvent>(), isEmpty);
+    expect(events.whereType<ClearMapAnnotationsEvent>(), isEmpty);
+    final snapshot = events.whereType<ReplaceMapMarkersEvent>().single;
+    expect(snapshot.markers.first.isOrigin, isTrue);
+    expect(snapshot.markers.skip(1).map((marker) => marker.lat), [
+      14.61,
+      14.62,
+    ]);
+    expect(events.whereType<FitMapToCoordinatesEvent>(), hasLength(1));
+    await tester.pumpWidget(const SizedBox());
+    await bookingStates.close();
+  });
+
   testWidgets(
     'nearby availability adds, moves, and removes driver pins before any booking offer',
     (tester) async {
