@@ -97,9 +97,9 @@ void main() {
 
     expect(find.byKey(const ValueKey('ride-options-loading')), findsOneWidget);
     expect(find.text('Trip Details'), findsNothing);
-    expect(find.text('Set your offer'), findsNothing);
-    expect(find.text('Add a tip'), findsNothing);
-    expect(find.text('Add a trip note'), findsNothing);
+    expect(find.text('Your offer'), findsNothing);
+    expect(find.text('Tip your driver'), findsNothing);
+    expect(find.text('Note for driver'), findsNothing);
     expect(
       find.byKey(const ValueKey('ride-options-loading-primary-action')),
       findsOneWidget,
@@ -188,9 +188,8 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('custom-offer-trigger')));
     await tester.pumpAndSettle();
 
-    expect(find.text('Set your offer'), findsOneWidget);
-    expect(find.text('Calculated minimum'), findsOneWidget);
-    expect(find.byKey(const ValueKey('custom-offer-label')), findsOneWidget);
+    expect(find.text('Your offer'), findsOneWidget);
+    expect(find.text('Minimum ₱28.17'), findsOneWidget);
     expect(find.text('Use calculated fare'), findsNothing);
     expect(find.byKey(const ValueKey('custom-offer-input')), findsOneWidget);
 
@@ -203,7 +202,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const ValueKey('custom-offer-input')), findsNothing);
-    expect(find.text('Your offer: ₱40.00'), findsOneWidget);
+    expect(find.text('Offer ₱40.00'), findsOneWidget);
   });
 
   testWidgets('closes a custom offer view with the downward chevron', (
@@ -214,13 +213,13 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('custom-offer-trigger')));
     await tester.pumpAndSettle();
 
-    expect(find.text('Set your offer'), findsOneWidget);
+    expect(find.text('Your offer'), findsOneWidget);
     expect(find.byKey(const ValueKey('custom-offer-save')), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey('panel-back')));
     await tester.pumpAndSettle();
 
-    expect(find.text('Set your offer'), findsNothing);
+    expect(find.text('Your offer'), findsNothing);
   });
 
   testWidgets('reverts an invalid custom offer when backing out to summary', (
@@ -374,21 +373,19 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Tip your driver'), findsOneWidget);
-    expect(
-      find.text('100% of your tip goes directly to the driver.'),
-      findsOneWidget,
-    );
+    expect(find.text('Your driver gets the full tip.'), findsOneWidget);
 
     await tester.tap(find.text('₱20'));
     await tester.pump();
     expect(selectedTip, 20);
 
-    expect(find.text('Save tip'), findsOneWidget);
+    expect(find.text('Add a tip'), findsNothing);
+    expect(find.text('Done'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('tip-save-button')));
     await tester.pumpAndSettle();
 
     expect(find.text('Tip your driver'), findsNothing);
-    expect(find.text('Tip: ₱20.00'), findsOneWidget);
+    expect(find.text('Tip ₱20.00'), findsOneWidget);
   });
 
   testWidgets('shrinks the sheet during dismissal without a lingering panel', (

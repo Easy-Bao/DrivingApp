@@ -310,7 +310,7 @@ class _RideSelectionPageState extends State<RideSelectionPage> {
     final enteredFare = double.tryParse(value);
     setState(() {
       _customFareError = enteredFare == null
-          ? 'Enter a valid custom offer.'
+          ? 'Enter a valid amount.'
           : enteredFare < minimumFare
           ? 'Offer must be at least ${formatPesoAmount(minimumFare)}.'
           : null;

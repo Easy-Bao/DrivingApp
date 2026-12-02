@@ -4,6 +4,7 @@ import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:foundation/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:passenger/src/features/booking/booking.dart';
+import 'package:passenger/src/features/booking/presentation/widgets/booking_button_styles.dart';
 import 'package:passenger/src/features/booking/presentation/widgets/ride_fare_details.dart';
 import 'package:passenger/src/features/booking/presentation/widgets/ride_options_loading_view.dart';
 import 'package:passenger/src/features/booking/presentation/widgets/ride_options_sub_views.dart';
@@ -303,10 +304,10 @@ class _RideOptionsPanelState extends State<RideOptionsPanel> {
           LayoutBuilder(
             builder: (context, constraints) {
               final offerLabel = hasCustomOffer
-                  ? 'Your offer: ${formatPesoAmount(enteredFare)}'
+                  ? 'Offer ${formatPesoAmount(enteredFare)}'
                   : 'Offer';
               final tipLabel = widget.selectedTipAmount > 0
-                  ? 'Tip: ${formatPesoAmount(widget.selectedTipAmount.toDouble())}'
+                  ? 'Tip ${formatPesoAmount(widget.selectedTipAmount.toDouble())}'
                   : 'Tip';
               final noteLabel = note.isNotEmpty ? 'Note added' : 'Note';
               final optionTextStyle = context.textStyles.labelMedium?.tabular
@@ -367,7 +368,7 @@ class _RideOptionsPanelState extends State<RideOptionsPanel> {
             onPressed: widget.requiresSignIn || _hasValidFare
                 ? widget.onBookPressed
                 : null,
-            style: rideOptionsPrimaryButtonStyle(context),
+            style: bookingPrimaryButtonStyle(context),
             child: Text(
               widget.requiresSignIn
                   ? 'Sign in to book'
