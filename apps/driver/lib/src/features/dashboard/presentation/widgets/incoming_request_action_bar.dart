@@ -60,61 +60,67 @@ class const IncomingRequestActionBar({
                 ),
               ),
             ] else ...[
-              SizedBox(
-                height: AppSize.controlHeight,
-                child: FilledButton(
-                  key: const ValueKey<String>('driver-request-accept'),
-                  onPressed: canAccept ? onAccept : null,
-                  style:
-                      FilledButton.styleFrom(
-                        backgroundColor: colorScheme.primary,
-                        foregroundColor: colorScheme.onPrimary,
-                        elevation: 0,
-                        enableFeedback: false,
-                        splashFactory: NoSplash.splashFactory,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(AppRadius.lg),
-                        ),
-                      ).copyWith(
-                        overlayColor: WidgetStateProperty.resolveWith((states) {
-                          if (states.contains(WidgetState.focused)) {
-                            return colorScheme.onPrimary.withValues(
-                              alpha: 0.16,
-                            );
-                          }
-                          return Colors.transparent;
-                        }),
+              FilledButton(
+                key: const ValueKey<String>('driver-request-accept'),
+                onPressed: canAccept ? onAccept : null,
+                style:
+                    FilledButton.styleFrom(
+                      minimumSize: const Size.fromHeight(AppSize.controlHeight),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.lg,
+                        vertical: AppSpacing.md,
                       ),
-                  child: Text(
-                    submittingAccept ? 'Sending response…' : 'Accept ride',
-                  ),
+                      backgroundColor: colorScheme.primary,
+                      foregroundColor: colorScheme.onPrimary,
+                      elevation: 0,
+                      enableFeedback: false,
+                      splashFactory: NoSplash.splashFactory,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(AppRadius.lg),
+                      ),
+                    ).copyWith(
+                      overlayColor: WidgetStateProperty.resolveWith((states) {
+                        if (states.contains(WidgetState.focused)) {
+                          return colorScheme.onPrimary.withValues(alpha: 0.16);
+                        }
+                        return Colors.transparent;
+                      }),
+                    ),
+                child: Text(
+                  submittingAccept ? 'Sending response…' : 'Accept ride',
+                  textAlign: TextAlign.center,
                 ),
               ),
               const SizedBox(height: AppSpacing.sm + 2),
-              SizedBox(
-                height: AppSize.controlHeight,
-                child: OutlinedButton(
-                  key: const ValueKey<String>('driver-request-decline'),
-                  onPressed: canDecline ? onDecline : null,
-                  style:
-                      OutlinedButton.styleFrom(
-                        foregroundColor: colorScheme.onSurface,
-                        backgroundColor: Colors.transparent,
-                        side: BorderSide(color: colorScheme.outlineVariant),
-                        enableFeedback: false,
-                        splashFactory: NoSplash.splashFactory,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(AppRadius.lg),
-                        ),
-                      ).copyWith(
-                        overlayColor: WidgetStateProperty.resolveWith((states) {
-                          if (states.contains(WidgetState.focused)) {
-                            return colorScheme.primary.withValues(alpha: 0.12);
-                          }
-                          return Colors.transparent;
-                        }),
+              OutlinedButton(
+                key: const ValueKey<String>('driver-request-decline'),
+                onPressed: canDecline ? onDecline : null,
+                style:
+                    OutlinedButton.styleFrom(
+                      minimumSize: const Size.fromHeight(AppSize.controlHeight),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.lg,
+                        vertical: AppSpacing.md,
                       ),
-                  child: Text(submittingDecline ? 'Declining…' : 'Decline'),
+                      foregroundColor: colorScheme.onSurface,
+                      backgroundColor: Colors.transparent,
+                      side: BorderSide(color: colorScheme.outlineVariant),
+                      enableFeedback: false,
+                      splashFactory: NoSplash.splashFactory,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(AppRadius.lg),
+                      ),
+                    ).copyWith(
+                      overlayColor: WidgetStateProperty.resolveWith((states) {
+                        if (states.contains(WidgetState.focused)) {
+                          return colorScheme.primary.withValues(alpha: 0.12);
+                        }
+                        return Colors.transparent;
+                      }),
+                    ),
+                child: Text(
+                  submittingDecline ? 'Declining…' : 'Decline',
+                  textAlign: TextAlign.center,
                 ),
               ),
             ],

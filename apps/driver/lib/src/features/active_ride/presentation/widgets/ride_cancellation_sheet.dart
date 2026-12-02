@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:design_system/design_system.dart';
-import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:material_ui/material_ui.dart';
 
 final class CancellationChoice {
@@ -172,6 +171,7 @@ class _RideCancellationSheetState extends State<RideCancellationSheet> {
               ],
               const SizedBox(height: AppSpacing.md),
               Container(
+                width: double.infinity,
                 padding: const EdgeInsets.all(AppSpacing.md),
                 decoration: BoxDecoration(
                   color: colors.surfaceContainerLowest,
@@ -180,134 +180,113 @@ class _RideCancellationSheetState extends State<RideCancellationSheet> {
                     color: colors.outlineVariant.withValues(alpha: 0.75),
                   ),
                 ),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.only(top: 2),
-                      child: ExcludeSemantics(
-                        child: Icon(
-                          LucideIcons.info,
-                          size: 16,
-                          color: colors.onSurfaceVariant,
+                child: Text.rich(
+                  TextSpan(
+                    text: 'If the passenger is absent, use ',
+                    style: textStyles.bodySmall?.copyWith(
+                      color: colors.onSurfaceVariant,
+                      height: 1.45,
+                    ),
+                    children: [
+                      TextSpan(
+                        text: 'Passenger No-Show',
+                        style: textStyles.bodySmall?.copyWith(
+                          fontWeight: FontWeight.w600,
+                          color: colors.onSurface,
                         ),
                       ),
-                    ),
-                    const SizedBox(width: AppSpacing.sm + 2),
-                    Expanded(
-                      child: Text.rich(
-                        TextSpan(
-                          text: 'If the passenger is absent, use ',
-                          style: textStyles.bodySmall?.copyWith(
-                            color: colors.onSurfaceVariant,
-                            height: 1.45,
-                          ),
-                          children: [
-                            TextSpan(
-                              text: 'Passenger No-Show',
-                              style: textStyles.bodySmall?.copyWith(
-                                fontWeight: FontWeight.w600,
-                                color: colors.onSurface,
-                              ),
-                            ),
-                            const TextSpan(
-                              text: ' after the waiting timer finishes.',
-                            ),
-                          ],
-                        ),
+                      const TextSpan(
+                        text: ' after the waiting timer finishes.',
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
               const SizedBox(height: AppSpacing.xl),
-              Row(
-                children: [
-                  Expanded(
-                    child: SizedBox(
-                      height: AppSize.controlHeight,
-                      child: OutlinedButton(
-                        style:
-                            OutlinedButton.styleFrom(
-                              backgroundColor: Colors.transparent,
-                              foregroundColor: colors.onSurface,
-                              side: BorderSide(color: colors.outlineVariant),
-                              enableFeedback: false,
-                              splashFactory: NoSplash.splashFactory,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(
-                                  AppRadius.lg,
-                                ),
-                              ),
-                              textStyle: textStyles.labelLarge?.copyWith(
-                                fontWeight: FontWeight.w600,
-                                fontSize: 15,
-                              ),
-                            ).copyWith(
-                              overlayColor: WidgetStateProperty.resolveWith((
-                                states,
-                              ) {
-                                if (states.contains(WidgetState.focused)) {
-                                  return colors.primary.withValues(alpha: 0.12);
-                                }
-                                return Colors.transparent;
-                              }),
-                            ),
-                        onPressed: _isSubmitting
-                            ? null
-                            : () => Navigator.pop(context),
-                        child: const Text('Keep ride'),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.md),
-                  Expanded(
-                    child: SizedBox(
-                      height: AppSize.controlHeight,
-                      child: FilledButton(
-                        key: const ValueKey(
-                          'confirm-driver-cancel-ride-button',
+              AppResponsiveActionRow(
+                primaryLabel: _isSubmitting ? 'Canceling…' : 'Cancel ride',
+                secondaryLabel: 'Keep ride',
+                labelStyle: textStyles.labelLarge?.copyWith(
+                  fontWeight: FontWeight.w600,
+                  fontSize: 15,
+                ),
+                secondary: OutlinedButton(
+                  style:
+                      OutlinedButton.styleFrom(
+                        minimumSize: const Size.fromHeight(
+                          AppSize.controlHeight,
                         ),
-                        style:
-                            FilledButton.styleFrom(
-                              backgroundColor: colors.error,
-                              foregroundColor: colors.onError,
-                              disabledBackgroundColor:
-                                  colors.surfaceContainerHighest,
-                              disabledForegroundColor: colors.onSurfaceVariant
-                                  .withValues(alpha: 0.38),
-                              elevation: 0,
-                              enableFeedback: false,
-                              splashFactory: NoSplash.splashFactory,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(
-                                  AppRadius.lg,
-                                ),
-                              ),
-                              textStyle: textStyles.labelLarge?.copyWith(
-                                fontWeight: FontWeight.w600,
-                                fontSize: 15,
-                              ),
-                            ).copyWith(
-                              overlayColor: WidgetStateProperty.resolveWith((
-                                states,
-                              ) {
-                                if (states.contains(WidgetState.focused)) {
-                                  return colors.onError.withValues(alpha: 0.16);
-                                }
-                                return Colors.transparent;
-                              }),
-                            ),
-                        onPressed: _selectedReason == null || _isSubmitting
-                            ? null
-                            : () => unawaited(_submit()),
-                        child: Text(
-                          _isSubmitting ? 'Canceling…' : 'Cancel ride',
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.lg,
+                          vertical: AppSpacing.md,
                         ),
+                        backgroundColor: Colors.transparent,
+                        foregroundColor: colors.onSurface,
+                        side: BorderSide(color: colors.outlineVariant),
+                        enableFeedback: false,
+                        splashFactory: NoSplash.splashFactory,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(AppRadius.lg),
+                        ),
+                        textStyle: textStyles.labelLarge?.copyWith(
+                          fontWeight: FontWeight.w600,
+                          fontSize: 15,
+                        ),
+                      ).copyWith(
+                        overlayColor: WidgetStateProperty.resolveWith((states) {
+                          if (states.contains(WidgetState.focused)) {
+                            return colors.primary.withValues(alpha: 0.12);
+                          }
+                          return Colors.transparent;
+                        }),
                       ),
-                    ),
+                  onPressed: _isSubmitting
+                      ? null
+                      : () => Navigator.pop(context),
+                  child: const Text('Keep ride', textAlign: TextAlign.center),
+                ),
+                primary: FilledButton(
+                  key: const ValueKey('confirm-driver-cancel-ride-button'),
+                  style:
+                      FilledButton.styleFrom(
+                        minimumSize: const Size.fromHeight(
+                          AppSize.controlHeight,
+                        ),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.lg,
+                          vertical: AppSpacing.md,
+                        ),
+                        backgroundColor: colors.error,
+                        foregroundColor: colors.onError,
+                        disabledBackgroundColor: colors.surfaceContainerHighest,
+                        disabledForegroundColor: colors.onSurfaceVariant
+                            .withValues(alpha: 0.38),
+                        elevation: 0,
+                        enableFeedback: false,
+                        splashFactory: NoSplash.splashFactory,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(AppRadius.lg),
+                        ),
+                        textStyle: textStyles.labelLarge?.copyWith(
+                          fontWeight: FontWeight.w600,
+                          fontSize: 15,
+                        ),
+                      ).copyWith(
+                        overlayColor: WidgetStateProperty.resolveWith((states) {
+                          if (states.contains(WidgetState.focused)) {
+                            return colors.onError.withValues(alpha: 0.16);
+                          }
+                          return Colors.transparent;
+                        }),
+                      ),
+                  onPressed: _selectedReason == null || _isSubmitting
+                      ? null
+                      : () => unawaited(_submit()),
+                  child: Text(
+                    _isSubmitting ? 'Canceling…' : 'Cancel ride',
+                    textAlign: TextAlign.center,
                   ),
-                ],
+                ),
               ),
             ],
           ),

@@ -1,5 +1,4 @@
 import 'package:design_system/design_system.dart';
-import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:material_ui/material_ui.dart';
 
 class const TripRecoveryReviewDialog({super.key, required this.isInTransit})
@@ -15,7 +14,6 @@ class const TripRecoveryReviewDialog({super.key, required this.isInTransit})
           : 'This pickup has been waiting longer than expected. Check with the passenger, then continue or use the cancellation action on the trip screen.',
       confirmLabel: 'Open trip',
       cancelLabel: 'Not now',
-      icon: LucideIcons.circle_alert,
       tone: AppConfirmDialogTone.warning,
       onConfirm: () => Navigator.of(context).pop(true),
       onCancel: () => Navigator.of(context).pop(false),

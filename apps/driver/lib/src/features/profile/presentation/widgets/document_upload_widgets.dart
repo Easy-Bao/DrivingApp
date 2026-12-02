@@ -149,14 +149,23 @@ class const DocumentTypeSelector({
       ),
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final stacked =
-              constraints.maxWidth < 290 ||
-              MediaQuery.textScalerOf(context).scale(14) > 20;
+          const licenseLabel = "Driver's license";
+          const registrationLabel = 'Vehicle registration';
+          final labelStyle = context.textStyles.labelMedium?.copyWith(
+            fontWeight: FontWeight.w600,
+          );
+          final cellWidth = (constraints.maxWidth - AppSpacing.xs) / 2;
+          final stacked = !appLabelsFitSingleLine(
+            context,
+            labels: const [licenseLabel, registrationLabel],
+            maxCellWidth: cellWidth,
+            style: labelStyle,
+            horizontalAllowance: AppSpacing.md * 2 + 8,
+          );
           final options = [
             _DocumentTypeOption(
               key: const ValueKey<String>('driver-document-type-license'),
-              icon: LucideIcons.id_card,
-              label: "Driver's license",
+              label: licenseLabel,
               isSelected: selected == DriverDocumentType.driverLicense,
               duration: animationDuration,
               onTap: enabled
@@ -165,8 +174,7 @@ class const DocumentTypeSelector({
             ),
             _DocumentTypeOption(
               key: const ValueKey<String>('driver-document-type-registration'),
-              icon: LucideIcons.file_text,
-              label: 'Vehicle registration',
+              label: registrationLabel,
               isSelected: selected == DriverDocumentType.vehicleRegistration,
               duration: animationDuration,
               onTap: enabled
@@ -199,13 +207,11 @@ class const DocumentTypeSelector({
 
 class const _DocumentTypeOption({
   super.key,
-  required this.icon,
   required this.label,
   required this.isSelected,
   required this.duration,
   required this.onTap,
 }) extends StatelessWidget {
-  final IconData icon;
   final String label;
   final bool isSelected;
   final Duration duration;
@@ -250,24 +256,16 @@ class const _DocumentTypeOption({
             color: isSelected ? colorScheme.primary : Colors.transparent,
             borderRadius: BorderRadius.circular(AppRadius.md),
           ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              ExcludeSemantics(child: Icon(icon, size: 16, color: foreground)),
-              const SizedBox(width: AppSpacing.sm),
-              Flexible(
-                child: Text(
-                  label,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.center,
-                  style: context.textStyles.labelMedium?.copyWith(
-                    color: foreground,
-                    fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
-                  ),
-                ),
-              ),
-            ],
+          alignment: Alignment.center,
+          child: Text(
+            label,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style: context.textStyles.labelMedium?.copyWith(
+              color: foreground,
+              fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+            ),
           ),
         ),
       ),

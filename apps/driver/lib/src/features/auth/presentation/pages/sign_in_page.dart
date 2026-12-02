@@ -148,28 +148,12 @@ class _SigninPageContentState extends State<_SigninPageContent> {
                     color: context.semanticColors.warningContainer,
                     borderRadius: BorderRadius.circular(AppRadius.md),
                   ),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.only(top: 1),
-                        child: Icon(
-                          LucideIcons.triangle_alert,
-                          size: 16,
-                          color: context.semanticColors.onWarningContainer,
-                        ),
-                      ),
-                      const SizedBox(width: AppSpacing.sm),
-                      Expanded(
-                        child: Text(
-                          'Your session expired. Sign in again to continue.',
-                          style: context.textStyles.bodySmall?.copyWith(
-                            color: context.semanticColors.onWarningContainer,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      ),
-                    ],
+                  child: Text(
+                    'Your session expired. Sign in again to continue.',
+                    style: context.textStyles.bodySmall?.copyWith(
+                      color: context.semanticColors.onWarningContainer,
+                      fontWeight: FontWeight.w500,
+                    ),
                   ),
                 ),
               ),

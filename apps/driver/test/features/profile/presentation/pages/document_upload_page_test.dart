@@ -77,7 +77,10 @@ void main() {
 
     await tester.pump();
     expect(photo.readCount, 1);
-    await tester.tap(find.byKey(const ValueKey('driver-document-submit')));
+    final submitButton = find.byKey(const ValueKey('driver-document-submit'));
+    await tester.ensureVisible(submitButton);
+    await tester.pumpAndSettle();
+    await tester.tap(submitButton);
     await tester.pumpAndSettle();
     expect(repository.uploadCount, 1);
     expect(photo.readCount, 1);

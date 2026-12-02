@@ -445,7 +445,6 @@ class _DriverTripPageState extends State<DriverTripPage> {
       message: 'This will end the trip because the passenger did not arrive at pickup.',
       confirmLabel: 'Confirm no-show',
       cancelLabel: 'Keep waiting',
-      icon: LucideIcons.user_x,
       tone: AppConfirmDialogTone.warning,
       isDestructive: true,
     );
@@ -629,13 +628,15 @@ class _DriverTripPageState extends State<DriverTripPage> {
                       const SizedBox(height: AppSpacing.md),
                       Row(
                         children: [
-                          Text(
-                            'Passenger',
-                            style: textStyles.bodyMedium?.copyWith(
-                              color: colors.onSurfaceVariant,
+                          Expanded(
+                            child: Text(
+                              'Passenger',
+                              style: textStyles.bodyMedium?.copyWith(
+                                color: colors.onSurfaceVariant,
+                              ),
                             ),
                           ),
-                          const Spacer(),
+                          const SizedBox(width: AppSpacing.md),
                           Flexible(
                             child: Text(
                               passengerName,

@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:typed_data';
 
 import 'package:design_system/design_system.dart';
 import 'package:driver/src/features/profile/domain/entities/driver_document.dart';
@@ -7,7 +6,6 @@ import 'package:driver/src/features/profile/presentation/bloc/document_upload/do
 import 'package:driver/src/features/profile/presentation/widgets/document_upload_widgets.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:go_router_modular/go_router_modular.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
@@ -238,156 +236,156 @@ class _DocumentUploadPageState extends State<DocumentUploadPage> {
                         const SizedBox(height: AppSpacing.md),
                         Semantics(
                           liveRegion: true,
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Padding(
-                                padding: const EdgeInsets.only(top: 2),
-                                child: ExcludeSemantics(
-                                  child: Icon(
-                                    LucideIcons.circle_alert,
-                                    size: 15,
-                                    color: colorScheme.error,
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(width: AppSpacing.sm),
-                              Expanded(
-                                child: Text(
-                                  draftError,
-                                  key: const ValueKey(
-                                    'driver-document-upload-error',
-                                  ),
-                                  style: textStyles.bodySmall?.copyWith(
-                                    color: colorScheme.error,
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                                ),
-                              ),
-                            ],
+                          child: Text(
+                            draftError,
+                            key: const ValueKey('driver-document-upload-error'),
+                            style: textStyles.bodySmall?.copyWith(
+                              color: colorScheme.error,
+                              fontWeight: FontWeight.w500,
+                            ),
                           ),
                         ),
                       ],
                       const SizedBox(height: AppSpacing.lg),
-                      SizedBox(
-                        height: AppSize.controlHeight,
-                        child: OutlinedButton.icon(
-                          key: const ValueKey('driver-document-choose-photo'),
-                          onPressed: state.isUploading
-                              ? null
-                              : () => _choosePhoto(source: ImageSource.camera),
-                          style:
-                              OutlinedButton.styleFrom(
-                                foregroundColor: colorScheme.onSurface,
-                                backgroundColor: Colors.transparent,
-                                side: BorderSide(
-                                  color: colorScheme.outlineVariant,
-                                ),
-                                enableFeedback: false,
-                                splashFactory: NoSplash.splashFactory,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(
-                                    AppRadius.lg,
-                                  ),
-                                ),
-                              ).copyWith(
-                                overlayColor: WidgetStateProperty.resolveWith((
-                                  states,
-                                ) {
-                                  if (states.contains(WidgetState.focused)) {
-                                    return colorScheme.primary.withValues(
-                                      alpha: 0.12,
-                                    );
-                                  }
-                                  return Colors.transparent;
-                                }),
+                      OutlinedButton(
+                        key: const ValueKey('driver-document-choose-photo'),
+                        onPressed: state.isUploading
+                            ? null
+                            : () => _choosePhoto(source: ImageSource.camera),
+                        style:
+                            OutlinedButton.styleFrom(
+                              minimumSize: const Size.fromHeight(
+                                AppSize.controlHeight,
                               ),
-                          icon: const Icon(LucideIcons.camera, size: 17),
-                          label: Text(
-                            _draft == null ? 'Take a photo' : 'Retake photo',
-                          ),
+                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: AppSpacing.lg,
+                                vertical: AppSpacing.sm,
+                              ),
+                              foregroundColor: colorScheme.onSurface,
+                              backgroundColor: Colors.transparent,
+                              side: BorderSide(
+                                color: colorScheme.outlineVariant,
+                              ),
+                              enableFeedback: false,
+                              splashFactory: NoSplash.splashFactory,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(
+                                  AppRadius.lg,
+                                ),
+                              ),
+                            ).copyWith(
+                              overlayColor: WidgetStateProperty.resolveWith((
+                                states,
+                              ) {
+                                if (states.contains(WidgetState.focused)) {
+                                  return colorScheme.primary.withValues(
+                                    alpha: 0.12,
+                                  );
+                                }
+                                return Colors.transparent;
+                              }),
+                            ),
+                        child: Text(
+                          _draft == null ? 'Take a photo' : 'Retake photo',
+                          textAlign: TextAlign.center,
                         ),
                       ),
                       const SizedBox(height: AppSpacing.sm),
-                      SizedBox(
-                        height: AppSize.controlHeight,
-                        child: OutlinedButton.icon(
-                          key: const ValueKey('driver-document-choose-gallery'),
-                          onPressed: state.isUploading
-                              ? null
-                              : () => _choosePhoto(source: ImageSource.gallery),
-                          style:
-                              OutlinedButton.styleFrom(
-                                foregroundColor: colorScheme.onSurface,
-                                backgroundColor: Colors.transparent,
-                                side: BorderSide(
-                                  color: colorScheme.outlineVariant,
-                                ),
-                                enableFeedback: false,
-                                splashFactory: NoSplash.splashFactory,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(
-                                    AppRadius.lg,
-                                  ),
-                                ),
-                              ).copyWith(
-                                overlayColor: WidgetStateProperty.resolveWith((
-                                  states,
-                                ) {
-                                  if (states.contains(WidgetState.focused)) {
-                                    return colorScheme.primary.withValues(
-                                      alpha: 0.12,
-                                    );
-                                  }
-                                  return Colors.transparent;
-                                }),
+                      OutlinedButton(
+                        key: const ValueKey('driver-document-choose-gallery'),
+                        onPressed: state.isUploading
+                            ? null
+                            : () => _choosePhoto(source: ImageSource.gallery),
+                        style:
+                            OutlinedButton.styleFrom(
+                              minimumSize: const Size.fromHeight(
+                                AppSize.controlHeight,
                               ),
-                          icon: const Icon(LucideIcons.image, size: 17),
-                          label: const Text('Choose from gallery'),
+                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: AppSpacing.lg,
+                                vertical: AppSpacing.sm,
+                              ),
+                              foregroundColor: colorScheme.onSurface,
+                              backgroundColor: Colors.transparent,
+                              side: BorderSide(
+                                color: colorScheme.outlineVariant,
+                              ),
+                              enableFeedback: false,
+                              splashFactory: NoSplash.splashFactory,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(
+                                  AppRadius.lg,
+                                ),
+                              ),
+                            ).copyWith(
+                              overlayColor: WidgetStateProperty.resolveWith((
+                                states,
+                              ) {
+                                if (states.contains(WidgetState.focused)) {
+                                  return colorScheme.primary.withValues(
+                                    alpha: 0.12,
+                                  );
+                                }
+                                return Colors.transparent;
+                              }),
+                            ),
+                        child: const Text(
+                          'Choose from gallery',
+                          textAlign: TextAlign.center,
                         ),
                       ),
                       const SizedBox(height: AppSpacing.sm + 2),
-                      SizedBox(
-                        height: AppSize.controlHeight,
-                        child: FilledButton(
-                          key: const ValueKey('driver-document-submit'),
-                          onPressed: _draft == null || state.isUploading
-                              ? null
-                              : _submit,
-                          style:
-                              FilledButton.styleFrom(
-                                backgroundColor: colorScheme.primary,
-                                foregroundColor: colorScheme.onPrimary,
-                                elevation: 0,
-                                enableFeedback: false,
-                                splashFactory: NoSplash.splashFactory,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(
-                                    AppRadius.lg,
-                                  ),
-                                ),
-                              ).copyWith(
-                                overlayColor: WidgetStateProperty.resolveWith((
-                                  states,
-                                ) {
-                                  if (states.contains(WidgetState.focused)) {
-                                    return colorScheme.onPrimary.withValues(
-                                      alpha: 0.16,
-                                    );
-                                  }
-                                  return Colors.transparent;
-                                }),
+                      FilledButton(
+                        key: const ValueKey('driver-document-submit'),
+                        onPressed: _draft == null || state.isUploading
+                            ? null
+                            : _submit,
+                        style:
+                            FilledButton.styleFrom(
+                              minimumSize: const Size.fromHeight(
+                                AppSize.controlHeight,
                               ),
-                          child: state.isUploading
-                              ? SizedBox.square(
-                                  dimension: 20,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    color: colorScheme.onPrimary,
-                                  ),
-                                )
-                              : const Text('Submit document'),
-                        ),
+                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: AppSpacing.lg,
+                                vertical: AppSpacing.sm,
+                              ),
+                              backgroundColor: colorScheme.primary,
+                              foregroundColor: colorScheme.onPrimary,
+                              elevation: 0,
+                              enableFeedback: false,
+                              splashFactory: NoSplash.splashFactory,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(
+                                  AppRadius.lg,
+                                ),
+                              ),
+                            ).copyWith(
+                              overlayColor: WidgetStateProperty.resolveWith((
+                                states,
+                              ) {
+                                if (states.contains(WidgetState.focused)) {
+                                  return colorScheme.onPrimary.withValues(
+                                    alpha: 0.16,
+                                  );
+                                }
+                                return Colors.transparent;
+                              }),
+                            ),
+                        child: state.isUploading
+                            ? SizedBox.square(
+                                dimension: 20,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: colorScheme.onPrimary,
+                                ),
+                              )
+                            : const Text(
+                                'Submit document',
+                                textAlign: TextAlign.center,
+                              ),
                       ),
                     ],
                   ),

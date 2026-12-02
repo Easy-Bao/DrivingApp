@@ -145,6 +145,11 @@ class _AccountPageState extends State<AccountPage> {
     final colorScheme = context.colorScheme;
     final buttonStyle =
         OutlinedButton.styleFrom(
+          minimumSize: const Size.fromHeight(AppSize.controlHeight),
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.lg,
+            vertical: AppSpacing.md,
+          ),
           foregroundColor: colorScheme.error,
           backgroundColor: Colors.transparent,
           side: BorderSide(color: colorScheme.outlineVariant),
@@ -164,7 +169,6 @@ class _AccountPageState extends State<AccountPage> {
 
     return SizedBox(
       key: const ValueKey<String>('driver-account-logout'),
-      height: AppSize.controlHeight,
       width: double.infinity,
       child: _isLoggingOut
           ? OutlinedButton(
@@ -179,11 +183,10 @@ class _AccountPageState extends State<AccountPage> {
                 ),
               ),
             )
-          : OutlinedButton.icon(
+          : OutlinedButton(
               onPressed: () => _handleLogout(context),
               style: buttonStyle,
-              icon: const Icon(LucideIcons.log_out, size: 17),
-              label: const Text('Log out'),
+              child: const Text('Log out', textAlign: TextAlign.center),
             ),
     );
   }
@@ -218,7 +221,6 @@ class _AccountPageState extends State<AccountPage> {
       message: 'You will need to sign in again before going online or accepting trips.',
       confirmLabel: 'Log out',
       cancelLabel: 'Cancel',
-      icon: LucideIcons.log_out,
       tone: AppConfirmDialogTone.destructive,
       isDestructive: true,
     );
