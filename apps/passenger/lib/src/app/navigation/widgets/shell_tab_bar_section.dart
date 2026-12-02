@@ -14,6 +14,7 @@ import 'package:passenger/src/features/booking/domain/entities/booking_draft.dar
 import 'package:passenger/src/features/booking/presentation/bloc/booking/booking_bloc.dart';
 import 'package:passenger/src/features/booking/presentation/bloc/booking_draft/booking_draft_cubit.dart';
 import 'package:passenger/src/features/inbox/presentation/bloc/inbox_cubit.dart';
+import 'package:passenger/src/features/profile/presentation/bloc/profile_cubit.dart';
 
 class ShellTabBarSection extends StatelessWidget {
   const ShellTabBarSection({
@@ -21,6 +22,7 @@ class ShellTabBarSection extends StatelessWidget {
     required this.selectedIndex,
     required this.onDestinationSelected,
     required this.inboxCubit,
+    this.profileCubit,
     required this.pagePosition,
     required this.trackCubit,
     required this.bookingBloc,
@@ -38,6 +40,7 @@ class ShellTabBarSection extends StatelessWidget {
   final int selectedIndex;
   final ValueChanged<int> onDestinationSelected;
   final InboxCubit inboxCubit;
+  final ProfileCubit? profileCubit;
   final ValueListenable<double> pagePosition;
   final TrackDriverCubit? trackCubit;
   final BookingBloc? bookingBloc;
@@ -130,6 +133,7 @@ class ShellTabBarSection extends StatelessWidget {
       selectedIndex: selectedIndex,
       onDestinationSelected: onDestinationSelected,
       inboxCubit: inboxCubit,
+      profileCubit: profileCubit,
       pagePosition: pagePosition,
       activeRideBanner: banner,
     );

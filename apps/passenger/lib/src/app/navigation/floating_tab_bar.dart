@@ -5,12 +5,15 @@ import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:passenger/src/features/inbox/presentation/bloc/inbox_cubit.dart';
 import 'package:passenger/src/features/inbox/presentation/bloc/inbox_state.dart';
+import 'package:passenger/src/features/profile/presentation/bloc/profile_cubit.dart';
+import 'package:passenger/src/features/profile/presentation/widgets/profile_tab_avatar.dart';
 
 class const FloatingTabBar({
   super.key,
   required this.selectedIndex,
   required this.onDestinationSelected,
   required this.inboxCubit,
+  this.profileCubit,
   this.pagePosition,
   this.activeRideBanner,
 }) extends StatelessWidget {
@@ -27,6 +30,7 @@ class const FloatingTabBar({
   final int selectedIndex;
   final ValueChanged<int> onDestinationSelected;
   final InboxCubit inboxCubit;
+  final ProfileCubit? profileCubit;
   final ValueListenable<double>? pagePosition;
   final Widget? activeRideBanner;
 
@@ -39,20 +43,17 @@ class const FloatingTabBar({
       destinations: destinations,
       itemKeyPrefix: 'passenger-floating-tab-item',
       indicatorKey: 'passenger-floating-tab-indicator',
-      iconBuilder: _buildIcon,
+      iconBuilder: (context, index, destination, color) => _buildTabIcon(
+        index: index,
+        destination: destination,
+        color: color,
+        inboxCubit: inboxCubit,
+        profileCubit: profileCubit,
+      ),
       showInteractionFeedback: false,
       header: activeRideBanner,
     );
   }
-
-  Widget _buildIcon(
-    BuildContext context,
-    int index,
-    AppTabDestination destination,
-    Color color,
-  ) => index == 2
-      ? _InboxTabIcon(color: color, inboxCubit: inboxCubit)
-      : Icon(destination.icon, size: AppSize.navigationIcon, color: color);
 }
 
 class const ShellNavigationRail({
@@ -60,10 +61,12 @@ class const ShellNavigationRail({
   required this.selectedIndex,
   required this.onDestinationSelected,
   required this.inboxCubit,
+  this.profileCubit,
 }) extends StatelessWidget {
   final int selectedIndex;
   final ValueChanged<int> onDestinationSelected;
   final InboxCubit inboxCubit;
+  final ProfileCubit? profileCubit;
 
   @override
   Widget build(BuildContext context) {
@@ -71,11 +74,33 @@ class const ShellNavigationRail({
       destinations: FloatingTabBar.destinations,
       selectedIndex: selectedIndex,
       onDestinationSelected: onDestinationSelected,
-      iconBuilder: (context, index, destination, color) => index == 2
-          ? _InboxTabIcon(color: color, inboxCubit: inboxCubit)
-          : Icon(destination.icon, size: AppSize.navigationIcon, color: color),
+      iconBuilder: (context, index, destination, color) => _buildTabIcon(
+        index: index,
+        destination: destination,
+        color: color,
+        inboxCubit: inboxCubit,
+        profileCubit: profileCubit,
+      ),
     );
   }
+}
+
+Widget _buildTabIcon({
+  required int index,
+  required AppTabDestination destination,
+  required Color color,
+  required InboxCubit inboxCubit,
+  required ProfileCubit? profileCubit,
+}) {
+  if (index == 2) return _InboxTabIcon(color: color, inboxCubit: inboxCubit);
+  if (index == 3 && profileCubit != null) {
+    return ProfileTabAvatar(
+      profileCubit: profileCubit,
+      color: color,
+      fallbackIcon: destination.icon,
+    );
+  }
+  return Icon(destination.icon, size: AppSize.navigationIcon, color: color);
 }
 
 class const _InboxTabIcon({required this.color, required this.inboxCubit})

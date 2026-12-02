@@ -25,7 +25,7 @@ class ProfileAvatar extends StatefulWidget {
   static final Map<String, Uint8List> _decodedCache = <String, Uint8List>{};
   static const int _maxCacheEntries = 4;
 
-  static Uint8List? _decodeCached(String? raw) {
+  static Uint8List? decodeImageData(String? raw) {
     final value = raw?.trim() ?? '';
     if (value.isEmpty) return null;
     final cached = _decodedCache.remove(value);
@@ -56,14 +56,14 @@ class _ProfileAvatarState extends State<ProfileAvatar> {
   @override
   void initState() {
     super.initState();
-    _decodedBytes = ProfileAvatar._decodeCached(widget.imageData);
+    _decodedBytes = ProfileAvatar.decodeImageData(widget.imageData);
   }
 
   @override
   void didUpdateWidget(covariant ProfileAvatar oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.imageData != oldWidget.imageData) {
-      _decodedBytes = ProfileAvatar._decodeCached(widget.imageData);
+      _decodedBytes = ProfileAvatar.decodeImageData(widget.imageData);
     }
   }
 

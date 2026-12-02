@@ -51,12 +51,10 @@ class ProfileModule._() {
       ProfileRoutes.accountPath,
       child: (context, GoRouterState state) => BlocProvider<ProfileCubit>.value(
         value: Modular.get<ProfileCubit>(),
-        child: ProfileSessionLoader(
-          child: AccountPage(
-            onLogout: () =>
-                BlocProvider.of<SessionBloc>(context)
-                    .add(const SessionLogoutRequested()),
-          ),
+        child: AccountPage(
+          onLogout: () =>
+              BlocProvider.of<SessionBloc>(context)
+                  .add(const SessionLogoutRequested()),
         ),
       ),
       transition: AppTransitions.none,

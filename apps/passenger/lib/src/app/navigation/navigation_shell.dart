@@ -24,6 +24,7 @@ import 'package:passenger/src/features/booking/presentation/bloc/booking_draft/b
 import 'package:passenger/src/features/booking/presentation/widgets/cancel_booking_dialog.dart';
 import 'package:passenger/src/features/inbox/domain/entities/inbox_notification.dart';
 import 'package:passenger/src/features/inbox/presentation/bloc/inbox_cubit.dart';
+import 'package:passenger/src/features/profile/presentation/bloc/profile_cubit.dart';
 import 'package:passenger/src/features/settings/settings_routes.dart';
 
 class TabBranchContainer extends StatelessWidget {
@@ -337,6 +338,7 @@ class _ShellLayoutState extends State<ShellLayout> {
                                     selectedIndex: selectedIndex,
                                     onDestinationSelected: _onItemTapped,
                                     inboxCubit: widget.inboxCubit,
+                                    profileCubit: _resolveProfileCubit(context),
                                   ),
                                   const VerticalDivider(width: 1),
                                   Expanded(child: widget.navigationShell),
@@ -403,6 +405,7 @@ class _ShellLayoutState extends State<ShellLayout> {
                   selectedIndex: selectedIndex,
                   onDestinationSelected: _onItemTapped,
                   inboxCubit: widget.inboxCubit,
+                  profileCubit: _resolveProfileCubit(context),
                   pagePosition: widget.navigationCoordinator.pagePosition,
                   trackCubit: _resolveTrackDriverCubit(context),
                   bookingBloc: _resolveBookingBloc(context),
@@ -439,6 +442,14 @@ class _ShellLayoutState extends State<ShellLayout> {
     if (widget.trackDriverCubit != null) return widget.trackDriverCubit;
     try {
       return BlocProvider.of<TrackDriverCubit>(context);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  ProfileCubit? _resolveProfileCubit(BuildContext context) {
+    try {
+      return BlocProvider.of<ProfileCubit>(context);
     } catch (_) {
       return null;
     }
