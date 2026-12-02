@@ -46,7 +46,7 @@ class _TripCancellationDialogState extends State<TripCancellationDialog> {
             ),
             const SizedBox(height: AppSpacing.xs),
             Text(
-              'Choose the reason that best describes what happened.',
+              'Tell us why you are canceling.',
               style: context.textStyles.bodyMedium?.copyWith(
                 color: colors.onSurfaceVariant,
                 height: 1.45,
@@ -56,9 +56,9 @@ class _TripCancellationDialogState extends State<TripCancellationDialog> {
             AppSelectField<String>.anchored(
               key: const ValueKey('cancellation-reason-dropdown'),
               value: _selectedReason,
-              menuTitle: 'Reason for cancellation',
+              menuTitle: 'Reason',
               decoration: const InputDecoration(
-                labelText: 'Reason for cancellation',
+                labelText: 'Reason',
                 hintText: 'Select a reason',
               ),
               options: [
@@ -68,24 +68,11 @@ class _TripCancellationDialogState extends State<TripCancellationDialog> {
               ],
               onChanged: (value) => setState(() => _selectedReason = value),
             ),
-            const SizedBox(height: AppSpacing.md),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.md,
-                vertical: AppSpacing.md,
-              ),
-              decoration: BoxDecoration(
-                color: colors.surfaceContainerLowest,
-                borderRadius: BorderRadius.circular(AppRadius.md),
-                border: Border.all(color: colors.outlineVariant),
-              ),
-              child: Text(
-                'Select a reason so EasyRide can record what happened. No cancellation fee is collected in the app.',
-                style: context.textStyles.bodySmall?.copyWith(
-                  color: colors.onSurfaceVariant,
-                  height: 1.4,
-                ),
+            const SizedBox(height: AppSpacing.sm),
+            Text(
+              'No cancellation fee.',
+              style: context.textStyles.bodySmall?.copyWith(
+                color: colors.onSurfaceVariant,
               ),
             ),
             const SizedBox(height: AppSpacing.xl),
@@ -96,66 +83,30 @@ class _TripCancellationDialogState extends State<TripCancellationDialog> {
                 fontWeight: FontWeight.w600,
               ),
               secondary: OutlinedButton(
-                style:
-                    OutlinedButton.styleFrom(
-                      backgroundColor: colors.surfaceContainerLowest,
-                      foregroundColor: colors.onSurface,
-                      side: BorderSide(color: colors.outlineVariant),
-                      enableFeedback: false,
-                      splashFactory: NoSplash.splashFactory,
-                      minimumSize: const Size.fromHeight(AppSize.controlHeight),
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.lg,
-                        vertical: AppSpacing.md,
-                      ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(AppRadius.lg),
-                      ),
-                      textStyle: context.textStyles.labelLarge?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ).copyWith(
-                      overlayColor: WidgetStateProperty.resolveWith(
-                        (states) => states.contains(WidgetState.focused)
-                            ? colors.primary.withValues(alpha: 0.12)
-                            : Colors.transparent,
-                      ),
-                    ),
+                style: AppQuietInteraction.outlinedButtonStyle(context)
+                    .copyWith(tapTargetSize: MaterialTapTargetSize.shrinkWrap),
                 onPressed: () => Navigator.pop(context),
                 child: const Text('Keep ride', textAlign: TextAlign.center),
               ),
               primary: FilledButton(
                 key: const ValueKey('confirm-cancel-ride-button'),
-                style:
-                    FilledButton.styleFrom(
-                      backgroundColor: colors.error,
-                      foregroundColor: colors.onError,
-                      disabledBackgroundColor: colors.surfaceContainerHighest,
-                      disabledForegroundColor: colors.onSurfaceVariant
-                          .withValues(alpha: 0.38),
-                      elevation: 0,
-                      enableFeedback: false,
-                      splashFactory: NoSplash.splashFactory,
-                      minimumSize: const Size.fromHeight(AppSize.controlHeight),
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.lg,
-                        vertical: AppSpacing.md,
-                      ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(AppRadius.lg),
-                      ),
-                      textStyle: context.textStyles.labelLarge?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ).copyWith(
-                      overlayColor: WidgetStateProperty.resolveWith(
-                        (states) => states.contains(WidgetState.focused)
-                            ? colors.onError.withValues(alpha: 0.16)
-                            : Colors.transparent,
-                      ),
-                    ),
+                style: AppQuietInteraction.filledButtonStyle(context).copyWith(
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  backgroundColor: WidgetStateProperty.resolveWith(
+                    (states) => states.contains(WidgetState.disabled)
+                        ? colors.surfaceContainerHighest
+                        : colors.error,
+                  ),
+                  foregroundColor: WidgetStateProperty.resolveWith(
+                    (states) => states.contains(WidgetState.disabled)
+                        ? colors.onSurfaceVariant.withValues(alpha: 0.38)
+                        : colors.onError,
+                  ),
+                  overlayColor: AppQuietInteraction.focusOverlay(
+                    colors.onError,
+                    alpha: 0.16,
+                  ),
+                ),
                 onPressed: _selectedReason == null
                     ? null
                     : () => Navigator.pop(context, _selectedReason),

@@ -46,7 +46,7 @@ class const ActiveTripExitDialog({
               ),
               const SizedBox(height: AppSpacing.sm),
               Text(
-                'You have an ongoing ride with $driverName.\n\nWhat would you like to do?',
+                'Your ride with $driverName is still active.',
                 style: textStyles.bodyMedium?.copyWith(
                   color: colors.onSurfaceVariant,
                   height: 1.45,
@@ -56,65 +56,14 @@ class const ActiveTripExitDialog({
               FilledButton(
                 onPressed: () =>
                     Navigator.pop(context, ActiveTripExitAction.keepTracking),
-                style:
-                    FilledButton.styleFrom(
-                      backgroundColor: colors.primary,
-                      foregroundColor: colors.onPrimary,
-                      elevation: 0,
-                      enableFeedback: false,
-                      splashFactory: NoSplash.splashFactory,
-                      minimumSize: const Size.fromHeight(
-                        AppSize.minimumTouchTarget,
-                      ),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.lg,
-                        vertical: AppSpacing.md,
-                      ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(AppRadius.md),
-                      ),
-                      textStyle: textStyles.labelLarge?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ).copyWith(
-                      overlayColor: WidgetStateProperty.resolveWith(
-                        (states) => states.contains(WidgetState.focused)
-                            ? colors.onPrimary.withValues(alpha: 0.16)
-                            : Colors.transparent,
-                      ),
-                    ),
+                style: AppQuietInteraction.filledButtonStyle(context),
                 child: const Text('Keep tracking', textAlign: TextAlign.center),
               ),
               const SizedBox(height: AppSpacing.sm),
               OutlinedButton(
                 onPressed: () =>
                     Navigator.pop(context, ActiveTripExitAction.minimize),
-                style:
-                    OutlinedButton.styleFrom(
-                      foregroundColor: colors.onSurface,
-                      side: BorderSide(color: colors.outlineVariant),
-                      enableFeedback: false,
-                      splashFactory: NoSplash.splashFactory,
-                      minimumSize: const Size.fromHeight(
-                        AppSize.minimumTouchTarget,
-                      ),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.lg,
-                        vertical: AppSpacing.md,
-                      ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(AppRadius.md),
-                      ),
-                      textStyle: textStyles.labelLarge?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ).copyWith(
-                      overlayColor: WidgetStateProperty.resolveWith(
-                        (states) => states.contains(WidgetState.focused)
-                            ? colors.primary.withValues(alpha: 0.12)
-                            : Colors.transparent,
-                      ),
-                    ),
+                style: AppQuietInteraction.outlinedButtonStyle(context),
                 child: const Text('Go to home', textAlign: TextAlign.center),
               ),
               if (canCancel) ...[
@@ -122,31 +71,10 @@ class const ActiveTripExitDialog({
                 TextButton(
                   onPressed: () =>
                       Navigator.pop(context, ActiveTripExitAction.cancel),
-                  style:
-                      TextButton.styleFrom(
-                        foregroundColor: colors.error,
-                        enableFeedback: false,
-                        splashFactory: NoSplash.splashFactory,
-                        minimumSize: const Size.fromHeight(
-                          AppSize.minimumTouchTarget,
-                        ),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: AppSpacing.lg,
-                          vertical: AppSpacing.md,
-                        ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(AppRadius.md),
-                        ),
-                        textStyle: textStyles.labelLarge?.copyWith(
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ).copyWith(
-                        overlayColor: WidgetStateProperty.resolveWith(
-                          (states) => states.contains(WidgetState.focused)
-                              ? colors.error.withValues(alpha: 0.12)
-                              : Colors.transparent,
-                        ),
-                      ),
+                  style: AppQuietInteraction.actionTextButtonStyle(
+                    context,
+                    foregroundColor: colors.error,
+                  ),
                   child: const Text('Cancel ride', textAlign: TextAlign.center),
                 ),
               ],

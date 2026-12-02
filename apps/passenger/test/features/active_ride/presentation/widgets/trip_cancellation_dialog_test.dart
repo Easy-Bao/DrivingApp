@@ -31,13 +31,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Cancel ride?'), findsOneWidget);
-    expect(
-      find.text(
-        'Select a reason so EasyRide can record what happened. No cancellation fee is collected in the app.',
-      ),
-      findsOneWidget,
-    );
-    expect(find.text('Reason for cancellation'), findsOneWidget);
+    expect(find.text('No cancellation fee.'), findsOneWidget);
+    expect(find.text('Reason'), findsOneWidget);
     expect(find.text('Select a reason'), findsOneWidget);
     expect(find.text('Keep ride'), findsOneWidget);
     expect(
