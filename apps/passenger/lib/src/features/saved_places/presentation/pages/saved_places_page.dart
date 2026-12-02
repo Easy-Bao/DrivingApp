@@ -298,7 +298,6 @@ class _SavedPlacePageState extends State<SavedPlacePage> {
     }
 
     int indexForPlace(SavedPlace place) => state.places.indexOf(place);
-    final colorScheme = context.colorScheme;
 
     return ListView(
       key: const ValueKey<String>('saved-places-scroll'),
@@ -322,92 +321,54 @@ class _SavedPlacePageState extends State<SavedPlacePage> {
           ),
           const SizedBox(height: AppSpacing.lg),
         ],
-        const SavedPlacesSectionHeading(
-          title: 'Everyday shortcuts',
-          subtitle: 'The places you reach for most.',
-        ),
-        const SizedBox(height: AppSpacing.xs),
-        SavedPlaceTile(
-          icon: LucideIcons.house,
-          label: 'Home',
-          address: homePlace?.savedAddress ?? 'Choose a location',
-          isConfigured: homePlace != null,
-          isDefault: homePlace?.isDefault ?? false,
-          onTap: () {
-            if (homePlace == null) {
-              unawaited(_addOrUpdatePlace('Home', 'house'));
-              return;
-            }
-            _showPlaceOptions(homePlace, indexForPlace(homePlace));
-          },
-        ),
-        const SavedPlacesHairline(indent: 52),
-        SavedPlaceTile(
-          icon: LucideIcons.briefcase,
-          label: 'Work',
-          address: workPlace?.savedAddress ?? 'Choose a location',
-          isConfigured: workPlace != null,
-          isDefault: workPlace?.isDefault ?? false,
-          onTap: () {
-            if (workPlace == null) {
-              unawaited(_addOrUpdatePlace('Work', 'briefcase'));
-              return;
-            }
-            _showPlaceOptions(workPlace, indexForPlace(workPlace));
-          },
-        ),
-        if (customPlaces.isNotEmpty) ...[
-          const SizedBox(height: AppSpacing.xxl),
-          const SavedPlacesSectionHeading(
-            title: 'Other places',
-            subtitle: 'Keep favorite destinations close.',
-          ),
-          const SizedBox(height: AppSpacing.xs),
-          for (var index = 0; index < customPlaces.length; index++) ...[
+        SavedPlacesSection(
+          title: 'Shortcuts',
+          children: [
             SavedPlaceTile(
-              icon: savedPlaceIconFromName(customPlaces[index].iconName),
-              label: customPlaces[index].label,
-              address:
-                  customPlaces[index].savedAddress ?? 'Location unavailable',
-              isConfigured: customPlaces[index].hasLocation,
-              isDefault: customPlaces[index].isDefault,
-              onTap: () => _showPlaceOptions(
-                customPlaces[index],
-                indexForPlace(customPlaces[index]),
-              ),
+              icon: LucideIcons.house,
+              label: 'Home',
+              address: homePlace?.savedAddress ?? 'Not set',
+              isConfigured: homePlace != null,
+              isDefault: homePlace?.isDefault ?? false,
+              onTap: () {
+                if (homePlace == null) {
+                  unawaited(_addOrUpdatePlace('Home', 'house'));
+                  return;
+                }
+                _showPlaceOptions(homePlace, indexForPlace(homePlace));
+              },
             ),
-            if (index != customPlaces.length - 1)
-              const SavedPlacesHairline(indent: 52),
+            SavedPlaceTile(
+              icon: LucideIcons.briefcase,
+              label: 'Work',
+              address: workPlace?.savedAddress ?? 'Not set',
+              isConfigured: workPlace != null,
+              isDefault: workPlace?.isDefault ?? false,
+              onTap: () {
+                if (workPlace == null) {
+                  unawaited(_addOrUpdatePlace('Work', 'briefcase'));
+                  return;
+                }
+                _showPlaceOptions(workPlace, indexForPlace(workPlace));
+              },
+            ),
           ],
-        ],
+        ),
         const SizedBox(height: AppSpacing.xxl),
-        SizedBox(
-          width: double.infinity,
-          height: AppSize.controlHeight,
-          child: OutlinedButton.icon(
-            key: const ValueKey<String>('saved-places-add-button'),
-            onPressed: _openAddCategoryPage,
-            icon: const Icon(LucideIcons.plus, size: 17),
-            label: const Text('Add a new place'),
-            style:
-                OutlinedButton.styleFrom(
-                  foregroundColor: colorScheme.onSurface,
-                  backgroundColor: Colors.transparent,
-                  side: BorderSide(color: colorScheme.outlineVariant),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(AppRadius.lg),
-                  ),
-                  enableFeedback: false,
-                  splashFactory: NoSplash.splashFactory,
-                ).copyWith(
-                  overlayColor: WidgetStateProperty.resolveWith((states) {
-                    if (states.contains(WidgetState.focused)) {
-                      return colorScheme.primary.withValues(alpha: 0.12);
-                    }
-                    return Colors.transparent;
-                  }),
-                ),
-          ),
+        SavedPlacesSection(
+          title: 'Other places',
+          children: [
+            for (final place in customPlaces)
+              SavedPlaceTile(
+                icon: savedPlaceIconFromName(place.iconName),
+                label: place.label,
+                address: place.savedAddress ?? 'Location unavailable',
+                isConfigured: place.hasLocation,
+                isDefault: place.isDefault,
+                onTap: () => _showPlaceOptions(place, indexForPlace(place)),
+              ),
+            SavedPlacesAddTile(onTap: _openAddCategoryPage),
+          ],
         ),
       ],
     );

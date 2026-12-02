@@ -39,14 +39,14 @@ void main() {
     await tester.tap(nearBathroom);
     await tester.pumpAndSettle();
 
-    final setDefaultAction = find.text('Set as Home quick action');
+    final setDefaultAction = find.text('Show on Home');
     expect(setDefaultAction, findsOneWidget);
     await tester.tap(setDefaultAction);
     await tester.pumpAndSettle();
 
     expect(cubit.state.defaultPlace?.label, 'Near Bathroom');
     expect(cubit.state.places.where((place) => place.isDefault), hasLength(1));
-    expect(find.text('Default'), findsOneWidget);
+    expect(find.text('On Home'), findsOneWidget);
     expect(
       find.text('Near Bathroom set as Home quick action.'),
       findsOneWidget,
@@ -82,7 +82,7 @@ void main() {
     await tester.tap(gymTile);
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Remove shortcut'));
+    await tester.tap(find.text('Remove'));
     await tester.pumpAndSettle();
 
     expect(cubit.state.places.any((p) => p.label == 'Gym'), isFalse);
@@ -141,13 +141,17 @@ void main() {
       findsNothing,
     );
     expect(find.text('Save the places you go often'), findsNothing);
-    expect(find.text('Everyday shortcuts'), findsOneWidget);
+    expect(find.text('Shortcuts'), findsOneWidget);
+    expect(find.text('Other places'), findsOneWidget);
     expect(
       find.byKey(const ValueKey<String>('saved-places-scroll')),
       findsOneWidget,
     );
     final homeTile = tester.widget<InkWell>(
-      find.byKey(const ValueKey<String>('saved-place-Home')),
+      find.descendant(
+        of: find.byKey(const ValueKey<String>('saved-place-Home')),
+        matching: find.byType(InkWell),
+      ),
     );
     expect(homeTile.enableFeedback, isFalse);
     expect(homeTile.splashFactory, NoSplash.splashFactory);
