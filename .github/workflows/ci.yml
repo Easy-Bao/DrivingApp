@@ -70,14 +70,10 @@ jobs:
 
       - name: Build Passenger Android debug app
         working-directory: apps/passenger
-        env:
-          ORG_GRADLE_PROJECT_MAPBOX_DOWNLOADS_TOKEN: ${{ secrets.MAPBOX_DOWNLOADS_TOKEN }}
         run: flutter build apk --debug
 
       - name: Build Driver Android debug app
         working-directory: apps/driver
-        env:
-          ORG_GRADLE_PROJECT_MAPBOX_DOWNLOADS_TOKEN: ${{ secrets.MAPBOX_DOWNLOADS_TOKEN }}
         run: flutter build apk --debug
 
       - name: Build Go services
