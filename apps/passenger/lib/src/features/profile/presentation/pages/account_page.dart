@@ -160,8 +160,6 @@ class AccountPage extends StatelessWidget {
   }
 }
 
-/// Identity summary that doubles as the entry point to Personal details, so the
-/// page does not repeat the passenger's identity in a separate menu row.
 class _AccountProfileCard extends StatelessWidget {
   const _AccountProfileCard({
     required this.state,

@@ -19,8 +19,6 @@ class ProfileInfoHero extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // The name is edited right below, so the hero shows only the photo; the
-    // avatar and its camera badge are the single way to change it.
     return Center(
       child: ProfileAvatar(
         key: const ValueKey<String>('passenger-profile-avatar'),
@@ -420,8 +418,6 @@ class _ProfileFieldRow extends StatelessWidget {
   }
 }
 
-/// Read-only detail rendered as text, so it is announced and selectable but
-/// never takes input focus or shows a placeholder that looks like real data.
 class _ProfileValueRow extends StatelessWidget {
   const _ProfileValueRow({
     required this.label,

@@ -77,12 +77,10 @@ final class const RideFailed(final String message) extends RideState {
   List<Object?> get props => [message];
 }
 
-/// Compatibility name retained for existing Cubit and test signatures.
 typedef TrackDriverState = RideState;
 
 final class const TrackDriverInitial() extends Idle;
 
-/// Compatibility constructor retained for accepted and arrived snapshots.
 final class const TrackDriverInProgress({
   required super.driverLat,
   required super.driverLng,

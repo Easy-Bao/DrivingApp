@@ -91,10 +91,8 @@ sealed class const RideFailed(final String message) extends RideState {
   List<Object?> get props => [message];
 }
 
-/// Compatibility name retained for existing Cubit and test signatures.
 typedef RideFlowState = RideState;
 
-/// Compatibility wrappers retain the established public state constructors.
 final class const RideFlowInitial() extends Idle;
 
 final class RideFlowNavigatingToPickup extends DriverEnRoute {
