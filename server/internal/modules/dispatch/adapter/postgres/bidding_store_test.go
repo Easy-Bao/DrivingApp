@@ -112,8 +112,8 @@ func TestBiddingSQLQuerySafetyInvariants(t *testing.T) {
 			t.Fatalf("query %q not found in bidding.sql", name)
 		}
 		rest := content[start+len(marker):]
-		if end := strings.Index(rest, "\n-- name:"); end >= 0 {
-			return rest[:end]
+		if before, _, ok := strings.Cut(rest, "\n-- name:"); ok {
+			return before
 		}
 		return rest
 	}

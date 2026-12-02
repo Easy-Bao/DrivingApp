@@ -92,8 +92,7 @@ func (idempotency *Idempotency) Middleware(next http.Handler) http.Handler {
 			var err error
 			body, err = io.ReadAll(request.Body)
 			if err != nil {
-				var maxBytesErr *http.MaxBytesError
-				if errors.As(err, &maxBytesErr) {
+				if _, ok := errors.AsType[*http.MaxBytesError](err); ok {
 					writeSecurityError(writer, http.StatusRequestEntityTooLarge, "request body is too large")
 					return
 				}

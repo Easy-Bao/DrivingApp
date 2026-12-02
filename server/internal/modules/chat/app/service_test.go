@@ -508,8 +508,8 @@ func TestChatRelayUsesAtomicAppenderFastPathAndDetachesPublishContext(t *testing
 	defer cancel()
 
 	history := &atomicChatHistory{
-		chatHistory: chatHistory{passengerID: "7", driverID: "8"},
-		onAppend:    cancel,
+		passengerID: "7", driverID: "8",
+		onAppend: cancel,
 	}
 	publisher := &contextCheckingEventPublisher{}
 	service := newChatService(history).WithEventPublisher(publisher)
