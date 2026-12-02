@@ -161,7 +161,7 @@ class _ProfileInfoPageState extends State<ProfileInfoPage> {
       final state = BlocProvider.of<ProfileCubit>(context).state;
       AppSnackBar.show(
         context,
-        state.errorMessage ?? "Couldn't update your profile. Try again.",
+        state.saveErrorMessage ?? "Couldn't update your profile. Try again.",
         isError: true,
       );
       return;

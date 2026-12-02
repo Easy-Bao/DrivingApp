@@ -22,7 +22,9 @@ class ProfileCubit extends Cubit<ProfileState> {
   }
 
   Future<void> loadProfile({bool refreshRemote = true}) async {
-    if (isClosed || state.isLoading) return;
+    // A save already returns the authoritative profile; refreshing mid-save
+    // would supersede it and report the save as failed.
+    if (isClosed || state.isLoading || state.isSaving) return;
     final version = ++_loadVersion;
     emit(state.copyWith(isLoading: true, clearError: true));
 
@@ -94,9 +96,18 @@ class ProfileCubit extends Cubit<ProfileState> {
     required String gender,
     required String avatarPath,
   }) async {
-    if (isClosed) return false;
+    if (isClosed || state.isSaving) return false;
     final version = ++_loadVersion;
-    emit(state.copyWith(isSaving: true, clearError: true));
+    // Bumping the version abandons any in-flight refresh, so its loading flag
+    // must be cleared here or later loads would be skipped forever.
+    emit(
+      state.copyWith(
+        isLoading: false,
+        isSaving: true,
+        clearError: true,
+        clearSaveError: true,
+      ),
+    );
 
     final result = await repository.updateProfile(
       name: name,
@@ -111,7 +122,7 @@ class ProfileCubit extends Cubit<ProfileState> {
         emit(
           state.copyWith(
             isSaving: false,
-            errorMessage: ErrorHandler.getErrorMessage(failure),
+            saveErrorMessage: ErrorHandler.getErrorMessage(failure),
           ),
         );
         return false;

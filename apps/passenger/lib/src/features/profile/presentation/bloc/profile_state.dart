@@ -13,6 +13,7 @@ class ProfileState extends Equatable {
     this.isLoading = false,
     this.isSaving = false,
     this.errorMessage,
+    this.saveErrorMessage,
   });
   final String name;
   final String phone;
@@ -25,6 +26,11 @@ class ProfileState extends Equatable {
   final bool isLoading;
   final bool isSaving;
   final String? errorMessage;
+
+  /// Failure from the latest profile save. Kept apart from [errorMessage] so a
+  /// rejected edit never surfaces as a "couldn't load" banner with a reload
+  /// action.
+  final String? saveErrorMessage;
 
   bool get isInitialLoading =>
       isLoading && name.isEmpty && phone.isEmpty && email.isEmpty;
@@ -41,7 +47,9 @@ class ProfileState extends Equatable {
     bool? isLoading,
     bool? isSaving,
     String? errorMessage,
+    String? saveErrorMessage,
     bool clearError = false,
+    bool clearSaveError = false,
   }) {
     return ProfileState(
       name: name ?? this.name,
@@ -55,6 +63,9 @@ class ProfileState extends Equatable {
       isLoading: isLoading ?? this.isLoading,
       isSaving: isSaving ?? this.isSaving,
       errorMessage: clearError ? null : errorMessage ?? this.errorMessage,
+      saveErrorMessage: clearSaveError
+          ? null
+          : saveErrorMessage ?? this.saveErrorMessage,
     );
   }
 
@@ -71,5 +82,6 @@ class ProfileState extends Equatable {
     isLoading,
     isSaving,
     errorMessage,
+    saveErrorMessage,
   ];
 }

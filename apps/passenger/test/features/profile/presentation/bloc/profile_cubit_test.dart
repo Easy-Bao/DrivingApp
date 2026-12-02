@@ -8,6 +8,8 @@ import 'package:passenger/src/features/profile/presentation/bloc/profile_cubit.d
 
 class _FakeProfileRepository implements ProfileRepository {
   Completer<Result<Profile, Failure>>? refreshCompleter;
+  Completer<Result<Profile, Failure>>? updateCompleter;
+  int refreshCalls = 0;
   bool cleared = false;
 
   Profile cached = const Profile(
@@ -36,6 +38,7 @@ class _FakeProfileRepository implements ProfileRepository {
 
   @override
   Future<Result<Profile, Failure>> refreshProfile() async {
+    refreshCalls++;
     final completer = refreshCompleter;
     if (completer != null) {
       return completer.future;
@@ -51,6 +54,10 @@ class _FakeProfileRepository implements ProfileRepository {
     required String gender,
     required String avatarPath,
   }) async {
+    final completer = updateCompleter;
+    if (completer != null) {
+      return completer.future;
+    }
     cached = Profile(
       name: name,
       phone: cached.phone,
@@ -106,6 +113,89 @@ void main() {
     await loadFuture;
 
     expect(cubit.state, const ProfileState());
+    await cubit.close();
+  });
+
+  test(
+    'clears a superseded refresh when a save fails so later loads still run',
+    () async {
+      final repository = _FakeProfileRepository()
+        ..refreshCompleter = Completer<Result<Profile, Failure>>()
+        ..updateCompleter = Completer<Result<Profile, Failure>>();
+      final cubit = ProfileCubit(repository: repository);
+
+      final loadFuture = cubit.loadProfile();
+      await Future<void>.delayed(Duration.zero);
+      expect(cubit.state.isLoading, isTrue);
+
+      final saveFuture = cubit.updateProfile(
+        name: 'Updated Passenger',
+        address: '',
+        gender: 'Male',
+        avatarPath: '',
+      );
+      repository.updateCompleter!.complete(
+        const Err(NetworkFailure('Offline')),
+      );
+      expect(await saveFuture, isFalse);
+      repository.refreshCompleter!.complete(Ok(repository.remote));
+      await loadFuture;
+
+      expect(cubit.state.isLoading, isFalse);
+      expect(cubit.state.isSaving, isFalse);
+
+      repository
+        ..refreshCompleter = null
+        ..refreshCalls = 0;
+      await cubit.loadProfile();
+      expect(repository.refreshCalls, 1);
+      expect(cubit.state.name, 'Remote Passenger');
+      await cubit.close();
+    },
+  );
+
+  test('ignores refresh requests while a save is in flight', () async {
+    final repository = _FakeProfileRepository()
+      ..updateCompleter = Completer<Result<Profile, Failure>>();
+    final cubit = ProfileCubit(repository: repository);
+
+    final saveFuture = cubit.updateProfile(
+      name: 'Saved Passenger',
+      address: '',
+      gender: 'Female',
+      avatarPath: '',
+    );
+    await cubit.loadProfile();
+    expect(repository.refreshCalls, 0);
+
+    repository.updateCompleter!.complete(
+      const Ok(Profile(name: 'Saved Passenger', gender: 'Female')),
+    );
+    expect(await saveFuture, isTrue);
+    expect(cubit.state.name, 'Saved Passenger');
+    await cubit.close();
+  });
+
+  test('reports save failures apart from profile load errors', () async {
+    final repository = _FakeProfileRepository()
+      ..updateCompleter = Completer<Result<Profile, Failure>>();
+    final cubit = ProfileCubit(repository: repository);
+    await cubit.loadProfile();
+
+    final saveFuture = cubit.updateProfile(
+      name: 'Updated Passenger',
+      address: '',
+      gender: 'Male',
+      avatarPath: '',
+    );
+    repository.updateCompleter!.complete(
+      const Err(ValidationFailure('Profile values are invalid.')),
+    );
+
+    expect(await saveFuture, isFalse);
+    expect(cubit.state.errorMessage, isNull);
+    expect(cubit.state.saveErrorMessage, isNotNull);
+    expect(cubit.state.name, 'Remote Passenger');
     await cubit.close();
   });
 }
