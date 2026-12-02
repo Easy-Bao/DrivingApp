@@ -375,9 +375,7 @@ void main() {
                 controller: controller,
                 canSendMessage: false,
                 isConnected: false,
-                isRoomLocked: false,
                 isSendingImage: false,
-                lockReasonMessage: '',
                 onChanged: (_) {},
                 onSend: () {},
                 onCameraPressed: () {},
@@ -390,7 +388,7 @@ void main() {
       await tester.pumpAndSettle();
 
       final field = tester.widget<TextField>(find.byType(TextField));
-      expect(field.decoration?.hintText, 'Reconnecting...');
+      expect(field.decoration?.hintText, 'Reconnecting…');
       expect(field.decoration?.hintMaxLines, 1);
       expect(tester.getSize(find.byType(TextField)).height, lessThan(52));
       expect(tester.takeException(), isNull);
@@ -444,6 +442,7 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.enterText(find.byType(TextField), 'On my way');
+    await tester.pump();
     await tester.tap(find.byTooltip('Send message'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 60));

@@ -11,6 +11,7 @@ import 'package:chat/src/presentation/widgets/chat_message_bubble.dart';
 import 'package:chat/src/presentation/widgets/chat_quick_replies.dart';
 import 'package:chat/src/presentation/widgets/chat_status_widgets.dart';
 import 'package:design_system/design_system.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:foundation/foundation.dart';
@@ -121,6 +122,7 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
     final trimmed = text.trim();
     if (trimmed.isEmpty) return;
     if (isDraft) _messageController.clear();
+    unawaited(HapticFeedback.lightImpact());
     _scrollToLatest();
     unawaited(_stopTyping());
     final sent = await _chatCubit.sendMessage(trimmed);
@@ -462,12 +464,34 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                           canSendMessage: canSendMessage,
                         ),
                 ),
-                if (canSendMessage && state.errorMessage == null)
-                  ChatQuickReplies(
-                    replies: widget.config.quickReplies,
-                    onSelected: (reply) => unawaited(_send(reply)),
-                  ),
-                const SizedBox(height: AppSpacing.sm),
+                // Quick replies step aside while a draft is being written.
+                ValueListenableBuilder<TextEditingValue>(
+                  valueListenable: _messageController,
+                  builder: (context, draft, _) {
+                    final visible =
+                        canSendMessage &&
+                        state.errorMessage == null &&
+                        draft.text.isEmpty;
+                    return AnimatedSize(
+                      duration:
+                          MediaQuery.maybeDisableAnimationsOf(context) ?? false
+                          ? Duration.zero
+                          : const Duration(milliseconds: 200),
+                      curve: Curves.easeOutCubic,
+                      child: visible
+                          ? Padding(
+                              padding: const EdgeInsets.only(
+                                bottom: AppSpacing.sm,
+                              ),
+                              child: ChatQuickReplies(
+                                replies: widget.config.quickReplies,
+                                onSelected: (reply) => unawaited(_send(reply)),
+                              ),
+                            )
+                          : const SizedBox(width: double.infinity),
+                    );
+                  },
+                ),
                 if (state.isRoomLocked)
                   ChatEndedFooter(reasonMessage: state.lockReasonMessage)
                 else
@@ -475,11 +499,10 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                     controller: _messageController,
                     canSendMessage: canSendMessage,
                     isConnected: state.isConnected,
-                    isRoomLocked: state.isRoomLocked,
                     isSendingImage: state.isSendingImage,
                     isSendingFromCamera:
                         _sendingImageSource == ImageSource.camera,
-                    lockReasonMessage: state.lockReasonMessage,
+                    hintText: 'Message $peerName',
                     onChanged: _onDraftChanged,
                     onSend: () => unawaited(_sendDraft()),
                     onCameraPressed: () =>
