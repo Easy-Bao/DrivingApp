@@ -27,8 +27,8 @@ SELECT
         ELSE 'Ride request timed out'
     END,
     CASE
-        WHEN target_driver_id IS NOT NULL THEN 'The driver did not respond to Booking ID - ' || booking_reference || ' in time.'
-        ELSE 'Your ride request for Booking ID - ' || booking_reference || ' timed out because no driver responded in time.'
+        WHEN target_driver_id IS NOT NULL THEN 'The driver did not respond to booking ' || booking_reference || '.'
+        ELSE 'No driver accepted booking ' || booking_reference || '.'
     END
 FROM expired;
 
@@ -62,8 +62,8 @@ SELECT
         ELSE 'Ride request timed out'
     END,
     CASE
-        WHEN expired.target_driver_id IS NOT NULL THEN 'The driver did not respond to Booking ID - ' || expired.booking_reference || ' in time.'
-        ELSE 'Your ride request for Booking ID - ' || expired.booking_reference || ' timed out because no driver responded in time.'
+        WHEN expired.target_driver_id IS NOT NULL THEN 'The driver did not respond to booking ' || expired.booking_reference || '.'
+        ELSE 'No driver accepted booking ' || expired.booking_reference || '.'
     END
 FROM expired;
 
