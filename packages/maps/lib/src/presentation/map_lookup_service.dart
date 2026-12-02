@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:developer' as dev;
 
 import 'package:foundation/foundation.dart';
 import 'package:maps/src/data/datasources/location_service.dart';
@@ -8,7 +9,6 @@ import 'package:maps/src/data/services/route_request_key.dart';
 import 'package:maps/src/domain/entities/place.dart';
 import 'package:maps/src/domain/entities/route.dart';
 import 'package:maps/src/domain/failures/place_failure.dart';
-import 'package:material_ui/material_ui.dart' show debugPrint;
 
 class MapLookupService._() {
   static const double nearbyRadiusKm = 5.0;
@@ -77,9 +77,7 @@ class MapLookupService._() {
 
         return switch (result) {
           Err(:final failure) => () {
-            debugPrint(
-              'MapProvider.searchPlaces failure: ${failure.runtimeType}',
-            );
+            _log('MapProvider.searchPlaces failure: ${failure.runtimeType}');
             throw _MapLookupFailure(failure);
           }(),
           Ok(value: final places) =>
@@ -95,7 +93,7 @@ class MapLookupService._() {
     } on _MapLookupFailure catch (error) {
       return Err(error.failure);
     } catch (_) {
-      debugPrint('MapProvider.searchPlaces error.');
+      _log('MapProvider.searchPlaces error.');
       return const Err(PlaceNetworkError());
     }
   }
@@ -127,14 +125,14 @@ class MapLookupService._() {
       return switch (result) {
         Ok(:final value) => value,
         Err(:final failure) => () {
-          debugPrint(
+          _log(
             'MapProvider.getPlaceFromCoordinates failure: ${failure.runtimeType}',
           );
           return null;
         }(),
       };
     } catch (_) {
-      debugPrint('MapProvider.getPlaceFromCoordinates error.');
+      _log('MapProvider.getPlaceFromCoordinates error.');
       return null;
     }
   }
@@ -206,13 +204,13 @@ class MapLookupService._() {
         final (route, retryable) = switch (result) {
           Ok(:final value) => (value, false),
           Err(:final failure) => () {
-            debugPrint('MapProvider.getRoute failure: ${failure.runtimeType}');
+            _log('MapProvider.getRoute failure: ${failure.runtimeType}');
             return (null, failure is PlaceNetworkError);
           }(),
         };
         if (route != null || !retryable || attempt == 1) return route;
       } catch (_) {
-        debugPrint('MapProvider.getRoute error.');
+        _log('MapProvider.getRoute error.');
         return null;
       }
       await Future<void>.delayed(_routeRetryDelay);
@@ -243,7 +241,7 @@ class MapLookupService._() {
         return switch (result) {
           Ok(value: final distances) => distances,
           Err(:final failure) => () {
-            debugPrint(
+            _log(
               'MapProvider.getDrivingDistances failure: ${failure.runtimeType}',
             );
             return null;
@@ -251,7 +249,7 @@ class MapLookupService._() {
         };
       }, shouldCache: (distances) => distances != null);
     } catch (_) {
-      debugPrint('MapProvider.getDrivingDistances error.');
+      _log('MapProvider.getDrivingDistances error.');
       return null;
     }
   }
@@ -272,9 +270,7 @@ class MapLookupService._() {
         );
         return switch (result) {
           Err(:final failure) => () {
-            debugPrint(
-              'MapProvider.getNearbyPOIs failure: ${failure.runtimeType}',
-            );
+            _log('MapProvider.getNearbyPOIs failure: ${failure.runtimeType}');
             throw _MapLookupFailure(failure);
           }(),
           Ok(value: final pois) => NearbyPlaceResolver.withinRadius(
@@ -289,7 +285,7 @@ class MapLookupService._() {
     } on _MapLookupFailure catch (error) {
       return Err(error.failure);
     } catch (_) {
-      debugPrint('MapProvider.getNearbyPOIs error.');
+      _log('MapProvider.getNearbyPOIs error.');
       return const Err(PlaceNetworkError());
     }
   }
@@ -334,3 +330,5 @@ String _coordinateCacheKey(double? value) =>
 class const _MapLookupFailure(this.failure) implements Exception {
   final PlaceFailure failure;
 }
+
+void _log(String message) => dev.log(message, name: 'maps');

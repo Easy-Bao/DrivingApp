@@ -1,3 +1,4 @@
+import 'dart:developer' as dev;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
@@ -336,12 +337,13 @@ class MapAnnotationService._() {
         case final mapbox.PolygonAnnotationManager polygonManager:
           await polygonManager.deleteAll();
         case _:
-          debugPrint(
+          dev.log(
             'Unsupported annotation manager type: ${manager.runtimeType}',
+            name: 'maps',
           );
       }
     } catch (error) {
-      debugPrint('Error clearing annotations: $error');
+      dev.log('Unable to clear annotations.', name: 'maps', error: error);
     }
   }
 }
