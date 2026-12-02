@@ -31,7 +31,7 @@ void main() {
       ),
     );
 
-    expect(find.text('Driver search unavailable'), findsOneWidget);
+    expect(find.text('Unable to find drivers'), findsOneWidget);
     expect(find.text('Try again'), findsOneWidget);
     await tester.tap(find.text('Try again'));
     expect(retryCount, 1);

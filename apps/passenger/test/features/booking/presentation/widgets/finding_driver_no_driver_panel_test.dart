@@ -32,14 +32,11 @@ void main() {
     );
 
     expect(find.text('No drivers nearby'), findsOneWidget);
-    expect(
-      find.textContaining('We couldn’t find an available driver nearby'),
-      findsOneWidget,
-    );
-    expect(find.text('Total fare · Cash'), findsOneWidget);
+    expect(find.text('Try again in a moment.'), findsOneWidget);
+    expect(find.text('Total · Cash'), findsOneWidget);
     expect(find.text('Request a ride anyway'), findsNothing);
 
-    await tester.tap(find.text('Retry search'));
+    await tester.tap(find.text('Search again'));
     await tester.pump();
 
     expect(retryCount, 1);
@@ -66,16 +63,11 @@ void main() {
     );
 
     expect(find.text('Driver timed out'), findsOneWidget);
-    expect(
-      find.textContaining(
-        'The driver did not respond to your ride request in time',
-      ),
-      findsOneWidget,
-    );
+    expect(find.text('Search again or choose another driver.'), findsOneWidget);
     expect(find.text('No drivers nearby'), findsNothing);
     expect(find.text('No driver found'), findsNothing);
 
-    await tester.tap(find.text('Retry search'));
+    await tester.tap(find.text('Search again'));
     await tester.pump();
 
     expect(retryCount, 1);
@@ -123,7 +115,7 @@ void main() {
         );
       }
       final scroll = find.byType(SingleChildScrollView);
-      for (final label in ['₱100.00', 'Retry search', 'Cancel search']) {
+      for (final label in ['₱100.00', 'Search again', 'Cancel search']) {
         expect(
           find.descendant(of: scroll, matching: find.text(label)),
           findsOneWidget,

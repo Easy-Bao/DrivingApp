@@ -15,13 +15,12 @@ class const CancelBookingDialog({
     final title = isActiveRequest
         ? 'Cancel ride request?'
         : 'Cancel driver search?';
-    final message = isActiveRequest
-        ? destination.isNotEmpty
-              ? 'Your ride request to $destination will be canceled and you will need to start a new search.'
-              : 'Your ride request will be canceled and you will need to start a new search.'
-        : destination.isNotEmpty
-        ? 'Stop looking for drivers to $destination? You can start a new booking anytime.'
-        : 'Stop looking for nearby drivers? You can start a new booking anytime.';
+    final message = switch ((isActiveRequest, destination.isNotEmpty)) {
+      (true, true) => 'Your request to $destination will be canceled.',
+      (true, false) => 'Your ride request will be canceled.',
+      (false, true) => 'You will stop looking for drivers to $destination.',
+      (false, false) => 'You will stop looking for nearby drivers.',
+    };
     final keepLabel = isActiveRequest ? 'Keep waiting' : 'Keep searching';
     final confirmLabel = isActiveRequest ? 'Cancel request' : 'Cancel search';
 

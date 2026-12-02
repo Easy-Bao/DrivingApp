@@ -9,28 +9,17 @@ class FindingDriverTripCard extends StatelessWidget {
     required this.pickup,
     required this.destination,
     required this.fare,
-    this.pickupDetails,
-    this.destinationDetails,
-    this.dropoffMeta,
-    this.baseFare,
-    this.tipAmount = 0,
   });
 
   final String pickup;
   final String destination;
   final double fare;
-  final String? pickupDetails;
-  final String? destinationDetails;
-  final String? dropoffMeta;
-  final double? baseFare;
-  final int tipAmount;
 
   Widget _stop(
     BuildContext context, {
     required bool isPickup,
     required String label,
     required String value,
-    String? details,
     bool connectToNext = false,
   }) {
     final colors = context.colorScheme;
@@ -62,20 +51,6 @@ class FindingDriverTripCard extends StatelessWidget {
                   fontWeight: FontWeight.w600,
                 ),
               ),
-              if (details != null &&
-                  details.isNotEmpty &&
-                  details != value) ...[
-                const SizedBox(height: 2),
-                Text(
-                  details,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: context.textStyles.bodySmall?.copyWith(
-                    color: colors.onSurfaceVariant,
-                    height: 1.4,
-                  ),
-                ),
-              ],
             ],
           ),
         ),
@@ -115,7 +90,6 @@ class FindingDriverTripCard extends StatelessWidget {
             isPickup: true,
             label: 'Pick up',
             value: pickup,
-            details: pickupDetails,
             connectToNext: true,
           ),
           _stop(
@@ -123,36 +97,14 @@ class FindingDriverTripCard extends StatelessWidget {
             isPickup: false,
             label: 'Drop off',
             value: destination,
-            details: destinationDetails,
           ),
-          if (dropoffMeta?.isNotEmpty == true) ...[
-            const SizedBox(height: AppSpacing.sm),
-            Padding(
-              padding: const EdgeInsets.only(left: 30),
-              child: Text(
-                dropoffMeta!,
-                style: context.textStyles.bodySmall?.copyWith(
-                  color: colors.onSurfaceVariant,
-                ),
-              ),
-            ),
-          ],
           Divider(height: 28, color: hairline),
-          if (baseFare != null && tipAmount > 0) ...[
-            Text(
-              '${formatPesoAmount(baseFare!)} fare · ${formatPesoAmount(tipAmount.toDouble())} tip',
-              style: context.textStyles.bodySmall?.tabular.copyWith(
-                color: colors.onSurfaceVariant,
-              ),
-            ),
-            const SizedBox(height: AppSpacing.sm),
-          ],
           Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               Expanded(
                 child: Text(
-                  'Total fare · Cash',
+                  'Total · Cash',
                   style: context.textStyles.bodySmall?.copyWith(
                     color: colors.onSurfaceVariant,
                   ),

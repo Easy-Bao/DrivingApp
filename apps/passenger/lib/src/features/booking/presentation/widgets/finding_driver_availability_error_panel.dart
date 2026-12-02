@@ -1,4 +1,3 @@
-import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:maps/maps.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:passenger/src/features/booking/presentation/widgets/finding_driver_status_sheet.dart';
@@ -22,10 +21,8 @@ class const FindingDriverAvailabilityErrorPanel({
   @override
   Widget build(BuildContext context) {
     return FindingDriverStatusSheet(
-      title: 'Driver search unavailable',
+      title: 'Unable to find drivers',
       message: message,
-      statusIcon: LucideIcons.circle_alert,
-      statusColor: Theme.of(context).colorScheme.error,
       destination: destination.name,
       fare: fare,
       primaryAction: onRetryPressed,

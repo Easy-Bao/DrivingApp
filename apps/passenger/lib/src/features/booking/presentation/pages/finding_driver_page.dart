@@ -990,8 +990,8 @@ class const _DriverMatchedTransitionSheet({this.driverName})
     final semanticColors = context.semanticColors;
     final resolvedDriver = driverName?.trim() ?? '';
     final subtitle = resolvedDriver.isNotEmpty
-        ? '$resolvedDriver accepted your ride. Opening live tracking…'
-        : 'Your driver accepted. Opening live tracking…';
+        ? '$resolvedDriver is on the way.'
+        : 'Your driver is on the way.';
 
     return AppBottomSheetContainer(
       showDragHandle: false,
@@ -1030,7 +1030,7 @@ class const _DriverMatchedTransitionSheet({this.driverName})
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Driver accepted',
+                    'Ride confirmed',
                     style: context.textStyles.titleMedium?.copyWith(
                       color: colors.onSurface,
                       fontWeight: FontWeight.w700,

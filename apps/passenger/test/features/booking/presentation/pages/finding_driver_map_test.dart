@@ -249,11 +249,11 @@ void main() {
 
       await tester.pump(const Duration(seconds: 1));
       expect(find.text('No drivers nearby'), findsOneWidget);
-      expect(find.text('Retry search'), findsOneWidget);
+      expect(find.text('Search again'), findsOneWidget);
 
       // Retrying search discovers drivers when they become available.
       returnDriver = true;
-      await tester.tap(find.text('Retry search'));
+      await tester.tap(find.text('Search again'));
       await tester.pump();
       await tester.pump();
       expect(find.text('Kuya Mario'), findsOneWidget);
