@@ -240,11 +240,11 @@ void main() {
       );
 
       await tester.pump();
-      expect(find.text('Looking nearby'), findsOneWidget);
+      expect(find.text('Looking for drivers'), findsOneWidget);
       expect(find.text('No drivers nearby'), findsNothing);
 
       await tester.pump(const Duration(seconds: 14));
-      expect(find.text('Looking nearby'), findsOneWidget);
+      expect(find.text('Looking for drivers'), findsOneWidget);
       expect(find.text('No drivers nearby'), findsNothing);
 
       await tester.pump(const Duration(seconds: 1));

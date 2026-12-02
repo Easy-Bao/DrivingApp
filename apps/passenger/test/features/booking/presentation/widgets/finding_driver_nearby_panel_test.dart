@@ -85,7 +85,7 @@ void main() {
       availability: const NearbyDriversState(isLoading: true),
     );
     expect(find.text('Nearby drivers (0)'), findsNothing);
-    expect(find.text('Looking nearby'), findsOneWidget);
+    expect(find.text('Looking for drivers'), findsOneWidget);
     expect(
       find.byKey(const ValueKey('nearby-drivers-loading')),
       findsOneWidget,
@@ -106,7 +106,7 @@ void main() {
         find.byKey(const ValueKey('nearby-drivers-loading')),
         findsOneWidget,
       );
-      expect(find.text('Looking nearby'), findsOneWidget);
+      expect(find.text('Looking for drivers'), findsOneWidget);
       expect(find.text('Request driver'), findsNothing);
       expect(find.text('No drivers nearby yet.'), findsOneWidget);
     },
@@ -183,10 +183,7 @@ void main() {
     (tester) async {
       await _pump(tester, requestedDriver: _driver);
       expect(find.text('Waiting for driver'), findsOneWidget);
-      expect(
-        find.text('Your request was sent. Waiting for the driver to accept.'),
-        findsOneWidget,
-      );
+      expect(find.text('Your request was sent.'), findsOneWidget);
       expect(find.byTooltip('Refresh nearby drivers'), findsNothing);
       final button = tester.widget<OutlinedButton>(
         find.widgetWithText(OutlinedButton, 'Cancel request'),
@@ -224,15 +221,15 @@ void main() {
     },
   );
 
-  testWidgets('adds a choose action to the same row after fare acceptance', (
+  testWidgets('adds a confirm action to the same row after fare acceptance', (
     tester,
   ) async {
     BookingOffer? chosen;
     await _pump(tester, offers: [_offer], onChoose: (offer) => chosen = offer);
-    expect(find.text('Waiting for driver'), findsOneWidget);
+    expect(find.text('Driver accepted'), findsOneWidget);
     expect(find.text('Nearby driver'), findsOneWidget);
-    expect(find.text('Accepted fare · ₱27.88'), findsOneWidget);
-    await tester.tap(find.text('Choose driver'));
+    expect(find.text('Fare ₱27.88'), findsOneWidget);
+    await tester.tap(find.text('Confirm'));
     expect(chosen, same(_offer));
   });
 
@@ -246,7 +243,7 @@ void main() {
     );
     expect(find.byKey(const ValueKey('nearby-drivers-error')), findsOneWidget);
     expect(find.text('Nearby driver'), findsOneWidget);
-    expect(find.text('Choose driver'), findsOneWidget);
+    expect(find.text('Confirm'), findsOneWidget);
   });
 
   testWidgets('keeps the list scrollable with large text on a short phone', (
@@ -258,7 +255,7 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     await _pump(tester, offers: [_offer], scale: 2);
     expect(tester.takeException(), isNull);
-    await tester.scrollUntilVisible(find.text('Choose driver'), 100);
+    await tester.scrollUntilVisible(find.text('Confirm'), 100);
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     await tester.scrollUntilVisible(find.text('Cancel request'), 100);

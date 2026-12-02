@@ -5,6 +5,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:passenger/src/features/booking/domain/entities/booking_offer.dart';
 import 'package:passenger/src/features/booking/domain/entities/driver.dart';
 import 'package:passenger/src/features/booking/presentation/bloc/nearby_drivers/nearby_drivers_cubit.dart';
+import 'package:passenger/src/features/booking/presentation/widgets/booking_button_styles.dart';
+import 'package:passenger/src/features/booking/presentation/widgets/finding_driver_sheet.dart';
 
 class FindingDriverNearbyPanel extends StatefulWidget {
   const FindingDriverNearbyPanel({
@@ -102,394 +104,253 @@ class _FindingDriverNearbyPanelState extends State<FindingDriverNearbyPanel> {
 
     final colors = context.colorScheme;
     final hairline = colors.outlineVariant.withValues(alpha: 0.7);
-    final reduceMotion = MediaQuery.disableAnimationsOf(context);
-    final showWaitingSpinner =
-        !widget.isChoosingDriver && readyOffers.isEmpty && !reduceMotion;
-    final primaryButtonStyle =
-        FilledButton.styleFrom(
-          backgroundColor: colors.primary,
-          foregroundColor: colors.onPrimary,
-          elevation: 0,
-          enableFeedback: false,
-          splashFactory: NoSplash.splashFactory,
-          minimumSize: const Size.fromHeight(AppSize.controlHeight),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppRadius.lg),
-          ),
-          textStyle: context.textStyles.labelLarge?.copyWith(
-            fontWeight: FontWeight.w600,
-          ),
-        ).copyWith(
-          overlayColor: WidgetStateProperty.resolveWith(
-            (states) => states.contains(WidgetState.focused)
-                ? colors.onPrimary.withValues(alpha: 0.16)
-                : Colors.transparent,
-          ),
-        );
+    final (title, subtitle) = switch (widget) {
+      FindingDriverNearbyPanel(isChoosingDriver: true) => (
+        'Nearby drivers',
+        'Select a driver to send your request.',
+      ),
+      FindingDriverNearbyPanel(isSendingRequest: true) => (
+        'Sending request',
+        null,
+      ),
+      _ when readyOffers.isNotEmpty => (
+        'Driver accepted',
+        'Confirm to start your ride.',
+      ),
+      _ => ('Waiting for driver', 'Your request was sent.'),
+    };
+    final errorMessage = widget.availability.hasLoaded
+        ? 'Unable to refresh drivers.'
+        : widget.isChoosingDriver
+        ? 'Unable to load nearby drivers.'
+        : 'Unable to load drivers. Your request is still active.';
 
-    return Material(
+    return FindingDriverSheet(
       key: const ValueKey('finding-driver-nearby-panel'),
-      color: colors.surfaceContainerLowest,
-      shape: RoundedRectangleBorder(
-        borderRadius: const BorderRadius.vertical(
-          top: Radius.circular(AppRadius.sheet),
-        ),
-        side: BorderSide(color: colors.outlineVariant),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: SafeArea(
-        top: false,
-        child: ConstrainedBox(
-          constraints: BoxConstraints(
-            maxHeight: MediaQuery.sizeOf(context).height * 0.65,
-          ),
-          child: CustomScrollView(
-            shrinkWrap: true,
-            slivers: [
-              SliverPadding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppLayout.pagePadding,
-                  AppSpacing.md,
-                  AppLayout.pagePadding,
-                  AppSpacing.md,
-                ),
-                sliver: SliverList.list(
-                  children: [
-                    Center(
-                      child: Container(
-                        width: 36,
-                        height: 4,
-                        margin: const EdgeInsets.only(bottom: AppSpacing.md),
-                        decoration: BoxDecoration(
-                          color: colors.outlineVariant,
-                          borderRadius: BorderRadius.circular(AppRadius.pill),
-                        ),
+      maxHeightFactor: 0.65,
+      child: CustomScrollView(
+        shrinkWrap: true,
+        slivers: [
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(
+              AppLayout.pagePadding,
+              AppSpacing.xl,
+              AppLayout.pagePadding,
+              AppSpacing.md,
+            ),
+            sliver: SliverList.list(
+              children: [
+                if (notice != null) ...[
+                  Semantics(
+                    liveRegion: true,
+                    child: Text(
+                      notice,
+                      style: context.textStyles.bodyMedium?.copyWith(
+                        color: colors.onSurface,
                       ),
                     ),
-                    if (notice != null) ...[
-                      Semantics(
-                        liveRegion: true,
-                        child: Text(
-                          notice,
-                          style: context.textStyles.bodyMedium?.copyWith(
-                            color: colors.onSurface,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: AppSpacing.md),
-                    ],
-                    Semantics(
-                      container: true,
-                      liveRegion: !widget.isChoosingDriver,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.center,
-                            children: [
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      widget.isChoosingDriver
-                                          ? 'Nearby drivers'
-                                          : 'Waiting for driver',
-                                      style: context.textStyles.titleLarge
-                                          ?.copyWith(
-                                            color: colors.onSurface,
-                                            fontWeight: FontWeight.w700,
-                                            letterSpacing: -0.3,
-                                          ),
-                                    ),
-                                    const SizedBox(height: 4),
-                                    Text(
-                                      formatPesoAmount(widget.fare),
-                                      style: context
-                                          .textStyles
-                                          .titleMedium
-                                          ?.tabular
-                                          .copyWith(
-                                            color: colors.onSurface,
-                                            fontWeight: FontWeight.w700,
-                                          ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              if (showWaitingSpinner) ...[
-                                const SizedBox(width: AppSpacing.md),
-                                SizedBox.square(
-                                  dimension: 18,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    color: colors.primary,
-                                  ),
-                                ),
-                              ],
-                            ],
-                          ),
-                          const SizedBox(height: AppSpacing.sm),
-                          Text(
-                            widget.isChoosingDriver
-                                ? 'Select a driver, then send your request.'
-                                : widget.isSendingRequest
-                                ? 'Sending your request…'
-                                : 'Your request was sent. Waiting for the driver to accept.',
-                            style: context.textStyles.bodyMedium?.copyWith(
-                              color: colors.onSurfaceVariant,
-                            ),
-                          ),
-                        ],
-                      ),
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                ],
+                FindingDriverSheetHeader(
+                  title: Text(title),
+                  subtitle: subtitle,
+                  trailing: Text(
+                    formatPesoAmount(widget.fare),
+                    style: context.textStyles.titleMedium?.tabular.copyWith(
+                      color: colors.onSurface,
+                      fontWeight: FontWeight.w700,
                     ),
-                    if (widget.isChoosingDriver &&
-                        driverIds.isEmpty &&
-                        error == null) ...[
-                      const SizedBox(height: AppSpacing.xl),
-                      Row(
-                        children: [
-                          SizedBox(
-                            width: 20,
-                            height: 20,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: colors.onSurface,
-                              key: const ValueKey('nearby-drivers-loading'),
-                            ),
-                          ),
-                          const SizedBox(width: AppSpacing.md),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'Looking nearby',
-                                  style: context.textStyles.titleSmall
-                                      ?.copyWith(
-                                        color: colors.onSurface,
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  widget.availability.hasLoaded
-                                      ? 'No drivers nearby yet.'
-                                      : 'Available drivers will appear here.',
-                                  style: context.textStyles.bodySmall?.copyWith(
-                                    color: colors.onSurfaceVariant,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: AppSpacing.sm),
-                    ],
-                    if (error != null) ...[
-                      const SizedBox(height: AppSpacing.md),
-                      Text(
-                        widget.availability.hasLoaded
-                            ? 'Driver availability could not be refreshed. Showing the last result.'
-                            : widget.isChoosingDriver
-                            ? 'Couldn’t load nearby drivers. We’ll keep trying.'
-                            : 'Nearby drivers could not be loaded. Your ride request is still active.',
-                        key: const ValueKey('nearby-drivers-error'),
-                        style: context.textStyles.bodySmall?.copyWith(
-                          color: colors.onSurfaceVariant,
-                        ),
-                      ),
-                      Align(
-                        alignment: Alignment.centerLeft,
-                        child: TextButton(
-                          onPressed: widget.onRetry,
-                          style:
-                              TextButton.styleFrom(
-                                foregroundColor: colors.onSurface,
-                                minimumSize: const Size(
-                                  AppSize.minimumTouchTarget,
-                                  AppSize.minimumTouchTarget,
-                                ),
-                                enableFeedback: false,
-                                splashFactory: NoSplash.splashFactory,
-                              ).copyWith(
-                                overlayColor: WidgetStateProperty.resolveWith(
-                                  (states) =>
-                                      states.contains(WidgetState.focused)
-                                      ? colors.primary.withValues(alpha: 0.12)
-                                      : Colors.transparent,
-                                ),
-                              ),
-                          child: const Text('Try again'),
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-              if (driverIds.isNotEmpty)
-                SliverPadding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppLayout.pagePadding,
-                  ),
-                  sliver: SliverToBoxAdapter(
-                    child: Divider(height: 1, color: hairline),
                   ),
                 ),
-              SliverPadding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppLayout.pagePadding,
-                ),
-                sliver: SliverList.separated(
-                  itemCount: driverIds.length,
-                  separatorBuilder: (_, _) =>
-                      Divider(height: 1, color: hairline),
-                  itemBuilder: (context, index) {
-                    final id = driverIds[index];
-                    return _DriverRow(
-                      key: ValueKey('nearby-driver-$id'),
-                      driver: drivers[id],
-                      offer: readyOffers[id],
-                      isBusy: busy,
-                      isAccepting:
-                          widget.acceptingOfferId != null &&
-                          widget.acceptingOfferId == readyOffers[id]?.offerId,
-                      onChoose: widget.onAcceptOfferPressed,
-                      onSelectDriver: widget.isChoosingDriver
-                          ? (driver) =>
-                                setState(() => _selectedDriverId = driver.id)
-                          : null,
-                      isSelected: id == _selectedDriverId,
-                    );
-                  },
-                ),
-              ),
-              SliverPadding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppLayout.pagePadding,
-                  AppSpacing.md,
-                  AppLayout.pagePadding,
-                  AppSpacing.lg,
-                ),
-                sliver: SliverToBoxAdapter(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                if (widget.isChoosingDriver &&
+                    driverIds.isEmpty &&
+                    error == null) ...[
+                  const SizedBox(height: AppSpacing.xl),
+                  Row(
                     children: [
-                      if (widget.isChoosingDriver && driverIds.isNotEmpty) ...[
-                        FilledButton(
-                          onPressed: busy || selectedDriver == null
-                              ? null
-                              : () {
-                                  setState(() => _requestSubmitted = true);
-                                  widget.onSelectDriver(selectedDriver);
-                                },
-                          style: primaryButtonStyle,
-                          child: Text(
-                            _requestSubmitted
-                                ? 'Sending request…'
-                                : 'Request driver',
-                          ),
+                      SizedBox.square(
+                        dimension: 20,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: colors.onSurface,
+                          key: const ValueKey('nearby-drivers-loading'),
                         ),
-                        const SizedBox(height: AppSpacing.xs),
-                        if (onBackPressed != null)
-                          _buildChoosingFooterActions(
-                            context,
-                            busy: busy,
-                            onBack: onBackPressed,
-                            onCancel: widget.onCancelPressed,
-                            isCanceling: widget.isCanceling,
-                          )
-                        else
-                          TextButton(
-                            onPressed: busy ? null : widget.onCancelPressed,
-                            style: _secondaryTextButtonStyle(
-                              colors.onSurfaceVariant,
-                              colors.primary,
-                            ),
-                            child: const Text('Back to trip'),
-                          ),
-                      ] else if (widget.isChoosingDriver) ...[
-                        FilledButton(
-                          onPressed: busy
-                              ? null
-                              : (onBackPressed ?? widget.onCancelPressed),
-                          style: primaryButtonStyle,
-                          child: const Text('Back to trip'),
-                        ),
-                        if (onBackPressed != null) ...[
-                          const SizedBox(height: AppSpacing.xs),
-                          TextButton(
-                            key: const ValueKey('nearby-drivers-cancel-search'),
-                            onPressed: busy ? null : widget.onCancelPressed,
-                            style: _secondaryTextButtonStyle(
-                              colors.error,
-                              colors.error,
-                            ),
-                            child: Text(
-                              widget.isCanceling
-                                  ? 'Canceling…'
-                                  : 'Cancel search',
-                            ),
-                          ),
-                        ],
-                      ] else
-                        OutlinedButton(
-                          onPressed: busy ? null : widget.onCancelPressed,
-                          style:
-                              OutlinedButton.styleFrom(
-                                foregroundColor: colors.error,
-                                side: BorderSide(
-                                  color: colors.error.withValues(alpha: 0.45),
-                                ),
-                                enableFeedback: false,
-                                splashFactory: NoSplash.splashFactory,
-                                minimumSize: const Size.fromHeight(
-                                  AppSize.controlHeight,
-                                ),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(
-                                    AppRadius.lg,
-                                  ),
-                                ),
-                                textStyle: context.textStyles.labelLarge
-                                    ?.copyWith(fontWeight: FontWeight.w600),
-                              ).copyWith(
-                                overlayColor: WidgetStateProperty.resolveWith(
-                                  (states) =>
-                                      states.contains(WidgetState.focused)
-                                      ? colors.error.withValues(alpha: 0.12)
-                                      : Colors.transparent,
-                                ),
+                      ),
+                      const SizedBox(width: AppSpacing.md),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Looking for drivers',
+                              style: context.textStyles.titleSmall?.copyWith(
+                                color: colors.onSurface,
+                                fontWeight: FontWeight.w600,
                               ),
-                          child: Text(
-                            widget.isCanceling
-                                ? 'Canceling…'
-                                : 'Cancel request',
-                          ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              widget.availability.hasLoaded
+                                  ? 'No drivers nearby yet.'
+                                  : 'Drivers will appear here.',
+                              style: context.textStyles.bodySmall?.copyWith(
+                                color: colors.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
                         ),
+                      ),
                     ],
                   ),
-                ),
-              ),
-            ],
+                  const SizedBox(height: AppSpacing.sm),
+                ],
+                if (error != null) ...[
+                  const SizedBox(height: AppSpacing.md),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          errorMessage,
+                          key: const ValueKey('nearby-drivers-error'),
+                          style: context.textStyles.bodySmall?.copyWith(
+                            color: colors.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: widget.onRetry,
+                        style: bookingTextButtonStyle(
+                          context,
+                          foregroundColor: colors.onSurface,
+                          expand: false,
+                        ),
+                        child: const Text('Try again'),
+                      ),
+                    ],
+                  ),
+                ],
+              ],
+            ),
           ),
-        ),
-      ),
-    );
-  }
-
-  ButtonStyle _secondaryTextButtonStyle(Color foreground, Color focusColor) {
-    return TextButton.styleFrom(
-      foregroundColor: foreground,
-      enableFeedback: false,
-      splashFactory: NoSplash.splashFactory,
-      minimumSize: const Size.fromHeight(AppSize.minimumTouchTarget),
-    ).copyWith(
-      overlayColor: WidgetStateProperty.resolveWith(
-        (states) => states.contains(WidgetState.focused)
-            ? focusColor.withValues(alpha: 0.12)
-            : Colors.transparent,
+          if (driverIds.isNotEmpty)
+            SliverPadding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppLayout.pagePadding,
+              ),
+              sliver: SliverToBoxAdapter(
+                child: Divider(height: 1, color: hairline),
+              ),
+            ),
+          SliverPadding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppLayout.pagePadding - AppSpacing.sm,
+            ),
+            sliver: SliverList.separated(
+              itemCount: driverIds.length,
+              separatorBuilder: (_, _) => Padding(
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+                child: Divider(height: 1, color: hairline),
+              ),
+              itemBuilder: (context, index) {
+                final id = driverIds[index];
+                return _DriverRow(
+                  key: ValueKey('nearby-driver-$id'),
+                  driver: drivers[id],
+                  offer: readyOffers[id],
+                  isBusy: busy,
+                  isAccepting:
+                      widget.acceptingOfferId != null &&
+                      widget.acceptingOfferId == readyOffers[id]?.offerId,
+                  onChoose: widget.onAcceptOfferPressed,
+                  onSelectDriver: widget.isChoosingDriver
+                      ? (driver) =>
+                            setState(() => _selectedDriverId = driver.id)
+                      : null,
+                  isSelected: id == _selectedDriverId,
+                );
+              },
+            ),
+          ),
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(
+              AppLayout.pagePadding,
+              AppSpacing.md,
+              AppLayout.pagePadding,
+              AppSpacing.lg,
+            ),
+            sliver: SliverToBoxAdapter(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (widget.isChoosingDriver && driverIds.isNotEmpty) ...[
+                    FilledButton(
+                      onPressed: busy || selectedDriver == null
+                          ? null
+                          : () {
+                              setState(() => _requestSubmitted = true);
+                              widget.onSelectDriver(selectedDriver);
+                            },
+                      style: bookingPrimaryButtonStyle(context),
+                      child: Text(
+                        _requestSubmitted
+                            ? 'Sending request…'
+                            : 'Request driver',
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.xs),
+                    if (onBackPressed != null)
+                      _buildChoosingFooterActions(
+                        context,
+                        busy: busy,
+                        onBack: onBackPressed,
+                        onCancel: widget.onCancelPressed,
+                        isCanceling: widget.isCanceling,
+                      )
+                    else
+                      TextButton(
+                        onPressed: busy ? null : widget.onCancelPressed,
+                        style: bookingTextButtonStyle(context),
+                        child: const Text('Back to trip'),
+                      ),
+                  ] else if (widget.isChoosingDriver) ...[
+                    FilledButton(
+                      onPressed: busy
+                          ? null
+                          : (onBackPressed ?? widget.onCancelPressed),
+                      style: bookingPrimaryButtonStyle(context),
+                      child: const Text('Back to trip'),
+                    ),
+                    if (onBackPressed != null) ...[
+                      const SizedBox(height: AppSpacing.xs),
+                      TextButton(
+                        key: const ValueKey('nearby-drivers-cancel-search'),
+                        onPressed: busy ? null : widget.onCancelPressed,
+                        style: bookingTextButtonStyle(
+                          context,
+                          foregroundColor: colors.error,
+                        ),
+                        child: Text(
+                          widget.isCanceling ? 'Canceling…' : 'Cancel search',
+                        ),
+                      ),
+                    ],
+                  ] else
+                    OutlinedButton(
+                      onPressed: busy ? null : widget.onCancelPressed,
+                      style: bookingOutlinedButtonStyle(
+                        context,
+                        foregroundColor: colors.error,
+                      ),
+                      child: Text(
+                        widget.isCanceling ? 'Canceling…' : 'Cancel request',
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -502,26 +363,24 @@ class _FindingDriverNearbyPanelState extends State<FindingDriverNearbyPanel> {
     required bool isCanceling,
   }) {
     final colors = context.colorScheme;
-    final backButton = TextButton(
-      onPressed: busy ? null : onBack,
-      style: _secondaryTextButtonStyle(colors.onSurfaceVariant, colors.primary),
-      child: const Text('Back to trip', textAlign: TextAlign.center),
-    );
     final cancelLabel = isCanceling ? 'Canceling…' : 'Cancel search';
-    final cancelButton = TextButton(
-      key: const ValueKey('nearby-drivers-cancel-search'),
-      onPressed: busy ? null : onCancel,
-      style: _secondaryTextButtonStyle(colors.error, colors.error),
-      child: Text(cancelLabel, textAlign: TextAlign.center),
-    );
     return AppResponsiveActionRow(
       reverseInRow: false,
       spacing: AppSpacing.sm,
       stackedSpacing: AppSpacing.xs,
       primaryLabel: 'Back to trip',
       secondaryLabel: cancelLabel,
-      primary: backButton,
-      secondary: cancelButton,
+      primary: TextButton(
+        onPressed: busy ? null : onBack,
+        style: bookingTextButtonStyle(context),
+        child: const Text('Back to trip', textAlign: TextAlign.center),
+      ),
+      secondary: TextButton(
+        key: const ValueKey('nearby-drivers-cancel-search'),
+        onPressed: busy ? null : onCancel,
+        style: bookingTextButtonStyle(context, foregroundColor: colors.error),
+        child: Text(cancelLabel, textAlign: TextAlign.center),
+      ),
     );
   }
 }
@@ -558,27 +417,28 @@ class const _DriverRow({
         'Driver';
     final vehicleSummary =
         resolvedOffer?.vehicleSummary ?? resolvedDriver?.vehicleSummary ?? '';
+    final meta = [
+      if (resolvedDriver != null) ...[
+        '${resolvedDriver.etaMinutes.round()} min',
+        DistanceFormatter.fromKilometers(resolvedDriver.distanceKm),
+      ],
+      if (rating != null && rating > 0) '${rating.toStringAsFixed(1)} rating',
+    ].join(' · ');
+    final secondaryStyle = context.textStyles.bodySmall?.tabular.copyWith(
+      color: colors.onSurfaceVariant,
+    );
 
     final details = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Container(
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                border: Border.all(
-                  color: isSelected ? colors.primary : colors.outlineVariant,
-                ),
-              ),
-              child: AppNetworkImage(
-                imageUrl: resolvedDriver?.avatarUrl,
-                width: 40,
-                height: 40,
-                borderRadius: BorderRadius.circular(20),
-                fallbackIcon: LucideIcons.user_round,
-              ),
+            AppNetworkImage(
+              imageUrl: resolvedDriver?.avatarUrl,
+              width: 44,
+              height: 44,
+              borderRadius: BorderRadius.circular(22),
+              fallbackIcon: LucideIcons.user_round,
             ),
             const SizedBox(width: AppSpacing.md),
             Expanded(
@@ -587,124 +447,121 @@ class const _DriverRow({
                 children: [
                   Text(
                     driverDisplayName,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: context.textStyles.titleSmall?.copyWith(
                       color: colors.onSurface,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
-                  const SizedBox(height: 2),
-                  Text(
-                    vehicleSummary,
-                    style: context.textStyles.bodySmall?.copyWith(
-                      color: colors.onSurfaceVariant,
+                  if (vehicleSummary.isNotEmpty)
+                    Text(
+                      vehicleSummary,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: secondaryStyle,
                     ),
-                  ),
-                  const SizedBox(height: 4),
-                  Wrap(
-                    spacing: 12,
-                    runSpacing: 4,
-                    children: [
-                      if (resolvedDriver != null)
-                        Text(
-                          '${resolvedDriver.etaMinutes.round()} min · ${DistanceFormatter.fromKilometers(resolvedDriver.distanceKm)}',
-                          style: context.textStyles.bodySmall?.tabular.copyWith(
-                            color: colors.onSurfaceVariant,
-                          ),
-                        ),
-                      if (rating != null && rating > 0)
-                        Text(
-                          'Rating ${rating.toStringAsFixed(1)}',
-                          style: context.textStyles.bodySmall?.tabular.copyWith(
-                            color: colors.onSurfaceVariant,
-                          ),
-                        ),
-                    ],
-                  ),
+                  if (meta.isNotEmpty) Text(meta, style: secondaryStyle),
                 ],
               ),
             ),
             if (canSelect) ...[
               const SizedBox(width: AppSpacing.sm),
-              Icon(
-                isSelected ? LucideIcons.circle_check : LucideIcons.circle,
-                size: 20,
-                color: isSelected ? colors.primary : colors.outlineVariant,
+              ExcludeSemantics(
+                child: Icon(
+                  isSelected ? LucideIcons.circle_check : LucideIcons.circle,
+                  size: 22,
+                  color: isSelected ? colors.primary : colors.outlineVariant,
+                ),
               ),
             ],
           ],
         ),
-        if (!canSelect) const SizedBox(height: 10),
         if (resolvedOffer case final BookingOffer readyOffer when !canSelect)
-          Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: 12,
-            runSpacing: 8,
-            children: [
-              Text(
-                'Accepted fare · ${formatPesoAmount(readyOffer.proposedFare)}',
-                style: context.textStyles.bodyMedium?.tabular.copyWith(
-                  color: colors.onSurface,
-                  fontWeight: FontWeight.w600,
+          Padding(
+            padding: const EdgeInsets.only(top: AppSpacing.md),
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: AppSpacing.md,
+              runSpacing: AppSpacing.sm,
+              children: [
+                Text(
+                  'Fare ${formatPesoAmount(readyOffer.proposedFare)}',
+                  style: context.textStyles.titleSmall?.tabular.copyWith(
+                    color: colors.onSurface,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
-              ),
-              FilledButton(
-                onPressed: isBusy ? null : () => onChoose(readyOffer),
-                style:
-                    FilledButton.styleFrom(
-                      backgroundColor: colors.primary,
-                      foregroundColor: colors.onPrimary,
-                      elevation: 0,
-                      enableFeedback: false,
-                      splashFactory: NoSplash.splashFactory,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(AppRadius.md),
-                      ),
-                    ).copyWith(
-                      overlayColor: WidgetStateProperty.resolveWith(
-                        (states) => states.contains(WidgetState.focused)
-                            ? colors.onPrimary.withValues(alpha: 0.16)
-                            : Colors.transparent,
-                      ),
+                FilledButton(
+                  onPressed: isBusy ? null : () => onChoose(readyOffer),
+                  style: bookingPrimaryButtonStyle(context).copyWith(
+                    minimumSize: const WidgetStatePropertyAll(
+                      Size(96, AppSize.minimumTouchTarget),
                     ),
-                child: Text(isAccepting ? 'Confirming…' : 'Choose driver'),
-              ),
-            ],
+                  ),
+                  child: Text(isAccepting ? 'Confirming…' : 'Confirm'),
+                ),
+              ],
+            ),
           )
         else if (!canSelect)
-          Text(
-            'Awaiting response',
-            style: context.textStyles.bodySmall?.copyWith(
-              color: colors.onSurfaceVariant,
+          Padding(
+            padding: const EdgeInsets.only(top: AppSpacing.sm),
+            child: Row(
+              children: [
+                if (!MediaQuery.disableAnimationsOf(context)) ...[
+                  SizedBox.square(
+                    dimension: 12,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 1.5,
+                      color: colors.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.sm),
+                ],
+                Expanded(
+                  child: Text('Waiting for a response', style: secondaryStyle),
+                ),
+              ],
             ),
           ),
       ],
     );
     if (!canSelect) {
       return Padding(
-        padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.sm,
+          vertical: AppSpacing.md,
+        ),
         child: details,
       );
     }
+    final radius = BorderRadius.circular(AppRadius.md);
     return Semantics(
       button: true,
       selected: isSelected,
       enabled: !isBusy,
       label: 'Select ${resolvedDriver.displayName}',
       child: Material(
-        type: MaterialType.transparency,
+        color: isSelected
+            ? colors.primary.withValues(alpha: 0.06)
+            : Colors.transparent,
+        borderRadius: radius,
         child: InkWell(
           onTap: isBusy ? null : () => selectCallback(resolvedDriver),
-          borderRadius: BorderRadius.circular(AppRadius.md),
+          borderRadius: radius,
           enableFeedback: false,
           splashFactory: NoSplash.splashFactory,
-          overlayColor: WidgetStateProperty.resolveWith(
-            (states) => states.contains(WidgetState.focused)
-                ? colors.primary.withValues(alpha: 0.08)
-                : Colors.transparent,
+          overlayColor: AppQuietInteraction.focusOverlay(
+            colors.primary,
+            alpha: 0.08,
           ),
           child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.sm,
+              vertical: AppSpacing.md,
+            ),
             child: details,
           ),
         ),
