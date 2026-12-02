@@ -87,7 +87,7 @@ void main() {
 
     expect(find.text('Edit'), findsNothing);
     expect(find.text('Address'), findsNothing);
-    expect(find.text('+63'), findsOneWidget);
+    expect(find.text('+63 917 000 0001'), findsOneWidget);
     expect(find.text('Female'), findsOneWidget);
     expect(
       find.byKey(const ValueKey<String>('passenger-profile-save')),
@@ -104,7 +104,7 @@ void main() {
       find.byKey(const ValueKey<String>('passenger-profile-save')),
       findsOneWidget,
     );
-    expect(find.byType(TextField), findsNWidgets(3));
+    expect(find.byType(TextField), findsOneWidget);
   });
 
   testWidgets('saves the edited profile without a logout action', (
@@ -261,7 +261,8 @@ void main() {
 
     await tester.pumpWidget(buildSubject());
 
-    expect(find.text('Personal details'), findsNothing);
+    expect(find.text('Personal details'), findsOneWidget);
+    expect(find.text('Profile Info'), findsNothing);
     expect(
       find.byKey(const ValueKey<String>('passenger-profile-info-scroll')),
       findsOneWidget,
@@ -269,22 +270,41 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('keeps email and phone fields read-only', (tester) async {
+  testWidgets('shows email and phone as read-only text, not inputs', (
+    tester,
+  ) async {
     await tester.pumpWidget(buildSubject());
 
-    final phoneFinder = find.byKey(
-      const ValueKey<String>('passenger-profile-phone-number'),
+    final phone = tester.widget<Text>(
+      find.byKey(const ValueKey<String>('passenger-profile-phone-number')),
     );
-    expect(phoneFinder, findsOneWidget);
-    final phoneField = tester.widget<TextField>(phoneFinder);
-    expect(phoneField.readOnly, isTrue);
+    expect(phone.data, '+63 917 000 0001');
+    final email = tester.widget<Text>(
+      find.byKey(const ValueKey<String>('passenger-profile-field-Email')),
+    );
+    expect(email.data, 'passenger@example.com');
+    expect(
+      find.descendant(
+        of: find.byKey(
+          const ValueKey<String>('passenger-profile-contact-card'),
+        ),
+        matching: find.byType(TextField),
+      ),
+      findsNothing,
+    );
+  });
 
-    final emailFinder = find.byKey(
-      const ValueKey<String>('passenger-profile-field-Email'),
-    );
-    expect(emailFinder, findsOneWidget);
-    final emailField = tester.widget<TextField>(emailFinder);
-    expect(emailField.readOnly, isTrue);
+  testWidgets('labels missing contact details instead of sample values', (
+    tester,
+  ) async {
+    when(() => profileCubit.state)
+        .thenReturn(const ProfileState(name: 'Test Passenger'));
+
+    await tester.pumpWidget(buildSubject());
+
+    expect(find.text('Not added'), findsNWidgets(2));
+    expect(find.text('917 000 0001'), findsNothing);
+    expect(find.text('name@example.com'), findsNothing);
   });
 
   testWidgets(
@@ -294,11 +314,15 @@ void main() {
 
       expect(find.text('PROFILE'), findsOneWidget);
       expect(find.text('CONTACT'), findsOneWidget);
-      expect(find.text('Verified'), findsOneWidget);
+      expect(find.text('Verified'), findsNothing);
       expect(
-        find.text('Email and phone changes require verification.'),
+        find.text(
+          "Your mobile number and email are linked to your sign-in and can't "
+          'be changed here.',
+        ),
         findsOneWidget,
       );
+      expect(find.text('Change photo'), findsNothing);
       expect(
         find.byKey(const ValueKey<String>('passenger-profile-editable-card')),
         findsOneWidget,
@@ -311,7 +335,7 @@ void main() {
     },
   );
 
-  testWidgets('updates hero name live and discards unsaved edits cleanly', (
+  testWidgets('updates avatar initials live and discards unsaved edits', (
     tester,
   ) async {
     await tester.pumpWidget(buildSubject());
@@ -322,7 +346,8 @@ void main() {
     );
     await tester.pump();
 
-    expect(find.text('Alex Rivera'), findsNWidgets(2));
+    expect(find.text('Alex Rivera'), findsOneWidget);
+    expect(find.text('AR'), findsOneWidget);
     expect(
       find.byKey(const ValueKey<String>('passenger-profile-discard')),
       findsOneWidget,
@@ -333,7 +358,8 @@ void main() {
     );
     await tester.pump();
 
-    expect(find.text('Test Passenger'), findsNWidgets(2));
+    expect(find.text('Test Passenger'), findsOneWidget);
+    expect(find.text('TP'), findsOneWidget);
     expect(
       find.byKey(const ValueKey<String>('passenger-profile-save')),
       findsNothing,
@@ -365,7 +391,7 @@ void main() {
       );
       final textField = tester.widget<TextField>(nameFinder);
       expect(textField.controller?.text, 'Jane Doe');
-      expect(find.text('Jane Doe'), findsNWidgets(2));
+      expect(find.text('JD'), findsOneWidget);
     },
   );
 
@@ -451,7 +477,7 @@ void main() {
     expect(find.text('Discard unsaved changes?'), findsOneWidget);
     await tester.tap(find.text('Keep editing'));
     await tester.pumpAndSettle();
-    expect(find.text('Profile Info'), findsOneWidget);
+    expect(find.text('Personal details'), findsOneWidget);
 
     await tester.tap(find.byTooltip('Back'));
     await tester.pumpAndSettle();

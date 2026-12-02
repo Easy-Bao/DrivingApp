@@ -26,7 +26,6 @@ class ProfileInfoPage extends StatefulWidget {
 }
 
 class _ProfileInfoPageState extends State<ProfileInfoPage> {
-  static const _phonePrefix = '+63';
   static const _genderOptions = <String>[
     'Female',
     'Male',
@@ -35,13 +34,13 @@ class _ProfileInfoPageState extends State<ProfileInfoPage> {
   ];
 
   final _nameController = TextEditingController();
-  final _phoneNumberController = TextEditingController();
-  final _emailController = TextEditingController();
 
   String _gender = 'Prefer not to say';
   String _avatarPath = '';
   String _avatarData = '';
   String _savedAddress = '';
+  String _phone = '';
+  String _email = '';
 
   String _initialName = '';
   String _initialGender = 'Prefer not to say';
@@ -64,8 +63,6 @@ class _ProfileInfoPageState extends State<ProfileInfoPage> {
   @override
   void dispose() {
     _nameController.dispose();
-    _phoneNumberController.dispose();
-    _emailController.dispose();
     super.dispose();
   }
 
@@ -80,8 +77,8 @@ class _ProfileInfoPageState extends State<ProfileInfoPage> {
     );
 
     _nameController.text = name;
-    _phoneNumberController.text = _localPhoneNumber(profile.phone);
-    _emailController.text = email;
+    _phone = formatProfilePhone(profile.phone);
+    _email = email;
     _gender = _normalizeGender(profile.gender);
     _avatarPath = profile.avatarPath;
     _avatarData = profile.avatarData;
@@ -261,18 +258,7 @@ class _ProfileInfoPageState extends State<ProfileInfoPage> {
               leading: IconButton(
                 onPressed: () => Navigator.of(context).maybePop(),
                 tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-                style:
-                    IconButton.styleFrom(
-                      enableFeedback: false,
-                      splashFactory: NoSplash.splashFactory,
-                    ).copyWith(
-                      overlayColor: WidgetStateProperty.resolveWith((states) {
-                        if (states.contains(WidgetState.focused)) {
-                          return colorScheme.primary.withValues(alpha: 0.12);
-                        }
-                        return Colors.transparent;
-                      }),
-                    ),
+                style: AppQuietInteraction.iconButtonStyle(colorScheme),
                 icon: Icon(
                   LucideIcons.arrow_left,
                   color: colorScheme.onSurface,
@@ -280,7 +266,7 @@ class _ProfileInfoPageState extends State<ProfileInfoPage> {
                 ),
               ),
               title: Text(
-                'Profile Info',
+                'Personal details',
                 style: context.textStyles.titleMedium?.copyWith(
                   fontWeight: FontWeight.w700,
                   letterSpacing: -0.2,
@@ -356,11 +342,9 @@ class _ProfileInfoPageState extends State<ProfileInfoPage> {
                               ),
                             ),
                             ProfileInfoHero(
-                              displayedName: _displayedName,
                               initials: profileInitials(_displayedName),
                               avatarPath: _avatarPath,
                               avatarData: _avatarData,
-                              isSaving: _isSaving,
                               onPickPhoto: () => unawaited(_pickPhoto()),
                             ),
                             const SizedBox(height: AppSpacing.xxxl),
@@ -379,15 +363,11 @@ class _ProfileInfoPageState extends State<ProfileInfoPage> {
                               },
                             ),
                             const SizedBox(height: AppSpacing.xxl),
-                            const ProfileInfoSectionHeader(
-                              title: 'Contact',
-                              trailing: ProfileInfoVerifiedTag(),
-                            ),
+                            const ProfileInfoSectionHeader(title: 'Contact'),
                             const SizedBox(height: AppSpacing.sm),
                             ProfileInfoContactCard(
-                              phonePrefix: _phonePrefix,
-                              phoneNumberController: _phoneNumberController,
-                              emailController: _emailController,
+                              phone: _phone,
+                              email: _email,
                             ),
                             const SizedBox(height: AppSpacing.sm),
                             Padding(
@@ -395,7 +375,8 @@ class _ProfileInfoPageState extends State<ProfileInfoPage> {
                                 horizontal: AppSpacing.xs,
                               ),
                               child: Text(
-                                'Email and phone changes require verification.',
+                                'Your mobile number and email are linked to '
+                                "your sign-in and can't be changed here.",
                                 style: context.textStyles.bodySmall?.copyWith(
                                   color: colorScheme.onSurfaceVariant,
                                   height: 1.4,
@@ -442,17 +423,6 @@ class _ProfileInfoPageState extends State<ProfileInfoPage> {
       case SessionLoading() || AuthenticatedSession():
         break;
     }
-  }
-
-  String _localPhoneNumber(String phone) {
-    final digits = phone.replaceAll(RegExp(r'\D'), '');
-    if (digits.startsWith('63')) {
-      return digits.substring(2);
-    }
-    if (digits.startsWith('0')) {
-      return digits.substring(1);
-    }
-    return digits;
   }
 
   String _normalizeGender(String gender) {

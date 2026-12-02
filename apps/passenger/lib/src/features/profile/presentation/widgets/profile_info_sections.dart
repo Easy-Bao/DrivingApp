@@ -6,85 +6,30 @@ import 'package:passenger/src/features/profile/presentation/widgets/profile_avat
 class ProfileInfoHero extends StatelessWidget {
   const ProfileInfoHero({
     super.key,
-    required this.displayedName,
     required this.initials,
     required this.avatarPath,
     required this.avatarData,
-    required this.isSaving,
     required this.onPickPhoto,
   });
 
-  final String displayedName;
   final String initials;
   final String avatarPath;
   final String avatarData;
-  final bool isSaving;
   final VoidCallback onPickPhoto;
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.colorScheme;
-    final displayName = displayedName.isEmpty || displayedName.contains('@')
-        ? 'Your profile'
-        : displayedName;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: [
-        ProfileAvatar(
-          key: const ValueKey<String>('passenger-profile-avatar'),
-          initials: initials,
-          imagePath: avatarPath,
-          imageData: avatarData,
-          size: 88,
-          onCameraTap: onPickPhoto,
-        ),
-        const SizedBox(height: AppSpacing.lg),
-        Text(
-          displayName,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-          textAlign: TextAlign.center,
-          style: context.textStyles.headlineSmall?.copyWith(
-            fontWeight: FontWeight.w700,
-            letterSpacing: -0.4,
-            color: colorScheme.onSurface,
-          ),
-        ),
-        const SizedBox(height: AppSpacing.sm),
-        OutlinedButton(
-          key: const ValueKey<String>('passenger-profile-change-photo'),
-          onPressed: isSaving ? null : onPickPhoto,
-          style:
-              OutlinedButton.styleFrom(
-                backgroundColor: colorScheme.surfaceContainerLowest,
-                foregroundColor: colorScheme.onSurface,
-                side: BorderSide(color: colorScheme.outlineVariant),
-                enableFeedback: false,
-                splashFactory: NoSplash.splashFactory,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.md,
-                  vertical: 8,
-                ),
-                minimumSize: const Size(0, 36),
-                tapTargetSize: MaterialTapTargetSize.padded,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(AppRadius.pill),
-                ),
-                textStyle: context.textStyles.labelMedium?.copyWith(
-                  fontWeight: FontWeight.w600,
-                ),
-              ).copyWith(
-                overlayColor: WidgetStateProperty.resolveWith((states) {
-                  if (states.contains(WidgetState.focused)) {
-                    return colorScheme.primary.withValues(alpha: 0.12);
-                  }
-                  return Colors.transparent;
-                }),
-              ),
-          child: const Text('Change photo'),
-        ),
-      ],
+    // The name is edited right below, so the hero shows only the photo; the
+    // avatar and its camera badge are the single way to change it.
+    return Center(
+      child: ProfileAvatar(
+        key: const ValueKey<String>('passenger-profile-avatar'),
+        initials: initials,
+        imagePath: avatarPath,
+        imageData: avatarData,
+        size: 96,
+        onCameraTap: onPickPhoto,
+      ),
     );
   }
 }
@@ -124,35 +69,6 @@ class ProfileInfoSectionHeader extends StatelessWidget {
           ],
         ],
       ),
-    );
-  }
-}
-
-class ProfileInfoVerifiedTag extends StatelessWidget {
-  const ProfileInfoVerifiedTag({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = context.colorScheme;
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        ExcludeSemantics(
-          child: Icon(
-            LucideIcons.lock,
-            size: 11,
-            color: colorScheme.onSurfaceVariant,
-          ),
-        ),
-        const SizedBox(width: 4),
-        Text(
-          'Verified',
-          style: context.textStyles.labelSmall?.copyWith(
-            fontWeight: FontWeight.w500,
-            color: colorScheme.onSurfaceVariant,
-          ),
-        ),
-      ],
     );
   }
 }
@@ -264,18 +180,15 @@ class ProfileInfoEditableCard extends StatelessWidget {
 class ProfileInfoContactCard extends StatelessWidget {
   const ProfileInfoContactCard({
     super.key,
-    required this.phonePrefix,
-    required this.phoneNumberController,
-    required this.emailController,
+    required this.phone,
+    required this.email,
   });
 
-  final String phonePrefix;
-  final TextEditingController phoneNumberController;
-  final TextEditingController emailController;
+  final String phone;
+  final String email;
 
   @override
   Widget build(BuildContext context) {
-    final readOnlyColor = context.colorScheme.onSurfaceVariant;
     return AppSurfaceCard(
       key: const ValueKey<String>('passenger-profile-contact-card'),
       color: context.colorScheme.surfaceContainerLow,
@@ -283,65 +196,17 @@ class ProfileInfoContactCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _ProfileFieldRow(
+          _ProfileValueRow(
             label: 'Mobile number',
-            child: Row(
-              children: [
-                Text(
-                  phonePrefix,
-                  style: context.textStyles.bodyLarge?.tabular.copyWith(
-                    fontWeight: FontWeight.w600,
-                    color: readOnlyColor,
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.sm),
-                Container(
-                  width: 1,
-                  height: 16,
-                  color: context.colorScheme.outlineVariant,
-                ),
-                const SizedBox(width: AppSpacing.sm),
-                Expanded(
-                  child: TextField(
-                    key: const ValueKey<String>(
-                      'passenger-profile-phone-number',
-                    ),
-                    controller: phoneNumberController,
-                    readOnly: true,
-                    showCursor: false,
-                    keyboardType: TextInputType.phone,
-                    style: context.textStyles.bodyLarge?.tabular.copyWith(
-                      fontWeight: FontWeight.w500,
-                      color: readOnlyColor,
-                    ),
-                    decoration: _bareFieldDecoration(
-                      context,
-                      hintText: '917 000 0001',
-                    ),
-                  ),
-                ),
-              ],
-            ),
+            value: phone,
+            valueKey: const ValueKey<String>('passenger-profile-phone-number'),
+            tabular: true,
           ),
           const _ProfileRowDivider(),
-          _ProfileFieldRow(
+          _ProfileValueRow(
             label: 'Email',
-            child: TextField(
-              key: const ValueKey<String>('passenger-profile-field-Email'),
-              controller: emailController,
-              readOnly: true,
-              showCursor: false,
-              keyboardType: TextInputType.emailAddress,
-              textCapitalization: TextCapitalization.none,
-              style: context.textStyles.bodyLarge?.copyWith(
-                fontWeight: FontWeight.w500,
-                color: readOnlyColor,
-              ),
-              decoration: _bareFieldDecoration(
-                context,
-                hintText: 'name@example.com',
-              ),
-            ),
+            value: email,
+            valueKey: const ValueKey<String>('passenger-profile-field-Email'),
           ),
         ],
       ),
@@ -550,6 +415,45 @@ class _ProfileFieldRow extends StatelessWidget {
           const SizedBox(height: 6),
           child,
         ],
+      ),
+    );
+  }
+}
+
+/// Read-only detail rendered as text, so it is announced and selectable but
+/// never takes input focus or shows a placeholder that looks like real data.
+class _ProfileValueRow extends StatelessWidget {
+  const _ProfileValueRow({
+    required this.label,
+    required this.value,
+    required this.valueKey,
+    this.tabular = false,
+  });
+
+  final String label;
+  final String value;
+  final Key valueKey;
+  final bool tabular;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = context.colorScheme;
+    final isEmpty = value.isEmpty;
+    final baseStyle = context.textStyles.bodyLarge;
+    final style = (tabular ? baseStyle?.tabular : baseStyle)?.copyWith(
+      fontWeight: isEmpty ? FontWeight.w400 : FontWeight.w500,
+      color: isEmpty
+          ? colorScheme.onSurfaceVariant.withValues(alpha: 0.7)
+          : colorScheme.onSurfaceVariant,
+    );
+    return _ProfileFieldRow(
+      label: label,
+      child: Text(
+        isEmpty ? 'Not added' : value,
+        key: valueKey,
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+        style: style,
       ),
     );
   }
