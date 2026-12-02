@@ -1,5 +1,4 @@
 import 'package:design_system/design_system.dart';
-import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -22,59 +21,41 @@ void main() {
     return capturedContext;
   }
 
-  testWidgets(
-    'uses semantic success tone without decorative icons by default',
-    (tester) async {
-      final context = await pumpHost(tester);
+  testWidgets('uses the native inverse surface for every tone', (tester) async {
+    final context = await pumpHost(tester);
+    final colors = AppTheme.main.colorScheme;
 
-      AppSnackBar.show(context, 'Profile updated.');
-      await tester.pump();
-
+    for (final tone in AppSnackBarTone.values) {
+      AppSnackBar.show(context, 'Saved.', tone: tone);
+      await tester.pumpAndSettle();
       final snackBar = tester.widget<SnackBar>(find.byType(SnackBar));
-      expect(snackBar.backgroundColor, AppSemanticColors.defaults.success);
-      expect(snackBar.duration, AppSnackBar.defaultDuration);
+      expect(snackBar.backgroundColor, colors.inverseSurface);
+      expect(snackBar.behavior, SnackBarBehavior.floating);
       expect(find.byType(Icon), findsNothing);
-      expect(find.text('Profile updated.'), findsOneWidget);
-    },
-  );
+      final text = tester.widget<Text>(find.text('Saved.'));
+      expect(text.style?.color, colors.onInverseSurface);
+    }
+  });
 
-  testWidgets('supports info, warning, error tones, and optional icon', (
+  testWidgets('keeps errors and warnings on screen a little longer', (
     tester,
   ) async {
     final context = await pumpHost(tester);
 
-    AppSnackBar.show(context, 'Ride canceled.', tone: AppSnackBarTone.info);
-    await tester.pump();
-    expect(
-      tester.widget<SnackBar>(find.byType(SnackBar)).backgroundColor,
-      AppTheme.main.colorScheme.inverseSurface,
-    );
-    expect(find.byType(Icon), findsNothing);
-
-    AppSnackBar.show(
-      context,
-      'You were switched offline.',
-      tone: AppSnackBarTone.warning,
-    );
+    AppSnackBar.show(context, 'Saved.');
     await tester.pumpAndSettle();
     expect(
-      tester.widget<SnackBar>(find.byType(SnackBar)).backgroundColor,
-      AppSemanticColors.defaults.warning,
+      tester.widget<SnackBar>(find.byType(SnackBar)).duration,
+      AppSnackBar.defaultDuration,
     );
-    expect(find.byType(Icon), findsNothing);
 
-    AppSnackBar.show(
-      context,
-      'Could not save.',
-      isError: true,
-      icon: LucideIcons.circle_alert,
-    );
+    AppSnackBar.show(context, 'Unable to save.', isError: true);
     await tester.pumpAndSettle();
     expect(
-      tester.widget<SnackBar>(find.byType(SnackBar)).backgroundColor,
-      AppTheme.main.colorScheme.error,
+      tester.widget<SnackBar>(find.byType(SnackBar)).duration,
+      AppSnackBar.errorDuration,
     );
-    expect(find.byIcon(LucideIcons.circle_alert), findsOneWidget);
+    expect(find.text('Saved.'), findsNothing);
   });
 
   testWidgets('extends duration for actions and omits null-callback actions', (
@@ -95,6 +76,10 @@ void main() {
     final withAction = tester.widget<SnackBar>(find.byType(SnackBar));
     expect(withAction.duration, AppSnackBar.actionDuration);
     expect(withAction.action, isNotNull);
+    expect(
+      withAction.action!.textColor,
+      AppTheme.main.colorScheme.inversePrimary,
+    );
 
     await tester.tap(find.text('Undo'));
     expect(undone, isTrue);

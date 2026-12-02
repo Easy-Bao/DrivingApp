@@ -5,8 +5,14 @@ import 'package:material_ui/material_ui.dart';
 
 enum AppSnackBarTone { success, info, warning, error }
 
+/// A native-style floating snack bar for short, transient feedback.
+///
+/// Every tone uses the platform's inverse surface, like a system snack bar;
+/// tone only sets how long the message stays and how it is announced. Prefer
+/// visible on-screen state over a snack bar, and keep messages to one line.
 class AppSnackBar._() {
   static const Duration defaultDuration = Duration(seconds: 4);
+  static const Duration errorDuration = Duration(seconds: 5);
   static const Duration actionDuration = Duration(seconds: 6);
 
   static void show(
@@ -14,7 +20,6 @@ class AppSnackBar._() {
     String message, {
     AppSnackBarTone? tone,
     bool isError = false,
-    IconData? icon,
     Duration? duration,
     String? actionLabel,
     VoidCallback? onAction,
@@ -23,81 +28,62 @@ class AppSnackBar._() {
     final messenger = ScaffoldMessenger.maybeOf(context);
     if (messenger == null) return;
 
-    messenger.hideCurrentSnackBar();
-
     final colorScheme = context.colorScheme;
-    final semanticColors = context.semanticColors;
     final resolvedTone =
         tone ?? (isError ? AppSnackBarTone.error : AppSnackBarTone.success);
-    final (bgColor, fgColor) = switch (resolvedTone) {
-      AppSnackBarTone.success => (
-        semanticColors.success,
-        semanticColors.onSuccess,
-      ),
-      AppSnackBarTone.info => (
-        colorScheme.inverseSurface,
-        colorScheme.onInverseSurface,
-      ),
-      AppSnackBarTone.warning => (
-        semanticColors.warning,
-        semanticColors.onWarning,
-      ),
-      AppSnackBarTone.error => (colorScheme.error, colorScheme.onError),
-    };
-
+    final isUrgent =
+        resolvedTone == AppSnackBarTone.error ||
+        resolvedTone == AppSnackBarTone.warning;
     final hasAction = actionLabel != null && onAction != null;
     final resolvedDuration =
-        duration ?? (hasAction ? actionDuration : defaultDuration);
-    final messageText = Text(
-      message,
-      style: context.textStyles.bodyMedium?.copyWith(
-        color: fgColor,
-        fontWeight: FontWeight.w600,
-      ),
-    );
+        duration ??
+        (hasAction
+            ? actionDuration
+            : isUrgent
+            ? errorDuration
+            : defaultDuration);
 
-    final snackBar = SnackBar(
-      behavior: SnackBarBehavior.floating,
-      dismissDirection: DismissDirection.horizontal,
-      duration: resolvedDuration,
-      margin: margin,
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.lg,
-        vertical: AppSpacing.md,
-      ),
-      actionOverflowThreshold: 0.35,
-      backgroundColor: bgColor,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppRadius.md),
-      ),
-      content: Semantics(
-        container: true,
-        liveRegion: true,
-        child: icon == null
-            ? messageText
-            : Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.only(top: 1),
-                    child: ExcludeSemantics(
-                      child: Icon(icon, size: 18, color: fgColor),
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.md),
-                  Expanded(child: messageText),
-                ],
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          behavior: SnackBarBehavior.floating,
+          dismissDirection: DismissDirection.down,
+          duration: resolvedDuration,
+          margin: margin,
+          elevation: 3,
+          padding: const EdgeInsetsDirectional.only(
+            start: AppSpacing.lg,
+            end: AppSpacing.sm,
+          ),
+          actionOverflowThreshold: 0.35,
+          backgroundColor: colorScheme.inverseSurface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppRadius.md),
+          ),
+          content: Semantics(
+            container: true,
+            liveRegion: true,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+              child: Text(
+                message,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: context.textStyles.bodyMedium?.copyWith(
+                  color: colorScheme.onInverseSurface,
+                ),
               ),
-      ),
-      action: hasAction
-          ? SnackBarAction(
-              label: actionLabel,
-              textColor: fgColor,
-              onPressed: onAction,
-            )
-          : null,
-    );
-
-    messenger.showSnackBar(snackBar);
+            ),
+          ),
+          action: hasAction
+              ? SnackBarAction(
+                  label: actionLabel,
+                  textColor: colorScheme.inversePrimary,
+                  onPressed: onAction,
+                )
+              : null,
+        ),
+      );
   }
 }
