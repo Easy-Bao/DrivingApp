@@ -25,6 +25,7 @@ import 'package:passenger/src/features/booking/presentation/pages/map_pin_page.d
 import 'package:passenger/src/features/booking/presentation/pages/ride_selection_page.dart';
 import 'package:passenger/src/features/booking/presentation/pages/search_destination_page.dart';
 import 'package:passenger/src/features/booking/presentation/widgets/destination_search_map.dart';
+import 'package:passenger/src/features/booking/presentation/widgets/map_pin_map.dart';
 import 'package:passenger/src/features/driver_profile/domain/repositories/driver_profile_repository.dart';
 import 'package:passenger/src/features/home/home_routes.dart';
 import 'package:passenger/src/features/profile/presentation/bloc/profile_cubit.dart';
@@ -32,6 +33,7 @@ import 'package:passenger/src/features/profile/presentation/bloc/profile_cubit.d
 class BookingModule._() {
   static void binds(Injector i) {
     i
+      ..addLazySingleton<MapPinMapRetention>((_) => MapPinMapRetention())
       ..addLazySingleton<BookingRemoteDataSource>(
         (i) => BookingRemoteDataSourceImpl(i.get<Dio>()),
       )
@@ -120,6 +122,7 @@ class BookingModule._() {
             : state.uri.queryParameters['destination'] == '1'
             ? MapPinFlow.destination
             : MapPinFlow.pickup,
+        mapRetention: Modular.get<MapPinMapRetention>(),
       ),
       transition: AppTransitions.modal.toTop,
       transitionDuration: AppTransitions.modalDuration,

@@ -3,69 +3,15 @@ import 'dart:developer' as developer;
 
 import 'package:maps/maps.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:passenger/src/features/booking/presentation/widgets/retained_map.dart';
 
-typedef _MapCenter = ({double latitude, double longitude});
+typedef DestinationMapCenter = ({double latitude, double longitude});
 
-final class DestinationSearchMapRetention extends ChangeNotifier {
-  final _mapKey = GlobalKey();
-  _DestinationSearchMapState? _presenter;
-  _MapCenter? _parkedCenter;
-  bool _disposed = false;
-
-  bool get isPresenting => _presenter != null;
-
-  Widget _mapAt(_MapCenter center) =>
-      _DestinationMapView(key: _mapKey, center: center);
-
-  void _present(_DestinationSearchMapState presenter) {
-    if (_disposed || isPresenting) return;
-    _presenter = presenter;
-    _parkedCenter = null;
-    notifyListeners();
-  }
-
-  void _release(_DestinationSearchMapState presenter, {_MapCenter? center}) {
-    if (_disposed || _presenter != presenter) return;
-    _presenter = null;
-    _parkedCenter = center;
-    notifyListeners();
-  }
-
+final class DestinationSearchMapRetention
+    extends RetainedMap<DestinationMapCenter> {
   @override
-  void dispose() {
-    _disposed = true;
-    super.dispose();
-  }
-}
-
-class const DestinationSearchMapParking({
-  super.key,
-  required this.retention,
-  required this.child,
-}) extends StatelessWidget {
-  final DestinationSearchMapRetention retention;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) => ListenableBuilder(
-    listenable: retention,
-    child: child,
-    builder: (context, child) => Stack(
-      fit: StackFit.expand,
-      children: [
-        if (retention._parkedCenter case final center?)
-          Offstage(
-            child: ExcludeFocus(
-              child: TickerMode(
-                enabled: false,
-                child: retention._mapAt(center),
-              ),
-            ),
-          ),
-        child!,
-      ],
-    ),
-  );
+  Widget buildView(DestinationMapCenter config) =>
+      _DestinationMapView(center: config);
 }
 
 class const DestinationSearchMap({
@@ -73,73 +19,26 @@ class const DestinationSearchMap({
   required this.latitude,
   required this.longitude,
   this.retention,
-}) extends StatefulWidget {
+}) extends StatelessWidget {
   final double latitude;
   final double longitude;
   final DestinationSearchMapRetention? retention;
 
   @override
-  State<DestinationSearchMap> createState() => _DestinationSearchMapState();
-}
-
-class _DestinationSearchMapState extends State<DestinationSearchMap> {
-  Animation<double>? _routeAnimation;
-
-  _MapCenter get _center =>
-      (latitude: widget.latitude, longitude: widget.longitude);
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final retention = widget.retention;
-    if (retention == null) return;
-    final animation = ModalRoute.of(context)?.animation;
-    if (_routeAnimation != animation) {
-      _routeAnimation?.removeStatusListener(_onRouteAnimation);
-      _routeAnimation = animation;
-      animation?.addStatusListener(_onRouteAnimation);
-    }
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && !(_routeAnimation?.isDismissed ?? false)) {
-        retention._present(this);
-      }
-    });
-  }
-
-  void _onRouteAnimation(AnimationStatus status) {
-    if (status == AnimationStatus.dismissed) {
-      widget.retention?._release(this, center: _center);
-    }
-  }
-
-  @override
-  void dispose() {
-    _routeAnimation?.removeStatusListener(_onRouteAnimation);
-    final retention = widget.retention;
-    if (retention != null) {
-      WidgetsBinding.instance.addPostFrameCallback(
-        (_) => retention._release(this),
-      );
-    }
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final retention = widget.retention;
-    if (retention == null) return _DestinationMapView(center: _center);
-    return ListenableBuilder(
-      listenable: retention,
-      builder: (context, child) => retention._presenter == this
-          ? retention._mapAt(_center)
-          : const SizedBox.expand(),
+    final center = (latitude: latitude, longitude: longitude);
+    final retention = this.retention;
+    if (retention == null) return _DestinationMapView(center: center);
+    return RetainedMapPresenter<DestinationMapCenter>(
+      retention: retention,
+      config: center,
+      parkedConfig: center,
     );
   }
 }
 
-class const _DestinationMapView({super.key, required this.center})
-    extends StatefulWidget {
-  final _MapCenter center;
+class const _DestinationMapView({required this.center}) extends StatefulWidget {
+  final DestinationMapCenter center;
 
   @override
   State<_DestinationMapView> createState() => _DestinationMapViewState();

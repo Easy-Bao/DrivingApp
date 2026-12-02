@@ -6,6 +6,7 @@ import 'package:go_router_modular/go_router_modular.dart';
 import 'package:passenger/src/core/session/session_store.dart';
 import 'package:passenger/src/features/active_ride/domain/repositories/track_repository.dart';
 import 'package:passenger/src/features/booking/presentation/bloc/booking/booking_bloc.dart';
+import 'package:passenger/src/features/booking/presentation/widgets/map_pin_map.dart';
 import 'package:passenger/src/features/home/data/datasources/device_current_location_data_source.dart';
 import 'package:passenger/src/features/home/data/datasources/home_remote_data_source.dart';
 import 'package:passenger/src/features/home/data/repositories/current_location_repository_impl.dart';
@@ -65,6 +66,7 @@ class HomeModule._() {
           lifecycleCoordinator: Modular.get<AppLifecycleCoordinator>(),
           sessionService: Modular.get<SessionStore>(),
           trackRepository: Modular.get<TrackRepository>(),
+          pinMapRetention: Modular.get<MapPinMapRetention>(),
         ),
       ),
       transition: AppTransitions.none,

@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:passenger/src/features/booking/booking_routes.dart';
 import 'package:passenger/src/features/booking/presentation/formatters/map_pin_address_formatter.dart';
 import 'package:passenger/src/features/booking/presentation/widgets/map_pin_bottom_sheet.dart';
+import 'package:passenger/src/features/booking/presentation/widgets/map_pin_map.dart';
 import 'package:passenger/src/features/booking/presentation/widgets/map_selection_marker.dart';
 
 enum MapPinFlow { pickup, destination, savedPlace }
@@ -27,9 +28,13 @@ extension MapPinFlowCopy on MapPinFlow {
   };
 }
 
-class const MapPinPage({super.key, this.flow = MapPinFlow.pickup})
-    extends StatefulWidget {
+class const MapPinPage({
+  super.key,
+  this.flow = MapPinFlow.pickup,
+  this.mapRetention,
+}) extends StatefulWidget {
   final MapPinFlow flow;
+  final MapPinMapRetention? mapRetention;
 
   @override
   State<MapPinPage> createState() => _MapPinPageState();
@@ -51,7 +56,7 @@ class _MapPinPageState()
   late final AnimationController _pinAnimationController;
   double? _centerLat = LocationService.lastPosition?.latitude;
   double? _centerLng = LocationService.lastPosition?.longitude;
-  Widget? _cachedMapView;
+  MapPinMapConfig? _mapConfig;
 
   @override
   void initState() {
@@ -296,15 +301,15 @@ class _MapPinPageState()
     _popOnce(result);
   }
 
-  Widget _getMapView(double lat, double lng) {
-    return _cachedMapView ??= MapProvider.buildMapView(
+  Widget _buildMap(double lat, double lng) {
+    final config = _mapConfig ??= MapPinMapConfig(
       latitude: lat,
       longitude: lng,
-      zoom: 15.0,
       onMapCreated: _onMapCreated,
       onCameraChanged: _onCameraChanged,
       onMapIdle: _onMapIdle,
     );
+    return MapPinMap(config: config, retention: widget.mapRetention);
   }
 
   @override
@@ -329,7 +334,7 @@ class _MapPinPageState()
       backgroundColor: context.colorScheme.surface,
       body: Stack(
         children: [
-          _getMapView(lat, lng),
+          _buildMap(lat, lng),
           Center(
             child: AnimatedBuilder(
               animation: _pinAnimationController,

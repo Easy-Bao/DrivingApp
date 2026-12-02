@@ -17,6 +17,8 @@ import 'package:passenger/src/features/auth/presentation/bloc/session/session_bl
 import 'package:passenger/src/features/booking/booking_routes.dart';
 import 'package:passenger/src/features/booking/presentation/bloc/booking/booking_bloc.dart';
 import 'package:passenger/src/features/booking/presentation/widgets/destination_search_map.dart';
+import 'package:passenger/src/features/booking/presentation/widgets/map_pin_map.dart';
+import 'package:passenger/src/features/booking/presentation/widgets/retained_map.dart';
 import 'package:passenger/src/features/home/presentation/bloc/home/home_cubit.dart';
 import 'package:passenger/src/features/home/presentation/widgets/home_dialogs.dart';
 import 'package:passenger/src/features/home/presentation/widgets/home_sections.dart';
@@ -40,11 +42,13 @@ class const HomePage({
   required this.lifecycleCoordinator,
   this.sessionService,
   this.trackRepository,
+  this.pinMapRetention,
 }) extends StatefulWidget {
   final BookingBloc bookingBloc;
   final AppLifecycleCoordinator lifecycleCoordinator;
   final SessionStore? sessionService;
   final TrackRepository? trackRepository;
+  final MapPinMapRetention? pinMapRetention;
 
   @override
   State<HomePage> createState() => _HomePageState();
@@ -224,9 +228,12 @@ class _HomePageState extends State<HomePage> {
         ),
       ),
     );
-    return DestinationSearchMapParking(
+    final pinMapRetention = widget.pinMapRetention;
+    return RetainedMapParking(
       retention: _destinationMap,
-      child: homeContent,
+      child: pinMapRetention == null
+          ? homeContent
+          : RetainedMapParking(retention: pinMapRetention, child: homeContent),
     );
   }
 

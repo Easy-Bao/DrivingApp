@@ -18,6 +18,7 @@ import 'package:passenger/src/features/auth/presentation/bloc/session/session_bl
 import 'package:passenger/src/features/booking/booking_routes.dart';
 import 'package:passenger/src/features/booking/presentation/pages/search_destination_page.dart';
 import 'package:passenger/src/features/booking/presentation/widgets/destination_search_map.dart';
+import 'package:passenger/src/features/booking/presentation/widgets/retained_map.dart';
 import 'package:passenger/src/features/home/domain/entities/current_location.dart';
 import 'package:passenger/src/features/home/domain/entities/home_data.dart';
 import 'package:passenger/src/features/home/domain/repositories/current_location_repository.dart';
@@ -796,7 +797,7 @@ void main() {
                       // Scope HomeCubit inside the branch route just like HomeModule.
                       child: BlocProvider<HomeCubit>.value(
                         value: homeCubit,
-                        child: DestinationSearchMapParking(
+                        child: RetainedMapParking(
                           retention: mapRetention,
                           child: Scaffold(
                             body: SafeArea(
