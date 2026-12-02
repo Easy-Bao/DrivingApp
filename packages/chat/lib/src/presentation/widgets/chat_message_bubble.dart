@@ -10,154 +10,218 @@ class const ChatMessageBubble({
   required this.isOutgoing,
   required this.animate,
   required this.onLoadImage,
+  this.isFirstInGroup = true,
+  this.isLastInGroup = true,
+  this.showsDay = false,
   this.onRetry,
 }) extends StatelessWidget {
+  static const _roundRadius = Radius.circular(20);
+  static const _joinedRadius = Radius.circular(6);
+
   final ChatMessage message;
   final bool isOutgoing;
   final bool animate;
   final Future<Uint8List> Function(String messageId) onLoadImage;
+
+  /// Grouped bubbles share a flat edge on the sender side and only the last
+  /// one in a group shows its time and delivery state.
+  final bool isFirstInGroup;
+  final bool isLastInGroup;
+
+  /// Shows a day label above the first message of each day.
+  final bool showsDay;
+  final VoidCallback? onRetry;
+
+  BorderRadius get _shape {
+    final senderTop = isFirstInGroup ? _roundRadius : _joinedRadius;
+    return BorderRadius.only(
+      topLeft: isOutgoing ? _roundRadius : senderTop,
+      topRight: isOutgoing ? senderTop : _roundRadius,
+      bottomLeft: isOutgoing ? _roundRadius : _joinedRadius,
+      bottomRight: isOutgoing ? _joinedRadius : _roundRadius,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colorScheme;
+    final status = message.deliveryStatus;
+    final isFailed = isOutgoing && status == ChatMessageDeliveryStatus.failed;
+    final canRetry = isFailed && onRetry != null && !message.hasImage;
+    final shape = _shape;
+
+    Widget bubble = message.hasImage
+        ? ClipRRect(
+            borderRadius: shape,
+            child: ChatPicture(load: () => onLoadImage(message.id)),
+          )
+        : DecoratedBox(
+            decoration: BoxDecoration(
+              color: isOutgoing
+                  ? colors.primary
+                  : colors.surfaceContainerHighest,
+              borderRadius: shape,
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+              child: Text(
+                message.text,
+                style: context.textStyles.bodyLarge?.copyWith(
+                  color: isOutgoing ? colors.onPrimary : colors.onSurface,
+                  height: 1.3,
+                ),
+              ),
+            ),
+          );
+    if (isFailed) bubble = Opacity(opacity: 0.6, child: bubble);
+    if (canRetry) {
+      bubble = Semantics(
+        button: true,
+        label: 'Retry sending message',
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: onRetry,
+          child: bubble,
+        ),
+      );
+    }
+
+    return Padding(
+      padding: EdgeInsets.only(top: isFirstInGroup ? AppSpacing.md : 2),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (showsDay) _ChatDayLabel(date: message.createdAt),
+          AppChatMessageTransition(
+            animate: animate,
+            isOutgoing: isOutgoing,
+            child: Align(
+              alignment: isOutgoing
+                  ? Alignment.centerRight
+                  : Alignment.centerLeft,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: MediaQuery.sizeOf(context).width * 0.76,
+                ),
+                child: Column(
+                  crossAxisAlignment: isOutgoing
+                      ? CrossAxisAlignment.end
+                      : CrossAxisAlignment.start,
+                  children: [
+                    bubble,
+                    if (isFailed)
+                      _FailedLabel(canRetry: canRetry, onRetry: onRetry)
+                    else if (isLastInGroup)
+                      _MessageMeta(message: message, isOutgoing: isOutgoing),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class const _MessageMeta({required this.message, required this.isOutgoing})
+    extends StatelessWidget {
+  final ChatMessage message;
+  final bool isOutgoing;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colorScheme;
+    final status = message.deliveryStatus;
+    final isSeen = status == ChatMessageDeliveryStatus.seen;
+    final isDelivered = status == ChatMessageDeliveryStatus.delivered || isSeen;
+    return Padding(
+      padding: const EdgeInsets.only(top: 4, left: 4, right: 4),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            formatChatTime(context, message.createdAt),
+            style: context.textStyles.labelSmall?.tabular.copyWith(
+              color: colors.onSurfaceVariant,
+            ),
+          ),
+          if (isOutgoing) ...[
+            const SizedBox(width: 4),
+            AppChatDeliveryIndicator(
+              isSending: status == ChatMessageDeliveryStatus.sending,
+              isDelivered: isDelivered,
+              isSeen: isSeen,
+              isFailed: false,
+              color: isSeen ? colors.primary : colors.onSurfaceVariant,
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class const _FailedLabel({required this.canRetry, this.onRetry})
+    extends StatelessWidget {
+  final bool canRetry;
   final VoidCallback? onRetry;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colorScheme;
-    final formattedTime = _formatMessageTime(message.createdAt);
-    final isFailed =
-        isOutgoing &&
-        message.deliveryStatus == ChatMessageDeliveryStatus.failed;
-    final canRetry = isFailed && onRetry != null && !message.hasImage;
-    final isSeen = message.deliveryStatus == ChatMessageDeliveryStatus.seen;
-    final isDelivered =
-        message.deliveryStatus == ChatMessageDeliveryStatus.delivered || isSeen;
-    final indicatorColor = isFailed
-        ? colors.error
-        : isSeen
-        ? context.semanticColors.success
-        : colors.onSurfaceVariant;
-
-    final bubble = Container(
-      margin: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
-      padding: message.hasImage
-          ? EdgeInsets.zero
-          : const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-      constraints: BoxConstraints(
-        maxWidth: MediaQuery.sizeOf(context).width * 0.75,
+    final label = Text(
+      canRetry ? 'Not sent. Tap to retry.' : 'Not sent',
+      style: context.textStyles.labelSmall?.copyWith(
+        color: canRetry ? colors.error : colors.onSurfaceVariant,
+        fontWeight: FontWeight.w600,
       ),
-      decoration: message.hasImage
-          ? null
-          : BoxDecoration(
-              color: isOutgoing
-                  ? colors.primary
-                  : colors.surfaceContainerHighest,
-              borderRadius: BorderRadius.only(
-                topLeft: const Radius.circular(AppRadius.lg),
-                topRight: const Radius.circular(AppRadius.lg),
-                bottomLeft: Radius.circular(isOutgoing ? 20 : 4),
-                bottomRight: Radius.circular(isOutgoing ? 4 : 20),
-              ),
-            ),
-      child: message.hasImage
-          ? ClipRRect(
-              borderRadius: BorderRadius.circular(AppRadius.lg),
-              child: ChatPicture(load: () => onLoadImage(message.id)),
-            )
-          : Text(
-              message.text,
-              style: context.textStyles.bodyMedium?.copyWith(
-                color: isOutgoing ? colors.onPrimary : colors.onSurface,
-                fontWeight: FontWeight.w500,
-                height: 1.35,
-              ),
-            ),
     );
+    return Padding(
+      padding: const EdgeInsets.only(top: 4, left: 4, right: 4),
+      child: Semantics(
+        liveRegion: true,
+        child: canRetry ? GestureDetector(onTap: onRetry, child: label) : label,
+      ),
+    );
+  }
+}
 
-    return AppChatMessageTransition(
-      animate: animate,
-      isOutgoing: isOutgoing,
-      child: Align(
-        alignment: isOutgoing ? Alignment.centerRight : Alignment.centerLeft,
-        child: Column(
-          crossAxisAlignment: isOutgoing
-              ? CrossAxisAlignment.end
-              : CrossAxisAlignment.start,
-          children: [
-            if (canRetry)
-              Semantics(
-                button: true,
-                label: 'Retry sending message',
-                child: InkWell(
-                  onTap: onRetry,
-                  borderRadius: BorderRadius.circular(AppRadius.lg),
-                  child: bubble,
-                ),
-              )
-            else
-              bubble,
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    formattedTime,
-                    style: context.textStyles.labelSmall?.tabular.copyWith(
-                      color: colors.onSurfaceVariant,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  if (isOutgoing) ...[
-                    const SizedBox(width: AppSpacing.xs),
-                    AppChatDeliveryIndicator(
-                      isSending:
-                          message.deliveryStatus ==
-                          ChatMessageDeliveryStatus.sending,
-                      isDelivered: isDelivered,
-                      isSeen: isSeen,
-                      isFailed: isFailed,
-                      canRetry: canRetry,
-                      color: indicatorColor,
-                    ),
-                  ],
-                ],
-              ),
-            ),
-            if (isFailed)
-              Padding(
-                padding: const EdgeInsets.only(
-                  left: AppSpacing.xs,
-                  right: AppSpacing.xs,
-                  top: 2,
-                ),
-                child: canRetry
-                    ? GestureDetector(
-                        onTap: onRetry,
-                        child: Text(
-                          'Not sent · Tap to retry',
-                          style: context.textStyles.labelSmall?.copyWith(
-                            color: colors.error,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      )
-                    : Text(
-                        'Not sent',
-                        style: context.textStyles.labelSmall?.copyWith(
-                          color: colors.onSurfaceVariant,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-              ),
-            const SizedBox(height: AppSpacing.sm),
-          ],
+class const _ChatDayLabel({required this.date}) extends StatelessWidget {
+  final DateTime date;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colorScheme;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.md),
+      child: Center(
+        child: Text(
+          formatChatDay(context, date),
+          style: context.textStyles.labelSmall?.copyWith(
+            color: colors.onSurfaceVariant,
+            fontWeight: FontWeight.w600,
+          ),
         ),
       ),
     );
   }
 }
 
-String _formatMessageTime(DateTime dateTime) {
-  final hourDisplay = dateTime.hour % 12 == 0 ? 12 : dateTime.hour % 12;
-  final minute = dateTime.minute.toString().padLeft(2, '0');
-  final period = dateTime.hour >= 12 ? 'PM' : 'AM';
-  return '$hourDisplay:$minute $period';
+/// Formats a message time with the device's 12 or 24 hour preference.
+String formatChatTime(BuildContext context, DateTime dateTime) {
+  return MaterialLocalizations.of(context).formatTimeOfDay(
+    TimeOfDay.fromDateTime(dateTime.toLocal()),
+    alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context),
+  );
+}
+
+String formatChatDay(BuildContext context, DateTime dateTime, {DateTime? now}) {
+  final local = dateTime.toLocal();
+  final today = DateUtils.dateOnly(now ?? DateTime.now());
+  final day = DateUtils.dateOnly(local);
+  final difference = today.difference(day).inDays;
+  if (difference == 0) return 'Today';
+  if (difference == 1) return 'Yesterday';
+  return MaterialLocalizations.of(context).formatMediumDate(local);
 }

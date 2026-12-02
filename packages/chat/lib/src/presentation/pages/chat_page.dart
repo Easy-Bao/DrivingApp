@@ -5,6 +5,7 @@ import 'package:chat/src/domain/entities/chat_message.dart';
 import 'package:chat/src/presentation/bloc/chat_cubit.dart';
 import 'package:chat/src/presentation/bloc/chat_state.dart';
 import 'package:chat/src/presentation/chat_page_config.dart';
+import 'package:chat/src/presentation/utils/chat_message_grouping.dart';
 import 'package:chat/src/presentation/widgets/chat_composer.dart';
 import 'package:chat/src/presentation/widgets/chat_message_bubble.dart';
 import 'package:chat/src/presentation/widgets/chat_quick_replies.dart';
@@ -310,14 +311,19 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
     final messages = state.messages;
     final typingOffset = state.isPeerTyping ? 1 : 0;
     // Newest first so the list stays anchored to the composer.
-    ChatMessage messageAt(int index) =>
-        messages[messages.length - 1 - (index - typingOffset)];
+    int messageIndexFor(int index) =>
+        messages.length - 1 - (index - typingOffset);
 
     return ListView.builder(
       controller: _scrollController,
       reverse: true,
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-      padding: const EdgeInsets.all(AppSpacing.lg),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.lg,
+        AppSpacing.sm,
+        AppSpacing.lg,
+        AppSpacing.md,
+      ),
       physics: const BouncingScrollPhysics(
         parent: AlwaysScrollableScrollPhysics(),
       ),
@@ -339,10 +345,20 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
             semanticLabel: '$peerName is typing',
           );
         }
-        final message = messageAt(index);
+        final messageIndex = messageIndexFor(index);
+        final message = messages[messageIndex];
+        final older = messageIndex > 0 ? messages[messageIndex - 1] : null;
+        final newer = messageIndex < messages.length - 1
+            ? messages[messageIndex + 1]
+            : null;
         return ChatMessageBubble(
           key: ValueKey<String>(message.displayKey),
           message: message,
+          isFirstInGroup: older == null || !continuesChatGroup(older, message),
+          isLastInGroup: newer == null || !continuesChatGroup(message, newer),
+          showsDay:
+              older == null ||
+              !isSameChatDay(older.createdAt, message.createdAt),
           isOutgoing: message.senderId == widget.userId,
           animate: _enteringMessageKeys.remove(message.displayKey),
           onLoadImage: _chatCubit.loadImage,

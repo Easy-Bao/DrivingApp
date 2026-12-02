@@ -333,16 +333,20 @@ void main() {
     expect(find.text('ABC 123 | Motorcycle'), findsOneWidget);
     expect(find.byType(CircleAvatar), findsOneWidget);
     expect(find.byType(Image), findsOneWidget);
-    final pictureFrame = tester.widget<Container>(
-      find
-          .ancestor(
-            of: find.byType(ChatPicture),
-            matching: find.byType(Container),
-          )
-          .first,
+    expect(
+      find.ancestor(
+        of: find.byType(ChatPicture),
+        matching: find.byType(ClipRRect),
+      ),
+      findsOneWidget,
     );
-    expect(pictureFrame.padding, EdgeInsets.zero);
-    expect(pictureFrame.decoration, isNull);
+    expect(
+      find.ancestor(
+        of: find.byType(ChatPicture),
+        matching: find.byType(DecoratedBox),
+      ),
+      findsNothing,
+    );
 
     expect(find.byType(TextField), findsNothing);
     expect(find.byTooltip('Take photo'), findsNothing);
