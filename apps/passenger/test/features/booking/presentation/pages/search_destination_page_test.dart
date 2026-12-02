@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' as ui;
 
 import 'package:bloc_test/bloc_test.dart';
 import 'package:design_system/design_system.dart';
@@ -542,6 +543,37 @@ void main() {
 
     locationRepository.nearbyPlacesCompleter!.complete(const {'places': []});
     await tester.pumpAndSettle();
+  });
+
+  testWidgets('loads the next nearby page when the first one fits on screen', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const ui.Size(800, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    locationRepository.nearbyPlaces = [
+      for (var index = 0; index < 10; index++)
+        maps.Place(
+          id: 'place-$index',
+          name: 'Place $index',
+          fullAddress: 'Street $index, Mountain View',
+          latitude: 37.3862,
+          longitude: -122.0838,
+          distanceMeters: 100.0 + index,
+        ),
+    ];
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.main,
+        home: const SearchDestinationPage(autofocusSearch: true),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Place 0'), findsOneWidget);
+    expect(locationRepository.nearbyCallCount, greaterThanOrEqualTo(2));
   });
 
   testWidgets(

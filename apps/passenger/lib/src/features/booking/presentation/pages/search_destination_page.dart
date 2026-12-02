@@ -409,83 +409,90 @@ class _SearchDestinationPageState()
           },
         );
 
-    final resultsPanelContent =
-        BlocBuilder<SearchDestinationCubit, SearchDestinationState>(
-          bloc: _cubit,
-          builder: (context, state) {
-            final displayList = state.visiblePlaces(hasQuery: hasQuery);
-            final shouldShowLoading = shouldShowDestinationResultsLoading(
-              isSearching: state.isSearching,
-              hasQuery: hasQuery,
-            );
-            final shouldHideInitialResults =
-                shouldHideInitialDestinationResults(
-                  isLoadingNearby: state.isLoadingNearby,
-                  hasQuery: hasQuery,
-                  hasResults: displayList.isNotEmpty,
-                );
-            if (shouldHideInitialResults) return const SizedBox.shrink();
+    // A nearby page that does not fill the list, or one that arrives while
+    // the list is already at its end, produces no scroll event, so the end
+    // check also runs whenever the list's extent changes.
+    final resultsPanelContent = NotificationListener<ScrollMetricsNotification>(
+      onNotification: (_) {
+        _onScroll();
+        return false;
+      },
+      child: BlocBuilder<SearchDestinationCubit, SearchDestinationState>(
+        bloc: _cubit,
+        builder: (context, state) {
+          final displayList = state.visiblePlaces(hasQuery: hasQuery);
+          final shouldShowLoading = shouldShowDestinationResultsLoading(
+            isSearching: state.isSearching,
+            hasQuery: hasQuery,
+          );
+          final shouldHideInitialResults = shouldHideInitialDestinationResults(
+            isLoadingNearby: state.isLoadingNearby,
+            hasQuery: hasQuery,
+            hasResults: displayList.isNotEmpty,
+          );
+          if (shouldHideInitialResults) return const SizedBox.shrink();
 
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 10, 20, 6),
-                  child: Text(
-                    hasQuery ? 'Search Results' : 'Nearby Places',
-                    style: context.textStyles.labelSmall?.copyWith(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w800,
-                      color: context.colorScheme.onSurfaceVariant,
-                      letterSpacing: 0.5,
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 10, 20, 6),
+                child: Text(
+                  hasQuery ? 'Search Results' : 'Nearby Places',
+                  style: context.textStyles.labelSmall?.copyWith(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w800,
+                    color: context.colorScheme.onSurfaceVariant,
+                    letterSpacing: 0.5,
+                  ),
+                ),
+              ),
+              Expanded(
+                child: FadeTransition(
+                  opacity: _resultsFadeAnimation,
+                  child: Material(
+                    color: context.colorScheme.surface.withValues(alpha: 0),
+                    child: SearchDestinationResults(
+                      places: displayList,
+                      hasQuery: hasQuery,
+                      isLoading: shouldShowLoading,
+                      isLoadingMoreNearby: state.isLoadingMoreNearby,
+                      bottomPadding: bottomPadding,
+                      scrollController: _scrollController,
+                      drivingDistances: state.drivingDistances,
+                      drivingDistanceRequests: state.drivingDistanceRequests,
+                      onPlaceSelected: _onPlaceSelected,
+                      errorMessage: hasQuery
+                          ? state.searchError
+                          : state.nearbyError,
+                      onRetry: () {
+                        MapProvider.clearLookupCaches();
+                        if (hasQuery) {
+                          final requestId = _cubit.startSearchPending();
+                          unawaited(
+                            _cubit.performSearch(
+                              _searchController.text,
+                              isAuthenticated: _isAuthenticated(),
+                              requestId: requestId,
+                            ),
+                          );
+                        } else if (_cubit.state.userLatitude == null ||
+                            _cubit.state.userLongitude == null) {
+                          unawaited(_initLocation());
+                        } else {
+                          _cubit.markNearbyRefreshing();
+                          unawaited(_cubit.loadNearbyPlaces());
+                        }
+                      },
                     ),
                   ),
                 ),
-                Expanded(
-                  child: FadeTransition(
-                    opacity: _resultsFadeAnimation,
-                    child: Material(
-                      color: context.colorScheme.surface.withValues(alpha: 0),
-                      child: SearchDestinationResults(
-                        places: displayList,
-                        hasQuery: hasQuery,
-                        isLoading: shouldShowLoading,
-                        isLoadingMoreNearby: state.isLoadingMoreNearby,
-                        bottomPadding: bottomPadding,
-                        scrollController: _scrollController,
-                        drivingDistances: state.drivingDistances,
-                        drivingDistanceRequests: state.drivingDistanceRequests,
-                        onPlaceSelected: _onPlaceSelected,
-                        errorMessage: hasQuery
-                            ? state.searchError
-                            : state.nearbyError,
-                        onRetry: () {
-                          MapProvider.clearLookupCaches();
-                          if (hasQuery) {
-                            final requestId = _cubit.startSearchPending();
-                            unawaited(
-                              _cubit.performSearch(
-                                _searchController.text,
-                                isAuthenticated: _isAuthenticated(),
-                                requestId: requestId,
-                              ),
-                            );
-                          } else if (_cubit.state.userLatitude == null ||
-                              _cubit.state.userLongitude == null) {
-                            unawaited(_initLocation());
-                          } else {
-                            _cubit.markNearbyRefreshing();
-                            unawaited(_cubit.loadNearbyPlaces());
-                          }
-                        },
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            );
-          },
-        );
+              ),
+            ],
+          );
+        },
+      ),
+    );
 
     return Scaffold(
       backgroundColor: context.colorScheme.surface,
