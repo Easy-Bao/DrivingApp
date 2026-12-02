@@ -11,7 +11,12 @@ class const ChatPageConfig({
   static const driver = ChatPageConfig(
     defaultPeerName: 'Passenger',
     callTooltip: 'Call passenger',
-    quickReplies: ['I have arrived', 'In traffic', 'At pickup point'],
+    quickReplies: [
+      'On my way',
+      'I have arrived',
+      'Stuck in traffic',
+      'At the pickup point',
+    ],
   );
 
   static const passenger = ChatPageConfig(
@@ -19,10 +24,10 @@ class const ChatPageConfig({
     callTooltip: 'Call driver',
     quickReplies: [
       'Where are you?',
-      "I'm at the pickup location",
-      'Wait please',
+      'At the pickup point',
       'Coming out now',
-      'Thank you!',
+      'Please wait',
+      'Thank you',
     ],
   );
 }

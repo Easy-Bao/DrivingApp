@@ -14,7 +14,7 @@ class const ChatQuickReplies({
     if (replies.isEmpty) return const SizedBox.shrink();
     final colors = context.colorScheme;
     return SizedBox(
-      height: AppSize.minimumTouchTarget,
+      height: 40,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
@@ -37,22 +37,19 @@ class const ChatQuickReplies({
                     colors.primary,
                   ),
                   onTap: () => onSelected(reply),
-                  child: Container(
-                    constraints: const BoxConstraints(minHeight: 40),
+                  child: Ink(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 14,
                       vertical: AppSpacing.sm,
                     ),
                     decoration: BoxDecoration(
-                      color: colors.surfaceContainerLowest,
+                      color: colors.surfaceContainerHigh,
                       borderRadius: BorderRadius.circular(AppRadius.pill),
-                      border: Border.all(color: colors.outlineVariant),
                     ),
-                    alignment: Alignment.center,
                     child: Text(
                       reply,
-                      style: context.textStyles.labelMedium?.copyWith(
-                        fontWeight: FontWeight.w600,
+                      style: context.textStyles.labelLarge?.copyWith(
+                        fontWeight: FontWeight.w500,
                         color: colors.onSurface,
                       ),
                     ),

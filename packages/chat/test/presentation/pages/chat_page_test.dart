@@ -191,7 +191,7 @@ void main() {
         }
         if (scenario == 'dialer unavailable') {
           expect(
-            find.text('Unable to open the phone dialer. Please try again.'),
+            find.text('Unable to open the dialer. Try again.'),
             findsOneWidget,
           );
         }
@@ -441,7 +441,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.enterText(find.byType(TextField), 'On my way');
+    await tester.enterText(find.byType(TextField), 'Near the gate');
     await tester.pump();
     await tester.tap(find.byTooltip('Send message'));
     await tester.pump();
@@ -466,7 +466,7 @@ void main() {
         ChatMessageReceived(
           ChatMessage(
             id: 'server-1',
-            text: 'On my way',
+            text: 'Near the gate',
             senderId: '7',
             isFromPeer: false,
             createdAt: DateTime.now(),
@@ -476,7 +476,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('On my way'), findsOneWidget);
+    expect(find.text('Near the gate'), findsOneWidget);
     expect(tester.state(transition), same(bubbleState));
     expect(tester.takeException(), isNull);
   });

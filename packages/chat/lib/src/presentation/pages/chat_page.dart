@@ -279,10 +279,10 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
         Ok(:final value) => value,
       };
       if (phone != null && !await launchUrl(Uri(scheme: 'tel', path: phone))) {
-        error = 'Unable to open the phone dialer. Please try again.';
+        error = 'Unable to open the dialer. Try again.';
       }
     } catch (_) {
-      error = 'Unable to start the call. Please try again.';
+      error = 'Unable to start the call. Try again.';
     } finally {
       if (mounted) {
         setState(() => _isCalling = false);

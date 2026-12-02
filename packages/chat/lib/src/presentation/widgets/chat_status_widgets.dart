@@ -68,26 +68,7 @@ class const ChatEmptyState({
                 const SizedBox(height: AppSpacing.lg),
                 OutlinedButton(
                   onPressed: onRetry,
-                  style:
-                      OutlinedButton.styleFrom(
-                        backgroundColor: colors.surfaceContainerLowest,
-                        foregroundColor: colors.onSurface,
-                        side: BorderSide(color: colors.outlineVariant),
-                        enableFeedback: false,
-                        splashFactory: NoSplash.splashFactory,
-                        minimumSize: const Size(0, AppSize.minimumTouchTarget),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: AppSpacing.xl,
-                          vertical: AppSpacing.md,
-                        ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(AppRadius.md),
-                        ),
-                      ).copyWith(
-                        overlayColor: AppQuietInteraction.focusOverlay(
-                          colors.primary,
-                        ),
-                      ),
+                  style: AppQuietInteraction.outlinedButtonStyle(context),
                   child: const Text('Try again', textAlign: TextAlign.center),
                 ),
               ],
