@@ -823,14 +823,13 @@ class _FindingDriverPageContentState() extends State<FindingDriverPageContent> {
         distance: widget.distance,
         duration: widget.duration,
         requestCreated: state.sessionId.isNotEmpty,
-        isSendingRequest: state.sessionId.isEmpty,
         onCancelPressed: _handleCancel,
         isCanceling: _isLeaving,
       ),
       BookingSessionRecoveryFailure() => FindingDriverSearchingPanel(
         message: state.sessionId.isNotEmpty
-            ? 'Unable to refresh your request'
-            : 'We could not confirm your request yet',
+            ? 'Unable to refresh your request.'
+            : 'Unable to confirm your request.',
         fare: fare,
         baseFare: widget.baseFare,
         destination: destination,
@@ -839,7 +838,6 @@ class _FindingDriverPageContentState() extends State<FindingDriverPageContent> {
         distance: widget.distance,
         duration: widget.duration,
         requestCreated: state.sessionId.isNotEmpty,
-        isSendingRequest: state.sessionId.isEmpty,
         animate: false,
         refreshError: state.message,
         onRetryPressed: () =>

@@ -4,13 +4,14 @@ import 'package:design_system/design_system.dart';
 import 'package:foundation/foundation.dart';
 import 'package:maps/maps.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:passenger/src/features/booking/presentation/widgets/booking_button_styles.dart';
 import 'package:passenger/src/features/booking/presentation/widgets/finding_driver_route_connector.dart';
+import 'package:passenger/src/features/booking/presentation/widgets/finding_driver_sheet.dart';
 
 class FindingDriverSearchingPanel extends StatelessWidget {
   const FindingDriverSearchingPanel({
     super.key,
     required this.message,
-    this.selectedDriverName,
     required this.fare,
     this.baseFare,
     required this.destination,
@@ -18,9 +19,7 @@ class FindingDriverSearchingPanel extends StatelessWidget {
     this.tipAmount,
     this.distance,
     this.duration,
-    this.expiresAt,
     this.requestCreated = false,
-    this.isSendingRequest = false,
     this.animate = true,
     this.refreshError,
     this.onRetryPressed,
@@ -29,7 +28,6 @@ class FindingDriverSearchingPanel extends StatelessWidget {
   });
 
   final String message;
-  final String? selectedDriverName;
   final double fare;
   final double? baseFare;
   final Place destination;
@@ -37,423 +35,310 @@ class FindingDriverSearchingPanel extends StatelessWidget {
   final int? tipAmount;
   final String? distance;
   final String? duration;
-  final DateTime? expiresAt;
   final bool requestCreated;
-  final bool isSendingRequest;
   final bool animate;
   final String? refreshError;
   final VoidCallback? onRetryPressed;
   final VoidCallback onCancelPressed;
   final bool isCanceling;
 
-  String _resolvePickupTitle() {
-    final addr = pickupAddress?.trim() ?? '';
-    if (addr.isEmpty) return 'Current location';
-    final commaIndex = addr.indexOf(',');
-    if (commaIndex > 0) {
-      return addr.substring(0, commaIndex).trim();
-    }
-    return addr;
+  String get _pickupAddress {
+    final address = pickupAddress?.trim() ?? '';
+    return address.isEmpty ? 'Current location' : address;
   }
 
-  String _resolvePickupSubtitle() {
-    final addr = pickupAddress?.trim() ?? '';
-    if (addr.isEmpty) return 'Current pickup location';
-    return addr;
+  String get _pickupTitle {
+    final address = _pickupAddress;
+    final commaIndex = address.indexOf(',');
+    return commaIndex > 0 ? address.substring(0, commaIndex).trim() : address;
   }
 
-  String _resolveDestinationTitle() {
+  String get _destinationTitle {
     final name = destination.name.trim();
-    if (name.isNotEmpty) return name;
-    return destination.displayName;
+    return name.isNotEmpty ? name : destination.displayName;
   }
 
-  String _resolveDestinationSubtitle() {
-    final full = destination.fullAddress.trim();
-    if (full.isNotEmpty) return full;
-    return _resolveDestinationTitle();
+  String get _destinationAddress {
+    final address = destination.fullAddress.trim();
+    return address.isNotEmpty ? address : _destinationTitle;
   }
 
-  String _resolveDropoffMeta() {
-    final parts = <String>[];
-    final trimmedDistance = distance?.trim() ?? '';
-    if (trimmedDistance.isNotEmpty) {
-      parts.add(trimmedDistance);
-    }
-    final trimmedDuration = duration?.trim() ?? '';
-    if (trimmedDuration.isNotEmpty) {
-      parts.add(trimmedDuration);
-    }
-    if (parts.isEmpty) return 'Drop off';
-    return 'Drop off · ${parts.join(' · ')}';
+  String get _dropoffLabel {
+    final parts = [
+      'Drop off',
+      for (final part in [distance, duration])
+        if (part != null && part.trim().isNotEmpty) part.trim(),
+    ];
+    return parts.join(' · ');
   }
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.colorScheme;
-    final pickupTitle = _resolvePickupTitle();
-    final pickupSubtitle = _resolvePickupSubtitle();
-    final destinationTitle = _resolveDestinationTitle();
-    final destinationSubtitle = _resolveDestinationSubtitle();
-    final dropoffMeta = _resolveDropoffMeta();
-
-    final resolvedTip = tipAmount ?? 0;
+    final colors = context.colorScheme;
+    final hairline = colors.outlineVariant.withValues(alpha: 0.7);
+    final tip = tipAmount ?? 0;
     final explicitBaseFare = baseFare;
     final resolvedBaseFare =
-        explicitBaseFare ??
-        (fare >= resolvedTip && resolvedTip > 0 ? fare - resolvedTip : fare);
-    final resolvedTotalFare = explicitBaseFare != null && tipAmount != null
-        ? explicitBaseFare + resolvedTip
+        explicitBaseFare ?? (tip > 0 && fare >= tip ? fare - tip : fare);
+    final totalFare = explicitBaseFare != null && tipAmount != null
+        ? explicitBaseFare + tip
         : fare;
+    final visibleRefreshError = refreshError?.trim() ?? '';
 
-    final displayFare = formatPesoAmount(resolvedBaseFare);
-    final displayTip = formatPesoAmount(resolvedTip.toDouble());
-    final displayTotal = formatPesoAmount(resolvedTotalFare);
-    final visibleRefreshError = refreshError?.trim();
-
-    final hairline = colorScheme.outlineVariant.withValues(alpha: 0.7);
-    return Material(
+    return FindingDriverSheet(
       key: const ValueKey<String>('finding-driver-searching-panel'),
-      color: colorScheme.surfaceContainerLowest,
-      shape: RoundedRectangleBorder(
-        borderRadius: const BorderRadius.vertical(
-          top: Radius.circular(AppRadius.sheet),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(
+          AppLayout.pagePadding,
+          AppSpacing.xl,
+          AppLayout.pagePadding,
+          AppLayout.pagePadding,
         ),
-        side: BorderSide(color: colorScheme.outlineVariant),
-      ),
-      clipBehavior: Clip.antiAlias,
-      elevation: 4,
-      shadowColor: colorScheme.onSurface.withValues(alpha: 0.08),
-      child: SafeArea(
-        top: false,
-        child: ConstrainedBox(
-          constraints: BoxConstraints(
-            maxHeight: MediaQuery.sizeOf(context).height * 0.72,
-          ),
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(
-              AppLayout.pagePadding,
-              AppSpacing.md,
-              AppLayout.pagePadding,
-              AppLayout.pagePadding,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            FindingDriverSheetHeader(
+              title: _SearchingDriverTitle(animate: animate),
+              subtitle: message,
             ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Center(
-                  child: Container(
-                    width: 36,
-                    height: 4,
-                    margin: const EdgeInsets.only(bottom: AppSpacing.lg),
-                    decoration: BoxDecoration(
-                      color: colorScheme.outlineVariant,
-                      borderRadius: BorderRadius.circular(AppRadius.pill),
+            const SizedBox(height: AppSpacing.lg),
+            Container(
+              key: const ValueKey<String>('finding-driver-location-card'),
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.lg,
+                vertical: 14,
+              ),
+              decoration: BoxDecoration(
+                color: colors.surfaceContainerLowest,
+                borderRadius: BorderRadius.circular(AppRadius.lg),
+                border: Border.all(color: colors.outlineVariant),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  IntrinsicHeight(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Column(
+                          children: [
+                            const Padding(
+                              padding: EdgeInsets.only(top: 2),
+                              child: RouteStopMarker(isPickup: true, size: 20),
+                            ),
+                            Expanded(
+                              child: Center(
+                                child: SizedBox(
+                                  width: 2,
+                                  height: double.infinity,
+                                  child: FindingDriverRouteConnector(
+                                    color: colors.outlineVariant,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            const Padding(
+                              padding: EdgeInsets.only(bottom: 2),
+                              child: RouteStopMarker(isPickup: false, size: 20),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              _RouteStop(
+                                label: 'Pick up',
+                                title: _pickupTitle,
+                                address: _pickupAddress,
+                              ),
+                              Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 10,
+                                ),
+                                child: Divider(height: 1, color: hairline),
+                              ),
+                              _RouteStop(
+                                label: _dropoffLabel,
+                                title: _destinationTitle,
+                                address: _destinationAddress,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                ),
-                Semantics(
-                  container: true,
-                  liveRegion: true,
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            if (selectedDriverName case final driverName?)
-                              Text(
-                                'Waiting for $driverName',
-                                style: context.textStyles.titleLarge?.copyWith(
-                                  color: colorScheme.onSurface,
-                                  fontWeight: FontWeight.w700,
-                                  letterSpacing: -0.3,
-                                ),
-                              )
-                            else
-                              _SearchingDriverTitle(
-                                animate: animate,
-                                style: context.textStyles.titleLarge?.copyWith(
-                                  color: colorScheme.onSurface,
-                                  fontWeight: FontWeight.w700,
-                                  letterSpacing: -0.3,
-                                ),
-                              ),
-                            const SizedBox(height: 4),
-                            Text(
-                              message,
-                              style: context.textStyles.bodyMedium?.copyWith(
-                                color: colorScheme.onSurfaceVariant,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 10),
+                    child: Divider(height: 1, color: hairline),
                   ),
-                ),
-                const SizedBox(height: 14),
-                Divider(height: 1, thickness: 1, color: hairline),
-                const SizedBox(height: AppSpacing.lg),
-                Container(
-                  key: const ValueKey<String>('finding-driver-location-card'),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.lg,
-                    vertical: 14,
-                  ),
-                  decoration: BoxDecoration(
-                    color: colorScheme.surfaceContainerLowest,
-                    borderRadius: BorderRadius.circular(AppRadius.lg),
-                    border: Border.all(color: colorScheme.outlineVariant),
-                  ),
-                  child: Column(
-                    children: [
-                      IntrinsicHeight(
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Column(
-                              children: [
-                                const Padding(
-                                  padding: EdgeInsets.only(top: 2),
-                                  child: RouteStopMarker(
-                                    isPickup: true,
-                                    size: 20,
-                                  ),
-                                ),
-                                Expanded(
-                                  child: Center(
-                                    child: SizedBox(
-                                      width: 2,
-                                      height: double.infinity,
-                                      child: FindingDriverRouteConnector(
-                                        color: colorScheme.outlineVariant,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                const Padding(
-                                  padding: EdgeInsets.only(bottom: 2),
-                                  child: RouteStopMarker(
-                                    isPickup: false,
-                                    size: 20,
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(width: 14),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    'Pick up · Now',
-                                    style: context.textStyles.labelSmall
-                                        ?.copyWith(
-                                          color: colorScheme.onSurfaceVariant,
-                                        ),
-                                  ),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    pickupTitle,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: context.textStyles.bodyLarge
-                                        ?.copyWith(
-                                          fontWeight: FontWeight.w600,
-                                          color: colorScheme.onSurface,
-                                        ),
-                                  ),
-                                  if (pickupSubtitle.isNotEmpty) ...[
-                                    const SizedBox(height: 2),
-                                    Text(
-                                      pickupSubtitle,
-                                      maxLines: 2,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: context.textStyles.bodySmall
-                                          ?.copyWith(
-                                            color: colorScheme.onSurfaceVariant,
-                                            height: 1.35,
-                                          ),
-                                    ),
-                                  ],
-                                  Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                      vertical: 10,
-                                    ),
-                                    child: Divider(height: 1, color: hairline),
-                                  ),
-                                  Text(
-                                    dropoffMeta,
-                                    style: context.textStyles.labelSmall
-                                        ?.copyWith(
-                                          color: colorScheme.onSurfaceVariant,
-                                        ),
-                                  ),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    destinationTitle,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: context.textStyles.bodyLarge
-                                        ?.copyWith(
-                                          fontWeight: FontWeight.w600,
-                                          color: colorScheme.onSurface,
-                                        ),
-                                  ),
-                                  if (destinationSubtitle.isNotEmpty) ...[
-                                    const SizedBox(height: 2),
-                                    Text(
-                                      destinationSubtitle,
-                                      maxLines: 2,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: context.textStyles.bodySmall
-                                          ?.copyWith(
-                                            color: colorScheme.onSurfaceVariant,
-                                            height: 1.35,
-                                          ),
-                                    ),
-                                  ],
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 10),
-                        child: Divider(height: 1, color: hairline),
-                      ),
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.center,
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(
-                                  '$displayFare | Tip: $displayTip',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: context.textStyles.bodySmall?.tabular
-                                      .copyWith(
-                                        color: colorScheme.onSurfaceVariant,
-                                      ),
-                                ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  'Total: $displayTotal',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: context.textStyles.titleMedium?.tabular
-                                      .copyWith(
-                                        fontWeight: FontWeight.w700,
-                                        color: colorScheme.onSurface,
-                                      ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-                if (visibleRefreshError != null &&
-                    visibleRefreshError.isNotEmpty) ...[
-                  const SizedBox(height: AppSpacing.sm),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          visibleRefreshError,
-                          style: context.textStyles.bodySmall?.copyWith(
-                            color: colorScheme.error,
-                          ),
-                        ),
-                      ),
-                      if (onRetryPressed != null)
-                        TextButton(
-                          onPressed: onRetryPressed,
-                          style:
-                              TextButton.styleFrom(
-                                foregroundColor: colorScheme.onSurface,
-                                enableFeedback: false,
-                                splashFactory: NoSplash.splashFactory,
-                              ).copyWith(
-                                overlayColor: WidgetStateProperty.resolveWith(
-                                  (states) =>
-                                      states.contains(WidgetState.focused)
-                                      ? colorScheme.primary.withValues(
-                                          alpha: 0.12,
-                                        )
-                                      : Colors.transparent,
-                                ),
-                              ),
-                          child: const Text('Retry'),
-                        ),
-                    ],
+                  _FareSummary(
+                    baseFare: resolvedBaseFare,
+                    tip: tip,
+                    total: totalFare,
                   ),
                 ],
-                const SizedBox(height: AppSpacing.lg),
-                FilledButton(
-                  key: const ValueKey<String>('cancel-booking-button'),
-                  onPressed: isCanceling ? null : onCancelPressed,
-                  style:
-                      FilledButton.styleFrom(
-                        backgroundColor: colorScheme.onSurface,
-                        foregroundColor: colorScheme.surface,
-                        elevation: 0,
-                        enableFeedback: false,
-                        splashFactory: NoSplash.splashFactory,
-                        minimumSize: const Size.fromHeight(
-                          AppSize.controlHeight,
-                        ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(AppRadius.lg),
-                        ),
-                        textStyle: context.textStyles.labelLarge?.copyWith(
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ).copyWith(
-                        overlayColor: WidgetStateProperty.resolveWith(
-                          (states) => states.contains(WidgetState.focused)
-                              ? colorScheme.surface.withValues(alpha: 0.16)
-                              : Colors.transparent,
-                        ),
-                      ),
-                  child: isCanceling
-                      ? SizedBox.square(
-                          dimension: 18,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: colorScheme.surface,
-                          ),
-                        )
-                      : const Text('Cancel booking'),
-                ),
-              ],
+              ),
             ),
-          ),
+            if (visibleRefreshError.isNotEmpty) ...[
+              const SizedBox(height: AppSpacing.sm),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      visibleRefreshError,
+                      style: context.textStyles.bodySmall?.copyWith(
+                        color: colors.error,
+                      ),
+                    ),
+                  ),
+                  if (onRetryPressed != null)
+                    TextButton(
+                      onPressed: onRetryPressed,
+                      style: bookingTextButtonStyle(
+                        context,
+                        foregroundColor: colors.onSurface,
+                        expand: false,
+                      ),
+                      child: const Text('Retry'),
+                    ),
+                ],
+              ),
+            ],
+            const SizedBox(height: AppSpacing.lg),
+            OutlinedButton(
+              key: const ValueKey<String>('cancel-booking-button'),
+              onPressed: isCanceling ? null : onCancelPressed,
+              style: bookingOutlinedButtonStyle(
+                context,
+                foregroundColor: colors.error,
+              ),
+              child: isCanceling
+                  ? SizedBox.square(
+                      dimension: 18,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: colors.error,
+                      ),
+                    )
+                  : Text(requestCreated ? 'Cancel request' : 'Cancel search'),
+            ),
+          ],
         ),
       ),
     );
   }
 }
 
+class const _RouteStop({
+  required this.label,
+  required this.title,
+  required this.address,
+}) extends StatelessWidget {
+  final String label;
+  final String title;
+  final String address;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: context.textStyles.labelSmall?.copyWith(
+            color: colors.onSurfaceVariant,
+          ),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          title,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: context.textStyles.bodyLarge?.copyWith(
+            fontWeight: FontWeight.w600,
+            color: colors.onSurface,
+          ),
+        ),
+        if (address != title) ...[
+          const SizedBox(height: 2),
+          Text(
+            address,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: context.textStyles.bodySmall?.copyWith(
+              color: colors.onSurfaceVariant,
+              height: 1.35,
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class const _FareSummary({
+  required this.baseFare,
+  required this.tip,
+  required this.total,
+}) extends StatelessWidget {
+  final double baseFare;
+  final int tip;
+  final double total;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colorScheme;
+    final captionStyle = context.textStyles.bodySmall?.tabular.copyWith(
+      color: colors.onSurfaceVariant,
+    );
+    return Column(
+      key: const ValueKey<String>('finding-driver-fare'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(child: Text('Total · Cash', style: captionStyle)),
+            const SizedBox(width: AppSpacing.md),
+            Text(
+              formatPesoAmount(total),
+              style: context.textStyles.titleMedium?.tabular.copyWith(
+                fontWeight: FontWeight.w700,
+                color: colors.onSurface,
+              ),
+            ),
+          ],
+        ),
+        if (tip > 0) ...[
+          const SizedBox(height: 2),
+          Text(
+            'Fare ${formatPesoAmount(baseFare)} · '
+            'Tip ${formatPesoAmount(tip.toDouble())}',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: captionStyle,
+          ),
+        ],
+      ],
+    );
+  }
+}
+
 class _SearchingDriverTitle extends StatefulWidget {
-  const _SearchingDriverTitle({required this.animate, required this.style});
+  const _SearchingDriverTitle({required this.animate});
 
   final bool animate;
-  final TextStyle? style;
 
   @override
   State<_SearchingDriverTitle> createState() => _SearchingDriverTitleState();
 }
 
 class _SearchingDriverTitleState extends State<_SearchingDriverTitle> {
+  static const String _title = 'Finding a driver';
   static const Duration _dotInterval = Duration(milliseconds: 500);
 
   Timer? _dotTimer;
@@ -467,17 +352,13 @@ class _SearchingDriverTitleState extends State<_SearchingDriverTitle> {
     if (shouldRun) {
       _dotTimer ??= Timer.periodic(_dotInterval, (_) {
         if (!mounted) return;
-        setState(() {
-          _dotCount = _dotCount <= 1 ? 3 : _dotCount - 1;
-        });
+        setState(() => _dotCount = _dotCount <= 1 ? 3 : _dotCount - 1);
       });
-    } else {
-      _dotTimer?.cancel();
-      _dotTimer = null;
-      if (_dotCount != 3 && mounted) {
-        setState(() => _dotCount = 3);
-      }
+      return;
     }
+    _dotTimer?.cancel();
+    _dotTimer = null;
+    if (_dotCount != 3 && mounted) setState(() => _dotCount = 3);
   }
 
   @override
@@ -489,9 +370,7 @@ class _SearchingDriverTitleState extends State<_SearchingDriverTitle> {
   @override
   void didUpdateWidget(covariant _SearchingDriverTitle oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.animate != widget.animate) {
-      _syncTimer();
-    }
+    if (oldWidget.animate != widget.animate) _syncTimer();
   }
 
   @override
@@ -502,21 +381,20 @@ class _SearchingDriverTitleState extends State<_SearchingDriverTitle> {
 
   @override
   Widget build(BuildContext context) {
+    final style = DefaultTextStyle.of(context).style;
     return Text.rich(
       TextSpan(
-        text: 'Searching for a driver',
+        text: _title,
         children: [
           TextSpan(text: '.' * _dotCount),
-          // Keep the title width stable throughout the dots cycle.
+          // Hidden dots keep the title width fixed so the line never reflows.
           TextSpan(
             text: '.' * (3 - _dotCount),
-            style: (widget.style ?? DefaultTextStyle.of(context).style)
-                .copyWith(color: Colors.transparent),
+            style: style.copyWith(color: Colors.transparent),
           ),
         ],
       ),
-      style: widget.style,
-      semanticsLabel: 'Searching for a driver',
+      semanticsLabel: _title,
     );
   }
 }

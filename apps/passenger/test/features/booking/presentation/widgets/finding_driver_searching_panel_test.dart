@@ -31,7 +31,7 @@ void main() {
       ),
     );
 
-    expect(find.text('Searching for a driver...'), findsOneWidget);
+    expect(find.text('Finding a driver...'), findsOneWidget);
     expect(find.textContaining('Booking ID'), findsNothing);
     expect(find.byKey(const ValueKey('copy-booking-id-button')), findsNothing);
   });
@@ -56,7 +56,7 @@ void main() {
         ),
       );
 
-      expect(find.text('Pick up · Now'), findsOneWidget);
+      expect(find.text('Pick up'), findsOneWidget);
       expect(find.text('Mountain View'), findsOneWidget);
       expect(find.text('Mountain View, California'), findsOneWidget);
 
@@ -74,7 +74,7 @@ void main() {
   );
 
   testWidgets(
-    'keeps fare and tip above the total without a money icon and cancels',
+    'hides a zero tip and cancels the search from an outlined action',
     (tester) async {
       var canceled = false;
       await tester.pumpWidget(
@@ -91,14 +91,10 @@ void main() {
       );
 
       expect(find.byIcon(LucideIcons.banknote), findsNothing);
-      expect(find.text('₱27.57 | Tip: ₱0.00'), findsOneWidget);
-      expect(find.text('Total: ₱27.57'), findsOneWidget);
-      final breakdownPosition = tester.getTopLeft(
-        find.text('₱27.57 | Tip: ₱0.00'),
-      );
-      final totalPosition = tester.getTopLeft(find.text('Total: ₱27.57'));
-      expect(totalPosition.dy, greaterThan(breakdownPosition.dy));
-      expect(totalPosition.dx, breakdownPosition.dx);
+      expect(find.text('Total · Cash'), findsOneWidget);
+      expect(find.text('₱27.57'), findsOneWidget);
+      expect(find.textContaining('Tip'), findsNothing);
+      expect(find.text('Current location'), findsOneWidget);
       for (final isPickup in [true, false]) {
         final marker = find.descendant(
           of: find.byWidgetPredicate(
@@ -117,25 +113,17 @@ void main() {
       );
       expect(cardFinder, findsOneWidget);
       expect(
-        find.descendant(of: cardFinder, matching: find.text('Total: 27.57')),
-        findsNothing,
-      );
-      expect(
-        find.descendant(of: cardFinder, matching: find.text('Total: ₱27.57')),
+        find.descendant(of: cardFinder, matching: find.text('₱27.57')),
         findsOneWidget,
       );
 
-      final cancelButton = tester.widget<FilledButton>(
+      final cancelButton = tester.widget<OutlinedButton>(
         find.byKey(const ValueKey('cancel-booking-button')),
       );
-      final colors = Theme.of(tester.element(find.byType(FilledButton)))
+      final colors = Theme.of(tester.element(find.byType(OutlinedButton)))
           .colorScheme;
-      expect(
-        cancelButton.style!.backgroundColor!.resolve({}),
-        colors.onSurface,
-      );
-      expect(cancelButton.style!.foregroundColor!.resolve({}), colors.surface);
-      final cancelBtn = find.text('Cancel booking');
+      expect(cancelButton.style!.foregroundColor!.resolve({}), colors.error);
+      final cancelBtn = find.text('Cancel search');
       expect(cancelBtn, findsOneWidget);
       await tester.tap(cancelBtn);
       await tester.pump();
@@ -143,37 +131,36 @@ void main() {
     },
   );
 
-  testWidgets(
-    'shows fare, tip, and total when tip is added and keeps amount inside card',
-    (tester) async {
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: FindingDriverSearchingPanel(
-              message: 'Searching for a driver',
-              fare: 37.57,
-              baseFare: 27.57,
-              tipAmount: 10,
-              destination: destination,
-              onCancelPressed: () {},
-            ),
+  testWidgets('shows the fare and tip split only when a tip is added', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: FindingDriverSearchingPanel(
+            message: 'Searching for a driver',
+            fare: 37.57,
+            baseFare: 27.57,
+            tipAmount: 10,
+            destination: destination,
+            onCancelPressed: () {},
           ),
         ),
-      );
+      ),
+    );
 
-      expect(find.byIcon(LucideIcons.banknote), findsNothing);
-      expect(find.text('₱27.57 | Tip: ₱10.00'), findsOneWidget);
-      expect(find.text('Total: ₱37.57'), findsOneWidget);
-      expect(find.textContaining('Solo'), findsNothing);
+    expect(find.byIcon(LucideIcons.banknote), findsNothing);
+    expect(find.text('Fare ₱27.57 · Tip ₱10.00'), findsOneWidget);
+    expect(find.text('₱37.57'), findsOneWidget);
+    expect(find.textContaining('Solo'), findsNothing);
 
-      final cardFinder = find.byKey(
-        const ValueKey<String>('finding-driver-location-card'),
-      );
-      expect(cardFinder, findsOneWidget);
-      expect(
-        find.descendant(of: cardFinder, matching: find.text('Total: ₱37.57')),
-        findsOneWidget,
-      );
-    },
-  );
+    final cardFinder = find.byKey(
+      const ValueKey<String>('finding-driver-location-card'),
+    );
+    expect(cardFinder, findsOneWidget);
+    expect(
+      find.descendant(of: cardFinder, matching: find.text('₱37.57')),
+      findsOneWidget,
+    );
+  });
 }
