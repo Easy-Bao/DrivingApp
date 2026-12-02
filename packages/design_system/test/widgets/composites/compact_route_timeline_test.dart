@@ -30,7 +30,7 @@ void main() {
     expect(pickupCenter.dx, destinationCenter.dx);
     expect(destinationCenter.dy, greaterThan(pickupCenter.dy));
     expect(find.text('Pickup'), findsOneWidget);
-    expect(find.text('Drop Off'), findsOneWidget);
+    expect(find.text('Drop off'), findsOneWidget);
   });
 
   testWidgets('grows to fit scaled route labels and values', (tester) async {

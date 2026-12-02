@@ -35,7 +35,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Current route'), findsOneWidget);
-    expect(find.text('Open Location Settings'), findsOneWidget);
+    expect(find.text('Open location settings'), findsOneWidget);
     expect(find.text('Try again'), findsOneWidget);
     final sheetSize = tester.getSize(
       find.byKey(const ValueKey<String>('location-access-overlay-sheet')),
@@ -43,7 +43,7 @@ void main() {
     expect(sheetSize.width, 320);
     expect(sheetSize.height, lessThan(350));
 
-    await tester.tap(find.text('Open Location Settings'));
+    await tester.tap(find.text('Open location settings'));
     await tester.tap(find.text('Try again'));
 
     expect(locationSettingsOpened, isTrue);
@@ -68,8 +68,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Try again'), findsOneWidget);
-    expect(find.text('Open Location Settings'), findsNothing);
-    expect(find.text('Open App Settings'), findsNothing);
+    expect(find.text('Open location settings'), findsNothing);
+    expect(find.text('Open settings'), findsNothing);
     await tester.tap(find.text('Try again'));
     expect(retried, isTrue);
   });
@@ -90,9 +90,9 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Open App Settings'), findsOneWidget);
+    expect(find.text('Open settings'), findsOneWidget);
     expect(find.text('Try again'), findsOneWidget);
-    expect(find.text('Open Location Settings'), findsNothing);
+    expect(find.text('Open location settings'), findsNothing);
     expect(
       find.descendant(
         of: find.byType(FilledButton),
@@ -131,7 +131,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Open Location Settings'), findsOneWidget);
+    expect(find.text('Open location settings'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

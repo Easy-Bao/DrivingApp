@@ -6,7 +6,7 @@ class const CompactRouteTimeline({
   required this.pickup,
   required this.dropoff,
   this.pickupLabel = 'Pickup',
-  this.dropoffLabel = 'Drop Off',
+  this.dropoffLabel = 'Drop off',
 }) extends StatelessWidget {
   final String pickup;
   final String dropoff;

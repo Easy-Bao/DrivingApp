@@ -250,10 +250,10 @@ class const _LocationAccessSheet({
 
   _LocationAccessPresentation get _presentation {
     return switch (state) {
-      LocationAccessOverlayState.checking => _LocationAccessPresentation(
+      LocationAccessOverlayState.checking => const _LocationAccessPresentation(
         icon: LucideIcons.loader_circle,
-        title: 'Checking location access',
-        message: '$appName is checking your phone settings and permission.',
+        title: 'Checking location',
+        message: 'This takes a moment.',
         tone: _LocationAccessTone.neutral,
       ),
       LocationAccessOverlayState.permissionDenied =>
@@ -266,15 +266,14 @@ class const _LocationAccessSheet({
       LocationAccessOverlayState.serviceDisabled => _LocationAccessPresentation(
         icon: LucideIcons.map_pin_off,
         title: 'Location services are off',
-        message:
-            'Turn on your phone location service, then return to $appName.',
+        message: 'Turn on location, then return to $appName.',
         tone: _LocationAccessTone.warning,
       ),
       LocationAccessOverlayState.permissionDeniedForever =>
         _LocationAccessPresentation(
           icon: LucideIcons.settings,
-          title: 'Location permission is blocked',
-          message: 'Allow location in app settings, then return to $appName.',
+          title: 'Location is blocked',
+          message: 'Allow location in Settings, then return to $appName.',
           tone: _LocationAccessTone.error,
         ),
     };
@@ -291,14 +290,14 @@ class const _LocationAccessSheet({
         onOpenLocationSettings == null
             ? null
             : _LocationAccessAction(
-                label: 'Open Location Settings',
+                label: 'Open location settings',
                 callback: onOpenLocationSettings!,
               ),
       LocationAccessOverlayState.permissionDeniedForever =>
         onOpenAppSettings == null
             ? null
             : _LocationAccessAction(
-                label: 'Open App Settings',
+                label: 'Open settings',
                 callback: onOpenAppSettings!,
               ),
     };

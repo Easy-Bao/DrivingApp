@@ -104,7 +104,7 @@ class _TripSafetyReportFormState extends State<TripSafetyReportForm> {
     try {
       error = await widget.onSubmit(category, description);
     } catch (_) {
-      error = 'Unable to submit your report. Please try again.';
+      error = 'Unable to submit your report. Try again.';
     }
     if (!mounted) return;
     if (error != null) {
@@ -131,7 +131,8 @@ class _TripSafetyReportFormState extends State<TripSafetyReportForm> {
         child: SingleChildScrollView(
           child: AppCompletionView(
             title: 'Report received',
-            message: 'Thank you for letting us know. Your report has been saved and our safety team will review it.',
+            message:
+                'Thanks for letting us know. Our safety team will review it.',
             primaryActionLabel: 'Done',
             onPrimaryAction: () => Navigator.of(context).pop(true),
           ),

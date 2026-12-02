@@ -28,7 +28,7 @@ class AppPasswordResetFlow extends StatefulWidget {
     this.isResending = false,
     this.isCompleted = false,
     this.completedTitle = 'Password updated',
-    this.completedMessage = 'Your password has been reset. You can now sign in with your new password.',
+    this.completedMessage = 'Sign in with your new password.',
     this.completedActionLabel = 'Back to sign in',
     this.onCompletedAction,
     this.errorMessage,
