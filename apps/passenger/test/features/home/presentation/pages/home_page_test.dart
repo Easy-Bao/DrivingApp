@@ -382,9 +382,9 @@ void main() {
     await tester.tap(find.text('Search Robinsons'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Active Ride in Progress'), findsOneWidget);
+    expect(find.text('Ride in progress'), findsOneWidget);
     expect(find.textContaining('Alex'), findsWidgets);
-    expect(find.text('Resume Trip'), findsOneWidget);
+    expect(find.text('Resume trip'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -862,8 +862,8 @@ void main() {
     await tester.tap(find.text('Work'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Active Ride in Progress'), findsOneWidget);
-    expect(find.text('Resume Trip'), findsOneWidget);
+    expect(find.text('Ride in progress'), findsOneWidget);
+    expect(find.text('Resume trip'), findsOneWidget);
   });
 
   testWidgets(
@@ -1107,7 +1107,7 @@ void main() {
       await tester.tap(find.text('Search Robinsons'));
       await tester.pumpAndSettle();
       expect(searchOpened, isFalse);
-      expect(find.text('Booking Request in Progress'), findsOneWidget);
+      expect(find.text('Request in progress'), findsOneWidget);
       expect(find.textContaining('Robinsons Place'), findsOneWidget);
 
       await tester.tap(find.text('Dismiss'));
@@ -1116,9 +1116,9 @@ void main() {
       // Tapping saved place also blocks new booking and lets user view active request.
       await tester.tap(find.text('Work'));
       await tester.pumpAndSettle();
-      expect(find.text('Booking Request in Progress'), findsOneWidget);
+      expect(find.text('Request in progress'), findsOneWidget);
 
-      await tester.tap(find.text('View Request'));
+      await tester.tap(find.text('View request'));
       await tester.pumpAndSettle();
       expect(find.text('Finding Screen'), findsOneWidget);
       expect(findingExtra?['distanceKm'], 2.4);
@@ -1200,8 +1200,8 @@ void main() {
       await tester.tap(find.text('Search Robinsons'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Driver Accepted Your Trip'), findsOneWidget);
-      expect(find.text('Resume Trip'), findsOneWidget);
+      expect(find.text('Driver on the way'), findsOneWidget);
+      expect(find.text('Resume trip'), findsOneWidget);
     },
   );
 
@@ -1306,9 +1306,9 @@ void main() {
       await tester.tap(find.text('Search Robinsons'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Driver Search in Progress'), findsOneWidget);
+      expect(find.text('Search in progress'), findsOneWidget);
       expect(find.textContaining('Cafe at Mountain View'), findsOneWidget);
-      expect(find.text('View Search'), findsOneWidget);
+      expect(find.text('View search'), findsOneWidget);
     },
   );
 }

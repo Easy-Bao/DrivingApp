@@ -773,8 +773,8 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Driver accepted'), findsOneWidget);
-      expect(find.text('Kuya Ben is on the way'), findsOneWidget);
-      await tester.tap(find.text('Resume Trip'));
+      expect(find.text('Kuya Ben is on the way.'), findsOneWidget);
+      await tester.tap(find.text('Resume trip'));
       await tester.pumpAndSettle();
 
       expect(resumedRideId, 'ride-77');

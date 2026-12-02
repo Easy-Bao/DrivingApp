@@ -10,10 +10,9 @@ Future<void> showHomeActiveRideBlockedDialog(
 }) {
   return _showHomeNoticeDialog(
     context,
-    title: 'Active Ride in Progress',
-    content:
-        'You already have an active trip with $driverName. Please complete or cancel your ongoing ride before booking another.',
-    primaryLabel: 'Resume Trip',
+    title: 'Ride in progress',
+    content: 'Finish or cancel your ride with $driverName first.',
+    primaryLabel: 'Resume trip',
     onPrimaryAction: onResumeTrip,
   );
 }
@@ -38,9 +37,9 @@ Future<void> showHomeActiveBookingBlockedDialog(
   VoidCallback? primaryAction;
 
   if (isMatchedOrRecovered) {
-    title = 'Driver Accepted Your Trip';
-    content = 'Your driver has already accepted your ride. Please resume or complete your ongoing trip before booking another.';
-    primaryLabel = 'Resume Trip';
+    title = 'Driver on the way';
+    content = 'Your driver accepted. Finish this trip first.';
+    primaryLabel = 'Resume trip';
     final matchedRideId = switch (bookingState) {
       BookingDriverMatched(:final rideId) => rideId,
       BookingRideRecovered(:final rideId) => rideId,
@@ -48,14 +47,14 @@ Future<void> showHomeActiveBookingBlockedDialog(
     };
     primaryAction = () => onResumeMatchedRide(matchedRideId);
   } else if (isRecoveryFailure) {
-    title = 'Booking Request in Progress';
-    content = 'We are still confirming your active ride request. Retry checking its status before booking another.';
+    title = 'Request in progress';
+    content = 'Unable to check your request. Try again.';
     primaryLabel = 'Retry';
     primaryAction = onRetryRecovery;
   } else if (isRecovering) {
-    title = 'Booking Request in Progress';
-    content = 'We are checking your current ride request. Please wait a moment before booking another.';
-    primaryLabel = activeSearch != null ? 'View Request' : null;
+    title = 'Request in progress';
+    content = 'Checking your request. Try again in a moment.';
+    primaryLabel = activeSearch != null ? 'View request' : null;
     primaryAction = activeSearch == null
         ? null
         : () => onOpenActiveSearch(activeSearch);
@@ -63,21 +62,21 @@ Future<void> showHomeActiveBookingBlockedDialog(
     final destinationName =
         activeSearch?.trip.destination.name.trim() ??
         bookingState.trip.destination.name.trim();
-    title = 'Driver Search in Progress';
+    title = 'Search in progress';
     content = destinationName.isNotEmpty
-        ? 'You are already looking for a driver to $destinationName. View or cancel it before starting another booking.'
-        : 'You are already looking for a driver. View or cancel your current search before starting another booking.';
-    primaryLabel = activeSearch != null ? 'View Search' : null;
+        ? 'You are already looking for a driver to $destinationName.'
+        : 'You are already looking for a driver.';
+    primaryLabel = activeSearch != null ? 'View search' : null;
     primaryAction = activeSearch == null
         ? null
         : () => onOpenActiveSearch(activeSearch);
   } else {
     final destinationName = activeSearch?.trip.destination.name.trim() ?? '';
-    title = 'Booking Request in Progress';
+    title = 'Request in progress';
     content = destinationName.isNotEmpty
-        ? 'You already have a ride request to $destinationName waiting for a driver. View or cancel it before booking another.'
-        : 'You already have a ride request waiting for a driver. Please wait for a response or cancel it before booking another.';
-    primaryLabel = activeSearch != null ? 'View Request' : null;
+        ? 'Your request to $destinationName is waiting for a driver.'
+        : 'Your request is waiting for a driver.';
+    primaryLabel = activeSearch != null ? 'View request' : null;
     primaryAction = activeSearch == null
         ? null
         : () => onOpenActiveSearch(activeSearch);

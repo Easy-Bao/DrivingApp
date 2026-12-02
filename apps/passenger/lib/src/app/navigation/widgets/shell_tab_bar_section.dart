@@ -143,10 +143,10 @@ class ShellTabBarSection extends StatelessWidget {
     if (trackState.isTerminal || !trackState.isTracking) return null;
 
     final statusText = trackState.isInTransit
-        ? 'Heading to Destination'
+        ? 'On your trip'
         : trackState.hasArrived
-        ? 'Driver Has Arrived'
-        : 'Driver is Picking You Up';
+        ? 'Driver arrived'
+        : 'Driver is on the way';
 
     return ActiveRideBanner(
       statusText: statusText,
@@ -156,7 +156,7 @@ class ShellTabBarSection extends StatelessWidget {
       vehicleInfo: [
         trackState.activeVehicleType,
         trackState.activeVehiclePlate,
-      ].where((value) => value.trim().isNotEmpty).join(' • '),
+      ].where((value) => value.trim().isNotEmpty).join(' · '),
       onResume: () => unawaited(onResumeRide()),
     );
   }
@@ -172,21 +172,21 @@ class ShellTabBarSection extends StatelessWidget {
       case BookingDriverMatched(:final matchResult, :final rideId):
         return ActiveBookingBanner(
           title: 'Driver accepted',
-          subtitle: '${matchResult.driverName} is on the way',
+          subtitle: '${matchResult.driverName} is on the way.',
           tone: ActiveBookingBannerTone.matched,
           icon: LucideIcons.car,
           announceLiveRegion: true,
-          actionLabel: 'Resume Trip',
+          actionLabel: 'Resume trip',
           onAction: () => unawaited(onResumeMatchedRide(rideId)),
         );
       case BookingRideRecovered(:final rideId):
         return ActiveBookingBanner(
           title: 'Driver accepted',
-          subtitle: 'Resume your trip to track your driver.',
+          subtitle: 'Your driver is on the way.',
           tone: ActiveBookingBannerTone.matched,
           icon: LucideIcons.car,
           announceLiveRegion: true,
-          actionLabel: 'Resume Trip',
+          actionLabel: 'Resume trip',
           onAction: () => unawaited(onResumeMatchedRide(rideId)),
         );
       case BookingSessionRecoveryInProgress(:final sessionId):

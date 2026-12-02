@@ -121,7 +121,7 @@ class _TrackDriverPageLoaderState extends State<TrackDriverPageLoader> {
                 const CircularProgressIndicator.adaptive(),
                 const SizedBox(height: AppSpacing.md),
                 Text(
-                  'Loading your live trip…',
+                  'Loading trip…',
                   style: context.textStyles.bodyMedium?.copyWith(
                     color: context.colorScheme.onSurfaceVariant,
                   ),
@@ -150,8 +150,8 @@ class _TrackDriverPageLoaderState extends State<TrackDriverPageLoader> {
           ),
         ),
         body: AppRetryErrorView(
-          title: 'Could not load trip',
-          message: _errorMessage ?? 'No active trip was found.',
+          title: 'Unable to load trip',
+          message: _errorMessage ?? 'No active trip.',
           onRetry: () {
             setState(() {
               _errorMessage = null;
@@ -161,7 +161,7 @@ class _TrackDriverPageLoaderState extends State<TrackDriverPageLoader> {
           },
           secondaryAction: TextButton(
             onPressed: () => context.goNamed(HomeRoutes.home),
-            child: const Text('Return to home'),
+            child: const Text('Go to home'),
           ),
         ),
       );

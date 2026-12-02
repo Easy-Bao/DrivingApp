@@ -12,7 +12,7 @@ void main() {
         theme: AppTheme.main,
         home: Scaffold(
           body: ActiveRideBanner(
-            statusText: 'Driver Has Arrived',
+            statusText: 'Driver arrived',
             driverName: 'Alex',
             vehicleInfo: 'Sedan • ABC-123',
             onResume: () => resumeCount++,
@@ -21,11 +21,11 @@ void main() {
       ),
     );
 
-    expect(find.text('Driver Has Arrived'), findsOneWidget);
+    expect(find.text('Driver arrived'), findsOneWidget);
     expect(find.text('Alex • Sedan • ABC-123'), findsOneWidget);
-    expect(find.text('Resume Trip'), findsOneWidget);
+    expect(find.text('Resume trip'), findsOneWidget);
 
-    await tester.tap(find.text('Resume Trip'));
+    await tester.tap(find.text('Resume trip'));
     expect(resumeCount, 1);
 
     final bannerInk = tester.widget<InkWell>(

@@ -28,7 +28,7 @@ class const ActiveRideBanner({
       badgeBorderColor: colors.outlineVariant,
       iconColor: colors.onSurface,
       statusDotColor: context.semanticColors.success,
-      actionLabel: 'Resume Trip',
+      actionLabel: 'Resume trip',
       onAction: onResume,
     );
   }
