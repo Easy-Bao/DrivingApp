@@ -21,6 +21,7 @@ const (
 type presenceKVStore interface {
 	Get(ctx context.Context, key string) (string, error)
 	Set(ctx context.Context, key, value string, expiration time.Duration) error
+	SetNX(ctx context.Context, key, value string, expiration time.Duration) error
 }
 
 type goRedisPresenceKV struct {
@@ -33,6 +34,10 @@ func (store goRedisPresenceKV) Get(ctx context.Context, key string) (string, err
 
 func (store goRedisPresenceKV) Set(ctx context.Context, key, value string, expiration time.Duration) error {
 	return store.client.Set(ctx, key, value, expiration).Err()
+}
+
+func (store goRedisPresenceKV) SetNX(ctx context.Context, key, value string, expiration time.Duration) error {
+	return store.client.SetNX(ctx, key, value, expiration).Err()
 }
 
 // PostgresPresenceReader loads authoritative driver online presence on cache miss.
@@ -136,7 +141,9 @@ func (cache *DriverPresenceCache) IsOnline(ctx context.Context, driverID string)
 		if online {
 			value = "1"
 		}
-		if err := cache.kv.Set(ctx, presenceKey(strconv.Itoa(parsedID)), value, min(cache.maxAge, _fallbackPresenceTTL)); err != nil {
+		// A toggle that lands while PostgreSQL is read is newer than the
+		// value read, so only fill a key that is still missing.
+		if err := cache.kv.SetNX(ctx, presenceKey(strconv.Itoa(parsedID)), value, min(cache.maxAge, _fallbackPresenceTTL)); err != nil {
 			cache.log().DebugContext(ctx, "populate driver presence cache failed", "error", err)
 		}
 	}

@@ -42,6 +42,35 @@ func (stub *presenceKVStub) Set(_ context.Context, key, value string, expiration
 	return nil
 }
 
+func (stub *presenceKVStub) SetNX(ctx context.Context, key, value string, expiration time.Duration) error {
+	if _, exists := stub.values[key]; exists {
+		return stub.setErr
+	}
+	return stub.Set(ctx, key, value, expiration)
+}
+
+func TestDriverPresenceCacheKeepsToggleMadeDuringFallbackRead(t *testing.T) {
+	for _, toggledOnline := range []bool{true, false} {
+		kv := &presenceKVStub{}
+		var cache *DriverPresenceCache
+		cache = newDriverPresenceCacheWithKV(kv, func(ctx context.Context, driverID int, _ time.Duration) (bool, error) {
+			cache.SetOnline(ctx, driverID, toggledOnline)
+			return !toggledOnline, nil
+		}, 45*time.Second, nil)
+
+		if _, err := cache.IsOnline(context.Background(), "9"); err != nil {
+			t.Fatalf("IsOnline() error = %v", err)
+		}
+		want := "0"
+		if toggledOnline {
+			want = "1"
+		}
+		if kv.values["driver:online:9"] != want || kv.ttls["driver:online:9"] != 45*time.Second {
+			t.Fatalf("toggle online=%v cached val:%q ttl:%v, want %q for 45s", toggledOnline, kv.values["driver:online:9"], kv.ttls["driver:online:9"], want)
+		}
+	}
+}
+
 func TestDriverPresenceCacheAvoidsPostgresOnCacheHitAndUpdatesOnToggle(t *testing.T) {
 	kv := &presenceKVStub{}
 	pgCalls := 0
