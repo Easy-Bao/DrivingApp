@@ -96,7 +96,7 @@ class DashboardStatsRow extends StatelessWidget {
               ),
             ),
           ),
-          TextButton.icon(
+          TextButton(
             key: const ValueKey<String>('driver-dashboard-stats-retry'),
             onPressed: onRetry,
             style:
@@ -112,8 +112,7 @@ class DashboardStatsRow extends StatelessWidget {
                     return Colors.transparent;
                   }),
                 ),
-            icon: const Icon(LucideIcons.refresh_cw, size: 15),
-            label: const Text('Retry'),
+            child: const Text('Retry'),
           ),
         ],
       ),

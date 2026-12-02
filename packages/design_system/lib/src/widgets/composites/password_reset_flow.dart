@@ -468,7 +468,6 @@ class _AppPasswordResetFlowState extends State<AppPasswordResetFlow> {
               ? 'Re-enter your password'
               : 'Enter a new password',
           errorText: error,
-          prefixIcon: const Icon(LucideIcons.lock, size: 18),
           suffixIcon: IconButton(
             tooltip: confirmation
                 ? visible

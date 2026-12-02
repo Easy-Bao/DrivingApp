@@ -193,7 +193,6 @@ class _SignupPageContentState extends State<_SignupPageContent> {
                     decoration: InputDecoration(
                       hintText: 'Enter your full name',
                       errorText: _nameError,
-                      prefixIcon: const Icon(LucideIcons.user, size: 18),
                     ),
                   ),
                   const SizedBox(height: AppSpacing.lg),
@@ -217,7 +216,6 @@ class _SignupPageContentState extends State<_SignupPageContent> {
                     decoration: InputDecoration(
                       hintText: '09171234567',
                       errorText: _phoneError,
-                      prefixIcon: const Icon(LucideIcons.phone, size: 18),
                     ),
                   ),
                   const SizedBox(height: AppSpacing.lg),
@@ -238,7 +236,6 @@ class _SignupPageContentState extends State<_SignupPageContent> {
                     decoration: InputDecoration(
                       hintText: 'you@example.com',
                       errorText: _emailError,
-                      prefixIcon: const Icon(LucideIcons.mail, size: 18),
                     ),
                   ),
                   const SizedBox(height: AppSpacing.lg),
@@ -263,7 +260,6 @@ class _SignupPageContentState extends State<_SignupPageContent> {
                       errorText: _passwordError,
                       helperText: 'Use at least 8 characters.',
                       helperMaxLines: 2,
-                      prefixIcon: const Icon(LucideIcons.lock, size: 18),
                       suffixIcon: IconButton(
                         tooltip: _isPasswordInputVisible
                             ? 'Hide password'

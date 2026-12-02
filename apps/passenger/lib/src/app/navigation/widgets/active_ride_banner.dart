@@ -29,7 +29,6 @@ class const ActiveRideBanner({
       iconColor: colors.onSurface,
       statusDotColor: context.semanticColors.success,
       actionLabel: 'Resume Trip',
-      showActionArrow: true,
       onAction: onResume,
     );
   }

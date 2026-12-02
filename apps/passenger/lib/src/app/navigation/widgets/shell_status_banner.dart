@@ -14,7 +14,6 @@ class ShellStatusBanner extends StatelessWidget {
     this.statusDotColor,
     this.showSpinner = false,
     this.actionLabel,
-    this.showActionArrow = false,
     this.onAction,
     this.onDismiss,
     this.dismissKey,
@@ -32,7 +31,6 @@ class ShellStatusBanner extends StatelessWidget {
   final Color? statusDotColor;
   final bool showSpinner;
   final String? actionLabel;
-  final bool showActionArrow;
   final VoidCallback? onAction;
   final VoidCallback? onDismiss;
   final Key? dismissKey;
@@ -109,7 +107,6 @@ class ShellStatusBanner extends StatelessWidget {
                 const SizedBox(width: AppSpacing.sm),
                 _ShellBannerActionButton(
                   label: actionText,
-                  showArrow: showActionArrow,
                   onPressed: actionCallback,
                 ),
               ],
@@ -186,12 +183,10 @@ class _ShellBannerBadge extends StatelessWidget {
 class _ShellBannerActionButton extends StatelessWidget {
   const _ShellBannerActionButton({
     required this.label,
-    required this.showArrow,
     required this.onPressed,
   });
 
   final String label;
-  final bool showArrow;
   final VoidCallback onPressed;
 
   @override
@@ -223,15 +218,6 @@ class _ShellBannerActionButton extends StatelessWidget {
                 : Colors.transparent,
           ),
         );
-
-    if (showArrow) {
-      return FilledButton.icon(
-        onPressed: onPressed,
-        icon: const Icon(LucideIcons.arrow_right, size: 14),
-        label: Text(label),
-        style: style,
-      );
-    }
 
     return FilledButton(onPressed: onPressed, style: style, child: Text(label));
   }

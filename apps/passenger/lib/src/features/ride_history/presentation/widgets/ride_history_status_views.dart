@@ -111,7 +111,7 @@ class RideHistoryMessageView extends StatelessWidget {
                 ),
                 if (label != null && action != null) ...[
                   const SizedBox(height: AppSpacing.lg),
-                  TextButton.icon(
+                  TextButton(
                     onPressed: action,
                     style:
                         TextButton.styleFrom(
@@ -132,8 +132,7 @@ class RideHistoryMessageView extends StatelessWidget {
                                 : Colors.transparent,
                           ),
                         ),
-                    icon: const Icon(LucideIcons.refresh_cw, size: 16),
-                    label: Text(label),
+                    child: Text(label),
                   ),
                 ],
               ],

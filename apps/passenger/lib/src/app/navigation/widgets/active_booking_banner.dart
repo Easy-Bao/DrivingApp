@@ -12,7 +12,6 @@ class const ActiveBookingBanner({
   this.isLoading = false,
   this.icon = LucideIcons.clock,
   this.actionLabel,
-  this.showActionArrow = false,
   this.onAction,
   this.onDismiss,
   this.announceLiveRegion = false,
@@ -24,7 +23,6 @@ class const ActiveBookingBanner({
   final bool isLoading;
   final IconData icon;
   final String? actionLabel;
-  final bool showActionArrow;
   final VoidCallback? onAction;
   final VoidCallback? onDismiss;
   final bool announceLiveRegion;
@@ -68,7 +66,6 @@ class const ActiveBookingBanner({
       statusDotColor: indicatorColor,
       showSpinner: isLoading && !reduceMotion,
       actionLabel: actionLabel,
-      showActionArrow: showActionArrow,
       onAction: onAction,
       onDismiss: onDismiss,
       dismissKey: const Key('active-booking-banner-dismiss'),

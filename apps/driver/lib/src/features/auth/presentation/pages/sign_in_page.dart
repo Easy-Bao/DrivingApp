@@ -192,7 +192,6 @@ class _SigninPageContentState extends State<_SigninPageContent> {
                     decoration: InputDecoration(
                       hintText: 'you@example.com',
                       errorText: _emailError,
-                      prefixIcon: const Icon(LucideIcons.mail, size: 18),
                     ),
                   ),
                   const SizedBox(height: AppSpacing.lg),
@@ -216,7 +215,6 @@ class _SigninPageContentState extends State<_SigninPageContent> {
                     decoration: InputDecoration(
                       hintText: 'Enter your password',
                       errorText: _passwordError,
-                      prefixIcon: const Icon(LucideIcons.lock, size: 18),
                       suffixIcon: IconButton(
                         tooltip: _isPasswordVisible
                             ? 'Hide password'

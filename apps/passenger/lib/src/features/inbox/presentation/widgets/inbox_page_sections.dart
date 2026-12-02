@@ -283,11 +283,10 @@ class InboxFooter extends StatelessWidget {
             ),
             const SizedBox(height: AppSpacing.xs + 2),
           ],
-          TextButton.icon(
+          TextButton(
             onPressed: onLoadMore,
             style: inboxQuietTextButtonStyle(context),
-            icon: const Icon(LucideIcons.chevron_down, size: 16),
-            label: Text(
+            child: Text(
               visibleLoadMoreError == null ? 'Load more messages' : 'Retry',
             ),
           ),

@@ -20,7 +20,6 @@ void main() {
             tone: ActiveBookingBannerTone.active,
             isLoading: true,
             actionLabel: 'View',
-            showActionArrow: true,
             onAction: () => actionCount++,
           ),
         ),

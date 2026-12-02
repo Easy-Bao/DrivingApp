@@ -173,7 +173,6 @@ class ShellTabBarSection extends StatelessWidget {
           icon: LucideIcons.car,
           announceLiveRegion: true,
           actionLabel: 'Resume Trip',
-          showActionArrow: true,
           onAction: () => unawaited(onResumeMatchedRide(rideId)),
         );
       case BookingRideRecovered(:final rideId):
@@ -184,7 +183,6 @@ class ShellTabBarSection extends StatelessWidget {
           icon: LucideIcons.car,
           announceLiveRegion: true,
           actionLabel: 'Resume Trip',
-          showActionArrow: true,
           onAction: () => unawaited(onResumeMatchedRide(rideId)),
         );
       case BookingSessionRecoveryInProgress(:final sessionId):
@@ -198,7 +196,6 @@ class ShellTabBarSection extends StatelessWidget {
           tone: ActiveBookingBannerTone.active,
           isLoading: true,
           actionLabel: activeSearch != null ? 'View' : null,
-          showActionArrow: activeSearch != null,
           onAction: activeSearch == null
               ? null
               : () => onOpenFindingDriver(activeSearch),
@@ -236,7 +233,6 @@ class ShellTabBarSection extends StatelessWidget {
           tone: ActiveBookingBannerTone.active,
           isLoading: true,
           actionLabel: activeSearch != null ? 'View' : null,
-          showActionArrow: activeSearch != null,
           onAction: activeSearch == null
               ? null
               : () => onOpenFindingDriver(activeSearch),
@@ -266,7 +262,6 @@ class ShellTabBarSection extends StatelessWidget {
           isLoading: offers.isEmpty,
           icon: LucideIcons.car,
           actionLabel: activeSearch != null ? 'View' : null,
-          showActionArrow: activeSearch != null,
           onAction: activeSearch == null
               ? null
               : () => onOpenFindingDriver(activeSearch),
@@ -279,7 +274,6 @@ class ShellTabBarSection extends StatelessWidget {
             tone: ActiveBookingBannerTone.active,
             icon: LucideIcons.car,
             actionLabel: activeSearch != null ? 'View' : null,
-            showActionArrow: activeSearch != null,
             onAction: activeSearch == null
                 ? null
                 : () => onOpenFindingDriver(activeSearch),
@@ -294,7 +288,6 @@ class ShellTabBarSection extends StatelessWidget {
           tone: ActiveBookingBannerTone.active,
           isLoading: true,
           actionLabel: activeSearch != null ? 'View' : null,
-          showActionArrow: activeSearch != null,
           onAction: activeSearch == null
               ? null
               : () => onOpenFindingDriver(activeSearch),
@@ -309,7 +302,6 @@ class ShellTabBarSection extends StatelessWidget {
           tone: ActiveBookingBannerTone.active,
           isLoading: true,
           actionLabel: activeSearch != null ? 'View' : null,
-          showActionArrow: activeSearch != null,
           onAction: activeSearch == null
               ? null
               : () => onOpenFindingDriver(activeSearch),
@@ -321,7 +313,6 @@ class ShellTabBarSection extends StatelessWidget {
           tone: ActiveBookingBannerTone.active,
           icon: LucideIcons.car,
           actionLabel: activeSearch != null ? 'View' : null,
-          showActionArrow: activeSearch != null,
           onAction: activeSearch == null
               ? null
               : () => onOpenFindingDriver(activeSearch),

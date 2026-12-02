@@ -25,10 +25,9 @@ class _ChatPictureState extends State<ChatPicture> {
         builder: (context, snapshot) {
           if (snapshot.hasError) {
             return Center(
-              child: TextButton.icon(
+              child: TextButton(
                 onPressed: () => setState(() => _picture = widget.load()),
-                icon: const Icon(Icons.refresh),
-                label: const Text('Retry picture'),
+                child: const Text('Retry picture'),
               ),
             );
           }
