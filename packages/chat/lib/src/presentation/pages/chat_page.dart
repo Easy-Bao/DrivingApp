@@ -57,6 +57,12 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
   ImageSource? _sendingImageSource;
   bool _isCalling = false;
 
+  // Bubbles animate in only when they are new since the conversation opened,
+  // never for loaded history or when a recycled row is built again.
+  final Set<String> _knownMessageKeys = {};
+  final Set<String> _enteringMessageKeys = {};
+  bool _messagesSeeded = false;
+
   @override
   void initState() {
     super.initState();
@@ -106,20 +112,31 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
     super.dispose();
   }
 
-  Future<void> _send(String text) async {
-    if (text.trim().isEmpty) return;
-    await _stopTyping();
-    final sent = await _chatCubit.sendMessage(text);
-    if (!mounted) return;
-    if (sent) {
-      _messageController.clear();
-      _scrollDown();
+  Future<void> _sendDraft() => _send(_messageController.text, isDraft: true);
+
+  /// Sends optimistically: the draft clears and the bubble appears at once.
+  /// A draft that never reached the conversation is put back for editing.
+  Future<void> _send(String text, {bool isDraft = false}) async {
+    final trimmed = text.trim();
+    if (trimmed.isEmpty) return;
+    if (isDraft) _messageController.clear();
+    _scrollToLatest();
+    unawaited(_stopTyping());
+    final sent = await _chatCubit.sendMessage(trimmed);
+    if (!mounted || sent || !isDraft) return;
+    final shownAsFailed = _chatCubit.state.messages.any(
+      (message) =>
+          message.text == trimmed &&
+          message.deliveryStatus == ChatMessageDeliveryStatus.failed,
+    );
+    if (!shownAsFailed && _messageController.text.isEmpty) {
+      _messageController.text = text;
     }
   }
 
   Future<void> _retryMessage(ChatMessage message) async {
-    final resent = await _chatCubit.retryMessage(message);
-    if (mounted && resent) _scrollDown();
+    _scrollToLatest();
+    await _chatCubit.retryMessage(message);
   }
 
   void _onDraftChanged(String value) {
@@ -158,7 +175,7 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
         WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed ||
         ModalRoute.of(context)?.isCurrent != true ||
         !_scrollController.hasClients ||
-        _scrollController.position.extentAfter > 1) {
+        _scrollController.position.extentBefore > 1) {
       return;
     }
     unawaited(_chatCubit.markVisibleMessagesRead());
@@ -206,30 +223,44 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
     }
   }
 
-  void _scrollDown() {
+  /// The list is anchored to the newest message, so the latest position is
+  /// the start of the scroll range.
+  void _scrollToLatest() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted &&
-          ModalRoute.of(context)?.isCurrent == true &&
-          _scrollController.hasClients) {
-        final disableAnimations =
-            MediaQuery.maybeDisableAnimationsOf(context) ?? false;
-        final extent = _scrollController.position.maxScrollExtent;
-        if (disableAnimations) {
-          _scrollController.jumpTo(extent);
-          _markVisibleMessagesRead();
-          return;
-        }
-        unawaited(
-          _scrollController
-              .animateTo(
-                extent,
-                duration: const Duration(milliseconds: 300),
-                curve: Curves.easeOut,
-              )
-              .then((_) => _markVisibleMessagesRead()),
-        );
+      if (!mounted || !_scrollController.hasClients) return;
+      final position = _scrollController.position;
+      if (position.pixels <= position.minScrollExtent) return;
+      if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) {
+        _scrollController.jumpTo(position.minScrollExtent);
+        return;
       }
+      unawaited(
+        _scrollController.animateTo(
+          position.minScrollExtent,
+          duration: const Duration(milliseconds: 320),
+          curve: Curves.easeOutCubic,
+        ),
+      );
     });
+  }
+
+  void _trackEnteringMessages(List<ChatMessage> messages) {
+    if (!_messagesSeeded) {
+      if (messages.isEmpty) return;
+      _messagesSeeded = true;
+      for (final message in messages) {
+        _knownMessageKeys.add(message.displayKey);
+        if (message.deliveryStatus == ChatMessageDeliveryStatus.sending) {
+          _enteringMessageKeys.add(message.displayKey);
+        }
+      }
+      return;
+    }
+    for (final message in messages) {
+      if (_knownMessageKeys.add(message.displayKey)) {
+        _enteringMessageKeys.add(message.displayKey);
+      }
+    }
   }
 
   Future<void> _callPeer() async {
@@ -270,6 +301,61 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
     unawaited(Navigator.of(context).maybePop());
   }
 
+  Widget _buildMessageList({
+    required ChatState state,
+    required String peerName,
+    required bool canSendMessage,
+  }) {
+    final colors = context.colorScheme;
+    final messages = state.messages;
+    final typingOffset = state.isPeerTyping ? 1 : 0;
+    // Newest first so the list stays anchored to the composer.
+    ChatMessage messageAt(int index) =>
+        messages[messages.length - 1 - (index - typingOffset)];
+
+    return ListView.builder(
+      controller: _scrollController,
+      reverse: true,
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+      padding: const EdgeInsets.all(AppSpacing.lg),
+      physics: const BouncingScrollPhysics(
+        parent: AlwaysScrollableScrollPhysics(),
+      ),
+      itemCount: messages.length + typingOffset,
+      findChildIndexCallback: (key) {
+        if (key is! ValueKey<String>) return null;
+        if (key.value == _typingRowKey) return state.isPeerTyping ? 0 : null;
+        final index = messages.lastIndexWhere(
+          (message) => message.displayKey == key.value,
+        );
+        return index < 0 ? null : messages.length - 1 - index + typingOffset;
+      },
+      itemBuilder: (context, index) {
+        if (index < typingOffset) {
+          return AppChatTypingIndicator(
+            key: const ValueKey<String>(_typingRowKey),
+            bubbleColor: colors.surfaceContainerHighest,
+            dotColor: colors.onSurfaceVariant,
+            semanticLabel: '$peerName is typing',
+          );
+        }
+        final message = messageAt(index);
+        return ChatMessageBubble(
+          key: ValueKey<String>(message.displayKey),
+          message: message,
+          isOutgoing: message.senderId == widget.userId,
+          animate: _enteringMessageKeys.remove(message.displayKey),
+          onLoadImage: _chatCubit.loadImage,
+          onRetry: canSendMessage
+              ? () => unawaited(_retryMessage(message))
+              : null,
+        );
+      },
+    );
+  }
+
+  static const _typingRowKey = 'chat-typing';
+
   @override
   Widget build(BuildContext context) {
     final colors = context.colorScheme;
@@ -279,13 +365,13 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
       value: _chatCubit,
       child: BlocConsumer<ChatCubit, ChatState>(
         listenWhen: (previous, current) =>
-            previous.messages != current.messages ||
-            previous.isPeerTyping != current.isPeerTyping,
-        listener: (_, state) {
-          if (state.messages.isNotEmpty || state.isPeerTyping) _scrollDown();
-        },
+            previous.messages != current.messages,
+        listener: (_, _) => WidgetsBinding.instance.addPostFrameCallback(
+          (_) => _markVisibleMessagesRead(),
+        ),
         builder: (context, state) {
           final messages = state.messages;
+          _trackEnteringMessages(messages);
           final canSendMessage = state.isConnected && !state.isRoomLocked;
           final peerName = state.peer?.name.isNotEmpty == true
               ? state.peer!.name
@@ -354,35 +440,10 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                           state: state,
                           onRetry: () => unawaited(_retryConnection()),
                         )
-                      : ListView.builder(
-                          controller: _scrollController,
-                          padding: const EdgeInsets.all(AppSpacing.lg),
-                          physics: const BouncingScrollPhysics(),
-                          itemCount:
-                              messages.length + (state.isPeerTyping ? 1 : 0),
-                          itemBuilder: (context, index) {
-                            if (index == messages.length &&
-                                state.isPeerTyping) {
-                              return AppChatTypingIndicator(
-                                bubbleColor: colors.surfaceContainerHighest,
-                                dotColor: colors.onSurfaceVariant,
-                                semanticLabel: '$peerName is typing',
-                              );
-                            }
-                            final message = messages[index];
-                            return ChatMessageBubble(
-                              message: message,
-                              isOutgoing: message.senderId == widget.userId,
-                              animate: identical(
-                                state.lastDeliveredMessage,
-                                message,
-                              ),
-                              onLoadImage: _chatCubit.loadImage,
-                              onRetry: canSendMessage
-                                  ? () => unawaited(_retryMessage(message))
-                                  : null,
-                            );
-                          },
+                      : _buildMessageList(
+                          state: state,
+                          peerName: peerName,
+                          canSendMessage: canSendMessage,
                         ),
                 ),
                 if (canSendMessage && state.errorMessage == null)
@@ -404,7 +465,7 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                         _sendingImageSource == ImageSource.camera,
                     lockReasonMessage: state.lockReasonMessage,
                     onChanged: _onDraftChanged,
-                    onSend: () => unawaited(_send(_messageController.text)),
+                    onSend: () => unawaited(_sendDraft()),
                     onCameraPressed: () =>
                         unawaited(_pickImage(ImageSource.camera)),
                     onGalleryPressed: () =>

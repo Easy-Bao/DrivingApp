@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:chat/chat.dart';
@@ -391,4 +392,89 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets('a sent message animates in once and survives its echo', (
+    tester,
+  ) async {
+    final repository = MockRepository();
+    final factory = MockFactory();
+    final events = StreamController<Result<ChatEvent, Failure>>();
+    addTearDown(events.close);
+    when(() => factory.create(currentUserId: '7')).thenReturn(repository);
+    when(() => repository.fetchPeer('ride-1'))
+        .thenAnswer((_) async => const Err(NetworkFailure('Unavailable')));
+    when(() => repository.initializeChatRoom(roomId: 'ride-1'))
+        .thenAnswer((_) async => const Ok(null));
+    when(() => repository.connectionStateStream)
+        .thenAnswer((_) => const Stream.empty());
+    when(() => repository.chatEventsStream).thenAnswer((_) => events.stream);
+    when(
+      () => repository.establishChatConnection(
+        roomId: 'ride-1',
+        chatUri: _buildTestChatUri('ride-1'),
+        token: null,
+      ),
+    ).thenAnswer((_) async => const Ok(null));
+    when(() => repository.fetchRoomMessages('ride-1'))
+        .thenAnswer((_) async => const Ok([]));
+    when(() => repository.sendChatMessage(any()))
+        .thenAnswer((_) async => const Ok(null));
+    when(() => repository.sendTypingStatus(any()))
+        .thenAnswer((_) async => const Ok(null));
+    when(() => repository.terminateChatConnection())
+        .thenAnswer((_) async => const Ok(null));
+    when(() => repository.dispose()).thenAnswer((_) async {});
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.main,
+        home: ChatPage(
+          roomId: 'ride-1',
+          userId: '7',
+          chatRepositoryFactory: factory,
+          chatUriBuilder: _buildTestChatUri,
+          config: ChatPageConfig.driver,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField), 'On my way');
+    await tester.tap(find.byTooltip('Send message'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 60));
+
+    final transition = find.byType(AppChatMessageTransition);
+    expect(transition, findsOneWidget);
+    final entering = tester.widget<FadeTransition>(
+      find
+          .descendant(of: transition, matching: find.byType(FadeTransition))
+          .first,
+    );
+    expect(entering.opacity.value, lessThan(1));
+    final bubbleState = tester.state(transition);
+    expect(
+      tester.widget<TextField>(find.byType(TextField)).controller?.text,
+      isEmpty,
+    );
+
+    events.add(
+      Ok(
+        ChatMessageReceived(
+          ChatMessage(
+            id: 'server-1',
+            text: 'On my way',
+            senderId: '7',
+            isFromPeer: false,
+            createdAt: DateTime.now(),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('On my way'), findsOneWidget);
+    expect(tester.state(transition), same(bubbleState));
+    expect(tester.takeException(), isNull);
+  });
 }

@@ -138,13 +138,14 @@ class ChatCubit({required this._chatRepository, this.currentUserId})
     emit(state.copyWith(isLoadingHistory: true));
     final result = await _chatRepository.fetchRoomMessagesResult(roomId);
     if (isClosed) return;
-    emit(state.copyWith(isLoadingHistory: false));
     switch (result) {
       case Err(:final failure):
+        emit(state.copyWith(isLoadingHistory: false));
         _handleChatFailure(failure);
       case Ok(:final value):
         emit(
           state.copyWith(
+            isLoadingHistory: false,
             messages: _mergeIncomingMessages(state.messages, value),
             errorMessage: null,
             isAccessDenied: false,
@@ -199,13 +200,9 @@ class ChatCubit({required this._chatRepository, this.currentUserId})
         _peerTypingTimer?.cancel();
         emit(
           state.copyWith(
-            messages: _mergeMessages(
-              _removePendingEcho(state.messages, message),
-              [message],
-            ),
+            messages: _mergeIncomingMessages(state.messages, [message]),
             isPeerTyping: false,
             errorMessage: null,
-            lastDeliveredMessage: message,
           ),
         );
       case ChatMessagesRead(:final senderId, :final through):
@@ -232,8 +229,10 @@ class ChatCubit({required this._chatRepository, this.currentUserId})
     }
 
     final trimmed = text.trim();
+    final pendingId = 'pending:${DateTime.now().microsecondsSinceEpoch}';
     final pendingMessage = ChatMessage(
-      id: 'pending:${DateTime.now().microsecondsSinceEpoch}',
+      id: pendingId,
+      localKey: pendingId,
       text: trimmed,
       senderId: currentUserId ?? '',
       isFromPeer: false,
@@ -310,7 +309,6 @@ class ChatCubit({required this._chatRepository, this.currentUserId})
           state.copyWith(
             isSendingImage: false,
             messages: _mergeMessages(state.messages, [value]),
-            lastDeliveredMessage: value,
           ),
         );
     }
@@ -411,52 +409,54 @@ class ChatCubit({required this._chatRepository, this.currentUserId})
     for (final message in [...current, ...incoming]) {
       final key = message.identityKey;
       final previous = messagesByKey[key];
+      final keepsLocalKey =
+          message.localKey.isEmpty && (previous?.localKey.isNotEmpty ?? false);
+      final merged = keepsLocalKey
+          ? message.copyWith(localKey: previous!.localKey)
+          : message;
       final seen =
           !message.isFromPeer &&
           ((previous?.deliveryStatus == ChatMessageDeliveryStatus.seen) ||
               (peerReadThrough != null &&
                   !message.createdAt.isAfter(peerReadThrough)));
       messagesByKey[key] = seen
-          ? message.copyWith(deliveryStatus: ChatMessageDeliveryStatus.seen)
-          : message;
+          ? merged.copyWith(deliveryStatus: ChatMessageDeliveryStatus.seen)
+          : merged;
     }
     final messages = messagesByKey.values.toList()
       ..sort((left, right) => left.createdAt.compareTo(right.createdAt));
     return List<ChatMessage>.unmodifiable(messages);
   }
 
-  List<ChatMessage> _removePendingEcho(
-    List<ChatMessage> current,
-    ChatMessage delivered,
-  ) {
-    if (delivered.isFromPeer) return current;
-    final index = current.indexWhere(
-      (message) =>
-          !message.isFromPeer &&
-          (message.deliveryStatus == ChatMessageDeliveryStatus.sending ||
-              message.deliveryStatus == ChatMessageDeliveryStatus.failed) &&
-          message.text == delivered.text,
-    );
-    if (index < 0) return current;
-    return [...current]..removeAt(index);
-  }
-
-  List<ChatMessage> _removePendingEchoes(
-    List<ChatMessage> current,
-    Iterable<ChatMessage> incoming,
-  ) {
-    var result = current;
-    for (final message in incoming) {
-      result = _removePendingEcho(result, message);
-    }
-    return result;
-  }
-
+  /// Replaces each pending message with its server echo. The echo inherits
+  /// the pending message's local key so its bubble is updated in place
+  /// instead of being removed and inserted again.
   List<ChatMessage> _mergeIncomingMessages(
     List<ChatMessage> current,
     List<ChatMessage> incoming,
   ) {
-    return _mergeMessages(_removePendingEchoes(current, incoming), incoming);
+    final remaining = [...current];
+    final delivered = <ChatMessage>[];
+    for (final message in incoming) {
+      final index = message.isFromPeer
+          ? -1
+          : remaining.indexWhere(
+              (pending) =>
+                  !pending.isFromPeer &&
+                  (pending.deliveryStatus ==
+                          ChatMessageDeliveryStatus.sending ||
+                      pending.deliveryStatus ==
+                          ChatMessageDeliveryStatus.failed) &&
+                  pending.text == message.text,
+            );
+      if (index < 0) {
+        delivered.add(message);
+        continue;
+      }
+      final pending = remaining.removeAt(index);
+      delivered.add(message.copyWith(localKey: pending.displayKey));
+    }
+    return _mergeMessages(remaining, delivered);
   }
 
   void _replacePendingMessage(

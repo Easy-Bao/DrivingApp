@@ -219,4 +219,56 @@ void main() {
       await cubit.close();
     },
   );
+
+  test('a sent message keeps one display key through its echo', () async {
+    final repository = MockChatRepository();
+    final events = StreamController<Result<ChatEvent, Failure>>();
+    when(() => repository.connectionStateStream)
+        .thenAnswer((_) => const Stream.empty());
+    when(() => repository.chatEventsStream).thenAnswer((_) => events.stream);
+    when(
+      () => repository.establishChatConnection(
+        roomId: 'ride-1',
+        chatUri: any(named: 'chatUri'),
+        token: any(named: 'token'),
+      ),
+    ).thenAnswer((_) async => const Ok(null));
+    when(() => repository.fetchRoomMessages('ride-1'))
+        .thenAnswer((_) async => const Ok(<ChatMessage>[]));
+    when(() => repository.sendChatMessage(any()))
+        .thenAnswer((_) async => const Ok(null));
+    when(() => repository.terminateChatConnection())
+        .thenAnswer((_) async => const Ok(null));
+    when(() => repository.dispose()).thenAnswer((_) async {});
+    final cubit = ChatCubit(chatRepository: repository, currentUserId: '7');
+    await cubit.connectToChatRoom(
+      roomId: 'ride-1',
+      chatUri: Uri.parse('wss://example.test/chat'),
+    );
+
+    expect(await cubit.sendMessage('On my way'), isTrue);
+    final pending = cubit.state.messages.single;
+    expect(pending.deliveryStatus, ChatMessageDeliveryStatus.sending);
+
+    final echo = ChatMessage(
+      id: 'server-1',
+      text: 'On my way',
+      senderId: '7',
+      isFromPeer: false,
+      createdAt: DateTime.now(),
+    );
+    events.add(Ok(ChatMessageReceived(echo)));
+    await Future<void>.delayed(Duration.zero);
+    final delivered = cubit.state.messages.single;
+    expect(delivered.id, 'server-1');
+    expect(delivered.deliveryStatus, ChatMessageDeliveryStatus.sent);
+    expect(delivered.displayKey, pending.displayKey);
+
+    events.add(Ok(ChatHistoryReceived([echo])));
+    await Future<void>.delayed(Duration.zero);
+    expect(cubit.state.messages.single.displayKey, pending.displayKey);
+
+    await events.close();
+    await cubit.close();
+  });
 }

@@ -72,7 +72,6 @@ class const ChatMessageBubble({
     );
 
     return AppChatMessageTransition(
-      key: ValueKey<String>('chat-message-${message.identityKey}'),
       animate: animate,
       isOutgoing: isOutgoing,
       child: Align(

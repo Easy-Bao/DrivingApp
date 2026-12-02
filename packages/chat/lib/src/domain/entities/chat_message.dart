@@ -10,6 +10,7 @@ class const ChatMessage({
   required this.isFromPeer,
   required this.createdAt,
   this.deliveryStatus = ChatMessageDeliveryStatus.sent,
+  this.localKey = '',
 }) extends Equatable {
   final String id;
   final String imageKey;
@@ -20,7 +21,14 @@ class const ChatMessage({
   final DateTime createdAt;
   final ChatMessageDeliveryStatus deliveryStatus;
 
-  ChatMessage copyWith({ChatMessageDeliveryStatus? deliveryStatus}) {
+  /// Client-side identity that survives the server echo, so a sent message
+  /// keeps its bubble while its id changes from pending to delivered.
+  final String localKey;
+
+  ChatMessage copyWith({
+    ChatMessageDeliveryStatus? deliveryStatus,
+    String? localKey,
+  }) {
     return ChatMessage(
       id: id,
       imageKey: imageKey,
@@ -29,12 +37,15 @@ class const ChatMessage({
       isFromPeer: isFromPeer,
       createdAt: createdAt,
       deliveryStatus: deliveryStatus ?? this.deliveryStatus,
+      localKey: localKey ?? this.localKey,
     );
   }
 
   String get identityKey => id.isNotEmpty
       ? 'id:$id'
       : 'legacy:$senderId:${createdAt.toUtc().toIso8601String()}:$text';
+
+  String get displayKey => localKey.isNotEmpty ? localKey : identityKey;
 
   @override
   List<Object?> get props => [
@@ -45,5 +56,6 @@ class const ChatMessage({
     isFromPeer,
     createdAt,
     deliveryStatus,
+    localKey,
   ];
 }

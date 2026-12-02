@@ -14,7 +14,6 @@ class const ChatState({
   this.lockReasonMessage = 'Chat is closed for this trip.',
   this.errorMessage,
   this.isAccessDenied = false,
-  this.lastDeliveredMessage,
 }) extends Equatable {
   static const Object _unset = Object();
 
@@ -29,7 +28,6 @@ class const ChatState({
   final String lockReasonMessage;
   final String? errorMessage;
   final bool isAccessDenied;
-  final ChatMessage? lastDeliveredMessage;
 
   ChatState copyWith({
     List<ChatMessage>? messages,
@@ -43,7 +41,6 @@ class const ChatState({
     String? lockReasonMessage,
     Object? errorMessage = _unset,
     bool? isAccessDenied,
-    Object? lastDeliveredMessage = _unset,
   }) {
     return ChatState(
       messages: messages ?? this.messages,
@@ -59,9 +56,6 @@ class const ChatState({
       errorMessage: identical(errorMessage, _unset)
           ? this.errorMessage
           : errorMessage as String?,
-      lastDeliveredMessage: identical(lastDeliveredMessage, _unset)
-          ? this.lastDeliveredMessage
-          : lastDeliveredMessage as ChatMessage?,
     );
   }
 
@@ -78,6 +72,5 @@ class const ChatState({
     lockReasonMessage,
     errorMessage,
     isAccessDenied,
-    lastDeliveredMessage,
   ];
 }
