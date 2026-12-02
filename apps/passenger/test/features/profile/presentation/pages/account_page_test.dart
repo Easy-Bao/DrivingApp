@@ -82,6 +82,28 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('shows the session name instead of an email fallback name', (
+    tester,
+  ) async {
+    when(() => profileCubit.state).thenReturn(
+      const ProfileState(
+        name: 'passenger@example.com',
+        email: 'passenger@example.com',
+      ),
+    );
+    when(() => sessionBloc.state).thenReturn(
+      const AuthenticatedSession(
+        passengerId: 'passenger-1',
+        passengerName: 'Jane Doe',
+      ),
+    );
+
+    await tester.pumpWidget(buildSubject());
+
+    expect(find.text('Jane Doe'), findsOneWidget);
+    expect(find.text('JD'), findsOneWidget);
+  });
+
   testWidgets('does not render cached identity after the session ends', (
     tester,
   ) async {

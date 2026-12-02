@@ -7,6 +7,7 @@ import 'package:go_router_modular/go_router_modular.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:passenger/src/features/auth/presentation/bloc/session/session_bloc.dart';
 import 'package:passenger/src/features/profile/presentation/bloc/profile_cubit.dart';
+import 'package:passenger/src/features/profile/presentation/profile_display.dart';
 import 'package:passenger/src/features/profile/presentation/widgets/profile_avatar.dart';
 import 'package:passenger/src/features/profile/profile_routes.dart';
 import 'package:passenger/src/features/saved_places/saved_places_routes.dart';
@@ -22,6 +23,12 @@ class AccountPage extends StatelessWidget {
       builder: (context, state) {
         final isAuthenticated = context.select<SessionBloc, bool>(
           (bloc) => bloc.state.isAuthenticated,
+        );
+        final sessionName = context.select<SessionBloc, String>(
+          (bloc) => switch (bloc.state) {
+            AuthenticatedSession(:final passengerName) => passengerName,
+            _ => '',
+          },
         );
         final visibleState = isAuthenticated ? state : const ProfileState();
         return Scaffold(
@@ -54,7 +61,11 @@ class AccountPage extends StatelessWidget {
                             subtitle: 'Profile and saved places',
                           ),
                           const SizedBox(height: AppSpacing.xxl),
-                          _buildProfileSummary(context, visibleState),
+                          _buildProfileSummary(
+                            context,
+                            visibleState,
+                            sessionName: sessionName,
+                          ),
                           if (visibleState.isInitialLoading) ...[
                             const SizedBox(height: AppSpacing.md),
                             const LinearProgressIndicator(minHeight: 2),
@@ -84,7 +95,9 @@ class AccountPage extends StatelessWidget {
                                   title: 'Personal Details',
                                   subtitle:
                                       'Name, phone, email, and profile photo',
-                                  onTap: () => _openProfileInfo(context),
+                                  onTap: () => context.pushNamed(
+                                    ProfileRoutes.profileInfo,
+                                  ),
                                 ),
                               ),
                               _buildMenuTile(
@@ -118,8 +131,17 @@ class AccountPage extends StatelessWidget {
     );
   }
 
-  Widget _buildProfileSummary(BuildContext context, ProfileState state) {
-    final displayName = state.name.isEmpty ? 'Passenger' : state.name;
+  Widget _buildProfileSummary(
+    BuildContext context,
+    ProfileState state, {
+    required String sessionName,
+  }) {
+    final resolvedName = resolveProfileName(
+      name: state.name,
+      email: state.email,
+      sessionName: sessionName,
+    );
+    final displayName = resolvedName.isEmpty ? 'Passenger' : resolvedName;
     final colorScheme = context.colorScheme;
     final textStyles = context.textStyles;
 
@@ -129,7 +151,7 @@ class AccountPage extends StatelessWidget {
       child: Row(
         children: [
           ProfileAvatar(
-            initials: _getInitials(displayName),
+            initials: profileInitials(resolvedName),
             imagePath: state.avatarPath,
             imageData: state.avatarData,
             size: 68,
@@ -165,16 +187,6 @@ class AccountPage extends StatelessWidget {
         ],
       ),
     );
-  }
-
-  Future<void> _pushProfileInfo(BuildContext context) async {
-    await context.pushNamed(ProfileRoutes.profileInfo);
-    if (!context.mounted) return;
-    unawaited(BlocProvider.of<ProfileCubit>(context).loadProfile());
-  }
-
-  void _openProfileInfo(BuildContext context) {
-    unawaited(_pushProfileInfo(context));
   }
 
   Widget _buildHairline(BuildContext context) {
@@ -324,16 +336,6 @@ class AccountPage extends StatelessWidget {
         child: const Text('Log Out', textAlign: TextAlign.center),
       ),
     );
-  }
-
-  String _getInitials(String name) {
-    final trimmedName = name.trim();
-    if (trimmedName.isEmpty) return 'P';
-    final parts = trimmedName.split(RegExp(r'\s+'));
-    if (parts.length >= 2) {
-      return '${parts.first[0]}${parts.last[0]}'.toUpperCase();
-    }
-    return parts.first[0].toUpperCase();
   }
 }
 

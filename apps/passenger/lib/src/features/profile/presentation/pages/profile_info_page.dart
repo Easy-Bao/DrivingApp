@@ -13,6 +13,7 @@ import 'package:passenger/src/features/auth/auth_routes.dart';
 import 'package:passenger/src/features/auth/presentation/bloc/session/session_bloc.dart';
 import 'package:passenger/src/features/profile/domain/repositories/profile_repository.dart';
 import 'package:passenger/src/features/profile/presentation/bloc/profile_cubit.dart';
+import 'package:passenger/src/features/profile/presentation/profile_display.dart';
 import 'package:passenger/src/features/profile/presentation/widgets/profile_info_sections.dart';
 
 class ProfileInfoPage extends StatefulWidget {
@@ -70,21 +71,13 @@ class _ProfileInfoPageState extends State<ProfileInfoPage> {
 
   void _applyProfile(ProfileState profile) {
     _isApplyingProfile = true;
-    var name = profile.name.trim();
     final email = profile.email.trim();
-
-    if (name.isEmpty ||
-        (email.isNotEmpty && name.toLowerCase() == email.toLowerCase()) ||
-        name.contains('@')) {
-      final session = BlocProvider.of<SessionBloc>(context).state;
-      if (session is AuthenticatedSession &&
-          session.passengerName.trim().isNotEmpty &&
-          !session.passengerName.trim().contains('@')) {
-        name = session.passengerName.trim();
-      } else if (name.contains('@')) {
-        name = '';
-      }
-    }
+    final session = BlocProvider.of<SessionBloc>(context).state;
+    final name = resolveProfileName(
+      name: profile.name,
+      email: email,
+      sessionName: session is AuthenticatedSession ? session.passengerName : '',
+    );
 
     _nameController.text = name;
     _phoneNumberController.text = _localPhoneNumber(profile.phone);
@@ -364,7 +357,7 @@ class _ProfileInfoPageState extends State<ProfileInfoPage> {
                             ),
                             ProfileInfoHero(
                               displayedName: _displayedName,
-                              initials: _getInitials(_displayedName),
+                              initials: profileInitials(_displayedName),
                               avatarPath: _avatarPath,
                               avatarData: _avatarData,
                               isSaving: _isSaving,
@@ -449,16 +442,6 @@ class _ProfileInfoPageState extends State<ProfileInfoPage> {
       case SessionLoading() || AuthenticatedSession():
         break;
     }
-  }
-
-  String _getInitials(String name) {
-    final trimmedName = name.trim();
-    if (trimmedName.isEmpty || trimmedName.contains('@')) return 'P';
-    final parts = trimmedName.split(RegExp(r'\s+'));
-    if (parts.length >= 2) {
-      return '${parts.first[0]}${parts.last[0]}'.toUpperCase();
-    }
-    return parts.first[0].toUpperCase();
   }
 
   String _localPhoneNumber(String phone) {
