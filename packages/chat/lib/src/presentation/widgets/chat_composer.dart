@@ -8,7 +8,6 @@ class const ChatComposer({
   required this.canSendMessage,
   required this.isConnected,
   required this.isSendingImage,
-  this.isSendingFromCamera = false,
   this.hintText = 'Message',
   required this.onChanged,
   required this.onSend,
@@ -21,7 +20,6 @@ class const ChatComposer({
   final bool canSendMessage;
   final bool isConnected;
   final bool isSendingImage;
-  final bool isSendingFromCamera;
   final String hintText;
   final ValueChanged<String> onChanged;
   final VoidCallback onSend;
@@ -142,16 +140,8 @@ class const ChatComposer({
       colors,
       foregroundColor: colors.onSurfaceVariant,
     );
+    // The picture itself shows upload progress in the conversation.
     final enabled = canSendMessage && !isSendingImage;
-    Widget icon(IconData data, {required bool busy}) => busy
-        ? SizedBox.square(
-            dimension: 18,
-            child: CircularProgressIndicator(
-              strokeWidth: 2,
-              color: colors.onSurfaceVariant,
-            ),
-          )
-        : Icon(data, size: 20);
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -159,19 +149,13 @@ class const ChatComposer({
           tooltip: 'Attach photo file',
           onPressed: enabled ? onGalleryPressed : null,
           style: style,
-          icon: icon(
-            LucideIcons.image,
-            busy: isSendingImage && !isSendingFromCamera,
-          ),
+          icon: const Icon(LucideIcons.image, size: 20),
         ),
         IconButton(
           tooltip: 'Take photo',
           onPressed: enabled ? onCameraPressed : null,
           style: style,
-          icon: icon(
-            LucideIcons.camera,
-            busy: isSendingImage && isSendingFromCamera,
-          ),
+          icon: const Icon(LucideIcons.camera, size: 20),
         ),
       ],
     );

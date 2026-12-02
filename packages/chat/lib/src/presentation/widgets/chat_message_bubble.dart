@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:chat/src/domain/entities/chat_message.dart';
@@ -21,7 +22,7 @@ class const ChatMessageBubble({
   final ChatMessage message;
   final bool isOutgoing;
   final bool animate;
-  final Future<Uint8List> Function(String messageId) onLoadImage;
+  final FutureOr<Uint8List> Function(String messageId) onLoadImage;
 
   /// Grouped bubbles share a flat edge on the sender side and only the last
   /// one in a group shows its time and delivery state.
@@ -53,7 +54,11 @@ class const ChatMessageBubble({
     Widget bubble = message.hasImage
         ? ClipRRect(
             borderRadius: shape,
-            child: ChatPicture(load: () => onLoadImage(message.id)),
+            child: ChatPicture(
+              load: () => onLoadImage(message.id),
+              heroTag: 'chat-picture-${message.displayKey}',
+              isSending: status == ChatMessageDeliveryStatus.sending,
+            ),
           )
         : DecoratedBox(
             decoration: BoxDecoration(

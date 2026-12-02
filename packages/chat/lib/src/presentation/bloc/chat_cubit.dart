@@ -13,6 +13,7 @@ import 'package:foundation/foundation.dart';
 class ChatCubit({required this._chatRepository, this.currentUserId})
     extends Cubit<ChatState> {
   static const _peerTypingTimeout = Duration(seconds: 3);
+  static const _imageCacheLimit = 24;
 
   final ChatRepository _chatRepository;
   final String? currentUserId;
@@ -25,6 +26,9 @@ class ChatCubit({required this._chatRepository, this.currentUserId})
   String? _lastReadId;
   bool _markingRead = false;
   DateTime? _peerReadThrough;
+  // Insertion order doubles as recency, so the oldest picture is evicted.
+  final Map<String, Uint8List> _images = {};
+  final Map<String, Future<Uint8List>> _imageLoads = {};
 
   this : super(const ChatState());
 
@@ -289,6 +293,8 @@ class ChatCubit({required this._chatRepository, this.currentUserId})
     };
   }
 
+  /// Shows the picture at once as a sending bubble, then swaps in the
+  /// delivered message under the same bubble.
   Future<void> sendImage(Uint8List bytes) async {
     final roomId = _roomId;
     if (roomId == null ||
@@ -297,24 +303,73 @@ class ChatCubit({required this._chatRepository, this.currentUserId})
         state.isSendingImage) {
       return;
     }
-    emit(state.copyWith(isSendingImage: true, errorMessage: null));
+    final pendingId = 'pending-image:${DateTime.now().microsecondsSinceEpoch}';
+    _cacheImage(pendingId, bytes);
+    final pending = ChatMessage(
+      id: pendingId,
+      localKey: pendingId,
+      imageKey: pendingId,
+      text: '',
+      senderId: currentUserId ?? '',
+      isFromPeer: false,
+      createdAt: DateTime.now(),
+      deliveryStatus: ChatMessageDeliveryStatus.sending,
+    );
+    emit(
+      state.copyWith(
+        isSendingImage: true,
+        errorMessage: null,
+        messages: _mergeMessages(state.messages, [pending]),
+      ),
+    );
     final result = await _chatRepository.sendImage(roomId, bytes);
     if (isClosed) return;
+    final others = state.messages.where((message) => message.id != pendingId);
     switch (result) {
       case Err(:final failure):
-        emit(state.copyWith(isSendingImage: false));
-        _handleChatFailure(failure);
-      case Ok(:final value):
+        final echoed = others.length != state.messages.length - 1;
         emit(
           state.copyWith(
             isSendingImage: false,
-            messages: _mergeMessages(state.messages, [value]),
+            messages: _mergeMessages(const [], [
+              ...others,
+              if (!echoed)
+                pending.copyWith(
+                  deliveryStatus: ChatMessageDeliveryStatus.failed,
+                ),
+            ]),
+          ),
+        );
+        if (failure is ChatRoomLockedFailure) _handleChatFailure(failure);
+      case Ok(:final value):
+        _cacheImage(value.id, bytes);
+        emit(
+          state.copyWith(
+            isSendingImage: false,
+            messages: _mergeMessages(others.toList(), [
+              value.copyWith(localKey: pendingId),
+            ]),
           ),
         );
     }
   }
 
-  Future<Uint8List> loadImage(String messageId) async {
+  /// Returns cached bytes synchronously so a picture that was sent or seen
+  /// draws immediately when its row is built again.
+  FutureOr<Uint8List> loadImage(String messageId) {
+    final cached = _images.remove(messageId);
+    if (cached != null) {
+      _images[messageId] = cached;
+      return cached;
+    }
+    // The callback must not return the removed future, or the load would
+    // wait on itself.
+    return _imageLoads[messageId] ??= _fetchImage(
+      messageId,
+    ).whenComplete(() => _imageLoads.removeWhere((key, _) => key == messageId));
+  }
+
+  Future<Uint8List> _fetchImage(String messageId) async {
     final roomId = _roomId;
     if (roomId == null) throw StateError('Conversation unavailable');
     final result = await _chatRepository.fetchImage(roomId, messageId);
@@ -322,8 +377,20 @@ class ChatCubit({required this._chatRepository, this.currentUserId})
       Err(:final failure) => throw StateError(
         ErrorHandler.getErrorMessage(failure),
       ),
-      Ok(:final value) => value,
+      Ok(:final value) => () {
+        _cacheImage(messageId, value);
+        return value;
+      }(),
     };
+  }
+
+  void _cacheImage(String messageId, Uint8List bytes) {
+    _images
+      ..remove(messageId)
+      ..[messageId] = bytes;
+    while (_images.length > _imageCacheLimit) {
+      _images.remove(_images.keys.first);
+    }
   }
 
   Future<void> markVisibleMessagesRead() async {
@@ -443,6 +510,7 @@ class ChatCubit({required this._chatRepository, this.currentUserId})
           : remaining.indexWhere(
               (pending) =>
                   !pending.isFromPeer &&
+                  pending.hasImage == message.hasImage &&
                   (pending.deliveryStatus ==
                           ChatMessageDeliveryStatus.sending ||
                       pending.deliveryStatus ==

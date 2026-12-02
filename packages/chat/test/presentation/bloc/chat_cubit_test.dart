@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:chat/chat.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -271,4 +272,78 @@ void main() {
     await events.close();
     await cubit.close();
   });
+
+  test(
+    'a sent picture shows at once and later loads come from memory',
+    () async {
+      registerFallbackValue(Uint8List(0));
+      final repository = MockChatRepository();
+      when(() => repository.connectionStateStream)
+          .thenAnswer((_) => const Stream.empty());
+      when(() => repository.chatEventsStream)
+          .thenAnswer((_) => const Stream.empty());
+      when(
+        () => repository.establishChatConnection(
+          roomId: 'ride-1',
+          chatUri: any(named: 'chatUri'),
+          token: any(named: 'token'),
+        ),
+      ).thenAnswer((_) async => const Ok(null));
+      when(() => repository.fetchRoomMessages('ride-1'))
+          .thenAnswer((_) async => const Ok(<ChatMessage>[]));
+      final upload = Completer<Result<ChatMessage, Failure>>();
+      when(() => repository.sendImage('ride-1', any()))
+          .thenAnswer((_) => upload.future);
+      final remote = Uint8List.fromList([9, 9]);
+      var fetches = 0;
+      when(() => repository.fetchImage('ride-1', 'peer-picture'))
+          .thenAnswer((_) async {
+            fetches++;
+            return Ok(remote);
+          });
+      when(() => repository.terminateChatConnection())
+          .thenAnswer((_) async => const Ok(null));
+      when(() => repository.dispose()).thenAnswer((_) async {});
+      final cubit = ChatCubit(chatRepository: repository, currentUserId: '7');
+      await cubit.connectToChatRoom(
+        roomId: 'ride-1',
+        chatUri: Uri.parse('wss://example.test/chat'),
+      );
+      await Future<void>.delayed(Duration.zero);
+
+      final bytes = Uint8List.fromList([1, 2, 3]);
+      final sending = cubit.sendImage(bytes);
+      final pending = cubit.state.messages.single;
+      expect(pending.hasImage, isTrue);
+      expect(pending.deliveryStatus, ChatMessageDeliveryStatus.sending);
+      expect(cubit.loadImage(pending.id), same(bytes));
+
+      upload.complete(
+        Ok(
+          ChatMessage(
+            id: 'server-picture',
+            imageKey: 'private',
+            text: '',
+            senderId: '7',
+            isFromPeer: false,
+            createdAt: DateTime.now(),
+          ),
+        ),
+      );
+      await sending;
+      final delivered = cubit.state.messages.single;
+      expect(delivered.id, 'server-picture');
+      expect(delivered.displayKey, pending.displayKey);
+      expect(cubit.loadImage('server-picture'), same(bytes));
+
+      final first = cubit.loadImage('peer-picture');
+      final second = cubit.loadImage('peer-picture');
+      expect(await first, same(remote));
+      expect(await second, same(remote));
+      expect(cubit.loadImage('peer-picture'), same(remote));
+      expect(fetches, 1);
+
+      await cubit.close();
+    },
+  );
 }

@@ -58,7 +58,6 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
   Timer? _typingStopTimer;
   bool _isTyping = false;
   bool _isPickingImage = false;
-  ImageSource? _sendingImageSource;
   bool _isCalling = false;
 
   // Bubbles animate in only when they are new since the conversation opened,
@@ -210,7 +209,7 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
       if (!mounted) return;
       await _stopTyping();
       if (!mounted) return;
-      setState(() => _sendingImageSource = source);
+      _scrollToLatest();
       await _chatCubit.sendImage(bytes);
     } catch (_) {
       if (mounted) {
@@ -222,9 +221,6 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
       }
     } finally {
       _isPickingImage = false;
-      if (mounted && _sendingImageSource != null) {
-        setState(() => _sendingImageSource = null);
-      }
     }
   }
 
@@ -514,8 +510,6 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                     canSendMessage: canSendMessage,
                     isConnected: state.isConnected,
                     isSendingImage: state.isSendingImage,
-                    isSendingFromCamera:
-                        _sendingImageSource == ImageSource.camera,
                     hintText: 'Message $peerName',
                     onChanged: _onDraftChanged,
                     onSend: () => unawaited(_sendDraft()),
