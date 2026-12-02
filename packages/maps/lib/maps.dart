@@ -8,7 +8,6 @@ export 'src/data/services/demand_heatmap_viewport.dart';
 export 'src/data/services/map_http_service.dart';
 export 'src/data/services/nearby_place_resolver.dart';
 export 'src/data/services/route_request_key.dart';
-export 'src/domain/entities/coordinate.dart';
 export 'src/domain/entities/place.dart';
 export 'src/domain/entities/route.dart';
 export 'src/domain/failures/location_failure.dart';
