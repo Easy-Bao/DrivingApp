@@ -1,3 +1,4 @@
+import 'package:design_system/src/theme/quiet_button_style.dart';
 import 'package:design_system/src/theme/theme_context.dart';
 import 'package:design_system/src/tokens/radius.dart';
 import 'package:design_system/src/tokens/size.dart';
@@ -79,12 +80,7 @@ class const AppSettingsNavigationTile({
         splashColor: Colors.transparent,
         highlightColor: Colors.transparent,
         hoverColor: Colors.transparent,
-        overlayColor: WidgetStateProperty.resolveWith((states) {
-          if (states.contains(WidgetState.focused)) {
-            return colorScheme.primary.withValues(alpha: 0.12);
-          }
-          return Colors.transparent;
-        }),
+        overlayColor: AppQuietInteraction.focusOverlay(colorScheme.primary),
         borderRadius: BorderRadius.circular(AppRadius.md),
         child: ConstrainedBox(
           constraints: const BoxConstraints(
