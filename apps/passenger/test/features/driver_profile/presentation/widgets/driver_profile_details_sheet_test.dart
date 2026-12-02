@@ -162,7 +162,7 @@ void main() {
               driverId: 'driver-1',
               driverName: 'Jordan Reyes',
               vehicleType: 'Tricycle',
-              plateNumber: 'ABC-123',
+              plateNumber: '',
               rating: '4.9',
               repository: repository,
             ),
@@ -173,6 +173,7 @@ void main() {
 
       expect(find.text('Dana'), findsOneWidget);
       expect(find.byType(CircularProgressIndicator), findsNothing);
+      expect(find.text('Tricycle'), findsOneWidget);
     },
   );
 
@@ -224,7 +225,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('No passenger reviews yet.'), findsNothing);
+      expect(find.text('No reviews yet.'), findsNothing);
       expect(find.text('Unable to load reviews.'), findsOneWidget);
 
       await tester.tap(find.text('Retry'));

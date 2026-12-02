@@ -334,12 +334,8 @@ class _DriverDropdownCardState()
                             key: ValueKey('driver-profile-${widget.driver.id}'),
                             driverId: widget.driver.id,
                             driverName: widget.driver.displayName,
-                            vehicleType: widget.driver.vehicleType.isEmpty
-                                ? 'Vehicle details unavailable'
-                                : widget.driver.vehicleType,
-                            plateNumber: widget.driver.plateNumber.isEmpty
-                                ? '—'
-                                : widget.driver.plateNumber,
+                            vehicleType: widget.driver.vehicleType,
+                            plateNumber: widget.driver.plateNumber,
                             rating: widget.driver.rating.toStringAsFixed(1),
                             onboardPassengerCount:
                                 widget.driver.onboardPassengerCount,

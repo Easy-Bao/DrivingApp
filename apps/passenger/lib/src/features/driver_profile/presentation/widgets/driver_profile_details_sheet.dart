@@ -194,6 +194,10 @@ class _DriverProfileDetailsSheetState extends State<DriverProfileDetailsSheet> {
   Widget _buildProfileContent() {
     final colors = context.colorScheme;
     final hairline = colors.outlineVariant.withValues(alpha: 0.7);
+    final vehicleSummary = [
+      widget.vehicleType.trim(),
+      widget.plateNumber.trim(),
+    ].where((value) => value.isNotEmpty).join(' · ');
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -204,21 +208,12 @@ class _DriverProfileDetailsSheetState extends State<DriverProfileDetailsSheet> {
               IconButton(
                 key: const ValueKey('driver-profile-back'),
                 onPressed: widget.onBackPressed,
-                style:
-                    IconButton.styleFrom(
-                      foregroundColor: colors.onSurface,
-                      shape: const CircleBorder(),
-                      enableFeedback: false,
-                      splashFactory: NoSplash.splashFactory,
-                    ).copyWith(
-                      overlayColor: WidgetStateProperty.resolveWith(
-                        (states) => states.contains(WidgetState.focused)
-                            ? colors.primary.withValues(alpha: 0.12)
-                            : Colors.transparent,
-                      ),
-                    ),
+                style: AppQuietInteraction.iconButtonStyle(
+                  colors,
+                  foregroundColor: colors.onSurface,
+                ),
                 icon: const Icon(LucideIcons.arrow_left, size: 19),
-                tooltip: 'Back to driver summary',
+                tooltip: 'Back',
               ),
               const SizedBox(width: AppSpacing.xs),
               Text(
@@ -233,16 +228,13 @@ class _DriverProfileDetailsSheetState extends State<DriverProfileDetailsSheet> {
         const SizedBox(height: AppSpacing.xs),
         Row(
           children: [
-            Container(
-              width: 52,
-              height: 52,
-              decoration: BoxDecoration(
-                color: colors.surfaceContainerLowest,
-                shape: BoxShape.circle,
-                border: Border.all(color: colors.outlineVariant),
+            ExcludeSemantics(
+              child: CircleAvatar(
+                radius: 26,
+                backgroundColor: colors.surfaceContainerHigh,
+                foregroundColor: colors.onSurfaceVariant,
+                child: const Icon(LucideIcons.user_round, size: 22),
               ),
-              alignment: Alignment.center,
-              child: Icon(LucideIcons.user, color: colors.onSurface, size: 22),
             ),
             const SizedBox(width: AppSpacing.lg),
             Expanded(
@@ -251,18 +243,24 @@ class _DriverProfileDetailsSheetState extends State<DriverProfileDetailsSheet> {
                 children: [
                   Text(
                     widget.driverName,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: context.textStyles.titleLarge?.copyWith(
                       fontWeight: FontWeight.w700,
                       color: colors.onSurface,
                     ),
                   ),
-                  const SizedBox(height: 2),
-                  Text(
-                    '${widget.vehicleType} • ${widget.plateNumber}',
-                    style: context.textStyles.bodySmall?.copyWith(
-                      color: colors.onSurfaceVariant,
+                  if (vehicleSummary.isNotEmpty) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      vehicleSummary,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.textStyles.bodySmall?.copyWith(
+                        color: colors.onSurfaceVariant,
+                      ),
                     ),
-                  ),
+                  ],
                 ],
               ),
             ),
@@ -274,29 +272,20 @@ class _DriverProfileDetailsSheetState extends State<DriverProfileDetailsSheet> {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceEvenly,
           children: [
-            _buildMetricCard(
-              icon: Icons.star_rounded,
-              value: widget.rating,
-              label: 'Rating',
-              iconColor: context.semanticColors.rating,
-            ),
+            _buildMetric(value: widget.rating, label: 'Rating'),
             Container(width: 1, height: 36, color: hairline),
-            _buildMetricCard(
-              icon: LucideIcons.bike,
+            _buildMetric(
               value: _isLoadingStats
-                  ? '...'
+                  ? '…'
                   : _completedTripsCount?.toString() ?? '—',
-              label: 'Completed',
-              iconColor: colors.onSurface,
+              label: 'Trips',
             ),
             Container(width: 1, height: 36, color: hairline),
-            _buildMetricCard(
-              icon: LucideIcons.users,
+            _buildMetric(
               value: widget.onboardPassengerCount == null
                   ? '—'
                   : '${widget.onboardPassengerCount}/5',
               label: 'Onboard',
-              iconColor: colors.onSurface,
             ),
           ],
         ),
@@ -304,7 +293,7 @@ class _DriverProfileDetailsSheetState extends State<DriverProfileDetailsSheet> {
         Divider(height: 1, color: hairline),
         const SizedBox(height: AppSpacing.lg),
         Text(
-          'Passenger Reviews',
+          'Reviews',
           style: context.textStyles.titleSmall?.copyWith(
             fontWeight: FontWeight.w700,
             color: colors.onSurface,
@@ -351,14 +340,14 @@ class _DriverProfileDetailsSheetState extends State<DriverProfileDetailsSheet> {
     if (_driverReviewsList.isEmpty) {
       if (_reviewsErrorMessage case final errorMessage?) {
         return AppRetryErrorView(
-          title: 'Could not load reviews',
+          title: 'Unable to load reviews',
           message: errorMessage,
           onRetry: () => unawaited(_loadDriverProfileStats()),
         );
       }
       return Center(
         child: Text(
-          'No passenger reviews yet.',
+          'No reviews yet.',
           style: context.textStyles.bodySmall?.copyWith(
             color: colors.onSurfaceVariant,
           ),
@@ -391,10 +380,9 @@ class _DriverProfileDetailsSheetState extends State<DriverProfileDetailsSheet> {
                   ),
                   TextButton(
                     onPressed: () => unawaited(_loadMoreDriverReviews()),
-                    style: TextButton.styleFrom(
+                    style: AppQuietInteraction.textButtonStyle(
+                      colors,
                       foregroundColor: colors.onSurface,
-                      enableFeedback: false,
-                      splashFactory: NoSplash.splashFactory,
                     ),
                     child: const Text('Try again'),
                   ),
@@ -498,17 +486,10 @@ class _DriverProfileDetailsSheetState extends State<DriverProfileDetailsSheet> {
     );
   }
 
-  Widget _buildMetricCard({
-    required IconData icon,
-    required String value,
-    required String label,
-    required Color iconColor,
-  }) {
+  Widget _buildMetric({required String value, required String label}) {
     final colors = context.colorScheme;
     return Column(
       children: [
-        Icon(icon, color: iconColor, size: 19),
-        const SizedBox(height: 6),
         Text(
           value,
           style: context.textStyles.titleMedium?.tabular.copyWith(
