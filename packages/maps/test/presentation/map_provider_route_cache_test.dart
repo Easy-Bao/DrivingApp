@@ -88,48 +88,40 @@ void main() {
     expect(apiClient.nearbyCallCount, 2);
   });
 
-  test(
-    'falls back to the wider nearby radius on page 1 for sparse areas only',
-    () async {
-      const latitude = 10.323456;
-      const longitude = 20.854321;
-      apiClient.nearbyOverride = [
-        const {
-          'id': 'regional-1',
-          'name': 'Regional Hospital',
-          'fullAddress': 'Highway 1',
-          'latitude': 10.423456,
-          'longitude': 20.854321,
-          'distance_km': 11.1,
-        },
-      ];
+  test('keeps every nearby page inside the nearby radius', () async {
+    const latitude = 10.323456;
+    const longitude = 20.854321;
+    apiClient.nearbyOverride = [
+      const {
+        'id': 'local-1',
+        'name': 'Town Market',
+        'fullAddress': 'Market Street',
+        'latitude': 10.353456,
+        'longitude': 20.854321,
+        'distance_km': 3.3,
+      },
+      const {
+        'id': 'regional-1',
+        'name': 'Regional Hospital',
+        'fullAddress': 'Highway 1',
+        'latitude': 10.423456,
+        'longitude': 20.854321,
+        'distance_km': 11.1,
+      },
+    ];
 
-      final page1 = await MapProvider.getNearbyPOIsResult(
+    for (final page in [1, 2]) {
+      final result = await MapProvider.getNearbyPOIsResult(
         latitude: latitude,
         longitude: longitude,
-        page: 1,
+        page: page,
       );
-      expect(page1.isOk, isTrue);
-      page1.fold(
-        (failure) => fail('Expected page 1 fallback places: $failure'),
-        (places) {
-          expect(places, hasLength(1));
-          expect(places.single.id, 'regional-1');
-        },
+      result.fold(
+        (failure) => fail('Expected page $page to succeed: $failure'),
+        (places) => expect(places.map((place) => place.id), ['local-1']),
       );
-
-      final page2 = await MapProvider.getNearbyPOIsResult(
-        latitude: latitude,
-        longitude: longitude,
-        page: 2,
-      );
-      expect(page2.isOk, isTrue);
-      page2.fold(
-        (failure) => fail('Expected page 2 to succeed cleanly: $failure'),
-        (places) => expect(places, isEmpty),
-      );
-    },
-  );
+    }
+  });
 
   test('returns a failure from searchPlacesResult without caching transient errors', () async {
     apiClient.failNextSearch = true;

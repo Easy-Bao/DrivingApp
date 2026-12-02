@@ -12,7 +12,6 @@ import 'package:material_ui/material_ui.dart' show debugPrint;
 
 class MapLookupService._() {
   static const double nearbyRadiusKm = 5.0;
-  static const double fallbackNearbyRadiusKm = 25.0;
   static const _lookupCacheTtl = Duration(seconds: 15);
   static const _routeCacheTtl = Duration(seconds: 20);
   static const _routeRetryDelay = Duration(milliseconds: 250);
@@ -278,21 +277,12 @@ class MapLookupService._() {
             );
             throw _MapLookupFailure(failure);
           }(),
-          Ok(value: final pois) =>
-            page == 1
-                ? NearbyPlaceResolver.resolveNearby(
-                    places: pois,
-                    latitude: latitude,
-                    longitude: longitude,
-                    primaryRadiusKm: nearbyRadiusKm,
-                    fallbackRadiusKm: fallbackNearbyRadiusKm,
-                  )
-                : NearbyPlaceResolver.withinRadius(
-                    places: pois,
-                    latitude: latitude,
-                    longitude: longitude,
-                    radiusKm: nearbyRadiusKm,
-                  ),
+          Ok(value: final pois) => NearbyPlaceResolver.withinRadius(
+            places: pois,
+            latitude: latitude,
+            longitude: longitude,
+            radiusKm: nearbyRadiusKm,
+          ),
         };
       });
       return Ok(places);

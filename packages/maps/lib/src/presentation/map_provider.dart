@@ -19,8 +19,6 @@ export 'package:maps/src/presentation/map_lookup_service.dart';
 
 class MapProvider._() {
   static const double nearbyRadiusKm = MapLookupService.nearbyRadiusKm;
-  static const double fallbackNearbyRadiusKm =
-      MapLookupService.fallbackNearbyRadiusKm;
   static bool _initialized = false;
 
   static String styleUriFor() => mapbox.MapboxStyles.MAPBOX_STREETS;
