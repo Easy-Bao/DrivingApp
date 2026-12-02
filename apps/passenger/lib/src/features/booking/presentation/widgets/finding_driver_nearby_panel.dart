@@ -5,7 +5,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:passenger/src/features/booking/domain/entities/booking_offer.dart';
 import 'package:passenger/src/features/booking/domain/entities/driver.dart';
 import 'package:passenger/src/features/booking/presentation/bloc/nearby_drivers/nearby_drivers_cubit.dart';
-import 'package:passenger/src/features/booking/presentation/widgets/booking_button_styles.dart';
 import 'package:passenger/src/features/booking/presentation/widgets/finding_driver_sheet.dart';
 
 class FindingDriverNearbyPanel extends StatefulWidget {
@@ -220,7 +219,7 @@ class _FindingDriverNearbyPanelState extends State<FindingDriverNearbyPanel> {
                       ),
                       TextButton(
                         onPressed: widget.onRetry,
-                        style: bookingTextButtonStyle(
+                        style: AppQuietInteraction.actionTextButtonStyle(
                           context,
                           foregroundColor: colors.onSurface,
                           expand: false,
@@ -291,7 +290,7 @@ class _FindingDriverNearbyPanelState extends State<FindingDriverNearbyPanel> {
                               setState(() => _requestSubmitted = true);
                               widget.onSelectDriver(selectedDriver);
                             },
-                      style: bookingPrimaryButtonStyle(context),
+                      style: AppQuietInteraction.filledButtonStyle(context),
                       child: Text(
                         _requestSubmitted
                             ? 'Sending request…'
@@ -310,7 +309,9 @@ class _FindingDriverNearbyPanelState extends State<FindingDriverNearbyPanel> {
                     else
                       TextButton(
                         onPressed: busy ? null : widget.onCancelPressed,
-                        style: bookingTextButtonStyle(context),
+                        style: AppQuietInteraction.actionTextButtonStyle(
+                          context,
+                        ),
                         child: const Text('Back to trip'),
                       ),
                   ] else if (widget.isChoosingDriver) ...[
@@ -318,7 +319,7 @@ class _FindingDriverNearbyPanelState extends State<FindingDriverNearbyPanel> {
                       onPressed: busy
                           ? null
                           : (onBackPressed ?? widget.onCancelPressed),
-                      style: bookingPrimaryButtonStyle(context),
+                      style: AppQuietInteraction.filledButtonStyle(context),
                       child: const Text('Back to trip'),
                     ),
                     if (onBackPressed != null) ...[
@@ -326,7 +327,7 @@ class _FindingDriverNearbyPanelState extends State<FindingDriverNearbyPanel> {
                       TextButton(
                         key: const ValueKey('nearby-drivers-cancel-search'),
                         onPressed: busy ? null : widget.onCancelPressed,
-                        style: bookingTextButtonStyle(
+                        style: AppQuietInteraction.actionTextButtonStyle(
                           context,
                           foregroundColor: colors.error,
                         ),
@@ -338,7 +339,7 @@ class _FindingDriverNearbyPanelState extends State<FindingDriverNearbyPanel> {
                   ] else
                     OutlinedButton(
                       onPressed: busy ? null : widget.onCancelPressed,
-                      style: bookingOutlinedButtonStyle(
+                      style: AppQuietInteraction.outlinedButtonStyle(
                         context,
                         foregroundColor: colors.error,
                       ),
@@ -372,13 +373,16 @@ class _FindingDriverNearbyPanelState extends State<FindingDriverNearbyPanel> {
       secondaryLabel: cancelLabel,
       primary: TextButton(
         onPressed: busy ? null : onBack,
-        style: bookingTextButtonStyle(context),
+        style: AppQuietInteraction.actionTextButtonStyle(context),
         child: const Text('Back to trip', textAlign: TextAlign.center),
       ),
       secondary: TextButton(
         key: const ValueKey('nearby-drivers-cancel-search'),
         onPressed: busy ? null : onCancel,
-        style: bookingTextButtonStyle(context, foregroundColor: colors.error),
+        style: AppQuietInteraction.actionTextButtonStyle(
+          context,
+          foregroundColor: colors.error,
+        ),
         child: Text(cancelLabel, textAlign: TextAlign.center),
       ),
     );
@@ -495,11 +499,12 @@ class const _DriverRow({
                 ),
                 FilledButton(
                   onPressed: isBusy ? null : () => onChoose(readyOffer),
-                  style: bookingPrimaryButtonStyle(context).copyWith(
-                    minimumSize: const WidgetStatePropertyAll(
-                      Size(96, AppSize.minimumTouchTarget),
-                    ),
-                  ),
+                  style: AppQuietInteraction.filledButtonStyle(context)
+                      .copyWith(
+                        minimumSize: const WidgetStatePropertyAll(
+                          Size(96, AppSize.minimumTouchTarget),
+                        ),
+                      ),
                   child: Text(isAccepting ? 'Confirming…' : 'Confirm'),
                 ),
               ],

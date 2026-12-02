@@ -4,7 +4,6 @@ import 'package:design_system/design_system.dart';
 import 'package:foundation/foundation.dart';
 import 'package:maps/maps.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:passenger/src/features/booking/presentation/widgets/booking_button_styles.dart';
 import 'package:passenger/src/features/booking/presentation/widgets/finding_driver_route_connector.dart';
 import 'package:passenger/src/features/booking/presentation/widgets/finding_driver_sheet.dart';
 
@@ -198,7 +197,7 @@ class FindingDriverSearchingPanel extends StatelessWidget {
                   if (onRetryPressed != null)
                     TextButton(
                       onPressed: onRetryPressed,
-                      style: bookingTextButtonStyle(
+                      style: AppQuietInteraction.actionTextButtonStyle(
                         context,
                         foregroundColor: colors.onSurface,
                         expand: false,
@@ -212,7 +211,7 @@ class FindingDriverSearchingPanel extends StatelessWidget {
             OutlinedButton(
               key: const ValueKey<String>('cancel-booking-button'),
               onPressed: isCanceling ? null : onCancelPressed,
-              style: bookingOutlinedButtonStyle(
+              style: AppQuietInteraction.outlinedButtonStyle(
                 context,
                 foregroundColor: colors.error,
               ),

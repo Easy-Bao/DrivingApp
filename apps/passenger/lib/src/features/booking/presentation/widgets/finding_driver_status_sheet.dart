@@ -1,6 +1,5 @@
 import 'package:design_system/design_system.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:passenger/src/features/booking/presentation/widgets/booking_button_styles.dart';
 import 'package:passenger/src/features/booking/presentation/widgets/finding_driver_sheet.dart';
 import 'package:passenger/src/features/booking/presentation/widgets/finding_driver_trip_card.dart';
 
@@ -55,13 +54,13 @@ class const FindingDriverStatusSheet({
             const SizedBox(height: AppSpacing.xl),
             FilledButton(
               onPressed: isCanceling ? null : primaryAction,
-              style: bookingPrimaryButtonStyle(context),
+              style: AppQuietInteraction.filledButtonStyle(context),
               child: Text(primaryActionLabel),
             ),
             const SizedBox(height: AppSpacing.xs),
             TextButton(
               onPressed: isCanceling ? null : onCancelPressed,
-              style: bookingTextButtonStyle(context),
+              style: AppQuietInteraction.actionTextButtonStyle(context),
               child: isCanceling
                   ? SizedBox.square(
                       dimension: 18,

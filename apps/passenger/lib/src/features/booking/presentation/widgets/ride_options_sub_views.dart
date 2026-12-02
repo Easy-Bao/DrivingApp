@@ -3,7 +3,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:foundation/foundation.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:passenger/src/features/booking/presentation/widgets/booking_button_styles.dart';
 import 'package:passenger/src/features/booking/presentation/widgets/ride_panel_header.dart';
 import 'package:passenger/src/features/booking/presentation/widgets/ride_tip_selector.dart';
 
@@ -87,7 +86,7 @@ class RideOfferSubView extends StatelessWidget {
         FilledButton(
           key: const ValueKey('custom-offer-save'),
           onPressed: hasValidFare ? onBackToSummary : null,
-          style: bookingPrimaryButtonStyle(context),
+          style: AppQuietInteraction.filledButtonStyle(context),
           child: const Text('Done'),
         ),
       ],
@@ -128,7 +127,7 @@ class RideTipSubView extends StatelessWidget {
         FilledButton(
           key: const ValueKey('tip-save-button'),
           onPressed: onBackToSummary,
-          style: bookingPrimaryButtonStyle(context),
+          style: AppQuietInteraction.filledButtonStyle(context),
           child: const Text('Done'),
         ),
       ],
@@ -211,7 +210,7 @@ class RideNoteSubView extends StatelessWidget {
         FilledButton(
           key: const ValueKey('trip-note-save'),
           onPressed: onBackToSummary,
-          style: bookingPrimaryButtonStyle(context),
+          style: AppQuietInteraction.filledButtonStyle(context),
           child: const Text('Done'),
         ),
       ],

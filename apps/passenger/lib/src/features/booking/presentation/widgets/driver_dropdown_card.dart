@@ -6,7 +6,6 @@ import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:passenger/src/features/booking/booking.dart';
 import 'package:passenger/src/features/booking/presentation/bloc/booking/booking_bloc.dart';
-import 'package:passenger/src/features/booking/presentation/widgets/booking_button_styles.dart';
 import 'package:passenger/src/features/driver_profile/domain/entities/driver_review.dart';
 import 'package:passenger/src/features/driver_profile/domain/repositories/driver_profile_repository.dart';
 import 'package:passenger/src/features/driver_profile/presentation/widgets/driver_profile_details_sheet.dart';
@@ -588,8 +587,10 @@ class _DriverDropdownCardState()
                                 width: double.infinity,
                                 child: OutlinedButton(
                                   onPressed: widget.onViewFullProfilePressed,
-                                  style: bookingOutlinedButtonStyle(context)
-                                      .copyWith(
+                                  style:
+                                      AppQuietInteraction.outlinedButtonStyle(
+                                        context,
+                                      ).copyWith(
                                         minimumSize:
                                             const WidgetStatePropertyAll(
                                               Size.fromHeight(
@@ -605,8 +606,10 @@ class _DriverDropdownCardState()
                                 width: double.infinity,
                                 child: FilledButton(
                                   onPressed: widget.onSelectDriverPressed,
-                                  style: bookingPrimaryButtonStyle(context)
-                                      .copyWith(
+                                  style:
+                                      AppQuietInteraction.filledButtonStyle(
+                                        context,
+                                      ).copyWith(
                                         minimumSize:
                                             const WidgetStatePropertyAll(
                                               Size.fromHeight(

@@ -3,7 +3,6 @@ import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:foundation/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:passenger/src/features/booking/presentation/bloc/booking/booking_bloc.dart';
-import 'package:passenger/src/features/booking/presentation/widgets/booking_button_styles.dart';
 
 class const FindingDriverNearestPanel({
   super.key,
@@ -132,7 +131,7 @@ class const FindingDriverNearestPanel({
                 ),
                 secondary: OutlinedButton(
                   onPressed: onViewFullProfilePressed,
-                  style: bookingOutlinedButtonStyle(context),
+                  style: AppQuietInteraction.outlinedButtonStyle(context),
                   child: const Text(
                     'View profile',
                     textAlign: TextAlign.center,
@@ -140,7 +139,7 @@ class const FindingDriverNearestPanel({
                 ),
                 primary: FilledButton(
                   onPressed: onBookDirectPressed,
-                  style: bookingPrimaryButtonStyle(context),
+                  style: AppQuietInteraction.filledButtonStyle(context),
                   child: const Text('Choose', textAlign: TextAlign.center),
                 ),
               ),
@@ -153,7 +152,7 @@ class const FindingDriverNearestPanel({
                 secondaryLabel: 'Cancel',
                 primary: TextButton(
                   onPressed: onSearchAllDriversPressed,
-                  style: bookingTextButtonStyle(context),
+                  style: AppQuietInteraction.actionTextButtonStyle(context),
                   child: const Text(
                     'See all drivers',
                     textAlign: TextAlign.center,
@@ -161,7 +160,7 @@ class const FindingDriverNearestPanel({
                 ),
                 secondary: TextButton(
                   onPressed: isCanceling ? null : onCancelRidePressed,
-                  style: bookingTextButtonStyle(
+                  style: AppQuietInteraction.actionTextButtonStyle(
                     context,
                     foregroundColor: colors.error,
                   ),
