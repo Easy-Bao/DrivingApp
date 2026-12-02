@@ -1082,7 +1082,7 @@ void main() {
       );
       await tester.pump();
       verify(() => bookingBloc.add(const CancelBookingEvent())).called(1);
-      expect(find.text('Driver search canceled.'), findsOneWidget);
+      expect(find.byType(SnackBar), findsNothing);
     },
   );
 
@@ -1206,7 +1206,7 @@ void main() {
     },
   );
 
-  testWidgets('surfaces session-expired and signed-out feedback snackbars', (
+  testWidgets('warns on session expiry but stays quiet after a sign-out', (
     tester,
   ) async {
     final sessionBloc = SessionBloc(sessionRepository: _SessionRepositoryStub())
@@ -1245,6 +1245,9 @@ void main() {
     sessionBloc.add(const SessionGuestRequested(expired: true));
     await tester.pumpAndSettle();
     expect(find.text('Session expired. Please sign in again.'), findsOneWidget);
+    ScaffoldMessenger.of(tester.element(find.byType(SnackBar)))
+        .removeCurrentSnackBar();
+    await tester.pump();
 
     sessionBloc.add(
       const SessionAuthenticatedRequested(passengerId: 'passenger-1'),
@@ -1252,7 +1255,7 @@ void main() {
     await tester.pumpAndSettle();
     sessionBloc.add(const SessionLogoutRequested());
     await tester.pumpAndSettle();
-    expect(find.text('Signed out.'), findsOneWidget);
+    expect(find.byType(SnackBar), findsNothing);
   });
 }
 

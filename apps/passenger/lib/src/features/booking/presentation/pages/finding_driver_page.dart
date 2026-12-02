@@ -196,7 +196,6 @@ class _FindingDriverPageContentState() extends State<FindingDriverPageContent> {
   bool _isConfirmingCancel = false;
   bool _isReturningHome = false;
   bool _announcedRequestSent = false;
-  bool _wasActiveRequestBeforeCancel = false;
   String? _driverSearchError;
   String? _acceptingOfferId;
   bool _locationUnavailable = false;
@@ -546,7 +545,6 @@ class _FindingDriverPageContentState() extends State<FindingDriverPageContent> {
       }
     }
 
-    _wasActiveRequestBeforeCancel = bookingBloc.hasActiveBooking;
     setState(() => _isLeaving = true);
     bookingBloc.add(const CancelBookingEvent());
   }
@@ -653,13 +651,6 @@ class _FindingDriverPageContentState() extends State<FindingDriverPageContent> {
       case BookingCanceled():
         _announcedRequestSent = false;
         _acceptingOfferId = null;
-        AppSnackBar.show(
-          context,
-          _wasActiveRequestBeforeCancel
-              ? 'Ride request canceled.'
-              : 'Driver search canceled.',
-          tone: AppSnackBarTone.info,
-        );
         _returnHome();
       case BookingInitial():
         _announcedRequestSent = false;

@@ -221,18 +221,12 @@ class _TrackDriverPageState extends State<TrackDriverPage> {
         widget.realtimeClient?.setActiveTripResyncHandler(null);
         widget.onRideTerminated();
         if (mounted) {
-          final notice = canceledByPassenger
-              ? 'Ride canceled.'
-              : message.trim().isEmpty
-              ? 'Your driver canceled this trip.'
-              : message.trim();
-          AppSnackBar.show(
-            context,
-            notice,
-            tone: canceledByPassenger
-                ? AppSnackBarTone.info
-                : AppSnackBarTone.warning,
-          );
+          if (!canceledByPassenger) {
+            final notice = message.trim().isEmpty
+                ? 'Your driver canceled this trip.'
+                : message.trim();
+            AppSnackBar.show(context, notice, tone: AppSnackBarTone.warning);
+          }
           context.goNamed(HomeRoutes.home);
         }
       case TrackDriverEmergencyStopped(:final message):

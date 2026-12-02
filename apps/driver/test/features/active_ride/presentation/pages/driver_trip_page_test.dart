@@ -383,7 +383,7 @@ void main() {
     await tester.pumpAndSettle();
 
     verify(() => ride.markPassengerNoShow()).called(1);
-    expect(find.text('Passenger no-show recorded.'), findsOneWidget);
+    expect(find.byType(SnackBar), findsNothing);
     expect(find.text('Dispatch Home'), findsOneWidget);
   });
 }

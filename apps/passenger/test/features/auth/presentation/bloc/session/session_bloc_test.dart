@@ -59,10 +59,7 @@ void main() {
     build: () => SessionBloc(sessionRepository: sessionRepository),
     seed: () => const AuthenticatedSession(passengerId: '42'),
     act: (bloc) => bloc.add(const SessionLogoutRequested()),
-    expect: () => [
-      const SessionLoading(),
-      const GuestSession(wasSignedOut: true),
-    ],
+    expect: () => [const SessionLoading(), const GuestSession()],
     verify: (_) {
       verify(() => sessionRepository.clearSession()).called(1);
     },

@@ -71,11 +71,11 @@ class SessionBloc({required this._sessionRepository})
     if (operation != _sessionOperation) return;
     result.fold(
       (failure) => emit(SessionFailure(ErrorHandler.getErrorMessage(failure))),
-      (session) => emit(_stateFor(session, wasSignedOut: true)),
+      (session) => emit(_stateFor(session)),
     );
   }
 
-  SessionState _stateFor(Session session, {bool wasSignedOut = false}) {
+  SessionState _stateFor(Session session) {
     final passengerId = session.passengerId;
     if (session.isAuthenticated && passengerId != null) {
       return AuthenticatedSession(
@@ -83,6 +83,6 @@ class SessionBloc({required this._sessionRepository})
         passengerName: session.passengerName,
       );
     }
-    return GuestSession(wasSignedOut: wasSignedOut);
+    return const GuestSession();
   }
 }

@@ -459,11 +459,6 @@ class _DriverTripPageState extends State<DriverTripPage> {
       final marked = await _rideCubit.markPassengerNoShow();
       if (!mounted) return;
       if (marked) {
-        AppSnackBar.show(
-          context,
-          'Passenger no-show recorded.',
-          tone: AppSnackBarTone.info,
-        );
         await _finishTrip();
         return;
       }
@@ -527,7 +522,6 @@ class _DriverTripPageState extends State<DriverTripPage> {
       },
     );
     if (!mounted || choice == null) return;
-    AppSnackBar.show(context, 'Ride canceled.', tone: AppSnackBarTone.info);
     await _finishTrip();
   }
 

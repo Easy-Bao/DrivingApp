@@ -290,7 +290,7 @@ class _ShellLayoutState extends State<ShellLayout> {
               widget.inboxCubit.clearSessionData();
             }
             AppSnackBar.show(context, message, isError: true);
-          case GuestSession(:final wasExpired, :final wasSignedOut):
+          case GuestSession(:final wasExpired):
             _forceHomeForGuest();
             _loadedInboxPassengerId = null;
             _activePassengerId = null;
@@ -303,12 +303,6 @@ class _ShellLayoutState extends State<ShellLayout> {
                 context,
                 'Session expired. Please sign in again.',
                 tone: AppSnackBarTone.warning,
-              );
-            } else if (wasSignedOut) {
-              AppSnackBar.show(
-                context,
-                'Signed out.',
-                tone: AppSnackBarTone.info,
               );
             }
           case SessionLoading():
@@ -527,11 +521,6 @@ class _ShellLayoutState extends State<ShellLayout> {
         state is FindingNearestDriver ||
         state is NearestDriverFound) {
       bookingBloc.add(const CancelBookingEvent());
-      AppSnackBar.show(
-        context,
-        'Driver search canceled.',
-        tone: AppSnackBarTone.info,
-      );
     }
   }
 

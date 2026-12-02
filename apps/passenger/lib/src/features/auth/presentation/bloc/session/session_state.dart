@@ -9,12 +9,10 @@ sealed class const SessionState() extends Equatable {
 
 final class const SessionLoading() extends SessionState;
 
-final class const GuestSession({
-  final bool wasExpired = false,
-  final bool wasSignedOut = false,
-}) extends SessionState {
+final class const GuestSession({final bool wasExpired = false})
+    extends SessionState {
   @override
-  List<Object?> get props => [wasExpired, wasSignedOut];
+  List<Object?> get props => [wasExpired];
 }
 
 final class const AuthenticatedSession({
