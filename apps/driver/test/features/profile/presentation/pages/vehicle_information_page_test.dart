@@ -112,7 +112,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Vehicle information updated.'), findsOneWidget);
+    expect(find.byType(SnackBar), findsNothing);
     expect(cubit.state.account.vehicleType, 'SUV');
     expect(tester.takeException(), isNull);
   });

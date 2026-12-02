@@ -123,10 +123,7 @@ class _AccountPageState extends State<AccountPage> {
       ProfileRoutes.vehicleInformation,
     );
     if (!context.mounted) return;
-    if (updated == true) {
-      AppSnackBar.show(context, 'Vehicle information updated.');
-      return;
-    }
+    if (updated == true) return;
     unawaited(accountCubit.load());
   }
 
@@ -207,7 +204,7 @@ class _AccountPageState extends State<AccountPage> {
       if (context.mounted) {
         AppSnackBar.show(
           context,
-          'Unable to log out right now. Please try again.',
+          'Unable to log out. Try again.',
           isError: true,
         );
       }

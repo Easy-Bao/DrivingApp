@@ -85,7 +85,6 @@ class _VehicleInformationPageState extends State<VehicleInformationPage> {
     if (success) {
       final onBack = widget.onBack;
       if (onBack != null) {
-        AppSnackBar.show(context, 'Vehicle information updated.');
         onBack();
       } else {
         context.pop<bool>(true);

@@ -175,7 +175,7 @@ class _DashboardPageState extends State<DashboardPage>
       if (mounted) {
         AppSnackBar.show(
           context,
-          'You were switched offline due to inactivity.',
+          'You are offline after a period of inactivity.',
           tone: AppSnackBarTone.warning,
         );
       }
@@ -298,7 +298,7 @@ class _DashboardPageState extends State<DashboardPage>
       if (mounted) {
         AppSnackBar.show(
           context,
-          'You were switched offline because location access is unavailable.',
+          'You are offline. Turn on location to go online.',
           tone: AppSnackBarTone.warning,
         );
         await BlocProvider.of<LocationAccessCubit>(context).refresh();
@@ -744,7 +744,7 @@ class _DashboardPageState extends State<DashboardPage>
         if (assigned != null && _isActiveTripRouteOpen) {
           AppSnackBar.show(
             context,
-            'Ride added to your active bookings.',
+            'Ride added to your active trips.',
             tone: AppSnackBarTone.success,
           );
         } else if (acceptedRequest) {
