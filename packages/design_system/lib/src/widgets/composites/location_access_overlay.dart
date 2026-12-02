@@ -188,21 +188,25 @@ class const _LocationAccessSheet({
                   ),
                   if (primaryAction != null) ...[
                     const SizedBox(height: AppSpacing.md),
-                    SizedBox(
-                      height: AppSize.controlHeight,
-                      child: FilledButton.icon(
-                        onPressed: primaryAction.callback,
-                        style: FilledButton.styleFrom(
-                          backgroundColor: colorScheme.primary,
-                          foregroundColor: colorScheme.onPrimary,
+                    FilledButton(
+                      onPressed: primaryAction.callback,
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size.fromHeight(
+                          AppSize.controlHeight,
                         ),
-                        icon: Icon(
-                          primaryAction.label.contains('Settings')
-                              ? LucideIcons.settings
-                              : LucideIcons.refresh_cw,
-                          size: 18,
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.lg,
+                          vertical: AppSpacing.sm,
                         ),
-                        label: Text(primaryAction.label),
+                        backgroundColor: colorScheme.primary,
+                        foregroundColor: colorScheme.onPrimary,
+                        enableFeedback: false,
+                        splashFactory: NoSplash.splashFactory,
+                      ),
+                      child: Text(
+                        primaryAction.label,
+                        textAlign: TextAlign.center,
                       ),
                     ),
                   ],
@@ -210,12 +214,23 @@ class const _LocationAccessSheet({
                       state != LocationAccessOverlayState.permissionDenied &&
                       state != LocationAccessOverlayState.checking) ...[
                     const SizedBox(height: AppSpacing.xs),
-                    SizedBox(
-                      height: AppSize.minimumTouchTarget,
-                      child: TextButton.icon(
-                        onPressed: onTryAgain,
-                        icon: const Icon(LucideIcons.refresh_cw, size: 16),
-                        label: const Text('Try again'),
+                    TextButton(
+                      onPressed: onTryAgain,
+                      style: TextButton.styleFrom(
+                        minimumSize: const Size.fromHeight(
+                          AppSize.minimumTouchTarget,
+                        ),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.lg,
+                          vertical: AppSpacing.sm,
+                        ),
+                        enableFeedback: false,
+                        splashFactory: NoSplash.splashFactory,
+                      ),
+                      child: const Text(
+                        'Try again',
+                        textAlign: TextAlign.center,
                       ),
                     ),
                   ],

@@ -1,4 +1,5 @@
 import 'package:design_system/src/theme/theme_context.dart';
+import 'package:design_system/src/tokens/spacing.dart';
 import 'package:design_system/src/widgets/feedback/network_status_scope.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:material_ui/material_ui.dart';
@@ -25,7 +26,10 @@ class const AppErrorBanner({
       liveRegion: true,
       label: message,
       child: Container(
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.lg,
+          vertical: AppSpacing.md,
+        ),
         decoration: BoxDecoration(
           color: scheme.errorContainer,
           borderRadius: BorderRadius.circular(18),
@@ -33,12 +37,6 @@ class const AppErrorBanner({
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            Icon(
-              LucideIcons.circle_alert,
-              size: 20,
-              color: scheme.onErrorContainer,
-            ),
-            const SizedBox(width: 10),
             Expanded(
               child: Text(
                 message,
@@ -46,12 +44,15 @@ class const AppErrorBanner({
                     ?.copyWith(color: scheme.onErrorContainer),
               ),
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: AppSpacing.sm),
             TextButton(
               onPressed: onRetry,
               style: TextButton.styleFrom(
                 minimumSize: const Size(48, 48),
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
                 foregroundColor: scheme.onErrorContainer,
+                enableFeedback: false,
+                splashFactory: NoSplash.splashFactory,
                 textStyle: context.textStyles.labelLarge?.copyWith(
                   fontWeight: FontWeight.w700,
                 ),
@@ -59,7 +60,7 @@ class const AppErrorBanner({
               child: const Text('Retry'),
             ),
             if (onDismiss != null) ...[
-              const SizedBox(width: 4),
+              const SizedBox(width: AppSpacing.xs),
               IconButton(
                 onPressed: onDismiss,
                 tooltip: 'Dismiss',

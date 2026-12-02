@@ -95,4 +95,69 @@ void main() {
     );
     expect(popScope.canPop, isFalse);
   });
+
+  testWidgets(
+    'stacks dialog actions before long labels wrap on narrow screens',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(360, 640));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.main,
+          home: Scaffold(
+            body: AppConfirmDialog(
+              title: 'Cancel driver search?',
+              message: 'You can search again whenever you are ready.',
+              confirmLabel: 'Cancel search',
+              cancelLabel: 'Keep searching',
+              onConfirm: () {},
+              onCancel: () {},
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final confirmRect = tester.getRect(find.byType(FilledButton));
+      final cancelRect = tester.getRect(find.byType(OutlinedButton));
+      expect(confirmRect.bottom, lessThanOrEqualTo(cancelRect.top));
+      expect(confirmRect.width, closeTo(cancelRect.width, 1));
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('scrolls cleanly on compact viewports at 2.0x text scale', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(320, 568));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.main,
+        home: MediaQuery(
+          data: const MediaQueryData(
+            size: Size(320, 568),
+            textScaler: TextScaler.linear(2),
+          ),
+          child: Scaffold(
+            body: AppConfirmDialog(
+              title: 'Discard unsaved changes?',
+              message:
+                  'Your edits to your profile details have not been saved yet.',
+              confirmLabel: 'Discard changes',
+              cancelLabel: 'Keep editing',
+              onConfirm: () {},
+              onCancel: () {},
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byType(SingleChildScrollView), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }

@@ -2,7 +2,6 @@ import 'dart:developer' as developer;
 import 'dart:ui';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:foundation/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -212,7 +211,7 @@ class AppRetryErrorView extends StatelessWidget {
     required this.onRetry,
     this.title,
     this.actionLabel = 'Retry',
-    this.icon = LucideIcons.circle_alert,
+    this.icon,
     this.secondaryAction,
   });
 
@@ -220,7 +219,7 @@ class AppRetryErrorView extends StatelessWidget {
   final String message;
   final VoidCallback onRetry;
   final String actionLabel;
-  final IconData icon;
+  final IconData? icon;
   final Widget? secondaryAction;
 
   @override
@@ -237,8 +236,16 @@ class AppRetryErrorView extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(icon, size: 22, color: colorScheme.onSurfaceVariant),
-              const SizedBox(height: 8),
+              if (icon != null) ...[
+                ExcludeSemantics(
+                  child: Icon(
+                    icon,
+                    size: 22,
+                    color: colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: 8),
+              ],
               if (hasTitle) ...[
                 Text(
                   title!,
@@ -264,13 +271,14 @@ class AppRetryErrorView extends StatelessWidget {
                 spacing: 8,
                 runSpacing: 4,
                 children: [
-                  TextButton.icon(
+                  TextButton(
                     onPressed: onRetry,
-                    icon: const Icon(LucideIcons.refresh_cw, size: 16),
-                    label: Text(actionLabel),
                     style: TextButton.styleFrom(
                       foregroundColor: colorScheme.onSurface,
+                      enableFeedback: false,
+                      splashFactory: NoSplash.splashFactory,
                     ),
+                    child: Text(actionLabel, textAlign: TextAlign.center),
                   ),
                   ?secondaryAction,
                 ],

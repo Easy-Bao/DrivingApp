@@ -2,6 +2,7 @@ import 'package:design_system/src/theme/theme_context.dart';
 import 'package:design_system/src/tokens/radius.dart';
 import 'package:design_system/src/tokens/size.dart';
 import 'package:design_system/src/tokens/spacing.dart';
+import 'package:design_system/src/widgets/layout/responsive_action_row.dart';
 import 'package:material_ui/material_ui.dart';
 
 enum AppConfirmDialogTone { neutral, info, warning, destructive, success }
@@ -109,6 +110,10 @@ class const AppConfirmDialog({
           AppSize.minimumTouchTarget,
           AppSize.minimumTouchTarget,
         ),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.lg,
+          vertical: AppSpacing.md,
+        ),
         backgroundColor: isDestructive ? colors.error : colors.primary,
         foregroundColor: isDestructive ? colors.onError : colors.onPrimary,
         elevation: 0,
@@ -118,7 +123,7 @@ class const AppConfirmDialog({
           borderRadius: BorderRadius.circular(AppRadius.md),
         ),
       ),
-      child: Text(confirmLabel),
+      child: Text(confirmLabel, textAlign: TextAlign.center),
     );
 
     final cancelButton = cancelLabel == null
@@ -131,6 +136,10 @@ class const AppConfirmDialog({
                 AppSize.minimumTouchTarget,
                 AppSize.minimumTouchTarget,
               ),
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.lg,
+                vertical: AppSpacing.md,
+              ),
               foregroundColor: colors.onSurface,
               side: BorderSide(color: colors.outlineVariant),
               enableFeedback: false,
@@ -139,7 +148,7 @@ class const AppConfirmDialog({
                 borderRadius: BorderRadius.circular(AppRadius.md),
               ),
             ),
-            child: Text(cancelLabel!),
+            child: Text(cancelLabel!, textAlign: TextAlign.center),
           );
 
     return PopScope(
@@ -157,7 +166,7 @@ class const AppConfirmDialog({
         ),
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 400),
-          child: Padding(
+          child: SingleChildScrollView(
             padding: const EdgeInsets.all(AppSpacing.xxl),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -203,30 +212,11 @@ class const AppConfirmDialog({
                 if (cancelButton == null)
                   confirmButton
                 else
-                  LayoutBuilder(
-                    builder: (context, constraints) {
-                      final stackActions =
-                          constraints.maxWidth < 260 ||
-                          MediaQuery.textScalerOf(context).scale(14) > 20;
-                      if (stackActions) {
-                        return Column(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            confirmButton,
-                            const SizedBox(height: AppSpacing.sm),
-                            cancelButton,
-                          ],
-                        );
-                      }
-                      return Row(
-                        children: [
-                          Expanded(child: cancelButton),
-                          const SizedBox(width: AppSpacing.md),
-                          Expanded(child: confirmButton),
-                        ],
-                      );
-                    },
+                  AppResponsiveActionRow(
+                    primary: confirmButton,
+                    secondary: cancelButton,
+                    primaryLabel: confirmLabel,
+                    secondaryLabel: cancelLabel!,
                   ),
               ],
             ),

@@ -93,6 +93,46 @@ void main() {
     expect(find.text('Open App Settings'), findsOneWidget);
     expect(find.text('Try again'), findsOneWidget);
     expect(find.text('Open Location Settings'), findsNothing);
+    expect(
+      find.descendant(
+        of: find.byType(FilledButton),
+        matching: find.byType(Icon),
+      ),
+      findsNothing,
+    );
+    expect(
+      find.descendant(of: find.byType(TextButton), matching: find.byType(Icon)),
+      findsNothing,
+    );
+  });
+
+  testWidgets('expands action buttons cleanly at 2.0x text scale on 320px', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(320, 568));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.main,
+        home: const MediaQuery(
+          data: MediaQueryData(
+            size: Size(320, 568),
+            textScaler: TextScaler.linear(2),
+          ),
+          child: LocationAccessOverlay(
+            state: LocationAccessOverlayState.serviceDisabled,
+            appName: 'EasyRide',
+            onOpenLocationSettings: _noop,
+            onTryAgain: _noop,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Open Location Settings'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }
 

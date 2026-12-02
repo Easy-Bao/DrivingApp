@@ -130,11 +130,15 @@ class const AppCompletionView({
             onPressed: onPrimaryAction,
             style: FilledButton.styleFrom(
               minimumSize: const Size.fromHeight(AppSize.controlHeight),
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.lg,
+                vertical: AppSpacing.md,
+              ),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(AppRadius.pill),
               ),
             ),
-            child: Text(primaryActionLabel),
+            child: Text(primaryActionLabel, textAlign: TextAlign.center),
           ),
           if (hasSecondaryAction) ...[
             const SizedBox(height: AppSpacing.sm),
@@ -142,11 +146,15 @@ class const AppCompletionView({
               onPressed: onSecondaryAction,
               style: OutlinedButton.styleFrom(
                 minimumSize: const Size.fromHeight(AppSize.controlHeight),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.lg,
+                  vertical: AppSpacing.md,
+                ),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(AppRadius.pill),
                 ),
               ),
-              child: Text(secondaryActionLabel!),
+              child: Text(secondaryActionLabel!, textAlign: TextAlign.center),
             ),
           ],
         ],

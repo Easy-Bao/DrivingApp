@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:design_system/src/theme/theme_context.dart';
 import 'package:design_system/src/tokens/spacing.dart';
-import 'package:flutter_lucide/flutter_lucide.dart';
+import 'package:flutter/services.dart';
 import 'package:foundation/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -113,52 +113,56 @@ class _AppNetworkStatusBanner extends StatelessWidget {
     final colorScheme = context.colorScheme;
     final isOffline = status.isConnectionUnavailable;
     final message = isOffline
-        ? 'No internet connection. Reconnecting automatically...'
-        : 'Service temporarily unavailable. Retrying automatically...';
+        ? 'No internet connection. Reconnecting...'
+        : 'Service unavailable. Retrying...';
     final backgroundColor = isOffline
         ? colorScheme.errorContainer
         : colorScheme.inverseSurface;
     final foregroundColor = isOffline
         ? colorScheme.onErrorContainer
         : colorScheme.onInverseSurface;
+    final isDarkBackground =
+        ThemeData.estimateBrightnessForColor(backgroundColor) ==
+        Brightness.dark;
+    final overlayStyle = SystemUiOverlayStyle(
+      statusBarColor: Colors.transparent,
+      statusBarIconBrightness: isDarkBackground
+          ? Brightness.light
+          : Brightness.dark,
+      statusBarBrightness: isDarkBackground
+          ? Brightness.dark
+          : Brightness.light,
+    );
 
-    return Semantics(
-      container: true,
-      liveRegion: true,
-      label: message,
-      child: Material(
-        key: const ValueKey<String>('app-network-status-banner'),
-        color: backgroundColor,
-        child: SafeArea(
-          bottom: false,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.lg,
-              vertical: AppSpacing.sm,
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                ExcludeSemantics(
-                  child: Icon(
-                    isOffline ? LucideIcons.wifi_off : LucideIcons.circle_alert,
-                    size: 16,
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: overlayStyle,
+      child: Semantics(
+        container: true,
+        liveRegion: true,
+        label: message,
+        child: Material(
+          key: const ValueKey<String>('app-network-status-banner'),
+          color: backgroundColor,
+          child: SafeArea(
+            bottom: false,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.lg,
+                vertical: AppSpacing.sm,
+              ),
+              child: SizedBox(
+                width: double.infinity,
+                child: Text(
+                  message,
+                  textAlign: TextAlign.center,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: context.textStyles.labelMedium?.copyWith(
                     color: foregroundColor,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
-                const SizedBox(width: AppSpacing.sm),
-                Flexible(
-                  child: Text(
-                    message,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: context.textStyles.labelMedium?.copyWith(
-                      color: foregroundColor,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
         ),

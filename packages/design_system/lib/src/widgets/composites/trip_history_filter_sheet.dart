@@ -33,75 +33,54 @@ class const TripHistoryFilterSheet({super.key, required this.selectedFilter})
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     return AppBottomSheetContainer(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const SizedBox(height: AppSpacing.xs),
-          Row(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.sizeOf(context).height * 0.72,
+        ),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Container(
-                width: 38,
-                height: 38,
-                decoration: BoxDecoration(
-                  color: colors.primary.withValues(alpha: 0.08),
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(
-                  LucideIcons.list_filter,
-                  size: 18,
-                  color: colors.primary,
+              const SizedBox(height: AppSpacing.xs),
+              Text(
+                'Filter Trips',
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w800,
+                  color: colors.onSurface,
                 ),
               ),
-              const SizedBox(width: AppSpacing.md),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Filter Trips',
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w800,
-                        color: colors.onSurface,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      'Choose which trips appear in your history.',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: colors.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
+              const SizedBox(height: 2),
+              Text(
+                'Choose which trips appear in your history.',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: colors.onSurfaceVariant,
                 ),
+              ),
+              const SizedBox(height: AppSpacing.lg + 2),
+              _FilterOption(
+                filter: TripHistoryFilter.all,
+                selectedFilter: selectedFilter,
+                title: 'All Trips',
+                description: 'Completed and cancelled trips',
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              _FilterOption(
+                filter: TripHistoryFilter.completed,
+                selectedFilter: selectedFilter,
+                title: 'Completed Trips',
+                description: 'Trips that reached the destination',
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              _FilterOption(
+                filter: TripHistoryFilter.cancelled,
+                selectedFilter: selectedFilter,
+                title: 'Cancelled Trips',
+                description: 'Trips cancelled before completion',
               ),
             ],
           ),
-          const SizedBox(height: AppSpacing.lg + 2),
-          _FilterOption(
-            filter: TripHistoryFilter.all,
-            selectedFilter: selectedFilter,
-            icon: LucideIcons.list,
-            title: 'All Trips',
-            description: 'Completed and cancelled trips',
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          _FilterOption(
-            filter: TripHistoryFilter.completed,
-            selectedFilter: selectedFilter,
-            icon: LucideIcons.circle_check,
-            title: 'Completed Trips',
-            description: 'Trips that reached the destination',
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          _FilterOption(
-            filter: TripHistoryFilter.cancelled,
-            selectedFilter: selectedFilter,
-            icon: LucideIcons.circle_x,
-            title: 'Cancelled Trips',
-            description: 'Trips cancelled before completion',
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -110,13 +89,11 @@ class const TripHistoryFilterSheet({super.key, required this.selectedFilter})
 class const _FilterOption({
   required this.filter,
   required this.selectedFilter,
-  required this.icon,
   required this.title,
   required this.description,
 }) extends StatelessWidget {
   final TripHistoryFilter filter;
   final TripHistoryFilter selectedFilter;
-  final IconData icon;
   final String title;
   final String description;
 
@@ -144,15 +121,11 @@ class const _FilterOption({
             ),
             child: Padding(
               padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.md + 2,
+                horizontal: AppSpacing.lg,
                 vertical: AppSpacing.md,
               ),
               child: Row(
                 children: [
-                  ExcludeSemantics(
-                    child: Icon(icon, size: 18, color: foreground),
-                  ),
-                  const SizedBox(width: AppSpacing.md),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -176,17 +149,16 @@ class const _FilterOption({
                       ],
                     ),
                   ),
-                  ExcludeSemantics(
-                    child: Icon(
-                      isSelected
-                          ? LucideIcons.check
-                          : LucideIcons.chevron_right,
-                      size: 17,
-                      color: isSelected
-                          ? colors.onPrimary
-                          : colors.onSurfaceVariant,
+                  if (isSelected) ...[
+                    const SizedBox(width: AppSpacing.md),
+                    ExcludeSemantics(
+                      child: Icon(
+                        LucideIcons.check,
+                        size: 17,
+                        color: colors.onPrimary,
+                      ),
                     ),
-                  ),
+                  ],
                 ],
               ),
             ),

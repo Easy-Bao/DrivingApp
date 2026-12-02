@@ -493,27 +493,13 @@ class _AppPasswordResetFlowState extends State<AppPasswordResetFlow> {
     return Semantics(
       container: true,
       liveRegion: true,
-      child: Row(
+      child: Text(
+        message,
         key: key,
-        children: [
-          ExcludeSemantics(
-            child: Icon(
-              LucideIcons.circle_check,
-              size: 16,
-              color: semanticColors.success,
-            ),
-          ),
-          const SizedBox(width: AppSpacing.sm),
-          Expanded(
-            child: Text(
-              message,
-              style: context.textStyles.bodySmall?.copyWith(
-                color: semanticColors.onSuccessContainer,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-        ],
+        style: context.textStyles.bodySmall?.copyWith(
+          color: semanticColors.onSuccessContainer,
+          fontWeight: FontWeight.w600,
+        ),
       ),
     );
   }
