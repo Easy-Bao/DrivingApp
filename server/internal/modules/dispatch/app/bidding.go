@@ -84,6 +84,13 @@ func (service *Service) CreateSession(ctx context.Context, session dispatchdomai
 	if session.TargetDriverID != nil && (*session.TargetDriverID <= 0 || *session.TargetDriverID == session.PassengerID) {
 		return dispatchdomain.BidSession{}, ridedomain.ErrInvalidTrip
 	}
+	if err := dispatchdomain.ValidateRequestText(
+		session.PickupName,
+		session.DropoffName,
+		session.PassengerNote,
+	); err != nil {
+		return dispatchdomain.BidSession{}, err
+	}
 	if service.activeRideChecker != nil {
 		hasActive, err := service.activeRideChecker.HasActivePassengerRide(ctx, session.PassengerID)
 		if err != nil {

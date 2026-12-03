@@ -26,6 +26,11 @@ CREATE TABLE bid_sessions (
         CHECK (status IN ('open', 'accepted', 'cancelled', 'expired', 'declined')),
     CONSTRAINT bid_sessions_offer_check CHECK (offered_fare >= 0),
     CONSTRAINT bid_sessions_route_metrics_check CHECK (distance_km >= 0 AND duration_minutes >= 0),
+    CONSTRAINT bid_sessions_text_lengths_check CHECK (
+        char_length(pickup_name) <= 255
+        AND char_length(dropoff_name) <= 255
+        AND (passenger_note IS NULL OR char_length(passenger_note) <= 500)
+    ),
     CONSTRAINT bid_sessions_coordinates_check CHECK (
         pickup_latitude BETWEEN -90 AND 90
         AND pickup_longitude BETWEEN -180 AND 180

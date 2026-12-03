@@ -1,0 +1,92 @@
+//go:build integration
+
+package ride_test
+
+import (
+	"errors"
+	"strings"
+	"testing"
+	"time"
+
+	dispatchdomain "github.com/Easy-Bao/DrivingApp/server/internal/modules/dispatch/domain"
+)
+
+func targetedSession(passengerID, targetID int) dispatchdomain.BidSession {
+	return dispatchdomain.BidSession{
+		PassengerID:       passengerID,
+		PickupLatitude:    14.5,
+		PickupLongitude:   121.0,
+		PickupName:        "Origin",
+		DropoffLatitude:   14.6,
+		DropoffLongitude:  121.1,
+		DropoffName:       "Destination",
+		DistanceKm:        2,
+		DurationMinutes:   10,
+		OfferedFareAmount: 2000,
+		Status:            "open",
+		TargetDriverID:    &targetID,
+		ExpiresAt:         time.Now().Add(10 * time.Minute),
+	}
+}
+
+func TestRequestToOneDriverNeedsAnOnlineDriver(t *testing.T) {
+	cases := map[string]func(fixture *postgresRideFixture, t *testing.T){
+		"a passenger account": func(fixture *postgresRideFixture, t *testing.T) {
+			fixture.seedPassenger(t, t.Context(), 301)
+		},
+		"an offline driver": func(fixture *postgresRideFixture, t *testing.T) {
+			fixture.seedDriver(t, t.Context(), 301)
+			if _, err := fixture.pool.Exec(t.Context(), "UPDATE driver_profiles SET is_online = false WHERE user_id = 301"); err != nil {
+				t.Fatal(err)
+			}
+		},
+		"a suspended driver": func(fixture *postgresRideFixture, t *testing.T) {
+			fixture.seedDriver(t, t.Context(), 301)
+			if _, err := fixture.pool.Exec(t.Context(), "UPDATE users SET account_status = 'suspended' WHERE id = 301"); err != nil {
+				t.Fatal(err)
+			}
+		},
+		"nobody": func(*postgresRideFixture, *testing.T) {},
+	}
+	for name, seedTarget := range cases {
+		t.Run(name, func(t *testing.T) {
+			fixture := newPostgresRideFixture(t)
+			fixture.seedPassenger(t, t.Context(), 101)
+			seedTarget(fixture, t)
+
+			_, err := fixture.dispatchStore.CreateSession(t.Context(), targetedSession(101, 301))
+
+			if !errors.Is(err, dispatchdomain.ErrDriverUnavailable) {
+				t.Fatalf("CreateSession() error = %v, want ErrDriverUnavailable", err)
+			}
+		})
+	}
+}
+
+func TestRequestToOneOnlineDriverIsCreated(t *testing.T) {
+	fixture := newPostgresRideFixture(t)
+	fixture.seedPassenger(t, t.Context(), 101)
+	fixture.seedDriver(t, t.Context(), 301)
+
+	session, err := fixture.dispatchStore.CreateSession(t.Context(), targetedSession(101, 301))
+
+	if err != nil {
+		t.Fatalf("CreateSession() error = %v", err)
+	}
+	if session.TargetDriverID == nil || *session.TargetDriverID != 301 {
+		t.Fatalf("target driver = %v, want 301", session.TargetDriverID)
+	}
+}
+
+func TestStoredRequestTextIsLimited(t *testing.T) {
+	fixture := newPostgresRideFixture(t)
+	fixture.seedPassenger(t, t.Context(), 101)
+	id := fixture.createBidSession(t, t.Context(), 101)
+
+	_, err := fixture.pool.Exec(t.Context(),
+		"UPDATE bid_sessions SET passenger_note = $2 WHERE id = $1", id, strings.Repeat("n", 501))
+
+	if err == nil || !strings.Contains(err.Error(), "bid_sessions_text_lengths_check") {
+		t.Fatalf("over-long note error = %v, want the length check", err)
+	}
+}

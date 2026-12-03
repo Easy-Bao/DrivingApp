@@ -277,7 +277,9 @@ func dispatchErrorStatus(err error) int {
 	switch {
 	case errors.Is(err, dispatchdomain.ErrSessionNotFound), errors.Is(err, dispatchdomain.ErrOfferNotFound):
 		return http.StatusNotFound
-	case errors.Is(err, ridedomain.ErrInvalidTrip), errors.Is(err, dispatchdomain.ErrInvalidFareOffer):
+	case errors.Is(err, ridedomain.ErrInvalidTrip),
+		errors.Is(err, dispatchdomain.ErrInvalidFareOffer),
+		errors.Is(err, dispatchdomain.ErrRequestTextTooLong):
 		return http.StatusBadRequest
 	case errors.Is(err, dispatchdomain.ErrSessionClosed),
 		errors.Is(err, ridedomain.ErrActiveBooking),
@@ -307,6 +309,8 @@ func safeDispatchError(err error) string {
 		return "The route details are invalid."
 	case errors.Is(err, dispatchdomain.ErrInvalidFareOffer):
 		return "The custom offer cannot be lower than the calculated minimum fare."
+	case errors.Is(err, dispatchdomain.ErrRequestTextTooLong):
+		return "The note or place names are too long. Shorten them and try again."
 	case errors.Is(err, ridedomain.ErrRouteUnavailable):
 		return "The route service is temporarily unavailable."
 	case errors.Is(err, dispatchapp.ErrPersistenceUnavailable):

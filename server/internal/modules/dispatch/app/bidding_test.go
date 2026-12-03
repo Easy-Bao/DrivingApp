@@ -3,6 +3,7 @@ package app_test
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
 	"time"
 
@@ -881,4 +882,45 @@ func TestSessionForViewerAndOffersForViewerAuthorizeAccess(t *testing.T) {
 			t.Fatalf("owner OffersForViewer = (%+v, %v), want 1 offer", offers, err)
 		}
 	})
+}
+
+func TestCreateSessionRejectsOverlongTextBeforeAnyRouteLookup(t *testing.T) {
+	cases := map[string]dispatchdomain.BidSession{
+		"pickup name":  {PickupName: strings.Repeat("p", dispatchdomain.MaxPlaceNameRunes+1)},
+		"dropoff name": {DropoffName: strings.Repeat("d", dispatchdomain.MaxPlaceNameRunes+1)},
+		"note":         {PassengerNote: strings.Repeat("ñ", dispatchdomain.MaxPassengerNoteRunes+1)},
+	}
+	for name, session := range cases {
+		t.Run(name, func(t *testing.T) {
+			store := &biddingStoreStub{}
+			routeLookups := 0
+			service := dispatchapplication.NewService(dispatchapplication.Dependencies{
+				Store: store,
+				ResolveRoute: func(context.Context, float64, float64, float64, float64, float64, float64) (dispatchapplication.RouteMetrics, error) {
+					routeLookups++
+					return dispatchapplication.RouteMetrics{DistanceKm: 4, DurationMinutes: 20}, nil
+				},
+				CalculateFare: func(float64, float64) int64 { return 4000 },
+			})
+			session.PassengerID = 101
+			session.PickupLatitude, session.PickupLongitude = 14.5, 121.0
+			session.DropoffLatitude, session.DropoffLongitude = 14.6, 121.1
+
+			_, err := service.CreateSession(context.Background(), session)
+
+			if !errors.Is(err, dispatchdomain.ErrRequestTextTooLong) {
+				t.Fatalf("CreateSession() error = %v, want ErrRequestTextTooLong", err)
+			}
+			if routeLookups != 0 || store.session.ID != 0 {
+				t.Fatalf("route lookups = %d, stored session = %d; want neither", routeLookups, store.session.ID)
+			}
+		})
+	}
+}
+
+func TestRequestTextLimitsCountCharactersNotBytes(t *testing.T) {
+	note := strings.Repeat("ñ", dispatchdomain.MaxPassengerNoteRunes)
+	if err := dispatchdomain.ValidateRequestText("Pickup", "Drop-off", note); err != nil {
+		t.Fatalf("note at the limit was rejected: %v", err)
+	}
 }

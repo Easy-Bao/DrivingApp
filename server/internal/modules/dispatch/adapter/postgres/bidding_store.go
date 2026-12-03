@@ -81,6 +81,24 @@ func (repository *Store) CreateSession(
 	if activeRide {
 		return dispatchdomain.BidSession{}, domain.ErrActiveBooking
 	}
+	// A request sent to one driver must name an active driver who is online,
+	// or it would wait for someone who can never answer.
+	if targetDriverID.Valid {
+		if _, err := transactionQueries.GetOnlineDriverProfileForBidding(
+			ctx,
+			databasepostgres.GetOnlineDriverProfileForBiddingParams{
+				UserID:                     targetDriverID.Int32,
+				OnlineCutoff:               repository.onlinePresenceCutoff(),
+				AllowUnverifiedTestDrivers: repository.allowUnverifiedTestDrivers,
+			},
+		); err != nil {
+			return dispatchdomain.BidSession{}, driverUnavailableError(
+				"find chosen driver for bid session",
+				err,
+				dispatchdomain.ErrDriverUnavailable,
+			)
+		}
+	}
 
 	created, err := transactionQueries.CreateBidSession(ctx, databasepostgres.CreateBidSessionParams{
 		PassengerID: passengerID,
