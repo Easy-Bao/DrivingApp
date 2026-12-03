@@ -119,6 +119,10 @@ func (router *Router) RegisterRoutes(mux chi.Router) {
 		api.V1Prefix+"/users/me/email/confirm",
 		router.limitOTPAttempts(router.handler.ConfirmEmailChange),
 	)
+	mux.With(router.routeSecurity.Authenticated(middleware.RouteAuthentication, protected)...).Patch(
+		api.V1Prefix+"/users/me/password",
+		router.handler.ChangePassword,
+	)
 }
 
 func (router *Router) limitOTPAttempts(next http.HandlerFunc) http.Handler {

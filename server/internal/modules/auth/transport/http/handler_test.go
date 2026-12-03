@@ -11,6 +11,7 @@ import (
 	authapp "github.com/Easy-Bao/DrivingApp/server/internal/modules/auth/app"
 	"github.com/Easy-Bao/DrivingApp/server/internal/modules/auth/domain"
 	"github.com/Easy-Bao/DrivingApp/server/internal/platform/httpx/middleware"
+	"github.com/Easy-Bao/DrivingApp/server/internal/platform/security"
 	"github.com/go-chi/chi/v5"
 )
 
@@ -188,5 +189,37 @@ func TestAuthHTTPStatusMappingsForValidationAndSuspension(t *testing.T) {
 	}
 	if status := otpErrorStatus(domain.ErrAccountConflict); status != http.StatusConflict {
 		t.Fatalf("otpErrorStatus(ErrAccountConflict) = %d, want %d", status, http.StatusConflict)
+	}
+}
+
+func TestWrongCurrentPasswordDoesNotLookLikeAnExpiredSession(t *testing.T) {
+	cases := map[error]int{
+		domain.ErrCurrentPasswordIncorrect: http.StatusUnprocessableEntity,
+		domain.ErrWeakPassword:             http.StatusBadRequest,
+		domain.ErrPasswordUnchanged:        http.StatusBadRequest,
+		domain.ErrAccountSuspended:         http.StatusForbidden,
+	}
+	for err, want := range cases {
+		recorder := httptest.NewRecorder()
+		writeChangePasswordError(recorder, httptest.NewRequest(http.MethodPatch, "/", nil), err)
+		if recorder.Code != want {
+			t.Fatalf("%v status = %d, want %d", err, recorder.Code, want)
+		}
+	}
+}
+
+func TestChangePasswordRouteRequiresSignIn(t *testing.T) {
+	router := chi.NewRouter()
+	NewRouter(RouterDependencies{
+		Verifier: security.NewTokenManager("a-test-secret-that-is-long-enough-for-hmac-signing"),
+	}).RegisterRoutes(router)
+	recorder := httptest.NewRecorder()
+	router.ServeHTTP(recorder, httptest.NewRequest(
+		http.MethodPatch,
+		"/api/v1/users/me/password",
+		strings.NewReader(`{"current_password":"a","new_password":"b"}`),
+	))
+	if recorder.Code != http.StatusUnauthorized {
+		t.Fatalf("status = %d, want 401", recorder.Code)
 	}
 }
