@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:design_system/design_system.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
@@ -35,7 +36,12 @@ class ShellTabBarSection extends StatelessWidget {
     required this.onConfirmCancelDriverSearch,
     required this.onDismissBookingNotice,
     required this.onContinuePendingBooking,
+    this.bannerOnly = false,
   });
+
+  /// Shows only the active ride or booking banner, without the tab bar. Wide
+  /// layouts use it because their navigation rail replaces the tab bar.
+  final bool bannerOnly;
 
   final int selectedIndex;
   final ValueChanged<int> onDestinationSelected;
@@ -128,6 +134,12 @@ class ShellTabBarSection extends StatelessWidget {
                 bookingBloc: booking,
               )
             : null);
+
+    if (bannerOnly) {
+      return banner == null
+          ? const SizedBox.shrink()
+          : _WideStatusBanner(child: banner);
+    }
 
     return FloatingTabBar(
       selectedIndex: selectedIndex,
@@ -520,5 +532,41 @@ class ShellTabBarSection extends StatelessWidget {
             bloc.retryableDriverSearch != null,
       _ => true,
     };
+  }
+}
+
+class const _WideStatusBanner({required this.child}) extends StatelessWidget {
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colorScheme;
+    return SafeArea(
+      top: false,
+      left: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.lg,
+          AppSpacing.sm,
+          AppSpacing.lg,
+          AppSpacing.md,
+        ),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 560),
+            child: Container(
+              key: const ValueKey('passenger-wide-status-banner'),
+              clipBehavior: Clip.antiAlias,
+              decoration: BoxDecoration(
+                color: colors.surface,
+                borderRadius: BorderRadius.circular(AppRadius.sheet),
+                border: Border.all(color: colors.outlineVariant),
+              ),
+              child: child,
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }

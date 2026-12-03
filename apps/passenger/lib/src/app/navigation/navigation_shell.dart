@@ -341,7 +341,18 @@ class _ShellLayoutState extends State<ShellLayout> {
                                     profileCubit: _resolveProfileCubit(context),
                                   ),
                                   const VerticalDivider(width: 1),
-                                  Expanded(child: widget.navigationShell),
+                                  Expanded(
+                                    child: Column(
+                                      children: [
+                                        Expanded(child: widget.navigationShell),
+                                        _buildShellSection(
+                                          context,
+                                          selectedIndex: selectedIndex,
+                                          bannerOnly: true,
+                                        ),
+                                      ],
+                                    ),
+                                  ),
                                 ],
                               )
                             : widget.navigationShell,
@@ -401,29 +412,41 @@ class _ShellLayoutState extends State<ShellLayout> {
               widthFactor: 0.86,
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 440),
-                child: ShellTabBarSection(
+                child: _buildShellSection(
+                  context,
                   selectedIndex: selectedIndex,
-                  onDestinationSelected: _onItemTapped,
-                  inboxCubit: widget.inboxCubit,
-                  profileCubit: _resolveProfileCubit(context),
-                  pagePosition: widget.navigationCoordinator.pagePosition,
-                  trackCubit: _resolveTrackDriverCubit(context),
-                  bookingBloc: _resolveBookingBloc(context),
-                  bookingDraftCubit: _resolveBookingDraftCubit(context),
-                  dismissedBookingFailure: _dismissedBookingFailure,
-                  onResumeRide: _resumeFromShell,
-                  onResumeMatchedRide: _resumeMatchedRideFromShell,
-                  onOpenFindingDriver: _openFindingDriverFromShell,
-                  onRetryDriverSearch: _retryDriverSearchFromShell,
-                  onConfirmCancelDriverSearch: _confirmCancelDriverSearch,
-                  onDismissBookingNotice: _dismissBookingNotice,
-                  onContinuePendingBooking: _continuePendingBookingFromShell,
                 ),
               ),
             ),
           ),
         ),
       ),
+    );
+  }
+
+  Widget _buildShellSection(
+    BuildContext context, {
+    required int selectedIndex,
+    bool bannerOnly = false,
+  }) {
+    return ShellTabBarSection(
+      selectedIndex: selectedIndex,
+      onDestinationSelected: _onItemTapped,
+      inboxCubit: widget.inboxCubit,
+      profileCubit: _resolveProfileCubit(context),
+      pagePosition: widget.navigationCoordinator.pagePosition,
+      trackCubit: _resolveTrackDriverCubit(context),
+      bookingBloc: _resolveBookingBloc(context),
+      bookingDraftCubit: _resolveBookingDraftCubit(context),
+      dismissedBookingFailure: _dismissedBookingFailure,
+      onResumeRide: _resumeFromShell,
+      onResumeMatchedRide: _resumeMatchedRideFromShell,
+      onOpenFindingDriver: _openFindingDriverFromShell,
+      onRetryDriverSearch: _retryDriverSearchFromShell,
+      onConfirmCancelDriverSearch: _confirmCancelDriverSearch,
+      onDismissBookingNotice: _dismissBookingNotice,
+      onContinuePendingBooking: _continuePendingBookingFromShell,
+      bannerOnly: bannerOnly,
     );
   }
 

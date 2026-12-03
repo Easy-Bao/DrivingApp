@@ -895,6 +895,102 @@ void main() {
   );
 
   testWidgets(
+    'shows the waiting booking banner beside the rail on wide screens',
+    (tester) async {
+      tester.view
+        ..physicalSize = const Size(1024, 768)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final sessionBloc = SessionBloc(
+        sessionRepository: _SessionRepositoryStub(),
+      )..add(const SessionAuthenticatedRequested(passengerId: 'passenger-1'));
+      final inboxCubit = InboxCubit(inboxRepository: _InboxRepositoryStub());
+      final realtimeClient = RealtimeWebSocketClient(
+        uri: Uri.parse('ws://localhost/realtime'),
+        tokenProvider: () async => 'test-token',
+        connector: _RealtimeSocketConnectorStub(),
+      );
+      final navigationCoordinator = TabNavigationCoordinator();
+      final lifecycleCoordinator = AppLifecycleCoordinator();
+      final bookingBloc = _MockBookingBloc();
+      const activeSearch = ActiveDriverSearch(
+        trip: BidSessionTrip(
+          fare: 45,
+          destination: Place(
+            id: 'dest-1',
+            name: 'Robinsons Place',
+            fullAddress: 'Robinsons Place Mall',
+            latitude: 7.83,
+            longitude: 123.44,
+          ),
+          distance: '2.4 km',
+          duration: '6 min',
+          pickupAddress: 'Main Plaza',
+        ),
+        pickupLat: 7.82,
+        pickupLng: 123.43,
+        distanceKm: 2.4,
+        durationMinutes: 6,
+      );
+      when(() => bookingBloc.state).thenReturn(
+        const BookingSearching(sessionId: 'session-1', isDirect: false),
+      );
+      when(() => bookingBloc.stream).thenAnswer((_) => const Stream.empty());
+      when(() => bookingBloc.hasActiveDriverSearch).thenReturn(true);
+      when(() => bookingBloc.activeDriverSearch).thenReturn(activeSearch);
+      when(() => bookingBloc.retryableDriverSearch).thenReturn(null);
+
+      Map<String, dynamic>? pushedFindingExtra;
+      final router = _createRouter(
+        inboxCubit,
+        realtimeClient,
+        navigationCoordinator,
+        lifecycleCoordinator,
+        bookingBloc: bookingBloc,
+        onFindingDriverOpened: (extra) => pushedFindingExtra = extra,
+      );
+      addTearDown(() async {
+        router.dispose();
+        await sessionBloc.close();
+        await inboxCubit.close();
+        await realtimeClient.dispose();
+        navigationCoordinator.dispose();
+        await lifecycleCoordinator.dispose();
+      });
+
+      await tester.pumpWidget(
+        BlocProvider<SessionBloc>.value(
+          value: sessionBloc,
+          child: MaterialApp.router(theme: AppTheme.main, routerConfig: router),
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+
+      expect(find.byType(FloatingTabBar), findsNothing);
+      final wideBanner = find.byKey(
+        const ValueKey('passenger-wide-status-banner'),
+      );
+      expect(
+        find.descendant(
+          of: wideBanner,
+          matching: find.byType(ActiveBookingBanner),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Searching for a driver'), findsOneWidget);
+
+      await tester.tap(find.text('View'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+
+      expect(find.text('Finding Driver Screen'), findsOneWidget);
+      expect(pushedFindingExtra?['distanceKm'], 2.4);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
     'keeps active booking banner prioritized over a pending booking draft',
     (tester) async {
       final sessionBloc = SessionBloc(
