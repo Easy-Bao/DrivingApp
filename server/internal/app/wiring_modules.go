@@ -67,7 +67,10 @@ func buildApplicationModules(dependencies httpRouterDependencies) applicationMod
 	privateObjectStore := dependencies.privateObjectStore
 	routeSecurity := dependencies.routeSecurity
 
-	verifier := security.NewTokenManager(config.JWTSecret)
+	verifier := security.NewTokenManager(config.JWTSecret).WithAccessRevocations(
+		authredis.NewAccessRevocationStore(redisClient),
+		applicationLogger,
+	)
 	adminAuthorizer := security.NewAdminAuthorizer(config.AdminUserIDs)
 
 	registerService := authapp.NewRegisterService(authapp.RegisterDependencies{
@@ -97,6 +100,7 @@ func buildApplicationModules(dependencies httpRouterDependencies) applicationMod
 			authredis.NewPendingRegistrationStore(redisClient),
 			registerService,
 		),
+		authapp.WithAccessRevoker(verifier),
 	).WithLogger(applicationLogger)
 	authRouter := authhttp.NewRouter(
 		authhttp.RouterDependencies{

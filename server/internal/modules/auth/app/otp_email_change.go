@@ -125,6 +125,7 @@ func (service *OTPService) ConfirmEmailChange(
 		service.log().WarnContext(ctx, "update verified account email failed", "error", err)
 		return domain.ErrOTPUnavailable
 	}
+	service.revokeAccess(ctx, account.ID)
 	if service.emailNotifier != nil {
 		baseCtx := ctx
 		if baseCtx == nil {

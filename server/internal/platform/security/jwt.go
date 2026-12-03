@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"strings"
 	"time"
 )
@@ -17,14 +18,17 @@ var (
 )
 
 type TokenManager struct {
-	secret   []byte
-	lifetime time.Duration
+	secret      []byte
+	lifetime    time.Duration
+	revocations AccessRevocationStore
+	logger      *slog.Logger
 }
 
 type Identity struct {
 	Subject   string
 	Role      string
 	TokenType string
+	IssuedAt  time.Time
 	ExpiresAt time.Time
 }
 
@@ -61,15 +65,18 @@ func (manager *TokenManager) issue(subject, role, tokenType string, lifetime tim
 		return "", fmt.Errorf("token secret is required")
 	}
 	header := encode([]byte(`{"alg":"HS256","typ":"JWT"}`))
+	now := time.Now()
 	claims, err := json.Marshal(struct {
 		Subject   string `json:"sub"`
 		Role      string `json:"role,omitempty"`
+		IssuedAt  int64  `json:"iat"`
 		Expires   int64  `json:"exp"`
 		TokenType string `json:"token_type"`
 	}{
 		Subject:   subject,
 		Role:      role,
-		Expires:   time.Now().Add(lifetime).Unix(),
+		IssuedAt:  now.Unix(),
+		Expires:   now.Add(lifetime).Unix(),
 		TokenType: tokenType,
 	})
 	if err != nil {
@@ -97,6 +104,9 @@ func (manager *TokenManager) VerifyIdentity(rawToken string) (Identity, error) {
 		return Identity{}, err
 	}
 	if identity.TokenType != _accessTokenType {
+		return Identity{}, ErrInvalidToken
+	}
+	if manager.revokedBefore(identity) {
 		return Identity{}, ErrInvalidToken
 	}
 	return identity, nil
@@ -145,6 +155,7 @@ func (manager *TokenManager) verify(rawToken string) (Identity, error) {
 	var claims struct {
 		Subject   string `json:"sub"`
 		Role      string `json:"role"`
+		IssuedAt  int64  `json:"iat"`
 		Expires   int64  `json:"exp"`
 		TokenType string `json:"token_type"`
 	}
@@ -154,7 +165,13 @@ func (manager *TokenManager) verify(rawToken string) (Identity, error) {
 	if invalidClaimsJSON || missingSubject || expired {
 		return Identity{}, ErrInvalidToken
 	}
-	return Identity{Subject: claims.Subject, Role: claims.Role, TokenType: claims.TokenType, ExpiresAt: time.Unix(claims.Expires, 0).UTC()}, nil
+	return Identity{
+		Subject:   claims.Subject,
+		Role:      claims.Role,
+		TokenType: claims.TokenType,
+		IssuedAt:  time.Unix(claims.IssuedAt, 0).UTC(),
+		ExpiresAt: time.Unix(claims.Expires, 0).UTC(),
+	}, nil
 }
 
 func ValidateTokenSecret(secret string) error {

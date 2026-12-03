@@ -123,6 +123,7 @@ func (service *OTPService) ResetPasswordForRole(
 		}
 		return fmt.Errorf("update reset password: %w", err)
 	}
+	service.revokeAccess(ctx, account.ID)
 	return nil
 }
 

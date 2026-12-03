@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"log/slog"
 	"math/big"
+	"strconv"
 	"strings"
 	"time"
 
@@ -27,6 +28,7 @@ type OTPService struct {
 	sessions      SessionStore
 	pending       PendingRegistrationStore
 	registrations *RegisterService
+	accessRevoker AccessRevoker
 	logger        *slog.Logger
 	hashPassword  func(string) (string, error)
 	generateCode  func() (string, error)
@@ -44,6 +46,30 @@ type OTPDependencies struct {
 	Sessions      SessionStore
 	HashPassword  func(string) (string, error)
 	GenerateCode  func() (string, error)
+}
+
+// AccessRevoker refuses access tokens already issued to an account, for
+// changes that must sign out every device at once.
+type AccessRevoker interface {
+	RevokeSubject(ctx context.Context, subject string) error
+}
+
+func WithAccessRevoker(revoker AccessRevoker) OTPServiceOption {
+	return func(service *OTPService) {
+		service.accessRevoker = revoker
+	}
+}
+
+// revokeAccess is best effort: refresh sessions are already revoked in the
+// same database transaction, so a missed marker only leaves live access
+// tokens to expire on their own.
+func (service *OTPService) revokeAccess(ctx context.Context, accountID int) {
+	if service.accessRevoker == nil {
+		return
+	}
+	if err := service.accessRevoker.RevokeSubject(ctx, strconv.Itoa(accountID)); err != nil {
+		service.log().WarnContext(ctx, "revoke access tokens failed", "error", err)
+	}
 }
 
 func WithPendingRegistration(
