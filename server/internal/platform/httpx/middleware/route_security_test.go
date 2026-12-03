@@ -9,6 +9,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/Easy-Bao/DrivingApp/server/internal/platform/security"
 )
 
 func TestRouteSecurityLimitsBodiesBeforeAuthentication(t *testing.T) {
@@ -301,5 +303,65 @@ func TestRouteSecurityGivesAuthorizedUploadsTimeForSlowBodies(t *testing.T) {
 	}
 	if status, _, err := slowPost("/json"); err == nil && status == http.StatusOK {
 		t.Fatal("a slow body on an ordinary route outlived the server read timeout")
+	}
+}
+
+func TestGuestBudgetLimitsGuestsButNotSignedInCallers(t *testing.T) {
+	tokens := security.NewTokenManager("a-test-secret-that-is-long-enough-for-hmac-signing")
+	token, err := tokens.IssueWithRole("7", "passenger")
+	if err != nil {
+		t.Fatalf("IssueWithRole() error = %v", err)
+	}
+	limiter := newTestRateLimiter(NewMemoryCounterStore(), RateLimitConfig{Guest: 2})
+	routeSecurity := NewRouteSecurity(RouteSecurityDependencies{RateLimiter: limiter})
+
+	var guestFlags []bool
+	handler := routeSecurity.GuestBudget(tokens)(http.HandlerFunc(
+		func(writer http.ResponseWriter, request *http.Request) {
+			guestFlags = append(guestFlags, IsGuestRequest(request))
+			writer.WriteHeader(http.StatusNoContent)
+		},
+	))
+	serve := func(authorization string) int {
+		request := httptest.NewRequest(http.MethodGet, "/api/v1/location/nearby", nil)
+		request.RemoteAddr = "203.0.113.9:1234"
+		if authorization != "" {
+			request.Header.Set("Authorization", authorization)
+		}
+		recorder := httptest.NewRecorder()
+		handler.ServeHTTP(recorder, request)
+		return recorder.Code
+	}
+
+	for attempt := range 2 {
+		if code := serve(""); code != http.StatusNoContent {
+			t.Fatalf("guest request %d status = %d, want 204", attempt+1, code)
+		}
+	}
+	if code := serve(""); code != http.StatusTooManyRequests {
+		t.Fatalf("guest over budget status = %d, want 429", code)
+	}
+	if code := serve("Bearer not-a-token"); code != http.StatusTooManyRequests {
+		t.Fatalf("invalid token over budget status = %d, want 429", code)
+	}
+	for attempt := range 3 {
+		if code := serve("Bearer " + token); code != http.StatusNoContent {
+			t.Fatalf("signed-in request %d status = %d, want 204", attempt+1, code)
+		}
+	}
+	if want := []bool{true, true, false, false, false}; !slices.Equal(guestFlags, want) {
+		t.Fatalf("guest flags = %v, want %v", guestFlags, want)
+	}
+}
+
+func TestGuestBudgetFailsClosedWhenTheCounterIsUnavailable(t *testing.T) {
+	limiter := newTestRateLimiter(failingCounterStore{}, RateLimitConfig{})
+	routeSecurity := NewRouteSecurity(RouteSecurityDependencies{RateLimiter: limiter})
+	handler := routeSecurity.GuestBudget(nil)(noContentHandler())
+
+	recorder := serveRateLimitedRequest(handler, http.MethodGet, "/api/v1/fares/estimate", "203.0.113.9:1234")
+
+	if recorder.Code == http.StatusNoContent {
+		t.Fatal("guest request was served without a working counter")
 	}
 }

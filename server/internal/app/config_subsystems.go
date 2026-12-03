@@ -105,6 +105,7 @@ func loadRateLimitConfig(getenv environmentReader) (middleware.RateLimitConfig, 
 		{"FARE_RATE_LIMIT_REQUESTS_PER_MINUTE", &config.Fare},
 		{"CONNECTION_RATE_LIMIT_REQUESTS_PER_MINUTE", &config.Connection},
 		{"TELEMETRY_RATE_LIMIT_REQUESTS_PER_MINUTE", &config.Telemetry},
+		{"GUEST_RATE_LIMIT_REQUESTS_PER_MINUTE", &config.Guest},
 		{"MUTATION_RATE_LIMIT_REQUESTS_PER_MINUTE", &config.Mutation},
 		{"READ_RATE_LIMIT_REQUESTS_PER_MINUTE", &config.Read},
 	}

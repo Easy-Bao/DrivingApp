@@ -29,7 +29,10 @@ type RateLimitConfig struct {
 	Telemetry      int64
 	Mutation       int64
 	Read           int64
-	Window         time.Duration
+	// Guest limits each client that is not signed in on routes that call
+	// paid map providers.
+	Guest  int64
+	Window time.Duration
 }
 
 func DefaultRateLimitConfig() RateLimitConfig {
@@ -42,6 +45,7 @@ func DefaultRateLimitConfig() RateLimitConfig {
 		Telemetry:      600,
 		Mutation:       120,
 		Read:           300,
+		Guest:          10,
 		Window:         time.Minute,
 	}
 }
@@ -180,6 +184,7 @@ func normalizedRateLimitConfig(config RateLimitConfig) RateLimitConfig {
 	config.Telemetry = positiveOrDefault(config.Telemetry, defaults.Telemetry)
 	config.Mutation = positiveOrDefault(config.Mutation, defaults.Mutation)
 	config.Read = positiveOrDefault(config.Read, defaults.Read)
+	config.Guest = positiveOrDefault(config.Guest, defaults.Guest)
 	config.Window = positiveOrDefault(config.Window, defaults.Window)
 	return config
 }

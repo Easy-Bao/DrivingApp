@@ -115,6 +115,13 @@ func (service *Service) Nearby(
 	if places, ok := service.cachedPlaces(ctx, key); ok {
 		return clonePlaces(places), nil
 	}
+	if domain.IsGuestLookup(ctx) {
+		// Guests get a reduced lookup, stored apart from the full result.
+		key += ":guest"
+		if places, ok := service.cachedPlaces(ctx, key); ok {
+			return clonePlaces(places), nil
+		}
+	}
 	places, err := service.provider.Nearby(ctx, origin, page)
 	if err != nil {
 		return nil, fmt.Errorf("load nearby locations: %w", err)

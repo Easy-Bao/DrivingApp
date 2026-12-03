@@ -1,8 +1,11 @@
 package middleware
 
 import (
+	"context"
 	"net/http"
 	"time"
+
+	"github.com/Easy-Bao/DrivingApp/server/internal/platform/security"
 )
 
 // _uploadRequestTimeout bounds one upload. The server-wide read and write
@@ -137,4 +140,44 @@ func ExtendUploadDeadline(next http.Handler) http.Handler {
 		_ = controller.SetWriteDeadline(deadline)
 		next.ServeHTTP(writer, request)
 	})
+}
+
+type guestRequestKey struct{}
+
+// IsGuestRequest reports whether GuestBudget admitted request as a caller who
+// is not signed in.
+func IsGuestRequest(request *http.Request) bool {
+	guest, _ := request.Context().Value(guestRequestKey{}).(bool)
+	return guest
+}
+
+// GuestBudget lets signed-in callers through and limits everyone else to a
+// small quota per client, for routes that call paid map providers. A request
+// it admits as a guest is marked so handlers can choose a cheaper answer.
+func (routeSecurity *RouteSecurity) GuestBudget(
+	tokenManager *security.TokenManager,
+) func(http.Handler) http.Handler {
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+			if _, signedIn := Identity(request); signedIn {
+				next.ServeHTTP(writer, request)
+				return
+			}
+			if request.Header.Get("Authorization") != "" && tokenManager != nil {
+				if _, signedIn := IdentityFromRequest(request, tokenManager); signedIn {
+					next.ServeHTTP(writer, request)
+					return
+				}
+			}
+			if routeSecurity != nil && routeSecurity.limiter != nil && routeSecurity.limiter.store != nil {
+				limiter := routeSecurity.limiter
+				policy := rateLimitPolicy{scope: "guest", limit: limiter.config.Guest, failClosed: true}
+				if _, allowed := limiter.take(writer, request, policy, RateLimitClientKey(ClientIPFromRequest(request))); !allowed {
+					return
+				}
+			}
+			ctx := context.WithValue(request.Context(), guestRequestKey{}, true)
+			next.ServeHTTP(writer, request.WithContext(ctx))
+		})
+	}
 }

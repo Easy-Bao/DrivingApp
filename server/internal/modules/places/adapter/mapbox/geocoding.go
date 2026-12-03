@@ -62,6 +62,15 @@ func (provider *RoutingProvider) Nearby(
 	if cached, ok := provider.cachedNearby(cacheKey); ok {
 		return paginateNearbyPlaces(cached, page), nil
 	}
+	guest := domain.IsGuestLookup(ctx)
+	if guest {
+		// A guest reuses a full result when one exists, otherwise gets the
+		// single-point lookup, kept apart so signed-in users never get it.
+		cacheKey += "|guest"
+		if cached, ok := provider.cachedNearby(cacheKey); ok {
+			return paginateNearbyPlaces(cached, page), nil
+		}
+	}
 
 	places, err := provider.sampleNearby(ctx, origin)
 	if err != nil {
@@ -96,8 +105,12 @@ func (provider *RoutingProvider) sampleNearby(
 	}
 	samples := make([]domain.Coordinates, 0, len(_nearbySampleBearings)+1)
 	samples = append(samples, origin)
-	for _, bearing := range _nearbySampleBearings {
-		samples = append(samples, offsetCoordinates(origin, _nearbySampleRingKm, bearing))
+	// Guests get the origin lookup only: one paid call per category rather
+	// than one per point on the ring as well.
+	if !domain.IsGuestLookup(ctx) {
+		for _, bearing := range _nearbySampleBearings {
+			samples = append(samples, offsetCoordinates(origin, _nearbySampleRingKm, bearing))
+		}
 	}
 	bounds := nearbyBounds(origin, _nearbyRadiusKm)
 

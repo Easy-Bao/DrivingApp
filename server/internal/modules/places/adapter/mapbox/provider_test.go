@@ -126,6 +126,44 @@ func TestNearbySamplesDefaultCategoriesAcrossTheRadius(t *testing.T) {
 	}
 }
 
+func TestNearbyForGuestsMakesOneLookupAndKeepsItApart(t *testing.T) {
+	var requestCount atomic.Int32
+	provider := NewRoutingProvider("test-token")
+	provider.client = &http.Client{
+		Transport: roundTripFunc(func(request *http.Request) (*http.Response, error) {
+			requestCount.Add(1)
+			return responseWithBody(request, `{"features":[
+				{"id":"food-1","properties":{"name":"Food Place"},"geometry":{"coordinates":[123.4361,7.8282]}}
+			]}`), nil
+		}),
+	}
+	origin := domain.Coordinates{Latitude: 7.8282, Longitude: 123.4361}
+
+	if _, err := provider.Nearby(domain.WithGuestLookup(context.Background()), origin, 1); err != nil {
+		t.Fatalf("guest nearby failed: %v", err)
+	}
+	if got := requestCount.Load(); got != 1 {
+		t.Fatalf("guest nearby request count = %d, want 1", got)
+	}
+
+	// A signed-in user still gets the full lookup, not the guest result.
+	if _, err := provider.Nearby(context.Background(), origin, 1); err != nil {
+		t.Fatalf("nearby failed: %v", err)
+	}
+	full := int32(len(_nearbySampleBearings) + 1)
+	if got := requestCount.Load(); got != 1+full {
+		t.Fatalf("request count after full lookup = %d, want %d", got, 1+full)
+	}
+
+	// Guests then reuse the full result at no extra cost.
+	if _, err := provider.Nearby(domain.WithGuestLookup(context.Background()), origin, 1); err != nil {
+		t.Fatalf("second guest nearby failed: %v", err)
+	}
+	if got := requestCount.Load(); got != 1+full {
+		t.Fatalf("guest lookup after full result made %d more calls", got-1-full)
+	}
+}
+
 func TestNearbyDropsPlacesBeyondTheRadius(t *testing.T) {
 	provider := NewRoutingProvider("test-token")
 	provider.client = &http.Client{

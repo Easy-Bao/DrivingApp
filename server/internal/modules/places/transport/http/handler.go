@@ -7,6 +7,7 @@ import (
 
 	locationapp "github.com/Easy-Bao/DrivingApp/server/internal/modules/places/app"
 	"github.com/Easy-Bao/DrivingApp/server/internal/modules/places/domain"
+	"github.com/Easy-Bao/DrivingApp/server/internal/platform/httpx/middleware"
 	sharedrequest "github.com/Easy-Bao/DrivingApp/server/internal/platform/httpx/request"
 	"github.com/Easy-Bao/DrivingApp/server/internal/platform/httpx/response"
 )
@@ -36,7 +37,11 @@ func (handler *Handler) Nearby(writer http.ResponseWriter, request *http.Request
 			return
 		}
 	}
-	places, err := handler.service.Nearby(request.Context(), coordinates, page)
+	ctx := request.Context()
+	if middleware.IsGuestRequest(request) {
+		ctx = domain.WithGuestLookup(ctx)
+	}
+	places, err := handler.service.Nearby(ctx, coordinates, page)
 	if err != nil {
 		writeServiceError(writer, err)
 		return

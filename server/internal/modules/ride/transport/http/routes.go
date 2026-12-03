@@ -26,6 +26,8 @@ func NewRouter(dependencies Dependencies) *Router {
 func (router *Router) RegisterRoutes(mux chi.Router) {
 	apiPrefix := api.V1Prefix
 	fare := router.routeSecurity.Middleware(middleware.RouteFareQuery)
+	// Fare estimates call a paid route provider, so guests get a small budget.
+	guestBudget := router.routeSecurity.GuestBudget(router.verifier)
 	authenticate := middleware.RequireAuth(router.verifier)
 	passengerOnly := middleware.RequireRole(security.RolePassenger)
 	driverOnly := middleware.RequireRole(security.RoleDriver)
@@ -36,11 +38,11 @@ func (router *Router) RegisterRoutes(mux chi.Router) {
 		return mux.With(router.routeSecurity.Authenticated(policy, authenticate, guards...)...)
 	}
 
-	mux.With(fare, middleware.Deprecation(apiPrefix+"/fares/estimate")).Post(
+	mux.With(fare, guestBudget, middleware.Deprecation(apiPrefix+"/fares/estimate")).Post(
 		apiPrefix+"/bids/fare",
 		router.handler.Estimate,
 	)
-	mux.With(fare).Post(apiPrefix+"/fares/estimate", router.handler.Estimate)
+	mux.With(fare, guestBudget).Post(apiPrefix+"/fares/estimate", router.handler.Estimate)
 	mux.With(router.routeSecurity.Middleware(middleware.RouteRead)).Get(apiPrefix+"/fares/configs", router.handler.FareConfigs)
 	mux.With(router.routeSecurity.Middleware(middleware.RouteRead)).Get(apiPrefix+"/fares/rating-config", router.handler.RatingConfig)
 	driverOrAdmin := middleware.RequireRole(security.RoleDriver, "admin")
