@@ -20,6 +20,7 @@ var (
 	ErrInvalidOTP                  = errors.New("invalid or expired otp")
 	ErrOTPMaxAttemptsExceeded      = errors.New("maximum otp verification attempts exceeded")
 	ErrOTPUnavailable              = errors.New("otp delivery is unavailable")
+	ErrOTPRequestTooSoon           = errors.New("a verification code was requested too recently")
 	ErrPendingRegistrationNotFound = errors.New("pending registration not found")
 	ErrAccountSuspended            = errors.New("account is suspended")
 	ErrVerificationRequired        = errors.New("email verification is required")

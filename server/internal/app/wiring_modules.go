@@ -55,6 +55,7 @@ type applicationModules struct {
 	chatService               *chatapplication.Service
 	eventHub                  *websockethub.Hub
 	eventSubscriber           *eventadapter.DistributedSubscriber
+	otpDelivery               *email.AsyncSender
 }
 
 func buildApplicationModules(dependencies httpRouterDependencies) applicationModules {
@@ -89,13 +90,16 @@ func buildApplicationModules(dependencies httpRouterDependencies) applicationMod
 		},
 	).WithLogger(applicationLogger)
 	emailGateway := email.NewMailGateway(config.Mail)
+	// Codes are sent in the background so a request for a registered email
+	// takes as long as one for an unknown email.
+	otpDelivery := email.NewAsyncSender(emailGateway, email.WithAsyncLogger(applicationLogger))
 	otpService := authapp.NewOTPService(
 		authapp.OTPDependencies{
 			Users:         authStore,
 			EmailChanges:  authStore,
 			EmailNotifier: emailGateway,
 			Store:         authredis.NewOTPStore(redisClient).WithHashSecret(config.JWTSecret),
-			Gateway:       emailGateway,
+			Gateway:       otpDelivery,
 			Tokens:        verifier,
 			Sessions:      sessionStore,
 		},
@@ -104,6 +108,7 @@ func buildApplicationModules(dependencies httpRouterDependencies) applicationMod
 			registerService,
 		),
 		authapp.WithAccessRevoker(verifier),
+		authapp.WithRequestLimiter(authredis.NewOTPRequestLimiter(redisClient)),
 	).WithLogger(applicationLogger)
 	authRouter := authhttp.NewRouter(
 		authhttp.RouterDependencies{
@@ -357,6 +362,7 @@ func buildApplicationModules(dependencies httpRouterDependencies) applicationMod
 		chatService:               chatService,
 		eventHub:                  eventHub,
 		eventSubscriber:           eventSubscriber,
+		otpDelivery:               otpDelivery,
 	}
 }
 

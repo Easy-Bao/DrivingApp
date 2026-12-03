@@ -61,6 +61,17 @@ func newMailGateway(config Config) *MailGateway {
 	}
 }
 
+// Ready reports a configuration problem without contacting the mail server.
+func (gateway *MailGateway) Ready() error {
+	if gateway == nil || gateway.deliver == nil || gateway.breaker == nil {
+		return fmt.Errorf("%w: mail gateway is not configured", ErrInvalidConfig)
+	}
+	if err := gateway.config.Validate(); err != nil {
+		return fmt.Errorf("validate mail gateway configuration: %w", err)
+	}
+	return nil
+}
+
 func (gateway *MailGateway) Send(ctx context.Context, recipient, code string) error {
 	if gateway == nil || gateway.deliver == nil || gateway.breaker == nil {
 		return fmt.Errorf("%w: mail gateway is not configured", ErrInvalidConfig)

@@ -27,6 +27,9 @@ func (service *OTPService) RegisterPassenger(
 			if account.Role != domain.Passenger || account.IsVerified || !account.IsActive() {
 				return domain.PendingRegistration{}, domain.ErrEmailTaken
 			}
+			if err := service.allowRequest(ctx, "verification", account.Email); err != nil {
+				return domain.PendingRegistration{}, err
+			}
 			if err := service.requestCode(ctx, "verification", account.Email); err != nil {
 				return domain.PendingRegistration{}, fmt.Errorf("request verification code: %w", err)
 			}
@@ -42,12 +45,20 @@ func (service *OTPService) RegisterPassenger(
 	if err != nil {
 		return domain.PendingRegistration{}, fmt.Errorf("prepare passenger registration: %w", err)
 	}
-	purpose := pendingVerificationPurpose(registration)
-	if err := service.requestCode(ctx, purpose, registration.Email); err != nil {
-		return domain.PendingRegistration{}, fmt.Errorf("request verification code: %w", err)
+	// Checked after the form is validated, so fixing a typo is not delayed.
+	if err := service.allowRequest(ctx, "verification", registration.Email); err != nil {
+		return domain.PendingRegistration{}, err
+	}
+	// Save the registration before its code goes out, so a code is never
+	// sent for a registration that was not stored. A failed send restores
+	// whatever attempt was pending before.
+	previous, err := service.pending.Get(ctx, registration.Email)
+	hasPrevious := err == nil
+	if err != nil && !errors.Is(err, domain.ErrPendingRegistrationNotFound) {
+		service.log().WarnContext(ctx, "find pending passenger registration failed", "error", err)
+		return domain.PendingRegistration{}, domain.ErrOTPUnavailable
 	}
 	if err := service.pending.Put(ctx, registration, _otpLifetime); err != nil {
-		service.deleteOTP(ctx, purpose, registration.Email)
 		service.log().WarnContext(ctx, "store pending passenger registration failed", "error", err)
 		return domain.PendingRegistration{}, fmt.Errorf(
 			"%w: store pending passenger registration: %w",
@@ -55,13 +66,38 @@ func (service *OTPService) RegisterPassenger(
 			err,
 		)
 	}
+	purpose := pendingVerificationPurpose(registration)
+	if err := service.requestCode(ctx, purpose, registration.Email); err != nil {
+		service.restorePending(ctx, registration.Email, previous, hasPrevious)
+		return domain.PendingRegistration{}, fmt.Errorf("request verification code: %w", err)
+	}
 	return registration, nil
+}
+
+func (service *OTPService) restorePending(
+	ctx context.Context,
+	email string,
+	previous domain.PendingRegistration,
+	hasPrevious bool,
+) {
+	var err error
+	if hasPrevious {
+		err = service.pending.Put(ctx, previous, _otpLifetime)
+	} else {
+		err = service.pending.Delete(ctx, email)
+	}
+	if err != nil {
+		service.log().WarnContext(ctx, "restore pending passenger registration failed", "error", err)
+	}
 }
 
 func (service *OTPService) RequestVerification(ctx context.Context, email string) error {
 	email = strings.ToLower(strings.TrimSpace(email))
 	if service == nil || service.users == nil {
 		return domain.ErrOTPUnavailable
+	}
+	if err := service.allowRequest(ctx, "verification", email); err != nil {
+		return err
 	}
 	account, err := service.users.FindByEmail(ctx, email)
 	if err == nil && account.ID != 0 {

@@ -158,6 +158,21 @@ func TestOTPMaxAttemptsReturnTooManyRequests(t *testing.T) {
 	}
 }
 
+func TestCodeRequestedTooSoonAsksTheClientToWait(t *testing.T) {
+	recorder := httptest.NewRecorder()
+	writeOTPError(recorder, domain.ErrOTPRequestTooSoon)
+
+	if recorder.Code != http.StatusTooManyRequests {
+		t.Fatalf("status = %d, want %d", recorder.Code, http.StatusTooManyRequests)
+	}
+	if got := recorder.Header().Get("Retry-After"); got != "60" {
+		t.Fatalf("Retry-After = %q, want 60", got)
+	}
+	if status := registrationErrorStatus(domain.ErrOTPRequestTooSoon); status != http.StatusTooManyRequests {
+		t.Fatalf("registrationErrorStatus = %d, want %d", status, http.StatusTooManyRequests)
+	}
+}
+
 func TestAuthHTTPStatusMappingsForValidationAndSuspension(t *testing.T) {
 	if status := registrationErrorStatus(domain.ErrInvalidCredentials); status != http.StatusBadRequest {
 		t.Fatalf("registrationErrorStatus(ErrInvalidCredentials) = %d, want %d", status, http.StatusBadRequest)

@@ -14,10 +14,8 @@ import (
 	rideapplication "github.com/Easy-Bao/DrivingApp/server/internal/modules/ride/app"
 	ridedomain "github.com/Easy-Bao/DrivingApp/server/internal/modules/ride/domain"
 	userapplication "github.com/Easy-Bao/DrivingApp/server/internal/modules/user/app"
-	eventadapter "github.com/Easy-Bao/DrivingApp/server/internal/platform/events"
 	"github.com/Easy-Bao/DrivingApp/server/internal/platform/httpx/middleware"
 	platformstorage "github.com/Easy-Bao/DrivingApp/server/internal/platform/storage"
-	websockethub "github.com/Easy-Bao/DrivingApp/server/internal/platform/ws"
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	redisclient "github.com/redis/go-redis/v9"
@@ -78,8 +76,8 @@ type httpRouterDependencies struct {
 
 func newHTTPRouter(
 	dependencies httpRouterDependencies,
-) (*chi.Mux, *websockethub.Hub, *eventadapter.DistributedSubscriber) {
+) (*chi.Mux, applicationModules) {
 	modules := buildApplicationModules(dependencies)
 	router := registerApplicationRoutes(dependencies, modules)
-	return router, modules.eventHub, modules.eventSubscriber
+	return router, modules
 }

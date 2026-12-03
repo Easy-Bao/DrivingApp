@@ -29,6 +29,7 @@ type OTPService struct {
 	pending       PendingRegistrationStore
 	registrations *RegisterService
 	accessRevoker AccessRevoker
+	requests      OTPRequestLimiter
 	logger        *slog.Logger
 	hashPassword  func(string) (string, error)
 	generateCode  func() (string, error)
@@ -70,6 +71,31 @@ func (service *OTPService) revokeAccess(ctx context.Context, accountID int) {
 	if err := service.accessRevoker.RevokeSubject(ctx, strconv.Itoa(accountID)); err != nil {
 		service.log().WarnContext(ctx, "revoke access tokens failed", "error", err)
 	}
+}
+
+// WithRequestLimiter spaces out code requests per email. Without it, codes
+// are limited only per client.
+func WithRequestLimiter(limiter OTPRequestLimiter) OTPServiceOption {
+	return func(service *OTPService) {
+		service.requests = limiter
+	}
+}
+
+// allowRequest applies the per-email spacing. It runs before any account
+// lookup so every email, registered or not, gets the same answer.
+func (service *OTPService) allowRequest(ctx context.Context, scope, email string) error {
+	if service.requests == nil {
+		return nil
+	}
+	allowed, err := service.requests.Allow(ctx, scope, email)
+	if err != nil {
+		service.log().WarnContext(ctx, "check otp request spacing failed", "error", err, "scope", scope)
+		return domain.ErrOTPUnavailable
+	}
+	if !allowed {
+		return domain.ErrOTPRequestTooSoon
+	}
+	return nil
 }
 
 func WithPendingRegistration(

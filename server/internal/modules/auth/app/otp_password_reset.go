@@ -71,6 +71,9 @@ func (service *OTPService) RequestPasswordResetForRole(ctx context.Context, emai
 	if !ok {
 		return domain.ErrInvalidEmail
 	}
+	if err := service.allowRequest(ctx, "reset:"+string(role), normalizedEmail); err != nil {
+		return err
+	}
 	account, err := service.accountForRole(ctx, normalizedEmail, role)
 	if err != nil {
 		if errors.Is(err, domain.ErrInvalidCredentials) || errors.Is(err, domain.ErrAccountSuspended) {

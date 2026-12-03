@@ -21,6 +21,13 @@ type OTPSender interface {
 	Send(ctx context.Context, email, code string) error
 }
 
+// OTPRequestLimiter spaces out code requests for one email, so nobody can
+// flood an inbox or keep replacing someone else's code. Allow reports whether
+// a code may be sent now and, if so, counts this request.
+type OTPRequestLimiter interface {
+	Allow(ctx context.Context, scope, email string) (bool, error)
+}
+
 // OTPStore owns the short-lived, single-use state used by verification flows.
 type OTPStore interface {
 	Put(ctx context.Context, purpose, email, code string, ttl time.Duration) error

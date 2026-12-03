@@ -82,6 +82,9 @@ func (handler *Handler) registerDecoded(
 		}
 		pending, err := handler.otp.RegisterPassenger(r.Context(), toRegisterInput(input))
 		if err != nil {
+			if errors.Is(err, domain.ErrOTPRequestTooSoon) {
+				w.Header().Set("Retry-After", "60")
+			}
 			response.Error(w, registrationErrorStatus(err), safeAuthError(err))
 			return
 		}
@@ -377,6 +380,8 @@ func safeAuthError(err error) string {
 		return "That verification code is invalid or expired."
 	case errors.Is(err, domain.ErrOTPMaxAttemptsExceeded):
 		return "Too many code attempts. Request a new verification code to try again."
+	case errors.Is(err, domain.ErrOTPRequestTooSoon):
+		return "A code was sent recently. Wait a minute, then try again."
 	case errors.Is(err, domain.ErrOTPUnavailable):
 		return "Verification is temporarily unavailable. Please try again."
 	case errors.Is(err, domain.ErrPendingRegistrationNotFound):
@@ -398,6 +403,8 @@ func registrationErrorStatus(err error) int {
 	switch {
 	case errors.Is(err, domain.ErrEmailTaken), errors.Is(err, domain.ErrAccountConflict):
 		return http.StatusConflict
+	case errors.Is(err, domain.ErrOTPRequestTooSoon):
+		return http.StatusTooManyRequests
 	case errors.Is(err, domain.ErrOTPUnavailable),
 		errors.Is(err, authapp.ErrRegistrationUnavailable),
 		errors.Is(err, domain.ErrRefreshSessionUnavailable):
@@ -419,7 +426,7 @@ func otpErrorStatus(err error) int {
 		return http.StatusForbidden
 	case errors.Is(err, domain.ErrEmailTaken), errors.Is(err, domain.ErrAccountConflict):
 		return http.StatusConflict
-	case errors.Is(err, domain.ErrOTPMaxAttemptsExceeded):
+	case errors.Is(err, domain.ErrOTPMaxAttemptsExceeded), errors.Is(err, domain.ErrOTPRequestTooSoon):
 		return http.StatusTooManyRequests
 	case errors.Is(err, domain.ErrOTPUnavailable), errors.Is(err, domain.ErrRefreshSessionUnavailable):
 		return http.StatusServiceUnavailable
@@ -438,6 +445,9 @@ func otpErrorStatus(err error) int {
 func writeOTPError(writer http.ResponseWriter, err error) {
 	if errors.Is(err, domain.ErrOTPMaxAttemptsExceeded) {
 		writer.Header().Set("Retry-After", "900")
+	}
+	if errors.Is(err, domain.ErrOTPRequestTooSoon) {
+		writer.Header().Set("Retry-After", "60")
 	}
 	response.Error(writer, otpErrorStatus(err), safeAuthError(err))
 }

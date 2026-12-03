@@ -10,6 +10,7 @@ import (
 	"time"
 
 	adminpostgres "github.com/Easy-Bao/DrivingApp/server/internal/modules/admin/adapter/postgres"
+	"github.com/Easy-Bao/DrivingApp/server/internal/modules/auth/adapter/email"
 	authpostgres "github.com/Easy-Bao/DrivingApp/server/internal/modules/auth/adapter/postgres"
 	chathybrid "github.com/Easy-Bao/DrivingApp/server/internal/modules/chat/adapter/hybrid"
 	chatpostgres "github.com/Easy-Bao/DrivingApp/server/internal/modules/chat/adapter/postgres"
@@ -40,6 +41,7 @@ type Application struct {
 	redisClient          redisClient
 	eventHub             *websockethub.Hub
 	eventSubscriber      eventSubscriber
+	otpDelivery          *email.AsyncSender
 	migrateChatHistory   func(context.Context) error
 	pruneRefreshSessions func(context.Context) (int64, error)
 	pruneRefreshInterval time.Duration
@@ -179,7 +181,7 @@ func New(ctx context.Context, config Config) (*Application, error) {
 	if err != nil {
 		return nil, fmt.Errorf("create hybrid chat store: %w", err)
 	}
-	router, eventHub, eventSubscriber := newHTTPRouter(httpRouterDependencies{
+	router, modules := newHTTPRouter(httpRouterDependencies{
 		config:             config,
 		postgresPool:       postgresPool,
 		redisClient:        redisClient,
@@ -221,8 +223,9 @@ func New(ctx context.Context, config Config) (*Application, error) {
 		},
 		postgresPool:       postgresPool,
 		redisClient:        redisClient,
-		eventHub:           eventHub,
-		eventSubscriber:    eventSubscriber,
+		eventHub:           modules.eventHub,
+		eventSubscriber:    modules.eventSubscriber,
+		otpDelivery:        modules.otpDelivery,
 		migrateChatHistory: chatStore.MigrateLegacyRedisRooms,
 		pruneRefreshSessions: func(taskCtx context.Context) (int64, error) {
 			now := time.Now().UTC()
@@ -235,7 +238,7 @@ func New(ctx context.Context, config Config) (*Application, error) {
 		expireBidInterval: _defaultSweepBidInterval,
 		logger:            applicationLogger,
 	}
-	application.server.RegisterOnShutdown(eventHub.Close)
+	application.server.RegisterOnShutdown(modules.eventHub.Close)
 	closePostgresPool = false
 	closeRedis = false
 	return application, nil
@@ -350,6 +353,7 @@ func (application *Application) Run(ctx context.Context) error {
 					applicationLogger.Warn("timed out waiting for websocket connections to drain", "error", drainErr)
 				}
 			}
+			application.drainCodeDelivery(ctx)
 		})
 		return shutdownErr
 	}
@@ -382,10 +386,24 @@ func (application *Application) Run(ctx context.Context) error {
 	}
 }
 
+// drainCodeDelivery sends the verification codes still queued, so a code a
+// user was told about is not lost when the server stops.
+func (application *Application) drainCodeDelivery(ctx context.Context) {
+	if application.otpDelivery == nil {
+		return
+	}
+	drainContext, cancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
+	defer cancel()
+	if err := application.otpDelivery.Close(drainContext); err != nil {
+		application.log().Warn("timed out sending queued verification codes", "error", err)
+	}
+}
+
 func (application *Application) close() {
 	if application.eventHub != nil {
 		application.eventHub.Close()
 	}
+	application.drainCodeDelivery(context.Background())
 	if application.postgresPool != nil {
 		application.postgresPool.Close()
 	}
