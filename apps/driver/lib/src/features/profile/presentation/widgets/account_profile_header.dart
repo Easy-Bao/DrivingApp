@@ -86,10 +86,10 @@ class const AccountProfileHeader({
                       ),
                     ),
                     const SizedBox(height: AppSpacing.xs),
+                    // Contact details cannot be edited in the app, so show
+                    // the email rather than asking for a missing number.
                     Text(
-                      account.phone.isEmpty
-                          ? 'Add your mobile number'
-                          : account.phone,
+                      account.phone.isEmpty ? account.email : account.phone,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: textStyles.bodyMedium?.tabular.copyWith(
