@@ -284,6 +284,110 @@ void main() {
     );
   });
 
+  group('BookingBloc — ClearBookingForSignOutEvent', () {
+    const request = BookingSessionRequest(
+      pickupLatitude: 7.828,
+      pickupLongitude: 123.434,
+      pickupName: 'Pickup address',
+      dropoffLatitude: 7.83,
+      dropoffLongitude: 123.44,
+      dropoffName: 'Destination address',
+      distanceKm: 2,
+      durationMinutes: 5,
+      customFareAmount: 10000,
+      passengerNote: '',
+    );
+
+    test(
+      'drops an active search without cancelling it or writing storage',
+      () async {
+        pendingCreation = (
+          idempotencyKey: 'saved-key-12345678',
+          requestPayload: jsonEncode(request.toJson()),
+          cancelRequested: false,
+          sessionId: null,
+        );
+        when(() => bookingRepository.createSession(any())).thenAnswer(
+          (_) async => const Ok(
+            BidSessionSnapshot(
+              id: 'passenger-a-session',
+              status: 'open',
+              expiresAt: null,
+              bookingReference: '701612345678901',
+            ),
+          ),
+        );
+        final bloc = _makeBookingBloc(
+          driverRepo: driverRepo,
+          bookingRepository: bookingRepository,
+          driverProfileRepository: driverProfileRepository,
+          secureSessionService: secureSessionService,
+        );
+        addTearDown(bloc.close);
+        final searching = bloc.stream.firstWhere(
+          (state) => state is BookingSearching && state.sessionId != null,
+        );
+        bloc.add(const RestoreActiveBookingEvent());
+        await searching.timeout(const Duration(milliseconds: 500));
+        clearInteractions(secureSessionService);
+
+        final cleared = bloc.stream.firstWhere(
+          (state) => state is BookingInitial,
+        );
+        bloc.add(const ClearBookingForSignOutEvent());
+        await cleared.timeout(const Duration(milliseconds: 500));
+
+        expect(bloc.activeBidSessionId, isNull);
+        expect(bloc.state.isBlockingBooking, isFalse);
+        verifyNever(() => bookingRepository.cancelSession(any()));
+        verifyNever(
+          () => secureSessionService.savePendingBidSessionCancellationId(any()),
+        );
+        verifyNever(() => secureSessionService.saveActiveBidSessionId(any()));
+      },
+    );
+
+    test('ignores a request that finishes after sign-out', () async {
+      pendingCreation = (
+        idempotencyKey: 'saved-key-12345678',
+        requestPayload: jsonEncode(request.toJson()),
+        cancelRequested: false,
+        sessionId: null,
+      );
+      final created = Completer<Result<BidSessionSnapshot, Failure>>();
+      when(() => bookingRepository.createSession(any()))
+          .thenAnswer((_) => created.future);
+      final bloc = _makeBookingBloc(
+        driverRepo: driverRepo,
+        bookingRepository: bookingRepository,
+        driverProfileRepository: driverProfileRepository,
+        secureSessionService: secureSessionService,
+      );
+      addTearDown(bloc.close);
+
+      bloc.add(const RestoreActiveBookingEvent());
+      await pumpEventQueue();
+      bloc.add(const ClearBookingForSignOutEvent());
+      await pumpEventQueue();
+      created.complete(
+        const Ok(
+          BidSessionSnapshot(
+            id: 'passenger-a-session',
+            status: 'open',
+            expiresAt: null,
+            bookingReference: '701612345678901',
+          ),
+        ),
+      );
+      await pumpEventQueue();
+
+      expect(bloc.state, isA<BookingInitial>());
+      expect(bloc.activeBidSessionId, isNull);
+      verifyNever(() => secureSessionService.saveActiveBidSessionId(any()));
+      verifyNever(() => secureSessionService.attachPendingBidSessionId(any()));
+    });
+  });
+
   group('BookingBloc — LocateNearestDriverEvent', () {
     test(
       'retries empty discovery before showing the request action state',

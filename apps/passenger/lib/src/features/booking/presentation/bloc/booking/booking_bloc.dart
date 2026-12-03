@@ -64,6 +64,9 @@ class BookingBloc extends Bloc<BookingEvent, BookingState> {
   int _reviewsRequestGeneration = 0;
   int _nearbySearchGeneration = 0;
   int _bookingFlowGeneration = 0;
+  // Bumped only by sign-out, so work started for the previous passenger
+  // can tell it must not write anything once it resumes.
+  int _signOutGeneration = 0;
   bool _nearestSearchCancelled = false;
   bool _isAutoAcceptingOffer = false;
   bool _isCreatingBidSession = false;
@@ -134,6 +137,7 @@ class BookingBloc extends Bloc<BookingEvent, BookingState> {
     on<AcceptBidOfferEvent>(_onAcceptBidOffer, transformer: droppable());
     on<CancelBookingEvent>(_onCancelBooking, transformer: droppable());
     on<ResetBookingEvent>(_onResetBooking);
+    on<ClearBookingForSignOutEvent>(_onClearBookingForSignOut);
     on<RestoreActiveBookingEvent>(
       _onRestoreActiveBooking,
       transformer: droppable(),

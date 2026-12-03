@@ -70,7 +70,9 @@ class _AppState extends State<App> with WidgetsBindingObserver {
                     BlocProvider.of<TrackDriverCubit>(context).resetTracking(),
                   );
                   try {
-                    Modular.get<BookingBloc>().add(const CancelBookingEvent());
+                    Modular.get<BookingBloc>().add(
+                      const ClearBookingForSignOutEvent(),
+                    );
                   } catch (_) {}
                   try {
                     Modular.get<ProfileRepository>().clearCachedProfile();

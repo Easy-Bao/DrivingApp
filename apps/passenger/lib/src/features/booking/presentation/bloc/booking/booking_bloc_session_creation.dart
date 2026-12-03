@@ -128,6 +128,7 @@ extension _BookingBlocSessionCreation on BookingBloc {
     if (!_isCreatingBidSession) {
       _isCreatingBidSession = true;
     }
+    final signOutGeneration = _signOutGeneration;
     try {
       var pending = await _secureSessionService.readPendingBidSessionCreation();
       if (pending == null) {
@@ -193,6 +194,9 @@ extension _BookingBlocSessionCreation on BookingBloc {
         final createResult = await _bookingRepository.createSessionResult(
           storedRequest,
         );
+        // The passenger signed out while the request was in flight; their
+        // stored booking state is gone and must not be written back.
+        if (signOutGeneration != _signOutGeneration) return;
         switch (createResult) {
           case Err(:final failure):
             if (failure is ValidationFailure) {

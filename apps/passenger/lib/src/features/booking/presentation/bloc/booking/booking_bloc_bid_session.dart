@@ -554,6 +554,31 @@ extension _BookingBlocBidSession on BookingBloc {
     emit(const BookingInitial());
   }
 
+  Future<void> _onClearBookingForSignOut(
+    ClearBookingForSignOutEvent event,
+    Emitter<BookingState> emit,
+  ) async {
+    ++_signOutGeneration;
+    ++_bookingFlowGeneration;
+    _nearestSearchCancelled = true;
+    _cleanupSubscriptions();
+    _activeBidSessionId = null;
+    _cancelPendingBidSessionCreation = false;
+    _activeTrip = null;
+    _lastFailedDriverSearch = null;
+    _pickupLat = null;
+    _pickupLng = null;
+    _pickupName = null;
+    _distanceKm = null;
+    _durationMinutes = null;
+    _totalTrips = null;
+    ++_reviewsRequestGeneration;
+    _isAutoAcceptingOffer = false;
+    await _stopBackgroundTelemetry();
+    if (isClosed) return;
+    emit(const BookingInitial());
+  }
+
   void _cleanupSubscriptions() {
     _stopNearbyDriverSearch();
     unawaited(_offerRefreshTask?.dispose());
