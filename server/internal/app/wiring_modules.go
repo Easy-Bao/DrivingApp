@@ -37,6 +37,9 @@ import (
 	websockethub "github.com/Easy-Bao/DrivingApp/server/internal/platform/ws"
 )
 
+// _realtimeDeliveryQueueSize bounds events waiting for local socket delivery.
+const _realtimeDeliveryQueueSize = 4096
+
 type applicationModules struct {
 	verifier                  *security.TokenManager
 	authRouter                *authhttp.Router
@@ -176,7 +179,9 @@ func buildApplicationModules(dependencies httpRouterDependencies) applicationMod
 			return rideapplication.RouteMetrics{DistanceKm: route.DistanceKm, DurationMinutes: route.DurationMin}, nil
 		},
 	)
-	eventHub := websockethub.NewHub()
+	// Requests that publish events return without waiting for delivery to
+	// every connected socket.
+	eventHub := websockethub.NewHub(websockethub.WithAsyncDelivery(_realtimeDeliveryQueueSize))
 	assignmentProjection := dispatchapplication.NewMemoryProjection()
 	eventPublisher, eventSubscriber := eventadapter.NewDistributedTransport(
 		redisClient,

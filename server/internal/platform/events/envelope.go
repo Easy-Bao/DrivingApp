@@ -258,6 +258,23 @@ func RoomTopic(roomID string) (string, error) {
 	return "room:" + roomID, nil
 }
 
+// Droppable reports whether events of this type are frequent and superseded
+// by the next one, so they may be dropped under load. Chat messages are never
+// droppable: clients reload history only after a reconnect, so a lost message
+// would stay missing.
+func (eventType Type) Droppable() bool {
+	switch eventType {
+	case DriverLocationUpdated,
+		PassengerLocationUpdated,
+		ChatMessagesRead,
+		ChatTypingChanged,
+		PresenceUpdated:
+		return true
+	default:
+		return false
+	}
+}
+
 func (eventType Type) valid() bool {
 	switch eventType {
 	case RideOfferCreated,

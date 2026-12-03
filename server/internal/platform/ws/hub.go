@@ -31,6 +31,13 @@ type Hub struct {
 	closed    atomic.Bool
 	shards    [_topicShardCount]topicShard
 
+	// With asynchronous delivery, Publish hands events to one goroutine that
+	// fans them out in publish order, so the caller (often an HTTP request)
+	// never waits on thousands of sockets.
+	dispatchQueueSize int
+	dispatch          chan event.Envelope
+	dispatchDone      chan struct{}
+
 	connMutex     sync.Mutex
 	maxGlobal     int
 	maxPerSubject int
@@ -63,6 +70,17 @@ func WithConnectionLimits(maxGlobal, maxPerSubject int) HubOption {
 	}
 }
 
+// WithAsyncDelivery makes Publish queue events for a delivery goroutine owned
+// by the hub and stopped by Close. When the queue is full, droppable events
+// are discarded and others wait for space.
+func WithAsyncDelivery(queueSize int) HubOption {
+	return func(hub *Hub) {
+		if queueSize > 0 {
+			hub.dispatchQueueSize = queueSize
+		}
+	}
+}
+
 type Subscription struct {
 	hub           *Hub
 	topics        []string
@@ -89,7 +107,19 @@ func NewHub(options ...HubOption) *Hub {
 	for index := range hub.shards {
 		hub.shards[index].topics = make(map[string]map[*Subscription]struct{})
 	}
+	if hub.dispatchQueueSize > 0 {
+		hub.dispatch = make(chan event.Envelope, hub.dispatchQueueSize)
+		hub.dispatchDone = make(chan struct{})
+		go hub.runDispatch()
+	}
 	return hub
+}
+
+func (hub *Hub) runDispatch() {
+	defer close(hub.dispatchDone)
+	for envelope := range hub.dispatch {
+		hub.deliver(envelope)
+	}
 }
 
 // AcquireConnection reserves a connection slot for subject while respecting
@@ -187,7 +217,14 @@ func (hub *Hub) Close() {
 		return
 	}
 	hub.closed.Store(true)
+	if hub.dispatch != nil {
+		// Publishers enqueue under the read lock, so none can send after this.
+		close(hub.dispatch)
+	}
 	hub.lifecycle.Unlock()
+	if hub.dispatchDone != nil {
+		<-hub.dispatchDone
+	}
 
 	subscriptions := make(map[*Subscription]struct{})
 	for index := range hub.shards {
@@ -207,6 +244,27 @@ func (hub *Hub) Close() {
 }
 
 func (hub *Hub) Publish(envelope event.Envelope) {
+	if hub.dispatch == nil {
+		hub.deliver(envelope)
+		return
+	}
+	hub.lifecycle.RLock()
+	defer hub.lifecycle.RUnlock()
+	if hub.closed.Load() {
+		return
+	}
+	if envelope.Type.Droppable() {
+		select {
+		case hub.dispatch <- envelope:
+		default:
+			// A newer update will follow; skip this one rather than wait.
+		}
+		return
+	}
+	hub.dispatch <- envelope
+}
+
+func (hub *Hub) deliver(envelope event.Envelope) {
 	topics := envelope.Topics()
 	if len(topics) == 0 || hub.closed.Load() {
 		return
@@ -263,21 +321,6 @@ func (hub *Hub) Publish(envelope event.Envelope) {
 	}
 }
 
-func isDroppable(eventType event.Type) bool {
-	switch eventType {
-	// Chat messages are never dropped: clients reload history only after a
-	// reconnect, so a message evicted from a live queue would stay missing.
-	case event.DriverLocationUpdated,
-		event.PassengerLocationUpdated,
-		event.ChatMessagesRead,
-		event.ChatTypingChanged,
-		event.PresenceUpdated:
-		return true
-	default:
-		return false
-	}
-}
-
 func (subscription *Subscription) deliver(envelope event.Envelope) bool {
 	// Every producer serializes on evictionMutex. Eviction drains and refills
 	// the queue, so a lock-free enqueue could consume the freed capacity and
@@ -321,7 +364,7 @@ drainLoop:
 
 	droppableIndex := -1
 	for index, bufferedEvent := range drained {
-		if isDroppable(bufferedEvent.Type) {
+		if bufferedEvent.Type.Droppable() {
 			droppableIndex = index
 			break
 		}
@@ -337,7 +380,7 @@ drainLoop:
 		drained = append(drained[:droppableIndex], drained[droppableIndex+1:]...)
 		drained = append(drained, envelope)
 		keep = true
-	} else if isDroppable(envelope.Type) {
+	} else if envelope.Type.Droppable() {
 		// No droppable events exist in buffer; all are critical.
 		// Discard incoming droppable event to preserve critical queue and avoid closing connection.
 		keep = true

@@ -241,7 +241,7 @@ func TestHubEvictsDroppableEventsWithoutClosingSubscription(t *testing.T) {
 	if !foundCritical {
 		t.Fatal("expected critical event to be queued after evicting telemetry")
 	}
-	if !isDroppable(event.ChatMessagesRead) {
+	if !event.ChatMessagesRead.Droppable() {
 		t.Fatal("expected ChatMessagesRead to be classified as droppable under queue pressure")
 	}
 }
@@ -292,7 +292,7 @@ func TestHubClosesChatRoomQueueInsteadOfDroppingMessages(t *testing.T) {
 	if received[0] != "message-1" || received[len(received)-1] != "message-overflow-1" {
 		t.Fatalf("typing was not evicted first: first=%s last=%s", received[0], received[len(received)-1])
 	}
-	if isDroppable(event.ChatMessageCreated) {
+	if event.ChatMessageCreated.Droppable() {
 		t.Fatal("chat messages must not be droppable")
 	}
 }
@@ -493,5 +493,77 @@ func BenchmarkHubPublishToDriverPool(b *testing.B) {
 				b.Fatal(err)
 			}
 		}
+	}
+}
+
+func newTestEnvelope(t testing.TB, id string, eventType event.Type) event.Envelope {
+	t.Helper()
+	envelope, err := event.New(id, eventType, time.Now().UTC(), event.Scope{DriverID: "1"}, map[string]any{})
+	if err != nil {
+		t.Fatalf("New() error = %v", err)
+	}
+	return envelope
+}
+
+func TestAsyncHubDeliversInPublishOrder(t *testing.T) {
+	t.Parallel()
+
+	hub := NewHub(WithAsyncDelivery(16))
+	defer hub.Close()
+	subscription := hub.Subscribe("driver:1")
+
+	for index := range 10 {
+		hub.Publish(newTestEnvelope(t, fmt.Sprintf("event-%d", index), event.RideStatusChanged))
+	}
+
+	for index := range 10 {
+		select {
+		case received := <-subscription.Events():
+			if want := fmt.Sprintf("event-%d", index); received.ID != want {
+				t.Fatalf("received %s, want %s", received.ID, want)
+			}
+		case <-time.After(time.Second):
+			t.Fatalf("event %d was not delivered", index)
+		}
+	}
+}
+
+func TestAsyncHubSkipsDroppableEventsWhenTheQueueIsFull(t *testing.T) {
+	t.Parallel()
+
+	// No delivery goroutine drains this queue, so it stays full.
+	hub := NewHub()
+	hub.dispatch = make(chan event.Envelope, 1)
+	defer hub.Close()
+	hub.dispatch <- newTestEnvelope(t, "filler", event.RideStatusChanged)
+
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		for range 100 {
+			hub.Publish(newTestEnvelope(t, "location", event.DriverLocationUpdated))
+		}
+	}()
+	select {
+	case <-done:
+	case <-time.After(time.Second):
+		t.Fatal("publishing droppable events blocked on a full queue")
+	}
+	if queued := <-hub.dispatch; queued.ID != "filler" {
+		t.Fatalf("queued %s, want the event already waiting", queued.ID)
+	}
+}
+
+func TestAsyncHubCloseStopsDelivery(t *testing.T) {
+	t.Parallel()
+
+	hub := NewHub(WithAsyncDelivery(4))
+	subscription := hub.Subscribe("driver:1")
+	hub.Close()
+
+	hub.Publish(newTestEnvelope(t, "late", event.RideStatusChanged))
+
+	if _, open := <-subscription.Events(); open {
+		t.Fatal("expected the subscription to be closed without new events")
 	}
 }
