@@ -8,7 +8,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:passenger/src/features/active_ride/active_ride.dart';
 import 'package:passenger/src/features/active_ride/active_ride_routes.dart';
 import 'package:passenger/src/features/auth/presentation/bloc/session/session_bloc.dart';
-import 'package:passenger/src/features/booking/booking_routes.dart';
 import 'package:passenger/src/features/ride_history/presentation/bloc/ride_history/ride_history_bloc.dart';
 import 'package:passenger/src/features/ride_history/presentation/widgets/ride_history_controls.dart';
 import 'package:passenger/src/features/ride_history/presentation/widgets/ride_history_list_view.dart';
@@ -271,8 +270,12 @@ class _RideHistoryPageState extends State<RideHistoryPage> {
         unawaited(
           context.pushNamed(RideHistoryRoutes.rideDetails, extra: ride),
         );
+      // A ride still waiting for a driver has no live trip to track yet, so
+      // its details are shown instead of starting a new search.
       case RideStatus.requested || RideStatus.unknown:
-        unawaited(context.pushNamed(BookingRoutes.searchDestination));
+        unawaited(
+          context.pushNamed(RideHistoryRoutes.rideDetails, extra: ride),
+        );
     }
   }
 }

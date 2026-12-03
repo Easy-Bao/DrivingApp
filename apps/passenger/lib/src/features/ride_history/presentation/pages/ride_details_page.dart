@@ -8,6 +8,7 @@ import 'package:foundation/foundation.dart';
 import 'package:go_router_modular/go_router_modular.dart';
 import 'package:maps/maps.dart';
 import 'package:material_ui/material_ui.dart' hide Route;
+import 'package:passenger/src/app/navigation/safe_navigation.dart';
 import 'package:passenger/src/core/session/session_store.dart';
 import 'package:passenger/src/features/active_ride/active_ride.dart';
 import 'package:passenger/src/features/active_ride/domain/repositories/track_repository.dart';
@@ -15,6 +16,7 @@ import 'package:passenger/src/features/active_ride/presentation/widgets/safety_r
 import 'package:passenger/src/features/booking/booking_routes.dart';
 import 'package:passenger/src/features/chat/chat_routes.dart';
 import 'package:passenger/src/features/driver_profile/domain/repositories/driver_profile_repository.dart';
+import 'package:passenger/src/features/home/home_routes.dart';
 import 'package:passenger/src/features/ride_history/presentation/bloc/ride_details/ride_details_cubit.dart';
 import 'package:passenger/src/features/ride_history/presentation/widgets/ride_details_sections.dart';
 import 'package:passenger/src/features/ride_history/ride_history.dart';
@@ -275,7 +277,7 @@ class _RideDetailsPageState extends State<RideDetailsPage> {
 
         return TripReceiptLayout(
           dateLabel: _receiptDate(context, snapshot, ride),
-          onBack: () => context.pop(),
+          onBack: () => context.popOrGo(HomeRoutes.home),
           child: snapshot == null && ride == null
               ? _buildInitialReceiptState(context, state, rideId)
               : Column(
@@ -604,12 +606,15 @@ class _RideDetailsPageState extends State<RideDetailsPage> {
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.xxxl),
+      // Without a ride id there is nothing to retry, so the action leads
+      // back to Activity instead.
       child: AppRetryErrorView(
         title: 'Unable to load receipt',
         message:
             state.errorMessage ?? 'Trip details are unavailable right now.',
+        actionLabel: rideId == null ? 'Back to Activity' : 'Retry',
         onRetry: rideId == null
-            ? () {}
+            ? () => context.popOrGo(RideHistoryRoutes.rideHistory)
             : () => unawaited(_detailsCubit.load(rideId, force: true)),
       ),
     );

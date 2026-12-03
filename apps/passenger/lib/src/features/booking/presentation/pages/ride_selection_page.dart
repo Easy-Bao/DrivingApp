@@ -7,6 +7,7 @@ import 'package:foundation/foundation.dart';
 import 'package:go_router_modular/go_router_modular.dart';
 import 'package:maps/maps.dart';
 import 'package:material_ui/material_ui.dart' hide Route;
+import 'package:passenger/src/app/navigation/safe_navigation.dart';
 import 'package:passenger/src/features/active_ride/active_ride_routes.dart';
 import 'package:passenger/src/features/auth/auth_routes.dart';
 import 'package:passenger/src/features/auth/presentation/bloc/session/session_bloc.dart';
@@ -676,7 +677,9 @@ class _RideSelectionPageState extends State<RideSelectionPage> {
                   horizontal: AppLayout.pagePadding,
                   vertical: 8,
                 ),
-                child: AppMapBackButton(onPressed: () => context.pop()),
+                child: AppMapBackButton(
+                  onPressed: () => context.popOrGo(HomeRoutes.home),
+                ),
               ),
             ),
 
@@ -707,7 +710,7 @@ class _RideSelectionPageState extends State<RideSelectionPage> {
                       selectedTipAmount: _selectedTipAmount,
                       onTipSelected: _onTipSelected,
                       totalFare: _totalFare,
-                      onPageBackPressed: () => context.pop(),
+                      onPageBackPressed: () => context.popOrGo(HomeRoutes.home),
                       onBookPressed: () => unawaited(_handleBookPressed()),
                     ),
                   );

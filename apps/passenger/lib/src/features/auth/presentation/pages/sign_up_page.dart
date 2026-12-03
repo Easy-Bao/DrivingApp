@@ -6,6 +6,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:go_router_modular/go_router_modular.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:passenger/src/app/navigation/safe_navigation.dart';
 import 'package:passenger/src/features/auth/auth_routes.dart';
 import 'package:passenger/src/features/auth/domain/validators/phone_number_validator.dart';
 import 'package:passenger/src/features/auth/presentation/bloc/session/session_bloc.dart';
@@ -140,7 +141,7 @@ class _SignupPageContentState extends State<_SignupPageContent> {
       builder: (context, state) {
         final isLoading = state is SignUpLoading;
         return AppAuthLayout(
-          onBack: () => context.pop(),
+          onBack: () => context.popOrGo(HomeRoutes.home),
           title: 'Create an account',
           description: 'Sign up to book and manage your rides.',
           footer: TextButton(
@@ -309,7 +310,7 @@ class _SignupPageContentState extends State<_SignupPageContent> {
                 TextButton(
                   onPressed: isLoading
                       ? null
-                      : () => context.pushNamed(AuthRoutes.signin),
+                      : () => context.pushReplacementNamed(AuthRoutes.signin),
                   child: const Text('Sign in'),
                 ),
               ],

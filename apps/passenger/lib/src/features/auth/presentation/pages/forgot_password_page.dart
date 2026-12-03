@@ -2,6 +2,7 @@ import 'package:design_system/design_system.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router_modular/go_router_modular.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:passenger/src/app/navigation/safe_navigation.dart';
 import 'package:passenger/src/features/auth/auth_routes.dart';
 import 'package:passenger/src/features/auth/presentation/bloc/forgot_password/forgot_password_bloc.dart';
 import 'package:passenger/src/features/auth/presentation/validation/auth_form_validator.dart';
@@ -74,7 +75,7 @@ class _ForgotPasswordPageContentState
       builder: (context, state) {
         final isLoading = state is ForgotPasswordLoading;
         return AppAuthLayout(
-          onBack: () => context.pop(),
+          onBack: () => context.popOrGo(AuthRoutes.signin),
           title: 'Forgot password?',
           description: 'We’ll email you a verification code. Enter the email address linked to your account.',
           footer: FilledButton(

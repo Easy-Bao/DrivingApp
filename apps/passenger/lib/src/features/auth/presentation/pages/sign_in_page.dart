@@ -237,7 +237,7 @@ class _SigninPageContentState extends State<_SigninPageContent> {
                 TextButton(
                   onPressed: isLoading
                       ? null
-                      : () => context.pushNamed(AuthRoutes.signup),
+                      : () => context.pushReplacementNamed(AuthRoutes.signup),
                   child: const Text('Sign up'),
                 ),
               ],

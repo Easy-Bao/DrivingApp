@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router_modular/go_router_modular.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:passenger/src/app/navigation/safe_navigation.dart';
 import 'package:passenger/src/features/auth/auth_routes.dart';
 import 'package:passenger/src/features/auth/presentation/bloc/session/session_bloc.dart';
 import 'package:passenger/src/features/auth/presentation/bloc/verify_otp/verify_otp_bloc.dart';
@@ -108,7 +109,7 @@ class _VerifyOtpPageContentState extends State<_VerifyOtpPageContent> {
         final seconds = state.secondsRemaining;
         final canResend = state.canResend;
         return AppAuthLayout(
-          onBack: () => context.pop(),
+          onBack: () => context.popOrGo(AuthRoutes.signin),
           title: 'Check your email',
           description:
               'We sent a 6-digit verification code to ${widget.email.trim()}.',

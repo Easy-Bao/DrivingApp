@@ -5,7 +5,9 @@ import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:go_router_modular/go_router_modular.dart';
 import 'package:maps/maps.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:passenger/src/app/navigation/safe_navigation.dart';
 import 'package:passenger/src/features/booking/booking_routes.dart';
+import 'package:passenger/src/features/home/home_routes.dart';
 import 'package:passenger/src/features/saved_places/domain/entities/saved_place.dart';
 import 'package:passenger/src/features/saved_places/domain/entities/saved_place_identity.dart';
 import 'package:passenger/src/features/saved_places/presentation/widgets/add_saved_place_widgets.dart';
@@ -268,7 +270,7 @@ class _AddCategoryPageState extends State<AddCategoryPage> {
         backgroundColor: context.canvasColor,
         scrolledUnderElevation: 0,
         leading: IconButton(
-          onPressed: () => context.pop(),
+          onPressed: () => context.popOrGo(HomeRoutes.home),
           tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
           style:
               IconButton.styleFrom(
