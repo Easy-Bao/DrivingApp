@@ -123,6 +123,10 @@ func (router *Router) RegisterRoutes(mux chi.Router) {
 		api.V1Prefix+"/users/me/password",
 		router.handler.ChangePassword,
 	)
+	mux.With(router.routeSecurity.Authenticated(middleware.RouteAuthentication, protected)...).Delete(
+		api.V1Prefix+"/users/me",
+		router.handler.DeleteAccount,
+	)
 }
 
 func (router *Router) limitOTPAttempts(next http.HandlerFunc) http.Handler {

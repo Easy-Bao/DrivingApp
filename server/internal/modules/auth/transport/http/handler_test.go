@@ -223,3 +223,35 @@ func TestChangePasswordRouteRequiresSignIn(t *testing.T) {
 		t.Fatalf("status = %d, want 401", recorder.Code)
 	}
 }
+
+func TestDeleteAccountErrorsKeepTheUserSignedInAndExplainTheBlock(t *testing.T) {
+	cases := map[error]int{
+		domain.ErrCurrentPasswordIncorrect: http.StatusUnprocessableEntity,
+		domain.ErrAccountBusy:              http.StatusConflict,
+		domain.ErrWalletNotSettled:         http.StatusConflict,
+		domain.ErrAccountSuspended:         http.StatusForbidden,
+	}
+	for err, want := range cases {
+		recorder := httptest.NewRecorder()
+		writeDeleteAccountError(recorder, httptest.NewRequest(http.MethodDelete, "/", nil), err)
+		if recorder.Code != want {
+			t.Fatalf("%v status = %d, want %d", err, recorder.Code, want)
+		}
+	}
+}
+
+func TestDeleteAccountRouteRequiresSignIn(t *testing.T) {
+	router := chi.NewRouter()
+	NewRouter(RouterDependencies{
+		Verifier: security.NewTokenManager("a-test-secret-that-is-long-enough-for-hmac-signing"),
+	}).RegisterRoutes(router)
+	recorder := httptest.NewRecorder()
+	router.ServeHTTP(recorder, httptest.NewRequest(
+		http.MethodDelete,
+		"/api/v1/users/me",
+		strings.NewReader(`{"current_password":"a"}`),
+	))
+	if recorder.Code != http.StatusUnauthorized {
+		t.Fatalf("status = %d, want 401", recorder.Code)
+	}
+}

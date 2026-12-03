@@ -12,6 +12,19 @@ type EmailChangeNotifier interface {
 	NotifyEmailChanged(ctx context.Context, previousEmail, newEmail string) error
 }
 
+// AccountDeletionStore closes an account in one transaction: it refuses while
+// the account has a ride or request in progress, clears personal data while
+// keeping trip records, and signs out every session. It returns the storage
+// keys of files that belonged to the account.
+type AccountDeletionStore interface {
+	DeleteAccount(ctx context.Context, expected domain.User) (removedFiles []string, err error)
+}
+
+// FileRemover deletes a stored file by key.
+type FileRemover interface {
+	Delete(ctx context.Context, key string) error
+}
+
 type EmailChangeStore interface {
 	UpdateEmailAndRevokeSessions(ctx context.Context, expected domain.User, newEmail string) error
 }

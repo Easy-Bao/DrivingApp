@@ -12,8 +12,12 @@ import (
 
 type Querier interface {
 	AcceptRideFromRequest(ctx context.Context, arg AcceptRideFromRequestParams) (Ride, error)
+	AnonymizeDriverProfile(ctx context.Context, userID int32) error
+	AnonymizePassengerProfile(ctx context.Context, userID int32) error
+	AnonymizeUser(ctx context.Context, id int32) (int64, error)
 	CancelBidSession(ctx context.Context, arg CancelBidSessionParams) (CancelBidSessionRow, error)
 	CancelPendingBidOffer(ctx context.Context, arg CancelPendingBidOfferParams) (BidOffer, error)
+	ClearReviewerName(ctx context.Context, passengerID int32) error
 	CompleteRide(ctx context.Context, arg CompleteRideParams) (Ride, error)
 	CountActiveRidesForAcceptance(ctx context.Context, driverID pgtype.Int4) (int64, error)
 	CountActiveRidesForDriver(ctx context.Context, driverID pgtype.Int4) (int64, error)
@@ -41,6 +45,8 @@ type Querier interface {
 	DeleteNotification(ctx context.Context, arg DeleteNotificationParams) (int64, error)
 	DeletePendingDriverDocumentsOfType(ctx context.Context, arg DeletePendingDriverDocumentsOfTypeParams) ([]string, error)
 	DeletePrivateObjectByStorageKey(ctx context.Context, storageKey string) error
+	DeleteUserNotifications(ctx context.Context, userID int32) error
+	DriverWalletBalance(ctx context.Context, driverID int32) (int64, error)
 	ExpireAllElapsedBidSessions(ctx context.Context, arg ExpireAllElapsedBidSessionsParams) (int64, error)
 	ExpireBidSessions(ctx context.Context, arg ExpireBidSessionsParams) error
 	GetActiveRefreshSession(ctx context.Context, arg GetActiveRefreshSessionParams) (GetActiveRefreshSessionRow, error)
@@ -117,6 +123,7 @@ type Querier interface {
 	MarkRideSettlementOutcome(ctx context.Context, arg MarkRideSettlementOutcomeParams) (RideSettlement, error)
 	MarkUserVerified(ctx context.Context, id int32) (int64, error)
 	MigrateChatRoomState(ctx context.Context, arg MigrateChatRoomStateParams) error
+	PassengerAvatarStorageKey(ctx context.Context, userID int32) (string, error)
 	RefreshDriverProfileRating(ctx context.Context, driverID int32) error
 	RejectDriverPendingBidOffers(ctx context.Context, arg RejectDriverPendingBidOffersParams) ([]RejectDriverPendingBidOffersRow, error)
 	RejectOtherPendingBidOffers(ctx context.Context, arg RejectOtherPendingBidOffersParams) ([]BidOffer, error)
@@ -146,6 +153,7 @@ type Querier interface {
 	UpgradeUserPasswordHash(ctx context.Context, arg UpgradeUserPasswordHashParams) (int64, error)
 	UpsertAndCreditDriverWalletAccount(ctx context.Context, arg UpsertAndCreditDriverWalletAccountParams) (DriverWalletAccount, error)
 	UpsertChatRoom(ctx context.Context, arg UpsertChatRoomParams) error
+	UserHasOpenCommitments(ctx context.Context, userID int32) (bool, error)
 }
 
 var _ Querier = (*Queries)(nil)

@@ -109,6 +109,7 @@ func buildApplicationModules(dependencies httpRouterDependencies) applicationMod
 		),
 		authapp.WithAccessRevoker(verifier),
 		authapp.WithRequestLimiter(authredis.NewOTPRequestLimiter(redisClient)),
+		authapp.WithAccountDeletion(authStore, privateObjectStore),
 	).WithLogger(applicationLogger)
 	authRouter := authhttp.NewRouter(
 		authhttp.RouterDependencies{

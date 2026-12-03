@@ -30,6 +30,8 @@ type OTPService struct {
 	registrations *RegisterService
 	accessRevoker AccessRevoker
 	requests      OTPRequestLimiter
+	deletions     AccountDeletionStore
+	accountFiles  FileRemover
 	logger        *slog.Logger
 	hashPassword  func(string) (string, error)
 	generateCode  func() (string, error)
@@ -75,6 +77,15 @@ func (service *OTPService) revokeAccess(ctx context.Context, accountID int) {
 
 // WithRequestLimiter spaces out code requests per email. Without it, codes
 // are limited only per client.
+// WithAccountDeletion enables closing accounts. files removes the stored files
+// the account owned, such as a profile picture; it may be nil.
+func WithAccountDeletion(store AccountDeletionStore, files FileRemover) OTPServiceOption {
+	return func(service *OTPService) {
+		service.deletions = store
+		service.accountFiles = files
+	}
+}
+
 func WithRequestLimiter(limiter OTPRequestLimiter) OTPServiceOption {
 	return func(service *OTPService) {
 		service.requests = limiter

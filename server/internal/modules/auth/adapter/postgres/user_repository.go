@@ -392,3 +392,87 @@ func fromPostgresUser(account databasepostgres.User) domain.User {
 		AccountStatus: account.AccountStatus,
 	}
 }
+
+// DeleteAccount closes the account inside one transaction, with the account
+// row locked so a concurrent password or email change cannot interleave. A
+// ride request started at the very same moment can still slip past the check;
+// it then belongs to an account that cannot sign in and expires unanswered.
+func (repository *UserRepository) DeleteAccount(ctx context.Context, expected domain.User) ([]string, error) {
+	if err := repository.validate(); err != nil {
+		return nil, fmt.Errorf("validate user repository: %w", err)
+	}
+	userID, err := pgutil.ToInt32(expected.ID, "user id")
+	if err != nil {
+		return nil, fmt.Errorf("convert user id: %w", err)
+	}
+	var removedFiles []string
+	err = pgx.BeginFunc(ctx, repository.pool, func(tx pgx.Tx) error {
+		queries := repository.queries.WithTx(tx)
+		current, err := queries.LockUserByID(ctx, userID)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return domain.ErrPasswordResetStale
+		}
+		if err != nil {
+			return fmt.Errorf("lock account for deletion: %w", err)
+		}
+		if current.Email != expected.Email || current.PasswordHash != expected.PasswordHash ||
+			current.Role != string(expected.Role) || current.AccountStatus != "active" {
+			return domain.ErrPasswordResetStale
+		}
+		busy, err := queries.UserHasOpenCommitments(ctx, userID)
+		if err != nil {
+			return fmt.Errorf("check open rides and requests: %w", err)
+		}
+		if busy {
+			return domain.ErrAccountBusy
+		}
+		switch expected.Role {
+		case domain.Driver:
+			balance, err := queries.DriverWalletBalance(ctx, userID)
+			if err != nil {
+				return fmt.Errorf("read driver wallet balance: %w", err)
+			}
+			if balance != 0 {
+				return domain.ErrWalletNotSettled
+			}
+			if err := queries.AnonymizeDriverProfile(ctx, userID); err != nil {
+				return fmt.Errorf("clear driver profile: %w", err)
+			}
+		case domain.Passenger:
+			avatarKey, err := queries.PassengerAvatarStorageKey(ctx, userID)
+			if err != nil {
+				return fmt.Errorf("read profile picture: %w", err)
+			}
+			if avatarKey != "" {
+				removedFiles = append(removedFiles, avatarKey)
+			}
+			if err := queries.AnonymizePassengerProfile(ctx, userID); err != nil {
+				return fmt.Errorf("clear passenger profile: %w", err)
+			}
+			if err := queries.ClearReviewerName(ctx, userID); err != nil {
+				return fmt.Errorf("clear reviewer name: %w", err)
+			}
+		}
+		if err := queries.DeleteUserNotifications(ctx, userID); err != nil {
+			return fmt.Errorf("delete notifications: %w", err)
+		}
+		rows, err := queries.AnonymizeUser(ctx, userID)
+		if err != nil {
+			return fmt.Errorf("clear account details: %w", err)
+		}
+		if rows != 1 {
+			return domain.ErrPasswordResetStale
+		}
+		if err := queries.RevokeUserRefreshSessions(ctx, databasepostgres.RevokeUserRefreshSessionsParams{
+			UserID:    userID,
+			RevokedAt: pgutil.ToTimestamptz(time.Now().UTC()),
+		}); err != nil {
+			return fmt.Errorf("revoke refresh sessions: %w", err)
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, fmt.Errorf("delete account %d: %w", expected.ID, err)
+	}
+	return removedFiles, nil
+}
