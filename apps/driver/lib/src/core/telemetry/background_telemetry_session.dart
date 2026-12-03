@@ -288,7 +288,7 @@ class DriverBackgroundTelemetrySession {
       statusCode != 429;
 
   String _idleNotificationContent() => _batteryOptimizationWarning
-      ? 'Battery saver may delay location updates. Allow unrestricted battery use.'
+      ? 'Battery saver may delay location updates. Change it from Account.'
       : 'Sharing location while you are online.';
 
   String _newRequestNotificationContent() => _batteryOptimizationWarning
