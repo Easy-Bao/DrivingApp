@@ -106,4 +106,35 @@ void main() {
       );
     },
   );
+
+  test('reads past pages that hold only hidden kinds', () async {
+    final source = MockInboxRemoteDataSource();
+    final repository = InboxRepositoryImpl(remoteDataSource: source);
+    when(() => source.fetchNotifications('p', limit: 50, offset: 0)).thenAnswer(
+      (_) async => const OffsetPage<Map<String, dynamic>>(
+        items: [
+          {'id': 1, 'type': 'promo', 'timestamp': '2026-01-02T00:00:00Z'},
+        ],
+        hasMore: true,
+        nextOffset: 50,
+      ),
+    );
+    when(() => source.fetchNotifications('p', limit: 50, offset: 50))
+        .thenAnswer(
+          (_) async => const OffsetPage<Map<String, dynamic>>(
+            items: [
+              {'id': 2, 'type': 'ride', 'timestamp': '2026-01-01T00:00:00Z'},
+            ],
+            hasMore: true,
+            nextOffset: 100,
+          ),
+        );
+
+    final result = await repository.fetchPassengerNotificationsPage('p');
+
+    final page = result.fold((_) => fail('expected a page'), (page) => page);
+    expect(page.items.map((item) => item.type), ['ride']);
+    expect(page.nextOffset, 100);
+    expect(page.hasMore, isTrue);
+  });
 }

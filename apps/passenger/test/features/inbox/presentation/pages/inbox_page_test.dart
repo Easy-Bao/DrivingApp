@@ -20,6 +20,9 @@ class MockSessionBloc extends MockBloc<SessionEvent, SessionState>
 
 class MockInboxRepository extends Mock implements InboxRepository {}
 
+class _PagedInboxRepository extends Mock
+    implements InboxRepository, PaginatedInboxRepository {}
+
 class MockDismissibleInboxRepository extends Mock
     implements InboxRepository, DismissibleInboxRepository {}
 
@@ -604,4 +607,55 @@ void main() {
       verifyNever(() => repository.deletePassengerNotification('p', '77'));
     },
   );
+
+  testWidgets('a filter with no matches yet keeps load more reachable', (
+    tester,
+  ) async {
+    final session = MockSessionBloc();
+    when(() => session.state)
+        .thenReturn(const AuthenticatedSession(passengerId: 'p'));
+    final repository = _PagedInboxRepository();
+    when(
+      () => repository.fetchPassengerNotificationsPage(
+        'p',
+        limit: any(named: 'limit'),
+        offset: any(named: 'offset'),
+      ),
+    ).thenAnswer(
+      (_) async => Ok(
+        OffsetPage(
+          items: [
+            InboxNotification(
+              id: 'chat-1',
+              title: 'New Message From Your Driver',
+              message: 'I am outside.',
+              timestamp: DateTime.now(),
+              type: 'chat',
+              isRead: true,
+            ),
+          ],
+          hasMore: true,
+          nextOffset: 50,
+        ),
+      ),
+    );
+    final cubit = InboxCubit(inboxRepository: repository);
+    addTearDown(cubit.close);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.main,
+        home: BlocProvider<SessionBloc>.value(
+          value: session,
+          child: InboxPage(inboxCubit: cubit),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey<String>('inbox-filter-rides')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('New Message From Your Driver'), findsNothing);
+    expect(find.text('Load more messages'), findsOneWidget);
+  });
 }

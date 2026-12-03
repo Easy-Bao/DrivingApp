@@ -244,6 +244,11 @@ class _InboxPageState extends State<InboxPage>
     final bottomClearance = _bottomClearance(context);
     final showFilters =
         !isGuest && loadedState != null && notifications.isNotEmpty;
+    // Older pages may still hold matches, so the footer stays reachable even
+    // when nothing loaded so far is shown.
+    final canLoadMore =
+        loadedState != null &&
+        (loadedState.hasMore || loadedState.loadMoreError != null);
 
     return CustomScrollView(
       physics: const AlwaysScrollableScrollPhysics(),
@@ -302,7 +307,7 @@ class _InboxPageState extends State<InboxPage>
               ),
             ),
           )
-        else if (notifications.isEmpty)
+        else if (notifications.isEmpty && !canLoadMore)
           SliverFillRemaining(
             hasScrollBody: false,
             child: InboxEmptyState(
@@ -310,7 +315,7 @@ class _InboxPageState extends State<InboxPage>
               bottomPadding: bottomClearance,
             ),
           )
-        else if (visibleNotifications.isEmpty)
+        else if (visibleNotifications.isEmpty && !canLoadMore)
           SliverFillRemaining(
             hasScrollBody: false,
             child: _wrapFilterTransition(
@@ -321,13 +326,24 @@ class _InboxPageState extends State<InboxPage>
               ),
             ),
           )
+        else if (visibleNotifications.isEmpty)
+          SliverToBoxAdapter(
+            child: _wrapFilterTransition(
+              InboxEmptyState(
+                filter: _selectedFilter,
+                onResetFilter: () => _selectFilter(InboxFilter.all),
+                bottomPadding: 0,
+              ),
+            ),
+          )
         else
           ..._buildGroupedSlivers(
             groupedNotifications: groupedNotifications,
             presenter: presenter,
             horizontalPadding: horizontalPadding,
           ),
-        if (visibleNotifications.isNotEmpty && loadedState != null)
+        if (loadedState != null &&
+            (visibleNotifications.isNotEmpty || canLoadMore))
           SliverPadding(
             padding: EdgeInsets.fromLTRB(
               horizontalPadding,

@@ -11,6 +11,18 @@ final class InboxRepositoryImpl({required this.remoteDataSource})
         DismissibleInboxRepository {
   final InboxRemoteDataSource remoteDataSource;
 
+  static const _maxPagesPerRequest = 3;
+  static const _shownTypes = {'ride', 'driver', 'chat'};
+
+  static List<InboxNotification> _shownNotifications(
+    List<Map<String, dynamic>> items,
+  ) => [
+    for (final item in items)
+      if (InboxNotification.fromJson(item) case final notification
+          when _shownTypes.contains(notification.type))
+        notification,
+  ];
+
   @override
   Future<Result<List<InboxNotification>, Failure>> fetchPassengerNotifications(
     String passengerId,
@@ -27,21 +39,29 @@ final class InboxRepositoryImpl({required this.remoteDataSource})
     int offset = 0,
   }) async {
     try {
-      final notificationPage = await remoteDataSource.fetchNotifications(
+      var notificationPage = await remoteDataSource.fetchNotifications(
         passengerId,
         limit: limit,
         offset: offset,
       );
-      final List<InboxNotification> list = [];
-
-      for (final n in notificationPage.items) {
-        final notification = InboxNotification.fromJson(n);
-        if (notification.type != 'ride' &&
-            notification.type != 'driver' &&
-            notification.type != 'chat') {
-          continue;
-        }
-        list.add(notification);
+      var list = _shownNotifications(notificationPage.items);
+      // A page holding only kinds this screen does not show would look like
+      // the end of the inbox, so a few more pages are read before giving up.
+      for (
+        var pagesRead = 1;
+        list.isEmpty &&
+            notificationPage.hasMore &&
+            pagesRead < _maxPagesPerRequest;
+        pagesRead++
+      ) {
+        final nextOffset = notificationPage.nextOffset;
+        if (nextOffset == null) break;
+        notificationPage = await remoteDataSource.fetchNotifications(
+          passengerId,
+          limit: limit,
+          offset: nextOffset,
+        );
+        list = _shownNotifications(notificationPage.items);
       }
 
       list.sort((a, b) => b.timestamp.compareTo(a.timestamp));
