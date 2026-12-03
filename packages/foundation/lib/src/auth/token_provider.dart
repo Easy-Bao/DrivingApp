@@ -64,6 +64,12 @@ final class RefreshableTokenProvider({
     _hasActiveMission = checker;
   }
 
+  /// The stored access token, without refreshing it.
+  Future<String?> peekToken() async {
+    final token = (await _readAccessToken())?.trim();
+    return token == null || token.isEmpty ? null : token;
+  }
+
   Future<String?> getToken() async {
     final pendingRefresh = _refreshInFlight;
     if (pendingRefresh != null) {
@@ -161,10 +167,13 @@ final class RefreshableTokenProvider({
       }
 
       final rotatedRefreshToken = _stringValue(payload?['refreshToken']).trim();
-      await _saveAccessToken(accessToken);
+      // The server has already retired the old refresh token. Store its
+      // replacement first: losing the access token only costs one more
+      // refresh, but losing the refresh token signs the user out.
       await _saveRefreshToken(
         rotatedRefreshToken.isEmpty ? refreshToken : rotatedRefreshToken,
       );
+      await _saveAccessToken(accessToken);
       _refreshBlockedUntil = null;
       _sessionExpiryNotified = false;
       _deferredExpiryPending = false;
@@ -180,13 +189,21 @@ final class RefreshableTokenProvider({
             _refreshFailureCooldown,
           );
         }
+      } else {
+        _blockAfterTransientFailure();
       }
       return null;
     } catch (_) {
       // A timeout, connection loss, or transient response must not sign out a
-      // user. The next authenticated operation can try the refresh again.
+      // user. Requests made during the short cooldown go out without trying
+      // the refresh again; the first one after it retries the refresh.
+      _blockAfterTransientFailure();
       return null;
     }
+  }
+
+  void _blockAfterTransientFailure() {
+    _refreshBlockedUntil = DateTime.now().toUtc().add(_refreshFailureCooldown);
   }
 
   Map<String, dynamic>? _extractPayload(Object? responseData) {

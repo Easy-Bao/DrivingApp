@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:foundation/foundation.dart';
@@ -9,7 +11,137 @@ class _RequestHandler extends RequestInterceptorHandler {
   void next(RequestOptions options) => forwarded = options;
 }
 
+String _jwtExpiringAt(DateTime expiresAt) {
+  String encode(Map<String, Object> value) =>
+      base64Url.encode(utf8.encode(jsonEncode(value))).replaceAll('=', '');
+  return '${encode({'alg': 'none'})}.'
+      '${encode({'exp': expiresAt.millisecondsSinceEpoch ~/ 1000})}.sig';
+}
+
+ResponseBody _json(Object body, int status) => ResponseBody.fromString(
+  jsonEncode(body),
+  status,
+  headers: {
+    Headers.contentTypeHeader: [Headers.jsonContentType],
+  },
+);
+
 void main() {
+  test('tries the refresh once per request during an outage', () async {
+    final store = _MemorySessionTokenStore(
+      accessToken: _jwtExpiringAt(
+        DateTime.now().subtract(const Duration(minutes: 1)),
+      ),
+      refreshToken: 'refresh-1',
+    );
+    var refreshCalls = 0;
+    final dio = Dio(BaseOptions(baseUrl: 'https://api.example'))
+      ..httpClientAdapter = _FnAdapter((_) => _json({}, 401));
+    final refreshClient = Dio(BaseOptions(baseUrl: 'https://api.example'))
+      ..httpClientAdapter = _FnAdapter((_) {
+        refreshCalls++;
+        return _json({}, 503);
+      });
+    addTearDown(() {
+      dio.close(force: true);
+      refreshClient.close(force: true);
+    });
+    dio.interceptors.add(
+      ApiClientFactory.createAuthInterceptor(
+        sessionStore: store,
+        dio: dio,
+        refreshClient: refreshClient,
+        allowedBaseUri: Uri.parse('https://api.example'),
+      ),
+    );
+
+    await expectLater(
+      dio.get<Object?>('/api/v1/rides'),
+      throwsA(isA<DioException>()),
+    );
+
+    expect(refreshCalls, 1);
+    expect(store.cleared, isFalse);
+  });
+
+  test('a rejected password does not end the session', () async {
+    final store = _MemorySessionTokenStore(refreshToken: 'refresh-1');
+    var refreshCalls = 0;
+    var expired = false;
+    final dio = Dio(BaseOptions(baseUrl: 'https://api.example'))
+      ..httpClientAdapter = _FnAdapter((_) => _json({'success': false}, 401));
+    final refreshClient = Dio(BaseOptions(baseUrl: 'https://api.example'))
+      ..httpClientAdapter = _FnAdapter((_) {
+        refreshCalls++;
+        return _json({}, 401);
+      });
+    addTearDown(() {
+      dio.close(force: true);
+      refreshClient.close(force: true);
+    });
+    dio.interceptors.add(
+      ApiClientFactory.createAuthInterceptor(
+        sessionStore: store,
+        dio: dio,
+        refreshClient: refreshClient,
+        allowedBaseUri: Uri.parse('https://api.example'),
+        onSessionExpired: () => expired = true,
+      ),
+    );
+
+    await expectLater(
+      AuthRemoteDataSourceImpl(dio).postJson(
+        '/api/v1/auth/login',
+        requestBody: {'email': 'driver@example.com', 'password': 'wrong'},
+      ),
+      throwsA(isA<ServerException>()),
+    );
+
+    expect(refreshCalls, 0);
+    expect(expired, isFalse);
+    expect(store.cleared, isFalse);
+  });
+
+  test('retries a rejected upload with a fresh copy of its body', () async {
+    final store = _MemorySessionTokenStore(
+      accessToken: 'stale-token',
+      refreshToken: 'refresh-1',
+    );
+    final authorizations = <Object?>[];
+    final dio = Dio(BaseOptions(baseUrl: 'https://api.example'))
+      ..httpClientAdapter = _FnAdapter((options) {
+        authorizations.add(options.headers['Authorization']);
+        return authorizations.length == 1
+            ? _json({}, 401)
+            : _json({'ok': true}, 200);
+      });
+    final refreshClient = Dio(BaseOptions(baseUrl: 'https://api.example'))
+      ..httpClientAdapter = _FnAdapter(
+        (_) =>
+            _json({'token': 'fresh-token', 'refreshToken': 'refresh-2'}, 200),
+      );
+    addTearDown(() {
+      dio.close(force: true);
+      refreshClient.close(force: true);
+    });
+    dio.interceptors.add(
+      ApiClientFactory.createAuthInterceptor(
+        sessionStore: store,
+        dio: dio,
+        refreshClient: refreshClient,
+        allowedBaseUri: Uri.parse('https://api.example'),
+      ),
+    );
+
+    final response = await dio.post<Object?>(
+      '/api/v1/chat/images',
+      data: FormData.fromMap({'caption': 'pickup gate'}),
+    );
+
+    expect(response.statusCode, 200);
+    expect(authorizations, ['Bearer stale-token', 'Bearer fresh-token']);
+  });
+
   for (final (origin, expected) in [
     ('https://api.example', true),
     ('https://api.example:443', true),

@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 
 import 'package:foundation/src/errors/exceptions.dart';
 import 'package:foundation/src/errors/network_diagnostic.dart';
+import 'package:foundation/src/network/bearer_auth_interceptor.dart';
 import 'package:foundation/src/network/offset_page.dart';
 
 abstract interface class AuthRemoteDataSource {
@@ -27,7 +28,15 @@ final class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
     required Map<String, dynamic> requestBody,
   }) async {
     try {
-      final response = await _dio.post<Object?>(path, data: requestBody);
+      // Sign-in and recovery calls run without a session. A rejected
+      // password must not be mistaken for an expired session.
+      final response = await _dio.post<Object?>(
+        path,
+        data: requestBody,
+        options: Options(
+          extra: {skipAuthTokenExtraKey: true, skipAuthRefreshExtraKey: true},
+        ),
+      );
       final responseData = response.data;
       if (responseData is! Map) {
         throw const DataParsingException(

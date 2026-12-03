@@ -63,9 +63,10 @@ class BearerAuthInterceptor({
     final sentHeader = _readAuthorizationHeader(requestOptions.headers);
     String? accessToken;
     try {
-      final latestToken = await _tokenProvider.getToken();
+      // Another request may already have refreshed the token this one sent.
+      // Peek rather than call getToken, which can start a refresh of its own.
+      final latestToken = await _tokenProvider.peekToken();
       if (latestToken != null &&
-          latestToken.isNotEmpty &&
           sentHeader != null &&
           sentHeader != 'Bearer $latestToken') {
         accessToken = latestToken;
@@ -85,6 +86,11 @@ class BearerAuthInterceptor({
     _setAuthorizationHeader(updatedHeaders, accessToken);
     final retryOptions = requestOptions.copyWith(
       headers: updatedHeaders,
+      // A multipart body can be sent only once; send a fresh copy.
+      data: switch (requestOptions.data) {
+        final FormData formData => formData.clone(),
+        final other => other,
+      },
       extra: {...requestOptions.extra, authRetryAttemptExtraKey: true},
     );
 
