@@ -4,7 +4,10 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"slices"
+	"strconv"
+	"time"
 
 	"github.com/Easy-Bao/DrivingApp/server/internal/modules/user/domain"
 )
@@ -18,6 +21,9 @@ type ProfileServiceDependencies struct {
 	Avatars       AvatarStore
 	Notifications NotificationStore
 	PresenceCache PresenceCacheNotifier
+	// Locations, when set, removes a driver from the nearby-driver map as
+	// soon as they go offline instead of waiting for the location to expire.
+	Locations DriverLocationRemover
 }
 
 func WithContentTypeDetector(detector ContentTypeDetector) ProfileServiceOption {
@@ -33,8 +39,11 @@ type ProfileService struct {
 	avatars           AvatarStore
 	notifications     NotificationStore
 	presenceCache     PresenceCacheNotifier
+	locations         DriverLocationRemover
 	detectContentType ContentTypeDetector
 }
+
+const locationRemovalTimeout = 2 * time.Second
 
 var (
 	ErrProfileUnavailable      = errors.New("profile persistence is unavailable")
@@ -50,6 +59,7 @@ func NewProfileService(
 		avatars:       dependencies.Avatars,
 		notifications: dependencies.Notifications,
 		presenceCache: dependencies.PresenceCache,
+		locations:     dependencies.Locations,
 	}
 	for _, option := range options {
 		if option != nil {
@@ -115,7 +125,28 @@ func (service *ProfileService) UpdateOnlineStatus(
 		}
 		service.presenceCache.SetOnline(ctx, cacheDriverID, updated.IsOnline)
 	}
+	if !updated.IsOnline && service.locations != nil {
+		service.removeDriverLocation(ctx, updated.UserID, userID)
+	}
 	return updated, nil
+}
+
+func (service *ProfileService) removeDriverLocation(ctx context.Context, driverID, fallbackID int) {
+	if driverID <= 0 {
+		driverID = fallbackID
+	}
+	if driverID <= 0 {
+		return
+	}
+	baseCtx := ctx
+	if baseCtx == nil {
+		baseCtx = context.Background()
+	}
+	removeCtx, cancel := context.WithTimeout(context.WithoutCancel(baseCtx), locationRemovalTimeout)
+	defer cancel()
+	if err := service.locations.Remove(removeCtx, strconv.Itoa(driverID)); err != nil {
+		slog.Default().WarnContext(ctx, "remove offline driver from nearby map failed", "error", err)
+	}
 }
 
 func (service *ProfileService) MaxAvatarBytes() int64 {

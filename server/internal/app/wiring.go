@@ -54,6 +54,7 @@ type profileRuntimeStore interface {
 	userapplication.AvatarStore
 	userapplication.NotificationStore
 	IsDriverOnline(ctx context.Context, userID int, maxAge time.Duration) (bool, error)
+	TouchDriverOnlineLastSeen(ctx context.Context, userID int) error
 }
 
 type httpRouterDependencies struct {

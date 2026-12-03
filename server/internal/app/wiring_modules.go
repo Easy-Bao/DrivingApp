@@ -113,6 +113,9 @@ func buildApplicationModules(dependencies httpRouterDependencies) applicationMod
 		authhttp.WithOTPAttemptStore(dependencies.otpAttemptStore),
 	)
 
+	driverLocationStore := trackingredis.NewDriverLocationStore(redisClient).
+		WithTTL(config.RideLifecycle.DriverLocationMaxAge).
+		WithLogger(applicationLogger)
 	driverPresenceCache := trackingredis.NewDriverPresenceCache(
 		redisClient,
 		profileStore.IsDriverOnline,
@@ -128,6 +131,7 @@ func buildApplicationModules(dependencies httpRouterDependencies) applicationMod
 					Avatars:       profileStore,
 					Notifications: profileStore,
 					PresenceCache: driverPresenceCache,
+					Locations:     driverLocationStore,
 				},
 				userapplication.WithContentTypeDetector(http.DetectContentType),
 			),
@@ -192,13 +196,17 @@ func buildApplicationModules(dependencies httpRouterDependencies) applicationMod
 	)
 	trackingService := trackingapplication.NewTrackingService(
 		trackingapplication.TrackingDependencies{
-			Repository: trackingredis.NewDriverLocationStore(redisClient).
-				WithTTL(config.RideLifecycle.DriverLocationMaxAge).
-				WithLogger(applicationLogger),
-			MaxAge: config.RideLifecycle.DriverLocationMaxAge,
+			Repository: driverLocationStore,
+			MaxAge:     config.RideLifecycle.DriverLocationMaxAge,
 		},
 		trackingapplication.WithRideAssignments(&trackingAssignmentAdapter{resolver: rideAssignments}),
 		trackingapplication.WithDriverPresence(driverPresenceCache),
+		trackingapplication.WithPresenceHeartbeat(trackingredis.NewPresenceHeartbeat(
+			redisClient,
+			profileStore.TouchDriverOnlineLastSeen,
+			0,
+			applicationLogger,
+		)),
 		trackingapplication.WithEventPublisher(eventPublisher),
 		trackingapplication.WithLogger(applicationLogger),
 	)

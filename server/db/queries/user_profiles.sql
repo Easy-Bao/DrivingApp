@@ -152,3 +152,9 @@ WHERE id = $1 AND user_id = $2;
 UPDATE notifications
 SET is_read = true
 WHERE user_id = $1 AND is_read = false;
+
+-- name: TouchDriverOnlineLastSeen :execrows
+UPDATE driver_profiles
+SET online_last_seen_at = CURRENT_TIMESTAMP
+WHERE user_id = sqlc.arg('user_id')
+  AND is_online = true;

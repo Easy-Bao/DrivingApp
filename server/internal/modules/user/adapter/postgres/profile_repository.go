@@ -108,6 +108,22 @@ func (repository *ProfileRepository) Get(ctx context.Context, userID int) (domai
 
 const defaultDriverPresenceMaxAge = 45 * time.Second
 
+// TouchDriverOnlineLastSeen keeps an online driver's presence fresh from
+// location updates. It does not change whether the driver is online.
+func (repository *ProfileRepository) TouchDriverOnlineLastSeen(ctx context.Context, userID int) error {
+	if err := repository.validate(); err != nil {
+		return fmt.Errorf("validate profile repository: %w", err)
+	}
+	dbUserID, err := pgutil.ToPositiveInt32(userID, "user id")
+	if err != nil {
+		return fmt.Errorf("convert driver user id: %w", err)
+	}
+	if _, err := repository.queries.TouchDriverOnlineLastSeen(ctx, dbUserID); err != nil {
+		return fmt.Errorf("touch driver online last seen: %w", err)
+	}
+	return nil
+}
+
 func (repository *ProfileRepository) IsDriverOnline(
 	ctx context.Context,
 	userID int,

@@ -16,6 +16,7 @@ type TrackingService struct {
 	repository     LocationStore
 	assignments    RideAssignmentLookup
 	presence       DriverPresenceReader
+	heartbeat      PresenceHeartbeat
 	eventPublisher EventPublisher
 	logger         *slog.Logger
 	maxAge         time.Duration
@@ -43,6 +44,17 @@ func WithRideAssignments(assignments RideAssignmentLookup) TrackingOption {
 
 func WithDriverPresence(reader DriverPresenceReader) TrackingOption {
 	return func(service *TrackingService) { service.presence = reader }
+}
+
+// PresenceHeartbeat records that an online driver is still active. Location
+// updates call it so presence stays fresh without a separate heartbeat call;
+// implementations throttle the writes and never fail the update.
+type PresenceHeartbeat interface {
+	Heartbeat(ctx context.Context, driverID string)
+}
+
+func WithPresenceHeartbeat(heartbeat PresenceHeartbeat) TrackingOption {
+	return func(service *TrackingService) { service.heartbeat = heartbeat }
 }
 
 func WithEventPublisher(publisher EventPublisher) TrackingOption {
@@ -228,6 +240,9 @@ func (service *TrackingService) Ingest(ctx context.Context, point domain.DriverP
 	timings.postWritePresenceDuration = timings.measure(postWritePresenceStartedAt)
 	if err := contextError(ctx); err != nil {
 		return err
+	}
+	if service.heartbeat != nil {
+		service.heartbeat.Heartbeat(ctx, point.DriverID)
 	}
 
 	assignmentLookupStartedAt := timings.start()

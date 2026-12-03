@@ -290,6 +290,21 @@ func (q *Queries) MarkAllNotificationsRead(ctx context.Context, userID int32) er
 	return err
 }
 
+const touchDriverOnlineLastSeen = `-- name: TouchDriverOnlineLastSeen :execrows
+UPDATE driver_profiles
+SET online_last_seen_at = CURRENT_TIMESTAMP
+WHERE user_id = $1
+  AND is_online = true
+`
+
+func (q *Queries) TouchDriverOnlineLastSeen(ctx context.Context, userID int32) (int64, error) {
+	result, err := q.db.Exec(ctx, touchDriverOnlineLastSeen, userID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const updateDriverOnlineStatus = `-- name: UpdateDriverOnlineStatus :one
 UPDATE driver_profiles
 SET is_online = $1,

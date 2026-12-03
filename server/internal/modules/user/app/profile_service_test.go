@@ -106,3 +106,32 @@ func TestProfileAvatarUsesInjectedContentTypeDetector(t *testing.T) {
 		t.Fatalf("SaveAvatar() error = %v", err)
 	}
 }
+
+type locationRemoverStub struct{ removed []string }
+
+func (stub *locationRemoverStub) Remove(_ context.Context, driverID string) error {
+	stub.removed = append(stub.removed, driverID)
+	return nil
+}
+
+func TestGoingOfflineRemovesTheDriverFromTheNearbyMap(t *testing.T) {
+	locations := &locationRemoverStub{}
+	service := app.NewProfileService(app.ProfileServiceDependencies{
+		Repository: &repository{},
+		Locations:  locations,
+	})
+
+	if _, err := service.UpdateOnlineStatus(context.Background(), 41, 41, true); err != nil {
+		t.Fatal(err)
+	}
+	if len(locations.removed) != 0 {
+		t.Fatalf("going online removed %v", locations.removed)
+	}
+
+	if _, err := service.UpdateOnlineStatus(context.Background(), 41, 41, false); err != nil {
+		t.Fatal(err)
+	}
+	if len(locations.removed) != 1 || locations.removed[0] != "41" {
+		t.Fatalf("removed = %v, want driver 41", locations.removed)
+	}
+}

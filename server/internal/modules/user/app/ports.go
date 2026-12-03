@@ -33,6 +33,11 @@ type NotificationStore interface {
 }
 
 // PresenceCacheNotifier synchronizes Redis hot-path presence when a driver toggles availability.
+// DriverLocationRemover takes a driver off the live nearby-driver map.
+type DriverLocationRemover interface {
+	Remove(ctx context.Context, driverID string) error
+}
+
 type PresenceCacheNotifier interface {
 	SetOnline(ctx context.Context, driverID int, isOnline bool)
 }

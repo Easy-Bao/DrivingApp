@@ -582,3 +582,35 @@ func TestPassengerLocationPopulatesObservedTimestampWhenMissing(t *testing.T) {
 		t.Fatal("expected ObservedAt to be populated when omitted")
 	}
 }
+
+type presenceHeartbeatStub struct{ drivers []string }
+
+func (stub *presenceHeartbeatStub) Heartbeat(_ context.Context, driverID string) {
+	stub.drivers = append(stub.drivers, driverID)
+}
+
+func TestIngestRecordsPresenceOnlyForAcceptedLocations(t *testing.T) {
+	heartbeat := &presenceHeartbeatStub{}
+	online := newLocationTrackingService(
+		&locationRepositoryStub{},
+		WithDriverPresence(driverPresenceStub{online: true}),
+		WithPresenceHeartbeat(heartbeat),
+	)
+	offline := newLocationTrackingService(
+		&locationRepositoryStub{},
+		WithDriverPresence(driverPresenceStub{}),
+		WithPresenceHeartbeat(heartbeat),
+	)
+	point := domain.DriverPoint{DriverID: "7", Latitude: 6.7, Longitude: 122.1}
+
+	if err := online.Ingest(context.Background(), point); err != nil {
+		t.Fatalf("online Ingest() error = %v", err)
+	}
+	if err := offline.Ingest(context.Background(), point); !errors.Is(err, domain.ErrDriverOffline) {
+		t.Fatalf("offline Ingest() error = %v", err)
+	}
+
+	if len(heartbeat.drivers) != 1 || heartbeat.drivers[0] != "7" {
+		t.Fatalf("heartbeats = %v, want one for the accepted update", heartbeat.drivers)
+	}
+}
