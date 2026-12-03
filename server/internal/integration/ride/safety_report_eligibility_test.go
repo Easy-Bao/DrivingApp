@@ -9,7 +9,8 @@ import (
 	"github.com/Easy-Bao/DrivingApp/server/internal/modules/ride/domain"
 )
 
-func TestSafetyReportsRestrictDriversToCompletedTrips(t *testing.T) {
+func TestSafetyReportsLetDriversReportStartedOrEndedTrips(t *testing.T) {
+	driverMayReport := map[string]bool{"arrived": true, "in_transit": true, "cancelled": true, "completed": true}
 	for _, state := range []string{"requested", "assigned", "accepted", "arrived", "in_transit", "cancelled", "completed"} {
 		t.Run(state, func(t *testing.T) {
 			fixture := newPostgresRideFixture(t)
@@ -23,9 +24,9 @@ func TestSafetyReportsRestrictDriversToCompletedTrips(t *testing.T) {
 				Category: domain.SafetyReportOther, Description: "Report details",
 			}
 			created, err := fixture.store.CreateSafetyReport(ctx, driverReport)
-			if state == "completed" {
+			if driverMayReport[state] {
 				if err != nil || created.ID <= 0 || created.ReportedUserID != 101 || created.ReporterID != 201 || created.ReporterRole != "driver" {
-					t.Fatalf("completed driver report = %+v, %v", created, err)
+					t.Fatalf("%s driver report = %+v, %v", state, created, err)
 				}
 				driverReport.Description = "Retried report details"
 				retry, err := fixture.store.CreateSafetyReport(ctx, driverReport)
@@ -60,7 +61,7 @@ func TestSafetyReportsRestrictDriversToCompletedTrips(t *testing.T) {
 				t.Fatalf("passenger retry = %+v, %v", retry, err)
 			}
 			wantReports := 1
-			if state == "completed" {
+			if driverMayReport[state] {
 				wantReports = 2
 			}
 			assertRowCount(t, ctx, fixture.pool, "SELECT count(*) FROM ride_reports WHERE ride_id = $1", rideID, wantReports)

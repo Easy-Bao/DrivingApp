@@ -38,7 +38,7 @@ WHERE ride.id = $6
       OR
       ($2::text = 'driver'
           AND ride.driver_id = $1
-          AND ride.status = 'completed')
+          AND ride.status IN ('arrived', 'in_transit', 'completed', 'cancelled'))
   )
 RETURNING id, ride_id, reporter_id, reported_user_id, reporter_role,
     category, severity, description, status, created_at

@@ -27,7 +27,7 @@ WHERE ride.id = sqlc.arg('ride_id')
       OR
       (sqlc.arg('reporter_role')::text = 'driver'
           AND ride.driver_id = sqlc.arg('reporter_id')
-          AND ride.status = 'completed')
+          AND ride.status IN ('arrived', 'in_transit', 'completed', 'cancelled'))
   )
 RETURNING id, ride_id, reporter_id, reported_user_id, reporter_role,
     category, severity, description, status, created_at;
