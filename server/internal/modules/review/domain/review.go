@@ -25,6 +25,9 @@ type Review struct {
 	Rating        float64
 	Comment       string
 	CreatedAt     string
+	// AlreadySubmitted marks a review returned because one already existed
+	// for the ride. It is not stored.
+	AlreadySubmitted bool
 }
 
 type PassengerReview struct {
@@ -35,6 +38,9 @@ type PassengerReview struct {
 	Rating      float64
 	Comment     string
 	CreatedAt   string
+	// AlreadySubmitted marks a review returned because one already existed
+	// for the ride. It is not stored.
+	AlreadySubmitted bool
 }
 
 type ReviewableRide struct {

@@ -66,10 +66,10 @@ func (handler *Handler) DriverReviews(writer http.ResponseWriter, request *http.
 				return
 			}
 		}
-		response.JSON(writer, http.StatusOK, response.NewCursorPage(NewReviewResponses(items), page.Limit, next))
+		response.JSON(writer, http.StatusOK, response.NewCursorPage(NewPublicReviewResponses(items), page.Limit, next))
 		return
 	}
-	response.JSON(writer, http.StatusOK, NewReviewResponses(items))
+	response.JSON(writer, http.StatusOK, NewPublicReviewResponses(items))
 }
 
 func (handler *Handler) PassengerDriverReviewForRide(writer http.ResponseWriter, request *http.Request) {
@@ -125,7 +125,7 @@ func (handler *Handler) CreateReview(writer http.ResponseWriter, request *http.R
 		response.Error(writer, reviewErrorStatus(err), safeReviewError(err))
 		return
 	}
-	response.JSON(writer, http.StatusCreated, NewReviewResponse(item))
+	response.JSON(writer, createdStatus(item.AlreadySubmitted), NewReviewResponse(item))
 }
 
 func (handler *Handler) CreatePassengerReview(writer http.ResponseWriter, request *http.Request) {
@@ -154,7 +154,7 @@ func (handler *Handler) CreatePassengerReview(writer http.ResponseWriter, reques
 		response.Error(writer, reviewErrorStatus(err), safeReviewError(err))
 		return
 	}
-	response.JSON(writer, http.StatusCreated, NewPassengerReviewResponse(item))
+	response.JSON(writer, createdStatus(item.AlreadySubmitted), NewPassengerReviewResponse(item))
 }
 
 func reviewErrorStatus(err error) int {
@@ -183,4 +183,13 @@ func safeReviewError(err error) string {
 	default:
 		return "The review could not be submitted. Please try again."
 	}
+}
+
+// createdStatus answers a repeated submission with 200 and the review that
+// was already saved, so a retry is not reported as a new review.
+func createdStatus(alreadySubmitted bool) int {
+	if alreadySubmitted {
+		return http.StatusOK
+	}
+	return http.StatusCreated
 }

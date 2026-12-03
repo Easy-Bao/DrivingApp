@@ -93,3 +93,35 @@ func TestSafeReviewError(t *testing.T) {
 		}
 	}
 }
+
+func TestPublicReviewsHideWhoWroteThemAndWhen(t *testing.T) {
+	encoded, err := json.Marshal(NewPublicReviewResponses([]domain.Review{
+		{
+			ID: 2, RideID: 17, DriverID: 9, PassengerID: 4,
+			PassengerName: "Maria Clara Santos", Rating: 5,
+			Comment: "Great trip", CreatedAt: "2026-10-12T14:37:09Z",
+		},
+		{ID: 3, DriverID: 9, PassengerName: "Ana", Rating: 4, CreatedAt: "2026-10-13T01:02:03.456Z"},
+		{ID: 4, DriverID: 9, PassengerName: "  ", Rating: 3, CreatedAt: "not a time"},
+	}))
+	if err != nil {
+		t.Fatalf("marshal public reviews: %v", err)
+	}
+	want := `[` +
+		`{"id":2,"driver_id":9,"passenger_name":"Maria S.","rating":5,"comment":"Great trip","created_at":"2026-10-12"},` +
+		`{"id":3,"driver_id":9,"passenger_name":"Ana","rating":4,"created_at":"2026-10-13"},` +
+		`{"id":4,"driver_id":9,"rating":3,"created_at":""}` +
+		`]`
+	if string(encoded) != want {
+		t.Fatalf("public reviews =\n%s\nwant\n%s", encoded, want)
+	}
+}
+
+func TestRepeatedReviewSubmissionIsNotReportedAsCreated(t *testing.T) {
+	if got := createdStatus(false); got != 201 {
+		t.Fatalf("new review status = %d, want 201", got)
+	}
+	if got := createdStatus(true); got != 200 {
+		t.Fatalf("repeated review status = %d, want 200", got)
+	}
+}

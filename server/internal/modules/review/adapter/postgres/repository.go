@@ -259,6 +259,7 @@ func (repository *ReviewRepository) existingDriverReview(
 	if err != nil {
 		return domain.Review{}, fmt.Errorf("map existing driver review: %w", err)
 	}
+	review.AlreadySubmitted = true
 	return review, nil
 }
 
@@ -274,6 +275,7 @@ func (repository *ReviewRepository) existingPassengerReview(
 	if err != nil {
 		return domain.PassengerReview{}, fmt.Errorf("map existing passenger review: %w", err)
 	}
+	review.AlreadySubmitted = true
 	return review, nil
 }
 

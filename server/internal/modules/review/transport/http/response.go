@@ -1,6 +1,12 @@
 package http
 
-import "github.com/Easy-Bao/DrivingApp/server/internal/modules/review/domain"
+import (
+	"strings"
+	"time"
+	"unicode/utf8"
+
+	"github.com/Easy-Bao/DrivingApp/server/internal/modules/review/domain"
+)
 
 type ReviewResponse struct {
 	ID            int     `json:"id"`
@@ -57,4 +63,59 @@ func NewPassengerReviewResponse(review domain.PassengerReview) PassengerReviewRe
 		Comment:     review.Comment,
 		CreatedAt:   review.CreatedAt,
 	}
+}
+
+// PublicReviewResponse is a review as anyone signed in sees it on a driver's
+// profile. It leaves out who wrote it and which ride it was for, shortens the
+// reviewer's name and gives only the day.
+type PublicReviewResponse struct {
+	ID            int     `json:"id"`
+	DriverID      int     `json:"driver_id"`
+	PassengerName string  `json:"passenger_name,omitempty"`
+	Rating        float64 `json:"rating"`
+	Comment       string  `json:"comment,omitempty"`
+	CreatedAt     string  `json:"created_at"`
+}
+
+func NewPublicReviewResponses(reviews []domain.Review) []PublicReviewResponse {
+	if reviews == nil {
+		return nil
+	}
+	responses := make([]PublicReviewResponse, 0, len(reviews))
+	for _, review := range reviews {
+		responses = append(responses, PublicReviewResponse{
+			ID:            review.ID,
+			DriverID:      review.DriverID,
+			PassengerName: shortReviewerName(review.PassengerName),
+			Rating:        review.Rating,
+			Comment:       review.Comment,
+			CreatedAt:     reviewDay(review.CreatedAt),
+		})
+	}
+	return responses
+}
+
+// shortReviewerName keeps the first name and the first letter of the last,
+// so "Maria Santos" becomes "Maria S.".
+func shortReviewerName(name string) string {
+	parts := strings.Fields(name)
+	switch len(parts) {
+	case 0:
+		return ""
+	case 1:
+		return parts[0]
+	}
+	initial, _ := utf8.DecodeRuneInString(parts[len(parts)-1])
+	return parts[0] + " " + string(initial) + "."
+}
+
+// reviewDay gives the review date without the time of day, which could link a
+// review to a particular ride.
+func reviewDay(createdAt string) string {
+	for _, layout := range []string{time.RFC3339Nano, time.RFC3339} {
+		if parsed, err := time.Parse(layout, createdAt); err == nil {
+			return parsed.UTC().Format(time.DateOnly)
+		}
+	}
+	return ""
 }
