@@ -1,6 +1,7 @@
 import 'package:design_system/design_system.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:passenger/src/features/ride_history/presentation/widgets/ride_history_controls.dart';
 import 'package:passenger/src/features/ride_history/presentation/widgets/ride_history_list_view.dart';
 import 'package:passenger/src/features/ride_history/ride_history.dart';
 
@@ -92,6 +93,32 @@ void main() {
       expect(find.text('Aikido of Mountain View'), findsOneWidget);
     },
   );
+
+  testWidgets('an empty filtered page keeps load more reachable', (
+    tester,
+  ) async {
+    var loadMoreCalls = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.main,
+        home: Scaffold(
+          body: RideHistoryListView(
+            activeRides: const [],
+            pastRides: const [],
+            referenceTime: referenceTime,
+            onRideTap: (_) {},
+            filter: RideHistoryFilter.cancelled,
+            hasMore: true,
+            onLoadMore: () => loadMoreCalls++,
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('Load more rides'), findsOneWidget);
+    await tester.tap(find.text('Load more rides'));
+    expect(loadMoreCalls, greaterThan(0));
+  });
 
   testWidgets('compact card remains tappable without overflowing at 320px', (
     tester,
@@ -229,11 +256,16 @@ Future<void> _pumpHistory(
       child: MaterialApp(
         theme: AppTheme.main,
         home: Scaffold(
-          body: RideHistoryListView(
-            activeRides: activeRides,
-            pastRides: rides,
-            referenceTime: referenceTime,
-            onRideTap: onRideTap ?? (_) {},
+          // The filter belongs to the screen, so a holder stands in for it.
+          body: _FilterHolder(
+            builder: (filter, onFilterChanged) => RideHistoryListView(
+              activeRides: activeRides,
+              pastRides: rides,
+              referenceTime: referenceTime,
+              onRideTap: onRideTap ?? (_) {},
+              filter: filter,
+              onFilterChanged: onFilterChanged,
+            ),
           ),
         ),
       ),
@@ -264,4 +296,23 @@ RideHistory _ride({
     vehiclePlate: 'ABC-123',
     vehicleType: 'Solo',
   );
+}
+
+class const _FilterHolder({required this.builder}) extends StatefulWidget {
+  final Widget Function(
+    RideHistoryFilter filter,
+    ValueChanged<RideHistoryFilter> onFilterChanged,
+  )
+  builder;
+
+  @override
+  State<_FilterHolder> createState() => _FilterHolderState();
+}
+
+class _FilterHolderState extends State<_FilterHolder> {
+  RideHistoryFilter _filter = RideHistoryFilter.all;
+
+  @override
+  Widget build(BuildContext context) =>
+      widget.builder(_filter, (next) => setState(() => _filter = next));
 }

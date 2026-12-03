@@ -13,6 +13,7 @@ import 'package:passenger/src/features/driver_profile/domain/entities/driver_rev
 import 'package:passenger/src/features/driver_profile/domain/repositories/driver_profile_repository.dart';
 import 'package:passenger/src/features/ride_history/presentation/bloc/ride_details/ride_details_cubit.dart';
 import 'package:passenger/src/features/ride_history/presentation/pages/ride_details_page.dart';
+import 'package:passenger/src/features/ride_history/ride_history.dart';
 
 class _DetailsCubit extends MockCubit<RideDetailsState>
     implements RideDetailsCubit {}
@@ -57,6 +58,29 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+  test('only a finished ride with a destination can be booked again', () {
+    RideHistory ride({double destLat = 14.51}) => RideHistory(
+      id: 'again',
+      pickup: 'Home',
+      destination: 'Airport',
+      pickupLat: 14.5,
+      pickupLng: 121.0,
+      destLat: destLat,
+      destLng: destLat == 0 ? 0 : 121.01,
+      date: 'Aug 22',
+      price: '₱120.00',
+      status: 'completed',
+      driverId: '9',
+      driverName: 'Driver',
+      vehiclePlate: 'ABC 123',
+      vehicleType: 'Sedan',
+    );
+
+    expect(canBookRideAgain(ride(), 'completed'), isTrue);
+    expect(canBookRideAgain(ride(), 'cancelled'), isTrue);
+    expect(canBookRideAgain(ride(), 'in_transit'), isFalse);
+    expect(canBookRideAgain(ride(destLat: 0), 'completed'), isFalse);
+  });
   for (final allowed in [false, true]) {
     testWidgets(
       'receipt fits large text and respects contact access $allowed',

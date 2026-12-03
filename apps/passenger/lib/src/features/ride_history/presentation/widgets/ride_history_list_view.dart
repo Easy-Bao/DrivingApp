@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:design_system/design_system.dart';
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter_lucide/flutter_lucide.dart';
@@ -27,6 +29,11 @@ class RideHistoryListView extends StatefulWidget {
     this.showHeaderSubtitle = true,
     this.showSummary = true,
     this.showFilters = true,
+    this.filter = RideHistoryFilter.all,
+    this.query = '',
+    this.isFiltering = false,
+    this.onFilterChanged,
+    this.onQueryChanged,
     super.key,
   });
 
@@ -47,12 +54,60 @@ class RideHistoryListView extends StatefulWidget {
   final bool showSummary;
   final bool showFilters;
 
+  /// The filter the past rides were loaded for.
+  final RideHistoryFilter filter;
+
+  /// The search text the past rides were loaded for.
+  final String query;
+
+  /// Whether rides for a new filter or search are loading.
+  final bool isFiltering;
+  final ValueChanged<RideHistoryFilter>? onFilterChanged;
+  final ValueChanged<String>? onQueryChanged;
+
   @override
   State<RideHistoryListView> createState() => _RideHistoryListViewState();
 }
 
 class _RideHistoryListViewState extends State<RideHistoryListView> {
-  RideHistoryFilter _selectedFilter = RideHistoryFilter.all;
+  static const _searchDelay = Duration(milliseconds: 350);
+
+  /// How close to the end of the list, in pixels, the next page starts
+  /// loading.
+  static const _loadMoreThreshold = 200.0;
+
+  late final TextEditingController _searchController = TextEditingController(
+    text: widget.query,
+  );
+  Timer? _searchTimer;
+
+  RideHistoryFilter get _selectedFilter => widget.filter;
+
+  @override
+  void dispose() {
+    _searchTimer?.cancel();
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  void _onSearchChanged(String text) {
+    _searchTimer?.cancel();
+    _searchTimer = Timer(_searchDelay, () {
+      if (mounted) widget.onQueryChanged?.call(text.trim());
+    });
+  }
+
+  bool _onScroll(ScrollNotification notification) {
+    if (notification.metrics.axis == Axis.vertical &&
+        notification.metrics.extentAfter < _loadMoreThreshold &&
+        widget.hasMore &&
+        !widget.isLoadingMore &&
+        !widget.isFiltering &&
+        widget.loadMoreError == null) {
+      widget.onLoadMore?.call();
+    }
+    return false;
+  }
 
   List<RideHistory>? _cachedPastRides;
   DateTime? _cachedReferenceTime;
@@ -107,86 +162,128 @@ class _RideHistoryListViewState extends State<RideHistoryListView> {
       alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context),
     );
 
-    return CustomScrollView(
-      key: const ValueKey<String>('passenger-activity-history'),
-      physics: const AlwaysScrollableScrollPhysics(),
-      slivers: [
-        SliverPadding(
-          padding: EdgeInsets.fromLTRB(
-            horizontalPadding,
-            AppSpacing.sm,
-            horizontalPadding,
-            AppSpacing.xl,
-          ),
-          sliver: SliverToBoxAdapter(
-            child: RideHistoryHeader(
-              title: widget.headerTitle,
-              subtitle: widget.showHeaderSubtitle
-                  ? widget.headerSubtitle
-                  : null,
-              showBackButton: widget.showBackButton,
-            ),
-          ),
-        ),
-        if (widget.activeRides.isNotEmpty)
-          ..._activeRideSlivers(_presenter, horizontalPadding),
-        if (widget.showSummary)
-          SliverPadding(
-            padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
-            sliver: SliverToBoxAdapter(
-              child: RideHistorySummary(
-                weeklyFare: widget.weeklyFare ?? _fallbackWeeklyFare,
-                weeklyRideCount:
-                    widget.weeklyRideCount ?? _fallbackWeeklyRideCount,
-              ),
-            ),
-          ),
-        if (widget.showFilters)
+    final showLoadMore =
+        !widget.isFiltering &&
+        (widget.hasMore ||
+            (widget.loadMoreError != null &&
+                !AppNetworkStatusScope.isUnavailableOf(context)));
+
+    return NotificationListener<ScrollNotification>(
+      onNotification: _onScroll,
+      child: CustomScrollView(
+        key: const ValueKey<String>('passenger-activity-history'),
+        physics: const AlwaysScrollableScrollPhysics(),
+        slivers: [
           SliverPadding(
             padding: EdgeInsets.fromLTRB(
               horizontalPadding,
-              AppSpacing.md,
+              AppSpacing.sm,
               horizontalPadding,
-              AppSpacing.lg,
+              AppSpacing.xl,
             ),
             sliver: SliverToBoxAdapter(
-              child: RideHistoryFilters(
-                selectedFilter: _selectedFilter,
-                onSelected: _selectFilter,
+              child: RideHistoryHeader(
+                title: widget.headerTitle,
+                subtitle: widget.showHeaderSubtitle
+                    ? widget.headerSubtitle
+                    : null,
+                showBackButton: widget.showBackButton,
               ),
             ),
           ),
-        if (_filteredRides.isEmpty)
           if (widget.activeRides.isNotEmpty)
-            SliverToBoxAdapter(
+            ..._activeRideSlivers(_presenter, horizontalPadding),
+          if (widget.showSummary)
+            SliverPadding(
+              padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
+              sliver: SliverToBoxAdapter(
+                child: RideHistorySummary(
+                  weeklyFare: widget.weeklyFare ?? _fallbackWeeklyFare,
+                  weeklyRideCount:
+                      widget.weeklyRideCount ?? _fallbackWeeklyRideCount,
+                ),
+              ),
+            ),
+          if (widget.showFilters)
+            SliverPadding(
+              padding: EdgeInsets.fromLTRB(
+                horizontalPadding,
+                AppSpacing.md,
+                horizontalPadding,
+                AppSpacing.lg,
+              ),
+              sliver: SliverToBoxAdapter(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    RideHistoryFilters(
+                      selectedFilter: _selectedFilter,
+                      onSelected: _selectFilter,
+                    ),
+                    if (widget.onQueryChanged != null) ...[
+                      const SizedBox(height: AppSpacing.sm),
+                      RideHistorySearchField(
+                        controller: _searchController,
+                        onChanged: _onSearchChanged,
+                        onCleared: () {
+                          _searchTimer?.cancel();
+                          widget.onQueryChanged?.call('');
+                        },
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          if (widget.isFiltering)
+            const SliverToBoxAdapter(
               child: Padding(
-                padding: const EdgeInsets.only(bottom: 64),
-                child: RideHistoryFilteredEmpty(filter: _selectedFilter),
+                padding: EdgeInsets.only(top: AppSpacing.xl),
+                child: Center(
+                  child: SizedBox.square(
+                    dimension: 22,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  ),
+                ),
               ),
             )
+          else if (_filteredRides.isEmpty && !showLoadMore)
+            if (widget.activeRides.isNotEmpty)
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.only(bottom: 64),
+                  child: RideHistoryFilteredEmpty(
+                    filter: _selectedFilter,
+                    query: widget.query,
+                  ),
+                ),
+              )
+            else
+              SliverFillRemaining(
+                hasScrollBody: false,
+                child: RideHistoryFilteredEmpty(
+                  filter: _selectedFilter,
+                  query: widget.query,
+                ),
+              )
           else
-            SliverFillRemaining(
-              hasScrollBody: false,
-              child: RideHistoryFilteredEmpty(filter: _selectedFilter),
-            )
-        else
-          ..._historySlivers(_groupedRides, _presenter, horizontalPadding),
-        if (_filteredRides.isNotEmpty &&
-            (widget.hasMore ||
-                (widget.loadMoreError != null &&
-                    !AppNetworkStatusScope.isUnavailableOf(context))))
-          SliverPadding(
-            padding: EdgeInsets.fromLTRB(
-              horizontalPadding,
-              AppSpacing.md,
-              horizontalPadding,
-              0,
+            ..._historySlivers(_groupedRides, _presenter, horizontalPadding),
+          // An empty page that still has more to load keeps the footer, so
+          // older rides stay reachable.
+          if (showLoadMore)
+            SliverPadding(
+              padding: EdgeInsets.fromLTRB(
+                horizontalPadding,
+                AppSpacing.md,
+                horizontalPadding,
+                0,
+              ),
+              sliver: SliverToBoxAdapter(child: _buildLoadMore()),
             ),
-            sliver: SliverToBoxAdapter(child: _buildLoadMore()),
-          ),
-        if (_filteredRides.isNotEmpty)
-          const SliverToBoxAdapter(child: SizedBox(height: 112)),
-      ],
+          if (_filteredRides.isNotEmpty || showLoadMore)
+            const SliverToBoxAdapter(child: SizedBox(height: 112)),
+        ],
+      ),
     );
   }
 
@@ -245,7 +342,7 @@ class _RideHistoryListViewState extends State<RideHistoryListView> {
 
   void _selectFilter(RideHistoryFilter filter) {
     if (filter == _selectedFilter) return;
-    setState(() => _selectedFilter = filter);
+    widget.onFilterChanged?.call(filter);
   }
 
   List<RideHistory> _filterRides(List<RideHistory> rides) {

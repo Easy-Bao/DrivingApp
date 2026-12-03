@@ -29,6 +29,9 @@ final class const RideHistoryLoaded({
   this.loadMoreError,
   this.weeklyFareAmount = 0,
   this.weeklyRideCount = 0,
+  this.filter = RideHistoryFilter.all,
+  this.query = '',
+  this.isFiltering = false,
 }) extends RideHistoryState {
   final List<RideHistory> past;
   final List<RideHistory> upcoming;
@@ -39,6 +42,17 @@ final class const RideHistoryLoaded({
   final String? loadMoreError;
   final int weeklyFareAmount;
   final int weeklyRideCount;
+
+  /// The status the past rides were fetched for.
+  final RideHistoryFilter filter;
+
+  /// The search text the past rides were fetched for.
+  final String query;
+
+  /// Whether the first page for a new filter or search is loading.
+  final bool isFiltering;
+
+  bool get isFiltered => filter != RideHistoryFilter.all || query.isNotEmpty;
 
   List<RideHistory> get rides => [...upcoming, ...past];
 
@@ -53,6 +67,9 @@ final class const RideHistoryLoaded({
     bool clearLoadMoreError = false,
     int? weeklyFareAmount,
     int? weeklyRideCount,
+    RideHistoryFilter? filter,
+    String? query,
+    bool? isFiltering,
   }) {
     return RideHistoryLoaded(
       past: past ?? this.past,
@@ -66,6 +83,9 @@ final class const RideHistoryLoaded({
           : loadMoreError ?? this.loadMoreError,
       weeklyFareAmount: weeklyFareAmount ?? this.weeklyFareAmount,
       weeklyRideCount: weeklyRideCount ?? this.weeklyRideCount,
+      filter: filter ?? this.filter,
+      query: query ?? this.query,
+      isFiltering: isFiltering ?? this.isFiltering,
     );
   }
 
@@ -80,6 +100,9 @@ final class const RideHistoryLoaded({
     loadMoreError,
     weeklyFareAmount,
     weeklyRideCount,
+    filter,
+    query,
+    isFiltering,
   ];
 }
 

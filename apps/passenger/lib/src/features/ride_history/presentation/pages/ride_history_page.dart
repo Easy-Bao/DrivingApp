@@ -10,6 +10,7 @@ import 'package:passenger/src/features/active_ride/active_ride_routes.dart';
 import 'package:passenger/src/features/auth/presentation/bloc/session/session_bloc.dart';
 import 'package:passenger/src/features/booking/booking_routes.dart';
 import 'package:passenger/src/features/ride_history/presentation/bloc/ride_history/ride_history_bloc.dart';
+import 'package:passenger/src/features/ride_history/presentation/widgets/ride_history_controls.dart';
 import 'package:passenger/src/features/ride_history/presentation/widgets/ride_history_list_view.dart';
 import 'package:passenger/src/features/ride_history/presentation/widgets/ride_history_status_views.dart';
 import 'package:passenger/src/features/ride_history/ride_history.dart';
@@ -146,8 +147,16 @@ class _RideHistoryPageState extends State<RideHistoryPage> {
                           showBackButton: widget.showBackButton,
                           showSubtitle: widget.showHeaderSubtitle,
                         ),
-                      RideHistoryLoaded(:final past, :final upcoming)
-                          when past.isEmpty && upcoming.isEmpty =>
+                      RideHistoryLoaded(
+                        :final past,
+                        :final upcoming,
+                        :final isFiltered,
+                        :final hasMore,
+                      )
+                          when past.isEmpty &&
+                              upcoming.isEmpty &&
+                              !isFiltered &&
+                              !hasMore =>
                         RideHistoryMessageView(
                           headerTitle: widget.title,
                           subtitle: widget.subtitle,
@@ -164,6 +173,9 @@ class _RideHistoryPageState extends State<RideHistoryPage> {
                         :final loadMoreError,
                         :final weeklyFareAmount,
                         :final weeklyRideCount,
+                        :final filter,
+                        :final query,
+                        :final isFiltering,
                       ) =>
                         RideHistoryListView(
                           headerTitle: widget.title,
@@ -182,6 +194,13 @@ class _RideHistoryPageState extends State<RideHistoryPage> {
                           onLoadMore: _loadMoreRideHistory,
                           weeklyFare: weeklyFareAmount / 100,
                           weeklyRideCount: weeklyRideCount,
+                          filter: filter,
+                          query: query,
+                          isFiltering: isFiltering,
+                          onFilterChanged: (next) =>
+                              _changeQuery(filter: next, query: query),
+                          onQueryChanged: (next) =>
+                              _changeQuery(filter: filter, query: next),
                         ),
                     },
                   ),
@@ -214,6 +233,22 @@ class _RideHistoryPageState extends State<RideHistoryPage> {
       await completer.future.timeout(
         const Duration(seconds: 15),
         onTimeout: () {},
+      );
+    }
+  }
+
+  void _changeQuery({
+    required RideHistoryFilter filter,
+    required String query,
+  }) {
+    final sessionState = BlocProvider.of<SessionBloc>(context).state;
+    if (sessionState case AuthenticatedSession(:final passengerId)) {
+      BlocProvider.of<RideHistoryBloc>(context).add(
+        ChangeRideHistoryQueryEvent(
+          passengerId: passengerId,
+          filter: filter,
+          query: query,
+        ),
       );
     }
   }

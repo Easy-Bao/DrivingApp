@@ -7,6 +7,7 @@ import 'package:foundation/foundation.dart';
 import 'package:passenger/src/features/active_ride/active_ride.dart';
 import 'package:passenger/src/features/auth/presentation/bloc/session/session_bloc.dart';
 import 'package:passenger/src/features/ride_history/domain/repositories/ride_history_repository.dart';
+import 'package:passenger/src/features/ride_history/presentation/widgets/ride_history_controls.dart';
 import 'package:passenger/src/features/ride_history/ride_history.dart';
 
 part 'ride_history_event.dart';
@@ -74,6 +75,68 @@ class RideHistoryBloc({
     on<LoadRideHistoryEvent>(_onLoad);
     on<RefreshRideHistoryEvent>(_onRefresh, transformer: droppable());
     on<LoadMoreRideHistoryEvent>(_onLoadMore, transformer: droppable());
+    on<ChangeRideHistoryQueryEvent>(
+      _onQueryChanged,
+      transformer: restartable(),
+    );
+  }
+
+  Future<void> _onQueryChanged(
+    ChangeRideHistoryQueryEvent event,
+    Emitter<RideHistoryState> emit,
+  ) async {
+    if (!_canLoad(event.passengerId)) return;
+    final current = state;
+    if (current is! RideHistoryLoaded) return;
+    final query = event.query.trim();
+    if (event.filter == current.filter && query == current.query) return;
+    await _fetchFiltered(
+      event.passengerId,
+      current.copyWith(filter: event.filter, query: query),
+      emit,
+    );
+  }
+
+  /// Loads the first page of past rides for the filter in [base]. Active
+  /// rides do not depend on the filter, so they are kept.
+  Future<void> _fetchFiltered(
+    String passengerId,
+    RideHistoryLoaded base,
+    Emitter<RideHistoryState> emit,
+  ) async {
+    final generation = ++_generation;
+    final pending = RideHistoryLoaded(
+      past: const [],
+      upcoming: base.upcoming,
+      weeklyFareAmount: base.weeklyFareAmount,
+      weeklyRideCount: base.weeklyRideCount,
+      filter: base.filter,
+      query: base.query,
+      isFiltering: true,
+    );
+    emit(pending);
+    final result = await _repository.fetchRideHistory(
+      passengerId,
+      limit: _pageSize,
+      cursor: '',
+      status: base.filter.serverStatus,
+      search: base.query.isEmpty ? null : base.query,
+    );
+    if (emit.isDone || generation != _generation || !_canLoad(passengerId)) {
+      return;
+    }
+    result.fold(
+      // An empty cursor asks for the first page again, so Retry works.
+      (failure) => emit(
+        pending.copyWith(
+          isFiltering: false,
+          hasMore: true,
+          nextCursor: '',
+          loadMoreError: ErrorHandler.getErrorMessage(failure),
+        ),
+      ),
+      (page) => emit(_loadedState(page, base: pending)),
+    );
   }
 
   Future<void> _onLoad(
@@ -97,6 +160,13 @@ class RideHistoryBloc({
     Emitter<RideHistoryState> emit,
   ) async {
     try {
+      final current = state;
+      if (current is RideHistoryLoaded && current.isFiltered) {
+        if (_canLoad(event.passengerId)) {
+          await _fetchFiltered(event.passengerId, current, emit);
+        }
+        return;
+      }
       await _fetchAndEmit(event.passengerId, emit);
     } finally {
       final completer = event.completer;
@@ -140,8 +210,12 @@ class RideHistoryBloc({
         emit(
           _loadedState(
             overview.rides,
-            weeklyFareAmount: overview.weeklyFareAmount,
-            weeklyRideCount: overview.weeklyRideCount,
+            base: RideHistoryLoaded(
+              past: const [],
+              upcoming: const [],
+              weeklyFareAmount: overview.weeklyFareAmount,
+              weeklyRideCount: overview.weeklyRideCount,
+            ),
           ),
         );
       },
@@ -209,6 +283,8 @@ class RideHistoryBloc({
       limit: _pageSize,
       offset: current.nextOffset ?? 0,
       cursor: current.nextCursor,
+      status: current.filter.serverStatus,
+      search: current.query.isEmpty ? null : current.query,
     );
     if (emit.isDone ||
         generation != _generation ||
@@ -224,44 +300,46 @@ class RideHistoryBloc({
       ),
       (page) {
         final ridesById = <String, RideHistory>{
-          for (final ride in current.rides) ride.id: ride,
+          for (final ride in current.isFiltered ? current.past : current.rides)
+            ride.id: ride,
           for (final ride in page.items) ride.id: ride,
         };
         emit(
-          _loadedState(
-            page,
-            rides: ridesById.values.toList(),
-            weeklyFareAmount: current.weeklyFareAmount,
-            weeklyRideCount: current.weeklyRideCount,
-          ),
+          _loadedState(page, rides: ridesById.values.toList(), base: current),
         );
       },
     );
   }
 
+  /// Builds the loaded state from [page], keeping the summary, filter and,
+  /// when filtered, the active rides of [base].
   RideHistoryLoaded _loadedState(
     OffsetPage<RideHistory> page, {
     List<RideHistory>? rides,
-    required int weeklyFareAmount,
-    required int weeklyRideCount,
+    required RideHistoryLoaded base,
   }) {
     final allRides = rides ?? page.items;
     final past = allRides
         .where((r) => _pastStatuses.contains(RideStatus.fromString(r.status)))
         .toList();
-    final upcoming = allRides
-        .where(
-          (r) => _upcomingStatuses.contains(RideStatus.fromString(r.status)),
-        )
-        .toList();
+    final upcoming = base.isFiltered
+        ? base.upcoming
+        : allRides
+              .where(
+                (r) =>
+                    _upcomingStatuses.contains(RideStatus.fromString(r.status)),
+              )
+              .toList();
     return RideHistoryLoaded(
       past: past,
       upcoming: upcoming,
       hasMore: page.hasMore,
       nextOffset: page.nextOffset,
       nextCursor: page.nextCursor,
-      weeklyFareAmount: weeklyFareAmount,
-      weeklyRideCount: weeklyRideCount,
+      weeklyFareAmount: base.weeklyFareAmount,
+      weeklyRideCount: base.weeklyRideCount,
+      filter: base.filter,
+      query: base.query,
     );
   }
 }

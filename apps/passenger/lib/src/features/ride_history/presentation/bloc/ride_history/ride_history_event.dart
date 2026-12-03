@@ -32,4 +32,19 @@ final class const LoadMoreRideHistoryEvent({required this.passengerId})
   List<Object?> get props => [passengerId];
 }
 
+/// Shows only rides with [filter] whose place or booking reference contains
+/// [query], fetched from the server.
+final class const ChangeRideHistoryQueryEvent({
+  required this.passengerId,
+  required this.filter,
+  this.query = '',
+}) extends RideHistoryEvent {
+  final String passengerId;
+  final RideHistoryFilter filter;
+  final String query;
+
+  @override
+  List<Object?> get props => [passengerId, filter, query];
+}
+
 final class const _RideHistorySessionChanged() extends RideHistoryEvent;

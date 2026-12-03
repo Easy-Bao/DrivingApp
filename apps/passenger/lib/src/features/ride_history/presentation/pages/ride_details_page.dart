@@ -6,11 +6,13 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:foundation/foundation.dart';
 import 'package:go_router_modular/go_router_modular.dart';
+import 'package:maps/maps.dart';
 import 'package:material_ui/material_ui.dart' hide Route;
 import 'package:passenger/src/core/session/session_store.dart';
 import 'package:passenger/src/features/active_ride/active_ride.dart';
 import 'package:passenger/src/features/active_ride/domain/repositories/track_repository.dart';
 import 'package:passenger/src/features/active_ride/presentation/widgets/safety_report_sheet.dart';
+import 'package:passenger/src/features/booking/booking_routes.dart';
 import 'package:passenger/src/features/chat/chat_routes.dart';
 import 'package:passenger/src/features/driver_profile/domain/repositories/driver_profile_repository.dart';
 import 'package:passenger/src/features/ride_history/presentation/bloc/ride_details/ride_details_cubit.dart';
@@ -46,8 +48,49 @@ class RideDetailsPage extends StatefulWidget {
   State<RideDetailsPage> createState() => _RideDetailsPageState();
 }
 
+/// Whether a ride is over and has a destination to book again.
+bool canBookRideAgain(RideHistory ride, String status) {
+  final finished =
+      status == 'completed' || status == 'cancelled' || status == 'canceled';
+  final hasDestination =
+      ride.destLat.isFinite &&
+      ride.destLng.isFinite &&
+      (ride.destLat != 0 || ride.destLng != 0);
+  return finished && hasDestination;
+}
+
 class _RideDetailsPageState extends State<RideDetailsPage> {
   late final RideDetailsCubit _detailsCubit;
+  bool _isBookingAgain = false;
+
+  /// Starts a new booking to the same destination from where the passenger
+  /// is now.
+  Future<void> _bookAgain(RideHistory ride) async {
+    if (_isBookingAgain) return;
+    _isBookingAgain = true;
+    try {
+      final position = LocationService.lastPosition;
+      await context.pushNamed(
+        BookingRoutes.rideSelection,
+        extra: Place(
+          id: 'ride_${ride.id}',
+          name: ride.destination,
+          fullAddress: ride.destination,
+          latitude: ride.destLat,
+          longitude: ride.destLng,
+        ),
+        queryParameters: {
+          if (position != null) ...{
+            'pickupLat': position.latitude.toString(),
+            'pickupLng': position.longitude.toString(),
+          },
+        },
+      );
+    } finally {
+      _isBookingAgain = false;
+    }
+  }
+
   late final bool _ownsDetailsCubit;
   String? _contactError;
   bool _hasReportedSafetyIssue = false;
@@ -404,6 +447,19 @@ class _RideDetailsPageState extends State<RideDetailsPage> {
                         child: Divider(height: 1, color: hairline),
                       ),
                       RideDetailsFareBreakdown(snapshot: snapshot, fare: fare),
+                    ],
+                    if (ride != null && canBookRideAgain(ride, status)) ...[
+                      const SizedBox(height: AppSpacing.xl),
+                      FilledButton(
+                        key: const ValueKey<String>('passenger-book-again'),
+                        onPressed: () => unawaited(_bookAgain(ride)),
+                        style: FilledButton.styleFrom(
+                          minimumSize: const Size.fromHeight(
+                            AppSize.controlHeight,
+                          ),
+                        ),
+                        child: const Text('Book again'),
+                      ),
                     ],
                     Padding(
                       padding: const EdgeInsets.only(
