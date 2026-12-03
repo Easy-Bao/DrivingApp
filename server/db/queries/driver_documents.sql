@@ -42,3 +42,22 @@ WHERE id = $1
   AND status = 'pending'
 RETURNING id, driver_id, document_type, storage_key, status, content_type,
     size_bytes, checksum_sha256, created_at, reviewed_at, reviewed_by;
+
+-- name: MarkDriverVerifiedWhenDocumentsApproved :execrows
+UPDATE users AS account
+SET is_verified = true,
+    updated_at = CURRENT_TIMESTAMP
+WHERE account.id = sqlc.arg(driver_id)
+  AND account.role = 'driver'
+  AND account.is_verified = false
+  AND (
+      SELECT count(*)
+      FROM (
+          SELECT DISTINCT ON (document.document_type) document.status
+          FROM driver_documents AS document
+          WHERE document.driver_id = sqlc.arg(driver_id)
+            AND document.document_type = ANY(sqlc.arg(required_types)::text[])
+          ORDER BY document.document_type, document.created_at DESC, document.id DESC
+      ) AS latest
+      WHERE latest.status = 'approved'
+  ) = cardinality(sqlc.arg(required_types)::text[]);

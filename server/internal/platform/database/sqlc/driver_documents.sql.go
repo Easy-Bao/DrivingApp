@@ -183,6 +183,39 @@ func (q *Queries) ListDriverDocumentsForReview(ctx context.Context, arg ListDriv
 	return items, nil
 }
 
+const markDriverVerifiedWhenDocumentsApproved = `-- name: MarkDriverVerifiedWhenDocumentsApproved :execrows
+UPDATE users AS account
+SET is_verified = true,
+    updated_at = CURRENT_TIMESTAMP
+WHERE account.id = $1
+  AND account.role = 'driver'
+  AND account.is_verified = false
+  AND (
+      SELECT count(*)
+      FROM (
+          SELECT DISTINCT ON (document.document_type) document.status
+          FROM driver_documents AS document
+          WHERE document.driver_id = $1
+            AND document.document_type = ANY($2::text[])
+          ORDER BY document.document_type, document.created_at DESC, document.id DESC
+      ) AS latest
+      WHERE latest.status = 'approved'
+  ) = cardinality($2::text[])
+`
+
+type MarkDriverVerifiedWhenDocumentsApprovedParams struct {
+	DriverID      int32    `db:"driver_id"`
+	RequiredTypes []string `db:"required_types"`
+}
+
+func (q *Queries) MarkDriverVerifiedWhenDocumentsApproved(ctx context.Context, arg MarkDriverVerifiedWhenDocumentsApprovedParams) (int64, error) {
+	result, err := q.db.Exec(ctx, markDriverVerifiedWhenDocumentsApproved, arg.DriverID, arg.RequiredTypes)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const reviewDriverDocument = `-- name: ReviewDriverDocument :one
 UPDATE driver_documents
 SET status = $2, reviewed_at = $3, reviewed_by = $4

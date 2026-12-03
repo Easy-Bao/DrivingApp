@@ -32,6 +32,12 @@ var (
 	ErrDocumentCorrupt        = errors.New("driver document content failed integrity validation")
 )
 
+// RequiredTypes lists the documents an administrator must approve before a
+// driver account is verified and allowed to go online or bid.
+func RequiredTypes() []Type {
+	return []Type{DriverLicense, VehicleRegistration, VehicleInsurance, GovernmentID}
+}
+
 func ParseType(value string) (Type, error) {
 	documentType := Type(strings.TrimSpace(value))
 	switch documentType {

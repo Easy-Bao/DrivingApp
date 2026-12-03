@@ -107,6 +107,7 @@ type Querier interface {
 	MarkBidOfferAccepted(ctx context.Context, id int32) (BidOffer, error)
 	MarkBidSessionAccepted(ctx context.Context, arg MarkBidSessionAcceptedParams) (BidSession, error)
 	MarkChatRoomRead(ctx context.Context, arg MarkChatRoomReadParams) error
+	MarkDriverVerifiedWhenDocumentsApproved(ctx context.Context, arg MarkDriverVerifiedWhenDocumentsApprovedParams) (int64, error)
 	MarkRideArrived(ctx context.Context, arg MarkRideArrivedParams) (Ride, error)
 	MarkRidePassengerNoShow(ctx context.Context, arg MarkRidePassengerNoShowParams) (Ride, error)
 	MarkRideSettlementOutcome(ctx context.Context, arg MarkRideSettlementOutcomeParams) (RideSettlement, error)

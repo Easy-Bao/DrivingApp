@@ -9,6 +9,7 @@ import (
 
 	"github.com/Easy-Bao/DrivingApp/server/internal/modules/driver/app"
 	"github.com/Easy-Bao/DrivingApp/server/internal/modules/driver/domain"
+	platformdatabase "github.com/Easy-Bao/DrivingApp/server/internal/platform/database"
 	"github.com/Easy-Bao/DrivingApp/server/internal/platform/database/pgutil"
 	databasepostgres "github.com/Easy-Bao/DrivingApp/server/internal/platform/database/sqlc"
 	"github.com/jackc/pgx/v5"
@@ -169,7 +170,13 @@ func (repository *DocumentRepository) Review(
 	if err != nil {
 		return domain.Document{}, err
 	}
-	updated, err := repository.queries.ReviewDriverDocument(ctx, databasepostgres.ReviewDriverDocumentParams{
+	transaction, err := repository.pool.Begin(ctx)
+	if err != nil {
+		return domain.Document{}, fmt.Errorf("begin driver document review transaction: %w", err)
+	}
+	defer platformdatabase.Rollback(ctx, transaction)
+	txQueries := repository.queries.WithTx(transaction)
+	updated, err := txQueries.ReviewDriverDocument(ctx, databasepostgres.ReviewDriverDocumentParams{
 		ID:         documentID,
 		Status:     string(status),
 		ReviewedAt: pgutil.ToTimestamptz(time.Now().UTC()),
@@ -181,11 +188,34 @@ func (repository *DocumentRepository) Review(
 	if err != nil {
 		return domain.Document{}, fmt.Errorf("review driver document: %w", err)
 	}
+	if status == domain.Approved {
+		if _, err := txQueries.MarkDriverVerifiedWhenDocumentsApproved(
+			ctx,
+			databasepostgres.MarkDriverVerifiedWhenDocumentsApprovedParams{
+				DriverID:      updated.DriverID,
+				RequiredTypes: requiredTypeNames(),
+			},
+		); err != nil {
+			return domain.Document{}, fmt.Errorf("verify driver after document approval: %w", err)
+		}
+	}
+	if err := transaction.Commit(ctx); err != nil {
+		return domain.Document{}, fmt.Errorf("commit driver document review: %w", err)
+	}
 	document, err := fromPostgresDocument(updated)
 	if err != nil {
 		return domain.Document{}, fmt.Errorf("map reviewed driver document: %w", err)
 	}
 	return document, nil
+}
+
+func requiredTypeNames() []string {
+	required := domain.RequiredTypes()
+	names := make([]string, 0, len(required))
+	for _, documentType := range required {
+		names = append(names, string(documentType))
+	}
+	return names
 }
 
 func (repository *DocumentRepository) reviewMiss(ctx context.Context, documentID int32) (domain.Document, error) {
