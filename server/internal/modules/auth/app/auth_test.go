@@ -400,3 +400,51 @@ func TestDriverSessionDoesNotCreateUserWhenSessionFails(t *testing.T) {
 		t.Fatalf("expected atomic rollback leaving 0 users, got %d", len(repo.users))
 	}
 }
+
+func TestSessionLoginWithholdsTokensFromUnverifiedPassengers(t *testing.T) {
+	sessions := newTestRefreshSessionStore()
+	repository := &repository{users: map[string]domain.User{
+		"pending@example.test": {
+			ID:           11,
+			Email:        "pending@example.test",
+			Role:         domain.Passenger,
+			PasswordHash: testPasswordHash(t, "secret-8"),
+		},
+		"new-driver@example.test": {
+			ID:           12,
+			Email:        "new-driver@example.test",
+			Role:         domain.Driver,
+			PasswordHash: testPasswordHash(t, "secret-8"),
+		},
+	}}
+	authenticate := newTestAuthenticateService(authapp.AuthenticateDependencies{
+		Repository: repository,
+		Tokens:     issuer{},
+		Sessions:   sessions,
+	})
+
+	account, tokens, err := authenticate.ExecuteSessionAs(
+		context.Background(),
+		"pending@example.test",
+		"secret-8",
+		domain.Passenger,
+	)
+	if !errors.Is(err, domain.ErrVerificationRequired) {
+		t.Fatalf("unverified passenger error = %v, want verification required", err)
+	}
+	if tokens.AccessToken != "" || tokens.RefreshToken != "" || len(sessions.sessions) != 0 {
+		t.Fatal("an unverified passenger login must not issue a session")
+	}
+	if account.Email != "pending@example.test" {
+		t.Fatalf("account email = %q", account.Email)
+	}
+
+	if _, tokens, err := authenticate.ExecuteSessionAs(
+		context.Background(),
+		"new-driver@example.test",
+		"secret-8",
+		domain.Driver,
+	); err != nil || tokens.RefreshToken == "" {
+		t.Fatalf("unverified driver login: tokens=%+v err=%v", tokens, err)
+	}
+}

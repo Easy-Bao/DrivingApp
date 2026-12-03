@@ -22,4 +22,5 @@ var (
 	ErrOTPUnavailable              = errors.New("otp delivery is unavailable")
 	ErrPendingRegistrationNotFound = errors.New("pending registration not found")
 	ErrAccountSuspended            = errors.New("account is suspended")
+	ErrVerificationRequired        = errors.New("email verification is required")
 )

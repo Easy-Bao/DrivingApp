@@ -41,6 +41,7 @@ void main() {
         .thenAnswer((_) async {});
     when(() => secureSessionService.savePassengerId(any()))
         .thenAnswer((_) async {});
+    when(() => secureSessionService.clearAll()).thenAnswer((_) async {});
   });
 
   group('AuthRepository.authenticate', () {
@@ -110,7 +111,6 @@ void main() {
               'email': 'passenger@example.com',
               'phone': '+639170000001',
             },
-            'needsVerification': true,
           },
         );
 
@@ -133,7 +133,6 @@ void main() {
             passengerPhone: '+639170000001',
             token: 'jwt-token',
             refreshToken: 'refresh-jwt-token',
-            needsVerification: true,
           ),
         );
         verify(() => secureSessionService.saveToken('jwt-token')).called(1);
@@ -145,6 +144,67 @@ void main() {
         expect(preferences.containsKey('passenger_id'), isFalse);
       },
     );
+
+    test(
+      'stores nothing from a sign-in that still needs verification',
+      () async {
+        when(
+          () => remoteDataSource.postData(
+            AccountAuthEndpoints.login,
+            requestBody: any(named: 'requestBody'),
+          ),
+        ).thenAnswer(
+          (_) async => <String, dynamic>{
+            'token': 'jwt-token',
+            'refreshToken': 'refresh-jwt-token',
+            'user': <String, dynamic>{'id': 42, 'name': 'Test Passenger'},
+            'needsVerification': true,
+          },
+        );
+
+        final result = await repository.authenticate(
+          email: 'passenger@example.com',
+          password: 'secret-password',
+          rememberMe: true,
+        );
+
+        result.fold(
+          (failure) => fail('Expected credentials, got ${failure.message}'),
+          (credentials) {
+            expect(credentials.needsVerification, isTrue);
+            expect(credentials.token, isEmpty);
+            expect(credentials.passengerEmail, 'passenger@example.com');
+          },
+        );
+        verify(() => secureSessionService.clearAll()).called(1);
+        verifyNever(() => secureSessionService.saveToken(any()));
+        verifyNever(() => secureSessionService.saveRefreshToken(any()));
+        verifyNever(() => secureSessionService.savePassengerId(any()));
+        expect(preferences.getKeys(), isEmpty);
+      },
+    );
+
+    test('accepts a verification prompt that carries no session', () async {
+      when(
+        () => remoteDataSource.postData(
+          AccountAuthEndpoints.login,
+          requestBody: any(named: 'requestBody'),
+        ),
+      ).thenAnswer(
+        (_) async => <String, dynamic>{
+          'email': 'passenger@example.com',
+          'needsVerification': true,
+        },
+      );
+
+      final result = await repository.authenticate(
+        email: 'passenger@example.com',
+        password: 'secret-password',
+      );
+
+      expect(result.isOk, isTrue);
+      verifyNever(() => secureSessionService.saveToken(any()));
+    });
 
     test(
       'returns a failure instead of empty credentials for malformed data',

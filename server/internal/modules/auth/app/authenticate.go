@@ -69,7 +69,7 @@ func (service *AuthenticateService) WithLogger(logger *slog.Logger) *Authenticat
 }
 
 func (service *AuthenticateService) Execute(ctx context.Context, email, password string) (domain.User, string, error) {
-	account, tokens, err := service.execute(ctx, email, password, "")
+	account, tokens, err := service.execute(ctx, email, password, "", false)
 	return account, tokens.AccessToken, err
 }
 
@@ -78,7 +78,7 @@ func (service *AuthenticateService) ExecuteSession(
 	email string,
 	password string,
 ) (domain.User, SessionTokens, error) {
-	return service.execute(ctx, email, password, "")
+	return service.execute(ctx, email, password, "", false)
 }
 
 func (service *AuthenticateService) ExecuteSessionAs(
@@ -87,7 +87,7 @@ func (service *AuthenticateService) ExecuteSessionAs(
 	password string,
 	role domain.Role,
 ) (domain.User, SessionTokens, error) {
-	return service.execute(ctx, email, password, role)
+	return service.execute(ctx, email, password, role, true)
 }
 
 func (service *AuthenticateService) execute(
@@ -95,6 +95,7 @@ func (service *AuthenticateService) execute(
 	email string,
 	password string,
 	role domain.Role,
+	requireVerifiedPassenger bool,
 ) (domain.User, SessionTokens, error) {
 	if service == nil || service.repository == nil {
 		return domain.User{}, SessionTokens{}, domain.ErrInvalidCredentials
@@ -121,6 +122,11 @@ func (service *AuthenticateService) execute(
 	}
 	if !account.IsActive() {
 		return domain.User{}, SessionTokens{}, domain.ErrAccountSuspended
+	}
+	// A passenger session is only issued after email verification, so a
+	// correct password alone must not yield tokens for an unverified account.
+	if requireVerifiedPassenger && account.Role == domain.Passenger && !account.IsVerified {
+		return account, SessionTokens{}, domain.ErrVerificationRequired
 	}
 	currentHash := account.PasswordHash
 	if security.IsLegacyPasswordHash(account.PasswordHash) {

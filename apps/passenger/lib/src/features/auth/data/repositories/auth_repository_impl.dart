@@ -33,6 +33,25 @@ final class AuthRepositoryImpl implements AuthRepository {
           'role': 'passenger',
         },
       );
+      if (responseData['needsVerification'] == true) {
+        // The verify step issues the session; nothing from this response may
+        // outlive an app restart, or reopening would skip verification.
+        await _secureSessionService.clearAll();
+        await _secureSessionService.configurePersistence(
+          rememberMe: rememberMe,
+        );
+        final responseEmail = _stringValue(responseData['email']).trim();
+        return Ok(
+          AuthCredentials(
+            passengerId: '',
+            passengerName: '',
+            passengerEmail: responseEmail.isEmpty ? email : responseEmail,
+            passengerPhone: '',
+            token: '',
+            needsVerification: true,
+          ),
+        );
+      }
       final credentials = _credentialsFromResponse(
         responseData,
         fallbackEmail: email,

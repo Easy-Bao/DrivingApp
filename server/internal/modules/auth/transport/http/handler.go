@@ -2,6 +2,7 @@ package http
 
 import (
 	"errors"
+	"log/slog"
 	"net/http"
 
 	authapp "github.com/Easy-Bao/DrivingApp/server/internal/modules/auth/app"
@@ -184,6 +185,8 @@ func (handler *Handler) login(w http.ResponseWriter, r *http.Request, role domai
 		switch {
 		case errors.Is(err, domain.ErrAccountSuspended):
 			response.Error(w, http.StatusForbidden, safeAuthError(err))
+		case errors.Is(err, domain.ErrVerificationRequired):
+			handler.respondVerificationRequired(w, r, account.Email)
 		case errors.Is(err, domain.ErrInvalidCredentials), errors.Is(err, domain.ErrUserNotFound):
 			response.Error(w, http.StatusUnauthorized, "email or password is incorrect")
 		default:
@@ -197,6 +200,23 @@ func (handler *Handler) login(w http.ResponseWriter, r *http.Request, role domai
 		!account.IsVerified,
 		false,
 	))
+}
+
+// respondVerificationRequired answers a correct login for an unverified
+// passenger without a session and sends a fresh code for the verify step.
+func (handler *Handler) respondVerificationRequired(w http.ResponseWriter, r *http.Request, email string) {
+	if handler.otp != nil {
+		if err := handler.otp.RequestVerification(r.Context(), email); err != nil {
+			slog.WarnContext(r.Context(), "send verification code after login failed", "error", err)
+		}
+	}
+	response.JSON(w, http.StatusOK, map[string]any{
+		"success": true,
+		"data": map[string]any{
+			"email":             email,
+			"needsVerification": true,
+		},
+	})
 }
 
 func (handler *Handler) RequestOTP(w http.ResponseWriter, r *http.Request) {
