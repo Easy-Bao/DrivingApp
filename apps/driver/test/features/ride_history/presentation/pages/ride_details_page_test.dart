@@ -9,7 +9,7 @@ import 'package:mocktail/mocktail.dart';
 class _RideRepository extends Mock implements RideRepository {}
 
 void main() {
-  testWidgets('shows driver reporting only for a completed trip', (
+  testWidgets('shows driver reporting only for a completed or cancelled trip', (
     tester,
   ) async {
     final repository = _RideRepository();
@@ -35,7 +35,9 @@ void main() {
       await tester.pumpAndSettle();
       expect(
         find.byTooltip('Report a safety issue'),
-        status == 'completed' ? findsOneWidget : findsNothing,
+        status == 'completed' || status == 'cancelled'
+            ? findsOneWidget
+            : findsNothing,
       );
     }
   });

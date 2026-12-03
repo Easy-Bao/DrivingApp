@@ -525,6 +525,29 @@ class _DriverTripPageState extends State<DriverTripPage> {
     await _finishTrip();
   }
 
+  Future<void> _emergencyStop() async {
+    if (_isActing || !mounted) return;
+    final reason = await showAppEmergencyStopSheet(context);
+    if (reason == null || !mounted || _isActing) return;
+    setState(() => _busyAction = DriverTripBusyAction.canceling);
+    try {
+      final stopped = await _rideCubit.emergencyStop(reason: reason);
+      if (!mounted) return;
+      if (stopped) {
+        await _finishTrip();
+        return;
+      }
+      _showError(
+        _rideCubit.lastActionFailureMessage ??
+            'Unable to end the trip. Try again.',
+      );
+    } catch (error) {
+      _showError(ErrorHandler.getErrorMessage(error));
+    } finally {
+      if (mounted) setState(() => _busyAction = DriverTripBusyAction.none);
+    }
+  }
+
   @override
   void dispose() {
     _progressNotifier.dispose();
@@ -772,6 +795,7 @@ class _DriverTripPageState extends State<DriverTripPage> {
                                         onAdvance: _advance,
                                         onChat: _openChat,
                                         onCancel: _cancelRide,
+                                        onEmergencyStop: _emergencyStop,
                                         noShowRemaining: _rideCubit
                                             .passengerNoShowTimeRemaining,
                                         onNoShow:

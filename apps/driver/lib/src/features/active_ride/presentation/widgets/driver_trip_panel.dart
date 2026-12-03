@@ -25,6 +25,7 @@ class const DriverTripPanel({
   required this.onChat,
   required this.onCancel,
   required this.onNoShow,
+  this.onEmergencyStop,
   this.noShowRemaining,
   this.notice,
   this.onDismissNotice,
@@ -43,6 +44,7 @@ class const DriverTripPanel({
   final VoidCallback onChat;
   final VoidCallback onCancel;
   final VoidCallback? onNoShow;
+  final VoidCallback? onEmergencyStop;
   final Duration? noShowRemaining;
   final String? notice;
   final VoidCallback? onDismissNotice;
@@ -289,6 +291,20 @@ class const DriverTripPanel({
                     ),
                 onPressed: isAnyBusy ? null : onCancel,
                 child: Text(isCanceling ? 'Canceling…' : 'Cancel ride'),
+              ),
+            ],
+            if (inTransit && onEmergencyStop != null) ...[
+              const SizedBox(height: AppSpacing.sm),
+              OutlinedButton(
+                key: const ValueKey('driver-emergency-stop'),
+                style: AppQuietInteraction.outlinedButtonStyle(
+                  context,
+                  foregroundColor: colorScheme.error,
+                ),
+                onPressed: isAnyBusy ? null : onEmergencyStop,
+                child: Text(
+                  isCanceling ? 'Ending trip…' : 'End trip for safety',
+                ),
               ),
             ],
             if (waiting && noShowRemaining != null)

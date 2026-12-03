@@ -21,6 +21,7 @@ class const TrackDriverPanel({
   required this.onChatDriverPressed,
   required this.onReportDriverPressed,
   required this.onCancelTripPressed,
+  this.onEmergencyStopPressed,
 }) extends StatelessWidget {
   final RideSnapshot ride;
   final String statusTitle;
@@ -37,6 +38,7 @@ class const TrackDriverPanel({
   final VoidCallback onChatDriverPressed;
   final VoidCallback onReportDriverPressed;
   final VoidCallback onCancelTripPressed;
+  final VoidCallback? onEmergencyStopPressed;
 
   @override
   Widget build(BuildContext context) {
@@ -274,6 +276,18 @@ class const TrackDriverPanel({
                 ),
                 onPressed: isCancellingTrip ? null : onCancelTripPressed,
                 child: Text(isCancellingTrip ? 'Canceling…' : 'Cancel ride'),
+              ),
+            ],
+            if (onTrip && onEmergencyStopPressed != null) ...[
+              const SizedBox(height: AppSpacing.sm),
+              OutlinedButton(
+                key: const ValueKey('passenger-emergency-stop'),
+                style: AppQuietInteraction.outlinedButtonStyle(
+                  context,
+                  foregroundColor: colors.error,
+                ),
+                onPressed: onEmergencyStopPressed,
+                child: const Text('End trip for safety'),
               ),
             ],
           ],

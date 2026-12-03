@@ -391,7 +391,7 @@ class _TripDetailPageState extends State<TripDetailPage> {
               const SizedBox(height: AppSpacing.xl),
               hairline,
               if (widget.rideRepository case final repository?
-                  when isCompleted && tripId.isNotEmpty) ...[
+                  when (isCompleted || isCanceled) && tripId.isNotEmpty) ...[
                 const SizedBox(height: AppSpacing.lg),
                 Center(
                   child: SafetyReportButton(

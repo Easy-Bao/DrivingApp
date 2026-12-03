@@ -23,6 +23,7 @@ import 'package:passenger/src/features/active_ride/presentation/widgets/trip_can
 import 'package:passenger/src/features/chat/chat_routes.dart';
 import 'package:passenger/src/features/home/home_routes.dart';
 import 'package:passenger/src/features/ride_history/ride_history_routes.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class const TrackDriverPage({
   super.key,
@@ -229,18 +230,12 @@ class _TrackDriverPageState extends State<TrackDriverPage> {
           }
           context.goNamed(HomeRoutes.home);
         }
-      case TrackDriverEmergencyStopped(:final message):
+      case TrackDriverEmergencyStopped():
         if (_hasHandledTerminalState) return;
         _hasHandledTerminalState = true;
         widget.realtimeClient?.setActiveTripResyncHandler(null);
         widget.onRideTerminated();
-        if (mounted) {
-          final notice = message.trim().isEmpty
-              ? 'Ride ended for safety.'
-              : message.trim();
-          AppSnackBar.show(context, notice, tone: AppSnackBarTone.warning);
-          context.goNamed(HomeRoutes.home);
-        }
+        if (mounted) context.goNamed(HomeRoutes.home);
       case RideFailed(:final message):
         if (_hasHandledTerminalState) return;
         _hasHandledTerminalState = true;
@@ -335,6 +330,25 @@ class _TrackDriverPageState extends State<TrackDriverPage> {
     final reason = await showTripCancellationSheet(context);
     if (reason == null || !mounted) return;
     await _cancelTripRequest(reason: reason);
+  }
+
+  Future<void> _handleEmergencyStop() async {
+    final reason = await showAppEmergencyStopSheet(
+      context,
+      onCallEmergencyServices: () =>
+          unawaited(launchUrl(Uri(scheme: 'tel', path: '911'))),
+    );
+    if (reason == null || !mounted) return;
+    final stopped = await _trackDriverCubit.emergencyStopRequest(
+      reason: reason,
+    );
+    if (!stopped && mounted) {
+      AppSnackBar.show(
+        context,
+        'Unable to end the trip. Try again.',
+        tone: AppSnackBarTone.error,
+      );
+    }
   }
 
   Future<void> _handleReportDriverPressed() async {
@@ -475,6 +489,8 @@ class _TrackDriverPageState extends State<TrackDriverPage> {
                                         _handleReportDriverPressed(),
                                       ),
                                       onCancelTripPressed: _handleCancelTrip,
+                                      onEmergencyStopPressed: () =>
+                                          unawaited(_handleEmergencyStop()),
                                     ),
                               ),
                             ),

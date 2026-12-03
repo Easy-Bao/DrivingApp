@@ -317,4 +317,50 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets('offers an emergency stop only while the trip is in transit', (
+    tester,
+  ) async {
+    var emergencyStops = 0;
+    Widget panel(String status) => MaterialApp(
+      theme: AppTheme.main,
+      home: Scaffold(
+        body: SingleChildScrollView(
+          child: TrackDriverPanel(
+            ride: RideSnapshot(
+              id: 'ride-1',
+              pickupName: 'Pickup',
+              dropoffName: 'Destination',
+              status: status,
+              driverName: 'Driver Name',
+            ),
+            statusTitle: 'Heading to destination',
+            statusSubtitle: 'Trip in progress',
+            etaText: '8 min',
+            unreadChatMessagesCount: 0,
+            onChatDriverPressed: () {},
+            onReportDriverPressed: () {},
+            onCancelTripPressed: () {},
+            onEmergencyStopPressed: () => emergencyStops++,
+          ),
+        ),
+      ),
+    );
+
+    await tester.pumpWidget(panel('accepted'));
+    expect(
+      find.byKey(const ValueKey('passenger-emergency-stop')),
+      findsNothing,
+    );
+    expect(find.text('Cancel ride'), findsOneWidget);
+
+    await tester.pumpWidget(panel('in_transit'));
+    await tester.pumpAndSettle();
+    final stop = find.byKey(const ValueKey('passenger-emergency-stop'));
+    expect(stop, findsOneWidget);
+    expect(find.text('Cancel ride'), findsNothing);
+    await tester.ensureVisible(stop);
+    await tester.tap(stop);
+    expect(emergencyStops, 1);
+  });
 }

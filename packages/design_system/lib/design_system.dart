@@ -15,6 +15,7 @@ export 'package:design_system/src/widgets/brand/google_logo.dart';
 export 'package:design_system/src/widgets/composites/chat_animations.dart';
 export 'package:design_system/src/widgets/composites/chat_picture.dart';
 export 'package:design_system/src/widgets/composites/compact_route_timeline.dart';
+export 'package:design_system/src/widgets/composites/emergency_stop_sheet.dart';
 export 'package:design_system/src/widgets/composites/location_access_overlay.dart';
 export 'package:design_system/src/widgets/composites/password_reset_flow.dart';
 export 'package:design_system/src/widgets/composites/settings_navigation.dart';
