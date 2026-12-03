@@ -12,6 +12,14 @@ type Sink interface {
 	Publish(Envelope)
 }
 
+// GapAwareSink is a sink that caches state built from events. Its
+// ResetAfterEventGap runs when a cross-node subscription reconnects, because
+// events published while it was disconnected are never delivered.
+type GapAwareSink interface {
+	Sink
+	ResetAfterEventGap()
+}
+
 // MemoryPublisher delivers transient events synchronously to local sinks. The
 // persistent ride store remains the authority; clients recover missed events
 // through their REST snapshots after reconnecting.

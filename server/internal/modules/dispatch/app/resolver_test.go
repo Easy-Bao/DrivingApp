@@ -35,24 +35,35 @@ func (stub lookupStub) ForDriver(context.Context, string) ([]Assignment, error) 
 	return stub.ridesByDriver, stub.err
 }
 
-func TestResolverUsesRoutingProjectionForRideAuthorization(t *testing.T) {
-	authorityCalls := 0
-	routing := lookupStub{byRide: Assignment{RideID: "303", DriverID: "42", PassengerID: "99", Status: "assigned"}}
-	authority := lookupStub{
-		byRide:       Assignment{RideID: "303", DriverID: "wrong", PassengerID: "wrong", Status: "assigned"},
-		forRideCalls: &authorityCalls,
+func TestResolverAuthorizesRidesFromTheAuthorityOverAStaleProjection(t *testing.T) {
+	routingCalls := 0
+	routing := lookupStub{
+		byRide:       Assignment{RideID: "303", DriverID: "42", PassengerID: "99", Status: "in_transit"},
+		forRideCalls: &routingCalls,
 	}
+	authority := lookupStub{byRide: Assignment{RideID: "303", DriverID: "42", PassengerID: "99", Status: "completed"}}
 
 	value, found, err := newTestResolver(routing, authority).ForRide(context.Background(), "303")
 
 	if err != nil || !found {
 		t.Fatalf("ForRide() found = %t, error = %v", found, err)
 	}
-	if value.DriverID != "42" || value.PassengerID != "99" {
-		t.Fatalf("ForRide() = %#v", value)
+	if value.Status != "completed" || value.Active() {
+		t.Fatalf("ForRide() = %#v, want the completed ride from the authority", value)
 	}
-	if authorityCalls != 0 {
-		t.Fatalf("authority ForRide() calls = %d, want 0", authorityCalls)
+	if routingCalls != 0 {
+		t.Fatalf("routing ForRide() calls = %d, want 0", routingCalls)
+	}
+}
+
+func TestResolverFailsClosedWhenTheAuthorityFails(t *testing.T) {
+	routing := lookupStub{byRide: Assignment{RideID: "303", DriverID: "42", PassengerID: "99", Status: "assigned"}}
+	authority := lookupStub{err: errors.New("database unavailable")}
+
+	_, found, err := newTestResolver(routing, authority).ForRide(context.Background(), "303")
+
+	if err == nil || found {
+		t.Fatalf("ForRide() found = %t, error = %v; want an error", found, err)
 	}
 }
 
@@ -144,20 +155,12 @@ func TestResolverStopsDriverFallbackWhenContextIsCanceled(t *testing.T) {
 
 func TestResolverStopsAfterRoutingCancellation(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
-	authorityCalls := 0
-	authority := lookupStub{
-		byRide:       Assignment{RideID: "303", DriverID: "42", PassengerID: "99"},
-		forRideCalls: &authorityCalls,
-	}
 	routing := cancelingLookup{cancel: cancel}
 
-	_, found, err := newTestResolver(routing, authority).ForRide(ctx, "303")
+	_, found, err := newTestResolver(routing, nil).ForRide(ctx, "303")
 
 	if !errors.Is(err, context.Canceled) || found {
 		t.Fatalf("ForRide() found = %t, error = %v; want canceled", found, err)
-	}
-	if authorityCalls != 0 {
-		t.Fatalf("authority ForRide() calls = %d, want 0", authorityCalls)
 	}
 }
 

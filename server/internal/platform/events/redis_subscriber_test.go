@@ -45,3 +45,29 @@ func TestDistributedSubscriberRequiresClient(t *testing.T) {
 		t.Fatal("nil subscriber must report Connected() == false")
 	}
 }
+
+type recordingSink struct{ published int }
+
+func (sink *recordingSink) Publish(Envelope) { sink.published++ }
+
+type gapAwareRecordingSink struct {
+	recordingSink
+	resets int
+}
+
+func (sink *gapAwareRecordingSink) ResetAfterEventGap() { sink.resets++ }
+
+func TestDistributedSubscriberResetsCachingSinksAfterAGap(t *testing.T) {
+	plain := &recordingSink{}
+	caching := &gapAwareRecordingSink{}
+	_, subscriber := NewDistributedTransport(nil, plain, caching)
+
+	subscriber.resetAfterGap()
+
+	if caching.resets != 1 {
+		t.Fatalf("caching sink resets = %d, want 1", caching.resets)
+	}
+	if plain.published != 0 || caching.published != 0 {
+		t.Fatal("a reset must not publish events")
+	}
+}

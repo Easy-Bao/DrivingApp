@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"strconv"
 	"testing"
 	"time"
 
@@ -99,5 +100,68 @@ func TestMemoryProjectionExcludesNonActiveAndRemovesNoShow(t *testing.T) {
 	projection.Publish(noShow)
 	if _, found, err := projection.ForRide(context.Background(), "active-1"); err != nil || found {
 		t.Fatalf("no_show ride remained in projection: found=%t err=%v", found, err)
+	}
+}
+
+func TestMemoryProjectionExpiresAssignmentsMissingTheirEndEvent(t *testing.T) {
+	now := time.Unix(1_800_000_000, 0)
+	projection := NewMemoryProjection()
+	projection.now = func() time.Time { return now }
+	projection.Remember("42", []Assignment{{RideID: "303", DriverID: "42", PassengerID: "99", Status: "in_transit"}})
+
+	if _, found, _ := projection.ForRide(context.Background(), "303"); !found {
+		t.Fatal("fresh assignment should be served")
+	}
+	if values, hit, _ := projection.ForDriverCached(context.Background(), "42"); !hit || len(values) != 1 {
+		t.Fatalf("fresh driver slice = %#v, hit %t", values, hit)
+	}
+
+	now = now.Add(_defaultAssignmentTTL)
+	if _, found, _ := projection.ForRide(context.Background(), "303"); found {
+		t.Fatal("expired assignment must be a miss")
+	}
+	if _, hit, _ := projection.ForDriverCached(context.Background(), "42"); hit {
+		t.Fatal("a driver slice with an expired ride must be reloaded")
+	}
+}
+
+func TestMemoryProjectionDropsEverythingAfterAnEventGap(t *testing.T) {
+	projection := NewMemoryProjection()
+	projection.Remember("42", []Assignment{{RideID: "303", DriverID: "42", PassengerID: "99", Status: "assigned"}})
+	projection.Remember("43", nil)
+
+	projection.ResetAfterEventGap()
+
+	if _, found, _ := projection.ForRide(context.Background(), "303"); found {
+		t.Fatal("assignment survived the reset")
+	}
+	if _, hit, _ := projection.ForDriverCached(context.Background(), "43"); hit {
+		t.Fatal("known-idle driver survived the reset")
+	}
+}
+
+func TestMemoryProjectionStaysWithinItsSizeLimit(t *testing.T) {
+	now := time.Unix(1_800_000_000, 0)
+	projection := NewMemoryProjection()
+	projection.now = func() time.Time { return now }
+	projection.maxAssignments = 3
+
+	for index := range 10 {
+		now = now.Add(time.Millisecond)
+		id := strconv.Itoa(index)
+		projection.Remember("driver-"+id, []Assignment{{RideID: "ride-" + id, DriverID: "driver-" + id, PassengerID: "p", Status: "assigned"}})
+	}
+
+	if len(projection.byRide) > 3 {
+		t.Fatalf("byRide holds %d entries, want at most 3", len(projection.byRide))
+	}
+	if _, found, _ := projection.ForRide(context.Background(), "ride-9"); !found {
+		t.Fatal("the newest assignment must be kept")
+	}
+	if _, found, _ := projection.ForRide(context.Background(), "ride-0"); found {
+		t.Fatal("the oldest assignment should have been evicted")
+	}
+	if len(projection.byDriver) > 3 {
+		t.Fatalf("byDriver holds %d drivers after eviction", len(projection.byDriver))
 	}
 }

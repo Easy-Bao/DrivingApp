@@ -90,6 +90,9 @@ func (subscriber *DistributedSubscriber) Run(ctx context.Context) error {
 		var connectedAt time.Time
 		if err == nil {
 			connectedAt = time.Now()
+			if !initial {
+				subscriber.resetAfterGap()
+			}
 			subscriber.connected.Store(true)
 			subscriber.once.Do(func() {
 				if subscriber.ready != nil {
@@ -174,6 +177,16 @@ func (subscriber *DistributedSubscriber) dispatch(payload string) error {
 		sink.Publish(envelope)
 	}
 	return nil
+}
+
+// resetAfterGap clears sinks that cache event-derived state, since events
+// published during the disconnect are lost.
+func (subscriber *DistributedSubscriber) resetAfterGap() {
+	for _, sink := range subscriber.sinks {
+		if aware, ok := sink.(GapAwareSink); ok {
+			aware.ResetAfterEventGap()
+		}
+	}
 }
 
 func (subscriber *DistributedSubscriber) log() *slog.Logger {

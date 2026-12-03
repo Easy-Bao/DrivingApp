@@ -41,6 +41,10 @@ func (resolver *Resolver) WithLogger(logger *slog.Logger) *Resolver {
 	return resolver
 }
 
+// ForRide answers who may act on one ride: chat access and ride-scoped
+// location reads and writes. Those are authorization decisions, so they come
+// from the authority whenever one is configured. The routing projection is
+// fed by events that can be lost and is only consulted without an authority.
 func (resolver *Resolver) ForRide(ctx context.Context, rideID string) (Assignment, bool, error) {
 	if resolver == nil {
 		return Assignment{}, false, nil
@@ -48,26 +52,18 @@ func (resolver *Resolver) ForRide(ctx context.Context, rideID string) (Assignmen
 	if err := contextError(ctx); err != nil {
 		return Assignment{}, false, err
 	}
-	if resolver.routing != nil {
-		value, found, err := resolver.routing.ForRide(ctx, rideID)
-		if err == nil && found && value.Active() {
-			return value, true, nil
-		}
-		if contextErr := contextError(ctx); contextErr != nil {
-			return Assignment{}, false, contextErr
-		}
-		if err != nil {
-			if resolver.authority == nil {
-				return Assignment{}, false, fmt.Errorf("load routing ride assignment: %w", err)
-			}
-			resolver.log().DebugContext(ctx, "routing ride assignment lookup failed; using authority", "error", err)
-		}
-	}
-	if err := contextError(ctx); err != nil {
-		return Assignment{}, false, err
-	}
 	if resolver.authority == nil {
-		return Assignment{}, false, nil
+		if resolver.routing == nil {
+			return Assignment{}, false, nil
+		}
+		value, found, err := resolver.routing.ForRide(ctx, rideID)
+		if err != nil {
+			return Assignment{}, false, fmt.Errorf("load routing ride assignment: %w", err)
+		}
+		if !found || !value.Active() {
+			return Assignment{}, false, nil
+		}
+		return value, true, nil
 	}
 	value, found, err := resolver.authority.ForRide(ctx, rideID)
 	if err != nil {

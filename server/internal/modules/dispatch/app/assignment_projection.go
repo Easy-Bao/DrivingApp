@@ -14,32 +14,74 @@ import (
 const (
 	_defaultEmptyDriverCacheTTL = 15 * time.Second
 	_defaultMaxEmptyDrivers     = 10_000
+	_defaultAssignmentTTL       = 15 * time.Second
+	_defaultMaxAssignments      = 50_000
 )
 
 // MemoryProjection keeps the small active-assignment index needed by high
 // frequency driver telemetry. It is a routing hint only; ride authorization
 // continues to use the PostgreSQL-backed authority in assignment.Resolver.
+//
+// Entries are fed by cross-node events that can be lost, so each one expires
+// after a short time and the whole index is dropped when the event stream
+// reconnects. An expired entry is a cache miss that reloads the driver from
+// the authority, which bounds how long a missed trip end can keep routing a
+// driver's location to a former passenger.
 type MemoryProjection struct {
 	mu              sync.RWMutex
-	byRide          map[string]Assignment
+	byRide          map[string]projectedAssignment
 	byDriver        map[string]map[string]struct{}
 	emptyDrivers    map[string]time.Time
 	emptyTTL        time.Duration
 	maxEmptyDrivers int
+	assignmentTTL   time.Duration
+	maxAssignments  int
 	now             func() time.Time
 }
 
-var _ Projection = (*MemoryProjection)(nil)
+type projectedAssignment struct {
+	value    Assignment
+	cachedAt time.Time
+}
+
+var (
+	_ Projection         = (*MemoryProjection)(nil)
+	_ event.GapAwareSink = (*MemoryProjection)(nil)
+)
 
 func NewMemoryProjection() *MemoryProjection {
 	return &MemoryProjection{
-		byRide:          make(map[string]Assignment),
+		byRide:          make(map[string]projectedAssignment),
 		byDriver:        make(map[string]map[string]struct{}),
 		emptyDrivers:    make(map[string]time.Time),
 		emptyTTL:        _defaultEmptyDriverCacheTTL,
 		maxEmptyDrivers: _defaultMaxEmptyDrivers,
+		assignmentTTL:   _defaultAssignmentTTL,
+		maxAssignments:  _defaultMaxAssignments,
 		now:             time.Now,
 	}
+}
+
+// ResetAfterEventGap drops every cached assignment. The event subscriber calls
+// it after reconnecting, because lifecycle events published while it was
+// disconnected never arrive.
+func (projection *MemoryProjection) ResetAfterEventGap() {
+	if projection == nil {
+		return
+	}
+	projection.mu.Lock()
+	defer projection.mu.Unlock()
+	clear(projection.byRide)
+	clear(projection.byDriver)
+	clear(projection.emptyDrivers)
+}
+
+func (projection *MemoryProjection) freshLocked(entry projectedAssignment, now time.Time) bool {
+	ttl := projection.assignmentTTL
+	if ttl <= 0 {
+		ttl = _defaultAssignmentTTL
+	}
+	return now.Sub(entry.cachedAt) < ttl
 }
 
 // Publish applies only ride lifecycle events. Location and chat events do not
@@ -78,11 +120,11 @@ func (projection *MemoryProjection) ForRide(
 ) (Assignment, bool, error) {
 	projection.mu.RLock()
 	defer projection.mu.RUnlock()
-	value, found := projection.byRide[rideID]
-	if !found || !value.Active() {
+	entry, found := projection.byRide[rideID]
+	if !found || !entry.value.Active() || !projection.freshLocked(entry, projection.currentTime()) {
 		return Assignment{}, false, nil
 	}
-	return value, true, nil
+	return entry.value, true, nil
 }
 
 func (projection *MemoryProjection) ForDriver(
@@ -100,6 +142,7 @@ func (projection *MemoryProjection) ForDriverCached(
 	projection.mu.RLock()
 	defer projection.mu.RUnlock()
 
+	now := projection.currentTime()
 	if rides := projection.byDriver[driverID]; len(rides) > 0 {
 		rideIDs := make([]string, 0, len(rides))
 		for rideID := range rides {
@@ -108,11 +151,16 @@ func (projection *MemoryProjection) ForDriverCached(
 		sort.Strings(rideIDs)
 		values := make([]Assignment, 0, len(rideIDs))
 		for _, rideID := range rideIDs {
-			values = append(values, projection.byRide[rideID])
+			entry := projection.byRide[rideID]
+			if !projection.freshLocked(entry, now) {
+				// One expired ride makes the whole slice suspect; reload it.
+				return []Assignment{}, false, nil
+			}
+			values = append(values, entry.value)
 		}
 		return values, true, nil
 	}
-	if expiresAt, knownEmpty := projection.emptyDrivers[driverID]; knownEmpty && projection.currentTime().Before(expiresAt) {
+	if expiresAt, knownEmpty := projection.emptyDrivers[driverID]; knownEmpty && now.Before(expiresAt) {
 		return []Assignment{}, true, nil
 	}
 	return []Assignment{}, false, nil
@@ -129,7 +177,7 @@ func (projection *MemoryProjection) Remember(driverID string, values []Assignmen
 	projection.mu.Lock()
 	defer projection.mu.Unlock()
 	for rideID := range projection.byDriver[driverID] {
-		if value, found := projection.byRide[rideID]; found && value.DriverID == driverID {
+		if entry, found := projection.byRide[rideID]; found && entry.value.DriverID == driverID {
 			delete(projection.byRide, rideID)
 		}
 	}
@@ -216,11 +264,16 @@ func (projection *MemoryProjection) upsert(scope event.Scope, status string) {
 }
 
 func (projection *MemoryProjection) upsertLocked(value Assignment) {
-	if previous, found := projection.byRide[value.RideID]; found && previous.DriverID != value.DriverID {
-		projection.removeDriverAssignment(previous.DriverID, value.RideID)
+	previous, found := projection.byRide[value.RideID]
+	if found && previous.value.DriverID != value.DriverID {
+		projection.removeDriverAssignment(previous.value.DriverID, value.RideID)
+	}
+	now := projection.currentTime()
+	if !found {
+		projection.makeRoomLocked(now)
 	}
 	delete(projection.emptyDrivers, value.DriverID)
-	projection.byRide[value.RideID] = value
+	projection.byRide[value.RideID] = projectedAssignment{value: value, cachedAt: now}
 	if projection.byDriver[value.DriverID] == nil {
 		projection.byDriver[value.DriverID] = make(map[string]struct{})
 	}
@@ -233,9 +286,39 @@ func (projection *MemoryProjection) remove(rideID string) {
 	}
 	projection.mu.Lock()
 	defer projection.mu.Unlock()
-	if value, found := projection.byRide[rideID]; found {
-		projection.removeDriverAssignment(value.DriverID, rideID)
+	if entry, found := projection.byRide[rideID]; found {
+		projection.removeDriverAssignment(entry.value.DriverID, rideID)
 		delete(projection.byRide, rideID)
+	}
+}
+
+// makeRoomLocked keeps the index under its size limit. Expired entries go
+// first; when every entry is still fresh, the oldest one is dropped and will
+// be reloaded from the authority on its next use.
+func (projection *MemoryProjection) makeRoomLocked(now time.Time) {
+	limit := projection.maxAssignments
+	if limit <= 0 {
+		limit = _defaultMaxAssignments
+	}
+	if len(projection.byRide) < limit {
+		return
+	}
+	for rideID, entry := range projection.byRide {
+		if !projection.freshLocked(entry, now) {
+			projection.removeDriverAssignment(entry.value.DriverID, rideID)
+			delete(projection.byRide, rideID)
+		}
+	}
+	for len(projection.byRide) >= limit {
+		var oldestID string
+		var oldest projectedAssignment
+		for rideID, entry := range projection.byRide {
+			if oldestID == "" || entry.cachedAt.Before(oldest.cachedAt) {
+				oldestID, oldest = rideID, entry
+			}
+		}
+		projection.removeDriverAssignment(oldest.value.DriverID, oldestID)
+		delete(projection.byRide, oldestID)
 	}
 }
 
