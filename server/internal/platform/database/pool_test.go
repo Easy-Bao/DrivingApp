@@ -46,17 +46,45 @@ func TestOpenPostgresPoolRejectsInvalidConfigBeforeConnecting(t *testing.T) {
 	}
 }
 
-func TestDefaultPostgresNativePoolConfigWarmIdleAndDefaultMax(t *testing.T) {
+func TestDefaultPostgresNativePoolConfigFitsSeveralReplicas(t *testing.T) {
 	config := DefaultPostgresNativePoolConfig()
 
-	if config.MaxConnections < 50 || config.MaxConnections > 100 {
-		t.Fatalf("max connections = %d, want between 50 and 100", config.MaxConnections)
+	// A stock PostgreSQL server allows 100 connections; four replicas must
+	// fit with room left for migrations and operators.
+	if config.MaxConnections > 25 {
+		t.Fatalf("max connections = %d, want at most 25", config.MaxConnections)
 	}
-	if config.MinIdleConnections != 10 {
-		t.Fatalf("min idle connections = %d, want 10", config.MinIdleConnections)
+	if config.MinConnections != 4 || config.MinIdleConnections != 4 {
+		t.Fatalf(
+			"min connections = %d, min idle = %d, want 4 and 4",
+			config.MinConnections,
+			config.MinIdleConnections,
+		)
 	}
-	if config.MinConnections != 10 {
-		t.Fatalf("min connections = %d, want 10", config.MinConnections)
+	if config.ConnectionMaxLifetimeJitter <= 0 {
+		t.Fatalf("connection lifetime jitter = %s, want positive", config.ConnectionMaxLifetimeJitter)
+	}
+}
+
+func TestDefaultSessionParametersBoundStatementsLocksAndIdleTransactions(t *testing.T) {
+	want := map[string]string{
+		"statement_timeout":                   "10000",
+		"lock_timeout":                        "5000",
+		"idle_in_transaction_session_timeout": "15000",
+	}
+	for name, value := range want {
+		if got := _defaultSessionParameters[name]; got != value {
+			t.Fatalf("%s = %q, want %q", name, got, value)
+		}
+	}
+}
+
+func TestPostgresNativePoolConfigRejectsNegativeJitter(t *testing.T) {
+	config := DefaultPostgresNativePoolConfig()
+	config.ConnectionMaxLifetimeJitter = -time.Second
+
+	if err := config.Validate(); err == nil {
+		t.Fatal("expected negative jitter to fail validation")
 	}
 }
 

@@ -28,6 +28,9 @@ func loadPostgresPoolConfig(getenv environmentReader) (database.PostgresNativePo
 	if config.ConnectionMaxLifetime, err = optionalDuration(getenv, "POSTGRES_CONNECTION_MAX_LIFETIME", config.ConnectionMaxLifetime, time.Nanosecond); err != nil {
 		return database.PostgresNativePoolConfig{}, err
 	}
+	if config.ConnectionMaxLifetimeJitter, err = optionalDuration(getenv, "POSTGRES_CONNECTION_MAX_LIFETIME_JITTER", config.ConnectionMaxLifetimeJitter, 0); err != nil {
+		return database.PostgresNativePoolConfig{}, err
+	}
 	if config.ConnectionMaxIdleTime, err = optionalDuration(getenv, "POSTGRES_CONNECTION_MAX_IDLE_TIME", config.ConnectionMaxIdleTime, time.Nanosecond); err != nil {
 		return database.PostgresNativePoolConfig{}, err
 	}

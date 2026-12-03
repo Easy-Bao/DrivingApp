@@ -64,35 +64,36 @@ func TestLoadApplicationUsesDefaults(t *testing.T) {
 func TestLoadApplicationReadsOverrides(t *testing.T) {
 	values := baseEnvironment()
 	maps.Copy(values, map[string]string{
-		"API_HOST":                            "0.0.0.0",
-		"LOG_LEVEL":                           "warning",
-		"CORS_ALLOWED_ORIGINS":                "https://one.example, https://two.example, ",
-		"ENABLE_HSTS":                         "true",
-		"JSON_BODY_LIMIT_BYTES":               "2048",
-		"UPLOAD_BODY_LIMIT_BYTES":             "4096",
-		"AUTH_RATE_LIMIT_REQUESTS_PER_MINUTE": "20",
-		"POSTGRES_MAX_OPEN_CONNECTIONS":       "40",
-		"POSTGRES_MIN_CONNECTIONS":            "4",
-		"POSTGRES_MIN_IDLE_CONNECTIONS":       "8",
-		"POSTGRES_CONNECTION_MAX_LIFETIME":    "45m",
-		"POSTGRES_CONNECTION_MAX_IDLE_TIME":   "8m",
-		"POSTGRES_PING_TIMEOUT":               "3s",
-		"MAIL_HOST":                           "mail.example.test",
-		"MAIL_PORT":                           "465",
-		"MAIL_USERNAME":                       "mailer@example.test",
-		"MAIL_PASSWORD":                       "test-mail-password",
-		"MAIL_FROM":                           "noreply@example.test",
-		"MAIL_FROM_NAME":                      "EasyRide",
-		"MAIL_SUBJECT":                        "Sign in to EasyRide",
-		"MAIL_SECURITY":                       "ssl",
-		"MAIL_TIMEOUT":                        "4s",
-		"MINIO_USE_SSL":                       "true",
-		"PASSENGER_NO_SHOW_WAIT":              "10m",
-		"DRIVER_LOCATION_MAX_AGE":             "60s",
-		"RIDE_ARRIVAL_RADIUS_METERS":          "180.5",
-		"RIDE_COMPLETION_RADIUS_METERS":       "100.25",
-		"BID_SESSION_DURATION":                "9m",
-		"REPORTING_TIMEZONE":                  "Asia/Manila",
+		"API_HOST":                                "0.0.0.0",
+		"LOG_LEVEL":                               "warning",
+		"CORS_ALLOWED_ORIGINS":                    "https://one.example, https://two.example, ",
+		"ENABLE_HSTS":                             "true",
+		"JSON_BODY_LIMIT_BYTES":                   "2048",
+		"UPLOAD_BODY_LIMIT_BYTES":                 "4096",
+		"AUTH_RATE_LIMIT_REQUESTS_PER_MINUTE":     "20",
+		"POSTGRES_MAX_OPEN_CONNECTIONS":           "40",
+		"POSTGRES_MIN_CONNECTIONS":                "4",
+		"POSTGRES_MIN_IDLE_CONNECTIONS":           "8",
+		"POSTGRES_CONNECTION_MAX_LIFETIME":        "45m",
+		"POSTGRES_CONNECTION_MAX_LIFETIME_JITTER": "2m",
+		"POSTGRES_CONNECTION_MAX_IDLE_TIME":       "8m",
+		"POSTGRES_PING_TIMEOUT":                   "3s",
+		"MAIL_HOST":                               "mail.example.test",
+		"MAIL_PORT":                               "465",
+		"MAIL_USERNAME":                           "mailer@example.test",
+		"MAIL_PASSWORD":                           "test-mail-password",
+		"MAIL_FROM":                               "noreply@example.test",
+		"MAIL_FROM_NAME":                          "EasyRide",
+		"MAIL_SUBJECT":                            "Sign in to EasyRide",
+		"MAIL_SECURITY":                           "ssl",
+		"MAIL_TIMEOUT":                            "4s",
+		"MINIO_USE_SSL":                           "true",
+		"PASSENGER_NO_SHOW_WAIT":                  "10m",
+		"DRIVER_LOCATION_MAX_AGE":                 "60s",
+		"RIDE_ARRIVAL_RADIUS_METERS":              "180.5",
+		"RIDE_COMPLETION_RADIUS_METERS":           "100.25",
+		"BID_SESSION_DURATION":                    "9m",
+		"REPORTING_TIMEZONE":                      "Asia/Manila",
 	})
 
 	config, err := loadApplication(environment(values))
@@ -111,7 +112,8 @@ func TestLoadApplicationReadsOverrides(t *testing.T) {
 	}
 	if config.PostgresPool.MaxConnections != 40 || config.PostgresPool.MinConnections != 4 ||
 		config.PostgresPool.MinIdleConnections != 8 || config.PostgresPool.ConnectionMaxLifetime != 45*time.Minute ||
-		config.PostgresPool.ConnectionMaxIdleTime != 8*time.Minute || config.PostgresPool.PingTimeout != 3*time.Second {
+		config.PostgresPool.ConnectionMaxIdleTime != 8*time.Minute || config.PostgresPool.PingTimeout != 3*time.Second ||
+		config.PostgresPool.ConnectionMaxLifetimeJitter != 2*time.Minute {
 		t.Fatalf("postgres pool overrides = %#v", config.PostgresPool)
 	}
 	if config.Mail.Port != 465 || config.Mail.Security != "ssl" || config.Mail.Timeout != 4*time.Second {

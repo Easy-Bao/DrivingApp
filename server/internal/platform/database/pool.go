@@ -3,7 +3,6 @@ package database
 import (
 	"context"
 	"fmt"
-	"runtime"
 	"strings"
 	"time"
 
@@ -19,30 +18,40 @@ type PostgresNativePoolConfig struct {
 	// idle connection count as a hard upper bound.
 	MinIdleConnections    int32
 	ConnectionMaxLifetime time.Duration
-	ConnectionMaxIdleTime time.Duration
-	PingTimeout           time.Duration
+	// ConnectionMaxLifetimeJitter spreads recycling so connections opened
+	// together at startup are not all replaced at the same moment.
+	ConnectionMaxLifetimeJitter time.Duration
+	ConnectionMaxIdleTime       time.Duration
+	PingTimeout                 time.Duration
 }
 
 const (
-	_defaultMaxPoolConnections = 50
-	_maxDefaultPoolConnections = 100
-	_defaultStatementTimeoutMS = "30000"
+	// A stock PostgreSQL server allows 100 connections. Twenty per API
+	// replica leaves room for several replicas, migrations and operators.
+	_defaultMaxPoolConnections = 20
+	_defaultMinPoolConnections = 4
 )
 
-func DefaultPostgresNativePoolConfig() PostgresNativePoolConfig {
-	defaultMax := int32(_defaultMaxPoolConnections)
-	if cpuMax := int32(runtime.GOMAXPROCS(0) * 8); cpuMax > defaultMax {
-		defaultMax = min(cpuMax, int32(_maxDefaultPoolConnections))
-	}
-	minIdle := int32(10)
+// _defaultSessionParameters bound how long one connection can hold the
+// database. A statement stops before the 15 second HTTP write deadline, a
+// lock wait fails fast instead of queueing behind a stuck transaction, and a
+// transaction left open without work is ended so its row locks are released.
+// A value set in the database URL takes precedence.
+var _defaultSessionParameters = map[string]string{
+	"statement_timeout":                   "10000",
+	"lock_timeout":                        "5000",
+	"idle_in_transaction_session_timeout": "15000",
+}
 
+func DefaultPostgresNativePoolConfig() PostgresNativePoolConfig {
 	return PostgresNativePoolConfig{
-		MaxConnections:        defaultMax,
-		MinConnections:        minIdle,
-		MinIdleConnections:    minIdle,
-		ConnectionMaxLifetime: 30 * time.Minute,
-		ConnectionMaxIdleTime: 5 * time.Minute,
-		PingTimeout:           5 * time.Second,
+		MaxConnections:              _defaultMaxPoolConnections,
+		MinConnections:              _defaultMinPoolConnections,
+		MinIdleConnections:          _defaultMinPoolConnections,
+		ConnectionMaxLifetime:       30 * time.Minute,
+		ConnectionMaxLifetimeJitter: 5 * time.Minute,
+		ConnectionMaxIdleTime:       5 * time.Minute,
+		PingTimeout:                 5 * time.Second,
 	}
 }
 
@@ -78,6 +87,12 @@ func OpenPostgresPoolWithContext(
 	poolConfig.MinConns = config.MinConnections
 	poolConfig.MinIdleConns = config.MinIdleConnections
 	poolConfig.MaxConnLifetime = config.ConnectionMaxLifetime
+	// Jitter never exceeds half the lifetime, so a short configured lifetime
+	// keeps working with the default jitter.
+	poolConfig.MaxConnLifetimeJitter = min(
+		config.ConnectionMaxLifetimeJitter,
+		config.ConnectionMaxLifetime/2,
+	)
 	poolConfig.MaxConnIdleTime = config.ConnectionMaxIdleTime
 	poolConfig.PingTimeout = config.PingTimeout
 	if poolConfig.ConnConfig.ConnectTimeout == 0 {
@@ -86,8 +101,10 @@ func OpenPostgresPoolWithContext(
 	if poolConfig.ConnConfig.RuntimeParams == nil {
 		poolConfig.ConnConfig.RuntimeParams = make(map[string]string)
 	}
-	if _, exists := poolConfig.ConnConfig.RuntimeParams["statement_timeout"]; !exists {
-		poolConfig.ConnConfig.RuntimeParams["statement_timeout"] = _defaultStatementTimeoutMS
+	for name, value := range _defaultSessionParameters {
+		if _, exists := poolConfig.ConnConfig.RuntimeParams[name]; !exists {
+			poolConfig.ConnConfig.RuntimeParams[name] = value
+		}
 	}
 
 	pool, err := pgxpool.NewWithConfig(ctx, poolConfig)
@@ -126,6 +143,9 @@ func (config PostgresNativePoolConfig) Validate() error {
 	invalidPingTimeout := config.PingTimeout <= 0
 	if invalidConnectionLifetime || invalidIdleTime || invalidPingTimeout {
 		return fmt.Errorf("postgresql connection durations must be positive")
+	}
+	if config.ConnectionMaxLifetimeJitter < 0 {
+		return fmt.Errorf("postgresql connection lifetime jitter cannot be negative")
 	}
 	return nil
 }
