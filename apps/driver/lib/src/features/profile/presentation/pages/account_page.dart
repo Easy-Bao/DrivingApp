@@ -97,9 +97,8 @@ class _AccountPageState extends State<AccountPage> {
                               icon: LucideIcons.file_check,
                               title: 'Documents',
                               subtitle: 'License, registration, insurance, ID',
-                              onTap: () => context.pushNamed(
-                                ProfileRoutes.documents,
-                              ),
+                              onTap: () =>
+                                  context.pushNamed(ProfileRoutes.documents),
                             ),
                             AppSettingsNavigationTile(
                               icon: LucideIcons.trending_up,
