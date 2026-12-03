@@ -4,6 +4,7 @@ import 'package:dio/dio.dart';
 import 'package:driver/src/app/navigation/app_routes.dart';
 import 'package:driver/src/app/router.dart';
 import 'package:driver/src/core/config/env_config.dart';
+import 'package:driver/src/core/session/session_refresh_lock.dart';
 import 'package:driver/src/core/session/session_store.dart';
 import 'package:driver/src/core/telemetry/background_telemetry.dart';
 import 'package:driver/src/core/telemetry/location_spool.dart';
@@ -69,6 +70,7 @@ class AppDependencies extends Module {
             ),
           ),
           onSessionExpired: () => _handleSessionExpired(i, session),
+          refreshLock: driverSessionRefreshLock(),
         );
         session.onActiveRideCleared = provider.flushDeferredExpiry;
         return provider;

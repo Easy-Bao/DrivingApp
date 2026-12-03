@@ -214,6 +214,73 @@ void main() {
     provider.reset();
     expect(provider.isDeferredExpiryPending, isFalse);
   });
+
+  test(
+    'uses a token another isolate stored while waiting to refresh',
+    () async {
+      final expired = _jwt(
+        DateTime.now().toUtc().subtract(const Duration(minutes: 1)),
+      );
+      final refreshedElsewhere = _jwt(
+        DateTime.now().toUtc().add(const Duration(minutes: 15)),
+      );
+      var accessToken = expired;
+      var refreshCalls = 0;
+      final refreshClient =
+          Dio(BaseOptions(baseUrl: 'https://api.example.test'))
+            ..httpClientAdapter = _ResponseAdapter((_) {
+              refreshCalls++;
+              return ResponseBody.fromString('Unauthorized', 401);
+            });
+      addTearDown(() => refreshClient.close(force: true));
+
+      final provider = RefreshableTokenProvider(
+        readAccessToken: () async => accessToken,
+        readRefreshToken: () async => 'refresh-1',
+        saveAccessToken: (value) async => accessToken = value,
+        saveRefreshToken: (_) async {},
+        clearSession: () async => fail('must not sign out'),
+        refreshClient: refreshClient,
+        refreshLock: _PeerRefreshesFirst(
+          () => accessToken = refreshedElsewhere,
+        ),
+      );
+
+      expect(await provider.getToken(), refreshedElsewhere);
+      expect(refreshCalls, 0);
+    },
+  );
+
+  test('still refreshes under the lock when no other isolate did', () async {
+    var refreshCalls = 0;
+    final refreshClient = Dio(BaseOptions(baseUrl: 'https://api.example.test'))
+      ..httpClientAdapter = _ResponseAdapter((_) {
+        refreshCalls++;
+        return ResponseBody.fromString(
+          jsonEncode({
+            'data': {'token': 'rotated-token', 'refreshToken': 'refresh-2'},
+          }),
+          200,
+          headers: {
+            Headers.contentTypeHeader: [Headers.jsonContentType],
+          },
+        );
+      });
+    addTearDown(() => refreshClient.close(force: true));
+
+    final provider = RefreshableTokenProvider(
+      readAccessToken: () async => 'rejected-token',
+      readRefreshToken: () async => 'refresh-1',
+      saveAccessToken: (_) async {},
+      saveRefreshToken: (_) async {},
+      clearSession: () async {},
+      refreshClient: refreshClient,
+      refreshLock: _PeerRefreshesFirst(() {}),
+    );
+
+    expect(await provider.refreshAccessToken(), 'rotated-token');
+    expect(refreshCalls, 1);
+  });
 }
 
 String _jwt(DateTime expiresAt) {
@@ -235,4 +302,14 @@ final class _ResponseAdapter(this._handler) implements HttpClientAdapter {
 
   @override
   void close({bool force = false}) {}
+}
+
+final class _PeerRefreshesFirst(this._peerRefresh) implements RefreshLock {
+  final void Function() _peerRefresh;
+
+  @override
+  Future<T> run<T>(Future<T> Function() action) async {
+    _peerRefresh();
+    return action();
+  }
 }

@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:dio/dio.dart';
 import 'package:foundation/src/auth/endpoints.dart';
+import 'package:foundation/src/auth/refresh_lock.dart';
 import 'package:foundation/src/network/bearer_auth_interceptor.dart';
 import 'package:foundation/src/network/offset_page.dart';
 
@@ -11,6 +12,11 @@ import 'package:foundation/src/network/offset_page.dart';
 /// server remains responsible for validating the token signature and claims.
 /// A single refresh request is shared by concurrent callers so a foreground
 /// resume cannot create a refresh stampede.
+///
+/// When several isolates share the stored tokens, pass the same [refreshLock]
+/// to each. Refreshes then run one at a time, and an isolate that waited uses
+/// the access token another isolate just stored instead of rotating the
+/// refresh token a second time, which the server would treat as reuse.
 final class RefreshableTokenProvider({
   required Future<String?> Function() readAccessToken,
   required Future<String?> Function() readRefreshToken,
@@ -22,6 +28,7 @@ final class RefreshableTokenProvider({
   FutureOr<bool> Function()? hasActiveMission,
   Duration refreshSkew = const Duration(seconds: 30),
   Duration refreshFailureCooldown = const Duration(seconds: 5),
+  RefreshLock? refreshLock,
 }) {
   final Future<String?> Function() _readAccessToken = readAccessToken;
   final Future<String?> Function() _readRefreshToken = readRefreshToken;
@@ -34,6 +41,7 @@ final class RefreshableTokenProvider({
   FutureOr<bool> Function()? _hasActiveMission = hasActiveMission;
   final Duration _refreshSkew = refreshSkew;
   final Duration _refreshFailureCooldown = refreshFailureCooldown;
+  final RefreshLock? _refreshLock = refreshLock;
 
   Future<String?>? _refreshInFlight;
   DateTime? _refreshBlockedUntil;
@@ -99,7 +107,38 @@ final class RefreshableTokenProvider({
   Future<String?> _performRefresh() async {
     final refreshClient = _refreshClient;
     if (refreshClient == null) return null;
+    final lock = _refreshLock;
+    if (lock == null) return _refreshWith(refreshClient);
+    final storedRefreshToken = (await _readRefreshToken())?.trim();
+    if (storedRefreshToken == null || storedRefreshToken.isEmpty) {
+      await _expireSession();
+      return null;
+    }
 
+    final accessTokenBefore = (await _readAccessToken())?.trim();
+    return lock.run(() async {
+      final current = (await _readAccessToken())?.trim();
+      if (current != null &&
+          current.isNotEmpty &&
+          current != accessTokenBefore &&
+          _isUsable(current)) {
+        // Another isolate refreshed while this one waited for the lock.
+        _refreshBlockedUntil = null;
+        _sessionExpiryNotified = false;
+        _deferredExpiryPending = false;
+        return current;
+      }
+      return _refreshWith(refreshClient);
+    });
+  }
+
+  bool _isUsable(String token) {
+    final expiresAt = _readExpiry(token);
+    return expiresAt == null ||
+        expiresAt.isAfter(DateTime.now().toUtc().add(_refreshSkew));
+  }
+
+  Future<String?> _refreshWith(Dio refreshClient) async {
     final refreshToken = (await _readRefreshToken())?.trim();
     if (refreshToken == null || refreshToken.isEmpty) {
       await _expireSession();

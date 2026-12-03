@@ -1,4 +1,5 @@
 export 'src/auth/endpoints.dart';
+export 'src/auth/refresh_lock.dart';
 export 'src/auth/remote_data_source.dart';
 export 'src/auth/remote_session_revoker.dart';
 export 'src/auth/token_provider.dart';

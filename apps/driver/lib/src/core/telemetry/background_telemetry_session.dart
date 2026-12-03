@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:developer' as dev;
 
 import 'package:dio/dio.dart';
+import 'package:driver/src/core/session/session_refresh_lock.dart';
 import 'package:driver/src/core/session/session_store.dart';
 import 'package:driver/src/core/telemetry/location_point_mapper.dart';
 import 'package:driver/src/core/telemetry/location_spool.dart';
@@ -150,6 +151,7 @@ class DriverBackgroundTelemetrySession {
       },
       refreshClient: refresh,
       onSessionExpired: shutdown,
+      refreshLock: driverSessionRefreshLock(),
     );
     client.interceptors.add(
       ApiClientFactory.createAuthInterceptor(
