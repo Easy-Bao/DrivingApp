@@ -18,7 +18,11 @@ void main() {
     when(() => repository.loadPlaces()).thenAnswer(
       (_) async => const <SavedPlace>[
         SavedPlace(label: 'Home', iconName: 'house', isDefault: true),
-        SavedPlace(label: 'Near Bathroom', iconName: 'map_pin'),
+        SavedPlace(
+          id: 'near-bathroom',
+          label: 'Near Bathroom',
+          iconName: 'map_pin',
+        ),
       ],
     );
     when(() => repository.savePlaces(any())).thenAnswer((_) async {});
@@ -33,7 +37,7 @@ void main() {
     await tester.pumpAndSettle();
 
     final nearBathroom = find.byKey(
-      const ValueKey<String>('saved-place-Near Bathroom'),
+      const ValueKey<String>('saved-place-near-bathroom'),
     );
     await tester.scrollUntilVisible(nearBathroom, 300);
     await tester.tap(nearBathroom);
@@ -59,7 +63,7 @@ void main() {
     when(() => repository.loadPlaces()).thenAnswer(
       (_) async => const <SavedPlace>[
         SavedPlace(label: 'Home', iconName: 'house', isDefault: true),
-        SavedPlace(label: 'Gym', iconName: 'dumbbell'),
+        SavedPlace(id: 'gym', label: 'Gym', iconName: 'dumbbell'),
       ],
     );
     when(() => repository.savePlaces(any())).thenAnswer((_) async {});
@@ -74,7 +78,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final gymTile = find.byKey(const ValueKey<String>('saved-place-Gym'));
+    final gymTile = find.byKey(const ValueKey<String>('saved-place-gym'));
     await tester.scrollUntilVisible(gymTile, 300);
     await tester.tap(gymTile);
     await tester.pumpAndSettle();

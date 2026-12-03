@@ -97,6 +97,7 @@ final class SavedPlacesRepositoryImpl implements SavedPlacesRepository {
     final models = places
         .map(
           (p) => SavedPlaceDto(
+            id: p.id,
             label: p.label,
             iconName: p.iconName,
             savedAddress: p.savedAddress,

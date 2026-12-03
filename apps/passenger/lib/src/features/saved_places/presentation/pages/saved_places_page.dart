@@ -8,6 +8,7 @@ import 'package:maps/maps.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:passenger/src/features/booking/booking_routes.dart';
 import 'package:passenger/src/features/saved_places/domain/entities/saved_place.dart';
+import 'package:passenger/src/features/saved_places/domain/entities/saved_place_identity.dart';
 import 'package:passenger/src/features/saved_places/presentation/bloc/saved_places_cubit.dart';
 import 'package:passenger/src/features/saved_places/presentation/bloc/saved_places_state.dart';
 import 'package:passenger/src/features/saved_places/presentation/widgets/saved_place_auth.dart';
@@ -63,16 +64,14 @@ class _SavedPlacePageState extends State<SavedPlacePage> {
           'initialLabel': label,
           'initialIconName': iconName,
           'isEditing': existing != null,
+          'takenLabels': _labelsExcept(cubit, existing),
         },
       );
       if (configuredPlace == null || !mounted) return;
 
       final existingIndex = existing == null
           ? -1
-          : cubit.state.places.indexWhere(
-              (place) =>
-                  place.label.toLowerCase() == existing.label.toLowerCase(),
-            );
+          : cubit.indexOfId(existing.id);
       final isUpdating = existingIndex != -1;
       if (!isUpdating) {
         await cubit.addPlace(configuredPlace);
@@ -106,7 +105,10 @@ class _SavedPlacePageState extends State<SavedPlacePage> {
       if (selectedPlace == null || !mounted) return;
       final newPlace = await context.pushNamed<SavedPlace>(
         SavedPlacesRoutes.addCategory,
-        extra: {'place': selectedPlace},
+        extra: {
+          'place': selectedPlace,
+          'takenLabels': _labelsExcept(cubit, null),
+        },
       );
       if (newPlace != null && mounted) {
         await cubit.addPlace(newPlace);
@@ -122,11 +124,64 @@ class _SavedPlacePageState extends State<SavedPlacePage> {
     }
   }
 
+  /// Names already used by places other than [except], which a new or
+  /// edited place may not take.
+  List<String> _labelsExcept(SavedPlacesCubit cubit, SavedPlace? except) => [
+    for (final place in cubit.state.places)
+      if (except == null || place.id != except.id) place.label,
+  ];
+
+  /// Renames a place or changes its icon without picking the location again.
+  Future<void> _editPlaceDetails(SavedPlace place) async {
+    if (_isPlaceFlowOpen) return;
+    final latitude = place.latitude;
+    final longitude = place.longitude;
+    if (latitude == null || longitude == null) return;
+    _isPlaceFlowOpen = true;
+    try {
+      final cubit = BlocProvider.of<SavedPlacesCubit>(context);
+      final address = place.savedAddress ?? place.label;
+      final edited = await context.pushNamed<SavedPlace>(
+        SavedPlacesRoutes.addCategory,
+        extra: {
+          'place': Place(
+            id: place.id,
+            name: place.label,
+            fullAddress: address,
+            latitude: latitude,
+            longitude: longitude,
+          ),
+          'initialLabel': place.label,
+          'initialIconName': place.iconName,
+          'isEditing': true,
+          'takenLabels': _labelsExcept(cubit, place),
+        },
+      );
+      if (edited == null || !mounted) return;
+      final index = cubit.indexOfId(place.id);
+      if (index == -1) return;
+      await cubit.replacePlace(index, edited);
+      if (!mounted) return;
+      final error = cubit.state.errorMessage;
+      if (error != null &&
+          cubit.state.errorSource == SavedPlacesErrorSource.persistence) {
+        _showFailureSnackBar(error);
+      }
+    } finally {
+      _isPlaceFlowOpen = false;
+    }
+  }
+
   void _showPlaceOptions(SavedPlace place, int index) {
+    final canEditDetails =
+        place.hasLocation && !isSingletonSavedPlaceLabel(place.label);
     unawaited(
       showSavedPlaceOptionsSheet(
         context,
         place: place,
+        onEditDetails: canEditDetails
+            ? () => unawaited(_editPlaceDetails(place))
+            : null,
         onSetDefault: () => unawaited(_setDefaultPlace(index)),
         onChangeLocation: () => unawaited(
           _addOrUpdatePlace(place.label, place.iconName, existing: place),
@@ -347,6 +402,7 @@ class _SavedPlacePageState extends State<SavedPlacePage> {
           children: [
             for (final place in customPlaces)
               SavedPlaceTile(
+                placeId: place.id.isEmpty ? null : place.id,
                 icon: savedPlaceIconFromName(place.iconName),
                 label: place.label,
                 address: place.savedAddress ?? 'Location unavailable',

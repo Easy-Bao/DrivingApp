@@ -5,7 +5,9 @@ import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:go_router_modular/go_router_modular.dart';
 import 'package:maps/maps.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:passenger/src/features/booking/booking_routes.dart';
 import 'package:passenger/src/features/saved_places/domain/entities/saved_place.dart';
+import 'package:passenger/src/features/saved_places/domain/entities/saved_place_identity.dart';
 import 'package:passenger/src/features/saved_places/presentation/widgets/add_saved_place_widgets.dart';
 
 class const AddCategoryPage({
@@ -14,13 +16,21 @@ class const AddCategoryPage({
   this.initialLabel,
   this.initialIconName,
   this.isEditing = false,
+  this.takenLabels = const [],
   this.mapPreviewBuilder,
+  this.pickLocation,
 }) extends StatefulWidget {
   final Place? initialPlace;
   final String? initialLabel;
   final String? initialIconName;
   final bool isEditing;
+
+  /// Names other saved places already use.
+  final Iterable<String> takenLabels;
   final WidgetBuilder? mapPreviewBuilder;
+
+  /// Lets the passenger move the pin. Defaults to the map pin screen.
+  final Future<Place?> Function(BuildContext context)? pickLocation;
 
   @override
   State<AddCategoryPage> createState() => _AddCategoryPageState();
@@ -28,6 +38,7 @@ class const AddCategoryPage({
 
 class _AddCategoryPageState extends State<AddCategoryPage> {
   final TextEditingController _controller = TextEditingController();
+  Place? _place;
   IconData _selectedIcon = LucideIcons.heart;
   bool _isLocationPinned = false;
   bool _isLoadingLocation = true;
@@ -44,6 +55,7 @@ class _AddCategoryPageState extends State<AddCategoryPage> {
   void initState() {
     super.initState();
     final initialPlace = widget.initialPlace;
+    _place = initialPlace;
     final defaultLabel = widget.initialLabel ?? initialPlace?.name;
     if (defaultLabel != null) {
       _controller.text = defaultLabel;
@@ -148,12 +160,41 @@ class _AddCategoryPageState extends State<AddCategoryPage> {
     _pinAnnotationManager = manager;
   }
 
+  Future<void> _adjustPin() async {
+    final pick = widget.pickLocation ?? _pickFromMap;
+    final picked = await pick(context);
+    if (picked == null || !mounted) return;
+    setState(() {
+      _place = picked;
+      _lat = picked.latitude;
+      _lng = picked.longitude;
+      _isLocationPinned = true;
+      _isLoadingLocation = false;
+    });
+    final controller = _mapController;
+    if (controller == null) return;
+    await MapProvider.moveCamera(controller, _lat, _lng, zoom: 14.0);
+    if (!mounted) return;
+    await _syncPinnedMarker();
+  }
+
+  static Future<Place?> _pickFromMap(BuildContext context) =>
+      context.pushNamed<Place>(
+        BookingRoutes.mapPin,
+        queryParameters: {'savedPlace': '1'},
+      );
+
   void _handleSave() {
     if (_isSaving) return;
     final label = _controller.text.trim();
 
     if (label.isEmpty) {
       setState(() => _nameError = 'Enter a name for this place.');
+      return;
+    }
+
+    if (isSavedPlaceLabelTaken(widget.takenLabels, label)) {
+      setState(() => _nameError = 'You already have a place with this name.');
       return;
     }
 
@@ -168,7 +209,7 @@ class _AddCategoryPageState extends State<AddCategoryPage> {
       iconName: _iconNameFromData(_selectedIcon),
       latitude: _lat,
       longitude: _lng,
-      savedAddress: widget.initialPlace?.fullAddress ?? label,
+      savedAddress: _place?.fullAddress ?? label,
     );
 
     context.pop(newPlace);
@@ -201,7 +242,7 @@ class _AddCategoryPageState extends State<AddCategoryPage> {
       latitude: _lat,
       longitude: _lng,
       zoom: 14.0,
-      interactive: true,
+      interactive: false,
       onMapCreated: _onMapCreated,
     );
   }
@@ -215,7 +256,7 @@ class _AddCategoryPageState extends State<AddCategoryPage> {
         : const Duration(milliseconds: 180);
     final canSave = !_isLoadingLocation && _isLocationPinned;
     final addressLabel =
-        widget.initialPlace?.fullAddress ??
+        _place?.fullAddress ??
         (_isLoadingLocation
             ? 'Finding your location...'
             : _isLocationPinned
@@ -336,6 +377,17 @@ class _AddCategoryPageState extends State<AddCategoryPage> {
                         addressLabel: addressLabel,
                         isLocationPinned: _isLocationPinned,
                       ),
+                      if (!_isLoadingLocation)
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: TextButton(
+                            key: const ValueKey<String>('add-place-adjust-pin'),
+                            onPressed: () => unawaited(_adjustPin()),
+                            child: Text(
+                              _isLocationPinned ? 'Adjust pin' : 'Pick on map',
+                            ),
+                          ),
+                        ),
                       const SizedBox(height: AppSpacing.xxl),
                       const SavedPlaceFieldLabel('Name this place'),
                       const SizedBox(height: AppSpacing.sm),
@@ -344,6 +396,9 @@ class _AddCategoryPageState extends State<AddCategoryPage> {
                         controller: _controller,
                         textCapitalization: TextCapitalization.words,
                         textInputAction: TextInputAction.done,
+                        onSubmitted: (_) {
+                          if (canSave) _handleSave();
+                        },
                         style: textStyles.bodyLarge?.copyWith(
                           fontWeight: FontWeight.w500,
                         ),

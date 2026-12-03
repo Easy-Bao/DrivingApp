@@ -74,6 +74,7 @@ void main() {
       expect(starInkWell.enableFeedback, isFalse);
       expect(starInkWell.splashFactory, NoSplash.splashFactory);
 
+      await tester.ensureVisible(starOption);
       await tester.tap(starOption);
       await tester.pumpAndSettle();
 
@@ -115,5 +116,73 @@ void main() {
 
     expect(find.text('Edit place'), findsOneWidget);
     expect(find.text('Add place'), findsNothing);
+  });
+
+  testWidgets('rejects a name another place already uses', (tester) async {
+    const place = Place(
+      id: 'place-1',
+      name: 'Gym',
+      fullAddress: '5 Gym Rd',
+      latitude: 14.5,
+      longitude: 121.0,
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.main,
+        home: AddCategoryPage(
+          initialPlace: place,
+          takenLabels: const ['Home', 'Gym'],
+          mapPreviewBuilder: (_) => const ColoredBox(color: Colors.transparent),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final nameField = find.byKey(
+      const ValueKey<String>('add-place-name-field'),
+    );
+    await tester.enterText(nameField, ' gym ');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pump();
+
+    expect(
+      find.text('You already have a place with this name.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('moves the pin without leaving the page', (tester) async {
+    const place = Place(
+      id: 'place-1',
+      name: 'Gym',
+      fullAddress: '5 Gym Rd',
+      latitude: 14.5,
+      longitude: 121.0,
+    );
+    const moved = Place(
+      id: 'place-2',
+      name: 'Gym annex',
+      fullAddress: '7 Gym Rd',
+      latitude: 14.6,
+      longitude: 121.1,
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.main,
+        home: AddCategoryPage(
+          initialPlace: place,
+          mapPreviewBuilder: (_) => const ColoredBox(color: Colors.transparent),
+          pickLocation: (_) async => moved,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Adjust pin'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('7 Gym Rd'), findsOneWidget);
   });
 }

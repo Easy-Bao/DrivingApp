@@ -47,11 +47,16 @@ class SavedPlacesModule._() {
         final initialLabel = extra['initialLabel'] as String?;
         final initialIconName = extra['initialIconName'] as String?;
         final isEditing = extra['isEditing'] as bool? ?? false;
+        final takenLabels = switch (extra['takenLabels']) {
+          final Iterable<Object?> labels => labels.whereType<String>(),
+          _ => const <String>[],
+        };
         return AddCategoryPage(
           initialPlace: place,
           initialLabel: initialLabel,
           initialIconName: initialIconName,
           isEditing: isEditing,
+          takenLabels: takenLabels,
         );
       },
       transition: AppTransitions.push.toLeft,

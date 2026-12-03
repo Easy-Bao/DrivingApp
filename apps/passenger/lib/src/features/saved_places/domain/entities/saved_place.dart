@@ -2,6 +2,7 @@ import 'package:equatable/equatable.dart';
 
 class SavedPlace extends Equatable {
   const SavedPlace({
+    this.id = '',
     required this.label,
     required this.iconName,
     this.savedAddress,
@@ -10,6 +11,9 @@ class SavedPlace extends Equatable {
     this.isDefault = false,
   });
 
+  /// Stable identity that survives renames. Empty until the place is first
+  /// saved, when one is assigned.
+  final String id;
   final String label;
   final String iconName;
   final String? savedAddress;
@@ -20,6 +24,7 @@ class SavedPlace extends Equatable {
   bool get hasLocation => latitude != null && longitude != null;
 
   SavedPlace copyWith({
+    String? id,
     String? label,
     String? iconName,
     String? savedAddress,
@@ -28,6 +33,7 @@ class SavedPlace extends Equatable {
     bool? isDefault,
   }) {
     return SavedPlace(
+      id: id ?? this.id,
       label: label ?? this.label,
       iconName: iconName ?? this.iconName,
       savedAddress: savedAddress ?? this.savedAddress,
@@ -39,6 +45,7 @@ class SavedPlace extends Equatable {
 
   @override
   List<Object?> get props => [
+    id,
     label,
     iconName,
     savedAddress,

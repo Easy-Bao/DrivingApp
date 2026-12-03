@@ -2,6 +2,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:foundation/foundation.dart';
 import 'package:passenger/src/features/saved_places/domain/entities/saved_place.dart';
 import 'package:passenger/src/features/saved_places/domain/entities/saved_place_defaults.dart';
+import 'package:passenger/src/features/saved_places/domain/entities/saved_place_identity.dart';
 import 'package:passenger/src/features/saved_places/domain/repositories/saved_places_repository.dart';
 import 'package:passenger/src/features/saved_places/presentation/bloc/saved_places_state.dart';
 
@@ -72,9 +73,10 @@ class SavedPlacesCubit extends Cubit<SavedPlacesState> {
     try {
       final loadedPlaces = await _repository.loadPlaces();
       if (isClosed || version != _operationVersion) return;
-      final places = normalizeSavedPlaceDefaults(loadedPlaces);
+      final identified = ensureSavedPlaceIdentity(loadedPlaces);
+      final places = normalizeSavedPlaceDefaults(identified.places);
       String? repairErrorMessage;
-      if (_needsDefaultRepair(loadedPlaces)) {
+      if (identified.changed || _needsDefaultRepair(loadedPlaces)) {
         try {
           await _repository.savePlaces(places);
         } catch (error, stackTrace) {
@@ -105,11 +107,29 @@ class SavedPlacesCubit extends Cubit<SavedPlacesState> {
     }
   }
 
+  /// Adds a place, or updates the existing one with the same name, so a
+  /// name is never used twice. The existing place keeps its id and whether
+  /// it is shown on Home.
   Future<void> addPlace(SavedPlace place) {
     return _enqueueMutation(() async {
-      await _persistPlaces([...state.places, place]);
+      final existingIndex = indexOfSavedPlaceLabel(state.places, place.label);
+      if (existingIndex == -1) {
+        await _persistPlaces([...state.places, place]);
+        return;
+      }
+      final existing = state.places[existingIndex];
+      final updated = [...state.places]
+        ..[existingIndex] = place.copyWith(
+          id: existing.id,
+          isDefault: place.isDefault || existing.isDefault,
+        );
+      await _persistPlaces(updated);
     });
   }
+
+  /// Index of the place with [id], or -1.
+  int indexOfId(String id) =>
+      id.isEmpty ? -1 : state.places.indexWhere((place) => place.id == id);
 
   Future<void> removePlace(int index) {
     return _enqueueMutation(() async {
@@ -142,6 +162,7 @@ class SavedPlacesCubit extends Cubit<SavedPlacesState> {
     return _enqueueMutation(() async {
       if (index < 0 || index >= state.places.length) return;
       final replacement = place.copyWith(
+        id: state.places[index].id,
         isDefault: place.isDefault || state.places[index].isDefault,
       );
       final updated = [...state.places]..[index] = replacement;
@@ -171,7 +192,9 @@ class SavedPlacesCubit extends Cubit<SavedPlacesState> {
     if (isClosed) return;
     final version = ++_operationVersion;
     final previous = state;
-    final normalizedPlaces = normalizeSavedPlaceDefaults(places);
+    final normalizedPlaces = normalizeSavedPlaceDefaults(
+      ensureSavedPlaceIdentity(places).places,
+    );
     emit(state.copyWith(places: normalizedPlaces, clearErrorMessage: true));
     try {
       await _repository.savePlaces(normalizedPlaces);

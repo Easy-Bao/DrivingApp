@@ -5,6 +5,7 @@ import 'package:passenger/src/features/saved_places/domain/entities/saved_place.
 
 class SavedPlaceDto extends SavedPlace {
   const SavedPlaceDto({
+    super.id,
     required super.label,
     required super.iconName,
     super.savedAddress,
@@ -14,6 +15,7 @@ class SavedPlaceDto extends SavedPlace {
   });
 
   Map<String, dynamic> toJson() => {
+    if (id.isNotEmpty) 'id': id,
     'label': label,
     'iconName': iconName,
     if (savedAddress != null) 'savedAddress': savedAddress,
@@ -27,6 +29,7 @@ class SavedPlaceDto extends SavedPlace {
     final iconName = SafeParse.toStringValue(json['iconName']).trim();
     final savedAddress = SafeParse.toStringValue(json['savedAddress']).trim();
     return SavedPlaceDto(
+      id: SafeParse.toStringValue(json['id']).trim(),
       label: label.isEmpty ? 'Saved Place' : label,
       iconName: iconName.isEmpty ? 'map_pin' : iconName,
       savedAddress: savedAddress.isEmpty ? null : savedAddress,

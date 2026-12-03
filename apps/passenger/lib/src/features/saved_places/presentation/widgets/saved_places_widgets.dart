@@ -13,6 +13,7 @@ Future<void> showSavedPlaceOptionsSheet(
   required VoidCallback onSetDefault,
   required VoidCallback onChangeLocation,
   required VoidCallback onRemove,
+  VoidCallback? onEditDetails,
 }) {
   final colorScheme = context.colorScheme;
   final textStyles = context.textStyles;
@@ -65,6 +66,13 @@ Future<void> showSavedPlaceOptionsSheet(
               _SavedPlaceSheetAction(
                 title: 'Show on Home',
                 onTap: () => closeThen(sheetContext, onSetDefault),
+              ),
+            ],
+            if (onEditDetails != null) ...[
+              const _SavedPlacesDivider(),
+              _SavedPlaceSheetAction(
+                title: 'Edit details',
+                onTap: () => closeThen(sheetContext, onEditDetails),
               ),
             ],
             const _SavedPlacesDivider(),
@@ -136,6 +144,7 @@ class const SavedPlacesSection({
 
 class const SavedPlaceTile({
   super.key,
+  this.placeId,
   required this.icon,
   required this.label,
   required this.address,
@@ -143,6 +152,8 @@ class const SavedPlaceTile({
   required this.isDefault,
   required this.onTap,
 }) extends StatelessWidget {
+  /// Keys the row when set, so renaming a place keeps its row.
+  final String? placeId;
   final IconData icon;
   final String label;
   final String address;
@@ -160,7 +171,7 @@ class const SavedPlaceTile({
       label: [label, if (isDefault) 'Shown on Home', address].join(', '),
       excludeSemantics: true,
       child: _SavedPlaceRow(
-        key: ValueKey<String>('saved-place-$label'),
+        key: ValueKey<String>('saved-place-${placeId ?? label}'),
         onTap: onTap,
         leading: Container(
           decoration: BoxDecoration(
