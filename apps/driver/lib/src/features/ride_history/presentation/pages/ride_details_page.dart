@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:design_system/design_system.dart';
 import 'package:driver/src/core/formatters/value_formatters.dart';
 import 'package:driver/src/core/session/session_store.dart';
 import 'package:driver/src/features/active_ride/domain/repositories/ride_repository.dart';
 import 'package:driver/src/features/active_ride/presentation/widgets/safety_report_sheet.dart';
 import 'package:driver/src/features/chat/chat_routes.dart';
+import 'package:driver/src/features/ride_history/domain/repositories/ride_history_repository.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:foundation/foundation.dart';
 import 'package:go_router_modular/go_router_modular.dart';
@@ -109,7 +112,7 @@ class _TripDetailPageState extends State<TripDetailPage> {
     setState(() => _chatFeedbackMessage = message);
   }
 
-  String _formatDate(String isoString) {
+  String _formatDate(String isoString, {required bool use24HourClock}) {
     try {
       final date = DateTime.parse(isoString).toLocal();
       const months = [
@@ -126,7 +129,15 @@ class _TripDetailPageState extends State<TripDetailPage> {
         'Nov',
         'Dec',
       ];
-      return '${months[date.month - 1]} ${date.day}, ${date.year} at ${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}';
+      final minute = date.minute.toString().padLeft(2, '0');
+      final String time;
+      if (use24HourClock) {
+        time = '${date.hour.toString().padLeft(2, '0')}:$minute';
+      } else {
+        final hour = date.hour % 12 == 0 ? 12 : date.hour % 12;
+        time = '$hour:$minute ${date.hour >= 12 ? 'PM' : 'AM'}';
+      }
+      return '${months[date.month - 1]} ${date.day}, ${date.year} at $time';
     } catch (_) {
       return 'Past trip';
     }
@@ -150,7 +161,10 @@ class _TripDetailPageState extends State<TripDetailPage> {
     final reference = valueAsString(widget.trip['booking_reference']) ?? '';
 
     return TripReceiptLayout(
-      dateLabel: _formatDate(dateValue),
+      dateLabel: _formatDate(
+        dateValue,
+        use24HourClock: MediaQuery.alwaysUse24HourFormatOf(context),
+      ),
       onBack: () => context.pop(),
       child: Builder(
         builder: (context) {
@@ -299,6 +313,34 @@ class _TripDetailPageState extends State<TripDetailPage> {
               ),
               const SizedBox(height: AppSpacing.md),
               CompactRouteTimeline(pickup: fromName, dropoff: toName),
+              for (final (label, value) in tripFacts(widget.trip))
+                Padding(
+                  padding: const EdgeInsets.only(top: AppSpacing.md),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: Text(
+                          label,
+                          style: textStyles.bodyMedium?.copyWith(
+                            color: colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: AppSpacing.md),
+                      Flexible(
+                        child: Text(
+                          value,
+                          textAlign: TextAlign.end,
+                          style: textStyles.bodyMedium?.copyWith(
+                            fontWeight: FontWeight.w600,
+                            color: colorScheme.onSurface,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               if (_passengerRating != null || _passengerFeedback != null) ...[
                 const SizedBox(height: AppSpacing.xl),
                 hairline,
@@ -403,6 +445,114 @@ class _TripDetailPageState extends State<TripDetailPage> {
             ],
           );
         },
+      ),
+    );
+  }
+}
+
+/// Distance, duration and, for a canceled trip, who canceled it and why.
+List<(String, String)> tripFacts(Map<String, dynamic> trip) {
+  final facts = <(String, String)>[];
+  final distance = trip['distance_km'];
+  if (distance is num && distance.isFinite && distance > 0) {
+    facts.add(('Distance', DistanceFormatter.fromKilometers(distance)));
+  }
+  final minutes = trip['duration_minutes'];
+  if (minutes is num && minutes.isFinite && minutes > 0) {
+    final rounded = minutes.round().clamp(1, 24 * 60);
+    final hours = rounded ~/ 60;
+    final rest = rounded % 60;
+    facts.add((
+      'Duration',
+      hours == 0
+          ? '$rest min'
+          : rest == 0
+          ? '$hours h'
+          : '$hours h $rest min',
+    ));
+  }
+  final status = (valueAsString(trip['status']) ?? '').toLowerCase();
+  if (status == 'cancelled' || status == 'canceled') {
+    final canceledBy = valueAsString(trip['cancelled_by']);
+    final who = canceledBy == null
+        ? null
+        : canceledBy == valueAsString(trip['driver_id'])
+        ? 'You'
+        : canceledBy == valueAsString(trip['passenger_id'])
+        ? 'Passenger'
+        : null;
+    if (who != null) facts.add(('Canceled by', who));
+    final reason = valueAsString(trip['cancellation_reason']);
+    if (reason != null && reason.isNotEmpty) {
+      facts.add(('Reason', sentenceCase(reason.replaceAll('_', ' '), reason)));
+    }
+  }
+  return facts;
+}
+
+/// Loads a trip by id, then shows it with [builder].
+class const TripDetailLoader({
+  super.key,
+  required this.rideId,
+  required this.historyRepository,
+  required this.builder,
+}) extends StatefulWidget {
+  final String rideId;
+  final RideHistoryRepository historyRepository;
+  final Widget Function(Map<String, dynamic> trip) builder;
+
+  @override
+  State<TripDetailLoader> createState() => _TripDetailLoaderState();
+}
+
+class _TripDetailLoaderState extends State<TripDetailLoader> {
+  Map<String, dynamic>? _trip;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_load());
+  }
+
+  Future<void> _load() async {
+    if (_error != null) setState(() => _error = null);
+    final result = await widget.historyRepository.fetchTrip(widget.rideId);
+    if (!mounted) return;
+    setState(() {
+      switch (result) {
+        case Ok(value: final trip):
+          _trip = trip;
+        case Err(:final failure):
+          _error = ErrorHandler.getErrorMessage(failure);
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_trip case final trip?) return widget.builder(trip);
+    final error = _error;
+    return AppSecondaryPage(
+      title: 'Trip',
+      onBack: () => context.pop(),
+      child: Center(
+        child: error == null
+            ? const CircularProgressIndicator(strokeWidth: 2)
+            : Padding(
+                padding: const EdgeInsets.all(AppLayout.pagePaddingWide),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(error, textAlign: TextAlign.center),
+                    const SizedBox(height: AppSpacing.md),
+                    OutlinedButton(
+                      onPressed: () => unawaited(_load()),
+                      child: const Text('Try again'),
+                    ),
+                  ],
+                ),
+              ),
       ),
     );
   }

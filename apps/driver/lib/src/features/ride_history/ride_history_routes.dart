@@ -6,5 +6,5 @@ abstract final class RideHistoryRoutes {
   static const String fullTripHistoryPath =
       '${AppRoutes.driverModulePath}$tripHistoryPath';
   static const String tripDetail = 'TripDetail';
-  static const String tripDetailPath = 'earnings/trip-detail';
+  static const String tripDetailPath = 'trips/:rideId';
 }

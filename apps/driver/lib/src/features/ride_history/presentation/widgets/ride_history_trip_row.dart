@@ -18,12 +18,17 @@ class const TripHistoryRow({super.key, required this.trip, required this.onTap})
     final textStyles = context.textStyles;
     final status = (valueAsString(trip['status']) ?? 'completed').toLowerCase();
     final isCompleted = status == 'completed';
+    final isCanceled = status == 'cancelled' || status == 'canceled';
     final statusColor = isCompleted
         ? context.semanticColors.success
-        : colorScheme.error;
+        : isCanceled
+        ? colorScheme.error
+        : colorScheme.onSurfaceVariant;
     final statusLabel = isCompleted
         ? 'Completed'
-        : sentenceCase(status, 'Canceled');
+        : isCanceled
+        ? 'Canceled'
+        : sentenceCase(status.replaceAll('_', ' '), 'Trip');
     final fromName = valueAsString(trip['pickup_name']) ?? 'Pickup';
     final toName = valueAsString(trip['dropoff_name']) ?? 'Drop-off';
     final formattedFareAmount = fareInPesos(trip);

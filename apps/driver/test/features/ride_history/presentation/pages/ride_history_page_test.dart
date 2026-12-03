@@ -4,6 +4,8 @@ import 'package:driver/src/features/ride_history/domain/repositories/ride_histor
 import 'package:driver/src/features/ride_history/presentation/bloc/ride_history_cubit.dart';
 import 'package:driver/src/features/ride_history/presentation/bloc/ride_history_state.dart';
 import 'package:driver/src/features/ride_history/presentation/pages/ride_history_page.dart';
+import 'package:driver/src/features/ride_history/presentation/widgets/ride_history_filter_bar.dart';
+import 'package:driver/src/features/ride_history/presentation/widgets/ride_history_trip_row.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:foundation/foundation.dart';
@@ -102,6 +104,34 @@ void main() {
 
       final repository = _MockRideHistoryRepository();
       final sessionService = _MockSessionService();
+      when(() => sessionService.readDriverId())
+          .thenAnswer((_) async => 'driver-1');
+      when(
+        () => repository.fetchTripHistory(
+          'driver-1',
+          limit: 25,
+          offset: 0,
+          status: 'cancelled',
+        ),
+      ).thenAnswer(
+        (_) async => const Ok(
+          OffsetPage(
+            items: [
+              {
+                'id': 43,
+                'status': 'canceled',
+                'created_at': '2026-08-19T11:00:00Z',
+                'pickup_name': 'Central Station',
+                'dropoff_name': 'Harbor Pier',
+                'fare_amount': 1500,
+                'distance_km': 1.2,
+              },
+            ],
+            hasMore: false,
+            nextOffset: null,
+          ),
+        ),
+      );
       final cubit =
           TripHistoryCubit(
             repository: repository,
@@ -169,4 +199,118 @@ void main() {
       await cubit.close();
     },
   );
+
+  testWidgets('says the driver is offline instead of showing no trips', (
+    tester,
+  ) async {
+    final cubit = TripHistoryCubit(
+      repository: _MockRideHistoryRepository(),
+      sessionService: _MockSessionService(),
+    )..emit(const TripHistoryState(errorMessage: 'No connection.'));
+    addTearDown(cubit.close);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.main,
+        home: AppNetworkStatusScope(
+          isUnavailable: true,
+          child: BlocProvider.value(
+            value: cubit,
+            child: const TripHistoryPage(),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('You are offline'), findsOneWidget);
+    expect(find.text('No trips yet'), findsNothing);
+  });
+
+  testWidgets('keeps load more reachable when a filtered page is empty', (
+    tester,
+  ) async {
+    final cubit =
+        TripHistoryCubit(
+          repository: _MockRideHistoryRepository(),
+          sessionService: _MockSessionService(),
+        )..emit(
+          const TripHistoryState(
+            filter: DriverTripHistoryFilter.cancelled,
+            hasMore: true,
+            nextOffset: 25,
+            trips: [
+              {
+                'id': 1,
+                'status': 'completed',
+                'created_at': '2026-08-19T10:00:00Z',
+              },
+            ],
+          ),
+        );
+    addTearDown(cubit.close);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.main,
+        home: BlocProvider.value(value: cubit, child: const TripHistoryPage()),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('No trips match these filters'), findsNothing);
+    expect(find.byType(TripHistoryLoadMoreFooter), findsOneWidget);
+  });
+
+  testWidgets('searches trips on the server', (tester) async {
+    final repository = _MockRideHistoryRepository();
+    final sessionService = _MockSessionService();
+    when(() => sessionService.readDriverId())
+        .thenAnswer((_) async => 'driver-1');
+    when(
+      () => repository.fetchTripHistory(
+        'driver-1',
+        limit: 25,
+        offset: 0,
+        search: 'airport',
+      ),
+    ).thenAnswer(
+      (_) async => const Ok(
+        OffsetPage(
+          items: [
+            {
+              'id': 7,
+              'status': 'completed',
+              'created_at': '2026-08-19T10:00:00Z',
+              'pickup_name': 'Airport Terminal 3',
+              'dropoff_name': 'Harbor Pier',
+            },
+          ],
+          hasMore: false,
+          nextOffset: null,
+        ),
+      ),
+    );
+    final cubit = TripHistoryCubit(
+      repository: repository,
+      sessionService: sessionService,
+    )..emit(const TripHistoryState());
+    addTearDown(cubit.close);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.main,
+        home: BlocProvider.value(value: cubit, child: const TripHistoryPage()),
+      ),
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey<String>('driver-trips-search')),
+      ' airport ',
+    );
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Airport Terminal 3'), findsOneWidget);
+    expect(cubit.state.query, 'airport');
+  });
 }

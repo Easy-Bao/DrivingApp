@@ -13,6 +13,8 @@ final class RideHistoryRepositoryImpl({required this._dataSource})
     int offset = 0,
     String? cursor,
     bool activeOnly = false,
+    String? status,
+    String? search,
   }) async {
     try {
       return Ok(
@@ -22,8 +24,23 @@ final class RideHistoryRepositoryImpl({required this._dataSource})
           offset: offset,
           cursor: cursor,
           activeOnly: activeOnly,
+          status: status,
+          search: search,
         ),
       );
+    } catch (error) {
+      return Err(_mapExceptionToFailure(error));
+    }
+  }
+
+  @override
+  Future<Result<Map<String, dynamic>, Failure>> fetchTrip(String tripId) async {
+    try {
+      final trip = await _dataSource.fetchTrip(tripId);
+      if (trip['id'] == null) {
+        return const Err(ValidationFailure('This trip could not be found.'));
+      }
+      return Ok(trip);
     } catch (error) {
       return Err(_mapExceptionToFailure(error));
     }

@@ -1,3 +1,4 @@
+import 'package:driver/src/features/ride_history/presentation/widgets/ride_history_filter_bar.dart';
 import 'package:equatable/equatable.dart';
 
 class const TripHistoryState({
@@ -9,6 +10,8 @@ class const TripHistoryState({
   this.errorMessage,
   this.loadMoreError,
   this.trips = const [],
+  this.filter = DriverTripHistoryFilter.all,
+  this.query = '',
 }) extends Equatable {
   final bool isLoading;
   final bool isLoadingMore;
@@ -18,6 +21,15 @@ class const TripHistoryState({
   final String? errorMessage;
   final String? loadMoreError;
   final List<Map<String, dynamic>> trips;
+
+  /// The status the list was asked for. The server returns only matches.
+  final DriverTripHistoryFilter filter;
+
+  /// The search text the list was asked for.
+  final String query;
+
+  bool get isFiltered =>
+      filter != DriverTripHistoryFilter.all || query.isNotEmpty;
 
   TripHistoryState copyWith({
     bool? isLoading,
@@ -32,6 +44,8 @@ class const TripHistoryState({
     String? loadMoreError,
     bool clearLoadMoreError = false,
     List<Map<String, dynamic>>? trips,
+    DriverTripHistoryFilter? filter,
+    String? query,
   }) {
     return TripHistoryState(
       isLoading: isLoading ?? this.isLoading,
@@ -44,6 +58,8 @@ class const TripHistoryState({
           ? null
           : loadMoreError ?? this.loadMoreError,
       trips: trips ?? this.trips,
+      filter: filter ?? this.filter,
+      query: query ?? this.query,
     );
   }
 
@@ -57,5 +73,7 @@ class const TripHistoryState({
     errorMessage,
     loadMoreError,
     trips,
+    filter,
+    query,
   ];
 }

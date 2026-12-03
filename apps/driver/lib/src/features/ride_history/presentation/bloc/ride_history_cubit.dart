@@ -1,6 +1,7 @@
 import 'package:driver/src/core/session/session_store.dart';
 import 'package:driver/src/features/ride_history/domain/repositories/ride_history_repository.dart';
 import 'package:driver/src/features/ride_history/presentation/bloc/ride_history_state.dart';
+import 'package:driver/src/features/ride_history/presentation/widgets/ride_history_filter_bar.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:foundation/foundation.dart';
 
@@ -20,6 +21,41 @@ class TripHistoryCubit({
   this : super(const TripHistoryState());
 
   Future<void> load() => _loadTrips();
+
+  /// Shows only trips with [filter], asking the server for them so older
+  /// matches can still be paged in.
+  Future<void> setFilter(DriverTripHistoryFilter filter) {
+    if (filter == state.filter) return Future.value();
+    _resetFor(filter: filter);
+    return _loadTrips();
+  }
+
+  /// Shows only trips whose place or booking reference contains [query].
+  Future<void> search(String query) {
+    final trimmed = query.trim();
+    if (trimmed == state.query) return Future.value();
+    _resetFor(query: trimmed);
+    return _loadTrips();
+  }
+
+  /// Shows every trip again.
+  Future<void> clearFilters() {
+    if (!state.isFiltered) return Future.value();
+    _resetFor(filter: DriverTripHistoryFilter.all, query: '');
+    return _loadTrips();
+  }
+
+  void _resetFor({DriverTripHistoryFilter? filter, String? query}) {
+    // The old list belongs to another filter, so it is dropped rather than
+    // shown while the new one loads.
+    _generation++;
+    emit(
+      TripHistoryState(
+        filter: filter ?? state.filter,
+        query: query ?? state.query,
+      ),
+    );
+  }
 
   Future<void> loadMore() async {
     final current = state;
@@ -73,6 +109,8 @@ class TripHistoryCubit({
         limit: pageSize,
         offset: loadMore ? offset ?? 0 : 0,
         cursor: loadMore ? cursor : null,
+        status: state.filter.serverStatus,
+        search: state.query.isEmpty ? null : state.query,
       );
       if (isClosed || generation != _generation) return;
 

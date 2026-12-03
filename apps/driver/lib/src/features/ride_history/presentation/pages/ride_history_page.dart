@@ -20,10 +20,16 @@ class const TripHistoryPage({super.key}) extends StatefulWidget {
 class _TripHistoryPageState extends State<TripHistoryPage>
     with SingleTickerProviderStateMixin {
   static const Duration _transitionDuration = Duration(milliseconds: 220);
+  static const Duration _searchDelay = Duration(milliseconds: 350);
+
+  /// How close to the end of the list, in pixels, the next page starts
+  /// loading.
+  static const double _loadMoreThreshold = 200;
 
   late final AnimationController _filterTransitionController;
   late final CurvedAnimation _filterTransitionCurve;
-  DriverTripHistoryFilter _selectedFilter = DriverTripHistoryFilter.all;
+  final TextEditingController _searchController = TextEditingController();
+  Timer? _searchTimer;
   double _slideDirection = 0;
 
   List<Map<String, dynamic>>? _cachedTrips;
@@ -46,34 +52,74 @@ class _TripHistoryPageState extends State<TripHistoryPage>
 
   @override
   void dispose() {
+    _searchTimer?.cancel();
+    _searchController.dispose();
     _filterTransitionCurve.dispose();
     _filterTransitionController.dispose();
     super.dispose();
   }
 
+  TripHistoryCubit get _cubit => BlocProvider.of<TripHistoryCubit>(context);
+
   void _selectFilter(DriverTripHistoryFilter next) {
-    if (next == _selectedFilter) return;
-    setState(() {
-      _slideDirection = next.index > _selectedFilter.index ? 1.0 : -1.0;
-      _selectedFilter = next;
-    });
+    final current = _cubit.state.filter;
+    if (next == current) return;
+    setState(() => _slideDirection = next.index > current.index ? 1.0 : -1.0);
     if (MediaQuery.disableAnimationsOf(context)) {
       _filterTransitionController.value = 1;
     } else {
       unawaited(_filterTransitionController.forward(from: 0));
     }
+    unawaited(_cubit.setFilter(next));
   }
 
-  DriverTripHistoryGroups _groupsFor(List<Map<String, dynamic>> trips) {
+  void _onSearchChanged(String text) {
+    _searchTimer?.cancel();
+    _searchTimer = Timer(_searchDelay, () {
+      if (mounted) unawaited(_cubit.search(text));
+    });
+  }
+
+  void _clearFilters() {
+    _searchTimer?.cancel();
+    _searchController.clear();
+    unawaited(_cubit.clearFilters());
+  }
+
+  void _openTrip(Map<String, dynamic> trip) {
+    final id = trip['id']?.toString().trim() ?? '';
+    if (id.isEmpty) return;
+    unawaited(
+      context.pushNamed(
+        RideHistoryRoutes.tripDetail,
+        pathParameters: {'rideId': id},
+        extra: trip,
+      ),
+    );
+  }
+
+  bool _onScroll(ScrollNotification notification, TripHistoryState state) {
+    if (notification.metrics.axis == Axis.vertical &&
+        notification.metrics.extentAfter < _loadMoreThreshold &&
+        state.hasMore &&
+        !state.isLoadingMore &&
+        state.loadMoreError == null) {
+      unawaited(_cubit.loadMore());
+    }
+    return false;
+  }
+
+  DriverTripHistoryGroups _groupsFor(TripHistoryState state) {
+    final trips = state.trips;
     final cached = _cachedGroups;
     if (cached != null &&
         identical(trips, _cachedTrips) &&
-        _cachedFilter == _selectedFilter) {
+        _cachedFilter == state.filter) {
       return cached;
     }
-    final computed = groupDriverTrips(trips, _selectedFilter);
+    final computed = groupDriverTrips(trips, state.filter);
     _cachedTrips = trips;
-    _cachedFilter = _selectedFilter;
+    _cachedFilter = state.filter;
     _cachedGroups = computed;
     return computed;
   }
@@ -107,9 +153,25 @@ class _TripHistoryPageState extends State<TripHistoryPage>
                         children: [
                           const AppPageHeader(title: 'Trip History'),
                           const SizedBox(height: AppSpacing.md),
-                          TripHistoryFilterBar(
-                            selectedFilter: _selectedFilter,
-                            onSelected: _selectFilter,
+                          BlocSelector<
+                            TripHistoryCubit,
+                            TripHistoryState,
+                            DriverTripHistoryFilter
+                          >(
+                            selector: (state) => state.filter,
+                            builder: (context, filter) => TripHistoryFilterBar(
+                              selectedFilter: filter,
+                              onSelected: _selectFilter,
+                            ),
+                          ),
+                          const SizedBox(height: AppSpacing.sm),
+                          TripHistorySearchField(
+                            controller: _searchController,
+                            onChanged: _onSearchChanged,
+                            onCleared: () {
+                              _searchTimer?.cancel();
+                              unawaited(_cubit.search(''));
+                            },
                           ),
                         ],
                       ),
@@ -144,6 +206,17 @@ class _TripHistoryPageState extends State<TripHistoryPage>
     if (state.isLoading && !hasTrips) {
       return TripHistoryLoadingSkeleton(horizontalPadding: horizontalPadding);
     }
+    if (errorMessage != null && !hasTrips && isNetworkUnavailable) {
+      return TripHistoryMessageState(
+        horizontalPadding: horizontalPadding,
+        title: 'You are offline',
+        message: 'Your trips will load when you are back online.',
+        icon: LucideIcons.wifi_off,
+        actionLabel: 'Try again',
+        onAction: () => BlocProvider.of<TripHistoryCubit>(context).load(),
+        onRefresh: () => BlocProvider.of<TripHistoryCubit>(context).load(),
+      );
+    }
     if (errorMessage != null && !hasTrips && !isNetworkUnavailable) {
       return TripHistoryMessageState(
         horizontalPadding: horizontalPadding,
@@ -156,7 +229,7 @@ class _TripHistoryPageState extends State<TripHistoryPage>
       );
     }
 
-    final grouped = _groupsFor(state.trips);
+    final grouped = _groupsFor(state);
     final hasRefreshError =
         errorMessage != null && hasTrips && !isNetworkUnavailable;
     final hasLoadMoreItem =
@@ -174,18 +247,20 @@ class _TripHistoryPageState extends State<TripHistoryPage>
           child: Transform.translate(offset: Offset(dx, 0), child: child),
         );
       },
-      child: grouped.filteredTrips.isEmpty
+      // An empty page that still has more to load keeps the list, so the
+      // load more footer stays reachable.
+      child: grouped.filteredTrips.isEmpty && !hasLoadMoreItem
           ? TripHistoryMessageState(
               horizontalPadding: horizontalPadding,
-              title: hasTrips ? 'No trips match this filter' : 'No trips yet',
-              message: hasTrips
-                  ? 'Try another status or clear the filter.'
+              title: state.isFiltered
+                  ? 'No trips match these filters'
+                  : 'No trips yet',
+              message: state.isFiltered
+                  ? 'Try another status or search.'
                   : 'Completed and canceled trips will appear here.',
-              icon: hasTrips ? LucideIcons.funnel : LucideIcons.history,
-              actionLabel: hasTrips ? 'Clear filter' : null,
-              onAction: hasTrips
-                  ? () => _selectFilter(DriverTripHistoryFilter.all)
-                  : null,
+              icon: state.isFiltered ? LucideIcons.funnel : LucideIcons.history,
+              actionLabel: state.isFiltered ? 'Clear filters' : null,
+              onAction: state.isFiltered ? _clearFilters : null,
               onRefresh: () =>
                   BlocProvider.of<TripHistoryCubit>(context).load(),
             )
@@ -193,87 +268,89 @@ class _TripHistoryPageState extends State<TripHistoryPage>
               color: context.colorScheme.onSurface,
               onRefresh: () =>
                   BlocProvider.of<TripHistoryCubit>(context).load(),
-              child: ListView.builder(
-                padding: EdgeInsets.fromLTRB(
-                  horizontalPadding,
-                  AppSpacing.sm,
-                  horizontalPadding,
-                  AppSpacing.xxxl,
-                ),
-                physics: const AlwaysScrollableScrollPhysics(
-                  parent: ClampingScrollPhysics(),
-                ),
-                itemCount:
-                    grouped.entries.length +
-                    (hasRefreshError ? 1 : 0) +
-                    (hasLoadMoreItem ? 1 : 0),
-                itemBuilder: (context, groupIndex) {
-                  if (hasRefreshError && groupIndex == 0) {
-                    return Padding(
-                      padding: const EdgeInsets.only(
-                        top: AppSpacing.md,
-                        bottom: AppSpacing.xs,
-                      ),
-                      child: AppErrorBanner(
-                        message: errorMessage,
-                        onRetry: () =>
-                            BlocProvider.of<TripHistoryCubit>(context).load(),
-                        onDismiss: () =>
-                            BlocProvider.of<TripHistoryCubit>(context)
-                                .dismissError(),
-                      ),
-                    );
-                  }
-                  final contentIndex = groupIndex - (hasRefreshError ? 1 : 0);
-                  if (hasLoadMoreItem &&
-                      contentIndex == grouped.entries.length) {
-                    return TripHistoryLoadMoreFooter(
-                      state: state,
-                      onLoadMore: () =>
-                          BlocProvider.of<TripHistoryCubit>(context).loadMore(),
-                    );
-                  }
-                  final entry = grouped.entries[contentIndex];
-                  final trips = entry.value;
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Padding(
+              child: NotificationListener<ScrollNotification>(
+                onNotification: (notification) =>
+                    _onScroll(notification, state),
+                child: ListView.builder(
+                  padding: EdgeInsets.fromLTRB(
+                    horizontalPadding,
+                    AppSpacing.sm,
+                    horizontalPadding,
+                    AppSpacing.xxxl,
+                  ),
+                  physics: const AlwaysScrollableScrollPhysics(
+                    parent: ClampingScrollPhysics(),
+                  ),
+                  itemCount:
+                      grouped.entries.length +
+                      (hasRefreshError ? 1 : 0) +
+                      (hasLoadMoreItem ? 1 : 0),
+                  itemBuilder: (context, groupIndex) {
+                    if (hasRefreshError && groupIndex == 0) {
+                      return Padding(
                         padding: const EdgeInsets.only(
-                          top: AppSpacing.xl,
-                          bottom: AppSpacing.sm,
+                          top: AppSpacing.md,
+                          bottom: AppSpacing.xs,
                         ),
-                        child: Semantics(
-                          header: true,
-                          child: Text(
-                            entry.key.toUpperCase(),
-                            style: context.textStyles.labelSmall?.copyWith(
-                              fontWeight: FontWeight.w600,
-                              color: context.colorScheme.onSurfaceVariant,
-                              letterSpacing: 0.9,
+                        child: AppErrorBanner(
+                          message: errorMessage,
+                          onRetry: () =>
+                              BlocProvider.of<TripHistoryCubit>(context).load(),
+                          onDismiss: () =>
+                              BlocProvider.of<TripHistoryCubit>(context)
+                                  .dismissError(),
+                        ),
+                      );
+                    }
+                    final contentIndex = groupIndex - (hasRefreshError ? 1 : 0);
+                    if (hasLoadMoreItem &&
+                        contentIndex == grouped.entries.length) {
+                      return TripHistoryLoadMoreFooter(
+                        state: state,
+                        onLoadMore: () =>
+                            BlocProvider.of<TripHistoryCubit>(context)
+                                .loadMore(),
+                      );
+                    }
+                    final entry = grouped.entries[contentIndex];
+                    final trips = entry.value;
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.only(
+                            top: AppSpacing.xl,
+                            bottom: AppSpacing.sm,
+                          ),
+                          child: Semantics(
+                            header: true,
+                            child: Text(
+                              entry.key.toUpperCase(),
+                              style: context.textStyles.labelSmall?.copyWith(
+                                fontWeight: FontWeight.w600,
+                                color: context.colorScheme.onSurfaceVariant,
+                                letterSpacing: 0.9,
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                      for (var index = 0; index < trips.length; index++) ...[
-                        TripHistoryRow(
-                          trip: trips[index],
-                          onTap: () => context.pushNamed(
-                            RideHistoryRoutes.tripDetail,
-                            extra: trips[index],
+                        for (var index = 0; index < trips.length; index++) ...[
+                          TripHistoryRow(
+                            trip: trips[index],
+                            onTap: () => _openTrip(trips[index]),
                           ),
-                        ),
-                        if (index != trips.length - 1)
-                          Divider(
-                            height: 1,
-                            thickness: 1,
-                            color: context.colorScheme.outlineVariant
-                                .withValues(alpha: 0.7),
-                          ),
+                          if (index != trips.length - 1)
+                            Divider(
+                              height: 1,
+                              thickness: 1,
+                              color: context.colorScheme.outlineVariant
+                                  .withValues(alpha: 0.7),
+                            ),
+                        ],
                       ],
-                    ],
-                  );
-                },
+                    );
+                  },
+                ),
               ),
             ),
     );

@@ -7,5 +7,9 @@ abstract interface class RideHistoryRepository {
     int offset = 0,
     String? cursor,
     bool activeOnly = false,
+    String? status,
+    String? search,
   });
+
+  Future<Result<Map<String, dynamic>, Failure>> fetchTrip(String tripId);
 }

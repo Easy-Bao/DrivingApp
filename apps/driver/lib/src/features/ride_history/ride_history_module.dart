@@ -14,6 +14,7 @@ import 'package:driver/src/features/ride_history/ride_history_routes.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:foundation/foundation.dart';
 import 'package:go_router_modular/go_router_modular.dart';
+import 'package:material_ui/material_ui.dart';
 
 class RideHistoryModule._() {
   static void binds(Injector i) {
@@ -38,11 +39,23 @@ class RideHistoryModule._() {
     ChildRoute(
       name: RideHistoryRoutes.tripDetail,
       RideHistoryRoutes.tripDetailPath,
-      child: (context, GoRouterState state) => TripDetailPage(
-        trip: SafeRouteExtra.asMap(state.extra),
-        sessionService: Modular.get<SessionStore>(),
-        rideRepository: Modular.get<RideRepository>(),
-      ),
+      child: (context, GoRouterState state) {
+        final rideId = state.pathParameters['rideId'] ?? '';
+        final trip = SafeRouteExtra.asMap(state.extra);
+        Widget detail(Map<String, dynamic> trip) => TripDetailPage(
+          trip: trip,
+          sessionService: Modular.get<SessionStore>(),
+          rideRepository: Modular.get<RideRepository>(),
+        );
+        // Without the trip from the list, as after the app restores the
+        // route, the trip is loaded by its id.
+        if (trip['id']?.toString() == rideId) return detail(trip);
+        return TripDetailLoader(
+          rideId: rideId,
+          historyRepository: Modular.get<RideHistoryRepository>(),
+          builder: detail,
+        );
+      },
       transition: AppTransitions.push.toLeft,
       transitionDuration: AppTransitions.pushDuration,
     ),
