@@ -365,11 +365,10 @@ class SearchDestinationCubit extends Cubit<SearchDestinationState> {
         case Ok(value: final apiResults):
           final mergedResults = mergeUniqueDestinationResults(
             localMatches,
+            // Far destinations such as airports stay; the search service
+            // already bounds results around the passenger.
             apiResults.where(
-              (place) =>
-                  (place.distanceKm == null ||
-                      (place.distanceKm ?? 0) <= 10.0) &&
-                  destinationMatchesSearchQuery(place, query),
+              (place) => destinationMatchesSearchQuery(place, query),
             ),
             compareCoordinates: true,
           );

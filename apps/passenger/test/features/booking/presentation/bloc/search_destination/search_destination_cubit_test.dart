@@ -243,4 +243,33 @@ void main() {
     expect(cubit.state.searchError, isNull);
     expect(cubit.state.nearbyError, 'Service unavailable. Try again shortly.');
   });
+
+  test('performSearch keeps destinations farther than 10 km', () async {
+    repository.searchPlacesResult = const [
+      Place(
+        id: 'airport-1',
+        name: 'Airport Terminal 3',
+        fullAddress: 'Airport Terminal 3, Pasay',
+        latitude: 37.2,
+        longitude: -122.3,
+        distanceKm: 25,
+      ),
+    ];
+    final cubit = SearchDestinationCubit(
+      initialLatitude: 37.422,
+      initialLongitude: -122.084,
+    );
+    addTearDown(cubit.close);
+
+    final requestId = cubit.startSearchPending();
+    await cubit.performSearch(
+      'Airport',
+      isAuthenticated: false,
+      requestId: requestId,
+    );
+
+    expect(cubit.state.results.map((place) => place.name), [
+      'Airport Terminal 3',
+    ]);
+  });
 }
