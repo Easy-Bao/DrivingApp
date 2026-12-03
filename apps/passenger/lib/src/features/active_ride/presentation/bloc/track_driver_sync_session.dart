@@ -1,8 +1,10 @@
 import 'dart:async';
 import 'dart:developer' as dev;
+import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart' show kReleaseMode;
 import 'package:foundation/foundation.dart';
+import 'package:maps/maps.dart' show GeoMath;
 import 'package:passenger/src/core/session/session_store.dart';
 import 'package:passenger/src/features/active_ride/active_ride.dart';
 import 'package:passenger/src/features/active_ride/domain/repositories/track_repository.dart';
@@ -48,6 +50,8 @@ class TrackDriverSyncSession {
   final Future<void> Function() onStopBackgroundTelemetry;
 
   List<List<double>>? _routePoints;
+  Float64List? _routeBuffer;
+  RideUpdate? _lastRideUpdate;
   int? _pickupEtaSeconds;
   int? _destinationEtaSeconds;
   double _progress = 0.0;
@@ -72,6 +76,10 @@ class TrackDriverSyncSession {
 
     _isSyncing = true;
     try {
+      // Status and location are independent; ask for both at once.
+      final locationRequest = repository.fetchDriverLocationResult(
+        activeRideId,
+      );
       final result = await repository.getRideStatusResult(activeRideId);
       if (!isCurrentOperation(generation)) return;
       switch (result) {
@@ -102,7 +110,11 @@ class TrackDriverSyncSession {
             return;
           }
 
-          await _syncActiveState(rideUpdate);
+          _lastRideUpdate = rideUpdate;
+          await _syncActiveState(
+            rideUpdate,
+            locationResult: await locationRequest,
+          );
       }
     } catch (error, stackTrace) {
       dev.log(
@@ -132,7 +144,35 @@ class TrackDriverSyncSession {
     onEmit(terminalState);
   }
 
-  Future<void> _syncActiveState(RideUpdate rideUpdate) async {
+  /// Shows a driver position pushed over the live connection, without asking
+  /// the server for it. Ignored until the first status check has run, and
+  /// for positions older than the one already shown.
+  Future<void> applyDriverLocation(DriverLocation location) async {
+    final rideUpdate = _lastRideUpdate;
+    if (rideUpdate == null ||
+        _isSyncing ||
+        _trackingCompleted ||
+        !isCurrentOperation(generation) ||
+        !lifecycleCoordinator.isForeground) {
+      return;
+    }
+    final shownAt = _lastDriverLocationObservedAt;
+    final observedAt = location.observedAt;
+    if (shownAt != null && observedAt != null && observedAt.isBefore(shownAt)) {
+      return;
+    }
+    _isSyncing = true;
+    try {
+      await _syncActiveState(rideUpdate, locationResult: Ok(location));
+    } finally {
+      _isSyncing = false;
+    }
+  }
+
+  Future<void> _syncActiveState(
+    RideUpdate rideUpdate, {
+    required Result<DriverLocation, DomainFailure> locationResult,
+  }) async {
     // A status transition is authoritative even when the location endpoint is
     // temporarily unavailable. Keep the last known coordinate so states such
     // as `arrived` still reach the UI.
@@ -140,10 +180,6 @@ class TrackDriverSyncSession {
     var resolvedDriverLng = _lastDriverLongitude;
     var locationFetched = false;
 
-    final locationResult = await repository.fetchDriverLocationResult(
-      activeRideId,
-    );
-    if (!isCurrentOperation(generation)) return;
     switch (locationResult) {
       case Err(:final failure):
         dev.log('Error fetching coordinate location: ${failure.message}');
@@ -166,7 +202,12 @@ class TrackDriverSyncSession {
 
     if (locationFetched &&
         rideUpdate.status != RideStatus.inTransit &&
-        _canRetryRoute(_pickupRouteLastAttempt, now)) {
+        _shouldRefreshRoute(
+          _pickupRouteLastAttempt,
+          now,
+          resolvedDriverLat,
+          resolvedDriverLng,
+        )) {
       _pickupRouteLastAttempt = now;
       final candidate = await repository.getDriverRoute(
         startLat: resolvedDriverLat,
@@ -176,7 +217,7 @@ class TrackDriverSyncSession {
       );
       if (!isCurrentOperation(generation)) return;
       if (candidate != null && _hasRouteGeometry(candidate.points)) {
-        _routePoints = candidate.points;
+        _setRoute(candidate.points);
         _pickupEtaSeconds = candidate.durationSeconds;
       }
     }
@@ -184,7 +225,12 @@ class TrackDriverSyncSession {
         rideUpdate.status == RideStatus.inTransit &&
         targetLatitude != null &&
         targetLongitude != null &&
-        _canRetryRoute(_destinationRouteLastAttempt, now)) {
+        _shouldRefreshRoute(
+          _destinationRouteLastAttempt,
+          now,
+          resolvedDriverLat,
+          resolvedDriverLng,
+        )) {
       _destinationRouteLastAttempt = now;
       final candidate = await repository.getDriverRoute(
         startLat: resolvedDriverLat,
@@ -194,7 +240,7 @@ class TrackDriverSyncSession {
       );
       if (!isCurrentOperation(generation)) return;
       if (candidate != null && _hasRouteGeometry(candidate.points)) {
-        _routePoints = candidate.points;
+        _setRoute(candidate.points);
         _destinationEtaSeconds = candidate.durationSeconds;
         _progress = 0;
       }
@@ -242,10 +288,38 @@ class TrackDriverSyncSession {
     onEmit(trackingState);
   }
 
-  static bool _canRetryRoute(DateTime? lastAttempt, DateTime now) {
-    return lastAttempt == null ||
-        now.difference(lastAttempt) >= const Duration(seconds: 6);
+  void _setRoute(List<List<double>> points) {
+    _routePoints = points;
+    _routeBuffer = Float64List.fromList([
+      for (final point in points) ...[point[0], point[1]],
+    ]);
   }
+
+  /// A drawn route is redrawn only when the driver leaves it or it is due a
+  /// traffic refresh. Without one, a failed request is retried shortly.
+  bool _shouldRefreshRoute(
+    DateTime? lastAttempt,
+    DateTime now,
+    double driverLatitude,
+    double driverLongitude,
+  ) {
+    if (lastAttempt == null) return true;
+    final age = now.difference(lastAttempt);
+    final route = _routeBuffer;
+    if (route == null) return age >= routeRetryInterval;
+    if (age >= routeRefreshInterval) return true;
+    return age >= routeRetryInterval &&
+        GeoMath.distanceToPolylineMeters(
+              driverLatitude,
+              driverLongitude,
+              route,
+            ) >
+            offRouteThresholdMeters;
+  }
+
+  static const routeRetryInterval = Duration(seconds: 6);
+  static const routeRefreshInterval = Duration(seconds: 30);
+  static const offRouteThresholdMeters = 60.0;
 
   static bool _hasRouteGeometry(List<List<double>>? points) {
     if (points == null || points.length < 2) return false;

@@ -55,6 +55,8 @@ class _TrackDriverPageState extends State<TrackDriverPage> {
 
   Widget? _cachedMapView;
   StreamSubscription<Position>? _locationSubscription;
+  StreamSubscription<RealtimeEvent>? _realtimeEvents;
+  StreamSubscription<RealtimeConnectionState>? _realtimeStates;
   bool _initialized = false;
   bool _hasHandledTerminalState = false;
   bool _isCancellingTrip = false;
@@ -67,6 +69,7 @@ class _TrackDriverPageState extends State<TrackDriverPage> {
     widget.realtimeClient?.setActiveTripResyncHandler(
       _trackDriverCubit.resyncActiveTrip,
     );
+    _listenToRealtime();
     _mapController = TrackDriverMapController(
       pickupLatitude: widget.ride.pickupLatitude ?? 0.0,
       pickupLongitude: widget.ride.pickupLongitude ?? 0.0,
@@ -91,12 +94,49 @@ class _TrackDriverPageState extends State<TrackDriverPage> {
     )..start();
   }
 
+  /// Driver positions and status changes arrive over the live connection;
+  /// polling slows down while it is up.
+  void _listenToRealtime() {
+    final client = widget.realtimeClient;
+    if (client == null) return;
+    _trackDriverCubit.setRealtimeConnected(client.isConnected);
+    _realtimeStates = client.states.listen(
+      (state) =>
+          _trackDriverCubit.setRealtimeConnected(state is RealtimeConnected),
+    );
+    _realtimeEvents = client.events.listen((event) {
+      final rideId = event.envelope.scope.rideId;
+      if (rideId == null) return;
+      switch (event) {
+        case DriverLocationUpdatedEvent():
+          final location = driverLocationFromRealtimePayload(
+            event.envelope.payload,
+          );
+          if (location == null) return;
+          unawaited(
+            _trackDriverCubit.applyRealtimeDriverLocation(
+              rideId: rideId,
+              location: location,
+            ),
+          );
+        case RideStatusChangedEvent():
+          unawaited(_trackDriverCubit.onRealtimeRideStatusChanged(rideId));
+        default:
+          break;
+      }
+    });
+  }
+
   @override
   void dispose() {
     if (_hasHandledTerminalState || !_trackDriverCubit.state.isTracking) {
       widget.realtimeClient?.setActiveTripResyncHandler(null);
     }
     unawaited(_locationSubscription?.cancel());
+    unawaited(_realtimeEvents?.cancel());
+    unawaited(_realtimeStates?.cancel());
+    // Without this page nothing applies pushed updates; poll at full pace.
+    _trackDriverCubit.setRealtimeConnected(false);
     _chatTracker.dispose();
     _mapController.dispose();
     super.dispose();

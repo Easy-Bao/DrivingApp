@@ -5,6 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:foundation/foundation.dart';
 import 'package:passenger/src/core/session/session_store.dart';
 import 'package:passenger/src/core/telemetry/background_telemetry.dart';
+import 'package:passenger/src/features/active_ride/domain/entities/driver_location.dart';
 import 'package:passenger/src/features/active_ride/domain/repositories/track_repository.dart';
 import 'package:passenger/src/features/active_ride/presentation/bloc/track_driver_state.dart';
 import 'package:passenger/src/features/active_ride/presentation/bloc/track_driver_sync_session.dart';
@@ -16,6 +17,7 @@ class TrackDriverCubit extends Cubit<TrackDriverState> {
     required this.lifecycleCoordinator,
     this.backgroundTelemetryService,
     this.pollInterval = const Duration(seconds: 2),
+    this.connectedPollInterval = const Duration(seconds: 15),
   }) : super(const TrackDriverInitial());
 
   final TrackRepository repository;
@@ -24,7 +26,13 @@ class TrackDriverCubit extends Cubit<TrackDriverState> {
   final AppLifecycleCoordinator lifecycleCoordinator;
   final Duration pollInterval;
 
+  /// Used while the live connection delivers driver positions and status
+  /// changes; polling then only reconciles anything it missed.
+  final Duration connectedPollInterval;
+
   AppLifecyclePeriodicTask? _trackingTask;
+  TrackDriverSyncSession? _syncSession;
+  bool _realtimeConnected = false;
   Future<void> Function()? _activeTripResync;
   int _trackingGeneration = 0;
   String? _activeRideId;
@@ -99,6 +107,7 @@ class TrackDriverCubit extends Cubit<TrackDriverState> {
     );
 
     _activeTripResync = syncSession.sync;
+    _syncSession = syncSession;
 
     if (lifecycleCoordinator.isForeground &&
         _isCurrentTrackingOperation(trackingGeneration)) {
@@ -106,15 +115,46 @@ class TrackDriverCubit extends Cubit<TrackDriverState> {
     }
     if (!syncSession.isCompleted &&
         _isCurrentTrackingOperation(trackingGeneration)) {
-      final task = AppLifecyclePeriodicTask(
-        lifecycleCoordinator: lifecycleCoordinator,
-        interval: pollInterval,
-        onTick: syncSession.sync,
-        runImmediatelyOnResume: true,
-      );
-      _trackingTask = task;
-      task.start();
+      _startTrackingTask(syncSession);
     }
+  }
+
+  void _startTrackingTask(TrackDriverSyncSession syncSession) {
+    final task = AppLifecyclePeriodicTask(
+      lifecycleCoordinator: lifecycleCoordinator,
+      interval: _realtimeConnected ? connectedPollInterval : pollInterval,
+      onTick: syncSession.sync,
+      runImmediatelyOnResume: true,
+    );
+    _trackingTask = task;
+    task.start();
+  }
+
+  /// Polls slowly while the live connection is up and quickly while it is
+  /// down, so the map keeps moving either way.
+  void setRealtimeConnected(bool connected) {
+    if (isClosed || _realtimeConnected == connected) return;
+    _realtimeConnected = connected;
+    final syncSession = _syncSession;
+    if (_trackingTask == null || syncSession == null) return;
+    if (syncSession.isCompleted) return;
+    unawaited(_trackingTask?.dispose());
+    _startTrackingTask(syncSession);
+  }
+
+  /// Applies a driver position pushed for the tracked ride.
+  Future<void> applyRealtimeDriverLocation({
+    required String rideId,
+    required DriverLocation location,
+  }) async {
+    if (isClosed || rideId.isEmpty || rideId != _activeRideId) return;
+    await _syncSession?.applyDriverLocation(location);
+  }
+
+  /// Checks the tracked ride at once when its status changes.
+  Future<void> onRealtimeRideStatusChanged(String rideId) async {
+    if (isClosed || rideId.isEmpty || rideId != _activeRideId) return;
+    await resyncActiveTrip();
   }
 
   Future<void> resyncActiveTrip() async {
@@ -294,6 +334,7 @@ class TrackDriverCubit extends Cubit<TrackDriverState> {
     if (expectedResync == null ||
         identical(_activeTripResync, expectedResync)) {
       _activeTripResync = null;
+      _syncSession = null;
     }
   }
 
@@ -325,4 +366,29 @@ class TrackDriverCubit extends Cubit<TrackDriverState> {
       dev.log('Unable to stop passenger background telemetry: $error');
     }
   }
+}
+
+/// Reads the driver position from a live location event, or null when the
+/// event carries none that can be shown.
+DriverLocation? driverLocationFromRealtimePayload(
+  Map<String, dynamic> payload,
+) {
+  final location = payload['location'];
+  if (location is! Map) return null;
+  final latitude = location['latitude'];
+  final longitude = location['longitude'];
+  if (latitude is! num || longitude is! num) return null;
+  final lat = latitude.toDouble();
+  final lng = longitude.toDouble();
+  if (!lat.isFinite || !lng.isFinite || lat.abs() > 90 || lng.abs() > 180) {
+    return null;
+  }
+  final observedAt = location['observed_at'];
+  return DriverLocation(
+    latitude: lat,
+    longitude: lng,
+    observedAt: observedAt is String
+        ? DateTime.tryParse(observedAt)?.toUtc()
+        : null,
+  );
 }

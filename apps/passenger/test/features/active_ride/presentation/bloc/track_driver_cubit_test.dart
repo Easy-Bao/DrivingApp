@@ -235,6 +235,128 @@ void main() {
     });
   });
 
+  group('TrackDriverCubit — live updates', () {
+    void stubRide() {
+      when(
+        () => repo.getDriverRoute(
+          startLat: any(named: 'startLat'),
+          startLng: any(named: 'startLng'),
+          endLat: any(named: 'endLat'),
+          endLng: any(named: 'endLng'),
+        ),
+      ).thenAnswer((_) async => null);
+      when(() => repo.getRideStatusUpdate('ride-1')).thenAnswer(
+        (_) async => const Ok(
+          RideUpdate(
+            status: RideStatus.accepted,
+            driverId: 'drv-1',
+            driverName: 'Driver',
+            vehiclePlate: 'ABC-123',
+            vehicleType: 'Sedan',
+          ),
+        ),
+      );
+      when(() => session.readActiveRideId()).thenAnswer((_) async => 'ride-1');
+    }
+
+    Future<void> start(TrackDriverCubit cubit) => cubit.startTracking(
+      startLat: 7.828,
+      startLng: 123.434,
+      endLat: 7.830,
+      endLng: 123.436,
+      rideId: 'ride-1',
+      driverId: 'drv-1',
+      driverName: 'Driver',
+      vehiclePlate: 'ABC-123',
+      vehicleType: 'Sedan',
+    );
+
+    test('asks for ride status and driver location at the same time', () async {
+      stubRide();
+      final location = Completer<Result<DriverLocation, Failure>>();
+      when(() => repo.fetchDriverLocation('ride-1'))
+          .thenAnswer((_) => location.future);
+      final cubit = _makeCubit(repo, session);
+      addTearDown(cubit.close);
+
+      final starting = start(cubit);
+      await pumpEventQueue();
+      // The status answer has arrived while the location is still pending.
+      verify(() => repo.getRideStatusUpdate('ride-1')).called(1);
+      verify(() => repo.fetchDriverLocation('ride-1')).called(1);
+
+      location.complete(
+        const Ok(DriverLocation(latitude: 7.828, longitude: 123.434)),
+      );
+      await starting;
+      expect(cubit.state, isA<TrackDriverInProgress>());
+    });
+
+    test('moves the driver from a pushed position without asking', () async {
+      stubRide();
+      when(() => repo.fetchDriverLocation('ride-1')).thenAnswer(
+        (_) async => Ok(
+          DriverLocation(
+            latitude: 7.828,
+            longitude: 123.434,
+            observedAt: DateTime.utc(2026, 1, 1, 8),
+          ),
+        ),
+      );
+      final cubit = _makeCubit(repo, session);
+      addTearDown(cubit.close);
+      await start(cubit);
+
+      await cubit.applyRealtimeDriverLocation(
+        rideId: 'ride-1',
+        location: DriverLocation(
+          latitude: 7.829,
+          longitude: 123.435,
+          observedAt: DateTime.utc(2026, 1, 1, 8, 0, 4),
+        ),
+      );
+      final moved = cubit.state as TrackDriverInProgress;
+      expect(moved.driverLat, 7.829);
+
+      // Older pushes and other rides are ignored.
+      await cubit.applyRealtimeDriverLocation(
+        rideId: 'ride-1',
+        location: DriverLocation(
+          latitude: 1,
+          longitude: 1,
+          observedAt: DateTime.utc(2026, 1, 1, 7),
+        ),
+      );
+      await cubit.applyRealtimeDriverLocation(
+        rideId: 'ride-2',
+        location: const DriverLocation(latitude: 2, longitude: 2),
+      );
+
+      expect((cubit.state as TrackDriverInProgress).driverLat, 7.829);
+      verify(() => repo.fetchDriverLocation('ride-1')).called(1);
+    });
+
+    test('reads a pushed driver position', () {
+      final location = driverLocationFromRealtimePayload({
+        'location': {
+          'driver_id': 'drv-1',
+          'latitude': 7.5,
+          'longitude': 123.25,
+          'observed_at': '2026-01-01T08:00:00Z',
+        },
+      });
+      expect(location?.latitude, 7.5);
+      expect(location?.observedAt, DateTime.utc(2026, 1, 1, 8));
+      expect(
+        driverLocationFromRealtimePayload({
+          'location': {'latitude': 95, 'longitude': 0},
+        }),
+        isNull,
+      );
+      expect(driverLocationFromRealtimePayload(const {}), isNull);
+    });
+  });
+
   group('TrackDriverCubit — startTracking()', () {
     test(
       'reuses the active synchronization path for a realtime resync',
@@ -652,7 +774,7 @@ void main() {
         ),
       ],
       verify: (_) {
-        verifyNever(() => repo.fetchDriverLocation('ride-1'));
+        // The location is requested alongside the status and then ignored.
         verify(() => session.saveActiveRideId('')).called(1);
       },
     );
