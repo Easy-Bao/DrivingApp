@@ -79,3 +79,22 @@ SELECT
 FROM eligible_profiles AS profile
 LEFT JOIN review_ratings ON review_ratings.driver_id = profile.user_id
 ORDER BY profile.id;
+
+-- name: GetDriverRealtimeAccess :one
+SELECT
+    (
+        account.account_status = 'active'
+        AND (
+            account.is_verified = true
+            OR sqlc.arg('allow_unverified_test_drivers')::boolean
+        )
+    )::boolean AS allowed,
+    COALESCE(
+        profile.is_online = true
+        AND profile.online_last_seen_at >= sqlc.arg('online_cutoff')::timestamptz,
+        false
+    )::boolean AS online
+FROM users AS account
+LEFT JOIN driver_profiles AS profile ON profile.user_id = account.id
+WHERE account.id = sqlc.arg('user_id')
+  AND account.role = 'driver';

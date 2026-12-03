@@ -41,6 +41,7 @@ type rideRuntimeStore interface {
 type dispatchRuntimeStore interface {
 	dispatchapplication.BiddingStore
 	dispatchapplication.DriverAvailabilityReader
+	dispatchapplication.DriverRealtimeAccessReader
 }
 
 type authRuntimeStore interface {

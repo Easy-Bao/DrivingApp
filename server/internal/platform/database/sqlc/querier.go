@@ -52,6 +52,7 @@ type Querier interface {
 	GetDriverOnlinePresence(ctx context.Context, userID int32) (GetDriverOnlinePresenceRow, error)
 	GetDriverProfileByUserID(ctx context.Context, userID int32) (GetDriverProfileByUserIDRow, error)
 	GetDriverProfileByUserIDFull(ctx context.Context, userID int32) (GetDriverProfileByUserIDFullRow, error)
+	GetDriverRealtimeAccess(ctx context.Context, arg GetDriverRealtimeAccessParams) (GetDriverRealtimeAccessRow, error)
 	GetDriverReviewByRideAndPassenger(ctx context.Context, arg GetDriverReviewByRideAndPassengerParams) (Review, error)
 	GetDriverStats(ctx context.Context, arg GetDriverStatsParams) (GetDriverStatsRow, error)
 	GetNextExternalPrivateObjectForVerification(ctx context.Context, afterID int64) (GetNextExternalPrivateObjectForVerificationRow, error)

@@ -39,6 +39,18 @@ type ConnectionProtocol interface {
 	EncodeEnvelope(envelope event.Envelope) ([]byte, error)
 }
 
+// DriverAccess is the live-connection standing of a driver account. Allowed
+// covers account status and verification; PoolEligible covers whether open
+// ride requests broadcast to every driver should reach this connection.
+type DriverAccess struct {
+	Allowed      bool
+	PoolEligible bool
+}
+
+type DriverAccessChecker interface {
+	DriverAccess(ctx context.Context, driverID string) (DriverAccess, error)
+}
+
 type HandshakeError struct {
 	StatusCode int
 	Message    string
@@ -67,6 +79,7 @@ type Handler struct {
 	authenticator  IdentityAuthenticator
 	logger         *slog.Logger
 	protocol       ConnectionProtocol
+	driverAccess   DriverAccessChecker
 	allowedOrigins map[string]struct{}
 	upgrader       websocket.Upgrader
 }
@@ -79,6 +92,10 @@ type HandlerDependencies struct {
 	Hub           *Hub
 	Authenticator IdentityAuthenticator
 	Protocol      ConnectionProtocol
+	// DriverAccess gates driver connections on the server-push stream. When
+	// set, suspended or unverified drivers are refused and shared ride
+	// requests reach a driver only while that driver is online.
+	DriverAccess DriverAccessChecker
 }
 
 func WithLogger(logger *slog.Logger) HandlerOption {
@@ -104,6 +121,7 @@ func NewHandler(dependencies HandlerDependencies, options ...HandlerOption) *Han
 		hub:            dependencies.Hub,
 		authenticator:  dependencies.Authenticator,
 		protocol:       dependencies.Protocol,
+		driverAccess:   dependencies.DriverAccess,
 		logger:         slog.Default(),
 		allowedOrigins: make(map[string]struct{}),
 	}
@@ -152,6 +170,21 @@ func (handler *Handler) ServeHTTP(writer http.ResponseWriter, request *http.Requ
 		}
 		handler.logger.WarnContext(request.Context(), "resolve websocket subscription topics failed", "error", err)
 		response.Error(writer, http.StatusForbidden, "You do not have permission to receive these live updates.")
+		return
+	}
+
+	poolGate, err := handler.driverPoolGate(request.Context(), identity)
+	if err != nil {
+		if handshakeError, ok := errors.AsType[*HandshakeError](err); ok {
+			response.Error(writer, handshakeError.StatusCode, handshakeError.Message)
+			return
+		}
+		handler.logger.WarnContext(request.Context(), "check driver realtime access failed", "error", err)
+		response.Error(
+			writer,
+			http.StatusServiceUnavailable,
+			"Live updates are temporarily unavailable. Please try again shortly.",
+		)
 		return
 	}
 
@@ -204,6 +237,7 @@ func (handler *Handler) ServeHTTP(writer http.ResponseWriter, request *http.Requ
 		writerDone,
 		closeConnection,
 		stats,
+		poolGate,
 	)
 	readDone := make(chan struct{})
 	go func() {
@@ -308,6 +342,7 @@ func (handler *Handler) writePump(
 	done chan<- struct{},
 	closeConnection func(),
 	stats *connectionWriteStats,
+	poolGate *driverPoolGate,
 ) {
 	defer close(done)
 	defer closeConnection()
@@ -326,6 +361,15 @@ func (handler *Handler) writePump(
 		case envelope, ok := <-events:
 			if !ok {
 				return
+			}
+			if poolGate != nil && poolGate.gates(envelope) {
+				deliver, keepOpen := poolGate.allow(ctx)
+				if !keepOpen {
+					return
+				}
+				if !deliver {
+					continue
+				}
 			}
 			var message []byte
 			var err error

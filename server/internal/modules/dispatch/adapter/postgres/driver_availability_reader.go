@@ -2,6 +2,7 @@ package postgres
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"math"
 
@@ -9,6 +10,7 @@ import (
 	dispatchdomain "github.com/Easy-Bao/DrivingApp/server/internal/modules/dispatch/domain"
 	"github.com/Easy-Bao/DrivingApp/server/internal/platform/database/pgutil"
 	databasepostgres "github.com/Easy-Bao/DrivingApp/server/internal/platform/database/sqlc"
+	"github.com/jackc/pgx/v5"
 )
 
 var _ app.DriverAvailabilityReader = (*Store)(nil)
@@ -111,4 +113,31 @@ func toNativeDriverAvailabilityCount(value int64) (int, error) {
 		return 0, fmt.Errorf("onboard passenger count %d is outside native integer range", value)
 	}
 	return int(value), nil
+}
+
+var _ app.DriverRealtimeAccessReader = (*Store)(nil)
+
+func (store *Store) DriverRealtimeAccess(
+	ctx context.Context,
+	driverID int,
+) (dispatchdomain.DriverRealtimeAccess, error) {
+	if err := store.validate(); err != nil {
+		return dispatchdomain.DriverRealtimeAccess{}, err
+	}
+	dbDriverID, err := pgutil.ToPositiveInt32(driverID, "driver id")
+	if err != nil {
+		return dispatchdomain.DriverRealtimeAccess{}, err
+	}
+	row, err := store.queries.GetDriverRealtimeAccess(ctx, databasepostgres.GetDriverRealtimeAccessParams{
+		UserID:                     dbDriverID,
+		OnlineCutoff:               store.onlinePresenceCutoff(),
+		AllowUnverifiedTestDrivers: store.allowUnverifiedTestDrivers,
+	})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return dispatchdomain.DriverRealtimeAccess{}, nil
+	}
+	if err != nil {
+		return dispatchdomain.DriverRealtimeAccess{}, fmt.Errorf("load driver realtime access: %w", err)
+	}
+	return dispatchdomain.DriverRealtimeAccess{Allowed: row.Allowed, Online: row.Allowed && row.Online}, nil
 }

@@ -55,6 +55,12 @@ type RouteResolver func(
 ) (RouteMetrics, error)
 
 // DriverAvailabilityReader supplies bounded availability and public driver projections.
+// DriverRealtimeAccessReader reports whether a driver may hold a live
+// connection and whether shared ride requests should reach it.
+type DriverRealtimeAccessReader interface {
+	DriverRealtimeAccess(ctx context.Context, driverID int) (domain.DriverRealtimeAccess, error)
+}
+
 type DriverAvailabilityReader interface {
 	OnlineDrivers(ctx context.Context, driverIDs []int) ([]domain.OnlineDriver, error)
 	PublicDriverSummaries(ctx context.Context, limit int) ([]domain.PublicDriverSummary, error)

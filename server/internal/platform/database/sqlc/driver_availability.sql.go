@@ -11,6 +11,44 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const getDriverRealtimeAccess = `-- name: GetDriverRealtimeAccess :one
+SELECT
+    (
+        account.account_status = 'active'
+        AND (
+            account.is_verified = true
+            OR $1::boolean
+        )
+    )::boolean AS allowed,
+    COALESCE(
+        profile.is_online = true
+        AND profile.online_last_seen_at >= $2::timestamptz,
+        false
+    )::boolean AS online
+FROM users AS account
+LEFT JOIN driver_profiles AS profile ON profile.user_id = account.id
+WHERE account.id = $3
+  AND account.role = 'driver'
+`
+
+type GetDriverRealtimeAccessParams struct {
+	AllowUnverifiedTestDrivers bool               `db:"allow_unverified_test_drivers"`
+	OnlineCutoff               pgtype.Timestamptz `db:"online_cutoff"`
+	UserID                     int32              `db:"user_id"`
+}
+
+type GetDriverRealtimeAccessRow struct {
+	Allowed bool `db:"allowed"`
+	Online  bool `db:"online"`
+}
+
+func (q *Queries) GetDriverRealtimeAccess(ctx context.Context, arg GetDriverRealtimeAccessParams) (GetDriverRealtimeAccessRow, error) {
+	row := q.db.QueryRow(ctx, getDriverRealtimeAccess, arg.AllowUnverifiedTestDrivers, arg.OnlineCutoff, arg.UserID)
+	var i GetDriverRealtimeAccessRow
+	err := row.Scan(&i.Allowed, &i.Online)
+	return i, err
+}
+
 const listOnlineDrivers = `-- name: ListOnlineDrivers :many
 WITH eligible_profiles AS (
     SELECT

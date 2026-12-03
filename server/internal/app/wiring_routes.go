@@ -60,6 +60,7 @@ func registerApplicationRoutes(
 			websockethub.HandlerDependencies{
 				Hub:           modules.eventHub,
 				Authenticator: modules.verifier,
+				DriverAccess:  driverRealtimeAccess{reader: dependencies.dispatchStore},
 			},
 			websockethub.WithAllowedOrigins(dependencies.config.Security.AllowedOrigins),
 			websockethub.WithLogger(dependencies.applicationLogger),
