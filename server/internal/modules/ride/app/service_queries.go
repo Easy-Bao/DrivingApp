@@ -163,5 +163,11 @@ func validateTripHistoryQuery(query domain.TripHistoryQuery) error {
 	if query.ActiveOnly && query.Limit > 20 {
 		return errors.New("active trip history limit is invalid")
 	}
+	if !query.TripHistoryFilter.Valid() {
+		return errors.New("trip history filter is invalid")
+	}
+	if query.ActiveOnly && query.TripHistoryFilter != (domain.TripHistoryFilter{}) {
+		return errors.New("active trips cannot be filtered")
+	}
 	return nil
 }

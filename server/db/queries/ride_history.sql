@@ -8,6 +8,13 @@ WITH ride_page AS (
           OR
           (sqlc.arg('active_only')::boolean = false AND candidate.status IN ('completed', 'cancelled'))
       )
+      AND (sqlc.narg('status')::text IS NULL OR candidate.status = sqlc.narg('status')::text)
+      AND (sqlc.narg('created_from')::timestamptz IS NULL OR candidate.created_at >= sqlc.narg('created_from')::timestamptz)
+      AND (sqlc.narg('created_before')::timestamptz IS NULL OR candidate.created_at < sqlc.narg('created_before')::timestamptz)
+      AND (sqlc.narg('search_pattern')::text IS NULL
+           OR candidate.booking_reference ILIKE sqlc.narg('search_pattern')::text
+           OR COALESCE(candidate.pickup_name, '') ILIKE sqlc.narg('search_pattern')::text
+           OR COALESCE(candidate.dropoff_name, '') ILIKE sqlc.narg('search_pattern')::text)
       AND (sqlc.narg('before_created_at')::timestamptz IS NULL
            OR (candidate.created_at, candidate.id) < (sqlc.narg('before_created_at')::timestamptz, sqlc.arg('before_id')::int))
     ORDER BY candidate.created_at DESC, candidate.id DESC
@@ -63,6 +70,13 @@ LEFT JOIN driver_profiles AS driver_profile ON driver_profile.user_id = ride.dri
 WHERE ride.passenger_id = sqlc.arg('passenger_id')
 AND (sqlc.narg('before_created_at')::timestamptz IS NULL
        OR (ride.created_at, ride.id) < (sqlc.narg('before_created_at')::timestamptz, sqlc.arg('before_id')::int))
+AND (sqlc.narg('status')::text IS NULL OR ride.status = sqlc.narg('status')::text)
+AND (sqlc.narg('created_from')::timestamptz IS NULL OR ride.created_at >= sqlc.narg('created_from')::timestamptz)
+AND (sqlc.narg('created_before')::timestamptz IS NULL OR ride.created_at < sqlc.narg('created_before')::timestamptz)
+AND (sqlc.narg('search_pattern')::text IS NULL
+     OR ride.booking_reference ILIKE sqlc.narg('search_pattern')::text
+     OR COALESCE(ride.pickup_name, '') ILIKE sqlc.narg('search_pattern')::text
+     OR COALESCE(ride.dropoff_name, '') ILIKE sqlc.narg('search_pattern')::text)
 ORDER BY ride.created_at DESC, ride.id DESC
 LIMIT sqlc.arg('limit')::int
 OFFSET sqlc.arg('offset')::int;

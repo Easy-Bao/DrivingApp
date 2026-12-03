@@ -21,11 +21,18 @@ WITH ride_page AS (
           OR
           ($2::boolean = false AND candidate.status IN ('completed', 'cancelled'))
       )
-      AND ($3::timestamptz IS NULL
-           OR (candidate.created_at, candidate.id) < ($3::timestamptz, $4::int))
+      AND ($3::text IS NULL OR candidate.status = $3::text)
+      AND ($4::timestamptz IS NULL OR candidate.created_at >= $4::timestamptz)
+      AND ($5::timestamptz IS NULL OR candidate.created_at < $5::timestamptz)
+      AND ($6::text IS NULL
+           OR candidate.booking_reference ILIKE $6::text
+           OR COALESCE(candidate.pickup_name, '') ILIKE $6::text
+           OR COALESCE(candidate.dropoff_name, '') ILIKE $6::text)
+      AND ($7::timestamptz IS NULL
+           OR (candidate.created_at, candidate.id) < ($7::timestamptz, $8::int))
     ORDER BY candidate.created_at DESC, candidate.id DESC
-    LIMIT $6::int
-    OFFSET $5::int
+    LIMIT $10::int
+    OFFSET $9::int
 )
 SELECT ride.id, ride.booking_reference, ride.passenger_id, ride.driver_id, ride.status, ride.fare_amount, ride.ride_type, ride.pickup_latitude, ride.pickup_longitude, ride.pickup_name, ride.dropoff_latitude, ride.dropoff_longitude, ride.dropoff_name, ride.distance_km, ride.duration_minutes, ride.driver_name, ride.vehicle_type, ride.plate_number, ride.driver_rating, ride.created_at, ride.completed_at, ride.arrived_at, ride.waiting_until, ride.cancelled_by, ride.cancellation_reason, ride.cancellation_responsibility, ride.cancellation_details, ride.bid_session_id,
     COALESCE(settlement.payment_status, 'unpaid') AS payment_status,
@@ -61,6 +68,10 @@ ORDER BY ride_page.created_at DESC, ride_page.id DESC
 type ListDriverRidesParams struct {
 	DriverID        pgtype.Int4        `db:"driver_id"`
 	ActiveOnly      bool               `db:"active_only"`
+	Status          pgtype.Text        `db:"status"`
+	CreatedFrom     pgtype.Timestamptz `db:"created_from"`
+	CreatedBefore   pgtype.Timestamptz `db:"created_before"`
+	SearchPattern   pgtype.Text        `db:"search_pattern"`
 	BeforeCreatedAt pgtype.Timestamptz `db:"before_created_at"`
 	BeforeID        int32              `db:"before_id"`
 	Offset          int32              `db:"offset"`
@@ -87,6 +98,10 @@ func (q *Queries) ListDriverRides(ctx context.Context, arg ListDriverRidesParams
 	rows, err := q.db.Query(ctx, listDriverRides,
 		arg.DriverID,
 		arg.ActiveOnly,
+		arg.Status,
+		arg.CreatedFrom,
+		arg.CreatedBefore,
+		arg.SearchPattern,
 		arg.BeforeCreatedAt,
 		arg.BeforeID,
 		arg.Offset,
@@ -170,15 +185,26 @@ LEFT JOIN driver_profiles AS driver_profile ON driver_profile.user_id = ride.dri
 WHERE ride.passenger_id = $1
 AND ($2::timestamptz IS NULL
        OR (ride.created_at, ride.id) < ($2::timestamptz, $3::int))
+AND ($4::text IS NULL OR ride.status = $4::text)
+AND ($5::timestamptz IS NULL OR ride.created_at >= $5::timestamptz)
+AND ($6::timestamptz IS NULL OR ride.created_at < $6::timestamptz)
+AND ($7::text IS NULL
+     OR ride.booking_reference ILIKE $7::text
+     OR COALESCE(ride.pickup_name, '') ILIKE $7::text
+     OR COALESCE(ride.dropoff_name, '') ILIKE $7::text)
 ORDER BY ride.created_at DESC, ride.id DESC
-LIMIT $5::int
-OFFSET $4::int
+LIMIT $9::int
+OFFSET $8::int
 `
 
 type ListPassengerRidesParams struct {
 	PassengerID     int32              `db:"passenger_id"`
 	BeforeCreatedAt pgtype.Timestamptz `db:"before_created_at"`
 	BeforeID        int32              `db:"before_id"`
+	Status          pgtype.Text        `db:"status"`
+	CreatedFrom     pgtype.Timestamptz `db:"created_from"`
+	CreatedBefore   pgtype.Timestamptz `db:"created_before"`
+	SearchPattern   pgtype.Text        `db:"search_pattern"`
 	Offset          int32              `db:"offset"`
 	Limit           int32              `db:"limit"`
 }
@@ -203,6 +229,10 @@ func (q *Queries) ListPassengerRides(ctx context.Context, arg ListPassengerRides
 		arg.PassengerID,
 		arg.BeforeCreatedAt,
 		arg.BeforeID,
+		arg.Status,
+		arg.CreatedFrom,
+		arg.CreatedBefore,
+		arg.SearchPattern,
 		arg.Offset,
 		arg.Limit,
 	)

@@ -116,6 +116,54 @@ DELETE FROM rides WHERE id=5;`); err != nil {
 	if err != nil || len(active) != 0 {
 		t.Fatalf("active=%v err=%v", active, err)
 	}
+
+	// Filters narrow the list before paging, for passengers and drivers.
+	if _, err := conn.Exec(ctx, `
+INSERT INTO rides(id,passenger_id,driver_id,status,fare_amount,created_at,pickup_name,dropoff_name) VALUES
+ (9,1,2,'cancelled',1000,'2026-11-05 08:00:00+00','Mall_of Asia','Airport 100%'),
+ (10,1,2,'cancelled',1000,'2026-11-20 08:00:00+00','Home','Office');`); err != nil {
+		t.Fatal(err)
+	}
+	text := func(value string) pgtype.Text { return pgtype.Text{String: value, Valid: true} }
+	stamp := func(value string) pgtype.Timestamptz {
+		parsed, err := time.Parse(time.RFC3339, value)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return pgtype.Timestamptz{Time: parsed, Valid: true}
+	}
+	filtered := func(params databasepostgres.ListPassengerRidesParams) []int32 {
+		t.Helper()
+		params.PassengerID, params.Limit = 1, 10
+		rows, err := queries.ListPassengerRides(ctx, params)
+		if err != nil {
+			t.Fatal(err)
+		}
+		ids := []int32{}
+		for _, row := range rows {
+			ids = append(ids, row.Ride.ID)
+		}
+		return ids
+	}
+	for name, check := range map[string]struct {
+		params databasepostgres.ListPassengerRidesParams
+		want   []int32
+	}{
+		"status":           {databasepostgres.ListPassengerRidesParams{Status: text("cancelled")}, []int32{10, 9}},
+		"from":             {databasepostgres.ListPassengerRidesParams{Status: text("cancelled"), CreatedFrom: stamp("2026-11-10T00:00:00Z")}, []int32{10}},
+		"before":           {databasepostgres.ListPassengerRidesParams{CreatedBefore: stamp("2026-10-23T10:30:00Z")}, []int32{6, 4, 3, 2, 1}},
+		"search":           {databasepostgres.ListPassengerRidesParams{SearchPattern: text("%airport 100\\%%")}, []int32{9}},
+		"escaped wildcard": {databasepostgres.ListPassengerRidesParams{SearchPattern: text("%l\\_o%")}, []int32{9}},
+		"literal wildcard": {databasepostgres.ListPassengerRidesParams{SearchPattern: text("%e\\_o%")}, []int32{}},
+	} {
+		if got := filtered(check.params); !slices.Equal(got, check.want) {
+			t.Fatalf("%s: got %v want %v", name, got, check.want)
+		}
+	}
+	driverCancelled, err := queries.ListDriverRides(ctx, databasepostgres.ListDriverRidesParams{DriverID: pgtype.Int4{Int32: 2, Valid: true}, Status: text("cancelled"), Limit: 10})
+	if err != nil || len(driverCancelled) != 2 || driverCancelled[0].Ride.ID != 10 {
+		t.Fatalf("driver cancelled=%v err=%v", len(driverCancelled), err)
+	}
 	if err := executeEmbeddedMigration(ctx, conn, "2026102302_review_index_cleanup.down.sql"); err != nil {
 		t.Fatal(err)
 	}

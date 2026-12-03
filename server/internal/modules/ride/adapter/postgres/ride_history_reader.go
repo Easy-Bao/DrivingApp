@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"strings"
+	"time"
 
 	ports "github.com/Easy-Bao/DrivingApp/server/internal/modules/ride/app"
 	"github.com/Easy-Bao/DrivingApp/server/internal/modules/ride/domain"
@@ -40,6 +41,10 @@ func (repository *RideRepository) DriverTrips(
 	items, err := repository.queries.ListDriverRides(ctx, databasepostgres.ListDriverRidesParams{
 		DriverID:        pgtype.Int4{Int32: dbDriverID, Valid: true},
 		ActiveOnly:      history.ActiveOnly,
+		Status:          historyStatus(history.TripHistoryFilter),
+		CreatedFrom:     optionalTimestamp(history.CreatedFrom),
+		CreatedBefore:   optionalTimestamp(history.CreatedBefore),
+		SearchPattern:   historySearch(history.TripHistoryFilter),
 		Offset:          offset,
 		Limit:           limit,
 		BeforeCreatedAt: pgtype.Timestamptz{Time: history.BeforeCreatedAt, Valid: !history.BeforeCreatedAt.IsZero()},
@@ -82,6 +87,10 @@ func (repository *RideRepository) PassengerRides(
 	}
 	items, err := repository.queries.ListPassengerRides(ctx, databasepostgres.ListPassengerRidesParams{
 		PassengerID:     dbPassengerID,
+		Status:          historyStatus(history.TripHistoryFilter),
+		CreatedFrom:     optionalTimestamp(history.CreatedFrom),
+		CreatedBefore:   optionalTimestamp(history.CreatedBefore),
+		SearchPattern:   historySearch(history.TripHistoryFilter),
 		Offset:          offset,
 		Limit:           limit,
 		BeforeCreatedAt: pgtype.Timestamptz{Time: history.BeforeCreatedAt, Valid: !history.BeforeCreatedAt.IsZero()},
@@ -100,6 +109,19 @@ func (repository *RideRepository) PassengerRides(
 		result = append(result, ride)
 	}
 	return result, nil
+}
+
+func historyStatus(filter domain.TripHistoryFilter) pgtype.Text {
+	return pgtype.Text{String: string(filter.Status), Valid: filter.Status != ""}
+}
+
+func historySearch(filter domain.TripHistoryFilter) pgtype.Text {
+	pattern := filter.SearchPattern()
+	return pgtype.Text{String: pattern, Valid: pattern != ""}
+}
+
+func optionalTimestamp(value time.Time) pgtype.Timestamptz {
+	return pgtype.Timestamptz{Time: value, Valid: !value.IsZero()}
 }
 
 func (repository *RideRepository) PassengerRecentRides(
