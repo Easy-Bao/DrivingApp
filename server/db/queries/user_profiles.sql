@@ -148,6 +148,16 @@ LIMIT $2 OFFSET $3;
 DELETE FROM notifications
 WHERE id = $1 AND user_id = $2;
 
+-- name: MarkNotificationRead :execrows
+UPDATE notifications
+SET is_read = true
+WHERE id = $1 AND user_id = $2;
+
+-- name: CountUnreadNotifications :one
+SELECT count(*)::int AS unread
+FROM notifications
+WHERE user_id = $1 AND is_read = false;
+
 -- name: MarkAllNotificationsRead :exec
 UPDATE notifications
 SET is_read = true

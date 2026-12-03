@@ -228,6 +228,17 @@ func (repository *DocumentRepository) Review(
 			return domain.Document{}, fmt.Errorf("verify driver after document approval: %w", err)
 		}
 	}
+	// The upload screen promises a notice once the review is complete; it is
+	// written with the decision so neither exists without the other.
+	reviewedType := domain.Type(updated.DocumentType)
+	title, body := domain.ReviewNotice(reviewedType, status)
+	if err := txQueries.NotifyDriverDocumentReviewed(ctx, databasepostgres.NotifyDriverDocumentReviewedParams{
+		UserID: updated.DriverID,
+		Title:  title,
+		Body:   body,
+	}); err != nil {
+		return domain.Document{}, fmt.Errorf("notify driver of document review: %w", err)
+	}
 	if err := transaction.Commit(ctx); err != nil {
 		return domain.Document{}, fmt.Errorf("commit driver document review: %w", err)
 	}

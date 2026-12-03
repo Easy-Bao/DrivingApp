@@ -71,3 +71,7 @@ WHERE driver_id = $1
   AND document_type = $2
   AND status = 'pending'
 RETURNING storage_key;
+
+-- name: NotifyDriverDocumentReviewed :exec
+INSERT INTO notifications (user_id, type, title, body)
+VALUES ($1, 'document', $2, $3);

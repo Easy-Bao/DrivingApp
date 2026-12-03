@@ -228,6 +228,33 @@ func (service *ProfileService) DeleteNotification(
 	return nil
 }
 
+func (service *ProfileService) MarkNotificationRead(ctx context.Context, userID, notificationID int) error {
+	if service == nil || service.notifications == nil {
+		return ErrNotificationUnavailable
+	}
+	if userID <= 0 || notificationID <= 0 {
+		return errors.New("notification identity is invalid")
+	}
+	if err := service.notifications.MarkNotificationRead(ctx, userID, notificationID); err != nil {
+		return fmt.Errorf("mark notification read: %w", err)
+	}
+	return nil
+}
+
+func (service *ProfileService) UnreadNotificationCount(ctx context.Context, userID int) (int, error) {
+	if service == nil || service.notifications == nil {
+		return 0, ErrNotificationUnavailable
+	}
+	if userID <= 0 {
+		return 0, errors.New("notification user id is invalid")
+	}
+	count, err := service.notifications.UnreadNotificationCount(ctx, userID)
+	if err != nil {
+		return 0, fmt.Errorf("count unread notifications: %w", err)
+	}
+	return count, nil
+}
+
 func (service *ProfileService) MarkAllNotificationsRead(ctx context.Context, userID int) error {
 	if service == nil || service.notifications == nil {
 		return ErrNotificationUnavailable

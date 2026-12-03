@@ -71,6 +71,50 @@ func (repository *ProfileRepository) MarkAllNotificationsRead(ctx context.Contex
 	return nil
 }
 
+func (repository *ProfileRepository) MarkNotificationRead(
+	ctx context.Context,
+	userID int,
+	notificationID int,
+) error {
+	if err := repository.validate(); err != nil {
+		return fmt.Errorf("validate profile repository: %w", err)
+	}
+	dbUserID, err := pgutil.ToPositiveInt32(userID, "user id")
+	if err != nil {
+		return fmt.Errorf("convert notification user id: %w", err)
+	}
+	dbNotificationID, err := pgutil.ToPositiveInt32(notificationID, "notification id")
+	if err != nil {
+		return fmt.Errorf("convert notification id: %w", err)
+	}
+	updated, err := repository.queries.MarkNotificationRead(ctx, databasepostgres.MarkNotificationReadParams{
+		ID:     dbNotificationID,
+		UserID: dbUserID,
+	})
+	if err != nil {
+		return fmt.Errorf("mark notification read: %w", err)
+	}
+	if updated == 0 {
+		return domain.ErrNotificationNotFound
+	}
+	return nil
+}
+
+func (repository *ProfileRepository) UnreadNotificationCount(ctx context.Context, userID int) (int, error) {
+	if err := repository.validate(); err != nil {
+		return 0, fmt.Errorf("validate profile repository: %w", err)
+	}
+	dbUserID, err := pgutil.ToPositiveInt32(userID, "user id")
+	if err != nil {
+		return 0, fmt.Errorf("convert notification user id: %w", err)
+	}
+	count, err := repository.queries.CountUnreadNotifications(ctx, dbUserID)
+	if err != nil {
+		return 0, fmt.Errorf("count unread notifications: %w", err)
+	}
+	return int(count), nil
+}
+
 func (repository *ProfileRepository) DeleteNotification(
 	ctx context.Context,
 	userID int,

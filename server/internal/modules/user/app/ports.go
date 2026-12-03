@@ -28,6 +28,8 @@ type AvatarStore interface {
 // NotificationStore provides the notification read and mutation boundary.
 type NotificationStore interface {
 	MarkAllNotificationsRead(ctx context.Context, userID int) error
+	MarkNotificationRead(ctx context.Context, userID, notificationID int) error
+	UnreadNotificationCount(ctx context.Context, userID int) (int, error)
 	Notifications(ctx context.Context, userID, limit, offset int) ([]domain.Notification, error)
 	DeleteNotification(ctx context.Context, userID, notificationID int) error
 }

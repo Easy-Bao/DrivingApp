@@ -14,6 +14,7 @@ import (
 	sharedrequest "github.com/Easy-Bao/DrivingApp/server/internal/platform/httpx/request"
 	"github.com/Easy-Bao/DrivingApp/server/internal/platform/httpx/response"
 	"github.com/Easy-Bao/DrivingApp/server/internal/platform/security"
+	"github.com/go-chi/chi/v5"
 )
 
 type Handler struct {
@@ -295,8 +296,28 @@ func writeProfileReadError(w http.ResponseWriter, err error) {
 	response.Error(w, http.StatusInternalServerError, "Your profile is temporarily unavailable.")
 }
 
+// notificationOwnerID resolves whose notifications a request addresses: the
+// signed-in account for /users/me routes, or the passenger in the path for the
+// older passenger routes, which must be the signed-in account.
+func (handler *Handler) notificationOwnerID(w http.ResponseWriter, r *http.Request) (int, bool) {
+	if chi.URLParam(r, "id") != "" {
+		return handler.authorizedPassengerID(w, r)
+	}
+	actorID, ok := handler.identity(r)
+	if !ok {
+		response.Error(w, http.StatusUnauthorized, "unauthorized")
+		return 0, false
+	}
+	return actorID, true
+}
+
+type notificationPage struct {
+	response.OffsetPage[NotificationResponse]
+	UnreadCount *int `json:"unread_count,omitempty"`
+}
+
 func (handler *Handler) Notifications(w http.ResponseWriter, r *http.Request) {
-	targetID, ok := handler.authorizedPassengerID(w, r)
+	targetID, ok := handler.notificationOwnerID(w, r)
 	if !ok {
 		return
 	}
@@ -314,11 +335,44 @@ func (handler *Handler) Notifications(w http.ResponseWriter, r *http.Request) {
 		response.Error(w, http.StatusInternalServerError, "Notifications are temporarily unavailable.")
 		return
 	}
-	response.JSON(w, http.StatusOK, response.NewOffsetPage(NewNotificationResponses(items), page.Limit, page.Offset))
+	result := notificationPage{
+		OffsetPage: response.NewOffsetPage(NewNotificationResponses(items), page.Limit, page.Offset),
+	}
+	// The count is a convenience for badges; the list is still useful without it.
+	if unread, err := handler.service.UnreadNotificationCount(r.Context(), targetID); err == nil {
+		result.UnreadCount = &unread
+	} else {
+		slog.WarnContext(r.Context(), "count unread notifications failed", "error", err)
+	}
+	response.JSON(w, http.StatusOK, result)
+}
+
+func (handler *Handler) MarkNotificationRead(w http.ResponseWriter, r *http.Request) {
+	targetID, ok := handler.notificationOwnerID(w, r)
+	if !ok {
+		return
+	}
+	notificationID, ok := sharedrequest.PositiveIntParam(w, r, "notificationID", "invalid notification")
+	if !ok {
+		return
+	}
+	if handler == nil || handler.service == nil {
+		response.Error(w, http.StatusInternalServerError, "The notification could not be marked as read.")
+		return
+	}
+	if err := handler.service.MarkNotificationRead(r.Context(), targetID, notificationID); err != nil {
+		if errors.Is(err, domain.ErrNotificationNotFound) {
+			response.Error(w, http.StatusNotFound, "notification not found")
+			return
+		}
+		response.Error(w, http.StatusInternalServerError, "The notification could not be marked as read.")
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
 }
 
 func (handler *Handler) MarkAllNotificationsRead(w http.ResponseWriter, r *http.Request) {
-	targetID, ok := handler.authorizedPassengerID(w, r)
+	targetID, ok := handler.notificationOwnerID(w, r)
 	if !ok {
 		return
 	}
@@ -334,7 +388,7 @@ func (handler *Handler) MarkAllNotificationsRead(w http.ResponseWriter, r *http.
 }
 
 func (handler *Handler) DeleteNotification(w http.ResponseWriter, r *http.Request) {
-	targetID, ok := handler.authorizedPassengerID(w, r)
+	targetID, ok := handler.notificationOwnerID(w, r)
 	if !ok {
 		return
 	}

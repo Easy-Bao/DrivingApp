@@ -258,6 +258,22 @@ func (q *Queries) MarkDriverVerifiedWhenDocumentsApproved(ctx context.Context, a
 	return result.RowsAffected(), nil
 }
 
+const notifyDriverDocumentReviewed = `-- name: NotifyDriverDocumentReviewed :exec
+INSERT INTO notifications (user_id, type, title, body)
+VALUES ($1, 'document', $2, $3)
+`
+
+type NotifyDriverDocumentReviewedParams struct {
+	UserID int32  `db:"user_id"`
+	Title  string `db:"title"`
+	Body   string `db:"body"`
+}
+
+func (q *Queries) NotifyDriverDocumentReviewed(ctx context.Context, arg NotifyDriverDocumentReviewedParams) error {
+	_, err := q.db.Exec(ctx, notifyDriverDocumentReviewed, arg.UserID, arg.Title, arg.Body)
+	return err
+}
+
 const reviewDriverDocument = `-- name: ReviewDriverDocument :one
 UPDATE driver_documents
 SET status = $2, reviewed_at = $3, reviewed_by = $4

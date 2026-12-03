@@ -22,6 +22,7 @@ type Querier interface {
 	CountActiveRidesForAcceptance(ctx context.Context, driverID pgtype.Int4) (int64, error)
 	CountActiveRidesForDriver(ctx context.Context, driverID pgtype.Int4) (int64, error)
 	CountPrivateObjectsPendingExternalStorage(ctx context.Context) (int64, error)
+	CountUnreadNotifications(ctx context.Context, userID int32) (int32, error)
 	CreateAcceptedRide(ctx context.Context, arg CreateAcceptedRideParams) (Ride, error)
 	CreateAuditEvent(ctx context.Context, arg CreateAuditEventParams) (AuditEvent, error)
 	CreateBidOffer(ctx context.Context, arg CreateBidOfferParams) (BidOffer, error)
@@ -118,11 +119,13 @@ type Querier interface {
 	MarkBidSessionAccepted(ctx context.Context, arg MarkBidSessionAcceptedParams) (BidSession, error)
 	MarkChatRoomRead(ctx context.Context, arg MarkChatRoomReadParams) error
 	MarkDriverVerifiedWhenDocumentsApproved(ctx context.Context, arg MarkDriverVerifiedWhenDocumentsApprovedParams) (int64, error)
+	MarkNotificationRead(ctx context.Context, arg MarkNotificationReadParams) (int64, error)
 	MarkRideArrived(ctx context.Context, arg MarkRideArrivedParams) (Ride, error)
 	MarkRidePassengerNoShow(ctx context.Context, arg MarkRidePassengerNoShowParams) (Ride, error)
 	MarkRideSettlementOutcome(ctx context.Context, arg MarkRideSettlementOutcomeParams) (RideSettlement, error)
 	MarkUserVerified(ctx context.Context, id int32) (int64, error)
 	MigrateChatRoomState(ctx context.Context, arg MigrateChatRoomStateParams) error
+	NotifyDriverDocumentReviewed(ctx context.Context, arg NotifyDriverDocumentReviewedParams) error
 	PassengerAvatarStorageKey(ctx context.Context, userID int32) (string, error)
 	RefreshDriverProfileRating(ctx context.Context, driverID int32) error
 	RejectDriverPendingBidOffers(ctx context.Context, arg RejectDriverPendingBidOffersParams) ([]RejectDriverPendingBidOffersRow, error)

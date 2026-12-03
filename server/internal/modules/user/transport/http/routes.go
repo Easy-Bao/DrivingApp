@@ -39,8 +39,26 @@ func (router *Router) RegisterRoutes(mux chi.Router) {
 		withPolicy(middleware.RouteDocumentUpload, passengerOnly).Post("/passengers/{id}/avatar", router.handler.AvatarUpload)
 		withPolicy(middleware.RouteRead, passengerOnly).Get("/passengers/{id}/notifications", router.handler.Notifications)
 		withPolicy(middleware.RouteCommand, passengerOnly).Post("/passengers/{id}/notifications/read-all", router.handler.MarkAllNotificationsRead)
+		withPolicy(middleware.RouteCommand, passengerOnly).Patch(
+			"/passengers/{id}/notifications/{notificationID}/read",
+			router.handler.MarkNotificationRead,
+		)
 		withPolicy(middleware.RouteCommand, passengerOnly).Delete(
 			"/passengers/{id}/notifications/{notificationID}",
+			router.handler.DeleteNotification,
+		)
+		// Every signed-in account, driver or passenger, has an inbox.
+		withPolicy(middleware.RouteRead).Get("/users/me/notifications", router.handler.Notifications)
+		withPolicy(middleware.RouteCommand).Post(
+			"/users/me/notifications/read-all",
+			router.handler.MarkAllNotificationsRead,
+		)
+		withPolicy(middleware.RouteCommand).Patch(
+			"/users/me/notifications/{notificationID}/read",
+			router.handler.MarkNotificationRead,
+		)
+		withPolicy(middleware.RouteCommand).Delete(
+			"/users/me/notifications/{notificationID}",
 			router.handler.DeleteNotification,
 		)
 		withPolicy(middleware.RouteRead, driverOnly).Get("/drivers/{id}", router.handler.DriverProfile)

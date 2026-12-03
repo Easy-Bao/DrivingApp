@@ -11,6 +11,19 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const countUnreadNotifications = `-- name: CountUnreadNotifications :one
+SELECT count(*)::int AS unread
+FROM notifications
+WHERE user_id = $1 AND is_read = false
+`
+
+func (q *Queries) CountUnreadNotifications(ctx context.Context, userID int32) (int32, error) {
+	row := q.db.QueryRow(ctx, countUnreadNotifications, userID)
+	var unread int32
+	err := row.Scan(&unread)
+	return unread, err
+}
+
 const deleteNotification = `-- name: DeleteNotification :execrows
 DELETE FROM notifications
 WHERE id = $1 AND user_id = $2
@@ -288,6 +301,25 @@ WHERE user_id = $1 AND is_read = false
 func (q *Queries) MarkAllNotificationsRead(ctx context.Context, userID int32) error {
 	_, err := q.db.Exec(ctx, markAllNotificationsRead, userID)
 	return err
+}
+
+const markNotificationRead = `-- name: MarkNotificationRead :execrows
+UPDATE notifications
+SET is_read = true
+WHERE id = $1 AND user_id = $2
+`
+
+type MarkNotificationReadParams struct {
+	ID     int32 `db:"id"`
+	UserID int32 `db:"user_id"`
+}
+
+func (q *Queries) MarkNotificationRead(ctx context.Context, arg MarkNotificationReadParams) (int64, error) {
+	result, err := q.db.Exec(ctx, markNotificationRead, arg.ID, arg.UserID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const touchDriverOnlineLastSeen = `-- name: TouchDriverOnlineLastSeen :execrows

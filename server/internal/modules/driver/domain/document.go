@@ -74,3 +74,28 @@ type Content struct {
 	Document Document
 	Bytes    []byte
 }
+
+// Label names the document type the way drivers see it.
+func (documentType Type) Label() string {
+	switch documentType {
+	case DriverLicense:
+		return "driver license"
+	case VehicleRegistration:
+		return "vehicle registration"
+	case VehicleInsurance:
+		return "vehicle insurance"
+	case GovernmentID:
+		return "government ID"
+	default:
+		return "document"
+	}
+}
+
+// ReviewNotice is the inbox message telling a driver how a review ended.
+func ReviewNotice(documentType Type, status Status) (title, body string) {
+	label := documentType.Label()
+	if status == Approved {
+		return "Document approved", "Your " + label + " was approved."
+	}
+	return "Document needs attention", "Your " + label + " was not approved. Upload a clear, current copy from Documents."
+}

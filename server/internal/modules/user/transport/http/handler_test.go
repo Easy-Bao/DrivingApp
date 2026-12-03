@@ -3,6 +3,7 @@ package http
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"mime/multipart"
@@ -115,12 +116,30 @@ func TestPassengerForbiddenWhenAccessingOtherAccount(t *testing.T) {
 
 type notificationStore struct {
 	app.ProfileStore
-	markedUser int
-	err        error
+	markedUser   int
+	readUser     int
+	readID       int
+	unread       int
+	readErr      error
+	countErr     error
+	err          error
+	notification []domain.Notification
+}
+
+func (s *notificationStore) MarkNotificationRead(_ context.Context, userID, notificationID int) error {
+	if s.readErr != nil {
+		return s.readErr
+	}
+	s.readUser, s.readID = userID, notificationID
+	return nil
+}
+
+func (s *notificationStore) UnreadNotificationCount(context.Context, int) (int, error) {
+	return s.unread, s.countErr
 }
 
 func (s *notificationStore) Notifications(context.Context, int, int, int) ([]domain.Notification, error) {
-	return nil, nil
+	return s.notification, nil
 }
 func (s *notificationStore) DeleteNotification(context.Context, int, int) error { return nil }
 func (s *notificationStore) MarkAllNotificationsRead(_ context.Context, userID int) error {
@@ -387,5 +406,101 @@ func TestDriverProfileMalformedIDReturnsDriverError(t *testing.T) {
 	}
 	if !strings.Contains(rec.Body.String(), "invalid driver id") {
 		t.Fatalf("body = %s, want invalid driver id", rec.Body.String())
+	}
+}
+
+func newNotificationRouter(t *testing.T, store *notificationStore) (*chi.Mux, *security.TokenManager) {
+	t.Helper()
+	manager := security.NewTokenManager("user-handler-test-secret")
+	routeSecurity := middleware.NewRouteSecurity(middleware.RouteSecurityDependencies{
+		Idempotency: middleware.NewIdempotency(middleware.IdempotencyDependencies{Store: middleware.NewMemoryIdempotencyStore()}),
+	})
+	router := chi.NewRouter()
+	NewRouter(Dependencies{
+		Service:       app.NewProfileService(app.ProfileServiceDependencies{Repository: store, Notifications: store}),
+		Verifier:      manager,
+		RouteSecurity: routeSecurity,
+	}).RegisterRoutes(router)
+	return router, manager
+}
+
+func sendNotificationRequest(
+	t *testing.T,
+	router http.Handler,
+	manager *security.TokenManager,
+	role, method, path string,
+) *httptest.ResponseRecorder {
+	t.Helper()
+	token, err := manager.IssueWithRole("9", role)
+	if err != nil {
+		t.Fatal(err)
+	}
+	req := httptest.NewRequest(method, path, nil)
+	req.Header.Set("Authorization", "Bearer "+token)
+	req.Header.Set("Idempotency-Key", "notification-"+method+path)
+	recorder := httptest.NewRecorder()
+	router.ServeHTTP(recorder, req)
+	return recorder
+}
+
+func TestDriversHaveAnInboxWithAnUnreadCount(t *testing.T) {
+	store := &notificationStore{
+		unread:       2,
+		notification: []domain.Notification{{ID: 4, UserID: 9, Title: "Documents approved"}},
+	}
+	router, manager := newNotificationRouter(t, store)
+
+	recorder := sendNotificationRequest(t, router, manager, "driver", http.MethodGet, "/api/v1/users/me/notifications")
+
+	if recorder.Code != http.StatusOK {
+		t.Fatalf("status=%d body=%s", recorder.Code, recorder.Body.String())
+	}
+	var body struct {
+		Items       []NotificationResponse `json:"items"`
+		UnreadCount *int                   `json:"unread_count"`
+	}
+	if err := json.Unmarshal(recorder.Body.Bytes(), &body); err != nil {
+		t.Fatal(err)
+	}
+	if len(body.Items) != 1 || body.Items[0].ID != 4 || body.UnreadCount == nil || *body.UnreadCount != 2 {
+		t.Fatalf("body = %s", recorder.Body.String())
+	}
+}
+
+func TestInboxStillListsWhenTheUnreadCountFails(t *testing.T) {
+	store := &notificationStore{countErr: errors.New("unavailable")}
+	router, manager := newNotificationRouter(t, store)
+
+	recorder := sendNotificationRequest(t, router, manager, "driver", http.MethodGet, "/api/v1/users/me/notifications")
+
+	if recorder.Code != http.StatusOK || strings.Contains(recorder.Body.String(), "unread_count") {
+		t.Fatalf("status=%d body=%s", recorder.Code, recorder.Body.String())
+	}
+}
+
+func TestMarkOneNotificationRead(t *testing.T) {
+	for _, tt := range []struct {
+		name, role, path string
+		readErr          error
+		status           int
+	}{
+		{name: "own inbox", role: "driver", path: "/api/v1/users/me/notifications/4/read", status: 204},
+		{name: "passenger route", role: "passenger", path: "/api/v1/passengers/9/notifications/4/read", status: 204},
+		{name: "other passenger", role: "passenger", path: "/api/v1/passengers/10/notifications/4/read", status: 403},
+		{name: "missing", role: "driver", path: "/api/v1/users/me/notifications/4/read", readErr: domain.ErrNotificationNotFound, status: 404},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			store := &notificationStore{readErr: tt.readErr}
+			router, manager := newNotificationRouter(t, store)
+
+			recorder := sendNotificationRequest(t, router, manager, tt.role, http.MethodPatch, tt.path)
+
+			if recorder.Code != tt.status {
+				t.Fatalf("status=%d body=%s", recorder.Code, recorder.Body.String())
+			}
+			if tt.status == http.StatusNoContent && (store.readUser != 9 || store.readID != 4) {
+				t.Fatalf("marked user %d notification %d", store.readUser, store.readID)
+			}
+		})
 	}
 }
