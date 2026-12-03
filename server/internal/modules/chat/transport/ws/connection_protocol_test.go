@@ -498,3 +498,35 @@ func TestChatCompatibilityEndpointUsesSharedWebSocketEngine(t *testing.T) {
 		t.Fatal("shared websocket engine did not forward chat input to the protocol")
 	}
 }
+
+func TestChatMessageEventsGiveAFetchPathNotTheStorageKey(t *testing.T) {
+	protocol := &ConnectionProtocol{}
+	cases := map[string]map[string]any{
+		"current event": {"sender_id": "9", "has_image": true, "text": "", "created_at": "2026-10-10T10:00:00Z"},
+		// Events published before the change still carry the storage key.
+		"older event": {"sender_id": "9", "image_key": "minio/v1/abc", "text": "", "created_at": "2026-10-10T10:00:00Z"},
+	}
+	for name, payload := range cases {
+		t.Run(name, func(t *testing.T) {
+			envelope, err := event.New("message-1", event.ChatMessageCreated, time.Now().UTC(), event.Scope{RoomID: "303"}, payload)
+			if err != nil {
+				t.Fatalf("New() error = %v", err)
+			}
+			encoded, err := protocol.EncodeEnvelope(envelope)
+			if err != nil {
+				t.Fatalf("EncodeEnvelope() error = %v", err)
+			}
+			if strings.Contains(string(encoded), "minio/") {
+				t.Fatalf("event carries the storage key: %s", encoded)
+			}
+			var outbound map[string]any
+			if err := json.Unmarshal(encoded, &outbound); err != nil {
+				t.Fatal(err)
+			}
+			const want = "/api/v1/chat/rooms/303/messages/message-1/image"
+			if outbound["has_image"] != true || outbound["image_url"] != want || outbound["image_key"] != want {
+				t.Fatalf("image fields = %#v", outbound)
+			}
+		})
+	}
+}

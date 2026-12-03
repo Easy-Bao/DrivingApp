@@ -37,7 +37,7 @@ class const ChatMessageDto({
 
     return ChatMessageDto(
       id: id,
-      imageKey: _readString(json['image_key'], 'image_key'),
+      imageKey: _readImageReference(json),
       text: text,
       senderId: senderId,
       createdAt: createdAt,
@@ -88,6 +88,16 @@ Map<String, Object?> _canonicalPayload(Map<String, dynamic> json) => {
   'created_at': json['createdAt'] ?? json['created_at'],
   'delivery_status': json['deliveryStatus'] ?? json['delivery_status'],
 };
+
+/// Marks a message that has a picture. Pictures are fetched by message id,
+/// so this is only a reference: the fetch path, or the older key field.
+String _readImageReference(Map<String, dynamic> json) {
+  final url = _readString(json['image_url'], 'image_url');
+  if (url.isNotEmpty) return url;
+  final key = _readString(json['image_key'], 'image_key');
+  if (key.isNotEmpty) return key;
+  return json['has_image'] == true ? 'image' : '';
+}
 
 String _readString(Object? value, String field) {
   return switch (value) {

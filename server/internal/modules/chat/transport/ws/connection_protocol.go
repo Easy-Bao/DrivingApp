@@ -172,7 +172,9 @@ func (protocol *ConnectionProtocol) EncodeEnvelope(envelope events.Envelope) ([]
 	switch envelope.Type {
 	case events.ChatMessageCreated:
 		var payload struct {
-			SenderID  string `json:"sender_id"`
+			SenderID string `json:"sender_id"`
+			HasImage bool   `json:"has_image"`
+			// ImageKey is read only from events published before has_image.
 			ImageKey  string `json:"image_key,omitempty"`
 			Text      string `json:"text"`
 			CreatedAt string `json:"created_at"`
@@ -180,14 +182,23 @@ func (protocol *ConnectionProtocol) EncodeEnvelope(envelope events.Envelope) ([]
 		if err := json.Unmarshal(envelope.Payload, &payload); err != nil {
 			return nil, fmt.Errorf("decode chat message event: %w", err)
 		}
-		if envelope.Scope.RoomID == "" || payload.SenderID == "" || (payload.Text == "" && payload.ImageKey == "") {
+		hasImage := payload.HasImage || payload.ImageKey != ""
+		if envelope.Scope.RoomID == "" || payload.SenderID == "" || (payload.Text == "" && !hasImage) {
 			return nil, errors.New("chat message event is incomplete")
 		}
+		var imageURL string
+		if hasImage {
+			imageURL = domain.ImagePath(envelope.Scope.RoomID, envelope.ID)
+		}
 		return json.Marshal(struct {
-			Type      string `json:"type"`
-			ID        string `json:"id"`
-			RoomID    string `json:"room_id"`
-			SenderID  string `json:"sender_id"`
+			Type     string `json:"type"`
+			ID       string `json:"id"`
+			RoomID   string `json:"room_id"`
+			SenderID string `json:"sender_id"`
+			HasImage bool   `json:"has_image"`
+			ImageURL string `json:"image_url,omitempty"`
+			// ImageKey repeats ImageURL for app versions that only check
+			// whether it is set.
 			ImageKey  string `json:"image_key,omitempty"`
 			Text      string `json:"text"`
 			CreatedAt string `json:"created_at"`
@@ -196,7 +207,9 @@ func (protocol *ConnectionProtocol) EncodeEnvelope(envelope events.Envelope) ([]
 			ID:        envelope.ID,
 			RoomID:    envelope.Scope.RoomID,
 			SenderID:  payload.SenderID,
-			ImageKey:  payload.ImageKey,
+			HasImage:  hasImage,
+			ImageURL:  imageURL,
+			ImageKey:  imageURL,
 			Text:      payload.Text,
 			CreatedAt: payload.CreatedAt,
 		})

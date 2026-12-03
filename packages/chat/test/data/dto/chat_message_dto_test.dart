@@ -44,4 +44,33 @@ void main() {
       throwsA(isA<FormatException>()),
     );
   });
+
+  test('a picture message is recognised from the fetch path or flag', () {
+    final withPath = ChatMessageDto.fromJson(const {
+      'id': 'picture-2',
+      'text': '',
+      'sender_id': '7',
+      'created_at': '2026-10-23T00:00:00Z',
+      'has_image': true,
+      'image_url': '/api/v1/chat/rooms/ride-1/messages/picture-2/image',
+    }).toEntity(currentUserId: '7');
+    final withFlagOnly = ChatMessageDto.fromJson(const {
+      'id': 'picture-3',
+      'text': '',
+      'sender_id': '7',
+      'created_at': '2026-10-23T00:00:00Z',
+      'has_image': true,
+    }).toEntity(currentUserId: '7');
+    final textOnly = ChatMessageDto.fromJson(const {
+      'id': 'text-1',
+      'text': 'Hello',
+      'sender_id': '7',
+      'created_at': '2026-10-23T00:00:00Z',
+      'has_image': false,
+    }).toEntity(currentUserId: '7');
+
+    expect(withPath.hasImage, isTrue);
+    expect(withFlagOnly.hasImage, isTrue);
+    expect(textOnly.hasImage, isFalse);
+  });
 }

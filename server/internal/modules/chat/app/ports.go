@@ -21,6 +21,16 @@ type RideAssignment struct {
 	CompletedAt *time.Time
 }
 
+// InProgress reports whether the ride has not yet ended.
+func (value RideAssignment) InProgress() bool {
+	switch value.Status {
+	case "requested", "assigned", "accepted", "arrived", "in_transit":
+		return true
+	default:
+		return false
+	}
+}
+
 func (value RideAssignment) AllowsCommunication() bool {
 	switch value.Status {
 	case "assigned", "accepted", "arrived", "in_transit":

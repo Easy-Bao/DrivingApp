@@ -154,7 +154,7 @@ func (service *Service) publishRealtimeMessageWithParticipants(
 		event.Scope{RoomID: message.RoomID, PassengerID: passengerID, DriverID: driverID},
 		map[string]any{
 			"id":         message.ID,
-			"image_key":  message.ImageKey,
+			"has_image":  message.ImageKey != "",
 			"room_id":    message.RoomID,
 			"sender_id":  message.SenderID,
 			"text":       message.Body,
@@ -340,6 +340,9 @@ func (service *Service) MessagesForUser(ctx context.Context, roomID, userID stri
 	return service.Messages(ctx, roomID)
 }
 
+// ResolveForUser closes a ride's chat for good. Either participant can do it
+// once the ride is over, but not while it is under way, so neither can cut
+// off the other during a trip.
 func (service *Service) ResolveForUser(ctx context.Context, roomID, userID string) error {
 	allowed, err := service.CanAccessRoom(ctx, roomID, userID)
 	if err != nil {
@@ -347,6 +350,13 @@ func (service *Service) ResolveForUser(ctx context.Context, roomID, userID strin
 	}
 	if !allowed {
 		return domain.ErrForbidden
+	}
+	assignment, err := service.participantAssignment(ctx, roomID, userID)
+	if err != nil {
+		return err
+	}
+	if assignment.InProgress() {
+		return domain.ErrRideInProgress
 	}
 	return service.Resolve(ctx, roomID)
 }

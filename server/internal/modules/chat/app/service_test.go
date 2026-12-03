@@ -8,6 +8,7 @@ import (
 	"image"
 	"image/png"
 	"testing"
+	"time"
 
 	application "github.com/Easy-Bao/DrivingApp/server/internal/modules/chat/app"
 	"github.com/Easy-Bao/DrivingApp/server/internal/modules/chat/domain"
@@ -72,7 +73,10 @@ func (history *chatHistory) FindMessage(_ context.Context, _, messageID string) 
 	}
 	return domain.Message{}, false, nil
 }
-func (history *chatHistory) Resolve(context.Context, string) error { return nil }
+func (history *chatHistory) Resolve(context.Context, string) error {
+	history.locked = true
+	return nil
+}
 func (history *chatHistory) RoomParticipants(context.Context, string) (string, string, error) {
 	return history.passengerID, history.driverID, nil
 }
@@ -236,12 +240,16 @@ func TestChatRelayPublishesPassengerScopedNotification(t *testing.T) {
 	if envelope.Type != event.ChatMessageCreated || envelope.Scope.PassengerID != "passenger-1" {
 		t.Fatalf("event routing = %#v, want chat notification for passenger-1", envelope)
 	}
-	var payload map[string]string
+	var payload map[string]any
 	if err := json.Unmarshal(envelope.Payload, &payload); err != nil {
 		t.Fatal(err)
 	}
-	if payload["sender_id"] != "driver-1" || payload["text"] != "I am at the pickup point." {
+	if payload["sender_id"] != "driver-1" || payload["text"] != "I am at the pickup point." ||
+		payload["has_image"] != false {
 		t.Fatalf("event payload = %#v", payload)
+	}
+	if _, leaked := payload["image_key"]; leaked {
+		t.Fatalf("event payload carries the image storage key: %#v", payload)
 	}
 }
 
@@ -536,5 +544,46 @@ func TestChatRelayUsesAtomicAppenderFastPathAndDetachesPublishContext(t *testing
 	}
 	if publisher.events[0].Scope.PassengerID != "7" || publisher.events[0].Scope.DriverID != "8" {
 		t.Fatalf("event scope = %#v, want passenger 7 / driver 8", publisher.events[0].Scope)
+	}
+}
+
+func TestChatCannotBeClosedWhileTheRideIsInProgress(t *testing.T) {
+	for _, status := range []string{"assigned", "accepted", "arrived", "in_transit"} {
+		t.Run(status, func(t *testing.T) {
+			history := &chatHistory{passengerID: "7", driverID: "8"}
+			service := application.NewService(application.Dependencies{History: history}).
+				WithRideAssignmentLookup(chatAssignmentLookup{
+					assignment: application.RideAssignment{RideID: "ride-1", PassengerID: "7", DriverID: "8", Status: status},
+					found:      true,
+				})
+
+			err := service.ResolveForUser(context.Background(), "ride-1", "7")
+
+			if !errors.Is(err, domain.ErrRideInProgress) {
+				t.Fatalf("ResolveForUser() error = %v, want ErrRideInProgress", err)
+			}
+			if history.locked {
+				t.Fatal("chat was closed during the ride")
+			}
+		})
+	}
+}
+
+func TestChatCanBeClosedAfterTheRideEnds(t *testing.T) {
+	completedAt := time.Now().Add(-time.Minute)
+	history := &chatHistory{passengerID: "7", driverID: "8"}
+	service := application.NewService(application.Dependencies{History: history}).
+		WithRideAssignmentLookup(chatAssignmentLookup{
+			assignment: application.RideAssignment{
+				RideID: "ride-1", PassengerID: "7", DriverID: "8", Status: "completed", CompletedAt: &completedAt,
+			},
+			found: true,
+		})
+
+	if err := service.ResolveForUser(context.Background(), "ride-1", "8"); err != nil {
+		t.Fatalf("ResolveForUser() error = %v", err)
+	}
+	if !history.locked {
+		t.Fatal("chat was not closed")
 	}
 }

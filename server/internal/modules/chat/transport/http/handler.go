@@ -103,7 +103,7 @@ func chatErrorStatus(err error) int {
 	switch {
 	case errors.Is(err, domain.ErrInvalidRoom), errors.Is(err, domain.ErrInvalidMessage):
 		return http.StatusBadRequest
-	case errors.Is(err, domain.ErrRoomConflict):
+	case errors.Is(err, domain.ErrRoomConflict), errors.Is(err, domain.ErrRideInProgress):
 		return http.StatusConflict
 	case errors.Is(err, domain.ErrRoomLocked):
 		return http.StatusLocked
