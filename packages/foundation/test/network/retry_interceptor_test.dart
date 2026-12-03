@@ -1,8 +1,97 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:foundation/foundation.dart';
 
 void main() {
+  test(
+    'a read that recovers on its last retry leaves the connection healthy',
+    () async {
+      // A low threshold shows retries are not counted as separate failures.
+      final coordinator = NetworkAvailabilityCoordinator(failureThreshold: 2);
+      addTearDown(coordinator.dispose);
+      final statuses = [0, 0, 200];
+      var attempts = 0;
+      final dio = Dio(BaseOptions(baseUrl: 'https://api.example.test'))
+        ..httpClientAdapter = _ScriptedHttpClientAdapter((options) {
+          final status = statuses[attempts++];
+          if (status == 0) {
+            throw DioException(
+              requestOptions: options,
+              type: DioExceptionType.connectionTimeout,
+            );
+          }
+          return ResponseBody.fromString('{}', status);
+        });
+      dio.interceptors
+        ..add(NetworkAvailabilityInterceptor(coordinator))
+        ..add(
+          RetryInterceptor(
+            dio,
+            retrySafeReadsByDefault: true,
+            retryDelay: (_) => Duration.zero,
+          ),
+        );
+
+      final response = await dio.get<Object?>('/api/v1/trips');
+
+      expect(response.statusCode, 200);
+      expect(attempts, 3);
+      expect(coordinator.isCircuitOpen, isFalse);
+      expect(coordinator.status, isNot(NetworkAvailabilityStatus.unavailable));
+    },
+  );
+
+  test('retries a read through a brief server outage', () async {
+    final statuses = [503, 502, 200];
+    var attempts = 0;
+    final dio = Dio(BaseOptions(baseUrl: 'https://api.example.test'))
+      ..httpClientAdapter = _ScriptedHttpClientAdapter(
+        (_) async => ResponseBody.fromString('{}', statuses[attempts++]),
+      );
+    dio.interceptors.add(
+      RetryInterceptor(
+        dio,
+        retrySafeReadsByDefault: true,
+        retryDelay: (_) => Duration.zero,
+      ),
+    );
+
+    final response = await dio.get<Object?>('/api/v1/trips');
+
+    expect(response.statusCode, 200);
+    expect(attempts, 3);
+  });
+
+  test('does not wait out a long server-requested delay', () async {
+    var attempts = 0;
+    final dio = Dio(BaseOptions(baseUrl: 'https://api.example.test'))
+      ..httpClientAdapter = _ScriptedHttpClientAdapter((_) async {
+        attempts++;
+        return ResponseBody.fromString(
+          '{}',
+          429,
+          headers: {
+            'retry-after': ['120'],
+          },
+        );
+      });
+    dio.interceptors.add(
+      RetryInterceptor(
+        dio,
+        retrySafeReadsByDefault: true,
+        retryDelay: (_) => Duration.zero,
+      ),
+    );
+
+    await expectLater(
+      dio.get<Object?>('/api/v1/trips'),
+      throwsA(isA<DioException>()),
+    );
+    expect(attempts, 1);
+  });
+
   test('ordinary failed reads are attempted once', () async {
     var attempts = 0;
     final dio = Dio(BaseOptions(baseUrl: 'https://api.example.test'))
@@ -243,6 +332,20 @@ class _NetworkThenHttpErrorAdapter implements HttpClientAdapter {
       response: Response<void>(requestOptions: options, statusCode: 503),
     );
   }
+
+  @override
+  void close({bool force = false}) {}
+}
+
+class _ScriptedHttpClientAdapter(this.respond) implements HttpClientAdapter {
+  final FutureOr<ResponseBody> Function(RequestOptions options) respond;
+
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<List<int>>? requestStream,
+    Future<void>? cancelFuture,
+  ) async => respond(options);
 
   @override
   void close({bool force = false}) {}

@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:foundation/src/errors/exceptions.dart';
 import 'package:foundation/src/errors/network_diagnostic.dart';
+import 'package:foundation/src/network/retry_interceptor.dart';
 
 enum NetworkAvailabilityStatus {
   available,
@@ -23,7 +24,7 @@ typedef NetworkNow = DateTime Function();
 /// [recordFailure]. UI consumers subscribe to [changes] for one deduplicated
 /// status stream instead of deriving connectivity from individual pages.
 final class NetworkAvailabilityCoordinator({
-  int failureThreshold = 2,
+  int failureThreshold = 3,
   Duration cooldown = const Duration(seconds: 5),
   Duration serviceFailureTtl = const Duration(seconds: 30),
   Duration probeTimeout = const Duration(seconds: 30),
@@ -245,6 +246,13 @@ final class const NetworkAvailabilityInterceptor(this.coordinator)
   @override
   void onError(DioException err, ErrorInterceptorHandler handler) {
     if (NetworkAvailabilityCoordinator.isNetworkFailure(err)) {
+      if (isRetryScheduled(err)) {
+        // Only the final attempt judges the network. Free the probe slot so
+        // the retry is admitted if this request was the half-open probe.
+        coordinator.releaseProbe();
+        handler.next(err);
+        return;
+      }
       coordinator.recordFailure(
         requestGeneration: err.requestOptions.extra[_generationKey] as int?,
         category: NetworkErrorDiagnostic.fromError(err).category,

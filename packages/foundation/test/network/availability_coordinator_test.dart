@@ -13,6 +13,8 @@ void main() {
     expect(coordinator.status.hasAvailabilityWarning, isFalse);
     expect(coordinator.status.isConnectionUnavailable, isFalse);
     coordinator.recordFailure();
+    expect(coordinator.status.isConnectionUnavailable, isFalse);
+    coordinator.recordFailure();
     expect(coordinator.status.hasAvailabilityWarning, isTrue);
     expect(coordinator.status.isConnectionUnavailable, isTrue);
   });
@@ -24,8 +26,11 @@ void main() {
     coordinator.recordSuccess();
     coordinator.recordFailure(requestGeneration: generation);
     expect(coordinator.status, NetworkAvailabilityStatus.available);
-    coordinator.recordFailure(requestGeneration: coordinator.successGeneration);
-    coordinator.recordFailure(requestGeneration: coordinator.successGeneration);
+    for (var failure = 0; failure < 3; failure++) {
+      coordinator.recordFailure(
+        requestGeneration: coordinator.successGeneration,
+      );
+    }
     expect(coordinator.status, NetworkAvailabilityStatus.unavailable);
     expect(coordinator.isCircuitOpen, isTrue);
   });
