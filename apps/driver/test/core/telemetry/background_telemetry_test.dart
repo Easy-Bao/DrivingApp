@@ -429,11 +429,13 @@ void main() {
     test(
       'drops permanently rejected 400 spooled point so subsequent points flush',
       () async {
+        // Queued shortly before the fix that the next send reads.
         await spool.enqueue(
           LocationPoint(
             latitude: 7.1,
             longitude: 123.4,
-            observedAt: DateTime.utc(2026, 9, 18),
+            observedAt: DateTime.utc(2026)
+                .subtract(const Duration(seconds: 10)),
           ),
         );
         var attempts = 0;

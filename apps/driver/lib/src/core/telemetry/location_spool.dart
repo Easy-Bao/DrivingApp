@@ -46,6 +46,11 @@ typedef LocationOutcomeSender = Future<LocationSendOutcome> Function(
 
 /// Persists location points until the server accepts them.
 ///
+/// The server keeps only each driver's latest position and ignores points
+/// older than about a minute, so the queue holds only the last minute of
+/// points, at most [_maximumPoints]. A long offline stretch therefore ends
+/// with a handful of requests instead of one per point recorded.
+///
 /// The app and its background service run in separate isolates, and the
 /// in-memory operation queue below only orders calls inside one isolate. Each
 /// isolate therefore keeps its own stored list, so neither can overwrite
@@ -54,7 +59,8 @@ final class LocationSpool {
   static const foregroundStorageKey = 'driver_location_spool_v1';
   static const backgroundStorageKey = 'driver_location_spool_background_v1';
   static const _allStorageKeys = [foregroundStorageKey, backgroundStorageKey];
-  static const _maximumPoints = 3600;
+  static const _maximumPoints = 20;
+  static const maximumPointSpan = Duration(seconds: 60);
   static const _flushCommitBatchSize = 10;
 
   LocationSpool({
@@ -69,11 +75,9 @@ final class LocationSpool {
   Future<void> enqueue(LocationPoint point) {
     return _serialize(
       () => traceTimelineStage('driver.location_spool.enqueue', () async {
-        final points = await _read();
-        points.add(point);
-        if (points.length > _maximumPoints) {
-          points.removeRange(0, points.length - _maximumPoints);
-        }
+        final points = await _read()
+          ..add(point);
+        _dropSupersededPoints(points);
         await _write(points);
       }),
     );
@@ -101,6 +105,7 @@ final class LocationSpool {
     return _serialize(
       () => traceTimelineStage('driver.location_spool.flush', () async {
         final points = await _read();
+        if (_dropSupersededPoints(points)) await _write(points);
         while (points.isNotEmpty) {
           var consumedCount = 0;
           while (consumedCount < _flushCommitBatchSize &&
@@ -134,6 +139,25 @@ final class LocationSpool {
         return true;
       }),
     );
+  }
+
+  /// Keeps points within [maximumPointSpan] of the newest one, up to
+  /// [_maximumPoints]. Ages are compared between points, not to the clock, so
+  /// a queue restored after a long pause still delivers its latest point.
+  /// Returns whether anything was removed.
+  static bool _dropSupersededPoints(List<LocationPoint> points) {
+    if (points.isEmpty) return false;
+    final before = points.length;
+    var newest = points.first.observedAt;
+    for (final point in points) {
+      if (point.observedAt.isAfter(newest)) newest = point.observedAt;
+    }
+    final oldestKept = newest.subtract(maximumPointSpan);
+    points.removeWhere((point) => point.observedAt.isBefore(oldestKept));
+    if (points.length > _maximumPoints) {
+      points.removeRange(0, points.length - _maximumPoints);
+    }
+    return points.length != before;
   }
 
   Future<List<LocationPoint>> _read() async {

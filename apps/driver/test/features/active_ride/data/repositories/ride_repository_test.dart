@@ -36,6 +36,39 @@ void main() {
     );
   });
 
+  test('sends at most one driver location every few seconds', () async {
+    var now = DateTime.utc(2026, 10, 11, 10);
+    final throttled = RideRepositoryImpl(
+      rideDataSource: rideDataSource,
+      counterpartyDataSource: counterpartyDataSource,
+      telemetryDataSource: telemetryDataSource,
+      now: () => now,
+    );
+    when(
+      () => telemetryDataSource.sendLocationUpdate(
+        lat: any(named: 'lat'),
+        lng: any(named: 'lng'),
+        heading: any(named: 'heading'),
+        speed: any(named: 'speed'),
+      ),
+    ).thenAnswer((_) async => true);
+
+    // Two publishers reporting several fixes a second for ten seconds.
+    for (var tick = 0; tick < 30; tick++) {
+      await throttled.publishDriverLocation(latitude: 7.82, longitude: 123.43);
+      now = now.add(const Duration(milliseconds: 333));
+    }
+
+    verify(
+      () => telemetryDataSource.sendLocationUpdate(
+        lat: any(named: 'lat'),
+        lng: any(named: 'lng'),
+        heading: any(named: 'heading'),
+        speed: any(named: 'speed'),
+      ),
+    ).called(3);
+  });
+
   test('normalizes ride identifiers, coordinates, and fare amount', () async {
     when(() => rideDataSource.getRideStatus('ride-7')).thenAnswer(
       (_) async => <String, dynamic>{

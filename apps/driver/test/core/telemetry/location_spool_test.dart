@@ -223,6 +223,53 @@ void main() {
     });
     expect(leftInBackground, isEmpty);
   });
+
+  test('keeps only the last minute of points, at most twenty', () async {
+    final spool = LocationSpool();
+    final start = DateTime.utc(2026, 9, 18, 8);
+    // Twenty minutes offline, one point every second.
+    for (var second = 0; second < 1200; second += 1) {
+      await spool.enqueue(
+        LocationPoint(
+          latitude: 7 + second / 100000,
+          longitude: 123.4,
+          observedAt: start.add(Duration(seconds: second)),
+        ),
+      );
+    }
+
+    final sent = <DateTime>[];
+    await spool.flush((point) async {
+      sent.add(point.observedAt);
+      return true;
+    });
+
+    expect(sent, hasLength(20));
+    expect(sent.last, start.add(const Duration(seconds: 1199)));
+    expect(sent.first, start.add(const Duration(seconds: 1180)));
+  });
+
+  test('drops points more than a minute older than the newest', () async {
+    final spool = LocationSpool();
+    final newest = DateTime.utc(2026, 9, 18, 8);
+    for (final age in [300, 90, 30, 0]) {
+      await spool.enqueue(
+        LocationPoint(
+          latitude: 7.1,
+          longitude: 123.4,
+          observedAt: newest.subtract(Duration(seconds: age)),
+        ),
+      );
+    }
+
+    final sent = <DateTime>[];
+    await spool.flush((point) async {
+      sent.add(point.observedAt);
+      return true;
+    });
+
+    expect(sent, [newest.subtract(const Duration(seconds: 30)), newest]);
+  });
 }
 
 LocationPoint _point({required double latitude}) {

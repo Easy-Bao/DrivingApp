@@ -8,16 +8,28 @@ import 'package:driver/src/features/active_ride/data/dto/ride_dto.dart';
 import 'package:driver/src/features/active_ride/domain/repositories/ride_repository.dart';
 import 'package:foundation/foundation.dart';
 
+/// The dashboard and the trip map both report the driver's position. The
+/// server keeps only the latest one, so more than one update in this window
+/// adds load without adding information.
+const driverLocationPublishInterval = Duration(seconds: 4);
+
 final class RideRepositoryImpl({
   required this._rideDataSource,
   required this._counterpartyDataSource,
   required this._telemetryDataSource,
   this._locationSpool,
+  DateTime Function()? now,
+  this._locationPublishInterval = driverLocationPublishInterval,
 }) implements RideRepository {
   final RideRemoteDataSource _rideDataSource;
   final RideCounterpartyRemoteDataSource _counterpartyDataSource;
   final TelemetryRemoteDataSource _telemetryDataSource;
   final LocationSpool? _locationSpool;
+  final DateTime Function() _now;
+  final Duration _locationPublishInterval;
+  DateTime? _lastLocationPublishedAt;
+
+  this : _now = now ?? DateTime.now;
 
   @override
   Future<Result<void, Failure>> acceptRide({
@@ -291,6 +303,13 @@ final class RideRepositoryImpl({
     double? heading,
     double? speed,
   }) async {
+    final now = _now();
+    final lastPublishedAt = _lastLocationPublishedAt;
+    if (lastPublishedAt != null &&
+        now.difference(lastPublishedAt) < _locationPublishInterval) {
+      return const Ok(null);
+    }
+    _lastLocationPublishedAt = now;
     try {
       final spool = _locationSpool;
       if (spool == null) {
@@ -308,7 +327,7 @@ final class RideRepositoryImpl({
         LocationPoint(
           latitude: latitude,
           longitude: longitude,
-          observedAt: DateTime.now().toUtc(),
+          observedAt: now.toUtc(),
           heading: heading,
           speed: speed,
         ),
