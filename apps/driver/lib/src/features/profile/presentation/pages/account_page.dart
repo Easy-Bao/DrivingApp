@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:design_system/design_system.dart';
 import 'package:driver/src/features/auth/auth_routes.dart';
+import 'package:driver/src/features/notifications/notifications_routes.dart';
 import 'package:driver/src/features/performance/performance_routes.dart';
 import 'package:driver/src/features/profile/domain/entities/account_snapshot.dart';
 import 'package:driver/src/features/profile/presentation/bloc/account/account_cubit.dart';
@@ -108,6 +109,20 @@ class _AccountPageState extends State<AccountPage> {
                               subtitle: 'Ratings, trips, and earnings',
                               onTap: () => context.pushNamed(
                                 PerformanceRoutes.performance,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: AppSpacing.xxl),
+                        AppSettingsSection(
+                          label: 'Updates',
+                          children: [
+                            AppSettingsNavigationTile(
+                              icon: LucideIcons.bell,
+                              title: 'Notifications',
+                              subtitle: 'Document reviews and account updates',
+                              onTap: () => context.pushNamed(
+                                NotificationsRoutes.notifications,
                               ),
                             ),
                           ],

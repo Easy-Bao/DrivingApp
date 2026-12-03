@@ -15,6 +15,7 @@ import 'package:driver/src/features/chat/chat_module.dart';
 import 'package:driver/src/features/dashboard/dashboard_module.dart';
 import 'package:driver/src/features/dashboard/presentation/bloc/dashboard/dashboard_cubit.dart';
 import 'package:driver/src/features/earnings/earnings_module.dart';
+import 'package:driver/src/features/notifications/notifications_module.dart';
 import 'package:driver/src/features/performance/performance_module.dart';
 import 'package:driver/src/features/profile/profile_module.dart';
 import 'package:driver/src/features/ride_history/ride_history_module.dart';
@@ -33,6 +34,7 @@ class AppRouter extends Module {
     RideHistoryModule.binds(i);
     DashboardModule.binds(i);
     ProfileModule.binds(i);
+    NotificationsModule.binds(i);
     SettingsModule.binds(i);
 
     i
@@ -74,6 +76,7 @@ class AppRouter extends Module {
     ...RideHistoryModule.routes,
     ...ProfileModule.routes,
     ...SettingsModule.routes,
+    ...NotificationsModule.routes,
 
     StatefulShellModularRoute(
       builder: (context, GoRouterState state, navigationShell) => ShellLayout(
