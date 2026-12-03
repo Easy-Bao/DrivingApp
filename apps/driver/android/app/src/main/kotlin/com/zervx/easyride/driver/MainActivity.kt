@@ -18,6 +18,8 @@ private const val BACKGROUND_SERVICE_CLASS =
     "id.flutter.flutter_background_service.BackgroundService"
 private const val BACKGROUND_SERVICE_PREFERENCES = "id.flutter.background_service"
 private const val BACKGROUND_SERVICE_MANUALLY_STOPPED = "is_manually_stopped"
+private const val DRIVER_INSTALL_PREFERENCES = "easyride_driver_install"
+private const val LAST_SEEN_INSTALL_TIME = "last_seen_install_time"
 private const val TELEMETRY_NOTIFICATION_CHANNEL_ID = "easyride_driver_location"
 private const val DRIVER_ALERT_CHANNEL = "easyride/driver_alerts"
 private const val PLAY_INCOMING_RIDE_ALERT = "playIncomingRideAlert"
@@ -32,7 +34,7 @@ class MainActivity : FlutterActivity() {
     private val mainHandler = Handler(Looper.getMainLooper())
 
     override fun onCreate(savedInstanceState: android.os.Bundle?) {
-        resetPersistedBackgroundService()
+        resetBackgroundServiceAfterInstall()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
                 TELEMETRY_NOTIFICATION_CHANNEL_ID,
@@ -117,6 +119,25 @@ class MainActivity : FlutterActivity() {
         mainHandler.removeCallbacksAndMessages(null)
         releaseIncomingRideTone()
         super.onDestroy()
+    }
+
+    private fun resetBackgroundServiceAfterInstall() {
+        // Android recreates this screen while the tracking service keeps
+        // running, for example after freeing memory during a trip. Only a
+        // service left from an earlier install or update is stale.
+        val installTime = try {
+            packageManager.getPackageInfo(packageName, 0).lastUpdateTime
+        } catch (error: Exception) {
+            Log.w(LOG_TAG, "Unable to read the app install time", error)
+            return
+        }
+        val installPreferences =
+            getSharedPreferences(DRIVER_INSTALL_PREFERENCES, MODE_PRIVATE)
+        if (installPreferences.getLong(LAST_SEEN_INSTALL_TIME, -1L) == installTime) {
+            return
+        }
+        resetPersistedBackgroundService()
+        installPreferences.edit().putLong(LAST_SEEN_INSTALL_TIME, installTime).apply()
     }
 
     private fun resetPersistedBackgroundService() {

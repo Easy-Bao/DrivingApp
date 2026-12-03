@@ -150,6 +150,19 @@ void main() {
   );
 
   group('DriverBackgroundTelemetrySession', () {
+    test('announces readiness and acknowledges configuration', () async {
+      final session = createSession();
+      session.start();
+      verify(() => service.invoke(backgroundTelemetryReadyEvent)).called(1);
+
+      session.configure({'baseUrl': 'https://api.example.com'});
+      session.configure({'baseUrl': 'https://api.example.com'});
+
+      verify(() => service.invoke(backgroundTelemetryConfiguredEvent))
+          .called(2);
+      await session.shutdown();
+    });
+
     test(
       'posts spooled coordinates with bearer header when configured',
       () async {

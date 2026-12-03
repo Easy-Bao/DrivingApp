@@ -17,6 +17,15 @@ const _backgroundPresenceInterval = Duration(seconds: 20);
 const _backgroundRideRequestInterval = Duration(seconds: 4);
 const _backgroundInactivityTimeout = Duration(minutes: 3);
 
+/// Sent by the background isolate once it listens for events, and again in
+/// reply to [backgroundTelemetryPingEvent].
+const backgroundTelemetryReadyEvent = 'ready';
+
+/// Sent by the background isolate after it applies a configuration.
+const backgroundTelemetryConfiguredEvent = 'configured';
+
+const backgroundTelemetryPingEvent = 'ping';
+
 @visibleForTesting
 class DriverBackgroundTelemetrySession {
   DriverBackgroundTelemetrySession({
@@ -65,6 +74,7 @@ class DriverBackgroundTelemetrySession {
   StreamSubscription<Map<String, dynamic>?>? _configureSubscription;
   StreamSubscription<Map<String, dynamic>?>? _visibilitySubscription;
   StreamSubscription<Map<String, dynamic>?>? _stopSubscription;
+  StreamSubscription<Map<String, dynamic>?>? _pingSubscription;
   bool _isStopping = false;
 
   static Dio _defaultHttpClient(Uri _, BaseOptions options) => Dio(options);
@@ -91,6 +101,10 @@ class DriverBackgroundTelemetrySession {
     _stopSubscription = service.on('stopService').listen((_) {
       unawaited(shutdown());
     });
+    _pingSubscription = service.on(backgroundTelemetryPingEvent).listen((_) {
+      if (!_isStopping) service.invoke(backgroundTelemetryReadyEvent);
+    });
+    service.invoke(backgroundTelemetryReadyEvent);
     _locationTimer = Timer.periodic(
       _backgroundTelemetryInterval,
       (_) => unawaited(sendLocation()),
@@ -124,6 +138,7 @@ class DriverBackgroundTelemetrySession {
         _configuredBaseUri == parsed &&
         _telemetryClient != null &&
         _tokenProvider != null) {
+      service.invoke(backgroundTelemetryConfiguredEvent);
       return;
     }
 
@@ -166,6 +181,7 @@ class DriverBackgroundTelemetrySession {
     _tokenProvider = provider;
     _configuredBaseUri = parsed;
     _isConfigured = true;
+    service.invoke(backgroundTelemetryConfiguredEvent);
   }
 
   void setAppVisible(Map<String, dynamic>? event) {
@@ -190,6 +206,7 @@ class DriverBackgroundTelemetrySession {
         _configureSubscription?.cancel() ?? Future<void>.value(),
         _visibilitySubscription?.cancel() ?? Future<void>.value(),
         _stopSubscription?.cancel() ?? Future<void>.value(),
+        _pingSubscription?.cancel() ?? Future<void>.value(),
       ]);
     } catch (error) {
       dev.log('Unable to close telemetry event subscriptions: $error');

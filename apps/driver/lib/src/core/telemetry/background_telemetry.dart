@@ -5,6 +5,7 @@ import 'dart:ui';
 import 'package:driver/src/core/session/session_store.dart';
 import 'package:driver/src/core/telemetry/background_telemetry_session.dart';
 import 'package:driver/src/core/telemetry/battery_optimization.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter_background_service/flutter_background_service.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:foundation/foundation.dart';
@@ -21,11 +22,15 @@ class BackgroundTelemetry({
   required this._lifecycleCoordinator,
   FlutterBackgroundService? service,
   bool? enabled,
+  this._configureTimeout = const Duration(seconds: 10),
+  this._configureRetryInterval = const Duration(milliseconds: 500),
 }) {
   final Uri _apiBaseUri;
   final FlutterBackgroundService _service;
   final bool _isEnabled;
   final AppLifecycleCoordinator _lifecycleCoordinator;
+  final Duration _configureTimeout;
+  final Duration _configureRetryInterval;
   bool _configured = false;
 
   this
@@ -34,17 +39,38 @@ class BackgroundTelemetry({
 
   bool get isEnabled => _isEnabled;
 
-  static Future<void> stopExistingServiceForStartup() async {
-    await _stopRunningService(FlutterBackgroundService());
+  /// Stops a tracking service left running at launch, unless the driver is
+  /// still online or on a trip. Android keeps the service alive when it
+  /// closes the app screen to free memory, and tracking must survive that.
+  /// The Android activity separately stops a service left from an older
+  /// install of the app.
+  static Future<void> stopIdleServiceForStartup(SessionStore session) async {
+    await stopIdleService(
+      service: FlutterBackgroundService(),
+      session: session,
+    );
+  }
+
+  @visibleForTesting
+  static Future<void> stopIdleService({
+    required FlutterBackgroundService service,
+    required SessionStore session,
+  }) async {
+    try {
+      final activeRideId = (await session.readActiveRideId())?.trim();
+      if (activeRideId != null && activeRideId.isNotEmpty) return;
+      if (await session.readDriverOnlineStatus() == true) return;
+    } catch (error) {
+      // Without the stored state, keep the service; the dashboard stops it
+      // once it restores the driver's availability.
+      dev.log('Unable to read driver state before startup: $error');
+      return;
+    }
+    await _stopRunningService(service);
   }
 
   Future<void> initialize() async {
     if (!_isEnabled || _configured) return;
-
-    // The Android plugin persists its callback handle. Stop an instance from
-    // an older build before configuring this isolate, otherwise the old
-    // callback can continue running after a hot reinstall.
-    await _stopRunningServiceBeforeConfigure();
 
     final configured = await _service.configure(
       androidConfiguration: AndroidConfiguration(
@@ -53,7 +79,7 @@ class BackgroundTelemetry({
         autoStartOnBoot: false,
         isForegroundMode: true,
         initialNotificationTitle: 'EasyRide Driver',
-        initialNotificationContent: 'Sharing location while you are online.',
+        initialNotificationContent: 'Starting location sharing.',
         notificationChannelId: _notificationChannelId,
         foregroundServiceNotificationId: _notificationId,
         foregroundServiceTypes: [AndroidForegroundType.location],
@@ -85,13 +111,21 @@ class BackgroundTelemetry({
       }
       serviceWasStarted = true;
     }
-    await _configureService(
+    await configureService(
       serviceWasStarted: serviceWasStarted,
       batteryOptimizationWarning: batteryOptimizationWarning,
     );
   }
 
-  Future<void> _configureService({
+  /// Sends the configuration until the background isolate acknowledges it.
+  ///
+  /// A newly started isolate can take a while to boot on slow phones and
+  /// misses events sent before it listens. It announces itself when ready,
+  /// which triggers an immediate resend; periodic resends cover an
+  /// announcement sent before this listener existed. Configuration is
+  /// idempotent in the isolate.
+  @visibleForTesting
+  Future<void> configureService({
     required bool serviceWasStarted,
     required bool batteryOptimizationWarning,
   }) async {
@@ -100,24 +134,46 @@ class BackgroundTelemetry({
       'appVisible': _lifecycleCoordinator.isForeground,
       'batteryOptimizationWarning': batteryOptimizationWarning,
     };
-    _service.invoke('configure', configuration);
-    if (!serviceWasStarted) return;
-
-    // The plugin starts a separate isolate. The first event can arrive before
-    // that isolate has registered its listener, so replay configuration after
-    // short bounded delays. Reconfiguration is idempotent in the entrypoint.
-    for (final delay in const [
-      Duration(milliseconds: 200),
-      Duration(milliseconds: 500),
-    ]) {
-      await Future<void>.delayed(delay);
-      if (!await _service.isRunning()) return;
+    final acknowledged = Completer<void>();
+    final acknowledgement = _service
+        .on(backgroundTelemetryConfiguredEvent)
+        .listen((_) {
+          if (!acknowledged.isCompleted) acknowledged.complete();
+        });
+    final readiness = _service.on(backgroundTelemetryReadyEvent).listen((_) {
+      if (!acknowledged.isCompleted) {
+        _service.invoke('configure', configuration);
+      }
+    });
+    try {
+      final deadline = DateTime.now().add(_configureTimeout);
       _service.invoke('configure', configuration);
+      if (!serviceWasStarted) {
+        // A running isolate is already listening; ask it to confirm.
+        _service.invoke(backgroundTelemetryPingEvent);
+      }
+      while (!acknowledged.isCompleted) {
+        final remaining = deadline.difference(DateTime.now());
+        if (remaining <= Duration.zero) {
+          throw StateError('Background telemetry service did not respond.');
+        }
+        final wait = remaining < _configureRetryInterval
+            ? remaining
+            : _configureRetryInterval;
+        await Future.any<void>([
+          acknowledged.future,
+          Future<void>.delayed(wait),
+        ]);
+        if (acknowledged.isCompleted) break;
+        if (!await _service.isRunning()) {
+          throw StateError('Background telemetry service stopped.');
+        }
+        _service.invoke('configure', configuration);
+      }
+    } finally {
+      await acknowledgement.cancel();
+      await readiness.cancel();
     }
-  }
-
-  Future<void> _stopRunningServiceBeforeConfigure() async {
-    await _stopRunningService(_service);
   }
 
   static Future<void> _stopRunningService(

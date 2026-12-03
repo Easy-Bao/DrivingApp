@@ -35,7 +35,8 @@ Future<void> bootstrapApp() async {
       final startupSessionCheck = SessionStore();
       final stopServiceTask = traceTimelineStage<void>(
         'driver.startup.stop_background_service',
-        BackgroundTelemetry.stopExistingServiceForStartup,
+        () =>
+            BackgroundTelemetry.stopIdleServiceForStartup(startupSessionCheck),
       );
       final preferencesTask = traceTimelineStage(
         'driver.startup.load_preferences',
