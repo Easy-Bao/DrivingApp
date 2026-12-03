@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -65,6 +66,51 @@ type Envelope struct {
 	OccurredAt time.Time       `json:"occurred_at"`
 	Scope      Scope           `json:"scope"`
 	Payload    json.RawMessage `json:"payload"`
+
+	// encodings is shared by every copy of an envelope prepared for fan-out,
+	// so a broadcast is encoded once rather than once per recipient.
+	encodings *sharedEncodings
+}
+
+type sharedEncodings struct {
+	mutex   sync.Mutex
+	results map[any]encodedResult
+}
+
+type encodedResult struct {
+	data []byte
+	err  error
+}
+
+// WithSharedEncoding returns a copy whose EncodeOnce results are shared by
+// every further copy of it.
+func (envelope Envelope) WithSharedEncoding() Envelope {
+	envelope.encodings = &sharedEncodings{}
+	return envelope
+}
+
+// EncodeOnce returns encode's result for this envelope, computing it only
+// once per key across copies made after WithSharedEncoding. Callers must not
+// modify the returned bytes. Without a shared encoding it simply encodes.
+func (envelope Envelope) EncodeOnce(
+	key any,
+	encode func(Envelope) ([]byte, error),
+) ([]byte, error) {
+	shared := envelope.encodings
+	if shared == nil {
+		return encode(envelope)
+	}
+	shared.mutex.Lock()
+	defer shared.mutex.Unlock()
+	if result, ok := shared.results[key]; ok {
+		return result.data, result.err
+	}
+	data, err := encode(envelope)
+	if shared.results == nil {
+		shared.results = make(map[any]encodedResult, 1)
+	}
+	shared.results[key] = encodedResult{data: data, err: err}
+	return data, err
 }
 
 // NewID produces a transport-safe identifier for deduplicating transient
@@ -252,12 +298,10 @@ func validatePayload(payload json.RawMessage) error {
 	if len(trimmed) == 0 || !jsontext.Value(payload).IsValid() {
 		return errors.New("realtime event payload must be valid JSON")
 	}
+	// IsValid already rejects malformed JSON and duplicate member names, so
+	// the payload does not need to be decoded a second time.
 	if jsontext.Value(payload).Kind() != jsontext.KindBeginObject {
 		return errors.New("realtime event payload must be a JSON object")
-	}
-	var object map[string]json.RawMessage
-	if err := jsonv2.Unmarshal(payload, &object); err != nil {
-		return fmt.Errorf("decode realtime event payload: %w", err)
 	}
 	return nil
 }

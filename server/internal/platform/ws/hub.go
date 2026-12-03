@@ -2,9 +2,11 @@ package ws
 
 import (
 	"context"
+	"hash/fnv"
 	"log/slog"
 	"strings"
 	"sync"
+	"sync/atomic"
 
 	"github.com/Easy-Bao/DrivingApp/server/internal/platform/events"
 )
@@ -13,6 +15,9 @@ const (
 	_outboundQueueSize           = 64
 	_defaultMaxGlobalConnections = 10_000
 	_defaultMaxUserConnections   = 8
+	// Topics are spread over independently locked shards so connects and
+	// disconnects on one topic never hold up a broadcast on another.
+	_topicShardCount = 64
 )
 
 // Hub owns local WebSocket queues. Priority buffer eviction drops telemetry,
@@ -20,14 +25,29 @@ const (
 // lifecycle events and chat messages without terminating mobile connections
 // during cellular network jitter.
 type Hub struct {
-	mutex         sync.RWMutex
-	topics        map[string]map[*Subscription]struct{}
-	closed        bool
+	// lifecycle orders Subscribe against Close so no subscription can be
+	// registered after Close has collected the ones to shut down.
+	lifecycle sync.RWMutex
+	closed    atomic.Bool
+	shards    [_topicShardCount]topicShard
+
+	connMutex     sync.Mutex
 	maxGlobal     int
 	maxPerSubject int
 	totalConns    int
 	subjectConns  map[string]int
 	activeConns   sync.WaitGroup
+}
+
+type topicShard struct {
+	mutex  sync.RWMutex
+	topics map[string]map[*Subscription]struct{}
+}
+
+func (hub *Hub) shard(topic string) *topicShard {
+	hash := fnv.New32a()
+	_, _ = hash.Write([]byte(topic))
+	return &hub.shards[hash.Sum32()%_topicShardCount]
 }
 
 type HubOption func(*Hub)
@@ -48,13 +68,15 @@ type Subscription struct {
 	topics        []string
 	events        chan event.Envelope
 	evictionMutex sync.Mutex
-	closed        bool
-	once          sync.Once
+	// evictionBuffer is reused for every eviction so a full queue does not
+	// allocate; evictionMutex guards it.
+	evictionBuffer []event.Envelope
+	closed         bool
+	once           sync.Once
 }
 
 func NewHub(options ...HubOption) *Hub {
 	hub := &Hub{
-		topics:        make(map[string]map[*Subscription]struct{}),
 		maxGlobal:     _defaultMaxGlobalConnections,
 		maxPerSubject: _defaultMaxUserConnections,
 		subjectConns:  make(map[string]int),
@@ -63,6 +85,9 @@ func NewHub(options ...HubOption) *Hub {
 		if option != nil {
 			option(hub)
 		}
+	}
+	for index := range hub.shards {
+		hub.shards[index].topics = make(map[string]map[*Subscription]struct{})
 	}
 	return hub
 }
@@ -74,11 +99,13 @@ func (hub *Hub) AcquireConnection(subject string) (func(), bool) {
 	if hub == nil {
 		return func() {}, false
 	}
-	hub.mutex.Lock()
-	defer hub.mutex.Unlock()
-	if hub.closed {
+	hub.lifecycle.RLock()
+	defer hub.lifecycle.RUnlock()
+	if hub.closed.Load() {
 		return func() {}, false
 	}
+	hub.connMutex.Lock()
+	defer hub.connMutex.Unlock()
 	if hub.maxGlobal > 0 && hub.totalConns >= hub.maxGlobal {
 		return func() {}, false
 	}
@@ -93,7 +120,7 @@ func (hub *Hub) AcquireConnection(subject string) (func(), bool) {
 	var releaseOnce sync.Once
 	return func() {
 		releaseOnce.Do(func() {
-			hub.mutex.Lock()
+			hub.connMutex.Lock()
 			hub.totalConns--
 			if subject != "" {
 				if hub.subjectConns[subject] <= 1 {
@@ -102,7 +129,7 @@ func (hub *Hub) AcquireConnection(subject string) (func(), bool) {
 					hub.subjectConns[subject]--
 				}
 			}
-			hub.mutex.Unlock()
+			hub.connMutex.Unlock()
 			hub.activeConns.Done()
 		})
 	}, true
@@ -133,37 +160,46 @@ func (hub *Hub) Subscribe(topics ...string) *Subscription {
 		events: make(chan event.Envelope, _outboundQueueSize),
 	}
 
-	hub.mutex.Lock()
-	defer hub.mutex.Unlock()
-	if hub.closed {
+	hub.lifecycle.RLock()
+	defer hub.lifecycle.RUnlock()
+	if hub.closed.Load() {
 		subscription.closed = true
 		subscription.once.Do(func() {})
 		close(subscription.events)
 		return subscription
 	}
 	for _, topic := range subscription.topics {
-		if hub.topics[topic] == nil {
-			hub.topics[topic] = make(map[*Subscription]struct{})
+		shard := hub.shard(topic)
+		shard.mutex.Lock()
+		if shard.topics[topic] == nil {
+			shard.topics[topic] = make(map[*Subscription]struct{})
 		}
-		hub.topics[topic][subscription] = struct{}{}
+		shard.topics[topic][subscription] = struct{}{}
+		shard.mutex.Unlock()
 	}
 	return subscription
 }
 
 func (hub *Hub) Close() {
-	hub.mutex.Lock()
-	if hub.closed {
-		hub.mutex.Unlock()
+	hub.lifecycle.Lock()
+	if hub.closed.Load() {
+		hub.lifecycle.Unlock()
 		return
 	}
-	hub.closed = true
+	hub.closed.Store(true)
+	hub.lifecycle.Unlock()
+
 	subscriptions := make(map[*Subscription]struct{})
-	for _, members := range hub.topics {
-		for subscription := range members {
-			subscriptions[subscription] = struct{}{}
+	for index := range hub.shards {
+		shard := &hub.shards[index]
+		shard.mutex.RLock()
+		for _, members := range shard.topics {
+			for subscription := range members {
+				subscriptions[subscription] = struct{}{}
+			}
 		}
+		shard.mutex.RUnlock()
 	}
-	hub.mutex.Unlock()
 
 	for subscription := range subscriptions {
 		subscription.Close()
@@ -172,42 +208,43 @@ func (hub *Hub) Close() {
 
 func (hub *Hub) Publish(envelope event.Envelope) {
 	topics := envelope.Topics()
-	if len(topics) == 0 {
-		return
-	}
-
-	hub.mutex.RLock()
-	if hub.closed {
-		hub.mutex.RUnlock()
+	if len(topics) == 0 || hub.closed.Load() {
 		return
 	}
 
 	var targets []*Subscription
 	if len(topics) == 1 {
-		subscribers := hub.topics[topics[0]]
+		shard := hub.shard(topics[0])
+		shard.mutex.RLock()
+		subscribers := shard.topics[topics[0]]
 		if len(subscribers) > 0 {
 			targets = make([]*Subscription, 0, len(subscribers))
 			for subscription := range subscribers {
 				targets = append(targets, subscription)
 			}
 		}
+		shard.mutex.RUnlock()
 	} else {
 		delivered := make(map[*Subscription]struct{})
 		for _, topic := range topics {
-			for subscription := range hub.topics[topic] {
+			shard := hub.shard(topic)
+			shard.mutex.RLock()
+			for subscription := range shard.topics[topic] {
 				if _, duplicate := delivered[subscription]; duplicate {
 					continue
 				}
 				delivered[subscription] = struct{}{}
 				targets = append(targets, subscription)
 			}
+			shard.mutex.RUnlock()
 		}
 	}
-	hub.mutex.RUnlock()
 
 	if len(targets) == 0 {
 		return
 	}
+	// Every recipient shares one encoding of this event.
+	envelope = envelope.WithSharedEncoding()
 
 	var slowSubscriptions []*Subscription
 	for _, subscription := range targets {
@@ -260,7 +297,15 @@ func (subscription *Subscription) deliver(envelope event.Envelope) bool {
 	default:
 	}
 
-	drained := make([]event.Envelope, 0, _outboundQueueSize)
+	drained := subscription.evictionBuffer[:0]
+	if cap(drained) < _outboundQueueSize {
+		drained = make([]event.Envelope, 0, _outboundQueueSize+1)
+	}
+	defer func() {
+		// Drop references so evicted events can be collected.
+		clear(drained[:cap(drained)])
+		subscription.evictionBuffer = drained[:0]
+	}()
 drainLoop:
 	for {
 		select {
@@ -305,9 +350,10 @@ drainLoop:
 }
 
 func (hub *Hub) topicSubscriberCount(topic string) int {
-	hub.mutex.RLock()
-	defer hub.mutex.RUnlock()
-	return len(hub.topics[topic])
+	shard := hub.shard(topic)
+	shard.mutex.RLock()
+	defer shard.mutex.RUnlock()
+	return len(shard.topics[topic])
 }
 
 func (subscription *Subscription) Events() <-chan event.Envelope {
@@ -316,14 +362,15 @@ func (subscription *Subscription) Events() <-chan event.Envelope {
 
 func (subscription *Subscription) Close() {
 	subscription.once.Do(func() {
-		subscription.hub.mutex.Lock()
-		defer subscription.hub.mutex.Unlock()
 		for _, topic := range subscription.topics {
-			members := subscription.hub.topics[topic]
+			shard := subscription.hub.shard(topic)
+			shard.mutex.Lock()
+			members := shard.topics[topic]
 			delete(members, subscription)
 			if len(members) == 0 {
-				delete(subscription.hub.topics, topic)
+				delete(shard.topics, topic)
 			}
+			shard.mutex.Unlock()
 		}
 		subscription.evictionMutex.Lock()
 		if !subscription.closed {

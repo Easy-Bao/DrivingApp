@@ -441,3 +441,57 @@ func TestHubEnforcesConnectionLimitsAndDrainsActiveConnections(t *testing.T) {
 		t.Fatalf("hub.Wait() error = %v, want nil after releasing all connections", err)
 	}
 }
+
+func TestHubPublishSharesOneEncodingAmongRecipients(t *testing.T) {
+	t.Parallel()
+
+	hub := NewHub()
+	first := hub.Subscribe(event.DriverPoolTopic)
+	second := hub.Subscribe(event.DriverPoolTopic)
+	defer first.Close()
+	defer second.Close()
+	envelope, err := event.New("event-1", event.RideOfferCreated, time.Now().UTC(), event.Scope{DriverPool: true}, map[string]any{})
+	if err != nil {
+		t.Fatalf("New() error = %v", err)
+	}
+
+	hub.Publish(envelope)
+
+	encodings := 0
+	encode := func(value event.Envelope) ([]byte, error) {
+		encodings++
+		return value.Encode()
+	}
+	for _, subscription := range []*Subscription{first, second} {
+		if _, err := (<-subscription.Events()).EncodeOnce("socket", encode); err != nil {
+			t.Fatalf("EncodeOnce() error = %v", err)
+		}
+	}
+	if encodings != 1 {
+		t.Fatalf("encodings = %d, want 1 for two recipients", encodings)
+	}
+}
+
+func BenchmarkHubPublishToDriverPool(b *testing.B) {
+	hub := NewHub(WithConnectionLimits(10_000, 1))
+	subscriptions := make([]*Subscription, 5_000)
+	for index := range subscriptions {
+		subscriptions[index] = hub.Subscribe(event.DriverPoolTopic)
+	}
+	defer hub.Close()
+	envelope, err := event.New("event-1", event.RideOfferCreated, time.Now().UTC(), event.Scope{DriverPool: true}, map[string]any{"session": map[string]any{"id": "s-1"}})
+	if err != nil {
+		b.Fatal(err)
+	}
+
+	b.ReportAllocs()
+	for b.Loop() {
+		hub.Publish(envelope)
+		for _, subscription := range subscriptions {
+			received := <-subscription.Events()
+			if _, err := received.EncodeOnce("socket", event.Envelope.Encode); err != nil {
+				b.Fatal(err)
+			}
+		}
+	}
+}

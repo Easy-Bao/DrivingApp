@@ -1,6 +1,7 @@
 package event
 
 import (
+	"encoding/json"
 	"strings"
 	"testing"
 	"time"
@@ -167,5 +168,44 @@ func TestDecodeRejectsDuplicateObjectMembers(t *testing.T) {
     }`))
 	if err == nil {
 		t.Fatal("Decode() error = nil, want duplicate-member error")
+	}
+}
+
+func TestValidateRejectsDuplicatePayloadMembers(t *testing.T) {
+	envelope := Envelope{
+		ID:         "event-1",
+		Version:    CurrentVersion,
+		Type:       RideStatusChanged,
+		OccurredAt: time.Unix(1, 0).UTC(),
+		Scope:      Scope{RideID: "7"},
+		Payload:    json.RawMessage(`{"status":"assigned","status":"cancelled"}`),
+	}
+
+	if err := envelope.Validate(); err == nil {
+		t.Fatal("expected a payload with duplicate members to be rejected")
+	}
+}
+
+func TestEncodeOnceSharesResultAcrossCopies(t *testing.T) {
+	envelope, err := New("event-1", RideStatusChanged, time.Unix(1, 0), Scope{RideID: "7"}, map[string]any{"status": "assigned"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	shared := envelope.WithSharedEncoding()
+	first, second := shared, shared
+	calls := 0
+	encode := func(value Envelope) ([]byte, error) {
+		calls++
+		return value.Encode()
+	}
+
+	a, _ := first.EncodeOnce("socket", encode)
+	b, _ := second.EncodeOnce("socket", encode)
+
+	if calls != 1 || string(a) != string(b) {
+		t.Fatalf("calls = %d, want 1 shared encoding", calls)
+	}
+	if _, _ = envelope.EncodeOnce("socket", encode); calls != 2 {
+		t.Fatalf("an unshared envelope should encode on every call")
 	}
 }

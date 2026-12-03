@@ -130,7 +130,12 @@ func NewHandler(dependencies HandlerDependencies, options ...HandlerOption) *Han
 			option(handler)
 		}
 	}
-	handler.upgrader = websocket.Upgrader{CheckOrigin: handler.originAllowed}
+	handler.upgrader = websocket.Upgrader{
+		CheckOrigin: handler.originAllowed,
+		// Idle sockets hand their write buffer back instead of holding one
+		// for the life of the connection.
+		WriteBufferPool: &sync.Pool{},
+	}
 	return handler
 }
 
@@ -371,13 +376,9 @@ func (handler *Handler) writePump(
 					continue
 				}
 			}
-			var message []byte
-			var err error
-			if handler.protocol == nil {
-				message, err = envelope.Encode()
-			} else {
-				message, err = handler.protocol.EncodeEnvelope(envelope)
-			}
+			// The hub shares one encoding per event among all of this
+			// handler's sockets.
+			message, err := envelope.EncodeOnce(handler, handler.encodeEnvelope)
 			if err != nil {
 				handler.logger.Warn("encode websocket event failed", "error", err, "event_type", envelope.Type)
 				continue
@@ -413,6 +414,13 @@ func (handler *Handler) writePump(
 			}
 		}
 	}
+}
+
+func (handler *Handler) encodeEnvelope(envelope event.Envelope) ([]byte, error) {
+	if handler.protocol == nil {
+		return envelope.Encode()
+	}
+	return handler.protocol.EncodeEnvelope(envelope)
 }
 
 // writePump owns these counters; ServeHTTP reads them after writerDone closes.
