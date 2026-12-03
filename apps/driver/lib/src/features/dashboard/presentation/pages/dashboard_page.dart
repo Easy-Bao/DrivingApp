@@ -73,6 +73,12 @@ class _DashboardPageState extends State<DashboardPage>
   bool _isHandlingRideTerminal = false;
 
   static const _locationAccessPollInterval = Duration(seconds: 5);
+
+  /// New and updated requests arrive over the live connection and trigger an
+  /// immediate refresh, so while it is up the regular check only catches
+  /// anything that was missed. While it is down the check runs every tick.
+  static const _connectedRideDataPollInterval = Duration(seconds: 15);
+  DateTime? _lastRideDataPollAt;
   static const _locationAccessFailureThreshold = 2;
 
   @override
@@ -400,6 +406,13 @@ class _DashboardPageState extends State<DashboardPage>
         timer.cancel();
         return;
       }
+      final lastPolledAt = _lastRideDataPollAt;
+      if (_realtimeClient.isConnected &&
+          lastPolledAt != null &&
+          DateTime.now().difference(lastPolledAt) <
+              _connectedRideDataPollInterval) {
+        return;
+      }
       unawaited(_pollRideData(pollGeneration));
     });
     unawaited(_pollRideData(pollGeneration));
@@ -539,6 +552,7 @@ class _DashboardPageState extends State<DashboardPage>
         !BlocProvider.of<DashboardCubit>(context).state.isOnline) {
       return;
     }
+    _lastRideDataPollAt = DateTime.now();
 
     await BlocProvider.of<DashboardCubit>(context)
         .loadDispatchSnapshot(silent: true);

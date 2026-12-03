@@ -69,7 +69,6 @@ class _TrackDriverPageState extends State<TrackDriverPage> {
     widget.realtimeClient?.setActiveTripResyncHandler(
       _trackDriverCubit.resyncActiveTrip,
     );
-    _listenToRealtime();
     _mapController = TrackDriverMapController(
       pickupLatitude: widget.ride.pickupLatitude ?? 0.0,
       pickupLongitude: widget.ride.pickupLongitude ?? 0.0,
@@ -92,6 +91,7 @@ class _TrackDriverPageState extends State<TrackDriverPage> {
       sessionService: widget.sessionService,
       lifecycleCoordinator: widget.lifecycleCoordinator,
     )..start();
+    _listenToRealtime();
   }
 
   /// Driver positions and status changes arrive over the live connection;
@@ -100,11 +100,17 @@ class _TrackDriverPageState extends State<TrackDriverPage> {
     final client = widget.realtimeClient;
     if (client == null) return;
     _trackDriverCubit.setRealtimeConnected(client.isConnected);
-    _realtimeStates = client.states.listen(
-      (state) =>
-          _trackDriverCubit.setRealtimeConnected(state is RealtimeConnected),
-    );
+    _chatTracker.setRealtimeConnected(client.isConnected);
+    _realtimeStates = client.states.listen((state) {
+      final connected = state is RealtimeConnected;
+      _trackDriverCubit.setRealtimeConnected(connected);
+      _chatTracker.setRealtimeConnected(connected);
+    });
     _realtimeEvents = client.events.listen((event) {
+      if (event is ChatMessageCreatedEvent) {
+        _chatTracker.onChatMessage(event.envelope.scope.roomId);
+        return;
+      }
       final rideId = event.envelope.scope.rideId;
       if (rideId == null) return;
       switch (event) {

@@ -58,6 +58,12 @@ class _DriverTripPageState extends State<DriverTripPage> {
   final ValueNotifier<bool> _isFollowingRoute = ValueNotifier<bool>(true);
   late final RideFlowCubit _rideCubit;
   late final AppLifecyclePeriodicTask _trackingTask;
+  StreamSubscription<RealtimeEvent>? _chatEvents;
+  DateTime? _lastChatRefreshAt;
+
+  /// Unread chat is refreshed at once when a live message arrives, so the
+  /// regular check only needs to catch anything that was missed.
+  static const _chatRefreshInterval = Duration(seconds: 15);
   late final DriverTripChatTracker _chatTracker;
   final ValueNotifier<double> _progressNotifier = ValueNotifier<double>(0);
   double? _pickupLatitude;
@@ -106,7 +112,24 @@ class _DriverTripPageState extends State<DriverTripPage> {
       runImmediatelyOnResume: true,
     );
     _trackingTask.start();
+    _listenForChatMessages();
     unawaited(_initialize());
+  }
+
+  void _listenForChatMessages() {
+    try {
+      _chatEvents = Modular.get<RealtimeWebSocketClient>().events.listen((
+        event,
+      ) {
+        if (event is! ChatMessageCreatedEvent) return;
+        final rideId = _rideCubit.activeRideId;
+        if (rideId == null || event.envelope.scope.roomId != rideId) return;
+        _lastChatRefreshAt = DateTime.now();
+        unawaited(_chatTracker.refreshUnreadCount(rideId));
+      });
+    } catch (_) {
+      // Without the live connection the regular check still refreshes chat.
+    }
   }
 
   void _ensureMap(RideState state) {
@@ -180,23 +203,33 @@ class _DriverTripPageState extends State<DriverTripPage> {
     }
     _isRefreshing = true;
     try {
-      await _chatTracker.refreshUnreadCount(_rideCubit.activeRideId);
-      if (!mounted) return;
-      if (_rideCubit.state is TripInProgress) {
-        await _rideCubit.refreshPassengerLocation();
-      }
-      if (!mounted) return;
+      // The driver's own position comes first so a slow chat or passenger
+      // request never holds up the map.
       final position =
           LocationService.lastPosition ??
           await LocationService.getCurrentPosition();
-      if (!mounted || position == null) return;
-      _liveMapBloc.add(
-        DispatchTelemetryLocationEvent(
-          latitude: position.latitude,
-          longitude: position.longitude,
-        ),
-      );
-      _drawRoute(position.latitude, position.longitude);
+      if (!mounted) return;
+      if (position != null) {
+        _liveMapBloc.add(
+          DispatchTelemetryLocationEvent(
+            latitude: position.latitude,
+            longitude: position.longitude,
+          ),
+        );
+        _drawRoute(position.latitude, position.longitude);
+      }
+      final now = DateTime.now();
+      final lastChatRefreshAt = _lastChatRefreshAt;
+      final refreshChat =
+          lastChatRefreshAt == null ||
+          now.difference(lastChatRefreshAt) >= _chatRefreshInterval;
+      if (refreshChat) _lastChatRefreshAt = now;
+      await Future.wait<void>([
+        if (refreshChat)
+          _chatTracker.refreshUnreadCount(_rideCubit.activeRideId),
+        if (_rideCubit.state is TripInProgress)
+          _rideCubit.refreshPassengerLocation(),
+      ]);
     } catch (_) {
       // A later foreground refresh can recover without replacing the trip screen.
     } finally {
@@ -590,6 +623,7 @@ class _DriverTripPageState extends State<DriverTripPage> {
     _progressNotifier.dispose();
     _isFollowingRoute.dispose();
     unawaited(_trackingTask.dispose());
+    unawaited(_chatEvents?.cancel());
     unawaited(_chatTracker.dispose());
     unawaited(WakelockPlus.disable());
     super.dispose();

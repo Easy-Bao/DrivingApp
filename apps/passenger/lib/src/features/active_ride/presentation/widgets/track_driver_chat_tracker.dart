@@ -12,13 +12,13 @@ class TrackDriverChatTracker {
     required this.sessionService,
     required this.lifecycleCoordinator,
   }) {
-    _pollingTask = AppLifecyclePeriodicTask(
-      lifecycleCoordinator: lifecycleCoordinator,
-      interval: const Duration(seconds: 4),
-      onTick: refreshUnreadCount,
-      runImmediately: true,
-    );
+    _pollingTask = _createPollingTask(runImmediately: true);
   }
+
+  /// While the live connection is up, new messages trigger a refresh as they
+  /// arrive, so the regular check only catches anything that was missed.
+  static const disconnectedPollInterval = Duration(seconds: 4);
+  static const connectedPollInterval = Duration(seconds: 30);
 
   final String rideId;
   final ChatRepositoryFactory chatRepositoryFactory;
@@ -27,7 +27,9 @@ class TrackDriverChatTracker {
 
   final ValueNotifier<int> unreadCount = ValueNotifier<int>(0);
 
-  late final AppLifecyclePeriodicTask _pollingTask;
+  late AppLifecyclePeriodicTask _pollingTask;
+  bool _realtimeConnected = false;
+  bool _started = false;
   ChatRepository? _chatRepository;
   DateTime? _chatReadAt;
   String _passengerIdentifier = '';
@@ -35,8 +37,34 @@ class TrackDriverChatTracker {
   bool _isDisposed = false;
 
   void start() {
+    _started = true;
     unawaited(_initialize());
     _pollingTask.start();
+  }
+
+  AppLifecyclePeriodicTask _createPollingTask({bool runImmediately = false}) {
+    return AppLifecyclePeriodicTask(
+      lifecycleCoordinator: lifecycleCoordinator,
+      interval: _realtimeConnected
+          ? connectedPollInterval
+          : disconnectedPollInterval,
+      onTick: refreshUnreadCount,
+      runImmediately: runImmediately,
+    );
+  }
+
+  void setRealtimeConnected(bool connected) {
+    if (_isDisposed || _realtimeConnected == connected) return;
+    _realtimeConnected = connected;
+    unawaited(_pollingTask.dispose());
+    _pollingTask = _createPollingTask();
+    if (_started) _pollingTask.start();
+  }
+
+  /// Called for each live chat message; refreshes only for this ride.
+  void onChatMessage(String? roomId) {
+    if (_isDisposed || roomId != rideId) return;
+    unawaited(refreshUnreadCount());
   }
 
   Future<void> _initialize() async {
