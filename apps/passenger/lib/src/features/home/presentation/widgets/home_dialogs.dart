@@ -187,7 +187,7 @@ Future<void> showSavedPlaceChipOptionsSheet(
                           'Remove shortcut',
                           style: sheetContext.textStyles.bodyLarge?.copyWith(
                             color: colors.error,
-                            fontWeight: FontWeight.w600,
+                            fontWeight: FontWeight.w500,
                           ),
                         ),
                       ),

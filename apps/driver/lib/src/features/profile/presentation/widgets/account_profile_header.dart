@@ -64,7 +64,7 @@ class const AccountProfileHeader({
                     _initials(displayName),
                     style: textStyles.titleLarge?.copyWith(
                       color: colorScheme.onSurface,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w600,
                       letterSpacing: -0.3,
                     ),
                   ),
@@ -80,7 +80,7 @@ class const AccountProfileHeader({
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: textStyles.headlineSmall?.copyWith(
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w600,
                         letterSpacing: -0.3,
                         color: colorScheme.onSurface,
                       ),

@@ -1,22 +1,26 @@
 import 'package:material_ui/material_ui.dart';
 
 abstract final class AppTypography {
+  static const String fontFamily = 'ProductSans';
+  static const String fontPackage = 'design_system';
+  static const String resolvedFontFamily = 'packages/$fontPackage/$fontFamily';
+
   static const textTheme = TextTheme(
     displayLarge: TextStyle(
       fontSize: 32,
-      fontWeight: FontWeight.w800,
+      fontWeight: FontWeight.w700,
       height: 1.15,
       letterSpacing: -0.5,
     ),
     displayMedium: TextStyle(
       fontSize: 32,
-      fontWeight: FontWeight.w700,
+      fontWeight: FontWeight.w600,
       height: 1.15,
       letterSpacing: -0.4,
     ),
     displaySmall: TextStyle(
       fontSize: 28,
-      fontWeight: FontWeight.w700,
+      fontWeight: FontWeight.w600,
       height: 1.18,
       letterSpacing: -0.3,
     ),
@@ -28,7 +32,7 @@ abstract final class AppTypography {
     ),
     headlineMedium: TextStyle(
       fontSize: 24,
-      fontWeight: FontWeight.w700,
+      fontWeight: FontWeight.w600,
       height: 1.22,
       letterSpacing: -0.25,
     ),
@@ -46,13 +50,13 @@ abstract final class AppTypography {
     ),
     titleMedium: TextStyle(
       fontSize: 16,
-      fontWeight: FontWeight.w600,
+      fontWeight: FontWeight.w500,
       height: 1.30,
       letterSpacing: -0.05,
     ),
     titleSmall: TextStyle(
       fontSize: 14,
-      fontWeight: FontWeight.w600,
+      fontWeight: FontWeight.w500,
       height: 1.32,
       letterSpacing: 0.0,
     ),
@@ -76,7 +80,7 @@ abstract final class AppTypography {
     ),
     labelLarge: TextStyle(
       fontSize: 14,
-      fontWeight: FontWeight.w600,
+      fontWeight: FontWeight.w500,
       height: 1.25,
       letterSpacing: 0.2,
     ),

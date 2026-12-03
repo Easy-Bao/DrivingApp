@@ -38,17 +38,61 @@ void main() {
     );
   });
 
-  test('exposes the balanced type scale', () {
-    final theme = AppTheme.main;
-    expect(theme.textTheme.headlineLarge?.fontSize, 32);
-    expect(theme.textTheme.headlineLarge?.fontWeight, FontWeight.w700);
-    expect(theme.textTheme.titleLarge?.fontSize, 20);
-    expect(theme.textTheme.titleMedium?.fontSize, 16);
-    expect(theme.textTheme.titleMedium?.fontWeight, FontWeight.w600);
-    expect(theme.textTheme.bodyMedium?.fontSize, 14);
-    expect(theme.textTheme.bodySmall?.fontSize, 13);
-    expect(theme.textTheme.labelLarge?.fontSize, 14);
-  });
+  test(
+    'exposes the balanced type scale and wires ProductSans across themes',
+    () {
+      final theme = AppTheme.main;
+      expect(theme.textTheme.displayLarge?.fontWeight, FontWeight.w700);
+      expect(theme.textTheme.headlineLarge?.fontSize, 32);
+      expect(theme.textTheme.headlineLarge?.fontWeight, FontWeight.w700);
+      expect(theme.textTheme.titleLarge?.fontSize, 20);
+      expect(theme.textTheme.titleLarge?.fontWeight, FontWeight.w600);
+      expect(theme.textTheme.titleMedium?.fontSize, 16);
+      expect(theme.textTheme.titleMedium?.fontWeight, FontWeight.w500);
+      expect(theme.textTheme.titleSmall?.fontWeight, FontWeight.w500);
+      expect(theme.textTheme.bodyMedium?.fontSize, 14);
+      expect(theme.textTheme.bodySmall?.fontSize, 13);
+      expect(theme.textTheme.labelLarge?.fontSize, 14);
+      expect(theme.textTheme.labelLarge?.fontWeight, FontWeight.w500);
+
+      const family = AppTypography.resolvedFontFamily;
+      expect(theme.textTheme.bodyMedium?.fontFamily, family);
+      expect(theme.textTheme.titleLarge?.fontFamily, family);
+      expect(theme.appBarTheme.titleTextStyle?.fontFamily, family);
+      expect(theme.snackBarTheme.contentTextStyle?.fontFamily, family);
+      expect(theme.snackBarTheme.contentTextStyle?.fontWeight, FontWeight.w500);
+      expect(theme.chipTheme.labelStyle?.fontFamily, family);
+      expect(theme.inputDecorationTheme.labelStyle?.fontFamily, family);
+      expect(
+        theme.inputDecorationTheme.labelStyle?.fontWeight,
+        FontWeight.w500,
+      );
+      expect(
+        theme.filledButtonTheme.style?.textStyle?.resolve({})?.fontFamily,
+        family,
+      );
+      expect(
+        theme.filledButtonTheme.style?.textStyle?.resolve({})?.fontWeight,
+        FontWeight.w500,
+      );
+      expect(
+        theme.outlinedButtonTheme.style?.textStyle?.resolve({})?.fontFamily,
+        family,
+      );
+      expect(
+        theme.outlinedButtonTheme.style?.textStyle?.resolve({})?.fontWeight,
+        FontWeight.w500,
+      );
+      expect(
+        theme.elevatedButtonTheme.style?.textStyle?.resolve({})?.fontWeight,
+        FontWeight.w500,
+      );
+      expect(
+        theme.textButtonTheme.style?.textStyle?.resolve({})?.fontWeight,
+        FontWeight.w500,
+      );
+    },
+  );
 
   test('keeps icon controls at the shared touch target', () {
     final style = AppTheme.main.iconButtonTheme.style!;

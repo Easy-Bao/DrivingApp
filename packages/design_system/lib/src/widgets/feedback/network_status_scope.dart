@@ -159,7 +159,7 @@ class _AppNetworkStatusBanner extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: context.textStyles.labelMedium?.copyWith(
                     color: foregroundColor,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w500,
                   ),
                 ),
               ),

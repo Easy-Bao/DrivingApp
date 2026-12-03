@@ -128,7 +128,7 @@ class _AppSelectFieldState<T> extends State<AppSelectField<T>> {
                         (widget.style ?? Theme.of(context).textTheme.bodyLarge)
                             ?.copyWith(
                               fontWeight: option.value == widget.value
-                                  ? FontWeight.w700
+                                  ? FontWeight.w500
                                   : null,
                             ),
                   ),
@@ -244,7 +244,7 @@ class _AppSelectMenu<T> extends StatelessWidget {
             Text(
               title,
               style: Theme.of(context).textTheme.titleMedium
-                  ?.copyWith(fontWeight: FontWeight.w800),
+                  ?.copyWith(fontWeight: FontWeight.w600),
             ),
             const SizedBox(height: AppSpacing.md),
             for (final option in options) ...[
@@ -300,7 +300,7 @@ class _AppSelectOptionTile<T> extends StatelessWidget {
                       option.label,
                       style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                         color: foreground,
-                        fontWeight: selected ? FontWeight.w700 : null,
+                        fontWeight: selected ? FontWeight.w500 : null,
                       ),
                     ),
                   ),

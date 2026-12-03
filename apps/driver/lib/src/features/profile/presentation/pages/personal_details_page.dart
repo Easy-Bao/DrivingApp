@@ -166,7 +166,7 @@ class const _PersonalDetailsHeader({required this.account})
               _initials(account.name),
               style: textStyles.headlineSmall?.copyWith(
                 color: colorScheme.onSurface,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w600,
                 letterSpacing: -0.3,
               ),
             ),
@@ -207,8 +207,8 @@ class const _ContactDetailRow({
         (useTabular ? textStyles.bodyLarge?.tabular : textStyles.bodyLarge)
             ?.copyWith(
               fontWeight: isVerifiedLocked || isEmpty
-                  ? FontWeight.w500
-                  : FontWeight.w600,
+                  ? FontWeight.w400
+                  : FontWeight.w500,
               color: isVerifiedLocked || isEmpty
                   ? colorScheme.onSurfaceVariant
                   : colorScheme.onSurface,
@@ -243,7 +243,7 @@ class const _ContactDetailRow({
                         label,
                         style: textStyles.labelMedium?.copyWith(
                           color: colorScheme.onSurfaceVariant,
-                          fontWeight: FontWeight.w600,
+                          fontWeight: FontWeight.w500,
                         ),
                       ),
                     ),

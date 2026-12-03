@@ -441,7 +441,7 @@ class _SearchDestinationPageState()
                   hasQuery ? 'Search Results' : 'Nearby Places',
                   style: context.textStyles.labelSmall?.copyWith(
                     fontSize: 12,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w500,
                     color: context.colorScheme.onSurfaceVariant,
                     letterSpacing: 0.5,
                   ),

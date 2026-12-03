@@ -179,7 +179,7 @@ class const _NearbyDriverSelectionChip({
                       overflow: TextOverflow.ellipsis,
                       style: context.textStyles.labelMedium?.copyWith(
                         color: foregroundColor,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.w500,
                       ),
                     ),
                     const SizedBox(height: 1),
@@ -199,7 +199,7 @@ class const _NearbyDriverSelectionChip({
                           style: context.textStyles.labelSmall?.tabular
                               .copyWith(
                                 color: foregroundColor,
-                                fontWeight: FontWeight.w600,
+                                fontWeight: FontWeight.w500,
                               ),
                         ),
                         const SizedBox(width: 7),

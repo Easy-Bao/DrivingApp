@@ -72,7 +72,7 @@ class AppQuietInteraction._() {
         borderRadius: BorderRadius.circular(AppRadius.lg),
       ),
       textStyle: context.textStyles.labelLarge?.copyWith(
-        fontWeight: FontWeight.w600,
+        fontWeight: FontWeight.w500,
       ),
     ).copyWith(overlayColor: focusOverlay(colors.onPrimary, alpha: 0.16));
   }
@@ -98,7 +98,7 @@ class AppQuietInteraction._() {
         borderRadius: BorderRadius.circular(AppRadius.lg),
       ),
       textStyle: context.textStyles.labelLarge?.copyWith(
-        fontWeight: FontWeight.w600,
+        fontWeight: FontWeight.w500,
       ),
     ).copyWith(overlayColor: focusOverlay(foregroundColor ?? colors.primary));
   }
@@ -117,7 +117,7 @@ class AppQuietInteraction._() {
           ? const Size.fromHeight(AppSize.minimumTouchTarget)
           : const Size(AppSize.minimumTouchTarget, AppSize.minimumTouchTarget),
       textStyle: context.textStyles.labelLarge?.copyWith(
-        fontWeight: FontWeight.w600,
+        fontWeight: FontWeight.w500,
       ),
     ).copyWith(overlayColor: focusOverlay(foregroundColor ?? colors.primary));
   }

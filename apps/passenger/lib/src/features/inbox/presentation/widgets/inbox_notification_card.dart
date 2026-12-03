@@ -70,7 +70,7 @@ class InboxNotificationCard extends StatelessWidget {
         color: isUnread
             ? colorScheme.onSurface
             : colorScheme.onSurface.withValues(alpha: 0.88),
-        fontWeight: isUnread ? FontWeight.w700 : FontWeight.w500,
+        fontWeight: isUnread ? FontWeight.w600 : FontWeight.w500,
       ),
     );
 
@@ -86,7 +86,7 @@ class InboxNotificationCard extends StatelessWidget {
               color: isUnread
                   ? colorScheme.onSurface
                   : colorScheme.onSurfaceVariant,
-              fontWeight: isUnread ? FontWeight.w600 : FontWeight.w400,
+              fontWeight: isUnread ? FontWeight.w500 : FontWeight.w400,
               letterSpacing: 0.1,
             ),
           ),

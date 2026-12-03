@@ -77,7 +77,7 @@ class ActiveRideCard extends StatelessWidget {
                         statusLabel,
                         style: context.textStyles.titleSmall?.copyWith(
                           color: colors.onSurface,
-                          fontWeight: FontWeight.w600,
+                          fontWeight: FontWeight.w500,
                         ),
                       ),
                     ),
@@ -87,7 +87,7 @@ class ActiveRideCard extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: context.textStyles.titleMedium?.tabular.copyWith(
                         color: colors.onSurface,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                     const SizedBox(width: AppSpacing.xs),
@@ -105,7 +105,7 @@ class ActiveRideCard extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: context.textStyles.bodyLarge?.copyWith(
                     color: colors.onSurface,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w500,
                   ),
                 ),
                 if (ride.pickup.trim().isNotEmpty) ...[
@@ -204,7 +204,7 @@ class PastRideCard extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           style: context.textStyles.bodyLarge?.copyWith(
                             color: colors.onSurface,
-                            fontWeight: FontWeight.w600,
+                            fontWeight: FontWeight.w500,
                           ),
                         ),
                         if (metadata.isNotEmpty) ...[
@@ -232,7 +232,7 @@ class PastRideCard extends StatelessWidget {
                         color: isCancelled
                             ? colors.onSurfaceVariant
                             : colors.onSurface,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.w500,
                       ),
                     ),
                   ),

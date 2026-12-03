@@ -235,7 +235,7 @@ class InboxDismissBackground extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: context.textStyles.labelMedium?.copyWith(
                 color: colorScheme.onErrorContainer,
-                fontWeight: FontWeight.w600,
+                fontWeight: FontWeight.w500,
               ),
             ),
           ),
@@ -278,7 +278,7 @@ class InboxFooter extends StatelessWidget {
               textAlign: TextAlign.center,
               style: context.textStyles.labelMedium?.copyWith(
                 color: context.colorScheme.error,
-                fontWeight: FontWeight.w600,
+                fontWeight: FontWeight.w500,
               ),
             ),
             const SizedBox(height: AppSpacing.xs + 2),

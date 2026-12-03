@@ -54,7 +54,7 @@ class ProfileInfoSectionHeader extends StatelessWidget {
               child: Text(
                 title.toUpperCase(),
                 style: context.textStyles.labelSmall?.copyWith(
-                  fontWeight: FontWeight.w600,
+                  fontWeight: FontWeight.w500,
                   letterSpacing: 0.9,
                   color: context.colorScheme.onSurfaceVariant,
                 ),
@@ -111,7 +111,7 @@ class ProfileInfoEditableCard extends StatelessWidget {
                   textInputAction: TextInputAction.done,
                   textCapitalization: TextCapitalization.words,
                   style: context.textStyles.bodyLarge?.copyWith(
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w400,
                     color: colorScheme.onSurface,
                   ),
                   decoration: _bareFieldDecoration(
@@ -143,7 +143,7 @@ class ProfileInfoEditableCard extends StatelessWidget {
               value: gender,
               menuTitle: 'Gender',
               style: context.textStyles.bodyLarge?.copyWith(
-                fontWeight: FontWeight.w600,
+                fontWeight: FontWeight.w400,
                 color: colorScheme.onSurface,
               ),
               decoration: _bareFieldDecoration(
@@ -272,7 +272,7 @@ class ProfileInfoSaveBar extends StatelessWidget {
                         borderRadius: BorderRadius.circular(AppRadius.lg),
                       ),
                       textStyle: context.textStyles.labelLarge?.copyWith(
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.w500,
                       ),
                     ).copyWith(
                       overlayColor: WidgetStateProperty.resolveWith((states) {
@@ -300,7 +300,7 @@ class ProfileInfoSaveBar extends StatelessWidget {
                         borderRadius: BorderRadius.circular(AppRadius.lg),
                       ),
                       textStyle: context.textStyles.labelLarge?.copyWith(
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.w500,
                       ),
                     ).copyWith(
                       overlayColor: WidgetStateProperty.resolveWith((states) {

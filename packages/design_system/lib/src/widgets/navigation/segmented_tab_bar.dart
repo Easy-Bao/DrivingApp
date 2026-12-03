@@ -130,7 +130,7 @@ class const _AppSegmentedTabItem({
         context.textStyles.labelLarge ?? Theme.of(context).textTheme.bodyMedium;
     final labelStyle = (baseStyle ?? const TextStyle()).copyWith(
       color: isSelected ? colorScheme.onSurface : colorScheme.onSurfaceVariant,
-      fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+      fontWeight: isSelected ? FontWeight.w500 : FontWeight.w400,
       letterSpacing: 0,
     );
 

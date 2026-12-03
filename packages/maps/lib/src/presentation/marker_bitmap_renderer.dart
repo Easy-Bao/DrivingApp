@@ -77,7 +77,7 @@ class MarkerBitmapRenderer._() {
       const Offset(82, 25),
       width: 250,
       fontSize: 23,
-      fontWeight: FontWeight.w700,
+      fontWeight: FontWeight.w600,
       color: TripMapMarkerStyle.labelForeground,
     );
     if (lines.length > 1) {

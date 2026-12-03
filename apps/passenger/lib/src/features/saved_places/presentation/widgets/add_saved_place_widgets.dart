@@ -50,7 +50,7 @@ class SavedPlaceFieldLabel extends StatelessWidget {
       label.toUpperCase(),
       style: context.textStyles.labelSmall?.copyWith(
         color: context.colorScheme.onSurfaceVariant,
-        fontWeight: FontWeight.w600,
+        fontWeight: FontWeight.w500,
         letterSpacing: 0.85,
       ),
     );
@@ -219,7 +219,7 @@ class SavedPlaceLocationUnavailableView extends StatelessWidget {
               'Location unavailable',
               style: textStyles.titleSmall?.copyWith(
                 color: colorScheme.onSurface,
-                fontWeight: FontWeight.w600,
+                fontWeight: FontWeight.w500,
               ),
             ),
             const SizedBox(height: AppSpacing.xs),

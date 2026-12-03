@@ -96,7 +96,7 @@ class SearchDestinationBar extends StatelessWidget {
                                 style: context.textStyles.bodyLarge?.copyWith(
                                   fontSize: 15,
                                   color: colors.onSurface,
-                                  fontWeight: FontWeight.w600,
+                                  fontWeight: FontWeight.w400,
                                 ),
                                 decoration: InputDecoration(
                                   hintText: 'Search destination',
@@ -333,7 +333,7 @@ class SearchDestinationBar extends StatelessWidget {
                     style: bodyLarge?.copyWith(
                       fontSize: 15,
                       color: textColor,
-                      fontWeight: hasQuery ? FontWeight.w600 : FontWeight.w400,
+                      fontWeight: FontWeight.w400,
                     ),
                   ),
                 ),

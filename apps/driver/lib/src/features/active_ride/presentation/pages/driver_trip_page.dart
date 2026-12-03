@@ -708,7 +708,7 @@ class _DriverTripPageState extends State<DriverTripPage> {
                         textAlign: TextAlign.center,
                         style: textStyles.labelSmall?.copyWith(
                           color: colors.onSurfaceVariant,
-                          fontWeight: FontWeight.w600,
+                          fontWeight: FontWeight.w500,
                           letterSpacing: 0.9,
                         ),
                       ),
@@ -718,7 +718,7 @@ class _DriverTripPageState extends State<DriverTripPage> {
                         textAlign: TextAlign.center,
                         style: textStyles.headlineMedium?.tabular.copyWith(
                           color: colors.onSurface,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w600,
                           letterSpacing: -0.5,
                         ),
                       ),
@@ -758,7 +758,7 @@ class _DriverTripPageState extends State<DriverTripPage> {
                               overflow: TextOverflow.ellipsis,
                               style: textStyles.titleSmall?.copyWith(
                                 color: colors.onSurface,
-                                fontWeight: FontWeight.w600,
+                                fontWeight: FontWeight.w500,
                               ),
                             ),
                           ),

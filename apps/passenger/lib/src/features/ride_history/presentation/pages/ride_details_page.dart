@@ -370,7 +370,7 @@ class _RideDetailsPageState extends State<RideDetailsPage> {
                               style: context.textStyles.titleSmall?.tabular
                                   .copyWith(
                                     color: colors.onSurface,
-                                    fontWeight: FontWeight.w600,
+                                    fontWeight: FontWeight.w500,
                                   ),
                             ),
                             const SizedBox(width: AppSpacing.xs),
@@ -491,7 +491,7 @@ class _RideDetailsPageState extends State<RideDetailsPage> {
                                         color: context
                                             .semanticColors
                                             .onSuccessContainer,
-                                        fontWeight: FontWeight.w600,
+                                        fontWeight: FontWeight.w500,
                                       ),
                                 ),
                               ),

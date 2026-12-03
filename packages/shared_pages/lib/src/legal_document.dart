@@ -54,7 +54,7 @@ class const LegalDocumentPage({
                   child: Text(
                     heading,
                     style: textTheme.headlineSmall?.copyWith(
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w600,
                       letterSpacing: -0.3,
                       color: colorScheme.onSurface,
                     ),
@@ -135,7 +135,7 @@ class const _LegalSectionView({
                 number,
                 style: textTheme.labelSmall?.tabular.copyWith(
                   color: colorScheme.onSurfaceVariant,
-                  fontWeight: FontWeight.w600,
+                  fontWeight: FontWeight.w500,
                   letterSpacing: 0.6,
                 ),
               ),
@@ -154,7 +154,7 @@ class const _LegalSectionView({
                       title,
                       style: textTheme.titleSmall?.copyWith(
                         fontSize: 15,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w500,
                         color: colorScheme.onSurface,
                       ),
                     ),

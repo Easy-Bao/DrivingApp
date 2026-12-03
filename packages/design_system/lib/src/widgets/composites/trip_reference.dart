@@ -106,7 +106,7 @@ class _TripReferenceState extends State<TripReference> {
                         ?.copyWith(
                           color: colors.onSurface,
                           fontSize: fontSize,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w600,
                           fontFeatures: const [FontFeature.tabularFigures()],
                         ),
               ),

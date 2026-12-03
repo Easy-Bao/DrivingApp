@@ -40,7 +40,7 @@ class const RecentRideHistoryEmptyState({required this.isGuest, super.key})
                 isGuest ? 'Your trips, in one place' : 'No recent trips yet',
                 textAlign: TextAlign.center,
                 style: context.textStyles.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w600,
+                  fontWeight: FontWeight.w500,
                   color: colors.onSurface,
                 ),
               ),

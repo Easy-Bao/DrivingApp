@@ -47,7 +47,7 @@ class const SearchDestinationResults({
           hasQuery ? 'No places found' : 'No nearby places found',
           style: context.textStyles.bodyMedium?.copyWith(
             color: context.colorScheme.onSurfaceVariant,
-            fontWeight: FontWeight.w600,
+            fontWeight: FontWeight.w500,
           ),
         ),
       );
@@ -89,7 +89,7 @@ class const SearchDestinationResults({
           title: Text(
             place.name,
             style: context.textStyles.titleSmall?.copyWith(
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w500,
               fontSize: 15,
               color: context.colorScheme.onSurface,
             ),
@@ -168,7 +168,7 @@ class const SearchDestinationResults({
               'Loading more nearby places...',
               style: context.textStyles.bodySmall?.copyWith(
                 color: context.colorScheme.onSurfaceVariant,
-                fontWeight: FontWeight.w600,
+                fontWeight: FontWeight.w500,
               ),
             ),
           ),

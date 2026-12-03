@@ -148,7 +148,7 @@ class const _InboxTabIcon({required this.color, required this.inboxCubit})
                       style: context.textStyles.labelSmall?.copyWith(
                         color: context.colorScheme.onError,
                         fontSize: 11,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ),

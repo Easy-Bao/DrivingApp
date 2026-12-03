@@ -30,7 +30,7 @@ class AppComponentThemes._() {
           borderRadius: BorderRadius.circular(AppRadius.pill),
         ),
         textStyle: textTheme.labelLarge?.copyWith(
-          fontWeight: FontWeight.w700,
+          fontWeight: FontWeight.w500,
           fontSize: 15,
         ),
       ),
@@ -62,7 +62,7 @@ class AppComponentThemes._() {
           borderRadius: BorderRadius.circular(AppRadius.pill),
         ),
         textStyle: textTheme.labelLarge?.copyWith(
-          fontWeight: FontWeight.w700,
+          fontWeight: FontWeight.w500,
           fontSize: 15,
         ),
       ),
@@ -94,7 +94,7 @@ class AppComponentThemes._() {
           borderRadius: BorderRadius.circular(AppRadius.pill),
         ),
         textStyle: textTheme.labelLarge?.copyWith(
-          fontWeight: FontWeight.w700,
+          fontWeight: FontWeight.w500,
           fontSize: 15,
         ),
       ),
@@ -115,7 +115,7 @@ class AppComponentThemes._() {
           AppSize.minimumTouchTarget,
           AppSize.minimumTouchTarget,
         ),
-        textStyle: textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w600),
+        textStyle: textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w500),
       ),
     );
   }
@@ -138,7 +138,7 @@ class AppComponentThemes._() {
       hintStyle: textTheme.bodyLarge?.copyWith(color: colors.onSurfaceVariant),
       labelStyle: textTheme.bodyLarge?.copyWith(
         color: colors.onSurface,
-        fontWeight: FontWeight.w600,
+        fontWeight: FontWeight.w500,
       ),
       prefixIconColor: colors.onSurfaceVariant,
       suffixIconColor: colors.onSurfaceVariant,

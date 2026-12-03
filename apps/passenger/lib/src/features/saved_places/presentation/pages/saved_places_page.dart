@@ -279,7 +279,7 @@ class _SavedPlacePageState extends State<SavedPlacePage> {
         title: Text(
           'Saved places',
           style: context.textStyles.titleLarge?.copyWith(
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w600,
             letterSpacing: -0.3,
           ),
         ),

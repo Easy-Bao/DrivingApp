@@ -89,7 +89,7 @@ class const FindingDriverSheetHeader({
 TextStyle? findingDriverTitleStyle(BuildContext context) {
   return context.textStyles.titleLarge?.copyWith(
     color: context.colorScheme.onSurface,
-    fontWeight: FontWeight.w700,
+    fontWeight: FontWeight.w600,
     letterSpacing: -0.3,
   );
 }

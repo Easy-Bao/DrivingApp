@@ -61,7 +61,7 @@ class RideOfferSubView extends StatelessWidget {
             if (hasValidFare) onBackToSummary();
           },
           style: context.textStyles.headlineMedium?.tabular.copyWith(
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w600,
             color: colors.onSurface,
           ),
           decoration: InputDecoration(
@@ -253,7 +253,7 @@ class const _QuietChip({
     final colors = context.colorScheme;
     final style = context.textStyles.labelMedium?.copyWith(
       color: colors.onSurface,
-      fontWeight: FontWeight.w600,
+      fontWeight: FontWeight.w500,
     );
     return ActionChip(
       elevation: 0,
@@ -323,7 +323,7 @@ class RideSummaryTripCard extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: context.textStyles.bodyLarge?.copyWith(
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w500,
                     color: colors.onSurface,
                   ),
                 ),
@@ -340,7 +340,7 @@ class RideSummaryTripCard extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: context.textStyles.bodyLarge?.copyWith(
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w500,
                     color: colors.onSurface,
                   ),
                 ),

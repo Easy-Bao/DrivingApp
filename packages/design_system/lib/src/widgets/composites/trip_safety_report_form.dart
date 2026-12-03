@@ -167,7 +167,7 @@ class _TripSafetyReportFormState extends State<TripSafetyReportForm> {
                       child: Text(
                         widget.title,
                         style: context.textStyles.headlineSmall?.copyWith(
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                     ),
@@ -188,7 +188,7 @@ class _TripSafetyReportFormState extends State<TripSafetyReportForm> {
                       child: Text(
                         'What happened?',
                         style: context.textStyles.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w500,
                         ),
                       ),
                     ),
@@ -284,7 +284,7 @@ class _TripSafetyReportFormState extends State<TripSafetyReportForm> {
                             AppSize.controlHeight,
                           ),
                           textStyle: context.textStyles.labelLarge?.copyWith(
-                            fontWeight: FontWeight.w700,
+                            fontWeight: FontWeight.w500,
                           ),
                           backgroundColor: colors.primary,
                           foregroundColor: colors.onPrimary,

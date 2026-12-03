@@ -36,7 +36,7 @@ class ActiveBookingsList extends StatelessWidget {
             child: Text(
               '${rides.length} / ${DashboardState.maxActiveBookings} active bookings',
               style: textStyles.titleMedium?.tabular.copyWith(
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w600,
                 letterSpacing: -0.2,
                 color: colorScheme.onSurface,
               ),
@@ -222,7 +222,7 @@ class const _ActiveBookingRow({
                         overflow: TextOverflow.ellipsis,
                         style: textStyles.titleSmall?.copyWith(
                           fontSize: 15,
-                          fontWeight: FontWeight.w600,
+                          fontWeight: FontWeight.w500,
                           color: colorScheme.onSurface,
                         ),
                       ),

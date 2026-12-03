@@ -86,7 +86,7 @@ class AppAuthLayout extends StatelessWidget {
                           Text(
                             title,
                             style: context.textStyles.headlineSmall?.copyWith(
-                              fontWeight: FontWeight.w700,
+                              fontWeight: FontWeight.w600,
                             ),
                           ),
                           const SizedBox(height: AppSpacing.sm),

@@ -259,7 +259,7 @@ class const _RouteStop({
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: context.textStyles.bodyLarge?.copyWith(
-            fontWeight: FontWeight.w600,
+            fontWeight: FontWeight.w500,
             color: colors.onSurface,
           ),
         ),
@@ -306,7 +306,7 @@ class const _FareSummary({
             Text(
               formatPesoAmount(total),
               style: context.textStyles.titleMedium?.tabular.copyWith(
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w600,
                 color: colors.onSurface,
               ),
             ),

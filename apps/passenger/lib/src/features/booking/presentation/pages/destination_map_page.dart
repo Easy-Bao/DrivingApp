@@ -216,7 +216,7 @@ class _DestinationMapPageState() extends State<DestinationMapPage> {
                   Text(
                     widget.placeName,
                     style: context.textStyles.titleLarge?.copyWith(
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w600,
                       color: context.colorScheme.onSurface,
                     ),
                   ),
@@ -301,7 +301,7 @@ class _DestinationMapPageState() extends State<DestinationMapPage> {
                         textAlign: TextAlign.center,
                         style: context.textStyles.titleSmall?.copyWith(
                           color: context.colorScheme.onPrimary,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w500,
                         ),
                       ),
                     ),

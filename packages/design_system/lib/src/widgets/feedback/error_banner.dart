@@ -54,7 +54,7 @@ class const AppErrorBanner({
                 enableFeedback: false,
                 splashFactory: NoSplash.splashFactory,
                 textStyle: context.textStyles.labelLarge?.copyWith(
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w500,
                 ),
               ),
               child: const Text('Retry'),

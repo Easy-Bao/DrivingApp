@@ -221,7 +221,7 @@ class _TripDetailPageState extends State<TripDetailPage> {
                     child: Text(
                       _passengerName,
                       style: textStyles.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w600,
                         color: colorScheme.onSurface,
                       ),
                     ),
@@ -302,7 +302,7 @@ class _TripDetailPageState extends State<TripDetailPage> {
                           statusLabel,
                           style: textStyles.labelSmall?.copyWith(
                             color: statusColor,
-                            fontWeight: FontWeight.w600,
+                            fontWeight: FontWeight.w500,
                             letterSpacing: 0.1,
                           ),
                         ),
@@ -333,7 +333,7 @@ class _TripDetailPageState extends State<TripDetailPage> {
                           value,
                           textAlign: TextAlign.end,
                           style: textStyles.bodyMedium?.copyWith(
-                            fontWeight: FontWeight.w600,
+                            fontWeight: FontWeight.w500,
                             color: colorScheme.onSurface,
                           ),
                         ),
@@ -359,7 +359,7 @@ class _TripDetailPageState extends State<TripDetailPage> {
                       Text(
                         rating.toStringAsFixed(1),
                         style: textStyles.titleSmall?.tabular.copyWith(
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w500,
                           color: colorScheme.onSurface,
                         ),
                       ),
@@ -402,7 +402,7 @@ class _TripDetailPageState extends State<TripDetailPage> {
               Text(
                 'Fare details',
                 style: textStyles.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w500,
                   letterSpacing: -0.2,
                 ),
               ),
@@ -423,7 +423,7 @@ class _TripDetailPageState extends State<TripDetailPage> {
                   Text(
                     fare == null ? 'Unavailable' : formatPesoAmount(fare),
                     style: textStyles.headlineSmall?.tabular.copyWith(
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w600,
                       letterSpacing: -0.4,
                       color: colorScheme.onSurface,
                     ),
@@ -569,7 +569,7 @@ class const _SectionHeader({required this.label}) extends StatelessWidget {
         label.toUpperCase(),
         style: context.textStyles.labelSmall?.copyWith(
           color: context.colorScheme.onSurfaceVariant,
-          fontWeight: FontWeight.w600,
+          fontWeight: FontWeight.w500,
           letterSpacing: 0.9,
         ),
       ),

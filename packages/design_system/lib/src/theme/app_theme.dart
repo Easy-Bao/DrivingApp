@@ -14,6 +14,8 @@ class AppTheme._() {
   static ThemeData _build() {
     final colors = AppColorScheme.main;
     final textTheme = AppTypography.textTheme.apply(
+      fontFamily: AppTypography.fontFamily,
+      package: AppTypography.fontPackage,
       bodyColor: colors.onSurface,
       displayColor: colors.onSurface,
     );
@@ -24,7 +26,8 @@ class AppTheme._() {
       colorScheme: colors,
       scaffoldBackgroundColor: AppPalette.softWhite,
       canvasColor: AppPalette.softWhite,
-      fontFamily: 'packages/design_system/ProductSans',
+      fontFamily: AppTypography.fontFamily,
+      package: AppTypography.fontPackage,
       textTheme: textTheme,
       extensions: const <ThemeExtension<dynamic>>[AppSemanticColors.defaults],
       appBarTheme: AppBarTheme(
@@ -62,7 +65,7 @@ class AppTheme._() {
         backgroundColor: colors.inverseSurface,
         contentTextStyle: textTheme.bodyMedium?.copyWith(
           color: colors.onInverseSurface,
-          fontWeight: FontWeight.w600,
+          fontWeight: FontWeight.w500,
         ),
         actionTextColor: colors.inversePrimary,
         shape: RoundedRectangleBorder(
@@ -109,7 +112,7 @@ class AppTheme._() {
         ),
         selectedLabelTextStyle: textTheme.labelMedium?.copyWith(
           color: colors.onSurface,
-          fontWeight: FontWeight.w700,
+          fontWeight: FontWeight.w500,
         ),
         unselectedLabelTextStyle: textTheme.labelMedium?.copyWith(
           color: colors.onSurfaceVariant,

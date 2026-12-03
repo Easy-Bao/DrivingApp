@@ -497,7 +497,7 @@ class _AppPasswordResetFlowState extends State<AppPasswordResetFlow> {
         key: key,
         style: context.textStyles.bodySmall?.copyWith(
           color: semanticColors.onSuccessContainer,
-          fontWeight: FontWeight.w600,
+          fontWeight: FontWeight.w500,
         ),
       ),
     );

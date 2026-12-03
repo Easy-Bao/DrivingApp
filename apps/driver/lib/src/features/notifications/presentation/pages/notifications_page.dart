@@ -167,7 +167,7 @@ class const _NotificationRow({
                     Text(
                       notification.title,
                       style: textStyles.titleSmall?.copyWith(
-                        fontWeight: unread ? FontWeight.w700 : FontWeight.w500,
+                        fontWeight: unread ? FontWeight.w600 : FontWeight.w500,
                         color: colorScheme.onSurface,
                       ),
                     ),

@@ -42,7 +42,7 @@ Future<void> showSavedPlaceOptionsSheet(
             Text(
               place.label,
               style: textStyles.titleLarge?.copyWith(
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w600,
                 letterSpacing: -0.3,
                 color: colorScheme.onSurface,
               ),
@@ -118,7 +118,7 @@ class const SavedPlacesSection({
             child: Text(
               title,
               style: context.textStyles.labelLarge?.copyWith(
-                fontWeight: FontWeight.w600,
+                fontWeight: FontWeight.w500,
                 color: colorScheme.onSurfaceVariant,
               ),
             ),
@@ -197,7 +197,7 @@ class const SavedPlaceTile({
             : Text(
                 'Add',
                 style: textStyles.labelLarge?.copyWith(
-                  fontWeight: FontWeight.w600,
+                  fontWeight: FontWeight.w500,
                   color: colorScheme.primary,
                 ),
               ),
@@ -213,7 +213,7 @@ class const SavedPlaceTile({
                     overflow: TextOverflow.ellipsis,
                     style: textStyles.titleSmall?.copyWith(
                       fontSize: 15,
-                      fontWeight: FontWeight.w600,
+                      fontWeight: FontWeight.w500,
                       color: colorScheme.onSurface,
                     ),
                   ),
@@ -259,7 +259,7 @@ class const SavedPlacesAddTile({super.key, required this.onTap})
           'Add a place',
           style: context.textStyles.titleSmall?.copyWith(
             fontSize: 15,
-            fontWeight: FontWeight.w600,
+            fontWeight: FontWeight.w500,
             color: colorScheme.primary,
           ),
         ),
@@ -353,7 +353,7 @@ class const _OnHomeBadge() extends StatelessWidget {
         'On Home',
         style: context.textStyles.labelSmall?.copyWith(
           color: colorScheme.onSurface,
-          fontWeight: FontWeight.w600,
+          fontWeight: FontWeight.w500,
         ),
       ),
     );
@@ -398,7 +398,7 @@ class const _SavedPlaceSheetAction({
             title,
             style: context.textStyles.titleSmall?.copyWith(
               fontSize: 15,
-              fontWeight: FontWeight.w600,
+              fontWeight: FontWeight.w500,
               color: foregroundColor,
             ),
           ),

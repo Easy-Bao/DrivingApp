@@ -54,7 +54,7 @@ class const IncomingRequestCountdownBadge({
               Text(
                 '${seconds}s',
                 style: textStyles.labelSmall?.tabular.copyWith(
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w500,
                   color: isUrgent ? colorScheme.error : colorScheme.onSurface,
                 ),
               ),

@@ -68,7 +68,7 @@ class const FindingDriverNearestPanel({
                           'Nearest driver',
                           style: context.textStyles.labelSmall?.copyWith(
                             color: colors.onSurfaceVariant,
-                            fontWeight: FontWeight.w600,
+                            fontWeight: FontWeight.w500,
                           ),
                         ),
                         Text(
@@ -76,7 +76,7 @@ class const FindingDriverNearestPanel({
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: context.textStyles.titleMedium?.copyWith(
-                            fontWeight: FontWeight.w700,
+                            fontWeight: FontWeight.w600,
                             color: colors.onSurface,
                           ),
                         ),
@@ -93,7 +93,7 @@ class const FindingDriverNearestPanel({
                   Text(
                     formatPesoAmount(fare),
                     style: context.textStyles.titleMedium?.tabular.copyWith(
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w600,
                       color: colors.onSurface,
                     ),
                   ),
@@ -114,7 +114,7 @@ class const FindingDriverNearestPanel({
                         color: isOnTrip
                             ? semanticColors.warning
                             : semanticColors.success,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.w500,
                       ),
                     ),
                   ],
@@ -127,7 +127,7 @@ class const FindingDriverNearestPanel({
                 secondaryLabel: 'View profile',
                 spacing: 10,
                 labelStyle: context.textStyles.labelLarge?.copyWith(
-                  fontWeight: FontWeight.w600,
+                  fontWeight: FontWeight.w500,
                 ),
                 secondary: OutlinedButton(
                   onPressed: onViewFullProfilePressed,

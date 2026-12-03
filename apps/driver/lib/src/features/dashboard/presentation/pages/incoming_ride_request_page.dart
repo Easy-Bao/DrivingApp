@@ -217,7 +217,7 @@ class _IncomingRideRequestPageState extends State<IncomingRideRequestPage> {
                                     'RIDE REQUEST',
                                     style: textStyles.labelSmall?.copyWith(
                                       color: colorScheme.onSurfaceVariant,
-                                      fontWeight: FontWeight.w600,
+                                      fontWeight: FontWeight.w500,
                                       letterSpacing: 1.0,
                                     ),
                                   ),
@@ -248,7 +248,7 @@ class _IncomingRideRequestPageState extends State<IncomingRideRequestPage> {
                                       ? 'A passenger chose you'
                                       : 'A passenger needs a ride',
                                   style: textStyles.headlineSmall?.copyWith(
-                                    fontWeight: FontWeight.w700,
+                                    fontWeight: FontWeight.w600,
                                     letterSpacing: -0.3,
                                     color: colorScheme.onSurface,
                                   ),
@@ -261,7 +261,7 @@ class _IncomingRideRequestPageState extends State<IncomingRideRequestPage> {
                                       'Response sent · Waiting for confirmation',
                                       style: textStyles.bodyMedium?.copyWith(
                                         color: context.semanticColors.success,
-                                        fontWeight: FontWeight.w600,
+                                        fontWeight: FontWeight.w500,
                                       ),
                                     ),
                                   )
@@ -275,7 +275,7 @@ class _IncomingRideRequestPageState extends State<IncomingRideRequestPage> {
                                   'Trip fare',
                                   style: textStyles.labelMedium?.copyWith(
                                     color: colorScheme.onSurfaceVariant,
-                                    fontWeight: FontWeight.w600,
+                                    fontWeight: FontWeight.w500,
                                   ),
                                 ),
                                 const SizedBox(height: AppSpacing.xs),
@@ -289,7 +289,7 @@ class _IncomingRideRequestPageState extends State<IncomingRideRequestPage> {
                                     style: textStyles.displayLarge?.tabular
                                         .copyWith(
                                           fontSize: 40,
-                                          fontWeight: FontWeight.w700,
+                                          fontWeight: FontWeight.w600,
                                           letterSpacing: -1.4,
                                           color: colorScheme.onSurface,
                                         ),
@@ -304,7 +304,7 @@ class _IncomingRideRequestPageState extends State<IncomingRideRequestPage> {
                                     'ROUTE',
                                     style: textStyles.labelSmall?.copyWith(
                                       color: colorScheme.onSurfaceVariant,
-                                      fontWeight: FontWeight.w600,
+                                      fontWeight: FontWeight.w500,
                                       letterSpacing: 0.9,
                                     ),
                                   ),
@@ -328,7 +328,7 @@ class _IncomingRideRequestPageState extends State<IncomingRideRequestPage> {
                                     'Passenger note',
                                     style: textStyles.labelMedium?.copyWith(
                                       color: colorScheme.onSurfaceVariant,
-                                      fontWeight: FontWeight.w600,
+                                      fontWeight: FontWeight.w500,
                                     ),
                                   ),
                                   const SizedBox(height: AppSpacing.sm),

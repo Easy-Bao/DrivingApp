@@ -119,7 +119,7 @@ class const EarningsChartCard({
                   overflow: TextOverflow.ellipsis,
                   style: context.textStyles.labelSmall?.copyWith(
                     fontWeight: day.isCurrent
-                        ? FontWeight.w700
+                        ? FontWeight.w600
                         : FontWeight.w500,
                     color: day.isCurrent
                         ? colorScheme.onSurface
@@ -191,7 +191,7 @@ class const EarningsChartCard({
             text: formatPesoAmount(finiteAmount),
             style: context.textStyles.labelSmall?.tabular.copyWith(
               color: labelColor,
-              fontWeight: FontWeight.w600,
+              fontWeight: FontWeight.w500,
               fontSize: 10,
             ),
             offset: const Offset(0, 6),

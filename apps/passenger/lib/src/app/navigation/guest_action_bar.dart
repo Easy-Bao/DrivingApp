@@ -102,7 +102,7 @@ class const GuestActionBar({
                           textAlign: TextAlign.center,
                           style: context.textStyles.bodySmall?.copyWith(
                             color: colors.onSurfaceVariant,
-                            fontWeight: FontWeight.w600,
+                            fontWeight: FontWeight.w500,
                           ),
                         ),
                       ),
@@ -142,7 +142,7 @@ class const GuestActionBar({
             foregroundColor: primary ? colors.onPrimary : colors.onSurface,
             side: primary ? null : BorderSide(color: colors.outlineVariant),
             textStyle: context.textStyles.labelLarge?.copyWith(
-              fontWeight: FontWeight.w600,
+              fontWeight: FontWeight.w500,
             ),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(AppRadius.lg),

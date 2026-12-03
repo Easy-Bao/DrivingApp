@@ -163,7 +163,7 @@ class _RideOptionsPanelState extends State<RideOptionsPanel> {
             overflow: TextOverflow.ellipsis,
             textAlign: TextAlign.center,
             style: context.textStyles.labelMedium?.tabular.copyWith(
-              fontWeight: FontWeight.w600,
+              fontWeight: FontWeight.w500,
               color: colors.onSurface,
             ),
           ),
@@ -247,7 +247,7 @@ class _RideOptionsPanelState extends State<RideOptionsPanel> {
                       key: const ValueKey('total-fare-amount'),
                       style: context.textStyles.headlineLarge?.tabular.copyWith(
                         fontSize: 32,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w600,
                         color: colors.onSurface,
                         letterSpacing: -0.8,
                       ),
@@ -281,7 +281,7 @@ class _RideOptionsPanelState extends State<RideOptionsPanel> {
                         Text(
                           'Fare details',
                           style: context.textStyles.labelLarge?.copyWith(
-                            fontWeight: FontWeight.w600,
+                            fontWeight: FontWeight.w500,
                             color: colors.onSurface,
                             decoration: TextDecoration.underline,
                           ),
@@ -310,7 +310,7 @@ class _RideOptionsPanelState extends State<RideOptionsPanel> {
                   : 'Tip';
               final noteLabel = note.isNotEmpty ? 'Note added' : 'Note';
               final optionTextStyle = context.textStyles.labelMedium?.tabular
-                  .copyWith(fontWeight: FontWeight.w600);
+                  .copyWith(fontWeight: FontWeight.w500);
               final fitsInRow = appLabelsFitSingleLine(
                 context,
                 labels: [offerLabel, tipLabel, noteLabel],

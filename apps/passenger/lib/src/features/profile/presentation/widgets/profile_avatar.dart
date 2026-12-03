@@ -208,7 +208,7 @@ class _ProfileAvatarState extends State<ProfileAvatar> {
           style: context.textStyles.titleLarge?.copyWith(
             color: context.colorScheme.onPrimaryContainer,
             fontSize: widget.size * 0.28,
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w600,
             letterSpacing: -0.2,
           ),
         ),

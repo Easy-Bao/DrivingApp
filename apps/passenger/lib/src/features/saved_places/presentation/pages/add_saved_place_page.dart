@@ -289,7 +289,7 @@ class _AddCategoryPageState extends State<AddCategoryPage> {
         title: Text(
           widget.isEditing ? 'Edit place' : 'Add place',
           style: textStyles.titleLarge?.copyWith(
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w600,
             letterSpacing: -0.3,
           ),
         ),

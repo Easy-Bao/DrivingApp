@@ -63,7 +63,7 @@ class const RideTipSelector({
                       color: selectedTipAmount == amount
                           ? colors.onPrimary
                           : colors.onSurface,
-                      fontWeight: FontWeight.w600,
+                      fontWeight: FontWeight.w500,
                     ),
                     showCheckmark: false,
                     padding: const EdgeInsets.symmetric(

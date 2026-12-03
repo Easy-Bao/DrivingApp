@@ -277,7 +277,7 @@ class _DocumentUploadPageState extends State<DocumentUploadPage> {
                   Text(
                     'Submit a clear photo for review',
                     style: textStyles.titleLarge?.copyWith(
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w600,
                       letterSpacing: -0.3,
                     ),
                   ),
@@ -498,7 +498,7 @@ class const _DocumentSummaryRow({
             textAlign: TextAlign.end,
             style: textStyles.bodyMedium?.copyWith(
               color: valueColor ?? colors.onSurface,
-              fontWeight: FontWeight.w600,
+              fontWeight: FontWeight.w500,
             ),
           ),
         ),

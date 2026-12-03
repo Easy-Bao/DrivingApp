@@ -25,7 +25,7 @@ class const AppSettingsSection({
             label.toUpperCase(),
             style: Theme.of(context).textTheme.labelSmall?.copyWith(
               color: context.colorScheme.onSurfaceVariant,
-              fontWeight: FontWeight.w600,
+              fontWeight: FontWeight.w500,
               letterSpacing: 0.9,
             ),
           ),
@@ -112,7 +112,7 @@ class const AppSettingsNavigationTile({
                         title,
                         style: textTheme.titleSmall?.copyWith(
                           fontSize: 15,
-                          fontWeight: FontWeight.w600,
+                          fontWeight: FontWeight.w500,
                           color: colorScheme.onSurface,
                         ),
                       ),

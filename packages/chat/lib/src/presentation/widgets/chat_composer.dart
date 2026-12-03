@@ -250,7 +250,7 @@ class const ChatEndedFooter({super.key, this.reasonMessage})
                 textAlign: TextAlign.center,
                 style: context.textStyles.bodyMedium?.copyWith(
                   color: colors.onSurface,
-                  fontWeight: FontWeight.w600,
+                  fontWeight: FontWeight.w500,
                 ),
               ),
               if (hasDetail) ...[

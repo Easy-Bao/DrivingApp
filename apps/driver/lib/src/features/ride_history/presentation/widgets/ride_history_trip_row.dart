@@ -73,7 +73,7 @@ class const TripHistoryRow({super.key, required this.trip, required this.onTap})
                   child: Text(
                     tripTime,
                     style: textStyles.labelMedium?.tabular.copyWith(
-                      fontWeight: FontWeight.w600,
+                      fontWeight: FontWeight.w500,
                       color: colorScheme.onSurfaceVariant,
                     ),
                   ),
@@ -96,7 +96,7 @@ class const TripHistoryRow({super.key, required this.trip, required this.onTap})
                     Text(
                       statusLabel,
                       style: textStyles.labelSmall?.copyWith(
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.w500,
                         color: statusColor,
                         letterSpacing: 0.1,
                       ),
@@ -131,7 +131,7 @@ class const TripHistoryRow({super.key, required this.trip, required this.onTap})
                   fareText,
                   style: textStyles.titleSmall?.tabular.copyWith(
                     fontSize: 15,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w600,
                     color: colorScheme.onSurface,
                   ),
                 ),
@@ -270,7 +270,7 @@ class const TripHistoryMessageState({
             title,
             textAlign: TextAlign.center,
             style: textStyles.titleMedium?.copyWith(
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w600,
               color: colorScheme.onSurface,
             ),
           ),

@@ -94,7 +94,7 @@ class const AppCompletionView({
                     textAlign: TextAlign.center,
                     style: textStyles.headlineSmall?.copyWith(
                       color: colors.onSurface,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ),

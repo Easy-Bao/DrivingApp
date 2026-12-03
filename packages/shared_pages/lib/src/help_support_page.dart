@@ -49,7 +49,7 @@ class const AppHelpSupportPage({
                 'In an emergency, call your local emergency number first.',
                 style: textTheme.bodyMedium?.copyWith(
                   color: colorScheme.onSurface,
-                  fontWeight: FontWeight.w600,
+                  fontWeight: FontWeight.w500,
                 ),
               ),
               const SizedBox(height: AppSpacing.lg),
@@ -66,7 +66,7 @@ class const AppHelpSupportPage({
                     title: Text(
                       topic.question,
                       style: textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.w500,
                         color: colorScheme.onSurface,
                       ),
                     ),
@@ -87,7 +87,7 @@ class const AppHelpSupportPage({
                 child: Text(
                   'Contact support',
                   style: textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w600,
                     color: colorScheme.onSurface,
                   ),
                 ),

@@ -17,7 +17,7 @@ void main() {
     final subtitle = tester.widget<Text>(find.text('Your recent rides'));
 
     expect(title.style?.fontSize, 32);
-    expect(title.style?.fontWeight, FontWeight.w800);
+    expect(title.style?.fontWeight, FontWeight.w700);
     expect(title.style?.color, AppTheme.main.colorScheme.onSurface);
     expect(subtitle.style?.color, AppTheme.main.colorScheme.onSurfaceVariant);
   });

@@ -66,7 +66,7 @@ class const MapPinBottomSheet({
                 locationLabel,
                 style: textStyles.labelMedium?.copyWith(
                   color: colors.onSurfaceVariant,
-                  fontWeight: FontWeight.w600,
+                  fontWeight: FontWeight.w500,
                 ),
               ),
               const SizedBox(height: AppSpacing.xs),
@@ -81,7 +81,7 @@ class const MapPinBottomSheet({
                     color: isGeocoding
                         ? colors.onSurfaceVariant
                         : colors.onSurface,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w600,
                     letterSpacing: -0.2,
                   ),
                 ),
@@ -121,7 +121,7 @@ class const MapPinBottomSheet({
                   overflow: TextOverflow.ellipsis,
                   style: textStyles.labelLarge?.copyWith(
                     color: colors.onPrimary,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w500,
                   ),
                 ),
               ),

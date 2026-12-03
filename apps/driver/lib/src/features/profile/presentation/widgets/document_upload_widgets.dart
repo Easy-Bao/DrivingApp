@@ -76,7 +76,7 @@ class const DocumentPhotoPreview({
                   'No photo selected',
                   style: textStyles.titleSmall?.copyWith(
                     color: colorScheme.onSurface,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w500,
                   ),
                 ),
                 const SizedBox(height: AppSpacing.xs),
@@ -248,14 +248,14 @@ class const _DocumentTypeOption({
                 label,
                 style: context.textStyles.labelLarge?.copyWith(
                   color: colorScheme.onSurface,
-                  fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+                  fontWeight: FontWeight.w500,
                 ),
               ),
               Text(
                 status.label,
                 style: context.textStyles.labelMedium?.copyWith(
                   color: statusColor,
-                  fontWeight: FontWeight.w600,
+                  fontWeight: FontWeight.w500,
                 ),
               ),
             ],

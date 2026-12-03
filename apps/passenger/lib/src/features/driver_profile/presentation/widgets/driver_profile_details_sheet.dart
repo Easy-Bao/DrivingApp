@@ -219,7 +219,7 @@ class _DriverProfileDetailsSheetState extends State<DriverProfileDetailsSheet> {
               Text(
                 'Driver profile',
                 style: context.textStyles.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w500,
                   color: colors.onSurface,
                 ),
               ),
@@ -246,7 +246,7 @@ class _DriverProfileDetailsSheetState extends State<DriverProfileDetailsSheet> {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: context.textStyles.titleLarge?.copyWith(
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w600,
                       color: colors.onSurface,
                     ),
                   ),
@@ -295,7 +295,7 @@ class _DriverProfileDetailsSheetState extends State<DriverProfileDetailsSheet> {
         Text(
           'Reviews',
           style: context.textStyles.titleSmall?.copyWith(
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w500,
             color: colors.onSurface,
           ),
         ),
@@ -425,7 +425,7 @@ class _DriverProfileDetailsSheetState extends State<DriverProfileDetailsSheet> {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: context.textStyles.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w500,
                     color: colors.onSurface,
                   ),
                 ),
@@ -467,7 +467,7 @@ class _DriverProfileDetailsSheetState extends State<DriverProfileDetailsSheet> {
               Text(
                 reviewItem.rating.toStringAsFixed(1),
                 style: context.textStyles.labelSmall?.tabular.copyWith(
-                  fontWeight: FontWeight.w600,
+                  fontWeight: FontWeight.w500,
                   color: colors.onSurfaceVariant,
                 ),
               ),
@@ -493,7 +493,7 @@ class _DriverProfileDetailsSheetState extends State<DriverProfileDetailsSheet> {
         Text(
           value,
           style: context.textStyles.titleMedium?.tabular.copyWith(
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w600,
             color: colors.onSurface,
           ),
         ),

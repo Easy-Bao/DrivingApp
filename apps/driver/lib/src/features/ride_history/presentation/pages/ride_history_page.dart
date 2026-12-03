@@ -327,7 +327,7 @@ class _TripHistoryPageState extends State<TripHistoryPage>
                             child: Text(
                               entry.key.toUpperCase(),
                               style: context.textStyles.labelSmall?.copyWith(
-                                fontWeight: FontWeight.w600,
+                                fontWeight: FontWeight.w500,
                                 color: context.colorScheme.onSurfaceVariant,
                                 letterSpacing: 0.9,
                               ),

@@ -116,7 +116,7 @@ class _SavedPlaceChip extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: context.textStyles.labelLarge?.copyWith(
-                fontWeight: FontWeight.w600,
+                fontWeight: FontWeight.w500,
                 color: showActiveStyle ? colors.onPrimary : colors.onSurface,
               ),
             ),
@@ -174,7 +174,7 @@ class _AddPlaceChip extends StatelessWidget {
                 Text(
                   'Add place',
                   style: context.textStyles.labelLarge?.copyWith(
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w500,
                     color: colors.onSurfaceVariant,
                   ),
                 ),

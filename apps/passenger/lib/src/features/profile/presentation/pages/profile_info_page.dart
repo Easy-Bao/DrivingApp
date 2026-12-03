@@ -308,7 +308,7 @@ class _ProfileInfoPageState extends State<ProfileInfoPage> {
               title: Text(
                 'Personal details',
                 style: context.textStyles.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w600,
                   letterSpacing: -0.2,
                   color: colorScheme.onSurface,
                 ),

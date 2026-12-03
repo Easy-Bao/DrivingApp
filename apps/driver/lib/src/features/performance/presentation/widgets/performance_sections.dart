@@ -30,7 +30,7 @@ class const PerformanceSummarySection({super.key, required this.stats})
               'DRIVER RATING',
               style: textStyles.labelSmall?.copyWith(
                 color: colorScheme.onSurfaceVariant,
-                fontWeight: FontWeight.w600,
+                fontWeight: FontWeight.w500,
                 letterSpacing: 0.9,
               ),
             ),
@@ -44,7 +44,7 @@ class const PerformanceSummarySection({super.key, required this.stats})
                 rating,
                 style: textStyles.displayLarge?.tabular.copyWith(
                   fontSize: 40,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w600,
                   letterSpacing: -1.2,
                   color: colorScheme.onSurface,
                 ),
@@ -89,7 +89,7 @@ class const PerformanceSummarySection({super.key, required this.stats})
                     '$completionRate% trip completion',
                     style: textStyles.labelSmall?.tabular.copyWith(
                       color: colorScheme.onSurface,
-                      fontWeight: FontWeight.w600,
+                      fontWeight: FontWeight.w500,
                       letterSpacing: 0.1,
                     ),
                   ),
@@ -209,7 +209,7 @@ class const PerformanceMetricsSection({super.key, required this.stats})
                   Text(
                     formatPesoAmount(stats.totalEarningsAmount / 100),
                     style: textStyles.headlineSmall?.tabular.copyWith(
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w600,
                       letterSpacing: -0.4,
                       color: colorScheme.onSurface,
                     ),
@@ -261,7 +261,7 @@ class const _MetricColumn({
         Text(
           value,
           style: textStyles.headlineSmall?.tabular.copyWith(
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w600,
             letterSpacing: -0.4,
             color: colorScheme.onSurface,
           ),
@@ -289,7 +289,7 @@ class const PerformanceStandingSection({super.key, required this.stats})
           child: Text(
             'Trip reliability',
             style: textStyles.titleMedium?.copyWith(
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w500,
               letterSpacing: -0.2,
               color: colorScheme.onSurface,
             ),
@@ -375,7 +375,7 @@ class const _StandingValue({required this.label, required this.value})
         Text(
           value,
           style: context.textStyles.labelLarge?.tabular.copyWith(
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w600,
             color: context.colorScheme.onSurface,
           ),
         ),
@@ -403,7 +403,7 @@ class const _StandingChip({required this.label, required this.value})
         '$label: $value',
         style: context.textStyles.labelSmall?.tabular.copyWith(
           color: colorScheme.onSurfaceVariant,
-          fontWeight: FontWeight.w600,
+          fontWeight: FontWeight.w500,
           letterSpacing: 0.1,
         ),
       ),
@@ -478,7 +478,7 @@ class _PerformanceRatingDistributionState
                         child: Text(
                           'Rating breakdown',
                           style: textStyles.titleMedium?.copyWith(
-                            fontWeight: FontWeight.w700,
+                            fontWeight: FontWeight.w500,
                             letterSpacing: -0.2,
                             color: colorScheme.onSurface,
                           ),
@@ -595,7 +595,7 @@ class const _RatingDistributionRow({
             textAlign: TextAlign.end,
             style: context.textStyles.labelMedium?.tabular.copyWith(
               color: colorScheme.onSurface,
-              fontWeight: FontWeight.w600,
+              fontWeight: FontWeight.w500,
             ),
           ),
         ),

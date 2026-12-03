@@ -133,7 +133,7 @@ class ShellStatusBanner extends StatelessWidget {
       title,
       style: context.textStyles.titleSmall?.copyWith(
         color: colors.onSurface,
-        fontWeight: FontWeight.w600,
+        fontWeight: FontWeight.w500,
       ),
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
@@ -206,7 +206,7 @@ class _ShellBannerActionButton extends StatelessWidget {
           minimumSize: const Size(AppSize.minimumTouchTarget, 36),
           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
           textStyle: context.textStyles.labelSmall?.copyWith(
-            fontWeight: FontWeight.w600,
+            fontWeight: FontWeight.w500,
           ),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppRadius.pill),

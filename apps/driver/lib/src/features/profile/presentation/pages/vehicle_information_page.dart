@@ -321,7 +321,7 @@ class const _VehicleField({
     final valueStyle =
         (useTabular ? textStyles.bodyLarge?.tabular : textStyles.bodyLarge)
             ?.copyWith(
-              fontWeight: FontWeight.w600,
+              fontWeight: FontWeight.w500,
               color: colorScheme.onSurface,
             );
 
@@ -348,7 +348,7 @@ class const _VehicleField({
                 Text(
                   label,
                   style: textStyles.labelMedium?.copyWith(
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w500,
                     color: colorScheme.onSurfaceVariant,
                   ),
                 ),
