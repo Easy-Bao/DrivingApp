@@ -154,73 +154,19 @@ class RideHistorySectionLabel extends StatelessWidget {
   }
 }
 
-/// Searches rides by place or booking reference.
-class const RideHistorySearchField({
-  super.key,
-  required this.controller,
-  required this.onChanged,
-  required this.onCleared,
-}) extends StatelessWidget {
-  final TextEditingController controller;
-  final ValueChanged<String> onChanged;
-  final VoidCallback onCleared;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colorScheme;
-    return ValueListenableBuilder<TextEditingValue>(
-      valueListenable: controller,
-      builder: (context, value, _) => TextField(
-        key: const ValueKey<String>('passenger-activity-search'),
-        controller: controller,
-        onChanged: onChanged,
-        textInputAction: TextInputAction.search,
-        maxLength: 64,
-        decoration: InputDecoration(
-          hintText: 'Search place or booking reference',
-          counterText: '',
-          isDense: true,
-          prefixIcon: Icon(
-            LucideIcons.search,
-            size: 18,
-            color: colors.onSurfaceVariant,
-          ),
-          suffixIcon: value.text.isEmpty
-              ? null
-              : IconButton(
-                  tooltip: 'Clear search',
-                  onPressed: () {
-                    controller.clear();
-                    onCleared();
-                  },
-                  icon: const Icon(LucideIcons.x, size: 18),
-                ),
-        ),
-      ),
-    );
-  }
-}
-
 class RideHistoryFilteredEmpty extends StatelessWidget {
-  const RideHistoryFilteredEmpty({
-    required this.filter,
-    this.query = '',
-    super.key,
-  });
+  const RideHistoryFilteredEmpty({required this.filter, super.key});
   final RideHistoryFilter filter;
-  final String query;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colorScheme;
-    final message = query.isNotEmpty
-        ? 'No rides match your search.'
-        : switch (filter) {
-            RideHistoryFilter.all =>
-              'Your completed and cancelled rides will appear here.',
-            RideHistoryFilter.completed => 'No completed rides yet.',
-            RideHistoryFilter.cancelled => 'No cancelled rides.',
-          };
+    final message = switch (filter) {
+      RideHistoryFilter.all =>
+        'Your completed and cancelled rides will appear here.',
+      RideHistoryFilter.completed => 'No completed rides yet.',
+      RideHistoryFilter.cancelled => 'No cancelled rides.',
+    };
 
     return Center(
       child: Padding(

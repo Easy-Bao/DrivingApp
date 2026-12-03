@@ -111,7 +111,6 @@ final class RideHistoryRepositoryImpl({required this._remoteDataSource})
     int offset = 0,
     String? cursor,
     String? status,
-    String? search,
   }) async {
     try {
       final rawPage = await _remoteDataSource.fetchRideHistory(
@@ -120,7 +119,6 @@ final class RideHistoryRepositoryImpl({required this._remoteDataSource})
         offset: offset,
         cursor: cursor,
         status: status,
-        search: search,
       );
       return Ok(_mapPage(rawPage));
     } catch (error) {

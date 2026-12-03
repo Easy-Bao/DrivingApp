@@ -14,6 +14,5 @@ abstract interface class RideHistoryRepository {
     int offset = 0,
     String? cursor,
     String? status,
-    String? search,
   });
 }

@@ -75,7 +75,7 @@ void main() {
     );
 
     bloc.add(
-      const ChangeRideHistoryQueryEvent(
+      const ChangeRideHistoryFilterEvent(
         passengerId: 'p',
         filter: RideHistoryFilter.cancelled,
       ),
@@ -114,28 +114,27 @@ void main() {
     expect(more.hasMore, isFalse);
   });
 
-  test('a failed search can be retried with load more', () async {
+  test('a failed tab filter can be retried with load more', () async {
     when(
       () => repository.fetchRideHistory(
         'p',
         limit: any(named: 'limit'),
         cursor: '',
-        search: 'mall',
+        status: 'completed',
       ),
     ).thenAnswer((_) async => const Err(NetworkFailure('offline')));
 
     bloc.add(
-      const ChangeRideHistoryQueryEvent(
+      const ChangeRideHistoryFilterEvent(
         passengerId: 'p',
-        filter: RideHistoryFilter.all,
-        query: ' mall ',
+        filter: RideHistoryFilter.completed,
       ),
     );
     final failed = await bloc.stream.firstWhere(
       (state) => state is RideHistoryLoaded && !state.isFiltering,
     ) as RideHistoryLoaded;
 
-    expect(failed.query, 'mall');
+    expect(failed.filter, RideHistoryFilter.completed);
     expect(failed.loadMoreError, isNotNull);
     expect(failed.hasMore, isTrue);
     expect(failed.nextCursor, '');

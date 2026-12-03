@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:design_system/design_system.dart';
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter_lucide/flutter_lucide.dart';
@@ -30,10 +28,8 @@ class RideHistoryListView extends StatefulWidget {
     this.showSummary = true,
     this.showFilters = true,
     this.filter = RideHistoryFilter.all,
-    this.query = '',
     this.isFiltering = false,
     this.onFilterChanged,
-    this.onQueryChanged,
     super.key,
   });
 
@@ -57,45 +53,20 @@ class RideHistoryListView extends StatefulWidget {
   /// The filter the past rides were loaded for.
   final RideHistoryFilter filter;
 
-  /// The search text the past rides were loaded for.
-  final String query;
-
-  /// Whether rides for a new filter or search are loading.
+  /// Whether rides for a new filter are loading.
   final bool isFiltering;
   final ValueChanged<RideHistoryFilter>? onFilterChanged;
-  final ValueChanged<String>? onQueryChanged;
 
   @override
   State<RideHistoryListView> createState() => _RideHistoryListViewState();
 }
 
 class _RideHistoryListViewState extends State<RideHistoryListView> {
-  static const _searchDelay = Duration(milliseconds: 350);
-
   /// How close to the end of the list, in pixels, the next page starts
   /// loading.
   static const _loadMoreThreshold = 200.0;
 
-  late final TextEditingController _searchController = TextEditingController(
-    text: widget.query,
-  );
-  Timer? _searchTimer;
-
   RideHistoryFilter get _selectedFilter => widget.filter;
-
-  @override
-  void dispose() {
-    _searchTimer?.cancel();
-    _searchController.dispose();
-    super.dispose();
-  }
-
-  void _onSearchChanged(String text) {
-    _searchTimer?.cancel();
-    _searchTimer = Timer(_searchDelay, () {
-      if (mounted) widget.onQueryChanged?.call(text.trim());
-    });
-  }
 
   bool _onScroll(ScrollNotification notification) {
     if (notification.metrics.axis == Axis.vertical &&
@@ -213,25 +184,9 @@ class _RideHistoryListViewState extends State<RideHistoryListView> {
                 AppSpacing.lg,
               ),
               sliver: SliverToBoxAdapter(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    RideHistoryFilters(
-                      selectedFilter: _selectedFilter,
-                      onSelected: _selectFilter,
-                    ),
-                    if (widget.onQueryChanged != null) ...[
-                      const SizedBox(height: AppSpacing.sm),
-                      RideHistorySearchField(
-                        controller: _searchController,
-                        onChanged: _onSearchChanged,
-                        onCleared: () {
-                          _searchTimer?.cancel();
-                          widget.onQueryChanged?.call('');
-                        },
-                      ),
-                    ],
-                  ],
+                child: RideHistoryFilters(
+                  selectedFilter: _selectedFilter,
+                  onSelected: _selectFilter,
                 ),
               ),
             ),
@@ -252,19 +207,13 @@ class _RideHistoryListViewState extends State<RideHistoryListView> {
               SliverToBoxAdapter(
                 child: Padding(
                   padding: const EdgeInsets.only(bottom: 64),
-                  child: RideHistoryFilteredEmpty(
-                    filter: _selectedFilter,
-                    query: widget.query,
-                  ),
+                  child: RideHistoryFilteredEmpty(filter: _selectedFilter),
                 ),
               )
             else
               SliverFillRemaining(
                 hasScrollBody: false,
-                child: RideHistoryFilteredEmpty(
-                  filter: _selectedFilter,
-                  query: widget.query,
-                ),
+                child: RideHistoryFilteredEmpty(filter: _selectedFilter),
               )
           else
             ..._historySlivers(_groupedRides, _presenter, horizontalPadding),

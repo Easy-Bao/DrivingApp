@@ -8,7 +8,6 @@ abstract class RideHistoryRemoteDataSource {
     int offset = 0,
     String? cursor,
     String? status,
-    String? search,
   });
 
   Future<Map<String, dynamic>> fetchSummary(String passengerId);
@@ -25,7 +24,6 @@ class RideHistoryRemoteDataSourceImpl(this._dio)
     int offset = 0,
     String? cursor,
     String? status,
-    String? search,
   }) async {
     final response = await _dio.get<Map<String, dynamic>>(
       '/api/v1/passengers/${Uri.encodeComponent(passengerId)}/rides',
@@ -33,7 +31,6 @@ class RideHistoryRemoteDataSourceImpl(this._dio)
         'limit': limit,
         if (cursor != null) 'cursor': cursor else 'offset': offset,
         if (status != null && status.isNotEmpty) 'status': status,
-        if (search != null && search.trim().isNotEmpty) 'q': search.trim(),
       },
     );
     return OffsetPage<Map<String, dynamic>>.fromJson(

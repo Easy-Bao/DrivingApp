@@ -177,7 +177,6 @@ class _RideHistoryPageState extends State<RideHistoryPage> {
                         :final weeklyFareAmount,
                         :final weeklyRideCount,
                         :final filter,
-                        :final query,
                         :final isFiltering,
                       ) =>
                         RideHistoryListView(
@@ -198,12 +197,8 @@ class _RideHistoryPageState extends State<RideHistoryPage> {
                           weeklyFare: weeklyFareAmount / 100,
                           weeklyRideCount: weeklyRideCount,
                           filter: filter,
-                          query: query,
                           isFiltering: isFiltering,
-                          onFilterChanged: (next) =>
-                              _changeQuery(filter: next, query: query),
-                          onQueryChanged: (next) =>
-                              _changeQuery(filter: filter, query: next),
+                          onFilterChanged: _changeFilter,
                         ),
                     },
                   ),
@@ -240,18 +235,11 @@ class _RideHistoryPageState extends State<RideHistoryPage> {
     }
   }
 
-  void _changeQuery({
-    required RideHistoryFilter filter,
-    required String query,
-  }) {
+  void _changeFilter(RideHistoryFilter filter) {
     final sessionState = BlocProvider.of<SessionBloc>(context).state;
     if (sessionState case AuthenticatedSession(:final passengerId)) {
       BlocProvider.of<RideHistoryBloc>(context).add(
-        ChangeRideHistoryQueryEvent(
-          passengerId: passengerId,
-          filter: filter,
-          query: query,
-        ),
+        ChangeRideHistoryFilterEvent(passengerId: passengerId, filter: filter),
       );
     }
   }

@@ -75,24 +75,23 @@ class RideHistoryBloc({
     on<LoadRideHistoryEvent>(_onLoad);
     on<RefreshRideHistoryEvent>(_onRefresh, transformer: droppable());
     on<LoadMoreRideHistoryEvent>(_onLoadMore, transformer: droppable());
-    on<ChangeRideHistoryQueryEvent>(
-      _onQueryChanged,
+    on<ChangeRideHistoryFilterEvent>(
+      _onFilterChanged,
       transformer: restartable(),
     );
   }
 
-  Future<void> _onQueryChanged(
-    ChangeRideHistoryQueryEvent event,
+  Future<void> _onFilterChanged(
+    ChangeRideHistoryFilterEvent event,
     Emitter<RideHistoryState> emit,
   ) async {
     if (!_canLoad(event.passengerId)) return;
     final current = state;
     if (current is! RideHistoryLoaded) return;
-    final query = event.query.trim();
-    if (event.filter == current.filter && query == current.query) return;
+    if (event.filter == current.filter) return;
     await _fetchFiltered(
       event.passengerId,
-      current.copyWith(filter: event.filter, query: query),
+      current.copyWith(filter: event.filter),
       emit,
     );
   }
@@ -111,7 +110,6 @@ class RideHistoryBloc({
       weeklyFareAmount: base.weeklyFareAmount,
       weeklyRideCount: base.weeklyRideCount,
       filter: base.filter,
-      query: base.query,
       isFiltering: true,
     );
     emit(pending);
@@ -120,7 +118,6 @@ class RideHistoryBloc({
       limit: _pageSize,
       cursor: '',
       status: base.filter.serverStatus,
-      search: base.query.isEmpty ? null : base.query,
     );
     if (emit.isDone || generation != _generation || !_canLoad(passengerId)) {
       return;
@@ -284,7 +281,6 @@ class RideHistoryBloc({
       offset: current.nextOffset ?? 0,
       cursor: current.nextCursor,
       status: current.filter.serverStatus,
-      search: current.query.isEmpty ? null : current.query,
     );
     if (emit.isDone ||
         generation != _generation ||
@@ -339,7 +335,6 @@ class RideHistoryBloc({
       weeklyFareAmount: base.weeklyFareAmount,
       weeklyRideCount: base.weeklyRideCount,
       filter: base.filter,
-      query: base.query,
     );
   }
 }

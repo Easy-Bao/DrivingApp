@@ -253,6 +253,7 @@ void main() {
 
       expect(find.text('City Mall'), findsOneWidget);
       expect(find.text('Harbor Pier'), findsOneWidget);
+      expect(find.byType(TextField), findsNothing);
 
       await tester.tap(
         find.byKey(const ValueKey<String>('activity-filter-completed')),
@@ -293,6 +294,7 @@ void main() {
       expect(find.text('No rides yet'), findsNothing);
       expect(find.text('City Mall'), findsOneWidget);
       expect(find.text('Harbor Pier'), findsOneWidget);
+      expect(find.byType(TextField), findsNothing);
     },
   );
 }
@@ -340,7 +342,6 @@ final class _EmptyRideHistoryRepository implements RideHistoryRepository {
     int offset = 0,
     String? cursor,
     String? status,
-    String? search,
   }) async {
     return const Ok(
       OffsetPage<RideHistory>(items: [], hasMore: false, nextOffset: null),
@@ -380,7 +381,6 @@ final class _PendingRideHistoryRepository implements RideHistoryRepository {
     int offset = 0,
     String? cursor,
     String? status,
-    String? search,
   }) async => const Ok(
     OffsetPage<RideHistory>(items: [], hasMore: false, nextOffset: null),
   );
@@ -420,7 +420,6 @@ final class _RecoveringRideHistoryRepository implements RideHistoryRepository {
     int offset = 0,
     String? cursor,
     String? status,
-    String? search,
   }) async => const Ok(
     OffsetPage<RideHistory>(items: [], hasMore: false, nextOffset: null),
   );
@@ -490,7 +489,6 @@ final class _TabSwitchingRideHistoryRepository
     int offset = 0,
     String? cursor,
     String? status,
-    String? search,
   }) {
     if (status == null && pendingAllTab != null) {
       return pendingAllTab!.future;
