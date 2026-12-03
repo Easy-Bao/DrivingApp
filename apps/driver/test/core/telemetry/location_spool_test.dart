@@ -173,14 +173,6 @@ void main() {
       expect(delivered, <double>[7.2]);
     },
   );
-}
-
-LocationPoint _point({required double latitude}) {
-  return LocationPoint(
-    latitude: latitude,
-    longitude: 123.4,
-    observedAt: DateTime.utc(2026, 9, 18),
-  );
 
   test('keeps acknowledged points pruned when a send throws', () async {
     final spool = LocationSpool();
@@ -231,4 +223,12 @@ LocationPoint _point({required double latitude}) {
     });
     expect(leftInBackground, isEmpty);
   });
+}
+
+LocationPoint _point({required double latitude}) {
+  return LocationPoint(
+    latitude: latitude,
+    longitude: 123.4,
+    observedAt: DateTime.utc(2026, 9, 18),
+  );
 }
