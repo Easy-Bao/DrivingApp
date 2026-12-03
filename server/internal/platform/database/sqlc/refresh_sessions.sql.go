@@ -27,6 +27,28 @@ func (q *Queries) CreateRefreshSession(ctx context.Context, arg CreateRefreshSes
 	return err
 }
 
+const createRotatedRefreshSession = `-- name: CreateRotatedRefreshSession :exec
+INSERT INTO refresh_sessions (user_id, token_hash, expires_at, family_id)
+VALUES ($1, $2, $3, $4)
+`
+
+type CreateRotatedRefreshSessionParams struct {
+	UserID    int32              `db:"user_id"`
+	TokenHash string             `db:"token_hash"`
+	ExpiresAt pgtype.Timestamptz `db:"expires_at"`
+	FamilyID  pgtype.UUID        `db:"family_id"`
+}
+
+func (q *Queries) CreateRotatedRefreshSession(ctx context.Context, arg CreateRotatedRefreshSessionParams) error {
+	_, err := q.db.Exec(ctx, createRotatedRefreshSession,
+		arg.UserID,
+		arg.TokenHash,
+		arg.ExpiresAt,
+		arg.FamilyID,
+	)
+	return err
+}
+
 const deleteExpiredRefreshSessions = `-- name: DeleteExpiredRefreshSessions :execrows
 DELETE FROM refresh_sessions
 WHERE id IN (
@@ -87,7 +109,7 @@ func (q *Queries) GetActiveRefreshSession(ctx context.Context, arg GetActiveRefr
 }
 
 const getActiveRefreshSessionForUpdate = `-- name: GetActiveRefreshSessionForUpdate :one
-SELECT id, user_id, token_hash, expires_at
+SELECT id, user_id, token_hash, expires_at, family_id
 FROM refresh_sessions
 WHERE token_hash = $1
   AND (revoked_at IS NULL OR rotation_grace_until > $2)
@@ -106,6 +128,7 @@ type GetActiveRefreshSessionForUpdateRow struct {
 	UserID    int32              `db:"user_id"`
 	TokenHash string             `db:"token_hash"`
 	ExpiresAt pgtype.Timestamptz `db:"expires_at"`
+	FamilyID  pgtype.UUID        `db:"family_id"`
 }
 
 func (q *Queries) GetActiveRefreshSessionForUpdate(ctx context.Context, arg GetActiveRefreshSessionForUpdateParams) (GetActiveRefreshSessionForUpdateRow, error) {
@@ -116,25 +139,34 @@ func (q *Queries) GetActiveRefreshSessionForUpdate(ctx context.Context, arg GetA
 		&i.UserID,
 		&i.TokenHash,
 		&i.ExpiresAt,
+		&i.FamilyID,
 	)
 	return i, err
 }
 
-const revokeRefreshSession = `-- name: RevokeRefreshSession :exec
+const revokeOtherRefreshSessionsInFamily = `-- name: RevokeOtherRefreshSessionsInFamily :exec
 UPDATE refresh_sessions
-SET revoked_at = $2,
-    rotation_grace_until = NULL
-WHERE token_hash = $1
-  AND (revoked_at IS NULL OR rotation_grace_until > $2)
+SET revoked_at = $1,
+    rotation_grace_until = COALESCE(
+        rotation_grace_until,
+        $1 + INTERVAL '30 seconds'
+    )
+WHERE family_id = $2
+  AND id <> $3
+  AND revoked_at IS NULL
 `
 
-type RevokeRefreshSessionParams struct {
-	TokenHash string             `db:"token_hash"`
-	RevokedAt pgtype.Timestamptz `db:"revoked_at"`
+type RevokeOtherRefreshSessionsInFamilyParams struct {
+	Now      pgtype.Timestamptz `db:"now"`
+	FamilyID pgtype.UUID        `db:"family_id"`
+	KeepID   int32              `db:"keep_id"`
 }
 
-func (q *Queries) RevokeRefreshSession(ctx context.Context, arg RevokeRefreshSessionParams) error {
-	_, err := q.db.Exec(ctx, revokeRefreshSession, arg.TokenHash, arg.RevokedAt)
+// A rotation leaves one live session per family. Siblings minted by a
+// concurrent retry inside the grace window keep a short grace of their own,
+// so a client that stored either response can still finish its next refresh.
+func (q *Queries) RevokeOtherRefreshSessionsInFamily(ctx context.Context, arg RevokeOtherRefreshSessionsInFamilyParams) error {
+	_, err := q.db.Exec(ctx, revokeOtherRefreshSessionsInFamily, arg.Now, arg.FamilyID, arg.KeepID)
 	return err
 }
 
@@ -157,6 +189,33 @@ type RevokeRefreshSessionByIDParams struct {
 
 func (q *Queries) RevokeRefreshSessionByID(ctx context.Context, arg RevokeRefreshSessionByIDParams) (int64, error) {
 	result, err := q.db.Exec(ctx, revokeRefreshSessionByID, arg.ID, arg.RevokedAt)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const revokeRefreshSessionFamilyByTokenHash = `-- name: RevokeRefreshSessionFamilyByTokenHash :execrows
+UPDATE refresh_sessions
+SET revoked_at = COALESCE(revoked_at, $1),
+    rotation_grace_until = NULL
+WHERE family_id = (
+        SELECT family.family_id
+        FROM refresh_sessions AS family
+        WHERE family.token_hash = $2
+    )
+  AND (revoked_at IS NULL OR rotation_grace_until IS NOT NULL)
+`
+
+type RevokeRefreshSessionFamilyByTokenHashParams struct {
+	Now       pgtype.Timestamptz `db:"now"`
+	TokenHash string             `db:"token_hash"`
+}
+
+// Logout and refresh token reuse both end every session descended from the
+// presented token, so a copied token cannot outlive the device that signed out.
+func (q *Queries) RevokeRefreshSessionFamilyByTokenHash(ctx context.Context, arg RevokeRefreshSessionFamilyByTokenHashParams) (int64, error) {
+	result, err := q.db.Exec(ctx, revokeRefreshSessionFamilyByTokenHash, arg.Now, arg.TokenHash)
 	if err != nil {
 		return 0, err
 	}

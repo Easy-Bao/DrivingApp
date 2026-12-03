@@ -101,11 +101,17 @@ func (repository *RefreshSessionRepository) Rotate(
 	}()
 
 	transactionQueries := repository.queries.WithTx(transaction)
-	if _, err := transactionQueries.LockUserByID(ctx, replacementUserID); err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return domain.ErrInvalidRefreshToken
-		}
+	account, err := transactionQueries.LockUserByID(ctx, replacementUserID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return domain.ErrInvalidRefreshToken
+	}
+	if err != nil {
 		return fmt.Errorf("lock account for refresh rotation: %w", err)
+	}
+	// The caller checked the account before this lock; a suspension committed
+	// in between must still stop the new session.
+	if account.AccountStatus != "active" {
+		return domain.ErrAccountSuspended
 	}
 	current, err := transactionQueries.GetActiveRefreshSessionForUpdate(
 		ctx,
@@ -124,6 +130,16 @@ func (repository *RefreshSessionRepository) Rotate(
 		return domain.ErrInvalidRefreshToken
 	}
 
+	if err := transactionQueries.RevokeOtherRefreshSessionsInFamily(
+		ctx,
+		databasepostgres.RevokeOtherRefreshSessionsInFamilyParams{
+			FamilyID: current.FamilyID,
+			KeepID:   current.ID,
+			Now:      pgutil.ToTimestamptz(now),
+		},
+	); err != nil {
+		return fmt.Errorf("revoke sibling refresh sessions during rotation: %w", err)
+	}
 	rows, err := transactionQueries.RevokeRefreshSessionByID(ctx, databasepostgres.RevokeRefreshSessionByIDParams{
 		ID:        current.ID,
 		RevokedAt: pgutil.ToTimestamptz(now),
@@ -135,10 +151,11 @@ func (repository *RefreshSessionRepository) Rotate(
 		return domain.ErrInvalidRefreshToken
 	}
 
-	if err := transactionQueries.CreateRefreshSession(ctx, databasepostgres.CreateRefreshSessionParams{
+	if err := transactionQueries.CreateRotatedRefreshSession(ctx, databasepostgres.CreateRotatedRefreshSessionParams{
 		UserID:    replacementUserID,
 		TokenHash: replacement.TokenHash,
 		ExpiresAt: pgutil.ToTimestamptz(replacement.ExpiresAt),
+		FamilyID:  current.FamilyID,
 	}); err != nil {
 		return fmt.Errorf("create replacement refresh session: %w", err)
 	}
@@ -148,15 +165,20 @@ func (repository *RefreshSessionRepository) Rotate(
 	return nil
 }
 
+// Revoke ends the session family the token belongs to: every session rotated
+// from the same sign-in, including one minted from a copied token.
 func (repository *RefreshSessionRepository) Revoke(ctx context.Context, tokenHash string, now time.Time) error {
 	if err := repository.validate(); err != nil {
 		return fmt.Errorf("validate refresh session repository: %w", err)
 	}
-	if err := repository.queries.RevokeRefreshSession(ctx, databasepostgres.RevokeRefreshSessionParams{
-		TokenHash: tokenHash,
-		RevokedAt: pgutil.ToTimestamptz(now),
-	}); err != nil {
-		return fmt.Errorf("revoke refresh session: %w", err)
+	if _, err := repository.queries.RevokeRefreshSessionFamilyByTokenHash(
+		ctx,
+		databasepostgres.RevokeRefreshSessionFamilyByTokenHashParams{
+			TokenHash: tokenHash,
+			Now:       pgutil.ToTimestamptz(now),
+		},
+	); err != nil {
+		return fmt.Errorf("revoke refresh session family: %w", err)
 	}
 	return nil
 }

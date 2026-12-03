@@ -33,6 +33,7 @@ type Querier interface {
 	CreateRideEvent(ctx context.Context, arg CreateRideEventParams) error
 	CreateRideReport(ctx context.Context, arg CreateRideReportParams) (RideReport, error)
 	CreateRideSettlement(ctx context.Context, arg CreateRideSettlementParams) (RideSettlement, error)
+	CreateRotatedRefreshSession(ctx context.Context, arg CreateRotatedRefreshSessionParams) error
 	CreateUser(ctx context.Context, arg CreateUserParams) (User, error)
 	CreateWalletLedger(ctx context.Context, arg CreateWalletLedgerParams) (int64, error)
 	DeclineTargetedBidSession(ctx context.Context, arg DeclineTargetedBidSessionParams) (DeclineTargetedBidSessionRow, error)
@@ -118,8 +119,14 @@ type Querier interface {
 	RejectDriverPendingBidOffers(ctx context.Context, arg RejectDriverPendingBidOffersParams) ([]RejectDriverPendingBidOffersRow, error)
 	RejectOtherPendingBidOffers(ctx context.Context, arg RejectOtherPendingBidOffersParams) ([]BidOffer, error)
 	ReviewDriverDocument(ctx context.Context, arg ReviewDriverDocumentParams) (DriverDocument, error)
-	RevokeRefreshSession(ctx context.Context, arg RevokeRefreshSessionParams) error
+	// A rotation leaves one live session per family. Siblings minted by a
+	// concurrent retry inside the grace window keep a short grace of their own,
+	// so a client that stored either response can still finish its next refresh.
+	RevokeOtherRefreshSessionsInFamily(ctx context.Context, arg RevokeOtherRefreshSessionsInFamilyParams) error
 	RevokeRefreshSessionByID(ctx context.Context, arg RevokeRefreshSessionByIDParams) (int64, error)
+	// Logout and refresh token reuse both end every session descended from the
+	// presented token, so a copied token cannot outlive the device that signed out.
+	RevokeRefreshSessionFamilyByTokenHash(ctx context.Context, arg RevokeRefreshSessionFamilyByTokenHashParams) (int64, error)
 	RevokeUserRefreshSessions(ctx context.Context, arg RevokeUserRefreshSessionsParams) error
 	SetPrivateObjectExternalStorageKey(ctx context.Context, arg SetPrivateObjectExternalStorageKeyParams) (int64, error)
 	SetPrivateObjectExternalStorageVerifiedAt(ctx context.Context, arg SetPrivateObjectExternalStorageVerifiedAtParams) (int64, error)

@@ -166,6 +166,7 @@ type RefreshSession struct {
 	LastUsedAt         pgtype.Timestamptz `db:"last_used_at"`
 	RevokedAt          pgtype.Timestamptz `db:"revoked_at"`
 	RotationGraceUntil pgtype.Timestamptz `db:"rotation_grace_until"`
+	FamilyID           pgtype.UUID        `db:"family_id"`
 }
 
 type Review struct {

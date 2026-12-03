@@ -209,9 +209,15 @@ func (service *AuthenticateService) Refresh(ctx context.Context, rawToken string
 		return SessionTokens{}, domain.ErrInvalidRefreshToken
 	}
 	now := time.Now().UTC()
-	current, err := service.sessions.FindActive(ctx, HashRefreshToken(rawToken), now)
+	tokenHash := HashRefreshToken(rawToken)
+	current, err := service.sessions.FindActive(ctx, tokenHash, now)
 	if err != nil {
 		if errors.Is(err, domain.ErrInvalidRefreshToken) {
+			// A rotated token presented after its grace window is a replay of a
+			// copied token, so every session from that sign-in is ended.
+			if revokeErr := service.sessions.Revoke(ctx, tokenHash, now); revokeErr != nil {
+				service.log().WarnContext(ctx, "revoke reused refresh session family failed", "error", revokeErr)
+			}
 			return SessionTokens{}, domain.ErrInvalidRefreshToken
 		}
 		return SessionTokens{}, UnavailableError(err)
@@ -246,6 +252,9 @@ func (service *AuthenticateService) Refresh(ctx context.Context, rawToken string
 	); err != nil {
 		if errors.Is(err, domain.ErrInvalidRefreshToken) {
 			return SessionTokens{}, domain.ErrInvalidRefreshToken
+		}
+		if errors.Is(err, domain.ErrAccountSuspended) {
+			return SessionTokens{}, domain.ErrAccountSuspended
 		}
 		return SessionTokens{}, UnavailableError(err)
 	}

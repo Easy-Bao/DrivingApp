@@ -3,9 +3,11 @@ package app_test
 import (
 	"context"
 	"crypto/sha256"
+	"encoding/base64"
 	"encoding/hex"
 	"errors"
 	"testing"
+	"time"
 
 	authapp "github.com/Easy-Bao/DrivingApp/server/internal/modules/auth/app"
 	"github.com/Easy-Bao/DrivingApp/server/internal/modules/auth/domain"
@@ -446,5 +448,32 @@ func TestSessionLoginWithholdsTokensFromUnverifiedPassengers(t *testing.T) {
 		domain.Driver,
 	); err != nil || tokens.RefreshToken == "" {
 		t.Fatalf("unverified driver login: tokens=%+v err=%v", tokens, err)
+	}
+}
+
+type reuseSpySessionStore struct {
+	*testRefreshSessionStore
+	revoked []string
+}
+
+func (store *reuseSpySessionStore) Revoke(ctx context.Context, tokenHash string, now time.Time) error {
+	store.revoked = append(store.revoked, tokenHash)
+	return store.testRefreshSessionStore.Revoke(ctx, tokenHash, now)
+}
+
+func TestRefreshEndsTheSessionFamilyWhenARetiredTokenIsReplayed(t *testing.T) {
+	sessions := &reuseSpySessionStore{testRefreshSessionStore: newTestRefreshSessionStore()}
+	authenticate := newTestAuthenticateService(authapp.AuthenticateDependencies{
+		Repository: &repository{users: map[string]domain.User{}},
+		Tokens:     issuer{},
+		Sessions:   sessions,
+	})
+	retired := base64.RawURLEncoding.EncodeToString(make([]byte, 32))
+
+	if _, err := authenticate.Refresh(context.Background(), retired); !errors.Is(err, domain.ErrInvalidRefreshToken) {
+		t.Fatalf("Refresh() error = %v, want invalid refresh token", err)
+	}
+	if len(sessions.revoked) != 1 || sessions.revoked[0] != authapp.HashRefreshToken(retired) {
+		t.Fatalf("revoked families = %v, want the replayed token family", sessions.revoked)
 	}
 }
