@@ -27,6 +27,11 @@ class _AppState extends State<App> with WidgetsBindingObserver {
   NetworkAvailabilityCoordinator? _networkAvailability;
   bool _locationMonitoringRequested = false;
 
+  /// Mirrors the current route. The router does not rebuild the app builder
+  /// on navigation, so the overlay reads this value and route changes update
+  /// it with setState.
+  bool _showLocationOverlay = false;
+
   @override
   void initState() {
     super.initState();
@@ -51,6 +56,7 @@ class _AppState extends State<App> with WidgetsBindingObserver {
       // the global network availability coordinator.
     }
     WidgetsBinding.instance.addObserver(this);
+    _showLocationOverlay = _requiresLocationAccess;
     Modular.routerConfig.routerDelegate.addListener(_onRouteChanged);
     final lifecycleState = WidgetsBinding.instance.lifecycleState;
     if (lifecycleState != null) {
@@ -91,7 +97,17 @@ class _AppState extends State<App> with WidgetsBindingObserver {
   }
 
   void _onRouteChanged() {
-    if (mounted) _ensureLocationMonitoring();
+    if (!mounted) return;
+    _ensureLocationMonitoring();
+    if (_showLocationOverlay == _requiresLocationAccess) return;
+    // The router notifies while it is still building the new route; update
+    // the overlay on the next frame instead of during that build.
+    WidgetsBinding.instance.scheduleFrameCallback((_) {
+      if (!mounted) return;
+      final enabled = _requiresLocationAccess;
+      if (_showLocationOverlay == enabled) return;
+      setState(() => _showLocationOverlay = enabled);
+    });
   }
 
   Future<void> _setBackgroundTelemetryVisibility(bool isVisible) async {
@@ -117,7 +133,7 @@ class _AppState extends State<App> with WidgetsBindingObserver {
         title: 'EasyRide Driver',
         builder: (context, child) {
           final content = LocationAccessOverlayScope(
-            enabled: _requiresLocationAccess,
+            enabled: _showLocationOverlay,
             child: child ?? const SizedBox.shrink(),
           );
           final networkAvailability = _networkAvailability;
@@ -151,10 +167,14 @@ class _AppState extends State<App> with WidgetsBindingObserver {
     });
   }
 
-  bool get _requiresLocationAccess {
-    final currentPath =
-        Modular.routerConfig.routerDelegate.currentConfiguration.uri.path;
-    return currentPath.startsWith(AppRoutes.driverModulePath) &&
-        !currentPath.endsWith('/${SettingsRoutes.termsPath}');
-  }
+  bool get _requiresLocationAccess => driverRouteRequiresLocationAccess(
+    Modular.routerConfig.routerDelegate.currentConfiguration.uri.path,
+  );
+}
+
+/// Signed-in driver screens need location access; sign-in and the terms page
+/// must stay usable without it.
+bool driverRouteRequiresLocationAccess(String path) {
+  return path.startsWith(AppRoutes.driverModulePath) &&
+      !path.endsWith('/${SettingsRoutes.termsPath}');
 }
