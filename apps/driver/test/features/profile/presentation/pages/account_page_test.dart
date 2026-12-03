@@ -105,9 +105,14 @@ void main() {
     expect(find.text('APP SETTINGS'), findsNothing);
     expect(find.text('Settings'), findsNothing);
     expect(find.text('Location, support, and app details'), findsNothing);
-    expect(find.text('Help Center'), findsNothing);
-    expect(find.text('Terms of Service'), findsNothing);
     expect(find.text('About EasyRide'), findsNothing);
+    expect(find.text('SECURITY', skipOffstage: false), findsOneWidget);
+    expect(find.text('Change password', skipOffstage: false), findsOneWidget);
+    expect(find.text('Delete account', skipOffstage: false), findsOneWidget);
+    expect(find.text('HELP AND LEGAL', skipOffstage: false), findsOneWidget);
+    expect(find.text('Help and support', skipOffstage: false), findsOneWidget);
+    expect(find.text('Terms of Service', skipOffstage: false), findsOneWidget);
+    expect(find.text('Privacy Policy', skipOffstage: false), findsOneWidget);
     expect(find.text('Account Settings'), findsNothing);
     expect(
       tester.getSize(find.byKey(const ValueKey('driver-profile-avatar'))),

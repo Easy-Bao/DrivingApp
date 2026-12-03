@@ -8,6 +8,7 @@ import 'package:driver/src/features/profile/presentation/bloc/account/account_cu
 import 'package:driver/src/features/profile/presentation/bloc/account/account_state.dart';
 import 'package:driver/src/features/profile/presentation/widgets/account_profile_header.dart';
 import 'package:driver/src/features/profile/profile_routes.dart';
+import 'package:driver/src/features/settings/settings_routes.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:go_router_modular/go_router_modular.dart';
@@ -107,6 +108,55 @@ class _AccountPageState extends State<AccountPage> {
                               onTap: () => context.pushNamed(
                                 PerformanceRoutes.performance,
                               ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: AppSpacing.xxl),
+                        AppSettingsSection(
+                          label: 'Security',
+                          children: [
+                            AppSettingsNavigationTile(
+                              icon: LucideIcons.lock,
+                              title: 'Change password',
+                              subtitle: 'Other devices will be signed out',
+                              onTap: () => context.pushNamed(
+                                SettingsRoutes.changePassword,
+                              ),
+                            ),
+                            AppSettingsNavigationTile(
+                              icon: LucideIcons.user_x,
+                              title: 'Delete account',
+                              subtitle: 'Remove your account and details',
+                              onTap: () => context.pushNamed(
+                                SettingsRoutes.deleteAccount,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: AppSpacing.xxl),
+                        AppSettingsSection(
+                          label: 'Help and legal',
+                          children: [
+                            AppSettingsNavigationTile(
+                              icon: LucideIcons.life_buoy,
+                              title: 'Help and support',
+                              subtitle: 'Common questions and contact',
+                              onTap: () =>
+                                  context.pushNamed(SettingsRoutes.help),
+                            ),
+                            AppSettingsNavigationTile(
+                              icon: LucideIcons.file_text,
+                              title: 'Terms of Service',
+                              subtitle: 'Rules for using EasyRide',
+                              onTap: () =>
+                                  context.pushNamed(SettingsRoutes.terms),
+                            ),
+                            AppSettingsNavigationTile(
+                              icon: LucideIcons.shield,
+                              title: 'Privacy Policy',
+                              subtitle: 'What is collected and why',
+                              onTap: () =>
+                                  context.pushNamed(SettingsRoutes.privacy),
                             ),
                           ],
                         ),

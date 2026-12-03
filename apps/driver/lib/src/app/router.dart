@@ -33,6 +33,7 @@ class AppRouter extends Module {
     RideHistoryModule.binds(i);
     DashboardModule.binds(i);
     ProfileModule.binds(i);
+    SettingsModule.binds(i);
 
     i
       ..addLazySingleton<RideCompletionHandler>(

@@ -27,10 +27,19 @@ void main() {
   test('only signed-in driver screens require location access', () {
     expect(driverRouteRequiresLocationAccess(AuthRoutes.signinPath), isFalse);
     expect(driverRouteRequiresLocationAccess('/driver/dashboard'), isTrue);
-    expect(
-      driverRouteRequiresLocationAccess('/driver/${SettingsRoutes.termsPath}'),
-      isFalse,
-    );
+    for (final settingsPath in [
+      SettingsRoutes.termsPath,
+      SettingsRoutes.privacyPath,
+      SettingsRoutes.helpPath,
+      SettingsRoutes.changePasswordPath,
+      SettingsRoutes.deleteAccountPath,
+    ]) {
+      expect(
+        driverRouteRequiresLocationAccess('/driver/$settingsPath'),
+        isFalse,
+        reason: settingsPath,
+      );
+    }
   });
 
   testWidgets('the location overlay follows navigation', (tester) async {

@@ -172,9 +172,10 @@ class _AppState extends State<App> with WidgetsBindingObserver {
   );
 }
 
-/// Signed-in driver screens need location access; sign-in and the terms page
-/// must stay usable without it.
+/// Signed-in driver screens need location access; sign-in and the settings
+/// pages, such as the legal pages and account deletion, must stay usable
+/// without it.
 bool driverRouteRequiresLocationAccess(String path) {
   return path.startsWith(AppRoutes.driverModulePath) &&
-      !path.endsWith('/${SettingsRoutes.termsPath}');
+      !path.contains('/${SettingsRoutes.pathPrefix}');
 }
