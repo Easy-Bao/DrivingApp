@@ -10,6 +10,7 @@ class EnvConfig._() {
     'API_BASE_URL': String.fromEnvironment('API_BASE_URL'),
     'MAPBOX_PUBLIC_TOKEN': String.fromEnvironment('MAPBOX_PUBLIC_TOKEN'),
     'SENTRY_DSN': String.fromEnvironment('SENTRY_DSN'),
+    'SUPPORT_EMAIL': String.fromEnvironment('SUPPORT_EMAIL'),
     'PHYSICAL_DEVICE': String.fromEnvironment('PHYSICAL_DEVICE'),
     'ANDROID_USE_ADB_REVERSE': String.fromEnvironment(
       'ANDROID_USE_ADB_REVERSE',
@@ -34,6 +35,8 @@ class EnvConfig._() {
   static String get appEnvironment => _config.appEnvironment;
 
   static String get sentryDsn => _config.sentryDsn;
+
+  static String? get supportEmail => _config.supportEmail;
 
   static bool get backgroundTelemetryEnabled =>
       _config.flag('ENABLE_DRIVER_BACKGROUND_TELEMETRY', defaultValue: true);

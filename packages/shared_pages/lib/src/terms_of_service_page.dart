@@ -1,167 +1,103 @@
-import 'package:design_system/design_system.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_pages/src/legal_document.dart';
 
-class const AppTermsOfServicePage({super.key, required this.onBack})
-    extends StatelessWidget {
+class const AppTermsOfServicePage({
+  super.key,
+  required this.onBack,
+  this.supportEmail,
+}) extends StatelessWidget {
   final VoidCallback onBack;
+  final String? supportEmail;
 
-  static const _sections = <({String title, String body})>[
+  static const sections = <LegalSection>[
     (
-      title: 'Using EasyRide',
-      body: 'Use accurate account and trip information, follow applicable laws, and treat everyone involved in a ride respectfully.',
+      title: 'Your account',
+      body:
+          'You must be old enough to enter a binding agreement where you live. '
+          'Give your real name, email and phone number, keep them current, and '
+          'keep your password private. An account is for one person and may not '
+          'be shared, sold or transferred.',
     ),
     (
-      title: 'Ride requests and payments',
-      body: 'Review trip, fare, and payment details before confirming. Charges and adjustments shown in the app apply to the completed ride.',
+      title: 'How rides work',
+      body:
+          'EasyRide connects passengers with independent drivers. A passenger '
+          'requests a trip and proposes a fare; drivers can accept it or offer '
+          'another. A ride is confirmed only when both sides agree in the app. '
+          'Drivers are responsible for the rides they provide.',
     ),
     (
-      title: 'Safety and availability',
-      body: 'Do not use EasyRide for emergencies. Service availability can vary by location, network access, driver supply, and operational conditions.',
+      title: 'Fares and cash payment',
+      body:
+          'The fare agreed in the app is the fare for that trip. Passengers pay '
+          'the driver that amount in cash at the end of the ride, and drivers '
+          'record the payment in the app. Drivers pay the service fee shown in '
+          'their wallet and must keep it settled.',
     ),
     (
-      title: 'Account responsibility',
-      body: 'Keep your sign-in details secure and contact support if you believe your account or ride information has been misused.',
+      title: 'Cancellations and no-shows',
+      body:
+          'Cancel from the trip screen as early as you can. Repeated late '
+          'cancellations, no-shows or unpaid fares may limit or end your access '
+          'to EasyRide.',
     ),
     (
-      title: 'Changes to the service',
-      body: 'Features may change as EasyRide improves. Material terms should be presented in the app before they take effect.',
+      title: 'Conduct and safety',
+      body:
+          'Treat everyone with respect and follow traffic and local laws. No '
+          'harassment, discrimination, violence, or travel with prohibited '
+          'items. Drivers must hold a valid licence, vehicle registration and '
+          'insurance and keep their documents current. EasyRide is not an '
+          'emergency service: in an emergency, call your local emergency number.',
+    ),
+    (
+      title: 'Messages, pictures and reports',
+      body:
+          'Trip chat is for arranging the ride. Do not send abusive, explicit '
+          'or unlawful content. When a safety report is made, the trip details '
+          'and messages involved may be reviewed to decide what action to take.',
+    ),
+    (
+      title: 'Ratings and reviews',
+      body:
+          'Rate and review only the trip you took, honestly and without '
+          'personal attacks. Reviews that are abusive or unrelated to the trip '
+          'may be removed.',
+    ),
+    (
+      title: 'Suspension and account deletion',
+      body:
+          'Accounts that break these terms or put others at risk may be '
+          'suspended. You can delete your account at any time under Account, '
+          'Security. Trip and payment records are then kept without your '
+          'personal details, as the Privacy Policy explains.',
+    ),
+    (
+      title: 'Limits of responsibility',
+      body:
+          'Availability depends on location, network coverage and drivers '
+          'nearby, and the service may change or be interrupted. To the extent '
+          'the law allows, EasyRide is not liable for indirect or consequential '
+          'losses from using the service. Nothing in these terms limits rights '
+          'that the law does not allow to be limited.',
+    ),
+    (
+      title: 'Changes to these terms',
+      body:
+          'Updated terms are shown in the app before they take effect, with a '
+          'new effective date. Using EasyRide after that date means you accept '
+          'the updated terms.',
     ),
   ];
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.colorScheme;
-    final textTheme = Theme.of(context).textTheme;
-
-    return AppSecondaryPage(
-      title: 'Terms of Service',
+    return LegalDocumentPage(
+      pageTitle: 'Terms of Service',
+      heading: 'EasyRide Terms of Service',
+      sections: sections,
       onBack: onBack,
-      maxWidth: 600,
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final horizontalPadding = constraints.maxWidth < 360
-              ? AppLayout.pagePadding
-              : AppLayout.pagePaddingWide;
-          return SelectionArea(
-            child: ListView(
-              physics: const ClampingScrollPhysics(),
-              padding: EdgeInsets.fromLTRB(
-                horizontalPadding,
-                AppSpacing.md,
-                horizontalPadding,
-                48,
-              ),
-              children: [
-                Semantics(
-                  header: true,
-                  child: Text(
-                    'EasyRide Terms of Service',
-                    style: textTheme.headlineSmall?.copyWith(
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: -0.3,
-                      color: colorScheme.onSurface,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.xs + 2),
-                Text(
-                  'Effective for this app release',
-                  style: textTheme.bodySmall?.copyWith(
-                    color: colorScheme.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.xxl),
-                Divider(
-                  height: 1,
-                  thickness: 1,
-                  color: colorScheme.outlineVariant.withValues(alpha: 0.7),
-                ),
-                for (var index = 0; index < _sections.length; index++) ...[
-                  _TermsSection(
-                    number: (index + 1).toString().padLeft(2, '0'),
-                    title: _sections[index].title,
-                    body: _sections[index].body,
-                  ),
-                  if (index != _sections.length - 1)
-                    Divider(
-                      height: 1,
-                      thickness: 1,
-                      color: colorScheme.outlineVariant.withValues(alpha: 0.65),
-                    ),
-                ],
-              ],
-            ),
-          );
-        },
-      ),
-    );
-  }
-}
-
-class const _TermsSection({
-  required this.number,
-  required this.title,
-  required this.body,
-}) extends StatelessWidget {
-  final String number;
-  final String title;
-  final String body;
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = context.colorScheme;
-    final textTheme = Theme.of(context).textTheme;
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: AppSpacing.xl),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.only(top: 2),
-            child: ExcludeSemantics(
-              child: Text(
-                number,
-                style: textTheme.labelSmall?.tabular.copyWith(
-                  color: colorScheme.onSurfaceVariant,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: 0.6,
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(width: AppSpacing.md),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Semantics(
-                  header: true,
-                  label: '$number. $title',
-                  child: ExcludeSemantics(
-                    child: Text(
-                      title,
-                      style: textTheme.titleSmall?.copyWith(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                        color: colorScheme.onSurface,
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                Text(
-                  body,
-                  style: textTheme.bodyMedium?.copyWith(
-                    color: colorScheme.onSurfaceVariant,
-                    height: 1.55,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
+      supportEmail: supportEmail,
     );
   }
 }

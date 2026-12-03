@@ -32,6 +32,14 @@ class ClientEnvironment {
 
   String get sentryDsn => value('SENTRY_DSN') ?? '';
 
+  /// The address people can write to for help, or null when none is set or
+  /// it is not a plausible email address.
+  String? get supportEmail {
+    final email = value('SUPPORT_EMAIL')?.trim() ?? '';
+    final plausible = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email);
+    return plausible ? email : null;
+  }
+
   bool get isPhysicalDevice => flag('PHYSICAL_DEVICE');
 
   bool get usesAdbReverse => flag('ANDROID_USE_ADB_REVERSE');

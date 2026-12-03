@@ -121,4 +121,17 @@ void main() {
       ),
     );
   });
+
+  test('support email is used only when it looks like an address', () {
+    ClientEnvironment withEmail(String value) => ClientEnvironment(
+      environment: {'SUPPORT_EMAIL': value},
+      buildValues: const {},
+      allowInsecureHttp: true,
+      isAndroid: false,
+    );
+
+    expect(withEmail(' help@example.test ').supportEmail, 'help@example.test');
+    expect(withEmail('').supportEmail, isNull);
+    expect(withEmail('not an address').supportEmail, isNull);
+  });
 }
