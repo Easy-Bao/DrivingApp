@@ -100,8 +100,8 @@ void main() {
     expect(find.textContaining('XYZ-123'), findsOneWidget);
     expect(find.text('Ratings, trips, and earnings'), findsOneWidget);
     expect(find.text('Performance'), findsOneWidget);
-    expect(find.text('Documents'), findsNothing);
-    expect(find.text('Manage your verification documents'), findsNothing);
+    expect(find.text('Documents'), findsOneWidget);
+    expect(find.text('License, registration, insurance, ID'), findsOneWidget);
     expect(find.text('APP SETTINGS'), findsNothing);
     expect(find.text('Settings'), findsNothing);
     expect(find.text('Location, support, and app details'), findsNothing);

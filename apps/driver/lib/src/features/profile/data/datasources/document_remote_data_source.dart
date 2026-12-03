@@ -8,6 +8,8 @@ abstract interface class DocumentRemoteDataSource {
     required List<int> bytes,
     required String contentType,
   });
+
+  Future<List<DriverDocument>> fetchStatus();
 }
 
 final class DocumentRemoteDataSourceImpl implements DocumentRemoteDataSource {
@@ -15,25 +17,26 @@ final class DocumentRemoteDataSourceImpl implements DocumentRemoteDataSource {
 
   final Dio _dio;
 
+  static String _path(List<String> segments) => Uri(
+    pathSegments: <String>[
+      '',
+      'api',
+      'v1',
+      'drivers',
+      'me',
+      'documents',
+      ...segments,
+    ],
+  ).toString();
+
   @override
   Future<DriverDocument> upload({
     required DriverDocumentType type,
     required List<int> bytes,
     required String contentType,
   }) async {
-    final path = Uri(
-      pathSegments: <String>[
-        '',
-        'api',
-        'v1',
-        'drivers',
-        'me',
-        'documents',
-        type.apiValue,
-      ],
-    ).toString();
     final response = await _dio.post<Map<String, dynamic>>(
-      path,
+      _path(<String>[type.apiValue]),
       data: FormData.fromMap(<String, dynamic>{
         'document': MultipartFile.fromBytes(
           bytes,
@@ -42,6 +45,25 @@ final class DocumentRemoteDataSourceImpl implements DocumentRemoteDataSource {
         ),
       }),
     );
-    return DriverDocument.fromJson(response.data ?? const <String, dynamic>{});
+    final document = DriverDocument.tryFromJson(
+      response.data ?? const <String, dynamic>{},
+    );
+    if (document == null) {
+      throw const FormatException('Unexpected driver document response');
+    }
+    return document;
+  }
+
+  @override
+  Future<List<DriverDocument>> fetchStatus() async {
+    final response = await _dio.get<Map<String, dynamic>>(
+      _path(const <String>['status']),
+    );
+    final items = response.data?['documents'];
+    if (items is! List) return const <DriverDocument>[];
+    return <DriverDocument>[
+      for (final item in items)
+        if (item is Map<String, dynamic>) ?DriverDocument.tryFromJson(item),
+    ];
   }
 }

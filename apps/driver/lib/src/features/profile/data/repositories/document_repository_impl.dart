@@ -26,10 +26,28 @@ final class DocumentRepositoryImpl implements DocumentRepository {
       return Err(
         FailureMapper.fromException(
           error,
-          serverMessage: 'Document upload is temporarily unavailable.',
+          serverMessage: 'Unable to upload the document. Try again.',
           networkMessage:
               'Unable to upload the document. Check your connection.',
-          timeoutMessage: 'Document upload timed out. Please try again.',
+          timeoutMessage: 'Unable to upload the document. Try again.',
+        ),
+      );
+    }
+  }
+
+  @override
+  Future<Result<DriverDocumentSummary, Failure>> fetchSummary() async {
+    try {
+      return Ok(
+        DriverDocumentSummary.fromDocuments(await _dataSource.fetchStatus()),
+      );
+    } catch (error) {
+      return Err(
+        FailureMapper.fromException(
+          error,
+          serverMessage: 'Unable to load your documents. Try again.',
+          networkMessage: 'Unable to connect. Try again.',
+          timeoutMessage: 'Unable to load your documents. Try again.',
         ),
       );
     }

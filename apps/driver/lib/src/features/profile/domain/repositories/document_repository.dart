@@ -7,4 +7,6 @@ abstract interface class DocumentRepository {
     required List<int> bytes,
     required String contentType,
   });
+
+  Future<Result<DriverDocumentSummary, Failure>> fetchSummary();
 }

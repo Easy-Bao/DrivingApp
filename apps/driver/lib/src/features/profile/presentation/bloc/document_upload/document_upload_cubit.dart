@@ -10,15 +10,48 @@ class const DocumentUploadState({
   this.status = DocumentUploadStatus.idle,
   this.document,
   this.message,
+  this.summary = const DriverDocumentSummary(
+    <DriverDocumentType, DriverDocument>{},
+  ),
+  this.isLoadingSummary = false,
+  this.summaryMessage,
 }) extends Equatable {
   final DocumentUploadStatus status;
   final DriverDocument? document;
   final String? message;
+  final DriverDocumentSummary summary;
+  final bool isLoadingSummary;
+  final String? summaryMessage;
 
   bool get isUploading => status == DocumentUploadStatus.uploading;
 
+  DocumentUploadState copyWith({
+    DocumentUploadStatus? status,
+    DriverDocument? Function()? document,
+    String? Function()? message,
+    DriverDocumentSummary? summary,
+    bool? isLoadingSummary,
+    String? Function()? summaryMessage,
+  }) => DocumentUploadState(
+    status: status ?? this.status,
+    document: document != null ? document() : this.document,
+    message: message != null ? message() : this.message,
+    summary: summary ?? this.summary,
+    isLoadingSummary: isLoadingSummary ?? this.isLoadingSummary,
+    summaryMessage: summaryMessage != null
+        ? summaryMessage()
+        : this.summaryMessage,
+  );
+
   @override
-  List<Object?> get props => [status, document, message];
+  List<Object?> get props => [
+    status,
+    document,
+    message,
+    summary,
+    isLoadingSummary,
+    summaryMessage,
+  ];
 }
 
 class DocumentUploadCubit extends Cubit<DocumentUploadState> {
@@ -26,13 +59,36 @@ class DocumentUploadCubit extends Cubit<DocumentUploadState> {
 
   final DocumentRepository repository;
 
+  Future<void> loadSummary() async {
+    if (isClosed || state.isLoadingSummary) return;
+    emit(state.copyWith(isLoadingSummary: true, summaryMessage: () => null));
+    final result = await repository.fetchSummary();
+    if (isClosed) return;
+    result.fold(
+      (failure) => emit(
+        state.copyWith(
+          isLoadingSummary: false,
+          summaryMessage: () => ErrorHandler.getErrorMessage(failure),
+        ),
+      ),
+      (summary) =>
+          emit(state.copyWith(isLoadingSummary: false, summary: summary)),
+    );
+  }
+
   Future<void> submit({
     required DriverDocumentType type,
     required List<int> bytes,
     required String contentType,
   }) async {
     if (isClosed || state.isUploading) return;
-    emit(const DocumentUploadState(status: DocumentUploadStatus.uploading));
+    emit(
+      state.copyWith(
+        status: DocumentUploadStatus.uploading,
+        document: () => null,
+        message: () => null,
+      ),
+    );
 
     try {
       final result = await repository.upload(
@@ -43,30 +99,38 @@ class DocumentUploadCubit extends Cubit<DocumentUploadState> {
       if (isClosed) return;
       result.fold(
         (failure) => emit(
-          DocumentUploadState(
+          state.copyWith(
             status: DocumentUploadStatus.failed,
-            message: ErrorHandler.getErrorMessage(failure),
+            message: () => ErrorHandler.getErrorMessage(failure),
           ),
         ),
         (document) => emit(
-          DocumentUploadState(
+          state.copyWith(
             status: DocumentUploadStatus.succeeded,
-            document: document,
+            document: () => document,
+            summary: state.summary.withUpload(document),
           ),
         ),
       );
     } catch (error) {
       if (isClosed) return;
       emit(
-        DocumentUploadState(
+        state.copyWith(
           status: DocumentUploadStatus.failed,
-          message: ErrorHandler.getErrorMessage(error),
+          message: () => ErrorHandler.getErrorMessage(error),
         ),
       );
     }
   }
 
   void reset() {
-    if (!isClosed) emit(const DocumentUploadState());
+    if (isClosed) return;
+    emit(
+      state.copyWith(
+        status: DocumentUploadStatus.idle,
+        document: () => null,
+        message: () => null,
+      ),
+    );
   }
 }

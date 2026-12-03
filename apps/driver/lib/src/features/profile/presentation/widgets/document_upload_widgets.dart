@@ -126,12 +126,22 @@ class const DocumentPhotoPreview({
 class const DocumentTypeSelector({
   super.key,
   required this.selected,
+  required this.summary,
   required this.enabled,
   required this.onSelected,
 }) extends StatelessWidget {
   final DriverDocumentType selected;
+  final DriverDocumentSummary summary;
   final bool enabled;
   final ValueChanged<DriverDocumentType> onSelected;
+
+  static String keyFor(DriverDocumentType type) => switch (type) {
+    DriverDocumentType.driverLicense => 'driver-document-type-license',
+    DriverDocumentType.vehicleRegistration =>
+      'driver-document-type-registration',
+    DriverDocumentType.vehicleInsurance => 'driver-document-type-insurance',
+    DriverDocumentType.governmentId => 'driver-document-type-government-id',
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -147,59 +157,19 @@ class const DocumentTypeSelector({
         borderRadius: BorderRadius.circular(AppRadius.lg),
         border: Border.all(color: colorScheme.outlineVariant),
       ),
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          const licenseLabel = "Driver's license";
-          const registrationLabel = 'Vehicle registration';
-          final labelStyle = context.textStyles.labelMedium?.copyWith(
-            fontWeight: FontWeight.w600,
-          );
-          final cellWidth = (constraints.maxWidth - AppSpacing.xs) / 2;
-          final stacked = !appLabelsFitSingleLine(
-            context,
-            labels: const [licenseLabel, registrationLabel],
-            maxCellWidth: cellWidth,
-            style: labelStyle,
-            horizontalAllowance: AppSpacing.md * 2 + 8,
-          );
-          final options = [
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final type in DriverDocumentType.values)
             _DocumentTypeOption(
-              key: const ValueKey<String>('driver-document-type-license'),
-              label: licenseLabel,
-              isSelected: selected == DriverDocumentType.driverLicense,
+              key: ValueKey<String>(keyFor(type)),
+              label: type.label,
+              status: summary.statusOf(type),
+              isSelected: selected == type,
               duration: animationDuration,
-              onTap: enabled
-                  ? () => onSelected(DriverDocumentType.driverLicense)
-                  : null,
+              onTap: enabled ? () => onSelected(type) : null,
             ),
-            _DocumentTypeOption(
-              key: const ValueKey<String>('driver-document-type-registration'),
-              label: registrationLabel,
-              isSelected: selected == DriverDocumentType.vehicleRegistration,
-              duration: animationDuration,
-              onTap: enabled
-                  ? () => onSelected(DriverDocumentType.vehicleRegistration)
-                  : null,
-            ),
-          ];
-          if (stacked) {
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                options[0],
-                const SizedBox(height: AppSpacing.xs),
-                options[1],
-              ],
-            );
-          }
-          return Row(
-            children: [
-              Expanded(child: options[0]),
-              const SizedBox(width: AppSpacing.xs),
-              Expanded(child: options[1]),
-            ],
-          );
-        },
+        ],
       ),
     );
   }
@@ -208,11 +178,13 @@ class const DocumentTypeSelector({
 class const _DocumentTypeOption({
   super.key,
   required this.label,
+  required this.status,
   required this.isSelected,
   required this.duration,
   required this.onTap,
 }) extends StatelessWidget {
   final String label;
+  final DriverDocumentStatus status;
   final bool isSelected;
   final Duration duration;
   final VoidCallback? onTap;
@@ -220,14 +192,19 @@ class const _DocumentTypeOption({
   @override
   Widget build(BuildContext context) {
     final colorScheme = context.colorScheme;
-    final foreground = isSelected
-        ? colorScheme.onPrimary
-        : colorScheme.onSurfaceVariant;
+    final semantic = context.semanticColors;
+    final statusColor = switch (status) {
+      DriverDocumentStatus.approved => semantic.success,
+      DriverDocumentStatus.rejected => colorScheme.error,
+      DriverDocumentStatus.pending => semantic.info,
+      DriverDocumentStatus.missing => colorScheme.onSurfaceVariant,
+    };
 
     return Semantics(
       button: true,
       selected: isSelected,
-      label: label,
+      label: '$label, ${status.label}',
+      excludeSemantics: true,
       child: InkWell(
         onTap: onTap,
         enableFeedback: false,
@@ -253,19 +230,35 @@ class const _DocumentTypeOption({
             vertical: AppSpacing.sm,
           ),
           decoration: BoxDecoration(
-            color: isSelected ? colorScheme.primary : Colors.transparent,
+            color: isSelected
+                ? colorScheme.primary.withValues(alpha: 0.08)
+                : Colors.transparent,
             borderRadius: BorderRadius.circular(AppRadius.md),
-          ),
-          alignment: Alignment.center,
-          child: Text(
-            label,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            textAlign: TextAlign.center,
-            style: context.textStyles.labelMedium?.copyWith(
-              color: foreground,
-              fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+            border: Border.all(
+              color: isSelected ? colorScheme.primary : Colors.transparent,
             ),
+          ),
+          child: Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: AppSpacing.md,
+            runSpacing: AppSpacing.xs,
+            children: [
+              Text(
+                label,
+                style: context.textStyles.labelLarge?.copyWith(
+                  color: colorScheme.onSurface,
+                  fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+                ),
+              ),
+              Text(
+                status.label,
+                style: context.textStyles.labelMedium?.copyWith(
+                  color: statusColor,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
           ),
         ),
       ),

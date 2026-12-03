@@ -12,7 +12,14 @@ import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
 class _FakeDocumentRepository implements DocumentRepository {
+  _FakeDocumentRepository({this.documents = const <DriverDocument>[]});
+
+  final List<DriverDocument> documents;
   int uploadCount = 0;
+
+  @override
+  Future<Result<DriverDocumentSummary, Failure>> fetchSummary() async =>
+      Ok(DriverDocumentSummary.fromDocuments(documents));
 
   @override
   Future<Result<DriverDocument, Failure>> upload({
@@ -25,12 +32,16 @@ class _FakeDocumentRepository implements DocumentRepository {
       DriverDocument(
         id: 1,
         type: type,
-        status: 'pending',
+        status: DriverDocumentStatus.pending,
         contentType: contentType,
       ),
     );
   }
 }
+
+final Uint8List _pngBytes = Uint8List.fromList(<int>[
+  0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, //
+]);
 
 class _CountingXFile extends XFile {
   _CountingXFile(super.bytes)
@@ -50,9 +61,7 @@ void main() {
     final repository = _FakeDocumentRepository();
     final cubit = DocumentUploadCubit(repository);
     addTearDown(cubit.close);
-    final photo = _CountingXFile(
-      Uint8List.fromList(<int>[0x89, 0x50, 0x4e, 0x47]),
-    );
+    final photo = _CountingXFile(_pngBytes);
 
     await tester.pumpWidget(
       MaterialApp(
@@ -64,9 +73,7 @@ void main() {
       ),
     );
 
-    await tester.tap(
-      find.byKey(const ValueKey('driver-document-choose-photo')),
-    );
+    await _tapChoosePhoto(tester);
     await tester.pumpAndSettle();
     expect(photo.readCount, 1);
     expect(
@@ -89,7 +96,7 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Document submitted'), findsOneWidget);
-    expect(find.text("Driver's license"), findsOneWidget);
+    expect(find.text('Driver license'), findsOneWidget);
     expect(find.text('Pending review'), findsOneWidget);
 
     await tester.tap(find.text('Upload another'));
@@ -149,4 +156,103 @@ void main() {
     expect(submitButton.style?.splashFactory, NoSplash.splashFactory);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('shows each required document status and clears the photo on '
+      'type switch', (tester) async {
+    final repository = _FakeDocumentRepository(
+      documents: const <DriverDocument>[
+        DriverDocument(
+          id: 2,
+          type: DriverDocumentType.driverLicense,
+          status: DriverDocumentStatus.approved,
+          contentType: 'image/png',
+        ),
+        DriverDocument(
+          id: 1,
+          type: DriverDocumentType.driverLicense,
+          status: DriverDocumentStatus.rejected,
+          contentType: 'image/png',
+        ),
+        DriverDocument(
+          id: 3,
+          type: DriverDocumentType.vehicleRegistration,
+          status: DriverDocumentStatus.rejected,
+          contentType: 'image/png',
+        ),
+      ],
+    );
+    final cubit = DocumentUploadCubit(repository);
+    addTearDown(cubit.close);
+    final photo = _CountingXFile(_pngBytes);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.main,
+        home: BlocProvider.value(
+          value: cubit,
+          child: DocumentUploadPage(pickPhoto: () async => photo),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Approved'), findsOneWidget);
+    expect(find.text('Needs resubmission'), findsOneWidget);
+    expect(find.text('Not submitted'), findsNWidgets(2));
+    expect(find.text('Vehicle insurance'), findsOneWidget);
+    expect(find.text('Government ID'), findsOneWidget);
+
+    await _tapChoosePhoto(tester);
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('driver-document-photo-preview')),
+      findsOneWidget,
+    );
+
+    final insurance = find.byKey(
+      const ValueKey<String>('driver-document-type-insurance'),
+    );
+    await tester.ensureVisible(insurance);
+    await tester.tap(insurance);
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('driver-document-photo-preview')),
+      findsNothing,
+    );
+    expect(repository.uploadCount, 0);
+  });
+
+  testWidgets('rejects photos that are not JPEG or PNG', (tester) async {
+    final cubit = DocumentUploadCubit(_FakeDocumentRepository());
+    addTearDown(cubit.close);
+    final photo = _CountingXFile(
+      Uint8List.fromList(<int>[0x00, 0x00, 0x00, 0x18, 0x66, 0x74, 0x79, 0x70]),
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.main,
+        home: BlocProvider.value(
+          value: cubit,
+          child: DocumentUploadPage(pickPhoto: () async => photo),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await _tapChoosePhoto(tester);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Choose a JPEG or PNG photo.'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('driver-document-photo-preview')),
+      findsNothing,
+    );
+  });
+}
+
+Future<void> _tapChoosePhoto(WidgetTester tester) async {
+  final button = find.byKey(const ValueKey('driver-document-choose-photo'));
+  await tester.ensureVisible(button);
+  await tester.pumpAndSettle();
+  await tester.tap(button);
 }

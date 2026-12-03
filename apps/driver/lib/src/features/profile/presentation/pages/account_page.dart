@@ -94,6 +94,14 @@ class _AccountPageState extends State<AccountPage> {
                                   unawaited(_openVehicleInformation(context)),
                             ),
                             AppSettingsNavigationTile(
+                              icon: LucideIcons.file_check,
+                              title: 'Documents',
+                              subtitle: 'License, registration, insurance, ID',
+                              onTap: () => context.pushNamed(
+                                ProfileRoutes.documents,
+                              ),
+                            ),
+                            AppSettingsNavigationTile(
                               icon: LucideIcons.trending_up,
                               title: 'Performance',
                               subtitle: 'Ratings, trips, and earnings',
