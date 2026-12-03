@@ -262,6 +262,14 @@ class _SigninPageContentState extends State<_SigninPageContent> {
                     )
                   : const Text('Sign in'),
             ),
+            const SizedBox(height: AppSpacing.sm),
+            TextButton(
+              key: const ValueKey<String>('driver-signin-create-account'),
+              onPressed: isLoading
+                  ? null
+                  : () => unawaited(context.pushNamed(AuthRoutes.signUp)),
+              child: const Text('New driver? Create an account'),
+            ),
           ],
         );
       },

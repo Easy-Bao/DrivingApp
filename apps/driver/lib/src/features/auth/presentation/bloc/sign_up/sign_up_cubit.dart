@@ -1,0 +1,56 @@
+import 'package:driver/src/features/auth/domain/entities/auth_credentials.dart';
+import 'package:driver/src/features/auth/domain/repositories/auth_repository.dart';
+import 'package:equatable/equatable.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:foundation/foundation.dart';
+
+sealed class const SignUpState() extends Equatable {
+  @override
+  List<Object?> get props => [];
+}
+
+final class const SignUpIdle() extends SignUpState;
+
+final class const SignUpLoading() extends SignUpState;
+
+final class const SignUpSuccess(final AuthCredentials credentials)
+    extends SignUpState {
+  @override
+  List<Object?> get props => [credentials];
+}
+
+final class const SignUpFailure(final String message) extends SignUpState {
+  @override
+  List<Object?> get props => [message];
+}
+
+class SignUpCubit extends Cubit<SignUpState> {
+  SignUpCubit(this._repository) : super(const SignUpIdle());
+
+  final AuthRepository _repository;
+
+  Future<void> submit({
+    required String name,
+    required String email,
+    required String phone,
+    required String password,
+    required String vehicleType,
+    required String plateNumber,
+  }) async {
+    if (state is SignUpLoading) return;
+    emit(const SignUpLoading());
+    final result = await _repository.register(
+      name: name.trim(),
+      email: email.trim().toLowerCase(),
+      phone: phone,
+      password: password,
+      vehicleType: vehicleType.trim(),
+      plateNumber: plateNumber.trim().toUpperCase(),
+    );
+    if (isClosed) return;
+    result.fold(
+      (failure) => emit(SignUpFailure(ErrorHandler.getErrorMessage(failure))),
+      (credentials) => emit(SignUpSuccess(credentials)),
+    );
+  }
+}

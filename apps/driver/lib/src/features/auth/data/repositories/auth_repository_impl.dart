@@ -26,78 +26,7 @@ final class AuthRepositoryImpl({
         requestBody: {'email': email, 'password': password, 'role': 'driver'},
       );
 
-      final authenticationData =
-          (responseData['data'] as Map<String, dynamic>?) ?? responseData;
-      final token = _stringValue(authenticationData['token']);
-      final driverData =
-          authenticationData['driver'] ?? authenticationData['user'];
-      if (driverData is! Map) {
-        throw const DataParsingException(
-          message: 'Authentication response did not contain a driver.',
-        );
-      }
-      final driver = Map<String, dynamic>.from(driverData);
-      // Availability endpoints are authorized with the user ID from the JWT.
-      // Older profile-shaped login responses also contained a separate
-      // profile ID, so prefer the account ID when either shape is returned.
-      final driverId = _firstNonEmptyString([
-        driver['userId'],
-        driver['user_id'],
-        driver['id'],
-      ]);
-      final driverName = _stringValue(driver['name']);
-      final driverPhone = _firstNonEmptyString([
-        driver['phone'],
-        driver['phoneNumber'],
-        driver['phone_number'],
-      ]);
-      final driverEmail = _stringValue(driver['email']);
-      final vehicleType = _firstNonEmptyString([
-        driver['vehicleType'],
-        driver['vehicle_type'],
-      ]);
-      final plateNumber = _firstNonEmptyString([
-        driver['plateNumber'],
-        driver['plate_number'],
-      ]);
-      final rating = (driver['rating'] as num?)?.toDouble() ?? 0.0;
-
-      final refreshToken = _stringValue(authenticationData['refreshToken']);
-      if (token.isEmpty || driverId.isEmpty || refreshToken.isEmpty) {
-        throw const DataParsingException(
-          message:
-              'Authentication response did not contain a complete session.',
-        );
-      }
-
-      await _secureSessionService.saveToken(token);
-      await _secureSessionService.saveRefreshToken(refreshToken);
-      await _secureSessionService.saveDriverId(driverId);
-
-      final prefs = _preferences ?? await SharedPreferences.getInstance();
-      await prefs.setString(StorageKeys.driverId, driverId);
-      await prefs.setString(StorageKeys.driverName, driverName);
-      await prefs.setString(StorageKeys.driverPhone, driverPhone);
-      await prefs.setString(StorageKeys.driverEmail, driverEmail);
-      await prefs.setString(StorageKeys.vehicleType, vehicleType);
-      await prefs.setString(StorageKeys.plateNumber, plateNumber);
-      await prefs.setString(
-        StorageKeys.rating,
-        rating > 0 ? rating.toStringAsFixed(1) : '—',
-      );
-
-      final credentials = AuthCredentials(
-        driverId: driverId,
-        driverName: driverName,
-        driverEmail: driverEmail,
-        vehicleType: vehicleType,
-        plateNumber: plateNumber,
-        rating: rating,
-        token: token,
-        refreshToken: refreshToken,
-      );
-
-      return Ok(credentials);
+      return Ok(await _saveSession(responseData));
     } on ServerException catch (error) {
       if (error.statusCode == 401 || error.statusCode == 403) {
         return const Err(InvalidCredentialsFailure());
@@ -116,6 +45,130 @@ final class AuthRepositoryImpl({
         ),
       );
     }
+  }
+
+  Future<AuthCredentials> _saveSession(
+    Map<String, dynamic> responseData,
+  ) async {
+    final authenticationData =
+        (responseData['data'] as Map<String, dynamic>?) ?? responseData;
+    final token = _stringValue(authenticationData['token']);
+    final driverData =
+        authenticationData['driver'] ?? authenticationData['user'];
+    if (driverData is! Map) {
+      throw const DataParsingException(
+        message: 'Authentication response did not contain a driver.',
+      );
+    }
+    final driver = Map<String, dynamic>.from(driverData);
+    // Availability endpoints are authorized with the user ID from the JWT.
+    // Older profile-shaped login responses also contained a separate
+    // profile ID, so prefer the account ID when either shape is returned.
+    final driverId = _firstNonEmptyString([
+      driver['userId'],
+      driver['user_id'],
+      driver['id'],
+    ]);
+    final driverName = _stringValue(driver['name']);
+    final driverPhone = _firstNonEmptyString([
+      driver['phone'],
+      driver['phoneNumber'],
+      driver['phone_number'],
+    ]);
+    final driverEmail = _stringValue(driver['email']);
+    final vehicleType = _firstNonEmptyString([
+      driver['vehicleType'],
+      driver['vehicle_type'],
+    ]);
+    final plateNumber = _firstNonEmptyString([
+      driver['plateNumber'],
+      driver['plate_number'],
+    ]);
+    final rating = (driver['rating'] as num?)?.toDouble() ?? 0.0;
+
+    final refreshToken = _stringValue(authenticationData['refreshToken']);
+    if (token.isEmpty || driverId.isEmpty || refreshToken.isEmpty) {
+      throw const DataParsingException(
+        message: 'Authentication response did not contain a complete session.',
+      );
+    }
+
+    await _secureSessionService.saveToken(token);
+    await _secureSessionService.saveRefreshToken(refreshToken);
+    await _secureSessionService.saveDriverId(driverId);
+
+    final prefs = _preferences ?? await SharedPreferences.getInstance();
+    await prefs.setString(StorageKeys.driverId, driverId);
+    await prefs.setString(StorageKeys.driverName, driverName);
+    await prefs.setString(StorageKeys.driverPhone, driverPhone);
+    await prefs.setString(StorageKeys.driverEmail, driverEmail);
+    await prefs.setString(StorageKeys.vehicleType, vehicleType);
+    await prefs.setString(StorageKeys.plateNumber, plateNumber);
+    await prefs.setString(
+      StorageKeys.rating,
+      rating > 0 ? rating.toStringAsFixed(1) : '—',
+    );
+
+    final credentials = AuthCredentials(
+      driverId: driverId,
+      driverName: driverName,
+      driverEmail: driverEmail,
+      vehicleType: vehicleType,
+      plateNumber: plateNumber,
+      rating: rating,
+      token: token,
+      refreshToken: refreshToken,
+    );
+
+    return credentials;
+  }
+
+  @override
+  Future<Result<AuthCredentials, Failure>> register({
+    required String name,
+    required String email,
+    required String phone,
+    required String password,
+    required String vehicleType,
+    required String plateNumber,
+  }) async {
+    try {
+      final responseData = await _remoteDataSource.postData(
+        AccountAuthEndpoints.register,
+        requestBody: {
+          'role': 'driver',
+          'name': name,
+          'email': email,
+          'phone': phone,
+          'password': password,
+          'vehicle_type': vehicleType,
+          'plate_number': plateNumber,
+        },
+      );
+      return Ok(await _saveSession(responseData));
+    } on ServerException catch (error) {
+      if (error.statusCode == 409) {
+        return const Err(
+          ValidationFailure(
+            'This email or phone number is already registered.',
+          ),
+        );
+      }
+      return Err(_registrationFailure(error));
+    } catch (error) {
+      return Err(_registrationFailure(error));
+    }
+  }
+
+  Failure _registrationFailure(Object error) {
+    final failure = FailureMapper.fromException(
+      error,
+      serverMessage: 'Unable to create your account. Try again.',
+      validationMessage: 'Check your details and try again.',
+    );
+    return failure is ValidationFailure
+        ? BusinessRuleFailure(failure.message)
+        : failure;
   }
 
   String _stringValue(Object? value) => value?.toString() ?? '';

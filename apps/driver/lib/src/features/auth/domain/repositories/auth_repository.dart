@@ -7,6 +7,15 @@ abstract interface class AuthRepository {
     required String password,
   });
 
+  Future<Result<AuthCredentials, Failure>> register({
+    required String name,
+    required String email,
+    required String phone,
+    required String password,
+    required String vehicleType,
+    required String plateNumber,
+  });
+
   Future<Result<void, Failure>> resetPassword({required String email});
 
   Future<Result<void, Failure>> verifyResetOtp({

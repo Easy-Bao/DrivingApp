@@ -287,4 +287,72 @@ void main() {
       },
     );
   });
+
+  test('registers a driver and persists the returned session', () async {
+    when(
+      () => remoteDataSource.postData(
+        AccountAuthEndpoints.register,
+        requestBody: {
+          'role': 'driver',
+          'name': 'New Driver',
+          'email': 'new@example.com',
+          'phone': '+639171234567',
+          'password': 'secret-password',
+          'vehicle_type': 'Sedan',
+          'plate_number': 'ABC 1234',
+        },
+      ),
+    ).thenAnswer(
+      (_) async => <String, dynamic>{
+        'success': true,
+        'data': <String, dynamic>{
+          'token': 'jwt-token',
+          'refreshToken': 'refresh-jwt-token',
+          'needsVerification': true,
+          'user': <String, dynamic>{'id': 7, 'name': 'New Driver'},
+        },
+      },
+    );
+
+    final result = await repository.register(
+      name: 'New Driver',
+      email: 'new@example.com',
+      phone: '+639171234567',
+      password: 'secret-password',
+      vehicleType: 'Sedan',
+      plateNumber: 'ABC 1234',
+    );
+
+    expect(result.isOk, isTrue);
+    verify(() => secureSessionService.saveDriverId('7')).called(1);
+    verify(() => secureSessionService.saveRefreshToken('refresh-jwt-token'))
+        .called(1);
+  });
+
+  test('maps a registration conflict to a clear message', () async {
+    when(
+      () => remoteDataSource.postData(
+        AccountAuthEndpoints.register,
+        requestBody: any(named: 'requestBody'),
+      ),
+    ).thenThrow(const ServerException(message: 'conflict', statusCode: 409));
+
+    final result = await repository.register(
+      name: 'New Driver',
+      email: 'taken@example.com',
+      phone: '+639171234567',
+      password: 'secret-password',
+      vehicleType: 'Sedan',
+      plateNumber: 'ABC 1234',
+    );
+
+    result.fold(
+      (failure) => expect(
+        failure.message,
+        'This email or phone number is already registered.',
+      ),
+      (_) => fail('Expected a conflict failure'),
+    );
+    verifyNever(() => secureSessionService.saveToken(any()));
+  });
 }

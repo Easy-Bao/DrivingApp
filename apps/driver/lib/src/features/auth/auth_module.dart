@@ -7,9 +7,11 @@ import 'package:driver/src/features/auth/domain/repositories/auth_repository.dar
 import 'package:driver/src/features/auth/presentation/bloc/forgot_password/forgot_password_bloc.dart';
 import 'package:driver/src/features/auth/presentation/bloc/reset_password/reset_password_bloc.dart';
 import 'package:driver/src/features/auth/presentation/bloc/sign_in/sign_in_bloc.dart';
+import 'package:driver/src/features/auth/presentation/bloc/sign_up/sign_up_cubit.dart';
 import 'package:driver/src/features/auth/presentation/pages/forgot_password_page.dart';
 import 'package:driver/src/features/auth/presentation/pages/reset_password_page.dart';
 import 'package:driver/src/features/auth/presentation/pages/sign_in_page.dart';
+import 'package:driver/src/features/auth/presentation/pages/sign_up_page.dart';
 import 'package:foundation/foundation.dart';
 import 'package:go_router_modular/go_router_modular.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -29,6 +31,7 @@ class AuthModule extends Module {
         ),
       );
     i.add<SignInBloc>((i) => SignInBloc(i.get<AuthRepository>()));
+    i.add<SignUpCubit>((i) => SignUpCubit(i.get<AuthRepository>()));
     i.add<ForgotPasswordBloc>(
       (i) => ForgotPasswordBloc(i.get<AuthRepository>()),
     );
@@ -46,6 +49,14 @@ class AuthModule extends Module {
       ),
       transition: AppTransitions.push.toLeft,
       transitionDuration: AppTransitions.fadeDuration,
+    ),
+    ChildRoute(
+      name: AuthRoutes.signUp,
+      AuthRoutes.signUpPath,
+      child: (context, GoRouterState state) =>
+          SignUpPage(cubit: Modular.get<SignUpCubit>()),
+      transition: AppTransitions.push.toLeft,
+      transitionDuration: AppTransitions.pushDuration,
     ),
     ChildRoute(
       name: AuthRoutes.forgotPassword,
