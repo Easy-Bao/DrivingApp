@@ -74,4 +74,29 @@ void main() {
       ),
     );
   });
+
+  test('route updates differ when the remaining route changes', () {
+    expect(
+      const LiveMapRouteUpdated(
+        driverLatitude: 7.8,
+        driverLongitude: 123.4,
+        passengerLatitude: null,
+        passengerLongitude: null,
+        distanceKm: 3.2,
+        durationSeconds: 480,
+      ),
+      isNot(
+        equals(
+          const LiveMapRouteUpdated(
+            driverLatitude: 7.8,
+            driverLongitude: 123.4,
+            passengerLatitude: null,
+            passengerLongitude: null,
+            distanceKm: 2.9,
+            durationSeconds: 420,
+          ),
+        ),
+      ),
+    );
+  });
 }

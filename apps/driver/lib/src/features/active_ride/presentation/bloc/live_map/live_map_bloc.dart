@@ -44,6 +44,8 @@ class LiveMapBloc({required this._rideRepository})
   String? _routeTargetKey;
   double? _routeOriginLatitude;
   double? _routeOriginLongitude;
+  double? _routeDistanceKm;
+  int? _routeDurationSeconds;
   DateTime? _lastCameraFitAt;
   bool _hasFittedCamera = false;
   (double, double)? _lastDriverPosition;
@@ -104,6 +106,8 @@ class LiveMapBloc({required this._rideRepository})
       _routeTargetKey = null;
       _routeOriginLatitude = null;
       _routeOriginLongitude = null;
+      _routeDistanceKm = null;
+      _routeDurationSeconds = null;
       _lastCameraFitAt = null;
       _hasFittedCamera = false;
     }
@@ -337,6 +341,10 @@ class LiveMapBloc({required this._rideRepository})
           return;
         }
         _routeTargetKey = targetKey;
+        final hasRouteSummary =
+            route != null && route.distanceKm > 0 && route.durationSeconds > 0;
+        _routeDistanceKm = hasRouteSummary ? route.distanceKm : null;
+        _routeDurationSeconds = hasRouteSummary ? route.durationSeconds : null;
         _routeOriginLatitude = event.driverLatitude;
         _routeOriginLongitude = event.driverLongitude;
       }
@@ -352,6 +360,8 @@ class LiveMapBloc({required this._rideRepository})
             driverLongitude: event.driverLongitude,
             passengerLatitude: event.passengerLatitude,
             passengerLongitude: event.passengerLongitude,
+            distanceKm: _routeDistanceKm,
+            durationSeconds: _routeDurationSeconds,
           ),
         );
       }

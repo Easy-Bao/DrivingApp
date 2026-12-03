@@ -27,6 +27,8 @@ final class LiveMapRouteUpdated extends LiveMapState {
     required this.driverLongitude,
     required this.passengerLatitude,
     required this.passengerLongitude,
+    this.distanceKm,
+    this.durationSeconds,
   });
 
   final double driverLatitude;
@@ -34,11 +36,18 @@ final class LiveMapRouteUpdated extends LiveMapState {
   final double? passengerLatitude;
   final double? passengerLongitude;
 
+  /// Road distance and driving time to the current target, from the latest
+  /// route; null when no route is available.
+  final double? distanceKm;
+  final int? durationSeconds;
+
   @override
   List<Object?> get props => [
     driverLatitude,
     driverLongitude,
     passengerLatitude,
     passengerLongitude,
+    distanceKm,
+    durationSeconds,
   ];
 }

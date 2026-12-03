@@ -177,4 +177,78 @@ void main() {
     await tester.tap(stop);
     expect(emergencyStops, 1);
   });
+
+  test('formats a glanceable route summary', () {
+    expect(
+      formatDriverRouteSummary(distanceKm: 3.24, durationSeconds: 470),
+      '8 min · 3.2 km',
+    );
+    expect(
+      formatDriverRouteSummary(distanceKm: 0.85, durationSeconds: 30),
+      '1 min · 850 m',
+    );
+    expect(
+      formatDriverRouteSummary(distanceKm: 61, durationSeconds: 3900),
+      '1 h 5 min · 61.0 km',
+    );
+    expect(formatDriverRouteSummary(distanceKm: 2), isNull);
+  });
+
+  testWidgets('shows the route summary and navigates toward the target', (
+    tester,
+  ) async {
+    var navigations = 0;
+    Widget panel(RideState state) => MaterialApp(
+      theme: AppTheme.main,
+      home: Scaffold(
+        body: SingleChildScrollView(
+          child: DriverTripPanel(
+            state: state,
+            pickup: 'Pickup',
+            dropoff: 'Dropoff',
+            fare: 50,
+            progress: 0,
+            isBusy: false,
+            unreadCount: 0,
+            routeSummary: '8 min · 3.2 km',
+            onProgressChanged: (_) {},
+            onAdvance: () {},
+            onChat: () {},
+            onCancel: () {},
+            onNoShow: null,
+            onNavigate: () => navigations++,
+          ),
+        ),
+      ),
+    );
+
+    await tester.pumpWidget(
+      panel(const RideFlowInTransit(passengerName: 'Alex')),
+    );
+    await tester.pump();
+    expect(find.text('8 min · 3.2 km'), findsOneWidget);
+    final navigate = find.byKey(const ValueKey<String>('driver-navigate'));
+    expect(
+      find.descendant(
+        of: navigate,
+        matching: find.text('Navigate to destination'),
+      ),
+      findsOneWidget,
+    );
+    await tester.ensureVisible(navigate);
+    await tester.tap(navigate);
+    expect(navigations, 1);
+
+    await tester.pumpWidget(
+      panel(
+        const RideFlowWaitingPassenger(
+          passengerName: 'Alex',
+          waitTimeSeconds: 0,
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(navigate, findsNothing);
+    expect(find.text('8 min · 3.2 km'), findsNothing);
+  });
 }

@@ -26,6 +26,8 @@ class const DriverTripPanel({
   required this.onCancel,
   required this.onNoShow,
   this.onEmergencyStop,
+  this.onNavigate,
+  this.routeSummary,
   this.noShowRemaining,
   this.notice,
   this.onDismissNotice,
@@ -45,6 +47,8 @@ class const DriverTripPanel({
   final VoidCallback onCancel;
   final VoidCallback? onNoShow;
   final VoidCallback? onEmergencyStop;
+  final VoidCallback? onNavigate;
+  final String? routeSummary;
   final Duration? noShowRemaining;
   final String? notice;
   final VoidCallback? onDismissNotice;
@@ -147,6 +151,31 @@ class const DriverTripPanel({
                 height: 1.35,
               ),
             ),
+            if (!waiting && routeSummary != null) ...[
+              const SizedBox(height: AppSpacing.xs),
+              Text(
+                routeSummary!,
+                key: const ValueKey<String>('driver-route-summary'),
+                style: textStyles.titleSmall?.tabular.copyWith(
+                  fontWeight: FontWeight.w600,
+                  color: colorScheme.onSurface,
+                ),
+              ),
+            ],
+            if (!waiting && onNavigate != null) ...[
+              const SizedBox(height: AppSpacing.md),
+              FilledButton.tonalIcon(
+                key: const ValueKey<String>('driver-navigate'),
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size.fromHeight(48),
+                ),
+                onPressed: onNavigate,
+                icon: const Icon(LucideIcons.navigation, size: 18),
+                label: Text(
+                  inTransit ? 'Navigate to destination' : 'Navigate to pickup',
+                ),
+              ),
+            ],
             const SizedBox(height: AppSpacing.md),
             Row(
               children: [
@@ -441,4 +470,23 @@ class const _TripNotice({required this.message, this.onDismiss})
       ),
     );
   }
+}
+
+/// Formats a route as a glanceable driving summary, such as "8 min · 3.2 km".
+/// Returns null when either value is missing.
+String? formatDriverRouteSummary({double? distanceKm, int? durationSeconds}) {
+  if (distanceKm == null || durationSeconds == null) return null;
+  if (distanceKm <= 0 || durationSeconds <= 0) return null;
+  final totalMinutes = (durationSeconds / 60).ceil();
+  final hours = totalMinutes ~/ 60;
+  final minutes = totalMinutes % 60;
+  final time = hours == 0
+      ? '$totalMinutes min'
+      : minutes == 0
+      ? '$hours h'
+      : '$hours h $minutes min';
+  final distance = distanceKm < 1
+      ? '${(distanceKm * 1000).round()} m'
+      : '${distanceKm.toStringAsFixed(1)} km';
+  return '$time · $distance';
 }

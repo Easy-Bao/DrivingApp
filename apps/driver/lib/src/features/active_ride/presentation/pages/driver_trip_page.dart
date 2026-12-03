@@ -9,6 +9,7 @@ import 'package:driver/src/features/active_ride/presentation/bloc/live_map/live_
 import 'package:driver/src/features/active_ride/presentation/bloc/ride_flow/ride_flow_cubit.dart';
 import 'package:driver/src/features/active_ride/presentation/bloc/ride_flow/ride_flow_state.dart';
 import 'package:driver/src/features/active_ride/presentation/controllers/driver_trip_chat_tracker.dart';
+import 'package:driver/src/features/active_ride/presentation/controllers/navigation_handoff.dart';
 import 'package:driver/src/features/active_ride/presentation/widgets/driver_trip_panel.dart';
 import 'package:driver/src/features/active_ride/presentation/widgets/ride_cancellation_sheet.dart';
 import 'package:driver/src/features/active_ride/presentation/widgets/safety_report_sheet.dart';
@@ -53,6 +54,7 @@ class const DriverTripPage({
 
 class _DriverTripPageState extends State<DriverTripPage> {
   late final LiveMapBloc _liveMapBloc;
+  final NavigationHandoff _navigationHandoff = NavigationHandoff();
   late final RideFlowCubit _rideCubit;
   late final AppLifecyclePeriodicTask _trackingTask;
   late final DriverTripChatTracker _chatTracker;
@@ -200,7 +202,8 @@ class _DriverTripPageState extends State<DriverTripPage> {
     }
   }
 
-  void _drawRoute(double latitude, double longitude) {
+  /// The pickup while heading to the passenger, then the destination.
+  (double, double)? _routeTarget() {
     final state = _rideCubit.state;
     final inTransit = state is TripInProgress;
     final targetLat = inTransit
@@ -209,7 +212,26 @@ class _DriverTripPageState extends State<DriverTripPage> {
     final targetLng = inTransit
         ? state.destinationLongitude ?? _destinationLongitude
         : state.pickupLongitude ?? _pickupLongitude;
-    if (targetLat == null || targetLng == null) return;
+    if (targetLat == null || targetLng == null) return null;
+    return (targetLat, targetLng);
+  }
+
+  Future<void> _navigate() async {
+    final target = _routeTarget();
+    if (target == null) {
+      _showError('Location unavailable for navigation.');
+      return;
+    }
+    final opened = await _navigationHandoff.navigateTo(target.$1, target.$2);
+    if (!opened && mounted) _showError('Unable to open navigation.');
+  }
+
+  void _drawRoute(double latitude, double longitude) {
+    final state = _rideCubit.state;
+    final inTransit = state is TripInProgress;
+    final target = _routeTarget();
+    if (target == null) return;
+    final (targetLat, targetLng) = target;
     _liveMapBloc.add(
       UpdateLocationsAndDrawRouteEvent(
         driverLatitude: latitude,
@@ -770,38 +792,65 @@ class _DriverTripPageState extends State<DriverTripPage> {
                                   current is DriverEnRoute ||
                                   current is TripInProgress,
                               builder: (context, state) {
-                                return ValueListenableBuilder<int>(
-                                  valueListenable: _chatTracker.unreadCount,
-                                  builder: (context, unreadCount, _) =>
-                                      DriverTripPanel(
-                                        state: state,
-                                        pickup: widget.pickup,
-                                        dropoff: widget.dropoff,
-                                        fare: widget.fare,
-                                        progress: _progressNotifier.value,
-                                        progressListenable: _progressNotifier,
-                                        isBusy: _isActing,
-                                        busyAction: _busyAction,
-                                        unreadCount: unreadCount,
-                                        notice: _notice,
-                                        onDismissNotice: () =>
-                                            setState(() => _notice = null),
-                                        onProgressChanged: (value) {
-                                          _progressNotifier.value = value;
-                                          if (value > 0 && _notice != null) {
-                                            setState(() => _notice = null);
-                                          }
-                                        },
-                                        onAdvance: _advance,
-                                        onChat: _openChat,
-                                        onCancel: _cancelRide,
-                                        onEmergencyStop: _emergencyStop,
-                                        noShowRemaining: _rideCubit
-                                            .passengerNoShowTimeRemaining,
-                                        onNoShow:
-                                            _rideCubit.canMarkPassengerNoShow
-                                            ? _markNoShow
-                                            : null,
+                                return BlocSelector<
+                                  LiveMapBloc,
+                                  LiveMapState,
+                                  String?
+                                >(
+                                  selector: (mapState) => switch (mapState) {
+                                    LiveMapRouteUpdated(
+                                      :final distanceKm,
+                                      :final durationSeconds,
+                                    ) =>
+                                      formatDriverRouteSummary(
+                                        distanceKm: distanceKm,
+                                        durationSeconds: durationSeconds,
+                                      ),
+                                    _ => null,
+                                  },
+                                  builder: (context, routeSummary) =>
+                                      ValueListenableBuilder<int>(
+                                        valueListenable:
+                                            _chatTracker.unreadCount,
+                                        builder: (context, unreadCount, _) =>
+                                            DriverTripPanel(
+                                              routeSummary: routeSummary,
+                                              onNavigate: _navigate,
+                                              state: state,
+                                              pickup: widget.pickup,
+                                              dropoff: widget.dropoff,
+                                              fare: widget.fare,
+                                              progress: _progressNotifier.value,
+                                              progressListenable:
+                                                  _progressNotifier,
+                                              isBusy: _isActing,
+                                              busyAction: _busyAction,
+                                              unreadCount: unreadCount,
+                                              notice: _notice,
+                                              onDismissNotice: () => setState(
+                                                () => _notice = null,
+                                              ),
+                                              onProgressChanged: (value) {
+                                                _progressNotifier.value = value;
+                                                if (value > 0 &&
+                                                    _notice != null) {
+                                                  setState(
+                                                    () => _notice = null,
+                                                  );
+                                                }
+                                              },
+                                              onAdvance: _advance,
+                                              onChat: _openChat,
+                                              onCancel: _cancelRide,
+                                              onEmergencyStop: _emergencyStop,
+                                              noShowRemaining: _rideCubit
+                                                  .passengerNoShowTimeRemaining,
+                                              onNoShow:
+                                                  _rideCubit
+                                                      .canMarkPassengerNoShow
+                                                  ? _markNoShow
+                                                  : null,
+                                            ),
                                       ),
                                 );
                               },
