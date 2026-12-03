@@ -13,6 +13,12 @@ class MockInboxRepository extends Mock implements InboxRepository {}
 class MockPaginatedInboxRepository extends Mock
     implements InboxRepository, PaginatedInboxRepository {}
 
+class MockReadableInboxRepository extends Mock
+    implements
+        InboxRepository,
+        PaginatedInboxRepository,
+        ReadableInboxRepository {}
+
 class MockDismissibleInboxRepository extends Mock
     implements
         InboxRepository,
@@ -454,4 +460,104 @@ void main() {
           .called(1);
     },
   );
+
+  group('single reads', () {
+    late MockReadableInboxRepository repository;
+    final saved = notification.copyWith(id: '10');
+
+    setUp(() {
+      repository = MockReadableInboxRepository();
+      when(
+        () => repository.fetchPassengerNotificationsPage(
+          'passenger-1',
+          limit: 50,
+          offset: 0,
+        ),
+      ).thenAnswer(
+        (_) async =>
+            Ok(OffsetPage(items: [saved], hasMore: false, nextOffset: null)),
+      );
+    });
+
+    test('saves the read so it survives a restart', () async {
+      when(
+        () => repository.markPassengerNotificationAsRead('passenger-1', '10'),
+      ).thenAnswer((_) async => const Ok(null));
+      final cubit = InboxCubit(inboxRepository: repository);
+      addTearDown(cubit.close);
+      await cubit.loadNotifications('passenger-1');
+
+      cubit.markNotificationAsReadById('10');
+      cubit.markNotificationAsReadById('10');
+      await Future<void>.delayed(Duration.zero);
+
+      expect(
+        (cubit.state as InboxLoadedState).notifications.single.isRead,
+        isTrue,
+      );
+      verify(
+        () => repository.markPassengerNotificationAsRead('passenger-1', '10'),
+      ).called(1);
+    });
+
+    test('shows it unread again when saving fails', () async {
+      when(
+        () => repository.markPassengerNotificationAsRead('passenger-1', '10'),
+      ).thenAnswer((_) async => const Err(NetworkFailure('offline')));
+      final cubit = InboxCubit(inboxRepository: repository);
+      addTearDown(cubit.close);
+      await cubit.loadNotifications('passenger-1');
+
+      cubit.markNotificationAsReadById('10');
+      await Future<void>.delayed(Duration.zero);
+
+      expect(
+        (cubit.state as InboxLoadedState).notifications.single.isRead,
+        isFalse,
+      );
+    });
+
+    test('keeps device-only alerts local', () async {
+      final cubit = InboxCubit(inboxRepository: repository);
+      addTearDown(cubit.close);
+      await cubit.loadNotifications('passenger-1');
+      cubit.addLocalNotification(notification.copyWith(id: 'chat-event-uuid'));
+
+      cubit.markNotificationAsReadById('chat-event-uuid');
+      await Future<void>.delayed(Duration.zero);
+
+      verifyNever(
+        () => repository.markPassengerNotificationAsRead(any(), any()),
+      );
+    });
+  });
+
+  test('marks all read when unread items may sit on later pages', () async {
+    final repository = MockPaginatedInboxRepository();
+    when(
+      () => repository.fetchPassengerNotificationsPage(
+        'passenger-1',
+        limit: 50,
+        offset: 0,
+      ),
+    ).thenAnswer(
+      (_) async => Ok(
+        OffsetPage(
+          items: [notification.copyWith(id: '10', isRead: true)],
+          hasMore: true,
+          nextOffset: 50,
+        ),
+      ),
+    );
+    when(() => repository.markAllPassengerNotificationsAsRead('passenger-1'))
+        .thenAnswer((_) async => const Ok(null));
+    final cubit = InboxCubit(inboxRepository: repository);
+    addTearDown(cubit.close);
+    await cubit.loadNotifications('passenger-1');
+
+    await cubit.markAllNotificationsAsRead();
+
+    verify(() => repository.markAllPassengerNotificationsAsRead('passenger-1'))
+        .called(1);
+  });
 }

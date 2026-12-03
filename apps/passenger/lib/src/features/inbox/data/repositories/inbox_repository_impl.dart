@@ -7,6 +7,7 @@ final class InboxRepositoryImpl({required this.remoteDataSource})
     implements
         InboxRepository,
         PaginatedInboxRepository,
+        ReadableInboxRepository,
         DismissibleInboxRepository {
   final InboxRemoteDataSource remoteDataSource;
 
@@ -73,6 +74,27 @@ final class InboxRepositoryImpl({required this.remoteDataSource})
         FailureMapper.fromException(
           error,
           serverMessage: 'Notifications could not be marked as read.',
+        ),
+      );
+    }
+  }
+
+  @override
+  Future<Result<void, Failure>> markPassengerNotificationAsRead(
+    String passengerId,
+    String notificationId,
+  ) async {
+    try {
+      await remoteDataSource.markNotificationAsRead(
+        passengerId,
+        notificationId,
+      );
+      return const Ok(null);
+    } catch (error) {
+      return Err(
+        FailureMapper.fromException(
+          error,
+          serverMessage: 'The notification could not be marked as read.',
         ),
       );
     }

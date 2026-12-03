@@ -175,10 +175,13 @@ class InboxCubit({required this.inboxRepository}) extends Cubit<InboxState> {
     final current = state;
     final passengerId = _activePassengerId;
     final revision = _sessionRevision;
+    // Unread notifications may sit on pages not loaded yet, so a list that
+    // has more pages is always sent.
     if (current is! InboxLoadedState ||
         passengerId == null ||
         _markAllReadRevision == revision ||
-        !current.notifications.any((item) => !item.isRead)) {
+        (!current.hasMore &&
+            !current.notifications.any((item) => !item.isRead))) {
       return;
     }
     final requestedIds = current.notifications.map((item) => item.id).toSet();
@@ -299,10 +302,47 @@ class InboxCubit({required this.inboxRepository}) extends Cubit<InboxState> {
     if (notification.isRead && _readNotificationIds.contains(notificationId)) {
       return;
     }
+    final alreadyRead = notification.isRead;
     _readNotificationIds.add(notificationId);
     final currentList = List<InboxNotification>.from(current.notifications);
     currentList[index] = notification.copyWith(isRead: true);
     _emitLoaded(current.copyWith(notifications: currentList));
+    if (!alreadyRead) unawaited(_markRemoteNotificationRead(notificationId));
+  }
+
+  /// Saves a read so it survives a restart. Notifications that exist only on
+  /// this device, such as chat alerts, have no saved copy to update.
+  Future<void> _markRemoteNotificationRead(String notificationId) async {
+    final passengerId = _activePassengerId;
+    final revision = _sessionRevision;
+    if (passengerId == null ||
+        passengerId.isEmpty ||
+        int.tryParse(notificationId) == null) {
+      return;
+    }
+    if (inboxRepository case final ReadableInboxRepository readable) {
+      final result = await readable.markPassengerNotificationAsRead(
+        passengerId,
+        notificationId,
+      );
+      if (isClosed || revision != _sessionRevision) return;
+      if (result is Err) {
+        // Show it as unread again so the next refresh agrees with the list.
+        _readNotificationIds.remove(notificationId);
+        if (state case final InboxLoadedState latest) {
+          _emitLoaded(
+            latest.copyWith(
+              notifications: [
+                for (final item in latest.notifications)
+                  item.id == notificationId
+                      ? item.copyWith(isRead: false)
+                      : item,
+              ],
+            ),
+          );
+        }
+      }
+    }
   }
 
   void dismissNotification(int index) {

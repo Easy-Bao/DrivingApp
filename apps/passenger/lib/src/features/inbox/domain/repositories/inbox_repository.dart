@@ -20,6 +20,13 @@ abstract interface class PaginatedInboxRepository {
   });
 }
 
+abstract interface class ReadableInboxRepository {
+  Future<Result<void, Failure>> markPassengerNotificationAsRead(
+    String passengerId,
+    String notificationId,
+  );
+}
+
 abstract interface class DismissibleInboxRepository {
   Future<Result<void, Failure>> deletePassengerNotification(
     String passengerId,
