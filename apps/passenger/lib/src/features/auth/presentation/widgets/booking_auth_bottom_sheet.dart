@@ -64,9 +64,10 @@ class const BookingAuthBottomSheet({
             Text(
               title,
               style: context.textStyles.titleLarge?.copyWith(
+                fontSize: 18,
                 color: colors.onSurface,
-                fontWeight: FontWeight.w700,
-                letterSpacing: -0.3,
+                fontWeight: FontWeight.w600,
+                letterSpacing: -0.2,
               ),
               textAlign: TextAlign.center,
             ),
@@ -100,7 +101,7 @@ class const BookingAuthBottomSheet({
                         borderRadius: BorderRadius.circular(AppRadius.lg),
                       ),
                       textStyle: context.textStyles.labelLarge?.copyWith(
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.w500,
                       ),
                     ).copyWith(
                       overlayColor: WidgetStateProperty.resolveWith(
@@ -130,7 +131,7 @@ class const BookingAuthBottomSheet({
                         borderRadius: BorderRadius.circular(AppRadius.lg),
                       ),
                       textStyle: context.textStyles.labelLarge?.copyWith(
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.w500,
                       ),
                     ).copyWith(
                       overlayColor: WidgetStateProperty.resolveWith(

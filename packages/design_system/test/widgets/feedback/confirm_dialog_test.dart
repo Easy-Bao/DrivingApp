@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:design_system/design_system.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -160,4 +161,86 @@ void main() {
     expect(find.byType(SingleChildScrollView), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets(
+    'keeps dialog button labels on one line without heavy bold weights across phone widths',
+    (tester) async {
+      final scenarios = [
+        (width: 360.0, confirm: 'Cancel search', cancel: 'Keep searching'),
+        (width: 390.0, confirm: 'Cancel request', cancel: 'Keep waiting'),
+        (width: 412.0, confirm: 'View request', cancel: 'Dismiss'),
+      ];
+
+      for (final scenario in scenarios) {
+        await tester.binding.setSurfaceSize(Size(scenario.width, 800));
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.main,
+            home: Scaffold(
+              body: AppConfirmDialog(
+                title: 'Cancel driver search?',
+                message: 'You will stop looking for nearby drivers.',
+                confirmLabel: scenario.confirm,
+                cancelLabel: scenario.cancel,
+                onConfirm: () {},
+                onCancel: () {},
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final titleText = tester.widget<Text>(
+          find.text('Cancel driver search?'),
+        );
+        expect(titleText.style?.fontWeight, FontWeight.w600);
+
+        final confirmButton = tester.widget<FilledButton>(
+          find.byType(FilledButton),
+        );
+        final cancelButton = tester.widget<OutlinedButton>(
+          find.byType(OutlinedButton),
+        );
+        expect(
+          confirmButton.style?.textStyle?.resolve({})?.fontWeight,
+          FontWeight.w500,
+        );
+        expect(
+          cancelButton.style?.textStyle?.resolve({})?.fontWeight,
+          FontWeight.w500,
+        );
+
+        final confirmParagraph = tester.renderObject<RenderParagraph>(
+          find.text(scenario.confirm),
+        );
+        final cancelParagraph = tester.renderObject<RenderParagraph>(
+          find.text(scenario.cancel),
+        );
+        expect(
+          confirmParagraph
+              .getBoxesForSelection(
+                TextSelection(
+                  baseOffset: 0,
+                  extentOffset: scenario.confirm.length,
+                ),
+              )
+              .length,
+          1,
+        );
+        expect(
+          cancelParagraph
+              .getBoxesForSelection(
+                TextSelection(
+                  baseOffset: 0,
+                  extentOffset: scenario.cancel.length,
+                ),
+              )
+              .length,
+          1,
+        );
+      }
+
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+    },
+  );
 }

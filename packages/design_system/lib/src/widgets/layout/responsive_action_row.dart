@@ -9,13 +9,11 @@ bool appLabelsFitSingleLine(
   required List<String> labels,
   required double maxCellWidth,
   TextStyle? style,
-  double horizontalAllowance = AppSpacing.lg * 2 + 8,
+  double horizontalAllowance = AppSpacing.lg * 2 + 12,
 }) {
   if (maxCellWidth <= horizontalAllowance) return false;
-  final resolvedStyle =
-      style ??
-      context.textStyles.labelLarge ??
-      DefaultTextStyle.of(context).style;
+  final resolvedStyle = DefaultTextStyle.of(context).style
+      .merge(style ?? context.textStyles.labelLarge);
   final textScaler = MediaQuery.textScalerOf(context);
   final textDirection = Directionality.of(context);
   final availableTextWidth = maxCellWidth - horizontalAllowance;
@@ -27,7 +25,7 @@ bool appLabelsFitSingleLine(
       textDirection: textDirection,
       textScaler: textScaler,
     )..layout();
-    final fits = painter.width <= availableTextWidth;
+    final fits = painter.width.ceilToDouble() <= availableTextWidth;
     painter.dispose();
     if (!fits) return false;
   }
@@ -45,7 +43,7 @@ class const AppResponsiveActionRow({
   this.labelStyle,
   this.spacing = AppSpacing.md,
   this.stackedSpacing = AppSpacing.sm,
-  this.horizontalPaddingPerButton = AppSpacing.lg * 2 + 8,
+  this.horizontalPaddingPerButton = AppSpacing.lg * 2 + 12,
   this.minSideBySideWidth = 260,
   this.reverseInRow = true,
 }) extends StatelessWidget {

@@ -102,6 +102,10 @@ class const AppConfirmDialog({
       ),
     };
 
+    final buttonTextStyle = textStyles.labelLarge?.copyWith(
+      fontWeight: FontWeight.w500,
+    );
+
     final confirmButton = FilledButton(
       key: confirmButtonKey,
       onPressed: onConfirm,
@@ -116,6 +120,7 @@ class const AppConfirmDialog({
         ),
         backgroundColor: isDestructive ? colors.error : colors.primary,
         foregroundColor: isDestructive ? colors.onError : colors.onPrimary,
+        textStyle: buttonTextStyle,
         elevation: 0,
         enableFeedback: false,
         splashFactory: NoSplash.splashFactory,
@@ -141,6 +146,7 @@ class const AppConfirmDialog({
                 vertical: AppSpacing.md,
               ),
               foregroundColor: colors.onSurface,
+              textStyle: buttonTextStyle,
               side: BorderSide(color: colors.outlineVariant),
               enableFeedback: false,
               splashFactory: NoSplash.splashFactory,
@@ -157,7 +163,7 @@ class const AppConfirmDialog({
         backgroundColor: colors.surfaceContainerLowest,
         elevation: 0,
         insetPadding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.xxl,
+          horizontal: AppSpacing.xl,
           vertical: AppSpacing.xxl,
         ),
         shape: RoundedRectangleBorder(
@@ -167,7 +173,7 @@ class const AppConfirmDialog({
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 400),
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(AppSpacing.xxl),
+            padding: const EdgeInsets.all(AppSpacing.xl),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -195,8 +201,9 @@ class const AppConfirmDialog({
                   child: Text(
                     title,
                     style: textStyles.titleLarge?.copyWith(
+                      fontSize: 18,
                       color: colors.onSurface,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ),
@@ -208,7 +215,7 @@ class const AppConfirmDialog({
                     height: 1.45,
                   ),
                 ),
-                const SizedBox(height: AppSpacing.xxl),
+                const SizedBox(height: AppSpacing.xl),
                 if (cancelButton == null)
                   confirmButton
                 else
@@ -217,6 +224,7 @@ class const AppConfirmDialog({
                     secondary: cancelButton,
                     primaryLabel: confirmLabel,
                     secondaryLabel: cancelLabel!,
+                    labelStyle: buttonTextStyle,
                   ),
               ],
             ),

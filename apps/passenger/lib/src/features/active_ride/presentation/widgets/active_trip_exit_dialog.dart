@@ -15,11 +15,14 @@ class const ActiveTripExitDialog({
   Widget build(BuildContext context) {
     final colors = context.colorScheme;
     final textStyles = context.textStyles;
+    final buttonTextStyle = textStyles.labelLarge?.copyWith(
+      fontWeight: FontWeight.w500,
+    );
     return Dialog(
       backgroundColor: colors.surfaceContainerLowest,
       elevation: 0,
       insetPadding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.xxl,
+        horizontal: AppSpacing.xl,
         vertical: AppSpacing.xxl,
       ),
       shape: RoundedRectangleBorder(
@@ -29,7 +32,7 @@ class const ActiveTripExitDialog({
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 400),
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(AppSpacing.xxl),
+          padding: const EdgeInsets.all(AppSpacing.xl),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -39,7 +42,8 @@ class const ActiveTripExitDialog({
                 child: Text(
                   'Trip in progress',
                   style: textStyles.titleLarge?.copyWith(
-                    fontWeight: FontWeight.w700,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w600,
                     color: colors.onSurface,
                   ),
                 ),
@@ -52,18 +56,22 @@ class const ActiveTripExitDialog({
                   height: 1.45,
                 ),
               ),
-              const SizedBox(height: AppSpacing.xxl),
+              const SizedBox(height: AppSpacing.xl),
               FilledButton(
                 onPressed: () =>
                     Navigator.pop(context, ActiveTripExitAction.keepTracking),
-                style: AppQuietInteraction.filledButtonStyle(context),
+                style: AppQuietInteraction.filledButtonStyle(
+                  context,
+                ).copyWith(textStyle: WidgetStatePropertyAll(buttonTextStyle)),
                 child: const Text('Keep tracking', textAlign: TextAlign.center),
               ),
               const SizedBox(height: AppSpacing.sm),
               OutlinedButton(
                 onPressed: () =>
                     Navigator.pop(context, ActiveTripExitAction.minimize),
-                style: AppQuietInteraction.outlinedButtonStyle(context),
+                style: AppQuietInteraction.outlinedButtonStyle(
+                  context,
+                ).copyWith(textStyle: WidgetStatePropertyAll(buttonTextStyle)),
                 child: const Text('Go to home', textAlign: TextAlign.center),
               ),
               if (canCancel) ...[
@@ -71,10 +79,13 @@ class const ActiveTripExitDialog({
                 TextButton(
                   onPressed: () =>
                       Navigator.pop(context, ActiveTripExitAction.cancel),
-                  style: AppQuietInteraction.actionTextButtonStyle(
-                    context,
-                    foregroundColor: colors.error,
-                  ),
+                  style:
+                      AppQuietInteraction.actionTextButtonStyle(
+                        context,
+                        foregroundColor: colors.error,
+                      ).copyWith(
+                        textStyle: WidgetStatePropertyAll(buttonTextStyle),
+                      ),
                   child: const Text('Cancel ride', textAlign: TextAlign.center),
                 ),
               ],

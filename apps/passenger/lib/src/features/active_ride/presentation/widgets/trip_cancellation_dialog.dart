@@ -39,8 +39,9 @@ class _TripCancellationDialogState extends State<TripCancellationDialog> {
             Text(
               'Cancel ride?',
               style: context.textStyles.titleLarge?.copyWith(
-                fontWeight: FontWeight.w700,
-                letterSpacing: -0.3,
+                fontSize: 18,
+                fontWeight: FontWeight.w600,
+                letterSpacing: -0.2,
                 color: colors.onSurface,
               ),
             ),
@@ -80,11 +81,18 @@ class _TripCancellationDialogState extends State<TripCancellationDialog> {
               primaryLabel: 'Cancel ride',
               secondaryLabel: 'Keep ride',
               labelStyle: context.textStyles.labelLarge?.copyWith(
-                fontWeight: FontWeight.w600,
+                fontWeight: FontWeight.w500,
               ),
               secondary: OutlinedButton(
                 style: AppQuietInteraction.outlinedButtonStyle(context)
-                    .copyWith(tapTargetSize: MaterialTapTargetSize.shrinkWrap),
+                    .copyWith(
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      textStyle: WidgetStatePropertyAll(
+                        context.textStyles.labelLarge?.copyWith(
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
                 onPressed: () => Navigator.pop(context),
                 child: const Text('Keep ride', textAlign: TextAlign.center),
               ),
@@ -92,6 +100,11 @@ class _TripCancellationDialogState extends State<TripCancellationDialog> {
                 key: const ValueKey('confirm-cancel-ride-button'),
                 style: AppQuietInteraction.filledButtonStyle(context).copyWith(
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  textStyle: WidgetStatePropertyAll(
+                    context.textStyles.labelLarge?.copyWith(
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
                   backgroundColor: WidgetStateProperty.resolveWith(
                     (states) => states.contains(WidgetState.disabled)
                         ? colors.surfaceContainerHighest

@@ -65,8 +65,9 @@ class _AppEmergencyStopSheetState extends State<AppEmergencyStopSheet> {
             Text(
               'End trip for safety?',
               style: context.textStyles.titleLarge?.copyWith(
-                fontWeight: FontWeight.w700,
-                letterSpacing: -0.3,
+                fontSize: 18,
+                fontWeight: FontWeight.w600,
+                letterSpacing: -0.2,
                 color: colors.onSurface,
               ),
             ),
@@ -97,10 +98,17 @@ class _AppEmergencyStopSheetState extends State<AppEmergencyStopSheet> {
               const SizedBox(height: AppSpacing.md),
               OutlinedButton(
                 key: const ValueKey('emergency-stop-call'),
-                style: AppQuietInteraction.outlinedButtonStyle(
-                  context,
-                  foregroundColor: colors.error,
-                ),
+                style:
+                    AppQuietInteraction.outlinedButtonStyle(
+                      context,
+                      foregroundColor: colors.error,
+                    ).copyWith(
+                      textStyle: WidgetStatePropertyAll(
+                        context.textStyles.labelLarge?.copyWith(
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
                 onPressed: onCall,
                 child: const Text('Call 911'),
               ),
@@ -110,11 +118,18 @@ class _AppEmergencyStopSheetState extends State<AppEmergencyStopSheet> {
               primaryLabel: 'End trip',
               secondaryLabel: 'Keep trip',
               labelStyle: context.textStyles.labelLarge?.copyWith(
-                fontWeight: FontWeight.w600,
+                fontWeight: FontWeight.w500,
               ),
               secondary: OutlinedButton(
                 style: AppQuietInteraction.outlinedButtonStyle(context)
-                    .copyWith(tapTargetSize: MaterialTapTargetSize.shrinkWrap),
+                    .copyWith(
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      textStyle: WidgetStatePropertyAll(
+                        context.textStyles.labelLarge?.copyWith(
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
                 onPressed: () => Navigator.pop(context),
                 child: const Text('Keep trip', textAlign: TextAlign.center),
               ),
@@ -122,6 +137,11 @@ class _AppEmergencyStopSheetState extends State<AppEmergencyStopSheet> {
                 key: const ValueKey('emergency-stop-confirm'),
                 style: AppQuietInteraction.filledButtonStyle(context).copyWith(
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  textStyle: WidgetStatePropertyAll(
+                    context.textStyles.labelLarge?.copyWith(
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
                   backgroundColor: WidgetStateProperty.resolveWith(
                     (states) => states.contains(WidgetState.disabled)
                         ? colors.surfaceContainerHighest

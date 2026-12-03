@@ -97,9 +97,10 @@ class _RideCancellationSheetState extends State<RideCancellationSheet> {
             children: [
               Text(
                 'Cancel ride?',
-                style: textStyles.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: -0.3,
+                style: textStyles.titleLarge?.copyWith(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: -0.2,
                   color: colors.onSurface,
                 ),
               ),
@@ -191,7 +192,7 @@ class _RideCancellationSheetState extends State<RideCancellationSheet> {
                       TextSpan(
                         text: 'Passenger No-Show',
                         style: textStyles.bodySmall?.copyWith(
-                          fontWeight: FontWeight.w600,
+                          fontWeight: FontWeight.w500,
                           color: colors.onSurface,
                         ),
                       ),
@@ -207,8 +208,7 @@ class _RideCancellationSheetState extends State<RideCancellationSheet> {
                 primaryLabel: _isSubmitting ? 'Canceling…' : 'Cancel ride',
                 secondaryLabel: 'Keep ride',
                 labelStyle: textStyles.labelLarge?.copyWith(
-                  fontWeight: FontWeight.w600,
-                  fontSize: 15,
+                  fontWeight: FontWeight.w500,
                 ),
                 secondary: OutlinedButton(
                   style:
@@ -229,8 +229,7 @@ class _RideCancellationSheetState extends State<RideCancellationSheet> {
                           borderRadius: BorderRadius.circular(AppRadius.lg),
                         ),
                         textStyle: textStyles.labelLarge?.copyWith(
-                          fontWeight: FontWeight.w600,
-                          fontSize: 15,
+                          fontWeight: FontWeight.w500,
                         ),
                       ).copyWith(
                         overlayColor: WidgetStateProperty.resolveWith((states) {
@@ -268,8 +267,7 @@ class _RideCancellationSheetState extends State<RideCancellationSheet> {
                           borderRadius: BorderRadius.circular(AppRadius.lg),
                         ),
                         textStyle: textStyles.labelLarge?.copyWith(
-                          fontWeight: FontWeight.w600,
-                          fontSize: 15,
+                          fontWeight: FontWeight.w500,
                         ),
                       ).copyWith(
                         overlayColor: WidgetStateProperty.resolveWith((states) {
