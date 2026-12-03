@@ -48,6 +48,7 @@ class LiveMapBloc({required this._rideRepository})
   int? _routeDurationSeconds;
   DateTime? _lastCameraFitAt;
   bool _hasFittedCamera = false;
+  bool _isFollowingRoute = true;
   (double, double)? _lastDriverPosition;
   (double, double)? _lastPassengerPosition;
   (double, double)? _lastDestinationPosition;
@@ -69,9 +70,24 @@ class LiveMapBloc({required this._rideRepository})
     _locationSubscription = _locationSubject
         .throttleTime(const Duration(seconds: 5))
         .listen((event) => unawaited(_publishLocation(event)));
+    on<FollowRouteCameraEvent>(_onFollowRouteCamera);
     on<DispatchTelemetryLocationEvent>((event, emit) {
       _locationSubject.add(event);
     });
+  }
+
+  /// Whether the camera keeps the driver and the next stop in view.
+  bool get isFollowingRoute => _isFollowingRoute;
+
+  void _onFollowRouteCamera(
+    FollowRouteCameraEvent event,
+    Emitter<LiveMapState> emit,
+  ) {
+    _isFollowingRoute = event.follow;
+    if (event.follow) {
+      _lastCameraFitAt = null;
+      _hasFittedCamera = false;
+    }
   }
 
   Future<void> _publishLocation(DispatchTelemetryLocationEvent event) async {
@@ -246,9 +262,10 @@ class LiveMapBloc({required this._rideRepository})
 
       final now = DateTime.now();
       final lastCameraFitAt = _lastCameraFitAt;
-      if (!_hasFittedCamera ||
-          lastCameraFitAt == null ||
-          now.difference(lastCameraFitAt) >= const Duration(seconds: 8)) {
+      if (_isFollowingRoute &&
+          (!_hasFittedCamera ||
+              lastCameraFitAt == null ||
+              now.difference(lastCameraFitAt) >= const Duration(seconds: 8))) {
         await MapProvider.fitBounds(
           mapController,
           [

@@ -1,5 +1,9 @@
+import 'package:driver/src/features/active_ride/domain/repositories/ride_repository.dart';
 import 'package:driver/src/features/active_ride/presentation/bloc/live_map/live_map_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
+
+class _RideRepository extends Mock implements RideRepository {}
 
 void main() {
   const originLatitude = 7.828;
@@ -98,5 +102,19 @@ void main() {
         ),
       ),
     );
+  });
+
+  test('stops framing the route after a manual pan until recentered', () async {
+    final bloc = LiveMapBloc(rideRepository: _RideRepository());
+    addTearDown(bloc.close);
+    expect(bloc.isFollowingRoute, isTrue);
+
+    bloc.add(const FollowRouteCameraEvent(follow: false));
+    await pumpEventQueue();
+    expect(bloc.isFollowingRoute, isFalse);
+
+    bloc.add(const FollowRouteCameraEvent(follow: true));
+    await pumpEventQueue();
+    expect(bloc.isFollowingRoute, isTrue);
   });
 }

@@ -18,6 +18,7 @@ class AppMapView extends StatefulWidget {
     required this.showUserLocation,
     this.zoom = 14.0,
     this.padding,
+    this.onUserGesture,
   });
 
   final double latitude;
@@ -32,6 +33,10 @@ class AppMapView extends StatefulWidget {
   final bool showUserLocation;
   final EdgeInsets? padding;
 
+  /// Called when the person pans, zooms, rotates or tilts the map by hand.
+  /// Camera moves made by the app do not call it.
+  final VoidCallback? onUserGesture;
+
   @override
   State<AppMapView> createState() => _AppMapViewState();
 }
@@ -45,13 +50,44 @@ class _AppMapViewState extends State<AppMapView> {
   bool _chromeHidden = false;
   (String, int)? _preparingMap;
   int _mapGeneration = 0;
+  final List<StreamSubscription<Object?>> _gestureSubscriptions = [];
 
   bool get _mapVisible => _hasStyledFrame || _mapLoaded;
 
   bool _isCurrentMap((String, int) identity) =>
       mounted && identity == (widget.styleUri, _mapGeneration);
 
+  void _cancelGestureSubscriptions() {
+    for (final subscription in _gestureSubscriptions) {
+      unawaited(subscription.cancel());
+    }
+    _gestureSubscriptions.clear();
+  }
+
+  void _listenForUserGestures(mapbox.MapboxMap controller) {
+    _cancelGestureSubscriptions();
+    if (widget.onUserGesture == null) return;
+    final gestures = controller.gestures;
+    for (final events in [
+      gestures.pan.gestureEvents,
+      gestures.zoom.gestureEvents,
+      gestures.rotate.gestureEvents,
+      gestures.pitch.gestureEvents,
+    ]) {
+      _gestureSubscriptions.add(
+        events.listen((_) => widget.onUserGesture?.call()),
+      );
+    }
+  }
+
+  @override
+  void dispose() {
+    _cancelGestureSubscriptions();
+    super.dispose();
+  }
+
   void _resetMap() {
+    _cancelGestureSubscriptions();
     _mapController = null;
     _styleLoaded = false;
     _hasStyledFrame = false;
@@ -209,6 +245,7 @@ class _AppMapViewState extends State<AppMapView> {
 
         final currentController = AppMapController(controller);
         _mapController = currentController;
+        _listenForUserGestures(controller);
         if (widget.showUserLocation) {
           unawaited(_applyUserLocationSettings(controller, true));
         }

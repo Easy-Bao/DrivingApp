@@ -124,6 +124,7 @@ class MapProvider._() {
     bool interactive = true,
     bool showUserLocation = false,
     EdgeInsets? padding,
+    VoidCallback? onUserGesture,
   }) {
     return AppMapView(
       latitude: latitude,
@@ -137,6 +138,7 @@ class MapProvider._() {
       interactive: interactive,
       showUserLocation: showUserLocation,
       padding: padding,
+      onUserGesture: onUserGesture,
     );
   }
 

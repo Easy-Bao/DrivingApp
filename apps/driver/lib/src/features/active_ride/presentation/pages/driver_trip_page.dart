@@ -55,6 +55,7 @@ class const DriverTripPage({
 class _DriverTripPageState extends State<DriverTripPage> {
   late final LiveMapBloc _liveMapBloc;
   final NavigationHandoff _navigationHandoff = NavigationHandoff();
+  final ValueNotifier<bool> _isFollowingRoute = ValueNotifier<bool>(true);
   late final RideFlowCubit _rideCubit;
   late final AppLifecyclePeriodicTask _trackingTask;
   late final DriverTripChatTracker _chatTracker;
@@ -129,6 +130,7 @@ class _DriverTripPageState extends State<DriverTripPage> {
       longitude: longitude,
       zoom: 15,
       onMapCreated: (controller) => _mapController = controller,
+      onUserGesture: _stopFollowingRoute,
       onMapLoaded: () {
         final controller = _mapController;
         if (mounted && controller != null) {
@@ -224,6 +226,19 @@ class _DriverTripPageState extends State<DriverTripPage> {
     }
     final opened = await _navigationHandoff.navigateTo(target.$1, target.$2);
     if (!opened && mounted) _showError('Unable to open navigation.');
+  }
+
+  void _stopFollowingRoute() {
+    if (!_isFollowingRoute.value) return;
+    _isFollowingRoute.value = false;
+    _liveMapBloc.add(const FollowRouteCameraEvent(follow: false));
+  }
+
+  void _recenter() {
+    _isFollowingRoute.value = true;
+    _liveMapBloc.add(const FollowRouteCameraEvent(follow: true));
+    final position = LocationService.lastPosition;
+    if (position != null) _drawRoute(position.latitude, position.longitude);
   }
 
   void _drawRoute(double latitude, double longitude) {
@@ -573,6 +588,7 @@ class _DriverTripPageState extends State<DriverTripPage> {
   @override
   void dispose() {
     _progressNotifier.dispose();
+    _isFollowingRoute.dispose();
     unawaited(_trackingTask.dispose());
     unawaited(_chatTracker.dispose());
     unawaited(WakelockPlus.disable());
@@ -774,6 +790,46 @@ class _DriverTripPageState extends State<DriverTripPage> {
                         ),
                       ),
                     ),
+                  ),
+                  ValueListenableBuilder<bool>(
+                    valueListenable: _isFollowingRoute,
+                    builder: (context, following, _) => following
+                        ? const SizedBox.shrink()
+                        : Align(
+                            alignment: Alignment.topRight,
+                            child: SafeArea(
+                              child: Padding(
+                                padding: const EdgeInsets.all(AppSpacing.lg),
+                                child: Material(
+                                  color: context
+                                      .colorScheme
+                                      .surfaceContainerLowest,
+                                  shape: CircleBorder(
+                                    side: BorderSide(
+                                      color: context.colorScheme.outlineVariant,
+                                    ),
+                                  ),
+                                  elevation: 1,
+                                  shadowColor: context.colorScheme.shadow,
+                                  child: IconButton(
+                                    key: const ValueKey<String>(
+                                      'driver-trip-recenter',
+                                    ),
+                                    tooltip: 'Recenter map',
+                                    onPressed: _recenter,
+                                    style: AppQuietInteraction.iconButtonStyle(
+                                      context.colorScheme,
+                                      shape: const CircleBorder(),
+                                    ),
+                                    icon: const Icon(
+                                      LucideIcons.locate_fixed,
+                                      size: 20,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
                   ),
                   Align(
                     alignment: Alignment.bottomCenter,

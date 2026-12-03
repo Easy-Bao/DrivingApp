@@ -38,6 +38,14 @@ final class UpdateLocationsAndDrawRouteEvent extends LiveMapEvent {
   final double? routeTargetLongitude;
 }
 
+/// Stops automatic camera framing after the driver moves the map by hand, or
+/// resumes it when they ask to recenter.
+final class FollowRouteCameraEvent extends LiveMapEvent {
+  const FollowRouteCameraEvent({required this.follow});
+
+  final bool follow;
+}
+
 final class DispatchTelemetryLocationEvent extends LiveMapEvent {
   const DispatchTelemetryLocationEvent({
     required this.latitude,
