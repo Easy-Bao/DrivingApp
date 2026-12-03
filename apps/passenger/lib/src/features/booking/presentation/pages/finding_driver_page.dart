@@ -42,13 +42,6 @@ bool shouldRebuildDriverDiscoveryOverlay(
   _ => null,
 };
 
-/// Whether going back can return to ride selection with the trip kept. Once
-/// a request is sent, the search keeps going and the passenger goes home.
-bool canReturnToRideSelection({
-  required bool hasSentRequest,
-  required bool canPop,
-}) => !hasSentRequest && canPop;
-
 bool shouldStartFindingDriverHomeNavigation({
   required bool isMounted,
   required bool isNavigationInFlight,
@@ -488,7 +481,7 @@ class _FindingDriverPageContentState() extends State<FindingDriverPageContent> {
             ),
           );
         },
-        onBackPressed: _backToTrip,
+        onBackPressed: _returnHome,
         onCancelPressed: _handleCancel,
         acceptingOfferId: _acceptingOfferId,
         isCanceling: _isLeaving,
@@ -575,30 +568,6 @@ class _FindingDriverPageContentState() extends State<FindingDriverPageContent> {
 
     setState(() => _isLeaving = true);
     bookingBloc.add(const CancelBookingEvent());
-  }
-
-  /// Returns to ride selection with the fare, tip and notes kept, while no
-  /// request has been sent. Once one has, the search keeps going and the
-  /// passenger goes home.
-  void _backToTrip() {
-    final bookingBloc = BlocProvider.of<BookingBloc>(context);
-    if (!canReturnToRideSelection(
-      hasSentRequest: bookingBloc.activeBidSessionId != null,
-      canPop: context.canPop(),
-    )) {
-      _returnHome();
-      return;
-    }
-    if (!shouldStartFindingDriverHomeNavigation(
-      isMounted: mounted,
-      isNavigationInFlight: _isReturningHome,
-    )) {
-      return;
-    }
-    _isReturningHome = true;
-    BlocProvider.of<NearbyDriversCubit>(context).stop();
-    bookingBloc.add(const ResetBookingEvent());
-    context.pop();
   }
 
   void _returnHome() {
@@ -928,7 +897,7 @@ class _FindingDriverPageContentState() extends State<FindingDriverPageContent> {
       canPop: false,
       onPopInvokedWithResult: (didPop, result) {
         if (didPop) return;
-        _backToTrip();
+        _returnHome();
       },
       child: Scaffold(
         backgroundColor: context.colorScheme.surface,
@@ -987,7 +956,7 @@ class _FindingDriverPageContentState() extends State<FindingDriverPageContent> {
                     selectedDriver: _selectedDriver,
                     isViewingDriverProfile: _isViewingDriverProfile,
                     profileRepository: widget.profileRepository,
-                    onBackPressed: _backToTrip,
+                    onBackPressed: _returnHome,
                     onSelectNearbyChip: _previewDriver,
                     onViewFullProfile: _showDriverProfile,
                     onHideDriverProfile: _hideDriverProfile,
