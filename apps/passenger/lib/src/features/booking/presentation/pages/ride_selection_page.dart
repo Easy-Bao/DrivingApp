@@ -153,12 +153,14 @@ class _RideSelectionPageState extends State<RideSelectionPage> {
     _notesController.text = widget.initialNotes.length > 160
         ? widget.initialNotes.substring(0, 160)
         : widget.initialNotes;
-    final shouldRefreshProfile =
-        BlocProvider.of<SessionBloc>(context).state is AuthenticatedSession;
-    unawaited(
-      BlocProvider.of<ProfileCubit>(context)
-          .loadProfile(refreshRemote: shouldRefreshProfile),
-    );
+    // Only the passenger name is shown here; the stored profile is enough
+    // unless it has no name yet.
+    final profileCubit = BlocProvider.of<ProfileCubit>(context);
+    unawaited(profileCubit.loadProfile(refreshRemote: false));
+    if (profileCubit.state.name.trim().isEmpty &&
+        BlocProvider.of<SessionBloc>(context).state is AuthenticatedSession) {
+      unawaited(profileCubit.loadProfile());
+    }
     if (_pickupCoordinate != null) {
       _isResolvingPickup = false;
       unawaited(_initializeTripDetails());

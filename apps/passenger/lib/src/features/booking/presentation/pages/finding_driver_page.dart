@@ -591,12 +591,18 @@ class _FindingDriverPageContentState() extends State<FindingDriverPageContent> {
       case BookingFindingNearbyDrivers():
         _announcedRequestSent = false;
         BlocProvider.of<NearbyDriversCubit>(context).stop();
-      case BookingSearching(:final sessionId):
+      case BookingSearching(:final sessionId, :final isDirect):
         if (sessionId != null && !_announcedRequestSent) {
           _announcedRequestSent = true;
           unawaited(HapticFeedback.lightImpact());
         }
-        BlocProvider.of<NearbyDriversCubit>(context).start();
+        // While one chosen driver decides, other drivers are not needed.
+        final nearbyDrivers = BlocProvider.of<NearbyDriversCubit>(context);
+        if (isDirect) {
+          nearbyDrivers.stop();
+        } else {
+          nearbyDrivers.start();
+        }
       case BookingOffersReceived():
         if (!_announcedRequestSent) {
           _announcedRequestSent = true;

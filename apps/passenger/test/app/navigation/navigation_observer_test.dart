@@ -29,4 +29,21 @@ void main() {
       await sub.cancel();
     },
   );
+
+  test('closing a dialog or sheet is not reported', () async {
+    final observer = AppNavigationObserver();
+    addTearDown(observer.dispose);
+    var popCount = 0;
+    final sub = observer.routePopEvents.listen((_) => popCount++);
+    addTearDown(sub.cancel);
+    final page = MaterialPageRoute<void>(builder: (_) => const SizedBox());
+    final dialog = RawDialogRoute<void>(
+      pageBuilder: (_, _, _) => const SizedBox(),
+    );
+
+    observer.didPop(dialog, page);
+    observer.didRemove(dialog, page);
+
+    expect(popCount, 0);
+  });
 }

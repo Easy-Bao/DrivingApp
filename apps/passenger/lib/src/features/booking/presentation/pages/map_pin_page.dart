@@ -56,6 +56,13 @@ class _MapPinPageState()
   bool _hasUserPannedMap = false;
   bool _isProgrammaticCameraMove = false;
   int _geocodeRequestId = 0;
+  (double, double)? _geocodedPoint;
+  bool _geocodeFailed = false;
+  Timer? _idleGeocodeTimer;
+
+  /// The map reports idle more than once as it settles, so the address is
+  /// looked up only once it has stayed still this long.
+  static const _idleGeocodeDelay = Duration(milliseconds: 200);
   late final AnimationController _pinAnimationController;
   double? _centerLat = LocationService.lastPosition?.latitude;
   double? _centerLng = LocationService.lastPosition?.longitude;
@@ -79,6 +86,7 @@ class _MapPinPageState()
 
   @override
   void dispose() {
+    _idleGeocodeTimer?.cancel();
     _pinAnimationController.dispose();
     super.dispose();
   }
@@ -158,7 +166,11 @@ class _MapPinPageState()
   void _onMapIdle(AppMapController controller) {
     if (_isProgrammaticCameraMove) return;
     _hasUserPannedMap = true;
-    unawaited(_updateCenterFromCamera(controller));
+    _idleGeocodeTimer?.cancel();
+    _idleGeocodeTimer = Timer(
+      _idleGeocodeDelay,
+      () => unawaited(_updateCenterFromCamera(controller)),
+    );
   }
 
   Future<void> _updateCenterFromCamera(AppMapController controller) async {
@@ -170,6 +182,15 @@ class _MapPinPageState()
 
   Future<void> _reverseGeocode(double lat, double lng) async {
     if (!mounted) return;
+    // The same spot is often requested more than once while the screen
+    // opens; reuse a lookup that is running or succeeded for it.
+    final point = (
+      (lat * 1e5).roundToDouble() / 1e5,
+      (lng * 1e5).roundToDouble() / 1e5,
+    );
+    if (point == _geocodedPoint && !_geocodeFailed) return;
+    _geocodedPoint = point;
+    _geocodeFailed = false;
     final requestId = ++_geocodeRequestId;
     setState(() {
       _centerLat = lat;
@@ -186,6 +207,7 @@ class _MapPinPageState()
       }
     }();
     if (mounted && requestId == _geocodeRequestId) {
+      _geocodeFailed = place == null;
       final placeName = place?.displayName.trim() ?? '';
       final fullAddress = place?.fullAddress.trim() ?? '';
       final addressParts = fullAddress

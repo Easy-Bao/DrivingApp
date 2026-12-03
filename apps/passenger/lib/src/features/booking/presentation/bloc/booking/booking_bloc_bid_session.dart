@@ -117,6 +117,9 @@ extension _BookingBlocBidSession on BookingBloc {
     try {
       BidSessionSnapshot? sessionSnapshot;
       String? refreshError;
+      // Ask for the session and its offers together; the offers are ignored
+      // when the session has already ended.
+      final offersRequest = _bookingRepository.fetchOffersResult(sessionId);
       final sessionResult = await _bookingRepository.fetchSessionResult(
         sessionId,
       );
@@ -145,9 +148,7 @@ extension _BookingBlocBidSession on BookingBloc {
       }
 
       List<BookingOffer>? offersSnapshot;
-      final offersResult = await _bookingRepository.fetchOffersResult(
-        sessionId,
-      );
+      final offersResult = await offersRequest;
       switch (offersResult) {
         case Err(:final failure):
           refreshError ??= ErrorHandler.getErrorMessage(failure);

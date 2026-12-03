@@ -41,9 +41,11 @@ class _TripCompletionPageState extends State<TripCompletionPage> {
   }
 
   Future<void> _loadReview() async {
-    await widget.detailsCubit.load(widget.ride.id);
-    if (!mounted) return;
-    await widget.detailsCubit.loadMyReview(widget.ride.id);
+    // The ride and its review are independent, so both load at once.
+    await Future.wait<void>([
+      widget.detailsCubit.load(widget.ride.id),
+      widget.detailsCubit.loadMyReview(widget.ride.id),
+    ]);
   }
 
   void _leave({DriverReview? submittedReview}) {

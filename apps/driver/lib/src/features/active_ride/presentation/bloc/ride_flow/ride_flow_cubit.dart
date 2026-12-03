@@ -645,6 +645,11 @@ class RideFlowCubit({
     return null;
   }
 
+  void _rememberPassenger(RideSnapshot ride) {
+    _activePassengerId ??= ride.passengerId;
+    _activePassengerName ??= ride.passengerName;
+  }
+
   Future<RideSnapshot?> _loadCompletedRide(
     int actionGeneration, {
     required double driverLatitude,
@@ -659,23 +664,8 @@ class RideFlowCubit({
     }
 
     try {
-      final fetchResult = await _rideRepository.fetchRideResult(rideId);
-      if (!_isCurrentAction(actionGeneration)) return null;
-      final RideSnapshot ride;
-      switch (fetchResult) {
-        case Err(:final failure):
-          emit(RideFlowError(ErrorHandler.getErrorMessage(failure)));
-          return null;
-        case Ok(:final value):
-          ride = value;
-      }
-
-      _activePassengerId ??= ride.passengerId;
-      _activePassengerName ??= ride.passengerName;
-      if (ride.status == 'completed') {
-        return ride;
-      }
-
+      // Complete straight away. Only when that fails is the ride looked up,
+      // in case an earlier attempt already completed it.
       final completionResult = await _rideRepository.completeRideResult(
         rideId: rideId,
         latitude: driverLatitude,
@@ -684,12 +674,14 @@ class RideFlowCubit({
       if (!_isCurrentAction(actionGeneration)) return null;
       switch (completionResult) {
         case Ok(:final value):
+          _rememberPassenger(value);
           return value;
         case Err(:final failure):
           final recheck = await _rideRepository.fetchRideResult(rideId);
           if (!_isCurrentAction(actionGeneration)) return null;
           if (recheck case Ok(value: final authoritative)
               when authoritative.status == 'completed') {
+            _rememberPassenger(authoritative);
             return authoritative;
           }
           emit(RideFlowError(failure.message));

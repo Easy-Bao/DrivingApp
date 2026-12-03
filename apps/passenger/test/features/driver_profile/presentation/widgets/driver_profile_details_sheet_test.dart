@@ -21,7 +21,7 @@ void main() {
       );
       when(
         () =>
-            repository.fetchReviews('driver-1', page: 1, limit: 3, cursor: ''),
+            repository.fetchReviews('driver-1', page: 1, limit: 15, cursor: ''),
       ).thenAnswer(
         (_) async => Ok(
           OffsetPage<DriverReview>(
@@ -52,7 +52,7 @@ void main() {
         () => repository.fetchReviews(
           'driver-1',
           page: 2,
-          limit: 3,
+          limit: 15,
           cursor: 'cursor-page-2',
         ),
       ).thenAnswer(
@@ -114,7 +114,7 @@ void main() {
       );
       when(
         () =>
-            repository.fetchReviews('driver-1', page: 1, limit: 3, cursor: ''),
+            repository.fetchReviews('driver-1', page: 1, limit: 15, cursor: ''),
       ).thenAnswer(
         (_) async => const Ok(
           OffsetPage<DriverReview>(
@@ -135,7 +135,7 @@ void main() {
         () => repository.fetchReviews(
           'driver-1',
           page: 2,
-          limit: 3,
+          limit: 15,
           cursor: 'cursor-page-2',
         ),
       ).thenAnswer(
@@ -187,7 +187,7 @@ void main() {
       );
       when(
         () =>
-            repository.fetchReviews('driver-2', page: 1, limit: 3, cursor: ''),
+            repository.fetchReviews('driver-2', page: 1, limit: 15, cursor: ''),
       ).thenAnswer((_) async {
         attempts++;
         if (attempts == 1) {
@@ -246,7 +246,7 @@ void main() {
       );
       when(
         () =>
-            repository.fetchReviews('driver-3', page: 1, limit: 3, cursor: ''),
+            repository.fetchReviews('driver-3', page: 1, limit: 15, cursor: ''),
       ).thenAnswer(
         (_) async => const Ok(
           OffsetPage<DriverReview>(
@@ -277,7 +277,7 @@ void main() {
         () => repository.fetchReviews(
           'driver-3',
           page: 2,
-          limit: 3,
+          limit: 15,
           cursor: 'cursor-page-2',
         ),
       ).thenAnswer((_) async {

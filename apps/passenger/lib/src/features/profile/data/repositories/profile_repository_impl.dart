@@ -44,6 +44,17 @@ final class ProfileRepositoryImpl implements ProfileRepository {
     );
   }
 
+  /// The encoded photo, an empty string when there is none, or null when it
+  /// could not be loaded. A profile stays usable without its photo.
+  Future<String?> _fetchAvatarData(String passengerId) async {
+    try {
+      final bytes = await remoteDataSource.fetchProfileAvatar(passengerId);
+      return bytes.isEmpty ? '' : base64Encode(bytes);
+    } catch (_) {
+      return null;
+    }
+  }
+
   @override
   Future<Result<Profile, Failure>> refreshProfile() async {
     try {
@@ -53,6 +64,11 @@ final class ProfileRepositoryImpl implements ProfileRepository {
         _avatarOwnerId = passengerId;
       }
       final cached = getCachedProfile();
+      // When the last known profile had a photo, ask for it alongside the
+      // profile instead of after it.
+      final earlyAvatar = cached.avatarUrl.isEmpty
+          ? null
+          : _fetchAvatarData(passengerId);
       final remote = Profile.fromJson(
         await remoteDataSource.fetchProfile(passengerId),
       );
@@ -60,12 +76,8 @@ final class ProfileRepositoryImpl implements ProfileRepository {
       if (remote.avatarUrl.isEmpty) {
         avatarData = '';
       } else {
-        try {
-          final bytes = await remoteDataSource.fetchProfileAvatar(passengerId);
-          avatarData = bytes.isEmpty ? '' : base64Encode(bytes);
-        } catch (_) {
-          // A profile should remain usable when its optional photo is unavailable.
-        }
+        avatarData =
+            await (earlyAvatar ?? _fetchAvatarData(passengerId)) ?? avatarData;
       }
       _avatarData = avatarData;
       _avatarOwnerId = passengerId;
@@ -142,11 +154,9 @@ final class ProfileRepositoryImpl implements ProfileRepository {
       final remote = Profile.fromJson(response);
       if (normalizedAvatarPath == cached.avatarPath &&
           remote.avatarUrl.isNotEmpty) {
-        try {
-          final bytes = await remoteDataSource.fetchProfileAvatar(passengerId);
-          avatarData = bytes.isEmpty ? '' : base64Encode(bytes);
-        } catch (_) {
-          // Keep the last usable in-memory image when a refresh is transient.
+        // The photo did not change, so a loaded copy is still current.
+        if (avatarData.isEmpty) {
+          avatarData = await _fetchAvatarData(passengerId) ?? avatarData;
         }
       } else if (remote.avatarUrl.isEmpty) {
         avatarData = '';

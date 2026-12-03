@@ -949,4 +949,69 @@ void main() {
       expect(cubit.state, isA<RideFlowInTransit>());
     },
   );
+
+  group('RideFlowCubit — completeRide()', () {
+    const completed = RideSnapshot(
+      id: 'test-ride-id',
+      status: 'completed',
+      pickupName: 'Pickup',
+      dropoffName: 'Dropoff',
+      fareAmount: 15000,
+    );
+
+    Future<RideFlowCubit> inTransit() async {
+      final cubit = _makeCubit(mockRideRepository, mockSessionService);
+      await cubit.resumeRide(
+        rideId: 'test-ride-id',
+        status: 'in_transit',
+        passengerName: 'Juan Dela Cruz',
+      );
+      return cubit;
+    }
+
+    test('completes without looking the ride up first', () async {
+      when(
+        () => mockRideRepository.completeRide(
+          rideId: 'test-ride-id',
+          latitude: 7.85,
+          longitude: 123.45,
+        ),
+      ).thenAnswer((_) async => const Ok(completed));
+      final cubit = await inTransit();
+      addTearDown(cubit.close);
+
+      final fare = await cubit.completeRide(
+        driverLatitude: 7.85,
+        driverLongitude: 123.45,
+      );
+
+      expect(fare, 150);
+      expect(cubit.state, const TripCompleted(fare: 150));
+      verifyNever(() => mockRideRepository.fetchRide(any()));
+    });
+
+    test('accepts a ride an earlier attempt already completed', () async {
+      when(
+        () => mockRideRepository.completeRide(
+          rideId: 'test-ride-id',
+          latitude: 7.85,
+          longitude: 123.45,
+        ),
+      ).thenAnswer(
+        (_) async => const Err(ServerFailure('Ride already completed.')),
+      );
+      when(() => mockRideRepository.fetchRide('test-ride-id'))
+          .thenAnswer((_) async => const Ok(completed));
+      final cubit = await inTransit();
+      addTearDown(cubit.close);
+
+      final fare = await cubit.completeRide(
+        driverLatitude: 7.85,
+        driverLongitude: 123.45,
+      );
+
+      expect(fare, 150);
+      verify(() => mockRideRepository.fetchRide('test-ride-id')).called(1);
+    });
+  });
 }

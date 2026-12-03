@@ -24,28 +24,43 @@ final class const NearbyDriversState({
 class NearbyDriversCubit extends Cubit<NearbyDriversState> {
   NearbyDriversCubit({
     required this._repository,
-    required AppLifecycleCoordinator lifecycleCoordinator,
+    required this._lifecycleCoordinator,
     required this._latitude,
     required this._longitude,
-  }) : _lifecycleCoordinator = lifecycleCoordinator,
-       super(const NearbyDriversState()) {
-    _refreshTask = AppLifecyclePeriodicTask(
-      lifecycleCoordinator: lifecycleCoordinator,
-      interval: const Duration(seconds: 10),
-      onTick: refresh,
-      runImmediately: true,
-    );
+  }) : super(const NearbyDriversState()) {
+    _refreshTask = _createRefreshTask();
   }
 
   final DriverRepository _repository;
   final AppLifecycleCoordinator _lifecycleCoordinator;
   final double _latitude;
   final double _longitude;
-  late final AppLifecyclePeriodicTask _refreshTask;
+  late AppLifecyclePeriodicTask _refreshTask;
+  bool _stopped = false;
 
-  void start() => _refreshTask.start();
+  AppLifecyclePeriodicTask _createRefreshTask() => AppLifecyclePeriodicTask(
+    lifecycleCoordinator: _lifecycleCoordinator,
+    interval: const Duration(seconds: 10),
+    onTick: refresh,
+    runImmediately: true,
+  );
 
-  void stop() => unawaited(_refreshTask.dispose());
+  void start() {
+    if (isClosed) return;
+    // A stopped task cannot run again, so a restart needs a fresh one.
+    if (_stopped) {
+      _stopped = false;
+      _refreshTask = _createRefreshTask();
+    }
+    _refreshTask.start();
+  }
+
+  /// Pauses refreshing; the drivers already shown stay on screen.
+  void stop() {
+    if (_stopped) return;
+    _stopped = true;
+    unawaited(_refreshTask.dispose());
+  }
 
   Future<void> refresh() async {
     if (isClosed || state.isLoading || !_lifecycleCoordinator.isForeground) {

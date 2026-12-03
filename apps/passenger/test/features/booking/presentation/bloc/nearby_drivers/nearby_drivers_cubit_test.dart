@@ -137,4 +137,16 @@ void main() {
     await cubit.refresh();
     verifyNever(() => repository.getNearbyDrivers(lat: 14.6, lng: 120.9));
   });
+
+  test('refreshes again when restarted after a pause', () async {
+    cubit.start();
+    await pumpEventQueue();
+    cubit.stop();
+    clearInteractions(repository);
+
+    cubit.start();
+    await pumpEventQueue();
+
+    verify(() => repository.getNearbyDrivers(lat: 14.6, lng: 120.9)).called(1);
+  });
 }

@@ -36,7 +36,7 @@ class DriverProfileDetailsSheet extends StatefulWidget {
 }
 
 class _DriverProfileDetailsSheetState extends State<DriverProfileDetailsSheet> {
-  static const _reviewPageSize = 3;
+  static const _reviewPageSize = 15;
   late final ScrollController _scrollController;
   bool _isLoadingStats = true;
   bool _isLoadingMore = false;
