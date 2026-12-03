@@ -1,4 +1,5 @@
 import 'package:driver/src/app/dependencies.dart';
+import 'package:driver/src/core/session/session_state_reset.dart';
 import 'package:driver/src/core/session/session_store.dart';
 import 'package:driver/src/core/telemetry/location_spool.dart';
 import 'package:driver/src/features/auth/auth_routes.dart';
@@ -66,8 +67,12 @@ void main() {
       ),
     );
 
+    var sessionStateResets = 0;
+    Modular.get<SessionStateReset>().add(() => sessionStateResets++);
+
     await Modular.get<RefreshableTokenProvider>().refreshAccessToken();
 
+    expect(sessionStateResets, 1);
     final flushed = <LocationPoint>[];
     await spool.flush((point) async {
       flushed.add(point);

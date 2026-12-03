@@ -70,6 +70,32 @@ void main() {
     });
   });
 
+  group('DashboardCubit — resetForSignOut()', () {
+    test('clears totals and ignores a load still in flight', () async {
+      final releaseStats = Completer<Result<DashboardStats, Failure>>();
+      var statsCalls = 0;
+      when(() => repo.getDashboardStats()).thenAnswer((_) async {
+        if (++statsCalls == 1) {
+          return const Ok(DashboardStats(earnings: 120, completedTrips: 3));
+        }
+        return releaseStats.future;
+      });
+      final cubit = _makeCubit(repo);
+      addTearDown(cubit.close);
+      await cubit.loadStats();
+      expect(cubit.state.earnings, 120);
+
+      final pendingLoad = cubit.loadStats();
+      cubit.resetForSignOut();
+      releaseStats.complete(
+        const Ok(DashboardStats(earnings: 42, completedTrips: 2)),
+      );
+      await pendingLoad;
+
+      expect(cubit.state, const DashboardState());
+    });
+  });
+
   group('DashboardCubit — loadStats()', () {
     test('ignores a statistics result after the cubit closes', () async {
       final statsStarted = Completer<void>();

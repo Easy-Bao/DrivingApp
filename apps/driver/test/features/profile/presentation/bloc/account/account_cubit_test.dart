@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:driver/src/features/profile/domain/entities/account_snapshot.dart';
 import 'package:driver/src/features/profile/domain/repositories/profile_repository.dart';
 import 'package:driver/src/features/profile/presentation/bloc/account/account_cubit.dart';
+import 'package:driver/src/features/profile/presentation/bloc/account/account_state.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:foundation/foundation.dart';
 
@@ -43,6 +44,25 @@ class const _FakeProfileRepository() implements ProfileRepository {
 }
 
 void main() {
+  test('ignores an account refresh that finishes after sign-out', () async {
+    final completer = Completer<Result<AccountSnapshot, Failure>>();
+    final cubit = AccountCubit(
+      repository: _ControlledProfileRepository(
+        onRefresh: () => completer.future,
+      ),
+    );
+    addTearDown(cubit.close);
+
+    final load = cubit.load();
+    cubit.reset();
+    completer.complete(
+      const Ok(AccountSnapshot(name: 'Previous Driver', email: 'a@b.c')),
+    );
+    await load;
+
+    expect(cubit.state, const AccountState());
+  });
+
   test(
     'publishes cached account before the remote refresh completes',
     () async {

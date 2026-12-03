@@ -5,6 +5,7 @@ import 'package:driver/src/app/navigation/app_routes.dart';
 import 'package:driver/src/app/router.dart';
 import 'package:driver/src/core/config/env_config.dart';
 import 'package:driver/src/core/session/session_refresh_lock.dart';
+import 'package:driver/src/core/session/session_state_reset.dart';
 import 'package:driver/src/core/session/session_store.dart';
 import 'package:driver/src/core/telemetry/background_telemetry.dart';
 import 'package:driver/src/core/telemetry/location_spool.dart';
@@ -15,6 +16,8 @@ import 'package:driver/src/features/active_ride/data/repositories/ride_repositor
 import 'package:driver/src/features/active_ride/domain/repositories/ride_repository.dart';
 import 'package:driver/src/features/auth/auth_module.dart';
 import 'package:driver/src/features/auth/auth_routes.dart';
+import 'package:driver/src/features/dashboard/presentation/bloc/dashboard/dashboard_cubit.dart';
+import 'package:driver/src/features/profile/presentation/bloc/account/account_cubit.dart';
 import 'package:flutter/foundation.dart';
 import 'package:foundation/foundation.dart';
 import 'package:go_router_modular/go_router_modular.dart';
@@ -113,6 +116,13 @@ class AppDependencies extends Module {
       ..addLazySingleton<TelemetryRemoteDataSource>(
         (i) => TelemetryRemoteDataSourceImpl(i.get<Dio>()),
       )
+      ..addLazySingleton<SessionStateReset>(
+        (_) => SessionStateReset([
+          MapProvider.clearLookupCaches,
+          () => Modular.get<DashboardCubit>().resetForSignOut(),
+          () => Modular.get<AccountCubit>().reset(),
+        ]),
+      )
       ..addLazySingleton<RideRepository>(
         (i) => RideRepositoryImpl(
           rideDataSource: i.get<RideRemoteDataSource>(),
@@ -146,6 +156,7 @@ Future<void> _handleSessionExpired(
     _runCleanupStep(() => injector.get<RealtimeWebSocketClient>().stop()),
     _runCleanupStep(() => injector.get<LocationSpool>().clear()),
   ]);
+  await _runCleanupStep(() => injector.get<SessionStateReset>().run());
 
   final router = Modular.routerConfig;
   if (router.routerDelegate.currentConfiguration.uri.path ==

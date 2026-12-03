@@ -4,6 +4,7 @@ import 'package:design_system/design_system.dart';
 import 'package:dio/dio.dart';
 import 'package:driver/src/app/navigation/navigation_shell.dart';
 import 'package:driver/src/core/config/env_config.dart';
+import 'package:driver/src/core/session/session_state_reset.dart';
 import 'package:driver/src/core/session/session_store.dart';
 import 'package:driver/src/core/telemetry/background_telemetry.dart';
 import 'package:driver/src/core/telemetry/location_spool.dart';
@@ -54,6 +55,7 @@ class AppRouter extends Module {
           revokeSession: () async => RemoteSessionRevoker(
             Dio(BaseOptions(baseUrl: EnvConfig.apiBaseUri.toString())),
           ).revoke(await i.get<SessionStore>().readRefreshToken()),
+          resetSessionState: () => i.get<SessionStateReset>().run(),
           clearSession: () => i.get<SessionStore>().clearSession(),
         ),
       )

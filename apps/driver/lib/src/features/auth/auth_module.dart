@@ -28,6 +28,7 @@ class AuthModule extends Module {
           remoteDataSource: i.get<AuthRemoteDataSource>(),
           secureSessionService: i.get<SessionStore>(),
           preferences: i.get<SharedPreferences>(),
+          onSessionStarted: () => i.get<RefreshableTokenProvider>().reset(),
         ),
       );
     i.add<SignInBloc>((i) => SignInBloc(i.get<AuthRepository>()));

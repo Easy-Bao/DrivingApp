@@ -10,10 +10,15 @@ final class AuthRepositoryImpl({
   required this._remoteDataSource,
   required this._secureSessionService,
   this._preferences,
+  this._onSessionStarted,
 }) implements AuthRepository {
   final AuthRemoteDataSource _remoteDataSource;
   final SessionStore _secureSessionService;
   final SharedPreferences? _preferences;
+
+  /// Runs once a new session is stored, so session handling left over from an
+  /// earlier expiry starts fresh for this driver.
+  final void Function()? _onSessionStarted;
 
   @override
   Future<Result<AuthCredentials, Failure>> authenticate({
@@ -96,6 +101,7 @@ final class AuthRepositoryImpl({
     await _secureSessionService.saveToken(token);
     await _secureSessionService.saveRefreshToken(refreshToken);
     await _secureSessionService.saveDriverId(driverId);
+    _onSessionStarted?.call();
 
     final prefs = _preferences ?? await SharedPreferences.getInstance();
     await prefs.setString(StorageKeys.driverId, driverId);

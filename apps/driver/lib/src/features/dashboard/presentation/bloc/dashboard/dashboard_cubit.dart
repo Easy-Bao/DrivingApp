@@ -23,6 +23,7 @@ class DashboardCubit({
   Future<void>? _initialization;
   Future<void>? _statsRequestInFlight;
   DateTime? _silentDispatchRetryAfter;
+  int _sessionGeneration = 0;
 
   this : _now = now ?? DateTime.now, super(const DashboardState());
 
@@ -42,6 +43,21 @@ class DashboardCubit({
         _initialization = null;
       }
     }
+  }
+
+  /// Returns to a signed-out dashboard. Work still running for the previous
+  /// driver is ignored when it finishes.
+  void resetForSignOut() {
+    ++_sessionGeneration;
+    ++_activeRideRevision;
+    ++_submittedOfferRevision;
+    _offerStore.clear();
+    _initialization = null;
+    _statsRequestInFlight = null;
+    _isDispatchRequestInFlight = false;
+    _isTogglingOnline = false;
+    _silentDispatchRetryAfter = null;
+    if (!isClosed) emit(const DashboardState());
   }
 
   void dismissError() {
@@ -86,10 +102,11 @@ class DashboardCubit({
 
   Future<void> _loadStats() async {
     if (isClosed) return;
+    final sessionGeneration = _sessionGeneration;
     emit(state.copyWith(isLoadingStats: true, statsErrorMessage: null));
     try {
       final result = await _repository.getDashboardStatsResult();
-      if (isClosed) return;
+      if (isClosed || sessionGeneration != _sessionGeneration) return;
       switch (result) {
         case Err(:final failure):
           emit(
@@ -110,7 +127,7 @@ class DashboardCubit({
           );
       }
     } catch (error) {
-      if (isClosed) return;
+      if (isClosed || sessionGeneration != _sessionGeneration) return;
       dev.log('Error loading driver dashboard stats: $error');
       emit(
         state.copyWith(

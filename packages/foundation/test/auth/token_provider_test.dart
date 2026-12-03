@@ -215,6 +215,27 @@ void main() {
     expect(provider.isDeferredExpiryPending, isFalse);
   });
 
+  test('reports a later expiry again once reset for a new sign-in', () async {
+    var expiries = 0;
+    final provider = RefreshableTokenProvider(
+      readAccessToken: () async => null,
+      readRefreshToken: () async => null,
+      saveAccessToken: (_) async {},
+      saveRefreshToken: (_) async {},
+      clearSession: () async {},
+      onSessionExpired: () async => expiries++,
+      refreshClient: Dio(BaseOptions(baseUrl: 'https://api.example.test')),
+    );
+
+    await provider.refreshAccessToken();
+    await provider.refreshAccessToken();
+    expect(expiries, 1);
+
+    provider.reset();
+    await provider.refreshAccessToken();
+    expect(expiries, 2);
+  });
+
   test(
     'uses a token another isolate stored while waiting to refresh',
     () async {

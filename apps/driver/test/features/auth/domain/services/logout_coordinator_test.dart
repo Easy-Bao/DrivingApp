@@ -25,6 +25,10 @@ void main() {
         completedSteps.add('revoke');
         throw StateError('offline');
       },
+      resetSessionState: () async {
+        completedSteps.add('reset');
+        throw StateError('cubit closed');
+      },
       clearSession: () async => completedSteps.add('session'),
     );
 
@@ -36,6 +40,7 @@ void main() {
       'realtime',
       'spool',
       'revoke',
+      'reset',
       'session',
     ]);
   });

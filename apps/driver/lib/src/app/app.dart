@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:design_system/design_system.dart';
 import 'package:driver/src/app/navigation/app_routes.dart';
+import 'package:driver/src/core/session/session_state_reset.dart';
 import 'package:driver/src/core/session/session_store.dart';
 import 'package:driver/src/core/telemetry/background_telemetry.dart';
 import 'package:driver/src/features/active_ride/domain/repositories/ride_repository.dart';
@@ -21,6 +22,8 @@ class const App({super.key}) extends StatefulWidget {
 class _AppState extends State<App> with WidgetsBindingObserver {
   late final LocationAccessCubit _locationAccessCubit;
   late final AppLifecycleCoordinator _lifecycleCoordinator;
+  late final RideFlowCubit _rideFlowCubit;
+  void Function()? _removeRideFlowReset;
   NetworkAvailabilityCoordinator? _networkAvailability;
   bool _locationMonitoringRequested = false;
 
@@ -29,6 +32,18 @@ class _AppState extends State<App> with WidgetsBindingObserver {
     super.initState();
     _locationAccessCubit = Modular.get<LocationAccessCubit>();
     _lifecycleCoordinator = Modular.get<AppLifecycleCoordinator>();
+    _rideFlowCubit = RideFlowCubit(
+      rideRepository: Modular.get<RideRepository>(),
+      sessionService: Modular.get<SessionStore>(),
+    );
+    try {
+      _removeRideFlowReset = Modular.get<SessionStateReset>().add(
+        _rideFlowCubit.reset,
+      );
+    } catch (_) {
+      // Tests that mount App without full dependency registration may omit
+      // the session reset helper.
+    }
     try {
       _networkAvailability = Modular.get<NetworkAvailabilityCoordinator>();
     } catch (_) {
@@ -52,6 +67,8 @@ class _AppState extends State<App> with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    _removeRideFlowReset?.call();
+    unawaited(_rideFlowCubit.close());
     unawaited(_setBackgroundTelemetryVisibility(false));
     Modular.routerConfig.routerDelegate.removeListener(_onRouteChanged);
     WidgetsBinding.instance.removeObserver(this);
@@ -91,12 +108,7 @@ class _AppState extends State<App> with WidgetsBindingObserver {
     return MultiBlocProvider(
       providers: [
         BlocProvider<LocationAccessCubit>.value(value: _locationAccessCubit),
-        BlocProvider<RideFlowCubit>(
-          create: (_) => RideFlowCubit(
-            rideRepository: Modular.get<RideRepository>(),
-            sessionService: Modular.get<SessionStore>(),
-          ),
-        ),
+        BlocProvider<RideFlowCubit>.value(value: _rideFlowCubit),
       ],
       child: MaterialApp.router(
         routerConfig: Modular.routerConfig,

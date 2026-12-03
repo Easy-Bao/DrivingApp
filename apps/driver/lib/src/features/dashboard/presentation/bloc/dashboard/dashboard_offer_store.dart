@@ -19,6 +19,12 @@ final class DashboardOfferStore {
 
   void clearResolvedOffers() => _resolvedOfferSessions.clear();
 
+  /// Forgets everything recorded for the signed-out driver.
+  void clear() {
+    _resolvedOfferSessions.clear();
+    _terminalRideIds.clear();
+  }
+
   bool isResolvedOfferSession(String sessionId) {
     final expiresAt = _resolvedOfferSessions[sessionId];
     if (expiresAt == null) return false;

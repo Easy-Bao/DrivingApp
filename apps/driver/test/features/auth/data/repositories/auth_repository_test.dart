@@ -78,6 +78,35 @@ void main() {
     verify(() => secureSessionService.saveDriverId('42')).called(1);
   });
 
+  test('restarts session handling once a new session is stored', () async {
+    var sessionStarts = 0;
+    final repositoryWithHook = AuthRepositoryImpl(
+      remoteDataSource: remoteDataSource,
+      secureSessionService: secureSessionService,
+      onSessionStarted: () => sessionStarts++,
+    );
+    when(
+      () => remoteDataSource.postData(
+        AccountAuthEndpoints.login,
+        requestBody: any(named: 'requestBody'),
+      ),
+    ).thenAnswer(
+      (_) async => <String, dynamic>{
+        'token': 'jwt-token',
+        'refreshToken': 'refresh-jwt-token',
+        'user': <String, dynamic>{'id': 'driver-1', 'name': 'Test Driver'},
+      },
+    );
+
+    final result = await repositoryWithHook.authenticate(
+      email: 'driver@example.com',
+      password: 'secret-password',
+    );
+
+    expect(result, isA<Ok<AuthCredentials, Failure>>());
+    expect(sessionStarts, 1);
+  });
+
   test(
     'uses the authenticated user ID from a profile-shaped response',
     () async {

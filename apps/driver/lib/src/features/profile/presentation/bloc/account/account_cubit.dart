@@ -5,19 +5,27 @@ import 'package:foundation/foundation.dart';
 
 class AccountCubit({required this._repository}) extends Cubit<AccountState> {
   final ProfileRepository _repository;
+  int _sessionGeneration = 0;
 
   this : super(const AccountState());
+
+  /// Drops the signed-out driver's account details.
+  void reset() {
+    ++_sessionGeneration;
+    if (!isClosed) emit(const AccountState());
+  }
 
   Future<void> load() async {
     if (isClosed || state.isLoading) return;
     emit(state.copyWith(isLoading: true, isSaving: false, clearError: true));
+    final sessionGeneration = _sessionGeneration;
 
     try {
       final cached = _repository.getCachedAccount();
       emit(state.copyWith(account: cached, isLoading: true));
 
       final result = await _repository.refreshAccount();
-      if (isClosed) return;
+      if (isClosed || sessionGeneration != _sessionGeneration) return;
       result.fold(
         (failure) => emit(
           state.copyWith(
@@ -30,7 +38,7 @@ class AccountCubit({required this._repository}) extends Cubit<AccountState> {
         ),
       );
     } catch (error) {
-      if (isClosed) return;
+      if (isClosed || sessionGeneration != _sessionGeneration) return;
       emit(
         state.copyWith(
           isLoading: false,
@@ -47,6 +55,7 @@ class AccountCubit({required this._repository}) extends Cubit<AccountState> {
   }) async {
     if (isClosed || state.isSaving) return false;
     emit(state.copyWith(isSaving: true, clearError: true));
+    final sessionGeneration = _sessionGeneration;
 
     final result = await _repository.updateAccount(
       currentAccount: state.account,
@@ -54,7 +63,7 @@ class AccountCubit({required this._repository}) extends Cubit<AccountState> {
       vehicleType: vehicleType,
       plateNumber: plateNumber,
     );
-    if (isClosed) return false;
+    if (isClosed || sessionGeneration != _sessionGeneration) return false;
 
     return result.fold(
       (failure) {
