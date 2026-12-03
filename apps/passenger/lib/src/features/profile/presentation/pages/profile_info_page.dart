@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:design_system/design_system.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:go_router_modular/go_router_modular.dart';
@@ -19,7 +20,8 @@ import 'package:passenger/src/features/profile/presentation/widgets/profile_info
 class ProfileInfoPage extends StatefulWidget {
   const ProfileInfoPage({super.key, this.pickPhoto});
 
-  final Future<XFile?> Function()? pickPhoto;
+  /// Replaces the system picker, for tests.
+  final Future<XFile?> Function(ImageSource source)? pickPhoto;
 
   @override
   State<ProfileInfoPage> createState() => _ProfileInfoPageState();
@@ -166,11 +168,13 @@ class _ProfileInfoPageState extends State<ProfileInfoPage> {
     if (_isPickingPhoto || _isSaving) return;
     _isPickingPhoto = true;
     try {
+      final source = await _choosePhotoSource();
+      if (!mounted || source == null) return;
       final pickPhoto = widget.pickPhoto;
       final picked = pickPhoto != null
-          ? await pickPhoto()
+          ? await pickPhoto(source)
           : await ImagePicker().pickImage(
-              source: ImageSource.gallery,
+              source: source,
               maxWidth: 900,
               imageQuality: 86,
             );
@@ -203,6 +207,16 @@ class _ProfileInfoPageState extends State<ProfileInfoPage> {
         _avatarPath = picked.path;
         _isDirty = _draftHasChanges;
       });
+    } on PlatformException catch (error) {
+      if (!mounted) return;
+      final denied = error.code.contains('access_denied');
+      AppSnackBar.show(
+        context,
+        denied
+            ? 'Allow camera and photo access in Settings to add a photo.'
+            : 'Unable to choose a photo. Try again.',
+        isError: true,
+      );
     } catch (error, stackTrace) {
       developer.log(
         'Unable to choose passenger profile photo.',
@@ -219,6 +233,32 @@ class _ProfileInfoPageState extends State<ProfileInfoPage> {
       _isPickingPhoto = false;
     }
   }
+
+  Future<ImageSource?> _choosePhotoSource() =>
+      showModalBottomSheet<ImageSource>(
+        context: context,
+        useRootNavigator: true,
+        showDragHandle: true,
+        builder: (sheetContext) => SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                key: const ValueKey<String>('passenger-photo-take'),
+                title: const Text('Take photo'),
+                onTap: () => Navigator.of(sheetContext).pop(ImageSource.camera),
+              ),
+              ListTile(
+                key: const ValueKey<String>('passenger-photo-library'),
+                title: const Text('Choose from library'),
+                onTap: () =>
+                    Navigator.of(sheetContext).pop(ImageSource.gallery),
+              ),
+              const SizedBox(height: AppSpacing.sm),
+            ],
+          ),
+        ),
+      );
 
   @override
   Widget build(BuildContext context) {

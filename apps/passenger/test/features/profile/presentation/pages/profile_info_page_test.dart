@@ -46,7 +46,9 @@ void main() {
     ).thenAnswer((_) async => true);
   });
 
-  Widget buildSubject({Future<XFile?> Function()? pickPhoto}) {
+  Widget buildSubject({
+    Future<XFile?> Function(ImageSource source)? pickPhoto,
+  }) {
     return MaterialApp(
       theme: AppTheme.main,
       home: MultiBlocProvider(
@@ -203,7 +205,7 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(
-      buildSubject(pickPhoto: () async => XFile('/tmp/passenger-profile.png')),
+      buildSubject(pickPhoto: (_) async => XFile('/tmp/passenger-profile.png')),
     );
 
     expect(
@@ -212,6 +214,10 @@ void main() {
     );
     await tester.tap(
       find.byKey(const ValueKey<String>('passenger-profile-camera')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.byKey(const ValueKey<String>('passenger-photo-library')),
     );
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 20)),
@@ -227,13 +233,17 @@ void main() {
   testWidgets('rejects photo uploads exceeding 2 MB', (tester) async {
     await tester.pumpWidget(
       buildSubject(
-        pickPhoto: () async =>
+        pickPhoto: (_) async =>
             XFile.fromData(Uint8List(3 * 1024 * 1024), path: ''),
       ),
     );
 
     await tester.tap(
       find.byKey(const ValueKey<String>('passenger-profile-camera')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.byKey(const ValueKey<String>('passenger-photo-library')),
     );
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 20)),
@@ -484,5 +494,39 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Open profile'), findsOneWidget);
+  });
+
+  testWidgets('asks whether to take a photo or choose one', (tester) async {
+    final sources = <ImageSource>[];
+    await tester.pumpWidget(
+      buildSubject(
+        pickPhoto: (source) async {
+          sources.add(source);
+          return null;
+        },
+      ),
+    );
+
+    await tester.tap(
+      find.byKey(const ValueKey<String>('passenger-profile-camera')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.byKey(const ValueKey<String>('passenger-photo-take')),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(
+      find.byKey(const ValueKey<String>('passenger-profile-camera')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+
+    expect(sources, [ImageSource.camera]);
+    expect(
+      find.byKey(const ValueKey<String>('passenger-profile-save')),
+      findsNothing,
+    );
   });
 }
