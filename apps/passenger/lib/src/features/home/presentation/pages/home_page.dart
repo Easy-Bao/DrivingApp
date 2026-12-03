@@ -62,6 +62,7 @@ class _HomePageState extends State<HomePage> {
   late final StreamSubscription<AppLifecycleStatus> _lifecycleSubscription;
   bool _isSavedPlaceFlowOpen = false;
   bool _isNavigationInFlight = false;
+  bool _isOpeningSavedPlace = false;
 
   @override
   void initState() {
@@ -181,6 +182,13 @@ class _HomePageState extends State<HomePage> {
                           const SizedBox(height: AppSpacing.xl),
                           HomeSearchBar(
                             onTap: () => unawaited(_openDestinationFlow()),
+                          ),
+                          const SizedBox(height: AppSpacing.sm),
+                          HomePickupStatus(
+                            onRetry: () => unawaited(
+                              BlocProvider.of<HomeCubit>(context)
+                                  .refreshCurrentLocation(),
+                            ),
                           ),
                           const SizedBox(height: AppSpacing.lg),
                           HomeSavedPlacesSection(
@@ -523,24 +531,35 @@ class _HomePageState extends State<HomePage> {
   }
 
   Future<void> _handleSavedPlaceTap(SavedPlace place) async {
+    // A second tap while the first is still opening a page is ignored. The
+    // general navigation flag is set by the steps inside, so a separate one
+    // covers the whole flow.
+    if (_isOpeningSavedPlace) return;
+    _isOpeningSavedPlace = true;
+    try {
+      await _openSavedPlace(place);
+    } finally {
+      _isOpeningSavedPlace = false;
+    }
+  }
+
+  Future<void> _openSavedPlace(SavedPlace place) async {
     if (!await ensureSavedPlaceAuthentication(context) || !mounted) return;
     if (!await _canStartOrContinueBooking() || !mounted) return;
     final latitude = place.latitude;
     final longitude = place.longitude;
     if (latitude != null && longitude != null) {
+      final syntheticPlace = Place(
+        id: 'saved_${place.label.toLowerCase().replaceAll(' ', '_')}',
+        name: place.label,
+        fullAddress: place.savedAddress ?? place.label,
+        latitude: latitude,
+        longitude: longitude,
+      );
+      final address = BlocProvider.of<HomeCubit>(context).state.currentAddress;
+      final position = LocationService.lastPosition;
       _isNavigationInFlight = true;
       try {
-        final syntheticPlace = Place(
-          id: 'saved_${place.label.toLowerCase().replaceAll(' ', '_')}',
-          name: place.label,
-          fullAddress: place.savedAddress ?? place.label,
-          latitude: latitude,
-          longitude: longitude,
-        );
-        final address = BlocProvider.of<HomeCubit>(context)
-            .state
-            .currentAddress;
-        final position = LocationService.lastPosition;
         await context.pushNamed(
           BookingRoutes.rideSelection,
           extra: syntheticPlace,
@@ -570,10 +589,14 @@ class _HomePageState extends State<HomePage> {
           'initialLabel': place.label,
           'initialIconName': place.iconName,
           'isEditing': true,
+          'takenLabels': [
+            for (final other in cubit.state.places)
+              if (other.id != place.id) other.label,
+          ],
         },
       );
       if (updatedPlace != null && mounted) {
-        final existingIndex = cubit.state.places.indexOf(place);
+        final existingIndex = cubit.indexOfId(place.id);
         if (existingIndex >= 0) {
           await cubit.replacePlace(existingIndex, updatedPlace);
         } else {

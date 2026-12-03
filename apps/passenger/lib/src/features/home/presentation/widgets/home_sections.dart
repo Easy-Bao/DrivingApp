@@ -16,6 +16,59 @@ import 'package:passenger/src/features/saved_places/presentation/bloc/saved_plac
 import 'package:passenger/src/features/saved_places/presentation/bloc/saved_places_state.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
+/// Where the next ride starts, or why the location is unknown with a way to
+/// try again.
+class const HomePickupStatus({super.key, required this.onRetry})
+    extends StatelessWidget {
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colorScheme;
+    final textStyles = context.textStyles;
+    return BlocBuilder<HomeCubit, HomeState>(
+      buildWhen: (previous, current) =>
+          previous.currentAddress != current.currentAddress ||
+          previous.locationErrorMessage != current.locationErrorMessage ||
+          previous.isLoading != current.isLoading,
+      builder: (context, state) {
+        final error = state.locationErrorMessage.trim();
+        final address = state.currentAddress.trim();
+        if (error.isNotEmpty && address.isEmpty) {
+          return Semantics(
+            liveRegion: true,
+            child: Row(
+              key: const ValueKey<String>('home-pickup-error'),
+              children: [
+                Expanded(
+                  child: Text(
+                    error,
+                    style: textStyles.bodySmall?.copyWith(color: colors.error),
+                  ),
+                ),
+                TextButton(onPressed: onRetry, child: const Text('Try again')),
+              ],
+            ),
+          );
+        }
+        final label = address.isNotEmpty
+            ? 'Pickup: $address'
+            : state.isLoading
+            ? 'Finding your location'
+            : '';
+        if (label.isEmpty) return const SizedBox.shrink();
+        return Text(
+          label,
+          key: const ValueKey<String>('home-pickup-address'),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: textStyles.bodySmall?.copyWith(color: colors.onSurfaceVariant),
+        );
+      },
+    );
+  }
+}
+
 class HomeSearchBar extends StatelessWidget {
   const HomeSearchBar({super.key, required this.onTap});
 

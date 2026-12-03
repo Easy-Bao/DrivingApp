@@ -29,6 +29,7 @@ class _DestinationMapPageState() extends State<DestinationMapPage> {
   Widget? _cachedMapView;
   String _fullAddress = '';
   bool _isLoading = true;
+  bool _isOpeningRideSelection = false;
   String? _loadError;
   bool _routeDataLoaded = false;
   Future<void>? _routeDataRequest;
@@ -248,7 +249,9 @@ class _DestinationMapPageState() extends State<DestinationMapPage> {
                   SizedBox(
                     width: double.infinity,
                     child: FilledButton(
-                      onPressed: () {
+                      onPressed: () async {
+                        // A second tap while ride selection opens is ignored.
+                        if (_isOpeningRideSelection) return;
                         final resolvedAddress = _fullAddress.trim().isNotEmpty
                             ? _fullAddress.trim()
                             : widget.placeSubtitle;
@@ -259,8 +262,9 @@ class _DestinationMapPageState() extends State<DestinationMapPage> {
                           latitude: widget.destinationLat,
                           longitude: widget.destinationLng,
                         );
-                        unawaited(
-                          context.pushNamed(
+                        _isOpeningRideSelection = true;
+                        try {
+                          await context.pushNamed(
                             BookingRoutes.rideSelection,
                             extra: place,
                             queryParameters: {
@@ -269,8 +273,10 @@ class _DestinationMapPageState() extends State<DestinationMapPage> {
                                 'pickupLng': origin.lng.toString(),
                               },
                             },
-                          ),
-                        );
+                          );
+                        } finally {
+                          _isOpeningRideSelection = false;
+                        }
                       },
                       style: FilledButton.styleFrom(
                         minimumSize: const Size.fromHeight(

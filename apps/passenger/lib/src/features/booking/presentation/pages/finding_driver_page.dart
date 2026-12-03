@@ -34,6 +34,21 @@ bool shouldRebuildDriverDiscoveryOverlay(
   return (previous is NearestDriverFound) != (current is NearestDriverFound);
 }
 
+/// The ride to open when a driver already matched before the page opened, or
+/// null when the search is still going.
+({String? rideId})? tripReadyOnOpen(BookingState state) => switch (state) {
+  BookingDriverMatched(:final rideId) => (rideId: rideId),
+  BookingRideRecovered(:final rideId) => (rideId: rideId),
+  _ => null,
+};
+
+/// Whether going back can return to ride selection with the trip kept. Once
+/// a request is sent, the search keeps going and the passenger goes home.
+bool canReturnToRideSelection({
+  required bool hasSentRequest,
+  required bool canPop,
+}) => !hasSentRequest && canPop;
+
 bool shouldStartFindingDriverHomeNavigation({
   required bool isMounted,
   required bool isNavigationInFlight,
@@ -236,6 +251,19 @@ class _FindingDriverPageContentState() extends State<FindingDriverPageContent> {
   @override
   void initState() {
     super.initState();
+    // A driver may have matched before this page opened, so the listener
+    // below would never see it; go to the trip straight away.
+    final bookingState = BlocProvider.of<BookingBloc>(context).state;
+    if (tripReadyOnOpen(bookingState) case (rideId: final rideId)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        context.pushReplacementNamed(
+          ActiveRideRoutes.trackDriver,
+          extra: rideId,
+        );
+      });
+      return;
+    }
     final pickup = _pickupCoordinate;
     if (pickup == null) {
       _locationUnavailable = true;
@@ -460,7 +488,7 @@ class _FindingDriverPageContentState() extends State<FindingDriverPageContent> {
             ),
           );
         },
-        onBackPressed: _returnHome,
+        onBackPressed: _backToTrip,
         onCancelPressed: _handleCancel,
         acceptingOfferId: _acceptingOfferId,
         isCanceling: _isLeaving,
@@ -547,6 +575,30 @@ class _FindingDriverPageContentState() extends State<FindingDriverPageContent> {
 
     setState(() => _isLeaving = true);
     bookingBloc.add(const CancelBookingEvent());
+  }
+
+  /// Returns to ride selection with the fare, tip and notes kept, while no
+  /// request has been sent. Once one has, the search keeps going and the
+  /// passenger goes home.
+  void _backToTrip() {
+    final bookingBloc = BlocProvider.of<BookingBloc>(context);
+    if (!canReturnToRideSelection(
+      hasSentRequest: bookingBloc.activeBidSessionId != null,
+      canPop: context.canPop(),
+    )) {
+      _returnHome();
+      return;
+    }
+    if (!shouldStartFindingDriverHomeNavigation(
+      isMounted: mounted,
+      isNavigationInFlight: _isReturningHome,
+    )) {
+      return;
+    }
+    _isReturningHome = true;
+    BlocProvider.of<NearbyDriversCubit>(context).stop();
+    bookingBloc.add(const ResetBookingEvent());
+    context.pop();
   }
 
   void _returnHome() {
@@ -876,7 +928,7 @@ class _FindingDriverPageContentState() extends State<FindingDriverPageContent> {
       canPop: false,
       onPopInvokedWithResult: (didPop, result) {
         if (didPop) return;
-        _returnHome();
+        _backToTrip();
       },
       child: Scaffold(
         backgroundColor: context.colorScheme.surface,
@@ -935,7 +987,7 @@ class _FindingDriverPageContentState() extends State<FindingDriverPageContent> {
                     selectedDriver: _selectedDriver,
                     isViewingDriverProfile: _isViewingDriverProfile,
                     profileRepository: widget.profileRepository,
-                    onBackPressed: _returnHome,
+                    onBackPressed: _backToTrip,
                     onSelectNearbyChip: _previewDriver,
                     onViewFullProfile: _showDriverProfile,
                     onHideDriverProfile: _hideDriverProfile,
