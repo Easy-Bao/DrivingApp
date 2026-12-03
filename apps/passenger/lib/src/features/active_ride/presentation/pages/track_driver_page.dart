@@ -52,6 +52,7 @@ class _TrackDriverPageState extends State<TrackDriverPage> {
   late final TrackDriverCubit _trackDriverCubit;
   late final TrackDriverMapController _mapController;
   late final TrackDriverChatTracker _chatTracker;
+  Uri? _driverCallUri;
 
   Widget? _cachedMapView;
   StreamSubscription<Position>? _locationSubscription;
@@ -92,6 +93,31 @@ class _TrackDriverPageState extends State<TrackDriverPage> {
       lifecycleCoordinator: widget.lifecycleCoordinator,
     )..start();
     _listenToRealtime();
+    unawaited(_loadDriverContact());
+  }
+
+  Future<void> _loadDriverContact() async {
+    final callUri = await _trackDriverCubit.driverCallUri(widget.ride.id);
+    if (!mounted || callUri == _driverCallUri) return;
+    setState(() => _driverCallUri = callUri);
+  }
+
+  Future<void> _callDriver() async {
+    final callUri = _driverCallUri;
+    if (callUri == null) return;
+    var opened = false;
+    try {
+      opened = await launchUrl(callUri);
+    } catch (_) {
+      opened = false;
+    }
+    if (!opened && mounted) {
+      AppSnackBar.show(
+        context,
+        'Unable to open the phone app. Try messaging your driver.',
+        tone: AppSnackBarTone.error,
+      );
+    }
   }
 
   /// Driver positions and status changes arrive over the live connection;
@@ -531,6 +557,10 @@ class _TrackDriverPageState extends State<TrackDriverPage> {
                                       isInTransit: isInTransit,
                                       onChatDriverPressed: () =>
                                           _openChat(state),
+                                      onCallDriverPressed:
+                                          _driverCallUri == null
+                                          ? null
+                                          : () => unawaited(_callDriver()),
                                       onReportDriverPressed: () => unawaited(
                                         _handleReportDriverPressed(),
                                       ),

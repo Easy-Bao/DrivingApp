@@ -1014,4 +1014,55 @@ void main() {
       verify(() => mockRideRepository.fetchRide('test-ride-id')).called(1);
     });
   });
+
+  group('RideFlowCubit — passengerCallUri()', () {
+    Future<RideFlowCubit> activeRide() async {
+      final cubit = _makeCubit(mockRideRepository, mockSessionService);
+      await cubit.resumeRide(
+        rideId: 'test-ride-id',
+        status: 'in_transit',
+        passengerName: 'Juan Dela Cruz',
+      );
+      return cubit;
+    }
+
+    test('returns a cleaned dialer link and looks it up once', () async {
+      when(() => mockRideRepository.fetchCounterparty('test-ride-id'))
+          .thenAnswer(
+            (_) async => const Ok(
+              RideCounterparty(
+                userId: '7',
+                name: 'Juan',
+                phone: '+63 917 555 0101',
+                contactAllowed: true,
+              ),
+            ),
+          );
+      final cubit = await activeRide();
+      addTearDown(cubit.close);
+
+      expect((await cubit.passengerCallUri()).toString(), 'tel:+639175550101');
+      await cubit.passengerCallUri();
+      verify(() => mockRideRepository.fetchCounterparty('test-ride-id'))
+          .called(1);
+    });
+
+    test('returns nothing when contact is not allowed', () async {
+      when(() => mockRideRepository.fetchCounterparty('test-ride-id'))
+          .thenAnswer(
+            (_) async => const Ok(
+              RideCounterparty(
+                userId: '7',
+                name: 'Juan',
+                phone: '+63 917 555 0101',
+                contactAllowed: false,
+              ),
+            ),
+          );
+      final cubit = await activeRide();
+      addTearDown(cubit.close);
+
+      expect(await cubit.passengerCallUri(), isNull);
+    });
+  });
 }

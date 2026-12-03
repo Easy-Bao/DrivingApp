@@ -36,6 +36,7 @@ class TrackDriverCubit extends Cubit<TrackDriverState> {
   Future<void> Function()? _activeTripResync;
   int _trackingGeneration = 0;
   String? _activeRideId;
+  ({String rideId, Uri? callUri})? _driverContact;
   DateTime? _lastPassengerLocationPublishedAt;
   bool _isCancellingTrip = false;
   bool _isEmergencyStopping = false;
@@ -132,6 +133,26 @@ class TrackDriverCubit extends Cubit<TrackDriverState> {
 
   /// Polls slowly while the live connection is up and quickly while it is
   /// down, so the map keeps moving either way.
+  /// The dialer link for the driver of [rideId], or null when they cannot be
+  /// called. The lookup runs once per ride; a failed lookup is retried on the
+  /// next call.
+  Future<Uri?> driverCallUri(String rideId) async {
+    if (rideId.isEmpty) return null;
+    final cached = _driverContact;
+    if (cached != null && cached.rideId == rideId) return cached.callUri;
+
+    final result = await repository.fetchCounterpartyResult(rideId);
+    if (isClosed) return null;
+    if (result case Ok(value: final counterparty)) {
+      final callUri = counterparty.contactAllowed
+          ? phoneCallUri(counterparty.phone)
+          : null;
+      _driverContact = (rideId: rideId, callUri: callUri);
+      return callUri;
+    }
+    return null;
+  }
+
   void setRealtimeConnected(bool connected) {
     if (isClosed || _realtimeConnected == connected) return;
     _realtimeConnected = connected;

@@ -962,4 +962,56 @@ void main() {
       expect(cubit.state, isA<TrackDriverCanceled>());
     });
   });
+
+  group('TrackDriverCubit — driverCallUri()', () {
+    late MockTrackRepo repo;
+    late MockSecureSessionService session;
+
+    setUp(() {
+      repo = MockTrackRepo();
+      session = MockSecureSessionService();
+    });
+
+    test(
+      'returns a cleaned dialer link and looks it up once per ride',
+      () async {
+        when(() => repo.fetchCounterparty('ride-1')).thenAnswer(
+          (_) async => const Ok(
+            RideCounterparty(
+              userId: '9',
+              name: 'Ali',
+              phone: '0917-555-0101',
+              contactAllowed: true,
+            ),
+          ),
+        );
+        final cubit = _makeCubit(repo, session);
+        addTearDown(cubit.close);
+
+        expect(
+          (await cubit.driverCallUri('ride-1')).toString(),
+          'tel:09175550101',
+        );
+        await cubit.driverCallUri('ride-1');
+        verify(() => repo.fetchCounterparty('ride-1')).called(1);
+      },
+    );
+
+    test('returns nothing when contact is not allowed', () async {
+      when(() => repo.fetchCounterparty('ride-1')).thenAnswer(
+        (_) async => const Ok(
+          RideCounterparty(
+            userId: '9',
+            name: 'Ali',
+            phone: '0917-555-0101',
+            contactAllowed: false,
+          ),
+        ),
+      );
+      final cubit = _makeCubit(repo, session);
+      addTearDown(cubit.close);
+
+      expect(await cubit.driverCallUri('ride-1'), isNull);
+    });
+  });
 }

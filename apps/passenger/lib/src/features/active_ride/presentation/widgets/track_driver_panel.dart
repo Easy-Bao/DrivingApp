@@ -19,6 +19,7 @@ class const TrackDriverPanel({
   this.hasArrived,
   this.isInTransit,
   required this.onChatDriverPressed,
+  this.onCallDriverPressed,
   required this.onReportDriverPressed,
   required this.onCancelTripPressed,
   this.onEmergencyStopPressed,
@@ -36,6 +37,9 @@ class const TrackDriverPanel({
   final bool? hasArrived;
   final bool? isInTransit;
   final VoidCallback onChatDriverPressed;
+
+  /// Shown only when the driver can be called.
+  final VoidCallback? onCallDriverPressed;
   final VoidCallback onReportDriverPressed;
   final VoidCallback onCancelTripPressed;
   final VoidCallback? onEmergencyStopPressed;
@@ -227,6 +231,24 @@ class const TrackDriverPanel({
                   ),
                 ),
                 if (showContactActions) ...[
+                  if (onCallDriverPressed case final onCall?) ...[
+                    const SizedBox(width: AppSpacing.sm),
+                    IconButton.filledTonal(
+                      tooltip: 'Call driver',
+                      onPressed: onCall,
+                      style:
+                          IconButton.styleFrom(
+                            minimumSize: const Size.square(48),
+                            enableFeedback: false,
+                            splashFactory: NoSplash.splashFactory,
+                          ).copyWith(
+                            overlayColor: AppQuietInteraction.focusOverlay(
+                              colors.primary,
+                            ),
+                          ),
+                      icon: const Icon(LucideIcons.phone, size: 19),
+                    ),
+                  ],
                   const SizedBox(width: AppSpacing.sm),
                   Badge(
                     isLabelVisible: unreadChatMessagesCount > 0,
@@ -236,6 +258,7 @@ class const TrackDriverPanel({
                       onPressed: onChatDriverPressed,
                       style:
                           IconButton.styleFrom(
+                            minimumSize: const Size.square(48),
                             enableFeedback: false,
                             splashFactory: NoSplash.splashFactory,
                           ).copyWith(

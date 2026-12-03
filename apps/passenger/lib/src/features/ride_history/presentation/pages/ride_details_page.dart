@@ -150,10 +150,10 @@ class _RideDetailsPageState extends State<RideDetailsPage> {
     if (_contactError != null) {
       setState(() => _contactError = null);
     }
+    final callUri = phoneCallUri(counterparty.phone);
+    if (callUri == null) return;
     try {
-      final opened = await launchUrl(
-        Uri(scheme: 'tel', path: counterparty.phone.trim()),
-      );
+      final opened = await launchUrl(callUri);
       if (!opened && mounted) {
         setState(
           () => _contactError =

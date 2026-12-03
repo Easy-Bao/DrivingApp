@@ -32,4 +32,5 @@ export 'src/telemetry/timeline_stage.dart';
 export 'src/utils/async_ttl_cache.dart';
 export 'src/utils/currency_formatter.dart';
 export 'src/utils/distance_formatter.dart';
+export 'src/utils/phone_call.dart';
 export 'src/utils/safe_parse.dart';

@@ -22,6 +22,7 @@ import 'package:foundation/foundation.dart';
 import 'package:go_router_modular/go_router_modular.dart';
 import 'package:maps/maps.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
 class const DriverTripPage({
@@ -75,6 +76,7 @@ class _DriverTripPageState extends State<DriverTripPage> {
   AppMapController? _mapController;
   DriverTripBusyAction _busyAction = DriverTripBusyAction.none;
   String? _notice;
+  Uri? _passengerCallUri;
   bool _isRefreshing = false;
   bool _tripFinished = false;
   bool _isFinishingCompletion = false;
@@ -164,6 +166,7 @@ class _DriverTripPageState extends State<DriverTripPage> {
   }
 
   Future<void> _initialize() async {
+    unawaited(_loadPassengerContact());
     await _chatTracker.initialize();
     if (!mounted) return;
     try {
@@ -541,6 +544,28 @@ class _DriverTripPageState extends State<DriverTripPage> {
       _showError(ErrorHandler.getErrorMessage(error));
     } finally {
       if (mounted) setState(() => _busyAction = DriverTripBusyAction.none);
+    }
+  }
+
+  Future<void> _loadPassengerContact() async {
+    final callUri = await _rideCubit.passengerCallUri();
+    if (!mounted || callUri == _passengerCallUri) return;
+    setState(() => _passengerCallUri = callUri);
+  }
+
+  Future<void> _callPassenger() async {
+    final callUri = _passengerCallUri;
+    if (callUri == null) return;
+    var opened = false;
+    try {
+      opened = await launchUrl(callUri);
+    } catch (_) {
+      opened = false;
+    }
+    if (!opened && mounted) {
+      setState(
+        () => _notice = 'Unable to open the phone app. Try chat instead.',
+      );
     }
   }
 
@@ -931,6 +956,9 @@ class _DriverTripPageState extends State<DriverTripPage> {
                                               },
                                               onAdvance: _advance,
                                               onChat: _openChat,
+                                              onCall: _passengerCallUri == null
+                                                  ? null
+                                                  : _callPassenger,
                                               onCancel: _cancelRide,
                                               onEmergencyStop: _emergencyStop,
                                               noShowRemaining: _rideCubit

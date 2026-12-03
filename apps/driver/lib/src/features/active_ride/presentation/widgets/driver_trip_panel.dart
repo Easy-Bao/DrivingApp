@@ -23,6 +23,7 @@ class const DriverTripPanel({
   required this.onProgressChanged,
   required this.onAdvance,
   required this.onChat,
+  this.onCall,
   required this.onCancel,
   required this.onNoShow,
   this.onEmergencyStop,
@@ -44,6 +45,7 @@ class const DriverTripPanel({
   final ValueChanged<double> onProgressChanged;
   final VoidCallback onAdvance;
   final VoidCallback onChat;
+  final VoidCallback? onCall;
   final VoidCallback onCancel;
   final VoidCallback? onNoShow;
   final VoidCallback? onEmergencyStop;
@@ -200,6 +202,7 @@ class const DriverTripPanel({
                   : 'Your passenger',
               unreadCount: unreadCount,
               onChat: onChat,
+              onCall: onCall,
             ),
             const SizedBox(height: AppSpacing.lg),
             if (notice case final message?) ...[

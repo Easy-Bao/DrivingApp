@@ -363,4 +363,45 @@ void main() {
     await tester.tap(stop);
     expect(emergencyStops, 1);
   });
+
+  for (final canCall in [true, false]) {
+    testWidgets('call driver shows only when calling is allowed: $canCall', (
+      tester,
+    ) async {
+      var calls = 0;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.main,
+          home: Scaffold(
+            body: TrackDriverPanel(
+              ride: const RideSnapshot(
+                id: 'ride-1',
+                pickupName: 'Pickup',
+                dropoffName: 'Destination',
+                status: 'accepted',
+                driverName: 'Alex',
+              ),
+              statusTitle: 'Driver assigned',
+              statusSubtitle: 'Driver is heading to pickup',
+              etaText: '5 min',
+              unreadChatMessagesCount: 0,
+              onChatDriverPressed: () {},
+              onCallDriverPressed: canCall ? () => calls++ : null,
+              onReportDriverPressed: () {},
+              onCancelTripPressed: () {},
+            ),
+          ),
+        ),
+      );
+
+      final call = find.byTooltip('Call driver');
+      if (!canCall) {
+        expect(call, findsNothing);
+        return;
+      }
+      expect(tester.getSize(call).height, greaterThanOrEqualTo(48));
+      await tester.tap(call);
+      expect(calls, 1);
+    });
+  }
 }

@@ -22,7 +22,10 @@ import 'package:maps/maps.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 
-class _RideCubit extends MockCubit<RideState> implements RideFlowCubit {}
+class _RideCubit extends MockCubit<RideState> implements RideFlowCubit {
+  @override
+  Future<Uri?> passengerCallUri() async => null;
+}
 
 class _MapBloc extends MockBloc<LiveMapEvent, LiveMapState>
     implements LiveMapBloc {}

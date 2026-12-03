@@ -22,6 +22,7 @@ class RideFlowCubit({
   String? _activeRideId;
   String? _activeBookingReference;
   String? _activePassengerId;
+  ({String rideId, Uri? callUri})? _passengerContact;
   String? _activePassengerName;
   bool _isActionInFlight = false;
   String? _lastActionFailureMessage;
@@ -150,6 +151,27 @@ class RideFlowCubit({
         },
       ),
     );
+  }
+
+  /// The dialer link for the active passenger, or null when they cannot be
+  /// called. The lookup runs once per ride; a failed lookup is retried on the
+  /// next call.
+  Future<Uri?> passengerCallUri() async {
+    final rideId = _activeRideId;
+    if (rideId == null || rideId.isEmpty) return null;
+    final cached = _passengerContact;
+    if (cached != null && cached.rideId == rideId) return cached.callUri;
+
+    final result = await _rideRepository.fetchCounterpartyResult(rideId);
+    if (isClosed || _activeRideId != rideId) return null;
+    if (result case Ok(value: final counterparty)) {
+      final callUri = counterparty.contactAllowed
+          ? phoneCallUri(counterparty.phone)
+          : null;
+      _passengerContact = (rideId: rideId, callUri: callUri);
+      return callUri;
+    }
+    return null;
   }
 
   Future<void> refreshPassengerLocation() async {
@@ -748,6 +770,7 @@ class RideFlowCubit({
     _activeBookingReference = null;
     _activePassengerId = null;
     _activePassengerName = null;
+    _passengerContact = null;
     if (clearLastFailure) {
       _lastActionFailureMessage = null;
     }
