@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"log/slog"
 	"mime"
 	"slices"
 	"strings"
@@ -111,7 +112,7 @@ func (service *DocumentService) Upload(
 	if err != nil {
 		return domain.Document{}, fmt.Errorf("store private driver document: %w", err)
 	}
-	document, err := service.repository.Create(ctx, domain.Document{
+	document, replacedKeys, err := service.repository.Create(ctx, domain.Document{
 		DriverID:       driverID,
 		Type:           documentType,
 		StorageKey:     key,
@@ -121,6 +122,7 @@ func (service *DocumentService) Upload(
 		ChecksumSHA256: hex.EncodeToString(checksum[:]),
 	})
 	if err == nil {
+		service.deleteReplaced(ctx, replacedKeys)
 		return document, nil
 	}
 	persistenceErr := fmt.Errorf("persist driver document metadata: %w", err)
@@ -141,6 +143,26 @@ func (service *DocumentService) Upload(
 		)
 	}
 	return domain.Document{}, persistenceErr
+}
+
+// deleteReplaced removes the files of pending documents a new upload
+// replaced. Their records are already gone, so a failure only leaves an
+// unreferenced file behind.
+func (service *DocumentService) deleteReplaced(ctx context.Context, keys []string) {
+	if len(keys) == 0 {
+		return
+	}
+	baseCtx := ctx
+	if baseCtx == nil {
+		baseCtx = context.Background()
+	}
+	cleanupCtx, cancel := context.WithTimeout(context.WithoutCancel(baseCtx), _documentCleanupTimeout)
+	defer cancel()
+	for _, key := range keys {
+		if err := service.storage.Delete(cleanupCtx, key); err != nil {
+			slog.WarnContext(cleanupCtx, "remove replaced driver document failed", "error", err)
+		}
+	}
 }
 
 func (service *DocumentService) Status(ctx context.Context, driverID int) ([]domain.Document, error) {

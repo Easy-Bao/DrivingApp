@@ -21,11 +21,11 @@ func newDocumentRepositoryFake() *documentRepositoryFake {
 	return &documentRepositoryFake{documents: make(map[int]domain.Document)}
 }
 
-func (repository *documentRepositoryFake) Create(_ context.Context, document domain.Document) (domain.Document, error) {
+func (repository *documentRepositoryFake) Create(_ context.Context, document domain.Document) (domain.Document, []string, error) {
 	document.ID = len(repository.documents) + 1
 	document.CreatedAt = time.Now().UTC()
 	repository.documents[document.ID] = document
-	return document, nil
+	return document, nil, nil
 }
 
 func (repository *documentRepositoryFake) Get(_ context.Context, id int) (domain.Document, error) {

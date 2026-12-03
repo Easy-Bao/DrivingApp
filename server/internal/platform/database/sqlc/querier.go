@@ -39,6 +39,7 @@ type Querier interface {
 	DeclineTargetedBidSession(ctx context.Context, arg DeclineTargetedBidSessionParams) (DeclineTargetedBidSessionRow, error)
 	DeleteExpiredRefreshSessions(ctx context.Context, arg DeleteExpiredRefreshSessionsParams) (int64, error)
 	DeleteNotification(ctx context.Context, arg DeleteNotificationParams) (int64, error)
+	DeletePendingDriverDocumentsOfType(ctx context.Context, arg DeletePendingDriverDocumentsOfTypeParams) ([]string, error)
 	DeletePrivateObjectByStorageKey(ctx context.Context, storageKey string) error
 	ExpireAllElapsedBidSessions(ctx context.Context, arg ExpireAllElapsedBidSessionsParams) (int64, error)
 	ExpireBidSessions(ctx context.Context, arg ExpireBidSessionsParams) error
@@ -97,6 +98,7 @@ type Querier interface {
 	LockChatRoom(ctx context.Context, roomID string) error
 	LockChatRoomForAppend(ctx context.Context, roomID string) (LockChatRoomForAppendRow, error)
 	LockCompletedRideForCashSettlement(ctx context.Context, arg LockCompletedRideForCashSettlementParams) (Ride, error)
+	LockDriverDocumentUploads(ctx context.Context, driverID int32) error
 	LockDriverProfileByUserID(ctx context.Context, userID int32) (DriverProfile, error)
 	LockDriverProfileForOnlineStatus(ctx context.Context, arg LockDriverProfileForOnlineStatusParams) (DriverProfile, error)
 	LockOnlineDriverProfileForBidding(ctx context.Context, arg LockOnlineDriverProfileForBiddingParams) (LockOnlineDriverProfileForBiddingRow, error)

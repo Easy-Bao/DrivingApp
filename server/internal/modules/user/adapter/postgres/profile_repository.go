@@ -473,13 +473,19 @@ func (repository *ProfileRepository) UpdateOnlineStatus(
 	if err := transaction.Commit(ctx); err != nil {
 		return domain.Profile{}, fmt.Errorf("commit driver online status transaction: %w", err)
 	}
-	return domain.Profile{
-		ID:               int(profile.ID),
-		UserID:           int(profile.UserID),
-		Role:             "driver",
-		IsOnline:         profile.IsOnline,
-		OnlineLastSeenAt: onlineLastSeenAt(profile.OnlineLastSeenAt),
-	}, nil
+	// The account row is not loaded here, so contact details are left out;
+	// the driver fields come back in full.
+	return driverProfileFromRow(
+		databasepostgres.User{},
+		profile.ID,
+		profile.UserID,
+		profile.Name,
+		profile.VehicleType,
+		profile.PlateNumber,
+		profile.Rating,
+		profile.IsOnline,
+		profile.OnlineLastSeenAt,
+	), nil
 }
 
 func (repository *ProfileRepository) validate() error {

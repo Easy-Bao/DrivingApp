@@ -34,15 +34,41 @@ func NewDocumentRepository(pool *pgxpool.Pool) (*DocumentRepository, error) {
 	}, nil
 }
 
-func (repository *DocumentRepository) Create(ctx context.Context, item domain.Document) (domain.Document, error) {
+func (repository *DocumentRepository) Create(
+	ctx context.Context,
+	item domain.Document,
+) (domain.Document, []string, error) {
 	if err := repository.validate(); err != nil {
-		return domain.Document{}, err
+		return domain.Document{}, nil, err
 	}
 	driverID, err := pgutil.ToPositiveInt32(item.DriverID, "driver id")
 	if err != nil {
-		return domain.Document{}, err
+		return domain.Document{}, nil, err
 	}
-	created, err := repository.queries.CreateDriverDocument(ctx, databasepostgres.CreateDriverDocumentParams{
+	transaction, err := repository.pool.Begin(ctx)
+	if err != nil {
+		return domain.Document{}, nil, fmt.Errorf("begin driver document transaction: %w", err)
+	}
+	defer func() {
+		platformdatabase.Rollback(ctx, transaction)
+	}()
+	queries := repository.queries.WithTx(transaction)
+	// Uploads by one driver take turns, so two at once cannot both survive
+	// as pending documents of the same type.
+	if err := queries.LockDriverDocumentUploads(ctx, driverID); err != nil {
+		return domain.Document{}, nil, fmt.Errorf("lock driver document uploads: %w", err)
+	}
+	replacedKeys, err := queries.DeletePendingDriverDocumentsOfType(
+		ctx,
+		databasepostgres.DeletePendingDriverDocumentsOfTypeParams{
+			DriverID:     driverID,
+			DocumentType: string(item.Type),
+		},
+	)
+	if err != nil {
+		return domain.Document{}, nil, fmt.Errorf("remove replaced pending driver documents: %w", err)
+	}
+	created, err := queries.CreateDriverDocument(ctx, databasepostgres.CreateDriverDocumentParams{
 		DriverID:       driverID,
 		DocumentType:   string(item.Type),
 		StorageKey:     item.StorageKey,
@@ -52,13 +78,16 @@ func (repository *DocumentRepository) Create(ctx context.Context, item domain.Do
 		ChecksumSha256: item.ChecksumSHA256,
 	})
 	if err != nil {
-		return domain.Document{}, fmt.Errorf("create driver document: %w", err)
+		return domain.Document{}, nil, fmt.Errorf("create driver document: %w", err)
 	}
 	document, err := fromPostgresDocument(created)
 	if err != nil {
-		return domain.Document{}, fmt.Errorf("map created driver document: %w", err)
+		return domain.Document{}, nil, fmt.Errorf("map created driver document: %w", err)
 	}
-	return document, nil
+	if err := transaction.Commit(ctx); err != nil {
+		return domain.Document{}, nil, fmt.Errorf("commit driver document transaction: %w", err)
+	}
+	return document, replacedKeys, nil
 }
 
 func (repository *DocumentRepository) Get(ctx context.Context, id int) (domain.Document, error) {

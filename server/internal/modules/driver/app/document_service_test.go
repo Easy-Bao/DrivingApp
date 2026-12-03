@@ -42,20 +42,34 @@ func TestDocumentUploadRequiresContentTypeDetector(t *testing.T) {
 type documentRepositoryFake struct {
 	documents map[int]domain.Document
 	createErr error
+	nextID    int
 }
 
 func newDocumentRepositoryFake() *documentRepositoryFake {
 	return &documentRepositoryFake{documents: make(map[int]domain.Document)}
 }
 
-func (repository *documentRepositoryFake) Create(_ context.Context, document domain.Document) (domain.Document, error) {
+func (repository *documentRepositoryFake) Create(_ context.Context, document domain.Document) (domain.Document, []string, error) {
 	if repository.createErr != nil {
-		return domain.Document{}, repository.createErr
+		return domain.Document{}, nil, repository.createErr
 	}
-	document.ID = len(repository.documents) + 1
+	replaced := repository.removePending(document)
+	repository.nextID++
+	document.ID = repository.nextID
 	document.CreatedAt = time.Now().UTC()
 	repository.documents[document.ID] = document
-	return document, nil
+	return document, replaced, nil
+}
+
+func (repository *documentRepositoryFake) removePending(document domain.Document) []string {
+	var replaced []string
+	for id, existing := range repository.documents {
+		if existing.DriverID == document.DriverID && existing.Type == document.Type && existing.Status == domain.Pending {
+			replaced = append(replaced, existing.StorageKey)
+			delete(repository.documents, id)
+		}
+	}
+	return replaced
 }
 
 func (repository *documentRepositoryFake) Get(_ context.Context, id int) (domain.Document, error) {
@@ -187,6 +201,46 @@ func TestUploadCreatesAnImmutablePendingRevision(t *testing.T) {
 	}
 	if got := storage.objects[document.StorageKey]; string(got) != string(validPDF) {
 		t.Fatalf("stored content = %q", got)
+	}
+}
+
+func TestNewUploadReplacesOnlyThePendingDocumentOfTheSameType(t *testing.T) {
+	repository := newDocumentRepositoryFake()
+	storage := newDocumentStorageFake()
+	service := newDocumentService(
+		repository,
+		storage,
+		documentapp.WithContentTypeDetector(testContentTypeDetector),
+		documentapp.WithMaxDocumentBytes(1024),
+	)
+	ctx := context.Background()
+
+	first, err := service.Upload(ctx, 3, "driver_license", "application/pdf", validPDF)
+	if err != nil {
+		t.Fatal(err)
+	}
+	other, err := service.Upload(ctx, 3, "vehicle_registration", "application/pdf", validPDF)
+	if err != nil {
+		t.Fatal(err)
+	}
+	second, err := service.Upload(ctx, 3, "driver_license", "application/pdf", validPDF)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := repository.Get(ctx, first.ID); !errors.Is(err, domain.ErrDocumentNotFound) {
+		t.Fatalf("first license after resubmission = %v, want removed", err)
+	}
+	for _, kept := range []domain.Document{other, second} {
+		if _, err := repository.Get(ctx, kept.ID); err != nil {
+			t.Fatalf("document %d was removed: %v", kept.ID, err)
+		}
+	}
+	if len(storage.deleted) != 1 || storage.deleted[0] != first.StorageKey {
+		t.Fatalf("deleted files = %v, want only %q", storage.deleted, first.StorageKey)
+	}
+	if !storage.deleteHadWindow || storage.deleteCtxErr != nil {
+		t.Fatal("replaced file was not deleted within a bounded window")
 	}
 }
 

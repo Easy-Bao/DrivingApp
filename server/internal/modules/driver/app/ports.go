@@ -8,7 +8,10 @@ import (
 
 // DocumentStore isolates document workflow state from the database adapter.
 type DocumentStore interface {
-	Create(ctx context.Context, document domain.Document) (domain.Document, error)
+	// Create saves a new pending document and removes the driver's earlier
+	// pending documents of the same type, returning their storage keys so
+	// the files can be deleted.
+	Create(ctx context.Context, document domain.Document) (created domain.Document, replacedKeys []string, err error)
 	Get(ctx context.Context, id int) (domain.Document, error)
 	ListByDriver(ctx context.Context, driverID, limit int) ([]domain.Document, error)
 	ListForReview(ctx context.Context, status domain.Status, limit, offset int) ([]domain.Document, error)

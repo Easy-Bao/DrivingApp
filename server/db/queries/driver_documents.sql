@@ -61,3 +61,13 @@ WHERE account.id = sqlc.arg(driver_id)
       ) AS latest
       WHERE latest.status = 'approved'
   ) = cardinality(sqlc.arg(required_types)::text[]);
+
+-- name: LockDriverDocumentUploads :exec
+SELECT pg_advisory_xact_lock(hashtext('driver-document-upload'), sqlc.arg('driver_id')::int);
+
+-- name: DeletePendingDriverDocumentsOfType :many
+DELETE FROM driver_documents
+WHERE driver_id = $1
+  AND document_type = $2
+  AND status = 'pending'
+RETURNING storage_key;

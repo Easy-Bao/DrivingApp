@@ -16,7 +16,9 @@ type ProfileResponse struct {
 	VehicleType string  `json:"vehicle_type,omitempty"`
 	PlateNumber string  `json:"plate_number,omitempty"`
 	Rating      float64 `json:"rating,omitempty"`
-	IsOnline    bool    `json:"is_online,omitempty"`
+	// IsOnline is set for drivers, including when they are offline, and left
+	// out for passengers.
+	IsOnline *bool `json:"is_online,omitempty"`
 }
 
 func NewProfileResponse(profile domain.Profile) ProfileResponse {
@@ -34,8 +36,16 @@ func NewProfileResponse(profile domain.Profile) ProfileResponse {
 		VehicleType: profile.VehicleType,
 		PlateNumber: profile.PlateNumber,
 		Rating:      profile.Rating,
-		IsOnline:    profile.IsOnline,
+		IsOnline:    driverOnline(profile),
 	}
+}
+
+func driverOnline(profile domain.Profile) *bool {
+	if profile.Role != "driver" {
+		return nil
+	}
+	online := profile.IsOnline
+	return &online
 }
 
 type NotificationResponse struct {

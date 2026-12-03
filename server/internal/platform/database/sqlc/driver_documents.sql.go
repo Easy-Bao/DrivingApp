@@ -63,6 +63,39 @@ func (q *Queries) CreateDriverDocument(ctx context.Context, arg CreateDriverDocu
 	return i, err
 }
 
+const deletePendingDriverDocumentsOfType = `-- name: DeletePendingDriverDocumentsOfType :many
+DELETE FROM driver_documents
+WHERE driver_id = $1
+  AND document_type = $2
+  AND status = 'pending'
+RETURNING storage_key
+`
+
+type DeletePendingDriverDocumentsOfTypeParams struct {
+	DriverID     int32  `db:"driver_id"`
+	DocumentType string `db:"document_type"`
+}
+
+func (q *Queries) DeletePendingDriverDocumentsOfType(ctx context.Context, arg DeletePendingDriverDocumentsOfTypeParams) ([]string, error) {
+	rows, err := q.db.Query(ctx, deletePendingDriverDocumentsOfType, arg.DriverID, arg.DocumentType)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []string{}
+	for rows.Next() {
+		var storage_key string
+		if err := rows.Scan(&storage_key); err != nil {
+			return nil, err
+		}
+		items = append(items, storage_key)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const getDriverDocumentByID = `-- name: GetDriverDocumentByID :one
 SELECT id, driver_id, document_type, storage_key, status, content_type,
     size_bytes, checksum_sha256, created_at, reviewed_at, reviewed_by
@@ -181,6 +214,15 @@ func (q *Queries) ListDriverDocumentsForReview(ctx context.Context, arg ListDriv
 		return nil, err
 	}
 	return items, nil
+}
+
+const lockDriverDocumentUploads = `-- name: LockDriverDocumentUploads :exec
+SELECT pg_advisory_xact_lock(hashtext('driver-document-upload'), $1::int)
+`
+
+func (q *Queries) LockDriverDocumentUploads(ctx context.Context, driverID int32) error {
+	_, err := q.db.Exec(ctx, lockDriverDocumentUploads, driverID)
+	return err
 }
 
 const markDriverVerifiedWhenDocumentsApproved = `-- name: MarkDriverVerifiedWhenDocumentsApproved :execrows

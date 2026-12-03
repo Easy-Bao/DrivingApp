@@ -69,3 +69,31 @@ func TestNewNotificationResponsesKeepsEmptyArrayShape(t *testing.T) {
 		t.Fatalf("empty response = %s, want []", encoded)
 	}
 }
+
+func TestProfileResponseAlwaysSaysWhetherADriverIsOnline(t *testing.T) {
+	t.Parallel()
+	cases := []struct {
+		profile domain.Profile
+		want    any
+		present bool
+	}{
+		{profile: domain.Profile{Role: "driver", IsOnline: false}, want: false, present: true},
+		{profile: domain.Profile{Role: "driver", IsOnline: true}, want: true, present: true},
+		{profile: domain.Profile{Role: "passenger"}, present: false},
+	}
+	for _, testCase := range cases {
+		encoded, err := json.Marshal(NewProfileResponse(testCase.profile))
+		if err != nil {
+			t.Fatal(err)
+		}
+		var values map[string]any
+		if err := json.Unmarshal(encoded, &values); err != nil {
+			t.Fatal(err)
+		}
+		got, present := values["is_online"]
+		if present != testCase.present || (present && got != testCase.want) {
+			t.Fatalf("%s is_online = %v (present %t), want %v (present %t)",
+				testCase.profile.Role, got, present, testCase.want, testCase.present)
+		}
+	}
+}
