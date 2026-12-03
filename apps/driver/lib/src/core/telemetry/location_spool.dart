@@ -44,15 +44,26 @@ typedef LocationOutcomeSender = Future<LocationSendOutcome> Function(
   LocationPoint point,
 );
 
+/// Persists location points until the server accepts them.
+///
+/// The app and its background service run in separate isolates, and the
+/// in-memory operation queue below only orders calls inside one isolate. Each
+/// isolate therefore keeps its own stored list, so neither can overwrite
+/// points the other just queued or flushed.
 final class LocationSpool {
-  static const _storageKey = 'driver_location_spool_v1';
+  static const foregroundStorageKey = 'driver_location_spool_v1';
+  static const backgroundStorageKey = 'driver_location_spool_background_v1';
+  static const _allStorageKeys = [foregroundStorageKey, backgroundStorageKey];
   static const _maximumPoints = 3600;
   static const _flushCommitBatchSize = 10;
 
-  LocationSpool({SharedPreferencesAsync? preferences})
-    : _preferences = preferences ?? SharedPreferencesAsync();
+  LocationSpool({
+    SharedPreferencesAsync? preferences,
+    this._storageKey = foregroundStorageKey,
+  }) : _preferences = preferences ?? SharedPreferencesAsync();
 
   final SharedPreferencesAsync _preferences;
+  final String _storageKey;
   Future<void> _operation = Future<void>.value();
 
   Future<void> enqueue(LocationPoint point) {
@@ -68,8 +79,14 @@ final class LocationSpool {
     );
   }
 
+  /// Removes queued points from every isolate. Sign-out calls this after
+  /// background telemetry has stopped, so no other isolate is writing.
   Future<void> clear() {
-    return _serialize(() => _preferences.remove(_storageKey));
+    return _serialize(() async {
+      for (final key in _allStorageKeys) {
+        await _preferences.remove(key);
+      }
+    });
   }
 
   Future<bool> flush(LocationSender send) {
@@ -88,7 +105,17 @@ final class LocationSpool {
           var consumedCount = 0;
           while (consumedCount < _flushCommitBatchSize &&
               consumedCount < points.length) {
-            final outcome = await send(points[consumedCount]);
+            final LocationSendOutcome outcome;
+            try {
+              outcome = await send(points[consumedCount]);
+            } catch (_) {
+              // Keep the acknowledged part of this batch from being replayed.
+              if (consumedCount > 0) {
+                points.removeRange(0, consumedCount);
+                await _write(points);
+              }
+              rethrow;
+            }
             if (outcome == LocationSendOutcome.retry) {
               if (consumedCount > 0) {
                 points.removeRange(0, consumedCount);

@@ -29,7 +29,9 @@ class DriverBackgroundTelemetrySession {
     DateTime Function()? now,
   }) : _sessionStore =
            sessionStore ?? SessionStore(storage: const FlutterSecureStorage()),
-       _locationSpool = locationSpool ?? LocationSpool(),
+       _locationSpool =
+           locationSpool ??
+           LocationSpool(storageKey: LocationSpool.backgroundStorageKey),
        _createHttpClient = createHttpClient ?? _defaultHttpClient,
        _readCurrentPosition = readCurrentPosition ?? _defaultCurrentPosition,
        _now = now ?? DateTime.now;

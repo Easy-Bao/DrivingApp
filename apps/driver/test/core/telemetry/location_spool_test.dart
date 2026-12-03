@@ -181,4 +181,54 @@ LocationPoint _point({required double latitude}) {
     longitude: 123.4,
     observedAt: DateTime.utc(2026, 9, 18),
   );
+
+  test('keeps acknowledged points pruned when a send throws', () async {
+    final spool = LocationSpool();
+    for (final latitude in [7.1, 7.2, 7.3, 7.4]) {
+      await spool.enqueue(_point(latitude: latitude));
+    }
+    var sendCount = 0;
+
+    await expectLater(
+      spool.flushWithOutcome((_) async {
+        if (++sendCount == 4) throw StateError('connection reset');
+        return LocationSendOutcome.sent;
+      }),
+      throwsStateError,
+    );
+
+    final retried = <double>[];
+    expect(
+      await spool.flush((point) async {
+        retried.add(point.latitude);
+        return true;
+      }),
+      isTrue,
+    );
+    expect(retried, <double>[7.4]);
+  });
+
+  test('keeps foreground and background points apart until sign-out', () async {
+    final foreground = LocationSpool();
+    final background = LocationSpool(
+      storageKey: LocationSpool.backgroundStorageKey,
+    );
+    await foreground.enqueue(_point(latitude: 7.1));
+    await background.enqueue(_point(latitude: 8.1));
+
+    final sentByForeground = <double>[];
+    await foreground.flush((point) async {
+      sentByForeground.add(point.latitude);
+      return true;
+    });
+    expect(sentByForeground, <double>[7.1]);
+
+    await foreground.clear();
+    final leftInBackground = <double>[];
+    await background.flush((point) async {
+      leftInBackground.add(point.latitude);
+      return true;
+    });
+    expect(leftInBackground, isEmpty);
+  });
 }
