@@ -4,11 +4,13 @@ import 'package:bloc_test/bloc_test.dart';
 import 'package:design_system/design_system.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:passenger/src/features/auth/presentation/bloc/session/session_bloc.dart';
 import 'package:passenger/src/features/profile/presentation/bloc/profile_cubit.dart';
 import 'package:passenger/src/features/profile/presentation/pages/account_page.dart';
+import 'package:passenger/src/features/settings/settings_routes.dart';
 
 class MockProfileCubit extends MockCubit<ProfileState>
     implements ProfileCubit {}
@@ -161,46 +163,43 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets(
-    'keeps only account destinations without redundant settings pages',
-    (tester) async {
-      var logoutCount = 0;
-      await tester.pumpWidget(buildSubject(onLogout: () => logoutCount++));
+  testWidgets('keeps account destinations without a separate settings page', (
+    tester,
+  ) async {
+    var logoutCount = 0;
+    await tester.pumpWidget(buildSubject(onLogout: () => logoutCount++));
 
-      expect(find.text('Saved places'), findsOneWidget);
-      expect(find.text('Profile and saved places'), findsNothing);
-      expect(find.text('ACCOUNT'), findsNothing);
-      expect(find.text('Settings'), findsNothing);
-      expect(find.text('PREFERENCES'), findsNothing);
-      expect(find.text('Help Center'), findsNothing);
-      expect(find.text('Terms of Service'), findsNothing);
-      expect(find.text('About EasyRide'), findsNothing);
-      await tester.scrollUntilVisible(
-        find.byKey(const ValueKey('passenger-account-logout')),
-        300,
-      );
-      await tester.tap(find.byKey(const ValueKey('passenger-account-logout')));
-      await tester.pumpAndSettle();
-      expect(find.text('Log out?'), findsOneWidget);
-      expect(logoutCount, 0);
+    expect(find.text('Saved places'), findsOneWidget);
+    expect(find.text('Profile and saved places'), findsNothing);
+    expect(find.text('ACCOUNT'), findsNothing);
+    expect(find.text('Settings'), findsNothing);
+    expect(find.text('PREFERENCES'), findsNothing);
+    expect(find.text('About EasyRide'), findsNothing);
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('passenger-account-logout')),
+      300,
+    );
+    await tester.tap(find.byKey(const ValueKey('passenger-account-logout')));
+    await tester.pumpAndSettle();
+    expect(find.text('Log out?'), findsOneWidget);
+    expect(logoutCount, 0);
 
-      await tester.tap(find.text('Cancel'));
-      await tester.pumpAndSettle();
-      expect(find.text('Log out?'), findsNothing);
-      expect(logoutCount, 0);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(find.text('Log out?'), findsNothing);
+    expect(logoutCount, 0);
 
-      await tester.tap(find.byKey(const ValueKey('passenger-account-logout')));
-      await tester.pumpAndSettle();
-      await tester.tap(
-        find.descendant(
-          of: find.byType(AppConfirmDialog),
-          matching: find.text('Log out'),
-        ),
-      );
-      await tester.pumpAndSettle();
-      expect(logoutCount, 1);
-    },
-  );
+    await tester.tap(find.byKey(const ValueKey('passenger-account-logout')));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(
+        of: find.byType(AppConfirmDialog),
+        matching: find.text('Log out'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(logoutCount, 1);
+  });
 
   testWidgets('keeps the bottom scroll clearance tight above the tab bar', (
     tester,
@@ -262,5 +261,72 @@ void main() {
       Colors.transparent,
     );
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('reaches security, help and legal pages', (tester) async {
+    final opened = <String>[];
+    final names = [
+      SettingsRoutes.changePassword,
+      SettingsRoutes.deleteAccount,
+      SettingsRoutes.help,
+      SettingsRoutes.terms,
+      SettingsRoutes.privacy,
+    ];
+    final router = GoRouter(
+      routes: [
+        GoRoute(
+          path: '/',
+          builder: (context, state) => MultiBlocProvider(
+            providers: [
+              BlocProvider<ProfileCubit>.value(value: profileCubit),
+              BlocProvider<SessionBloc>.value(value: sessionBloc),
+            ],
+            child: const AccountPage(),
+          ),
+          routes: [
+            for (final name in names)
+              GoRoute(
+                path: name,
+                name: name,
+                builder: (context, state) {
+                  opened.add(name);
+                  return Text('page $name');
+                },
+              ),
+          ],
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      MaterialApp.router(theme: AppTheme.main, routerConfig: router),
+    );
+
+    for (final (title, name) in [
+      ('Change password', SettingsRoutes.changePassword),
+      ('Delete account', SettingsRoutes.deleteAccount),
+      ('Help and support', SettingsRoutes.help),
+      ('Terms of Service', SettingsRoutes.terms),
+      ('Privacy Policy', SettingsRoutes.privacy),
+    ]) {
+      await tester.scrollUntilVisible(find.text(title), 200);
+      await tester.tap(find.text(title));
+      await tester.pumpAndSettle();
+      expect(find.text('page $name'), findsOneWidget);
+      router.pop();
+      await tester.pumpAndSettle();
+    }
+    expect(opened, names);
+  });
+
+  testWidgets('hides security actions from guests', (tester) async {
+    when(() => sessionBloc.state).thenReturn(const GuestSession());
+
+    await tester.pumpWidget(buildSubject());
+
+    expect(find.text('Change password'), findsNothing);
+    expect(find.text('Delete account'), findsNothing);
+    await tester.scrollUntilVisible(find.text('Privacy Policy'), 200);
+    expect(find.text('Terms of Service'), findsOneWidget);
   });
 }

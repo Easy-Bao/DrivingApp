@@ -11,6 +11,7 @@ import 'package:passenger/src/features/profile/presentation/profile_display.dart
 import 'package:passenger/src/features/profile/presentation/widgets/profile_avatar.dart';
 import 'package:passenger/src/features/profile/profile_routes.dart';
 import 'package:passenger/src/features/saved_places/saved_places_routes.dart';
+import 'package:passenger/src/features/settings/settings_routes.dart';
 
 class AccountPage extends StatelessWidget {
   const AccountPage({super.key, this.onLogout});
@@ -98,6 +99,56 @@ class AccountPage extends StatelessWidget {
                         subtitle: 'Home, work, and favorite destinations',
                         onTap: () =>
                             context.pushNamed(SavedPlacesRoutes.places),
+                      ),
+                      if (isAuthenticated) ...[
+                        const SizedBox(height: AppSpacing.xxl),
+                        AppSettingsSection(
+                          label: 'Security',
+                          children: [
+                            AppSettingsNavigationTile(
+                              icon: LucideIcons.lock,
+                              title: 'Change password',
+                              subtitle: 'Other devices will be signed out',
+                              onTap: () => context.pushNamed(
+                                SettingsRoutes.changePassword,
+                              ),
+                            ),
+                            AppSettingsNavigationTile(
+                              icon: LucideIcons.user_x,
+                              title: 'Delete account',
+                              subtitle: 'Remove your account and details',
+                              onTap: () => context.pushNamed(
+                                SettingsRoutes.deleteAccount,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                      const SizedBox(height: AppSpacing.xxl),
+                      AppSettingsSection(
+                        label: 'Help and legal',
+                        children: [
+                          AppSettingsNavigationTile(
+                            icon: LucideIcons.life_buoy,
+                            title: 'Help and support',
+                            subtitle: 'Common questions and contact',
+                            onTap: () => context.pushNamed(SettingsRoutes.help),
+                          ),
+                          AppSettingsNavigationTile(
+                            icon: LucideIcons.file_text,
+                            title: 'Terms of Service',
+                            subtitle: 'Rules for using EasyRide',
+                            onTap: () =>
+                                context.pushNamed(SettingsRoutes.terms),
+                          ),
+                          AppSettingsNavigationTile(
+                            icon: LucideIcons.shield,
+                            title: 'Privacy Policy',
+                            subtitle: 'What is collected and why',
+                            onTap: () =>
+                                context.pushNamed(SettingsRoutes.privacy),
+                          ),
+                        ],
                       ),
                       if (onLogout != null && isAuthenticated) ...[
                         const SizedBox(height: AppSpacing.xxxl),

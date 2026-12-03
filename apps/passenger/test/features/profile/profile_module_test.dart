@@ -6,7 +6,7 @@ import 'package:passenger/src/features/settings/settings_module.dart';
 import 'package:passenger/src/features/settings/settings_routes.dart';
 
 void main() {
-  test('registers profile info without redundant settings or help routes', () {
+  test('registers profile info and the security, help and legal routes', () {
     final profileRouteNames = ProfileModule.routes
         .whereType<ChildRoute>()
         .map((route) => route.name)
@@ -17,6 +17,12 @@ void main() {
         .toList();
 
     expect(profileRouteNames, [ProfileRoutes.profileInfo]);
-    expect(settingsRouteNames, [SettingsRoutes.terms]);
+    expect(settingsRouteNames, [
+      SettingsRoutes.terms,
+      SettingsRoutes.privacy,
+      SettingsRoutes.help,
+      SettingsRoutes.changePassword,
+      SettingsRoutes.deleteAccount,
+    ]);
   });
 }

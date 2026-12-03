@@ -89,6 +89,7 @@ class AppRouter extends Module {
     SavedPlacesModule.binds(i);
     ActiveRideModule.binds(i);
     BookingModule.binds(i);
+    SettingsModule.binds(i);
 
     i
       ..addLazySingleton<TabNavigationCoordinator>(
