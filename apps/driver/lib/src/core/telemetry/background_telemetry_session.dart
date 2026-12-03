@@ -43,14 +43,19 @@ class DriverBackgroundTelemetrySession {
            locationSpool ??
            LocationSpool(storageKey: LocationSpool.backgroundStorageKey),
        _createHttpClient = createHttpClient ?? _defaultHttpClient,
-       _readCurrentPosition = readCurrentPosition ?? _defaultCurrentPosition,
-       _now = now ?? DateTime.now;
+       _positionStream = readCurrentPosition == null
+           ? StreamedPositionReader()
+           : null,
+       _now = now ?? DateTime.now {
+    _readCurrentPosition = readCurrentPosition ?? _positionStream!.read;
+  }
 
   final ServiceInstance service;
   final SessionStore _sessionStore;
   final LocationSpool _locationSpool;
   final Dio Function(Uri baseUri, BaseOptions options) _createHttpClient;
-  final Future<Position> Function() _readCurrentPosition;
+  late final Future<Position> Function() _readCurrentPosition;
+  final StreamedPositionReader? _positionStream;
   final Future<void> Function()? _clearSessionFallback;
   final Future<void> Function(String content)? _onUpdateNotification;
   final DateTime Function() _now;
@@ -76,17 +81,9 @@ class DriverBackgroundTelemetrySession {
   StreamSubscription<Map<String, dynamic>?>? _stopSubscription;
   StreamSubscription<Map<String, dynamic>?>? _pingSubscription;
   bool _isStopping = false;
+  bool _hasStarted = false;
 
   static Dio _defaultHttpClient(Uri _, BaseOptions options) => Dio(options);
-
-  static Future<Position> _defaultCurrentPosition() =>
-      Geolocator.getCurrentPosition(
-        locationSettings: const LocationSettings(
-          accuracy: LocationAccuracy.high,
-          distanceFilter: 10,
-          timeLimit: Duration(seconds: 5),
-        ),
-      );
 
   static BaseOptions _createDioOptions(Uri baseUri) => BaseOptions(
     baseUrl: baseUri.toString(),
@@ -96,6 +93,7 @@ class DriverBackgroundTelemetrySession {
   );
 
   void start() {
+    _hasStarted = true;
     _configureSubscription = service.on('configure').listen(configure);
     _visibilitySubscription = service.on('setAppVisible').listen(setAppVisible);
     _stopSubscription = service.on('stopService').listen((_) {
@@ -105,6 +103,21 @@ class DriverBackgroundTelemetrySession {
       if (!_isStopping) service.invoke(backgroundTelemetryReadyEvent);
     });
     service.invoke(backgroundTelemetryReadyEvent);
+    _syncBackgroundWork();
+  }
+
+  /// Background work runs only while the app is hidden; the visible app
+  /// shares location and checks requests itself.
+  @visibleForTesting
+  bool get isRunningBackgroundWork => _locationTimer != null;
+
+  void _syncBackgroundWork() {
+    final shouldRun = !_isStopping && !_appIsVisible;
+    if (shouldRun == isRunningBackgroundWork) return;
+    if (!shouldRun) {
+      _stopBackgroundWork();
+      return;
+    }
     _locationTimer = Timer.periodic(
       _backgroundTelemetryInterval,
       (_) => unawaited(sendLocation()),
@@ -122,9 +135,20 @@ class DriverBackgroundTelemetrySession {
     unawaited(pollRideRequests());
   }
 
+  void _stopBackgroundWork() {
+    _locationTimer?.cancel();
+    _presenceTimer?.cancel();
+    _requestTimer?.cancel();
+    _locationTimer = null;
+    _presenceTimer = null;
+    _requestTimer = null;
+    unawaited(_positionStream?.stop());
+  }
+
   void configure(Map<String, dynamic>? event) {
     if (_isStopping) return;
     _appIsVisible = event?['appVisible'] == true;
+    if (_hasStarted) _syncBackgroundWork();
     _batteryOptimizationWarning = event?['batteryOptimizationWarning'] == true;
     final baseUrl = event?['baseUrl'] as String?;
     final parsed = Uri.tryParse(baseUrl ?? '');
@@ -187,17 +211,13 @@ class DriverBackgroundTelemetrySession {
   void setAppVisible(Map<String, dynamic>? event) {
     if (_isStopping) return;
     _appIsVisible = event?['visible'] == true;
+    if (_hasStarted) _syncBackgroundWork();
   }
 
   Future<void> shutdown() async {
     if (_isStopping) return;
     _isStopping = true;
-    _locationTimer?.cancel();
-    _presenceTimer?.cancel();
-    _requestTimer?.cancel();
-    _locationTimer = null;
-    _presenceTimer = null;
-    _requestTimer = null;
+    _stopBackgroundWork();
     _activeRequestIds = <String>{};
     _clearClients();
 
@@ -536,4 +556,65 @@ class DriverBackgroundTelemetrySession {
 
 bool _isValidTelemetryBaseUri(Uri uri) {
   return (uri.scheme == 'http' || uri.scheme == 'https') && uri.host.isNotEmpty;
+}
+
+/// Reads the driver's position from one continuous location stream instead
+/// of asking for a new fix every few seconds, which is slower and drains the
+/// battery. A recent streamed fix is reused; without one, a single fix is
+/// requested with enough time to succeed indoors.
+@visibleForTesting
+final class StreamedPositionReader {
+  StreamedPositionReader({
+    Stream<Position> Function()? openStream,
+    Future<Position> Function()? readSingleFix,
+    DateTime Function()? now,
+    this.maxFixAge = const Duration(seconds: 30),
+  }) : _openStream = openStream ?? _defaultStream,
+       _readSingleFix = readSingleFix ?? _defaultSingleFix,
+       _now = now ?? DateTime.now;
+
+  final Stream<Position> Function() _openStream;
+  final Future<Position> Function() _readSingleFix;
+  final DateTime Function() _now;
+  final Duration maxFixAge;
+  StreamSubscription<Position>? _subscription;
+  Position? _latest;
+
+  static Stream<Position> _defaultStream() => Geolocator.getPositionStream(
+    locationSettings: defaultTargetPlatform == TargetPlatform.android
+        ? AndroidSettings(
+            accuracy: LocationAccuracy.high,
+            intervalDuration: _backgroundTelemetryInterval,
+          )
+        : const LocationSettings(accuracy: LocationAccuracy.high),
+  );
+
+  static Future<Position> _defaultSingleFix() => Geolocator.getCurrentPosition(
+    locationSettings: const LocationSettings(
+      accuracy: LocationAccuracy.high,
+      timeLimit: Duration(seconds: 20),
+    ),
+  );
+
+  Future<Position> read() async {
+    _subscription ??= _openStream().listen(
+      (position) => _latest = position,
+      onError: (Object error) {
+        dev.log('Background location stream failed: $error');
+        unawaited(stop());
+      },
+    );
+    final latest = _latest;
+    if (latest != null && _now().difference(latest.timestamp) <= maxFixAge) {
+      return latest;
+    }
+    return _readSingleFix();
+  }
+
+  Future<void> stop() async {
+    final cancelled = _subscription?.cancel();
+    _subscription = null;
+    _latest = null;
+    await cancelled;
+  }
 }

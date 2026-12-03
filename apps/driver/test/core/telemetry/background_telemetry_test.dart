@@ -150,6 +150,24 @@ void main() {
   );
 
   group('DriverBackgroundTelemetrySession', () {
+    test('pauses background work while the app is visible', () async {
+      final session = createSession();
+      session.start();
+      expect(session.isRunningBackgroundWork, isTrue);
+
+      session.setAppVisible({'visible': true});
+      expect(session.isRunningBackgroundWork, isFalse);
+
+      session.configure({
+        'baseUrl': 'https://api.example.com',
+        'appVisible': false,
+      });
+      expect(session.isRunningBackgroundWork, isTrue);
+
+      await session.shutdown();
+      expect(session.isRunningBackgroundWork, isFalse);
+    });
+
     test('announces readiness and acknowledges configuration', () async {
       final session = createSession();
       session.start();
@@ -441,5 +459,59 @@ void main() {
         expect(remaining, isEmpty);
       },
     );
+  });
+
+  group('StreamedPositionReader', () {
+    test('reuses a recent streamed fix instead of asking again', () async {
+      final positions = StreamController<Position>();
+      addTearDown(positions.close);
+      var singleFixes = 0;
+      final now = DateTime.utc(2026, 1, 1, 12);
+      final reader = StreamedPositionReader(
+        openStream: () => positions.stream,
+        readSingleFix: () async {
+          singleFixes++;
+          return _testPosition(latitude: 1, timestamp: now);
+        },
+        now: () => now,
+      );
+
+      expect((await reader.read()).latitude, 1);
+      positions.add(
+        _testPosition(
+          latitude: 2,
+          timestamp: now.subtract(const Duration(seconds: 5)),
+        ),
+      );
+      await pumpEventQueue();
+      expect((await reader.read()).latitude, 2);
+      expect(singleFixes, 1);
+
+      await reader.stop();
+      expect(positions.hasListener, isFalse);
+    });
+
+    test('asks for a single fix when the streamed one is old', () async {
+      final positions = StreamController<Position>();
+      addTearDown(positions.close);
+      final now = DateTime.utc(2026, 1, 1, 12);
+      final reader = StreamedPositionReader(
+        openStream: () => positions.stream,
+        readSingleFix: () async => _testPosition(latitude: 3, timestamp: now),
+        now: () => now,
+      );
+      addTearDown(reader.stop);
+
+      await reader.read();
+      positions.add(
+        _testPosition(
+          latitude: 2,
+          timestamp: now.subtract(const Duration(minutes: 2)),
+        ),
+      );
+      await pumpEventQueue();
+
+      expect((await reader.read()).latitude, 3);
+    });
   });
 }
