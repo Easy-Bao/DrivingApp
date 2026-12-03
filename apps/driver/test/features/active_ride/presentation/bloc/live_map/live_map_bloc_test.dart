@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:driver/src/features/active_ride/domain/repositories/ride_repository.dart';
 import 'package:driver/src/features/active_ride/presentation/bloc/live_map/live_map_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -6,31 +8,84 @@ import 'package:mocktail/mocktail.dart';
 class _RideRepository extends Mock implements RideRepository {}
 
 void main() {
-  const originLatitude = 7.828;
-  const originLongitude = 123.434;
+  // A straight 2 km road heading north.
+  const startLatitude = 7.828;
+  const longitude = 123.434;
+  const metresPerDegreeLatitude = 111194.9;
+  final road = Float64List.fromList([
+    longitude,
+    startLatitude,
+    longitude,
+    startLatitude + 2000 / metresPerDegreeLatitude,
+  ]);
 
-  test('keeps the existing route while movement stays below the threshold', () {
-    expect(
-      hasExceededRouteDeviation(
-        originLatitude: originLatitude,
-        originLongitude: originLongitude,
-        currentLatitude: originLatitude + 0.00044,
-        currentLongitude: originLongitude,
-      ),
-      isFalse,
-    );
+  test('driving along the route only refreshes it for traffic', () {
+    final start = DateTime.utc(2026, 1, 1, 8);
+    var fetchedAt = start;
+    var refreshes = 1; // The first route request when the trip opened.
+    // Fifty metres every four seconds for 160 seconds, as at 45 km/h.
+    for (var tick = 1; tick <= 40; tick++) {
+      final now = start.add(Duration(seconds: tick * 4));
+      final shouldRefresh = shouldRefreshDriverRoute(
+        targetChanged: false,
+        routeCoordinates: road,
+        lastFetchedAt: fetchedAt,
+        now: now,
+        driverLatitude: startLatitude + tick * 50 / metresPerDegreeLatitude,
+        driverLongitude: longitude,
+      );
+      if (shouldRefresh) {
+        refreshes++;
+        fetchedAt = now;
+      }
+    }
+
+    expect(refreshes, lessThanOrEqualTo(2));
   });
 
-  test('requests a fresh route after movement exceeds fifty metres', () {
+  test('leaving the route refreshes it on the next update', () {
+    final now = DateTime.utc(2026, 1, 1, 8);
+    bool refreshAt(double metresEast) => shouldRefreshDriverRoute(
+      targetChanged: false,
+      routeCoordinates: road,
+      lastFetchedAt: now.subtract(const Duration(seconds: 4)),
+      now: now,
+      driverLatitude: startLatitude + 0.005,
+      driverLongitude:
+          longitude + metresEast / (metresPerDegreeLatitude * 0.9907),
+    );
+
+    expect(refreshAt(40), isFalse);
+    expect(refreshAt(75), isTrue);
+  });
+
+  test('a new stop always gets a new route', () {
     expect(
-      hasExceededRouteDeviation(
-        originLatitude: originLatitude,
-        originLongitude: originLongitude,
-        currentLatitude: originLatitude + 0.00046,
-        currentLongitude: originLongitude,
+      shouldRefreshDriverRoute(
+        targetChanged: true,
+        routeCoordinates: road,
+        lastFetchedAt: DateTime.utc(2026),
+        now: DateTime.utc(2026),
+        driverLatitude: startLatitude,
+        driverLongitude: longitude,
       ),
       isTrue,
     );
+  });
+
+  test('a failed route request is retried after a short wait', () {
+    final failedAt = DateTime.utc(2026, 1, 1, 8);
+    bool refreshAfter(int seconds) => shouldRefreshDriverRoute(
+      targetChanged: false,
+      routeCoordinates: null,
+      lastFetchedAt: failedAt,
+      now: failedAt.add(Duration(seconds: seconds)),
+      driverLatitude: startLatitude,
+      driverLongitude: longitude,
+    );
+
+    expect(refreshAfter(4), isFalse);
+    expect(refreshAfter(15), isTrue);
   });
 
   test('LiveMapState subclasses support value equality', () {

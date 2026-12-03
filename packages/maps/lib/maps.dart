@@ -12,6 +12,7 @@ export 'src/domain/entities/place.dart';
 export 'src/domain/entities/route.dart';
 export 'src/domain/failures/location_failure.dart';
 export 'src/domain/failures/place_failure.dart';
+export 'src/domain/geo_math.dart';
 export 'src/domain/repositories/location_access_repository.dart';
 export 'src/domain/repositories/location_repository.dart';
 export 'src/presentation/annotation_service.dart';

@@ -14,26 +14,46 @@ import 'package:rxdart/rxdart.dart';
 part 'live_map_event.dart';
 part 'live_map_state.dart';
 
-const driverRouteRefreshDeviationMeters = 50.0;
+/// How far the driver may be from the drawn route before it is recalculated.
+const driverOffRouteThresholdMeters = 60.0;
 
-bool hasExceededRouteDeviation({
-  required double originLatitude,
-  required double originLongitude,
-  required double currentLatitude,
-  required double currentLongitude,
+/// How often a route is refreshed anyway, to keep traffic and arrival time
+/// current while the driver stays on it.
+const driverRouteTrafficRefreshInterval = Duration(seconds: 90);
+
+/// How long to wait before asking again after a route request failed.
+const driverRouteFailureRetryInterval = Duration(seconds: 15);
+
+/// Whether the driver's route needs a new routing request.
+///
+/// Driving along the route is not a reason to recalculate it: only a new
+/// stop, leaving the route, or the periodic traffic refresh are.
+bool shouldRefreshDriverRoute({
+  required bool targetChanged,
+  required Float64List? routeCoordinates,
+  required DateTime? lastFetchedAt,
+  required DateTime now,
+  required double driverLatitude,
+  required double driverLongitude,
 }) {
-  final distanceKm = MapNativeService.calculateHaversine(
-    originLatitude,
-    originLongitude,
-    currentLatitude,
-    currentLongitude,
-  );
-  return distanceKm * 1000 > driverRouteRefreshDeviationMeters;
+  if (targetChanged || lastFetchedAt == null) return true;
+  final age = now.difference(lastFetchedAt);
+  if (routeCoordinates == null || routeCoordinates.length < 4) {
+    return age >= driverRouteFailureRetryInterval;
+  }
+  if (age >= driverRouteTrafficRefreshInterval) return true;
+  return GeoMath.distanceToPolylineMeters(
+        driverLatitude,
+        driverLongitude,
+        routeCoordinates,
+      ) >
+      driverOffRouteThresholdMeters;
 }
 
-class LiveMapBloc({required this._rideRepository})
+class LiveMapBloc({required this._rideRepository, DateTime Function()? now})
     extends Bloc<LiveMapEvent, LiveMapState> {
   final RideRepository _rideRepository;
+  final DateTime Function() _now;
 
   AppMapController? _mapController;
   MapPointAnnotationManager? _driverMarkerManager;
@@ -42,8 +62,8 @@ class LiveMapBloc({required this._rideRepository})
   MapPolylineAnnotationManager? _routePolylineManager;
   UpdateLocationsAndDrawRouteEvent? _pendingRouteUpdate;
   String? _routeTargetKey;
-  double? _routeOriginLatitude;
-  double? _routeOriginLongitude;
+  Float64List? _routeCoordinates;
+  DateTime? _routeFetchedAt;
   double? _routeDistanceKm;
   int? _routeDurationSeconds;
   DateTime? _lastCameraFitAt;
@@ -61,7 +81,7 @@ class LiveMapBloc({required this._rideRepository})
   late final StreamSubscription<DispatchTelemetryLocationEvent>
   _locationSubscription;
 
-  this : super(const LiveMapInitial()) {
+  this : _now = now ?? DateTime.now, super(const LiveMapInitial()) {
     on<InitializeMapEvent>(_onInitializeMap);
     on<UpdateLocationsAndDrawRouteEvent>(
       _onUpdateLocationsAndDrawRoute,
@@ -120,8 +140,8 @@ class LiveMapBloc({required this._rideRepository})
         return;
       }
       _routeTargetKey = null;
-      _routeOriginLatitude = null;
-      _routeOriginLongitude = null;
+      _routeCoordinates = null;
+      _routeFetchedAt = null;
       _routeDistanceKm = null;
       _routeDurationSeconds = null;
       _lastCameraFitAt = null;
@@ -260,7 +280,7 @@ class LiveMapBloc({required this._rideRepository})
         _lastDestinationPosition = null;
       }
 
-      final now = DateTime.now();
+      final now = _now();
       final lastCameraFitAt = _lastCameraFitAt;
       if (_isFollowingRoute &&
           (!_hasFittedCamera ||
@@ -295,18 +315,14 @@ class LiveMapBloc({required this._rideRepository})
       }
 
       final targetKey = '$targetLatitude:$targetLongitude';
-      final routeOriginLat = _routeOriginLatitude;
-      final routeOriginLng = _routeOriginLongitude;
-      final shouldRefreshRoute =
-          _routeTargetKey != targetKey ||
-          routeOriginLat == null ||
-          routeOriginLng == null ||
-          hasExceededRouteDeviation(
-            originLatitude: routeOriginLat,
-            originLongitude: routeOriginLng,
-            currentLatitude: event.driverLatitude,
-            currentLongitude: event.driverLongitude,
-          );
+      final shouldRefreshRoute = shouldRefreshDriverRoute(
+        targetChanged: _routeTargetKey != targetKey,
+        routeCoordinates: _routeCoordinates,
+        lastFetchedAt: _routeFetchedAt,
+        now: now,
+        driverLatitude: event.driverLatitude,
+        driverLongitude: event.driverLongitude,
+      );
       if (shouldRefreshRoute) {
         final route = await MapProvider.getRoute(
           event.driverLatitude,
@@ -362,8 +378,11 @@ class LiveMapBloc({required this._rideRepository})
             route != null && route.distanceKm > 0 && route.durationSeconds > 0;
         _routeDistanceKm = hasRouteSummary ? route.distanceKm : null;
         _routeDurationSeconds = hasRouteSummary ? route.durationSeconds : null;
-        _routeOriginLatitude = event.driverLatitude;
-        _routeOriginLongitude = event.driverLongitude;
+        _routeCoordinates =
+            routeCoordinates != null && routeCoordinates.length >= 4
+            ? routeCoordinates
+            : null;
+        _routeFetchedAt = now;
       }
 
       if (_isCurrentRouteOperation(
