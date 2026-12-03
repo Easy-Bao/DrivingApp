@@ -220,6 +220,81 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('No rides yet'), findsOneWidget);
   });
+
+  testWidgets(
+    'keeps the activity list mounted without flashing No rides yet when returning from Completed to All',
+    (tester) async {
+      final sessionBloc = SessionBloc(
+        sessionRepository: _AuthenticatedSessionRepository(),
+      );
+      final repository = _TabSwitchingRideHistoryRepository();
+      addTearDown(sessionBloc.close);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.main,
+          home: AppNetworkStatusScope(
+            isUnavailable: false,
+            child: MultiBlocProvider(
+              providers: [
+                BlocProvider<SessionBloc>.value(value: sessionBloc),
+                BlocProvider<RideHistoryBloc>(
+                  create: (_) => RideHistoryBloc(repository: repository),
+                ),
+              ],
+              child: const RideHistoryPage(),
+            ),
+          ),
+        ),
+      );
+
+      sessionBloc.add(const SessionStarted());
+      await tester.pumpAndSettle();
+
+      expect(find.text('City Mall'), findsOneWidget);
+      expect(find.text('Harbor Pier'), findsOneWidget);
+
+      await tester.tap(
+        find.byKey(const ValueKey<String>('activity-filter-completed')),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('City Mall'), findsOneWidget);
+      expect(find.text('Harbor Pier'), findsNothing);
+
+      final allTabCompleter =
+          Completer<Result<OffsetPage<RideHistory>, Failure>>();
+      repository.pendingAllTab = allTabCompleter;
+
+      await tester.tap(
+        find.byKey(const ValueKey<String>('activity-filter-all')),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+
+      expect(find.text('No rides yet'), findsNothing);
+      expect(
+        find.byKey(const ValueKey<String>('passenger-activity-history')),
+        findsOneWidget,
+      );
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+
+      allTabCompleter.complete(
+        Ok(
+          OffsetPage<RideHistory>(
+            items: repository.allRides,
+            hasMore: false,
+            nextOffset: null,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('No rides yet'), findsNothing);
+      expect(find.text('City Mall'), findsOneWidget);
+      expect(find.text('Harbor Pier'), findsOneWidget);
+    },
+  );
 }
 
 final class _AuthenticatedSessionRepository implements SessionRepository {
@@ -349,4 +424,86 @@ final class _RecoveringRideHistoryRepository implements RideHistoryRepository {
   }) async => const Ok(
     OffsetPage<RideHistory>(items: [], hasMore: false, nextOffset: null),
   );
+}
+
+final class _TabSwitchingRideHistoryRepository
+    implements RideHistoryRepository {
+  Completer<Result<OffsetPage<RideHistory>, Failure>>? pendingAllTab;
+
+  final List<RideHistory> allRides = const [
+    RideHistory(
+      id: 'ride-completed',
+      pickup: 'Main Square',
+      destination: 'City Mall',
+      pickupLat: 0,
+      pickupLng: 0,
+      destLat: 0,
+      destLng: 0,
+      date: 'Aug 22, 2:57 PM',
+      price: '₱120',
+      status: 'completed',
+      driverId: 'driver-1',
+      driverName: 'Driver One',
+      vehiclePlate: 'ABC 123',
+      vehicleType: 'Sedan',
+    ),
+    RideHistory(
+      id: 'ride-cancelled',
+      pickup: 'Main Square',
+      destination: 'Harbor Pier',
+      pickupLat: 0,
+      pickupLng: 0,
+      destLat: 0,
+      destLng: 0,
+      date: 'Aug 21, 5:10 PM',
+      price: '₱85',
+      status: 'cancelled',
+      driverId: 'driver-2',
+      driverName: 'Driver Two',
+      vehiclePlate: 'XYZ 789',
+      vehicleType: 'Sedan',
+    ),
+  ];
+
+  @override
+  Future<Result<RideHistoryOverview, Failure>> fetchRideHistoryOverview(
+    String passengerId, {
+    int limit = 25,
+  }) async {
+    return Ok(
+      RideHistoryOverview(
+        rides: OffsetPage<RideHistory>(
+          items: allRides,
+          hasMore: false,
+          nextOffset: null,
+        ),
+        weeklyFareAmount: 12000,
+        weeklyRideCount: 1,
+      ),
+    );
+  }
+
+  @override
+  Future<Result<OffsetPage<RideHistory>, Failure>> fetchRideHistory(
+    String passengerId, {
+    int limit = 25,
+    int offset = 0,
+    String? cursor,
+    String? status,
+    String? search,
+  }) {
+    if (status == null && pendingAllTab != null) {
+      return pendingAllTab!.future;
+    }
+    final items = switch (status) {
+      'completed' => allRides.where((r) => r.status == 'completed').toList(),
+      'cancelled' => allRides.where((r) => r.status == 'cancelled').toList(),
+      _ => allRides,
+    };
+    return Future.value(
+      Ok(
+        OffsetPage<RideHistory>(items: items, hasMore: false, nextOffset: null),
+      ),
+    );
+  }
 }

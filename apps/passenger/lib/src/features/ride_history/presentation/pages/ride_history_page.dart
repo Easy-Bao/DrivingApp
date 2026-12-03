@@ -150,12 +150,16 @@ class _RideHistoryPageState extends State<RideHistoryPage> {
                         :final past,
                         :final upcoming,
                         :final isFiltered,
+                        :final isFiltering,
                         :final hasMore,
+                        :final loadMoreError,
                       )
                           when past.isEmpty &&
                               upcoming.isEmpty &&
                               !isFiltered &&
-                              !hasMore =>
+                              !isFiltering &&
+                              !hasMore &&
+                              loadMoreError == null =>
                         RideHistoryMessageView(
                           headerTitle: widget.title,
                           subtitle: widget.subtitle,
