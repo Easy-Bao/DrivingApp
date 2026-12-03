@@ -3,9 +3,13 @@ package com.zervx.easyride.driver
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Intent
+import android.media.AudioManager
 import android.media.ToneGenerator
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.os.PowerManager
+import android.util.Log
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -20,9 +24,12 @@ private const val PLAY_INCOMING_RIDE_ALERT = "playIncomingRideAlert"
 private const val DRIVER_BATTERY_CHANNEL = "easyride/driver_battery"
 private const val IS_IGNORING_BATTERY_OPTIMIZATIONS =
     "isIgnoringBatteryOptimizations"
+private const val INCOMING_RIDE_TONE_MS = 800
+private const val LOG_TAG = "EasyRideDriver"
 
 class MainActivity : FlutterActivity() {
     private var incomingRideTone: ToneGenerator? = null
+    private val mainHandler = Handler(Looper.getMainLooper())
 
     override fun onCreate(savedInstanceState: android.os.Bundle?) {
         resetPersistedBackgroundService()
@@ -67,9 +74,36 @@ class MainActivity : FlutterActivity() {
     }
 
     private fun playIncomingRideAlert() {
+        releaseIncomingRideTone()
+        // The notification stream follows the phone's silent and Do Not
+        // Disturb settings, unlike the alarm stream. Some audio drivers refuse
+        // to create a tone generator; the alert is then skipped, not fatal.
+        val tone = try {
+            ToneGenerator(AudioManager.STREAM_NOTIFICATION, ToneGenerator.MAX_VOLUME)
+        } catch (error: RuntimeException) {
+            Log.w(LOG_TAG, "Unable to create the incoming ride tone", error)
+            return
+        }
+        incomingRideTone = tone
+        try {
+            tone.startTone(ToneGenerator.TONE_PROP_BEEP2, INCOMING_RIDE_TONE_MS)
+        } catch (error: RuntimeException) {
+            Log.w(LOG_TAG, "Unable to play the incoming ride tone", error)
+            releaseIncomingRideTone()
+            return
+        }
+        // Free the native audio handle once the tone has finished.
+        mainHandler.postDelayed(
+            {
+                if (incomingRideTone === tone) releaseIncomingRideTone()
+            },
+            INCOMING_RIDE_TONE_MS + 200L,
+        )
+    }
+
+    private fun releaseIncomingRideTone() {
         incomingRideTone?.release()
-        incomingRideTone = ToneGenerator(android.media.AudioManager.STREAM_ALARM, 100)
-        incomingRideTone?.startTone(ToneGenerator.TONE_PROP_BEEP2, 800)
+        incomingRideTone = null
     }
 
     private fun isIgnoringBatteryOptimizations(): Boolean {
@@ -80,8 +114,8 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun onDestroy() {
-        incomingRideTone?.release()
-        incomingRideTone = null
+        mainHandler.removeCallbacksAndMessages(null)
+        releaseIncomingRideTone()
         super.onDestroy()
     }
 
