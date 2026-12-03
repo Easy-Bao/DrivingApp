@@ -9,10 +9,12 @@ final class SessionRepositoryImpl implements SessionRepository {
   SessionRepositoryImpl({
     required this._secureSessionService,
     required this._preferences,
+    this._remoteRevoker,
   });
 
   final SessionStore _secureSessionService;
   final SharedPreferences _preferences;
+  final RemoteSessionRevoker? _remoteRevoker;
 
   @override
   Future<Result<Session, Failure>> restoreSession() async {
@@ -36,6 +38,19 @@ final class SessionRepositoryImpl implements SessionRepository {
         CacheFailure('Unable to restore the passenger session.'),
       );
     }
+  }
+
+  @override
+  Future<Result<Session, Failure>> signOut() async {
+    final revoker = _remoteRevoker;
+    if (revoker != null) {
+      try {
+        await revoker.revoke(await _secureSessionService.readRefreshToken());
+      } catch (_) {
+        // Local sign-out proceeds even when the stored token cannot be read.
+      }
+    }
+    return clearSession();
   }
 
   @override

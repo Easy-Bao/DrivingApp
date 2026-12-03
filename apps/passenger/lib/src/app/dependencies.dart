@@ -72,6 +72,9 @@ class AppDependencies extends Module {
         (i) => SessionRepositoryImpl(
           secureSessionService: i.get<SessionStore>(),
           preferences: i.get<SharedPreferences>(),
+          remoteRevoker: RemoteSessionRevoker(
+            Dio(BaseOptions(baseUrl: EnvConfig.apiBaseUri.toString())),
+          ),
         ),
       )
       ..addLazySingleton<SessionBloc>(

@@ -11,12 +11,17 @@ final class const LogoutCoordinator({
   required this._clearLocationSpool,
   required this._clearSession,
   this._disconnectRealtime,
+  this._revokeSession,
 }) {
   final LogoutStep _forceOffline;
   final LogoutStep _stopTelemetry;
   final LogoutStep _clearLocationSpool;
   final LogoutStep _clearSession;
   final LogoutStep? _disconnectRealtime;
+
+  /// Ends the refresh session on the server; it runs after the steps that
+  /// still need this driver's credentials and before they are erased.
+  final LogoutStep? _revokeSession;
 
   Future<void> logout() async {
     try {
@@ -62,6 +67,19 @@ final class const LogoutCoordinator({
         error: error,
         stackTrace: stackTrace,
       );
+    }
+
+    final revokeSession = _revokeSession;
+    if (revokeSession != null) {
+      try {
+        await revokeSession();
+      } catch (error, stackTrace) {
+        developer.log(
+          'Unable to end the driver session on the server during logout.',
+          error: error,
+          stackTrace: stackTrace,
+        );
+      }
     }
 
     await _clearSession();

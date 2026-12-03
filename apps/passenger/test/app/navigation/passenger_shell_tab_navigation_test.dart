@@ -1389,6 +1389,11 @@ GoRouter _createRouter(
 
 class _SessionRepositoryStub implements SessionRepository {
   @override
+  Future<Result<Session, Failure>> signOut() async {
+    return const Ok(Session.guest());
+  }
+
+  @override
   Future<Result<Session, Failure>> clearSession() async {
     return const Ok(Session.guest());
   }

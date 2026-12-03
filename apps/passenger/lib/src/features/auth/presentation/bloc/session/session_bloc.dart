@@ -67,7 +67,7 @@ class SessionBloc({required this._sessionRepository})
   ) async {
     final operation = ++_sessionOperation;
     emit(const SessionLoading());
-    final result = await _sessionRepository.clearSession();
+    final result = await _sessionRepository.signOut();
     if (operation != _sessionOperation) return;
     result.fold(
       (failure) => emit(SessionFailure(ErrorHandler.getErrorMessage(failure))),

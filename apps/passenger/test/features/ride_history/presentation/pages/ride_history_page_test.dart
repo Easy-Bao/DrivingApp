@@ -224,6 +224,11 @@ void main() {
 
 final class _AuthenticatedSessionRepository implements SessionRepository {
   @override
+  Future<Result<Session, Failure>> signOut() async {
+    return const Ok(Session.guest());
+  }
+
+  @override
   Future<Result<Session, Failure>> restoreSession() async {
     return const Ok(Session.authenticated(passengerId: 'passenger-1'));
   }

@@ -1,7 +1,9 @@
 import 'dart:async';
 
 import 'package:design_system/design_system.dart';
+import 'package:dio/dio.dart';
 import 'package:driver/src/app/navigation/navigation_shell.dart';
+import 'package:driver/src/core/config/env_config.dart';
 import 'package:driver/src/core/session/session_store.dart';
 import 'package:driver/src/core/telemetry/background_telemetry.dart';
 import 'package:driver/src/core/telemetry/location_spool.dart';
@@ -49,6 +51,9 @@ class AppRouter extends Module {
           stopTelemetry: () => i.get<BackgroundTelemetry>().stop(),
           disconnectRealtime: () => i.get<RealtimeWebSocketClient>().stop(),
           clearLocationSpool: () => i.get<LocationSpool>().clear(),
+          revokeSession: () async => RemoteSessionRevoker(
+            Dio(BaseOptions(baseUrl: EnvConfig.apiBaseUri.toString())),
+          ).revoke(await i.get<SessionStore>().readRefreshToken()),
           clearSession: () => i.get<SessionStore>().clearSession(),
         ),
       )

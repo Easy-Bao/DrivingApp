@@ -66,4 +66,43 @@ void main() {
       expect(preferences.containsKey(key), isFalse, reason: key);
     }
   });
+
+  test('sign out revokes the refresh token before clearing it', () async {
+    SharedPreferences.setMockInitialValues({});
+    final storage = MockFlutterSecureStorage();
+    final calls = <String>[];
+    when(() => storage.read(key: StorageKeys.refreshToken))
+        .thenAnswer((_) async {
+          calls.add('read');
+          return 'refresh-token';
+        });
+    when(() => storage.delete(key: any(named: 'key'))).thenAnswer((_) async {
+      calls.add('delete');
+    });
+    final revoker = _RecordingRevoker(calls);
+    final repository = SessionRepositoryImpl(
+      secureSessionService: SessionStore(storage: storage),
+      preferences: await SharedPreferences.getInstance(),
+      remoteRevoker: revoker,
+    );
+
+    final result = await repository.signOut();
+
+    expect(result, const Ok(Session.guest()));
+    expect(revoker.tokens, ['refresh-token']);
+    expect(calls.indexOf('revoke'), lessThan(calls.indexOf('delete')));
+  });
+}
+
+final class _RecordingRevoker implements RemoteSessionRevoker {
+  _RecordingRevoker(this.calls);
+
+  final List<String> calls;
+  final List<String?> tokens = <String?>[];
+
+  @override
+  Future<void> revoke(String? refreshToken) async {
+    calls.add('revoke');
+    tokens.add(refreshToken);
+  }
 }

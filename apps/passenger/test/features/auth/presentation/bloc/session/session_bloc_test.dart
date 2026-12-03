@@ -51,9 +51,9 @@ void main() {
   );
 
   blocTest<SessionBloc, SessionState>(
-    'clears the authenticated session on logout',
+    'signs out on the server and locally on logout',
     setUp: () {
-      when(() => sessionRepository.clearSession())
+      when(() => sessionRepository.signOut())
           .thenAnswer((_) async => const Ok<Session, Failure>(Session.guest()));
     },
     build: () => SessionBloc(sessionRepository: sessionRepository),
@@ -61,7 +61,8 @@ void main() {
     act: (bloc) => bloc.add(const SessionLogoutRequested()),
     expect: () => [const SessionLoading(), const GuestSession()],
     verify: (_) {
-      verify(() => sessionRepository.clearSession()).called(1);
+      verify(() => sessionRepository.signOut()).called(1);
+      verifyNever(() => sessionRepository.clearSession());
     },
   );
 
