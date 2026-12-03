@@ -11,6 +11,12 @@ import (
 
 const _redisEventChannel = "driveapp:realtime:events:v1"
 
+// topicChannel is where frequent updates for one recipient topic are
+// published. Only processes with a local subscriber for the topic listen.
+func topicChannel(base, topic string) string {
+	return base + ":topic:" + topic
+}
+
 type serializedEventFrame struct {
 	Origin   string          `json:"origin"`
 	Envelope json.RawMessage `json:"envelope"`
@@ -64,6 +70,9 @@ func newDistributedTransport(
 		channel: channel,
 		sinks:   filteredSinks,
 		ready:   make(chan struct{}),
+
+		interest:        make(map[string]struct{}),
+		interestChanged: make(chan struct{}, 1),
 	}
 }
 
@@ -90,8 +99,21 @@ func (publisher *DistributedPublisher) Publish(ctx context.Context, envelope Env
 	for _, sink := range publisher.sinks {
 		sink.Publish(envelope)
 	}
-	if err := publisher.client.Publish(ctx, publisher.channel, encodedFrame).Err(); err != nil {
-		return fmt.Errorf("publish realtime event to redis: %w", err)
+	if !envelope.Type.Droppable() {
+		// Lifecycle events go to every process: besides sockets, they keep
+		// each process's assignment projection current.
+		if err := publisher.client.Publish(ctx, publisher.channel, encodedFrame).Err(); err != nil {
+			return fmt.Errorf("publish realtime event to redis: %w", err)
+		}
+		return nil
+	}
+	// Frequent updates go only to processes serving one of the recipients.
+	pipeline := publisher.client.Pipeline()
+	for _, topic := range envelope.Topics() {
+		pipeline.Publish(ctx, topicChannel(publisher.channel, topic), encodedFrame)
+	}
+	if _, err := pipeline.Exec(ctx); err != nil {
+		return fmt.Errorf("publish realtime update to redis: %w", err)
 	}
 	return nil
 }

@@ -20,6 +20,9 @@ const (
 	_redisStablePeriod        = time.Minute
 	_redisPubSubHealthTimeout = 15 * time.Second
 	_redisPubSubPingTimeout   = 5 * time.Second
+	// A frequent update addressed to several local recipients arrives once per
+	// recipient channel; recently seen IDs let the copies be ignored.
+	_recentTopicEventCount = 4096
 )
 
 // DistributedSubscriber forwards events published by other application
@@ -33,6 +36,120 @@ type DistributedSubscriber struct {
 	ready     chan struct{}
 	once      sync.Once
 	connected atomic.Bool
+
+	interestMutex   sync.Mutex
+	interest        map[string]struct{}
+	interestChanged chan struct{}
+	recent          recentEventIDs
+}
+
+// TopicActive subscribes this process to frequent updates for topic. It never
+// blocks, so it is safe to call while the caller holds a lock.
+func (subscriber *DistributedSubscriber) TopicActive(topic string) {
+	subscriber.setInterest(topic, true)
+}
+
+// TopicInactive stops frequent updates for topic.
+func (subscriber *DistributedSubscriber) TopicInactive(topic string) {
+	subscriber.setInterest(topic, false)
+}
+
+func (subscriber *DistributedSubscriber) setInterest(topic string, active bool) {
+	if subscriber == nil || topic == "" {
+		return
+	}
+	channel := topicChannel(subscriber.channel, topic)
+	subscriber.interestMutex.Lock()
+	if active {
+		subscriber.interest[channel] = struct{}{}
+	} else {
+		delete(subscriber.interest, channel)
+	}
+	subscriber.interestMutex.Unlock()
+	select {
+	case subscriber.interestChanged <- struct{}{}:
+	default:
+	}
+}
+
+// syncTopicChannels keeps pubsub subscribed to the channels of topics with a
+// local subscriber until stop closes. A fresh pubsub starts with none.
+func (subscriber *DistributedSubscriber) syncTopicChannels(
+	ctx context.Context,
+	pubsub *redisclient.PubSub,
+	stop <-chan struct{},
+) {
+	subscribed := make(map[string]struct{})
+	for {
+		subscriber.interestMutex.Lock()
+		var add, remove []string
+		for channel := range subscriber.interest {
+			if _, ok := subscribed[channel]; !ok {
+				add = append(add, channel)
+			}
+		}
+		for channel := range subscribed {
+			if _, ok := subscriber.interest[channel]; !ok {
+				remove = append(remove, channel)
+			}
+		}
+		subscriber.interestMutex.Unlock()
+
+		if len(add) > 0 {
+			if err := pubsub.Subscribe(ctx, add...); err != nil {
+				// The receive loop reconnects on a broken connection and a
+				// new sync starts from scratch.
+				subscriber.log().WarnContext(ctx, "subscribe to realtime update channels failed", "error", err)
+			} else {
+				for _, channel := range add {
+					subscribed[channel] = struct{}{}
+				}
+			}
+		}
+		if len(remove) > 0 {
+			if err := pubsub.Unsubscribe(ctx, remove...); err != nil {
+				subscriber.log().WarnContext(ctx, "unsubscribe from realtime update channels failed", "error", err)
+			} else {
+				for _, channel := range remove {
+					delete(subscribed, channel)
+				}
+			}
+		}
+
+		select {
+		case <-subscriber.interestChanged:
+		case <-stop:
+			return
+		case <-ctx.Done():
+			return
+		}
+	}
+}
+
+// recentEventIDs remembers the last IDs seen on recipient channels. Only the
+// receive goroutine uses it.
+type recentEventIDs struct {
+	order []string
+	next  int
+	seen  map[string]struct{}
+}
+
+// add reports whether id is new, remembering it.
+func (recent *recentEventIDs) add(id string) bool {
+	if recent.seen == nil {
+		recent.seen = make(map[string]struct{}, _recentTopicEventCount)
+		recent.order = make([]string, _recentTopicEventCount)
+	}
+	if _, duplicate := recent.seen[id]; duplicate {
+		return false
+	}
+	if evicted := recent.order[recent.next]; evicted != "" {
+		delete(recent.seen, evicted)
+	}
+	recent.order[recent.next] = id
+	recent.next = (recent.next + 1) % len(recent.order)
+	recent.seen[id] = struct{}{}
+	return true
 }
 
 func (subscriber *DistributedSubscriber) WithLogger(logger *slog.Logger) *DistributedSubscriber {
@@ -99,7 +216,15 @@ func (subscriber *DistributedSubscriber) Run(ctx context.Context) error {
 					close(subscriber.ready)
 				}
 			})
+			stopTopicSync := make(chan struct{})
+			topicSyncDone := make(chan struct{})
+			go func() {
+				defer close(topicSyncDone)
+				subscriber.syncTopicChannels(ctx, pubsub, stopTopicSync)
+			}()
 			err = subscriber.receive(ctx, pubsub)
+			close(stopTopicSync)
+			<-topicSyncDone
 			subscriber.connected.Store(false)
 		}
 
@@ -148,7 +273,8 @@ func (subscriber *DistributedSubscriber) receive(ctx context.Context, pubsub *re
 		}
 		switch item := received.(type) {
 		case *redisclient.Message:
-			if err := subscriber.dispatch(item.Payload); err != nil {
+			fromTopic := item.Channel != subscriber.channel
+			if err := subscriber.dispatch(item.Payload, fromTopic); err != nil {
 				subscriber.log().WarnContext(ctx, "ignore invalid redis realtime event", "error", err)
 			}
 		case *redisclient.Pong, *redisclient.Subscription:
@@ -157,7 +283,7 @@ func (subscriber *DistributedSubscriber) receive(ctx context.Context, pubsub *re
 	return ctx.Err()
 }
 
-func (subscriber *DistributedSubscriber) dispatch(payload string) error {
+func (subscriber *DistributedSubscriber) dispatch(payload string, fromTopic bool) error {
 	var frame serializedEventFrame
 	if err := json.Unmarshal([]byte(payload), &frame); err != nil {
 		return fmt.Errorf("decode redis realtime event frame: %w", err)
@@ -172,6 +298,9 @@ func (subscriber *DistributedSubscriber) dispatch(payload string) error {
 	envelope, err := Decode(frame.Envelope)
 	if err != nil {
 		return fmt.Errorf("decode redis realtime event envelope: %w", err)
+	}
+	if fromTopic && !subscriber.recent.add(envelope.ID) {
+		return nil
 	}
 	for _, sink := range subscriber.sinks {
 		sink.Publish(envelope)

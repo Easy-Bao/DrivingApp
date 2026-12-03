@@ -38,12 +38,54 @@ type Hub struct {
 	dispatch          chan event.Envelope
 	dispatchDone      chan struct{}
 
+	listener atomic.Pointer[topicListenerHolder]
+
 	connMutex     sync.Mutex
 	maxGlobal     int
 	maxPerSubject int
 	totalConns    int
 	subjectConns  map[string]int
 	activeConns   sync.WaitGroup
+}
+
+// TopicListener learns when a topic gains its first local subscriber and when
+// it loses its last one. It is called while the topic is locked, so it must
+// return quickly and must not call back into the hub.
+type TopicListener interface {
+	TopicActive(topic string)
+	TopicInactive(topic string)
+}
+
+type topicListenerHolder struct{ listener TopicListener }
+
+// SetTopicListener reports every topic with a local subscriber now, and each
+// later change, to listener. A topic created meanwhile may be reported active
+// twice, so the listener should treat reports as idempotent.
+func (hub *Hub) SetTopicListener(listener TopicListener) {
+	if hub == nil || listener == nil {
+		return
+	}
+	hub.listener.Store(&topicListenerHolder{listener: listener})
+	for index := range hub.shards {
+		shard := &hub.shards[index]
+		shard.mutex.RLock()
+		for topic := range shard.topics {
+			listener.TopicActive(topic)
+		}
+		shard.mutex.RUnlock()
+	}
+}
+
+func (hub *Hub) notifyTopic(topic string, active bool) {
+	holder := hub.listener.Load()
+	if holder == nil {
+		return
+	}
+	if active {
+		holder.listener.TopicActive(topic)
+	} else {
+		holder.listener.TopicInactive(topic)
+	}
 }
 
 type topicShard struct {
@@ -203,6 +245,7 @@ func (hub *Hub) Subscribe(topics ...string) *Subscription {
 		shard.mutex.Lock()
 		if shard.topics[topic] == nil {
 			shard.topics[topic] = make(map[*Subscription]struct{})
+			hub.notifyTopic(topic, true)
 		}
 		shard.topics[topic][subscription] = struct{}{}
 		shard.mutex.Unlock()
@@ -410,8 +453,9 @@ func (subscription *Subscription) Close() {
 			shard.mutex.Lock()
 			members := shard.topics[topic]
 			delete(members, subscription)
-			if len(members) == 0 {
+			if members != nil && len(members) == 0 {
 				delete(shard.topics, topic)
+				subscription.hub.notifyTopic(topic, false)
 			}
 			shard.mutex.Unlock()
 		}

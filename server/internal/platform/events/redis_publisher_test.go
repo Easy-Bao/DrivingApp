@@ -80,6 +80,82 @@ func TestRedisEventTransportDeliversAcrossNodes(t *testing.T) {
 	}
 }
 
+func TestRedisEventTransportSendsFrequentUpdatesOnlyToInterestedNodes(t *testing.T) {
+	redisURL := strings.TrimSpace(os.Getenv("REDIS_URL"))
+	if redisURL == "" {
+		t.Skip("REDIS_URL is not set")
+	}
+	options, err := redisclient.ParseURL(redisURL)
+	if err != nil {
+		t.Fatalf("parse Redis URL: %v", err)
+	}
+	host, _, err := net.SplitHostPort(options.Addr)
+	if err != nil || (host != "localhost" && !net.ParseIP(host).IsLoopback()) {
+		t.Skip("realtime event integration test requires a loopback Redis URL")
+	}
+	clients := make([]*redisclient.Client, 3)
+	for index := range clients {
+		clients[index] = redisclient.NewClient(options)
+		client := clients[index]
+		t.Cleanup(func() { _ = client.Close() })
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+
+	channel := fmt.Sprintf("%s:test:%s", _redisEventChannel, NewID())
+	interestedSink := &eventCapture{events: make(chan Envelope, 4)}
+	otherSink := &eventCapture{events: make(chan Envelope, 4)}
+	publisher, publisherSubscriber := newDistributedTransport(clients[0], channel)
+	_, interested := newDistributedTransport(clients[1], channel, interestedSink)
+	_, other := newDistributedTransport(clients[2], channel, otherSink)
+	// The interested node serves both the driver and the passenger.
+	interested.TopicActive("driver:driver-1")
+	interested.TopicActive("passenger:passenger-1")
+	for _, subscriber := range []*DistributedSubscriber{publisherSubscriber, interested, other} {
+		stop := runRedisSubscriber(t, ctx, subscriber)
+		defer stop()
+	}
+	waitForSubscribers(t, ctx, clients[0], topicChannel(channel, "passenger:passenger-1"))
+
+	update, err := New(
+		NewID(),
+		DriverLocationUpdated,
+		time.Now().UTC(),
+		Scope{RideID: "ride-1", PassengerID: "passenger-1", DriverID: "driver-1"},
+		map[string]any{"location": map[string]any{"latitude": 7.8}},
+	)
+	if err != nil {
+		t.Fatalf("create event envelope: %v", err)
+	}
+	if err := publisher.Publish(ctx, update); err != nil {
+		t.Fatalf("publish update: %v", err)
+	}
+
+	if received := receiveEvent(t, ctx, interestedSink.events); received.ID != update.ID {
+		t.Fatalf("interested node event ID = %q, want %q", received.ID, update.ID)
+	}
+	time.Sleep(200 * time.Millisecond)
+	select {
+	case duplicate := <-interestedSink.events:
+		t.Fatalf("interested node received the update twice: %s", duplicate.ID)
+	case unexpected := <-otherSink.events:
+		t.Fatalf("a node without the recipients received %s", unexpected.ID)
+	default:
+	}
+}
+
+func waitForSubscribers(t *testing.T, ctx context.Context, client *redisclient.Client, channel string) {
+	t.Helper()
+	for ctx.Err() == nil {
+		counts, err := client.PubSubNumSub(ctx, channel).Result()
+		if err == nil && counts[channel] > 0 {
+			return
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	t.Fatalf("no subscriber joined %s", channel)
+}
+
 type eventCapture struct {
 	events chan Envelope
 }

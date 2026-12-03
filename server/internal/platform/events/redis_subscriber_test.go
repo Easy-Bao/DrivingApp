@@ -2,6 +2,7 @@ package event
 
 import (
 	"context"
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -69,5 +70,18 @@ func TestDistributedSubscriberResetsCachingSinksAfterAGap(t *testing.T) {
 	}
 	if plain.published != 0 || caching.published != 0 {
 		t.Fatal("a reset must not publish events")
+	}
+}
+
+func TestRecentEventIDsForgetsTheOldestOnceFull(t *testing.T) {
+	var recent recentEventIDs
+	if !recent.add("first") || recent.add("first") {
+		t.Fatal("expected first to be new once and then a duplicate")
+	}
+	for index := range _recentTopicEventCount {
+		recent.add(fmt.Sprintf("id-%d", index))
+	}
+	if !recent.add("first") {
+		t.Fatal("expected the oldest ID to be forgotten once the window is full")
 	}
 }

@@ -189,6 +189,8 @@ func buildApplicationModules(dependencies httpRouterDependencies) applicationMod
 		eventHub,
 	)
 	eventSubscriber.WithLogger(applicationLogger)
+	// Frequent updates are received only for recipients connected here.
+	eventHub.SetTopicListener(eventSubscriber)
 	rideEventPublisher := ridewebsocket.NewEventPublisher(eventPublisher)
 	dispatchEventPublisher := dispatchwebsocket.NewEventPublisher(eventPublisher)
 	rideAssignments := dispatchapplication.NewResolver(

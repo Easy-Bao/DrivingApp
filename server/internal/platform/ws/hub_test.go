@@ -567,3 +567,47 @@ func TestAsyncHubCloseStopsDelivery(t *testing.T) {
 		t.Fatal("expected the subscription to be closed without new events")
 	}
 }
+
+type recordingTopicListener struct {
+	mutex  sync.Mutex
+	active map[string]bool
+	events []string
+}
+
+func (listener *recordingTopicListener) TopicActive(topic string) {
+	listener.mutex.Lock()
+	defer listener.mutex.Unlock()
+	listener.active[topic] = true
+	listener.events = append(listener.events, "+"+topic)
+}
+
+func (listener *recordingTopicListener) TopicInactive(topic string) {
+	listener.mutex.Lock()
+	defer listener.mutex.Unlock()
+	delete(listener.active, topic)
+	listener.events = append(listener.events, "-"+topic)
+}
+
+func TestHubReportsTopicsGainingAndLosingLocalSubscribers(t *testing.T) {
+	t.Parallel()
+
+	hub := NewHub()
+	defer hub.Close()
+	existing := hub.Subscribe("driver:1")
+	listener := &recordingTopicListener{active: map[string]bool{}}
+	hub.SetTopicListener(listener)
+
+	first := hub.Subscribe("passenger:2")
+	second := hub.Subscribe("passenger:2")
+	first.Close()
+	if !listener.active["passenger:2"] {
+		t.Fatal("topic reported inactive while a subscriber remains")
+	}
+	second.Close()
+	existing.Close()
+
+	want := []string{"+driver:1", "+passenger:2", "-passenger:2", "-driver:1"}
+	if fmt.Sprint(listener.events) != fmt.Sprint(want) {
+		t.Fatalf("topic reports = %v, want %v", listener.events, want)
+	}
+}
