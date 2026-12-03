@@ -11,6 +11,8 @@ class const IncomingRequestActionBar({
   required this.canDecline,
   required this.onAccept,
   required this.onDecline,
+  this.submittingWithdraw = false,
+  this.onWithdraw,
 }) extends StatelessWidget {
   final double horizontalPadding;
   final bool awaitingAssignment;
@@ -20,11 +22,38 @@ class const IncomingRequestActionBar({
   final bool canDecline;
   final VoidCallback onAccept;
   final VoidCallback onDecline;
+  final bool submittingWithdraw;
+
+  /// Lets the driver take back an offer while waiting for confirmation.
+  final VoidCallback? onWithdraw;
 
   @override
   Widget build(BuildContext context) {
     final colorScheme = context.colorScheme;
     final textStyles = context.textStyles;
+    final secondaryStyle =
+        OutlinedButton.styleFrom(
+          minimumSize: const Size.fromHeight(AppSize.controlHeight),
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.lg,
+            vertical: AppSpacing.md,
+          ),
+          foregroundColor: colorScheme.onSurface,
+          backgroundColor: Colors.transparent,
+          side: BorderSide(color: colorScheme.outlineVariant),
+          enableFeedback: false,
+          splashFactory: NoSplash.splashFactory,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppRadius.lg),
+          ),
+        ).copyWith(
+          overlayColor: WidgetStateProperty.resolveWith((states) {
+            if (states.contains(WidgetState.focused)) {
+              return colorScheme.primary.withValues(alpha: 0.12);
+            }
+            return Colors.transparent;
+          }),
+        );
 
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -59,6 +88,18 @@ class const IncomingRequestActionBar({
                   ),
                 ),
               ),
+              if (onWithdraw case final onWithdraw?) ...[
+                const SizedBox(height: AppSpacing.md),
+                OutlinedButton(
+                  key: const ValueKey<String>('driver-request-withdraw'),
+                  onPressed: submittingWithdraw ? null : onWithdraw,
+                  style: secondaryStyle,
+                  child: Text(
+                    submittingWithdraw ? 'Withdrawing…' : 'Withdraw offer',
+                    textAlign: TextAlign.center,
+                  ),
+                ),
+              ],
             ] else ...[
               FilledButton(
                 key: const ValueKey<String>('driver-request-accept'),
@@ -95,29 +136,7 @@ class const IncomingRequestActionBar({
               OutlinedButton(
                 key: const ValueKey<String>('driver-request-decline'),
                 onPressed: canDecline ? onDecline : null,
-                style:
-                    OutlinedButton.styleFrom(
-                      minimumSize: const Size.fromHeight(AppSize.controlHeight),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.lg,
-                        vertical: AppSpacing.md,
-                      ),
-                      foregroundColor: colorScheme.onSurface,
-                      backgroundColor: Colors.transparent,
-                      side: BorderSide(color: colorScheme.outlineVariant),
-                      enableFeedback: false,
-                      splashFactory: NoSplash.splashFactory,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(AppRadius.lg),
-                      ),
-                    ).copyWith(
-                      overlayColor: WidgetStateProperty.resolveWith((states) {
-                        if (states.contains(WidgetState.focused)) {
-                          return colorScheme.primary.withValues(alpha: 0.12);
-                        }
-                        return Colors.transparent;
-                      }),
-                    ),
+                style: secondaryStyle,
                 child: Text(
                   submittingDecline ? 'Declining…' : 'Decline',
                   textAlign: TextAlign.center,

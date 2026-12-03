@@ -36,7 +36,7 @@ void main() {
     await cubit.close();
   });
 
-  Future<void> open(WidgetTester tester) async {
+  Future<void> open(WidgetTester tester, {bool settle = true}) async {
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.main,
@@ -58,7 +58,13 @@ void main() {
       ),
     );
     await tester.tap(find.text('Open request'));
-    await tester.pumpAndSettle();
+    if (settle) {
+      await tester.pumpAndSettle();
+    } else {
+      // The waiting screen animates without end; pump past the transition.
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+    }
   }
 
   testWidgets('shows trip details and accepts the displayed fare once', (
@@ -124,4 +130,56 @@ void main() {
       expect(find.text('Accept ride'), findsNothing);
     },
   );
+
+  testWidgets('declining a request sent to every driver remembers it', (
+    tester,
+  ) async {
+    const broadcast = <String, dynamic>{
+      'id': 'request',
+      'offered_fare': 12000,
+      'pickup_name': 'Pickup street',
+      'dropoff_name': 'Destination street',
+    };
+    whenListen(
+      cubit,
+      states.stream,
+      initialState: const DashboardState(
+        isOnline: true,
+        activeBids: [broadcast],
+      ),
+    );
+    await open(tester);
+
+    await tester.tap(find.text('Decline'));
+    await tester.pump();
+
+    verify(() => cubit.dismissRideRequest('request')).called(1);
+    verifyNever(() => cubit.declineRideRequest(any()));
+  });
+
+  testWidgets('a driver waiting for confirmation can withdraw the offer', (
+    tester,
+  ) async {
+    const submitted = DashboardState(
+      isOnline: true,
+      submittedOffers: [
+        {...bid, 'local_offer_submitted': true},
+      ],
+    );
+    whenListen(cubit, states.stream, initialState: submitted);
+    when(() => cubit.withdrawRideOffer('request'))
+        .thenAnswer((_) async => true);
+    await open(tester, settle: false);
+    expect(find.text('Confirming your trip…'), findsOneWidget);
+
+    await tester.tap(find.text('Withdraw offer'));
+    // Closing takes two frames before the route pops.
+    for (var frame = 0; frame < 4; frame++) {
+      await tester.pump();
+    }
+    await tester.pump(const Duration(seconds: 1));
+
+    verify(() => cubit.withdrawRideOffer('request')).called(1);
+    expect(find.byType(IncomingRideRequestPage), findsNothing);
+  });
 }

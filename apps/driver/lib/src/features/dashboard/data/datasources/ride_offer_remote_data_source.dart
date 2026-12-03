@@ -5,6 +5,9 @@ abstract class RideOfferRemoteDataSource {
 
   Future<void> declineRequest(String sessionId);
 
+  /// Withdraws this driver's pending offer on [sessionId].
+  Future<void> withdrawOffer(String sessionId);
+
   Future<bool> placeBid({
     required String sessionId,
     required double offerPrice,
@@ -31,6 +34,13 @@ class RideOfferRemoteDataSourceImpl(this._dio)
   Future<void> declineRequest(String sessionId) async {
     await _dio.post<void>(
       '/api/v1/bids/${Uri.encodeComponent(sessionId)}/decline',
+    );
+  }
+
+  @override
+  Future<void> withdrawOffer(String sessionId) async {
+    await _dio.post<void>(
+      '/api/v1/bids/${Uri.encodeComponent(sessionId)}/cancel-offer',
     );
   }
 

@@ -9,6 +9,7 @@ import 'package:driver/src/features/dashboard/presentation/widgets/incoming_requ
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:foundation/foundation.dart';
+import 'package:maps/maps.dart';
 import 'package:material_ui/material_ui.dart';
 
 class IncomingRideRequestPage extends StatefulWidget {
@@ -35,6 +36,7 @@ class _IncomingRideRequestPageState extends State<IncomingRideRequestPage> {
   bool _submittingDecline = false;
   bool _accepted = false;
   bool _closing = false;
+  bool _withdrawing = false;
 
   bool get _isSubmitting => _submittingAccept || _submittingDecline;
 
@@ -73,7 +75,9 @@ class _IncomingRideRequestPageState extends State<IncomingRideRequestPage> {
   void _close() {
     if (_closing || !mounted) return;
     _closing = true;
-    final wasAccepted = _accepted;
+    // A withdrawn offer never counts as accepted, even if the request
+    // disappears before the withdrawal finishes.
+    final wasAccepted = _accepted && !_withdrawing;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       setState(() {});
@@ -110,7 +114,10 @@ class _IncomingRideRequestPageState extends State<IncomingRideRequestPage> {
     } else if (bid['target_driver_id'] != null) {
       succeeded = await widget.cubit.declineRideRequest(widget.sessionId);
     } else {
-      widget.cubit.removeActiveBid(widget.sessionId);
+      // Requests sent to every driver have nothing to decline on the
+      // server; remembering the choice keeps the next refresh from showing
+      // the request again.
+      widget.cubit.dismissRideRequest(widget.sessionId);
       succeeded = true;
     }
     if (!mounted) return;
@@ -136,6 +143,23 @@ class _IncomingRideRequestPageState extends State<IncomingRideRequestPage> {
         });
       }
     }
+  }
+
+  Future<void> _withdraw() async {
+    if (_withdrawing) return;
+    setState(() => _withdrawing = true);
+    final withdrawn = await widget.cubit.withdrawRideOffer(widget.sessionId);
+    if (!mounted) return;
+    if (withdrawn) {
+      _close();
+      return;
+    }
+    final message =
+        widget.cubit.state.errorMessage ??
+        'Unable to withdraw your offer. Please try again.';
+    widget.cubit.dismissError();
+    AppSnackBar.show(context, message, tone: AppSnackBarTone.error);
+    setState(() => _withdrawing = false);
   }
 
   @override
@@ -294,6 +318,7 @@ class _IncomingRideRequestPageState extends State<IncomingRideRequestPage> {
                                       valueAsString(bid?['dropoff_name']) ??
                                       'Destination unavailable',
                                 ),
+                                if (bid != null) ..._tripDetails(context, bid),
                                 if (valueAsString(bid?['passenger_note'])
                                     case final String note) ...[
                                   const SizedBox(height: AppSpacing.xl),
@@ -350,6 +375,8 @@ class _IncomingRideRequestPageState extends State<IncomingRideRequestPage> {
                               unawaited(_respond(bid, accept: false));
                             }
                           },
+                          submittingWithdraw: _withdrawing,
+                          onWithdraw: () => unawaited(_withdraw()),
                         ),
                       ],
                     );
@@ -362,4 +389,67 @@ class _IncomingRideRequestPageState extends State<IncomingRideRequestPage> {
       );
     },
   );
+
+  /// How far away the pickup is and how long the trip runs, so the driver can
+  /// judge the request before accepting.
+  List<Widget> _tripDetails(BuildContext context, Map<String, dynamic> bid) {
+    final lines = incomingRequestTripDetails(
+      bid,
+      driverLatitude: LocationService.lastPosition?.latitude,
+      driverLongitude: LocationService.lastPosition?.longitude,
+    );
+    if (lines.isEmpty) return const [];
+    final textStyles = context.textStyles;
+    final colorScheme = context.colorScheme;
+    return [
+      const SizedBox(height: AppSpacing.md),
+      for (final line in lines)
+        Padding(
+          padding: const EdgeInsets.only(top: AppSpacing.xs),
+          child: Text(
+            line,
+            style: textStyles.bodyMedium?.tabular.copyWith(
+              color: colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ),
+    ];
+  }
+}
+
+/// Readable pickup distance and trip length for a ride request. The pickup
+/// distance is a straight line from the driver, so it is labelled as approximate.
+@visibleForTesting
+List<String> incomingRequestTripDetails(
+  Map<String, dynamic> bid, {
+  double? driverLatitude,
+  double? driverLongitude,
+}) {
+  final lines = <String>[];
+  final pickupLatitude = (bid['pickup_latitude'] as num?)?.toDouble();
+  final pickupLongitude = (bid['pickup_longitude'] as num?)?.toDouble();
+  if (driverLatitude != null &&
+      driverLongitude != null &&
+      pickupLatitude != null &&
+      pickupLongitude != null &&
+      (pickupLatitude != 0 || pickupLongitude != 0)) {
+    final kilometers = GeoMath.haversineKm(
+      driverLatitude,
+      driverLongitude,
+      pickupLatitude,
+      pickupLongitude,
+    );
+    lines.add(
+      'Pickup about ${DistanceFormatter.fromKilometers(kilometers)} away',
+    );
+  }
+  final distance = (bid['distance_km'] as num?)?.toDouble();
+  final minutes = (bid['duration_minutes'] as num?)?.round();
+  final parts = [
+    if (distance != null && distance > 0)
+      DistanceFormatter.fromKilometers(distance),
+    if (minutes != null && minutes > 0) '$minutes min',
+  ];
+  if (parts.isNotEmpty) lines.add('Trip ${parts.join(' · ')}');
+  return lines;
 }

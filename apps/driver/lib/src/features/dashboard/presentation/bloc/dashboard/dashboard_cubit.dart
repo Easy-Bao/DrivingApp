@@ -462,10 +462,40 @@ class DashboardCubit({
         return false;
       }(),
       Ok() => () {
-        removeActiveBid(sessionId);
+        dismissRideRequest(sessionId);
         return true;
       }(),
     };
+  }
+
+  /// Hides [sessionId] until it expires, so a later refresh that still lists
+  /// the open request does not show it to this driver again.
+  void dismissRideRequest(String sessionId) {
+    _offerStore.recordDismissedOfferSession(
+      sessionId,
+      candidates: [...state.activeBids, ...state.submittedOffers],
+    );
+    removeActiveBid(sessionId);
+  }
+
+  /// Withdraws the pending offer on [sessionId] and stops showing it.
+  Future<bool> withdrawRideOffer(String sessionId) async {
+    final result = await _repository.withdrawRideOfferResult(sessionId);
+    if (isClosed) return false;
+    switch (result) {
+      case Err(:final failure):
+        emit(
+          state.copyWith(errorMessage: ErrorHandler.getErrorMessage(failure)),
+        );
+        return false;
+      case Ok():
+        _offerStore.recordDismissedOfferSession(
+          sessionId,
+          candidates: [...state.submittedOffers, ...state.activeBids],
+        );
+        resolveSubmittedOffer(sessionId);
+        return true;
+    }
   }
 
   Future<bool> submitRideOffer({

@@ -34,6 +34,8 @@ abstract interface class DashboardRepository {
   Future<Result<RideSnapshot, Failure>> fetchRide(String rideId);
 
   Future<Result<void, Failure>> declineRideRequest(String sessionId);
+
+  Future<Result<void, Failure>> withdrawRideOffer(String sessionId);
 }
 
 extension DashboardRepositoryResultApi on DashboardRepository {
@@ -104,6 +106,13 @@ extension DashboardRepositoryResultApi on DashboardRepository {
   ) => captureResult(
     () => declineRideRequest(sessionId),
     message: 'Unable to decline this ride request. Please try again.',
+  );
+
+  Future<Result<void, DomainFailure>> withdrawRideOfferResult(
+    String sessionId,
+  ) => captureResult(
+    () => withdrawRideOffer(sessionId),
+    message: 'Unable to withdraw your offer. Please try again.',
   );
 
   Future<Result<RideSnapshot, DomainFailure>> fetchRideResult(String rideId) {

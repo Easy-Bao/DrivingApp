@@ -2,9 +2,14 @@ final class DashboardOfferStore {
   DashboardOfferStore({required this._now});
 
   static const int _maxTerminalRideIds = 100;
+  static const int _maxDismissedOfferSessions = 200;
 
   final DateTime Function() _now;
   final Map<String, DateTime> _resolvedOfferSessions = <String, DateTime>{};
+
+  /// Requests the driver turned down or withdrew from. Kept until they expire,
+  /// even across going offline, so a later refresh never shows them again.
+  final Map<String, DateTime> _dismissedOfferSessions = <String, DateTime>{};
   final Set<String> _terminalRideIds = <String>{};
 
   bool isTerminalRide(String rideId) => _terminalRideIds.contains(rideId);
@@ -22,14 +27,19 @@ final class DashboardOfferStore {
   /// Forgets everything recorded for the signed-out driver.
   void clear() {
     _resolvedOfferSessions.clear();
+    _dismissedOfferSessions.clear();
     _terminalRideIds.clear();
   }
 
-  bool isResolvedOfferSession(String sessionId) {
-    final expiresAt = _resolvedOfferSessions[sessionId];
+  bool isResolvedOfferSession(String sessionId) =>
+      _isRetained(_resolvedOfferSessions, sessionId) ||
+      _isRetained(_dismissedOfferSessions, sessionId);
+
+  bool _isRetained(Map<String, DateTime> sessions, String sessionId) {
+    final expiresAt = sessions[sessionId];
     if (expiresAt == null) return false;
     if (expiresAt.isAfter(_now())) return true;
-    _resolvedOfferSessions.remove(sessionId);
+    sessions.remove(sessionId);
     return false;
   }
 
@@ -37,6 +47,23 @@ final class DashboardOfferStore {
     String sessionId, {
     required Iterable<Map<String, dynamic>> candidates,
   }) {
+    _resolvedOfferSessions[sessionId] = _retentionUntil(sessionId, candidates);
+  }
+
+  void recordDismissedOfferSession(
+    String sessionId, {
+    required Iterable<Map<String, dynamic>> candidates,
+  }) {
+    _dismissedOfferSessions[sessionId] = _retentionUntil(sessionId, candidates);
+    while (_dismissedOfferSessions.length > _maxDismissedOfferSessions) {
+      _dismissedOfferSessions.remove(_dismissedOfferSessions.keys.first);
+    }
+  }
+
+  DateTime _retentionUntil(
+    String sessionId,
+    Iterable<Map<String, dynamic>> candidates,
+  ) {
     Map<String, dynamic>? matchingBid;
     for (final bid in candidates) {
       if (normalizedString(bid['id']) == sessionId) {
@@ -47,10 +74,9 @@ final class DashboardOfferStore {
     final expiresAt = DateTime.tryParse(
       normalizedString(matchingBid?['expires_at']) ?? '',
     );
-    final retentionUntil = expiresAt != null && expiresAt.isAfter(_now())
+    return expiresAt != null && expiresAt.isAfter(_now())
         ? expiresAt
         : _now().add(const Duration(minutes: 2));
-    _resolvedOfferSessions[sessionId] = retentionUntil;
   }
 
   ({
@@ -81,6 +107,9 @@ final class DashboardOfferStore {
         })
         .toList(growable: false);
     _resolvedOfferSessions.removeWhere(
+      (_, expiresAt) => !expiresAt.isAfter(now),
+    );
+    _dismissedOfferSessions.removeWhere(
       (_, expiresAt) => !expiresAt.isAfter(now),
     );
     final changed =

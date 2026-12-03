@@ -450,6 +450,24 @@ final class DashboardRepositoryImpl implements DashboardRepository {
   }
 
   @override
+  Future<Result<void, Failure>> withdrawRideOffer(String sessionId) async {
+    if (sessionId.trim().isEmpty) {
+      return const Err(ValidationFailure('The ride request is invalid.'));
+    }
+    try {
+      await _rideOfferDataSource.withdrawOffer(sessionId);
+      return const Ok(null);
+    } catch (error) {
+      return Err(
+        FailureMapper.fromException(
+          error,
+          serverMessage: 'Unable to withdraw your offer. Please try again.',
+        ),
+      );
+    }
+  }
+
+  @override
   Future<Result<void, Failure>> declineRideRequest(String sessionId) async {
     if (sessionId.trim().isEmpty) {
       return const Err(ValidationFailure('The ride request is invalid.'));

@@ -1039,4 +1039,82 @@ void main() {
       },
     );
   });
+
+  group('DashboardCubit — requests the driver turned down', () {
+    const broadcast = <String, dynamic>{
+      'id': 'broadcast-1',
+      'expires_at': '2099-01-01T00:00:00Z',
+    };
+
+    void stubOpenBroadcast() {
+      when(() => repo.getDispatchSnapshot(includeOffers: true)).thenAnswer(
+        (_) async => const Ok(DispatchSnapshot(rideOffers: [broadcast])),
+      );
+    }
+
+    test('a declined broadcast stays hidden on later refreshes', () async {
+      stubOpenBroadcast();
+      final cubit = _makeCubit(repo);
+      addTearDown(cubit.close);
+      await cubit.loadDispatchSnapshot();
+      expect(cubit.state.activeBids, [broadcast]);
+
+      cubit.dismissRideRequest('broadcast-1');
+      await cubit.loadDispatchSnapshot(silent: true);
+      await cubit.loadDispatchSnapshot(silent: true);
+
+      expect(cubit.state.activeBids, isEmpty);
+    });
+
+    test('a declined broadcast stays hidden after going offline', () async {
+      stubOpenBroadcast();
+      final cubit = _makeCubit(repo);
+      addTearDown(cubit.close);
+      await cubit.loadDispatchSnapshot();
+
+      cubit
+        ..dismissRideRequest('broadcast-1')
+        ..clearActiveBids();
+      await cubit.loadDispatchSnapshot(silent: true);
+
+      expect(cubit.state.activeBids, isEmpty);
+    });
+
+    test('withdrawing an offer removes it and keeps it hidden', () async {
+      stubOpenBroadcast();
+      when(() => repo.withdrawRideOffer('broadcast-1'))
+          .thenAnswer((_) async => const Ok(null));
+      final cubit = _makeCubit(repo);
+      addTearDown(cubit.close);
+      await cubit.loadDispatchSnapshot();
+      cubit.markOfferSubmitted('broadcast-1');
+      expect(cubit.state.submittedOffers, hasLength(1));
+
+      expect(await cubit.withdrawRideOffer('broadcast-1'), isTrue);
+      await cubit.loadDispatchSnapshot(silent: true);
+
+      expect(cubit.state.submittedOffers, isEmpty);
+      expect(cubit.state.activeBids, isEmpty);
+    });
+
+    test('a failed withdrawal keeps the offer and reports why', () async {
+      when(() => repo.withdrawRideOffer('broadcast-1')).thenAnswer(
+        (_) async => const Err(ServerFailure('Offer already confirmed.')),
+      );
+      final cubit = _makeCubit(repo);
+      addTearDown(cubit.close);
+      cubit.emit(
+        const DashboardState(
+          submittedOffers: [
+            {...broadcast, 'local_offer_submitted': true},
+          ],
+        ),
+      );
+
+      expect(await cubit.withdrawRideOffer('broadcast-1'), isFalse);
+
+      expect(cubit.state.submittedOffers, hasLength(1));
+      expect(cubit.state.errorMessage, isNotNull);
+    });
+  });
 }
