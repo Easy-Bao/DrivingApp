@@ -13,6 +13,7 @@ class const MapPinBottomSheet({
   required this.subAddress,
   required this.isGeocoding,
   this.isLocatingCurrent = false,
+  this.helperText,
   required this.onUseCurrentLocation,
   required this.onConfirm,
 }) extends StatelessWidget {
@@ -22,6 +23,7 @@ class const MapPinBottomSheet({
   final String subAddress;
   final bool isGeocoding;
   final bool isLocatingCurrent;
+  final String? helperText;
   final VoidCallback onUseCurrentLocation;
   final VoidCallback onConfirm;
 
@@ -62,12 +64,30 @@ class const MapPinBottomSheet({
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                locationLabel,
-                style: textStyles.labelMedium?.copyWith(
-                  color: colors.onSurfaceVariant,
-                  fontWeight: FontWeight.w500,
-                ),
+              Row(
+                children: [
+                  Text(
+                    locationLabel,
+                    style: textStyles.labelMedium?.copyWith(
+                      color: colors.onSurfaceVariant,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                  if (helperText case final hint? when hint.isNotEmpty) ...[
+                    const SizedBox(width: AppSpacing.sm),
+                    Expanded(
+                      child: Text(
+                        hint,
+                        textAlign: TextAlign.end,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: textStyles.bodySmall?.copyWith(
+                          color: colors.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
               ),
               const SizedBox(height: AppSpacing.xs),
               Semantics(

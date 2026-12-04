@@ -258,18 +258,7 @@ class _SavedPlacePageState extends State<SavedPlacePage> {
         leading: IconButton(
           onPressed: () => context.popOrGo(HomeRoutes.home),
           tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-          style:
-              IconButton.styleFrom(
-                enableFeedback: false,
-                splashFactory: NoSplash.splashFactory,
-              ).copyWith(
-                overlayColor: WidgetStateProperty.resolveWith((states) {
-                  if (states.contains(WidgetState.focused)) {
-                    return colorScheme.primary.withValues(alpha: 0.12);
-                  }
-                  return Colors.transparent;
-                }),
-              ),
+          style: AppQuietInteraction.iconButtonStyle(colorScheme),
           icon: Icon(
             LucideIcons.arrow_left,
             color: colorScheme.onSurface,
@@ -278,12 +267,21 @@ class _SavedPlacePageState extends State<SavedPlacePage> {
         ),
         title: Text(
           'Saved places',
-          style: context.textStyles.titleLarge?.copyWith(
-            fontWeight: FontWeight.w600,
-            letterSpacing: -0.3,
+          style: context.textStyles.titleMedium?.copyWith(
+            fontWeight: FontWeight.w500,
+            letterSpacing: -0.2,
+            color: colorScheme.onSurface,
           ),
         ),
         centerTitle: true,
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(1),
+          child: Divider(
+            height: 1,
+            thickness: 1,
+            color: colorScheme.outlineVariant.withValues(alpha: 0.7),
+          ),
+        ),
       ),
       body: SafeArea(
         top: false,

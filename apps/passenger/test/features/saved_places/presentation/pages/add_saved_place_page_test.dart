@@ -185,4 +185,141 @@ void main() {
 
     expect(find.text('7 Gym Rd'), findsOneWidget);
   });
+
+  testWidgets(
+    'quick label suggestions exclude taken names, apply label and matching icon, and support clearing',
+    (tester) async {
+      SavedPlace? savedPlace;
+      const place = Place(
+        id: 'place-1',
+        name: 'Purok 4, Rizal Avenue',
+        fullAddress: 'Purok 4, Rizal Avenue, Pagadian City',
+        latitude: 7.828,
+        longitude: 123.434,
+      );
+
+      final router = GoRouter(
+        initialLocation: '/',
+        routes: [
+          GoRoute(
+            path: '/',
+            builder: (context, state) => Scaffold(
+              body: Center(
+                child: TextButton(
+                  onPressed: () async {
+                    savedPlace = await context.push<SavedPlace>('/add');
+                  },
+                  child: const Text('Open'),
+                ),
+              ),
+            ),
+          ),
+          GoRoute(
+            path: '/add',
+            builder: (context, state) => AddCategoryPage(
+              initialPlace: place,
+              takenLabels: const ['Home'],
+              mapPreviewBuilder: (_) =>
+                  const ColoredBox(color: Colors.transparent),
+            ),
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+
+      await tester.pumpWidget(
+        MaterialApp.router(theme: AppTheme.main, routerConfig: router),
+      );
+      await tester.tap(find.text('Open'));
+      await tester.pumpAndSettle();
+
+      // Home is taken, so its quick-label chip is omitted while Gym is offered.
+      expect(
+        find.byKey(const ValueKey<String>('add-place-preset-home')),
+        findsNothing,
+      );
+      expect(
+        find.byKey(const ValueKey<String>('add-place-preset-gym')),
+        findsOneWidget,
+      );
+
+      // Clear the reverse-geocoded street name in one tap.
+      await tester.tap(
+        find.byKey(const ValueKey<String>('add-place-clear-name')),
+      );
+      await tester.pump();
+      expect(
+        tester
+            .widget<TextField>(
+              find.byKey(const ValueKey<String>('add-place-name-field')),
+            )
+            .controller
+            ?.text,
+        isEmpty,
+      );
+
+      // Select the Gym quick suggestion.
+      final gymPreset = find.byKey(
+        const ValueKey<String>('add-place-preset-gym'),
+      );
+      await tester.ensureVisible(gymPreset);
+      await tester.tap(gymPreset);
+      await tester.pumpAndSettle();
+
+      final previewTitle = tester.widget<Text>(
+        find.byKey(const ValueKey<String>('add-place-preview-title')),
+      );
+      expect(previewTitle.data, 'Gym');
+
+      await tester.tap(find.byKey(const ValueKey<String>('add-place-save')));
+      await tester.pumpAndSettle();
+
+      expect(savedPlace, isNotNull);
+      expect(savedPlace!.label, 'Gym');
+      expect(savedPlace!.iconName, 'dumbbell');
+    },
+  );
+
+  testWidgets(
+    'fits narrow large-text viewports cleanly without overflow and shows bottom primary Save CTA',
+    (tester) async {
+      tester.view.physicalSize = const Size(320, 640);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      const place = Place(
+        id: 'place-1',
+        name: 'Coffee Lab',
+        fullAddress: '123 Bonifacio High St, Taguig',
+        latitude: 14.5505,
+        longitude: 121.0509,
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.main,
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: const TextScaler.linear(1.8)),
+            child: child!,
+          ),
+          home: AddCategoryPage(
+            initialPlace: place,
+            mapPreviewBuilder: (_) =>
+                const ColoredBox(color: Colors.transparent),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Add place'), findsOneWidget);
+      expect(find.text('Save place'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey<String>('add-place-save')),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

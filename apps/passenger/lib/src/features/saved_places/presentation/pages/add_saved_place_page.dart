@@ -48,6 +48,8 @@ class _AddCategoryPageState extends State<AddCategoryPage> {
   double _lat = 0.0;
   double _lng = 0.0;
   String? _nameError;
+  String _typedName = '';
+  bool _hasRawText = false;
   AppMapController? _mapController;
   MapPointAnnotationManager? _pinAnnotationManager;
   int _pinRequestId = 0;
@@ -61,6 +63,8 @@ class _AddCategoryPageState extends State<AddCategoryPage> {
     final defaultLabel = widget.initialLabel ?? initialPlace?.name;
     if (defaultLabel != null) {
       _controller.text = defaultLabel;
+      _typedName = defaultLabel.trim();
+      _hasRawText = defaultLabel.isNotEmpty;
     }
     if (widget.initialIconName case final iconName?) {
       _selectedIcon = _iconDataFromName(iconName);
@@ -86,9 +90,39 @@ class _AddCategoryPageState extends State<AddCategoryPage> {
   }
 
   void _handleNameChanged() {
-    if (_nameError != null && _controller.text.trim().isNotEmpty && mounted) {
-      setState(() => _nameError = null);
+    if (!mounted) return;
+    final hasRawText = _controller.text.isNotEmpty;
+    final trimmed = _controller.text.trim();
+    final shouldClearError = _nameError != null && trimmed.isNotEmpty;
+    if (_typedName == trimmed &&
+        _hasRawText == hasRawText &&
+        !shouldClearError) {
+      return;
     }
+    setState(() {
+      _typedName = trimmed;
+      _hasRawText = hasRawText;
+      if (shouldClearError) {
+        _nameError = null;
+      }
+    });
+  }
+
+  void _clearName() {
+    _controller.clear();
+  }
+
+  void _applyPreset(SavedPlacePreset preset) {
+    _controller.value = TextEditingValue(
+      text: preset.label,
+      selection: TextSelection.collapsed(offset: preset.label.length),
+    );
+    setState(() {
+      _typedName = preset.label;
+      _hasRawText = preset.label.isNotEmpty;
+      _selectedIcon = preset.icon;
+      _nameError = null;
+    });
   }
 
   Future<void> _initLocation() async {
@@ -235,6 +269,23 @@ class _AddCategoryPageState extends State<AddCategoryPage> {
     return LucideIcons.map_pin;
   }
 
+  List<SavedPlacePreset> _availablePresets() {
+    if (widget.isEditing) return const <SavedPlacePreset>[];
+    return [
+      for (final preset in savedPlaceQuickPresets)
+        if (!isSavedPlaceLabelTaken(widget.takenLabels, preset.label)) preset,
+    ];
+  }
+
+  String? _matchingPresetName(List<SavedPlacePreset> presets) {
+    final normalized = _typedName.toLowerCase();
+    if (normalized.isEmpty) return null;
+    for (final preset in presets) {
+      if (preset.label.toLowerCase() == normalized) return preset.name;
+    }
+    return null;
+  }
+
   Widget _getMapView(BuildContext context) {
     final customBuilder = widget.mapPreviewBuilder;
     if (customBuilder != null) {
@@ -264,61 +315,81 @@ class _AddCategoryPageState extends State<AddCategoryPage> {
             : _isLocationPinned
             ? 'Location pinned'
             : 'Location unavailable');
+    final previewTitle = _typedName.isNotEmpty
+        ? _typedName
+        : (_isLoadingLocation
+              ? 'Finding location'
+              : _isLocationPinned
+              ? 'Selected location'
+              : 'Location needed');
+    final availablePresets = _availablePresets();
+    final selectedPresetName = _matchingPresetName(availablePresets);
+
+    final mapContent = _isLoadingLocation
+        ? Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                SizedBox.square(
+                  dimension: 22,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: colorScheme.onSurface,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                Text(
+                  'Finding your location...',
+                  style: textStyles.bodySmall?.copyWith(
+                    color: colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          )
+        : _isLocationPinned
+        ? _getMapView(context)
+        : SavedPlaceLocationUnavailableView(
+            onRetry: () {
+              setState(() => _isLoadingLocation = true);
+              unawaited(_initLocation());
+            },
+          );
 
     return Scaffold(
+      backgroundColor: context.canvasColor,
       appBar: AppBar(
         backgroundColor: context.canvasColor,
         scrolledUnderElevation: 0,
         leading: IconButton(
           onPressed: () => context.popOrGo(HomeRoutes.home),
           tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
-          style:
-              IconButton.styleFrom(
-                enableFeedback: false,
-                splashFactory: NoSplash.splashFactory,
-              ).copyWith(
-                overlayColor: WidgetStateProperty.resolveWith((states) {
-                  if (states.contains(WidgetState.focused)) {
-                    return colorScheme.primary.withValues(alpha: 0.12);
-                  }
-                  return Colors.transparent;
-                }),
-              ),
+          style: AppQuietInteraction.iconButtonStyle(colorScheme),
           icon: Icon(LucideIcons.x, color: colorScheme.onSurface, size: 20),
         ),
         title: Text(
           widget.isEditing ? 'Edit place' : 'Add place',
-          style: textStyles.titleLarge?.copyWith(
-            fontWeight: FontWeight.w600,
-            letterSpacing: -0.3,
+          style: textStyles.titleMedium?.copyWith(
+            fontWeight: FontWeight.w500,
+            letterSpacing: -0.2,
+            color: colorScheme.onSurface,
           ),
         ),
         centerTitle: true,
-        actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: AppSpacing.sm),
-            child: TextButton(
-              key: const ValueKey<String>('add-place-save'),
-              onPressed: canSave ? _handleSave : null,
-              style:
-                  TextButton.styleFrom(
-                    foregroundColor: colorScheme.onSurface,
-                    disabledForegroundColor: colorScheme.onSurfaceVariant
-                        .withValues(alpha: 0.42),
-                    enableFeedback: false,
-                    splashFactory: NoSplash.splashFactory,
-                  ).copyWith(
-                    overlayColor: WidgetStateProperty.resolveWith((states) {
-                      if (states.contains(WidgetState.focused)) {
-                        return colorScheme.primary.withValues(alpha: 0.12);
-                      }
-                      return Colors.transparent;
-                    }),
-                  ),
-              child: const Text('Save'),
-            ),
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(1),
+          child: Divider(
+            height: 1,
+            thickness: 1,
+            color: colorScheme.outlineVariant.withValues(alpha: 0.7),
           ),
-        ],
+        ),
+      ),
+      bottomNavigationBar: SavedPlaceSaveBar(
+        isEditing: widget.isEditing,
+        canSave: canSave,
+        isLoadingLocation: _isLoadingLocation,
+        onSave: _handleSave,
       ),
       body: SafeArea(
         top: false,
@@ -328,10 +399,11 @@ class _AddCategoryPageState extends State<AddCategoryPage> {
                 ? AppLayout.pagePadding
                 : AppLayout.pagePaddingWide;
             return SingleChildScrollView(
+              key: const ValueKey<String>('add-place-scroll'),
               physics: const ClampingScrollPhysics(),
               padding: EdgeInsets.fromLTRB(
                 horizontalPadding,
-                AppSpacing.md,
+                AppSpacing.lg,
                 horizontalPadding,
                 AppSpacing.xxxl,
               ),
@@ -341,115 +413,34 @@ class _AddCategoryPageState extends State<AddCategoryPage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(AppRadius.lg),
-                        child: Container(
-                          height: 220,
-                          decoration: BoxDecoration(
-                            color: colorScheme.surfaceContainerHighest,
-                            borderRadius: BorderRadius.circular(AppRadius.lg),
-                            border: Border.all(
-                              color: colorScheme.outlineVariant,
-                            ),
-                          ),
-                          child: _isLoadingLocation
-                              ? Center(
-                                  child: SizedBox.square(
-                                    dimension: 22,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                      color: colorScheme.onSurface,
-                                    ),
-                                  ),
-                                )
-                              : _isLocationPinned
-                              ? _getMapView(context)
-                              : SavedPlaceLocationUnavailableView(
-                                  onRetry: () {
-                                    setState(() => _isLoadingLocation = true);
-                                    unawaited(_initLocation());
-                                  },
-                                ),
-                        ),
-                      ),
-                      const SizedBox(height: AppSpacing.xxl),
                       const SavedPlaceFieldLabel('Location'),
                       const SizedBox(height: AppSpacing.sm),
-                      SavedPlaceLocationCard(
+                      SavedPlaceLocationPreviewCard(
+                        previewTitle: previewTitle,
                         addressLabel: addressLabel,
+                        selectedIcon: _selectedIcon,
+                        isLoadingLocation: _isLoadingLocation,
                         isLocationPinned: _isLocationPinned,
+                        mapContent: mapContent,
+                        onAdjustPin: () => unawaited(_adjustPin()),
                       ),
-                      if (!_isLoadingLocation)
-                        Align(
-                          alignment: Alignment.centerLeft,
-                          child: TextButton(
-                            key: const ValueKey<String>('add-place-adjust-pin'),
-                            onPressed: () => unawaited(_adjustPin()),
-                            child: Text(
-                              _isLocationPinned ? 'Adjust pin' : 'Pick on map',
-                            ),
-                          ),
-                        ),
                       const SizedBox(height: AppSpacing.xxl),
-                      const SavedPlaceFieldLabel('Name this place'),
+                      const SavedPlaceFieldLabel('Details'),
                       const SizedBox(height: AppSpacing.sm),
-                      TextField(
-                        key: const ValueKey<String>('add-place-name-field'),
+                      SavedPlaceNameCard(
                         controller: _controller,
-                        textCapitalization: TextCapitalization.words,
-                        textInputAction: TextInputAction.done,
-                        onSubmitted: (_) {
-                          if (canSave) _handleSave();
-                        },
-                        style: textStyles.bodyLarge?.copyWith(
-                          fontWeight: FontWeight.w500,
-                        ),
-                        decoration: InputDecoration(
-                          hintText: "e.g. Ate's house",
-                          hintStyle: textStyles.bodyMedium?.copyWith(
-                            color: colorScheme.onSurfaceVariant,
-                          ),
-                          filled: true,
-                          fillColor: colorScheme.surfaceContainerLowest,
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: AppSpacing.lg,
-                            vertical: 15,
-                          ),
-                          enabledBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(AppRadius.lg),
-                            borderSide: BorderSide(
-                              color: _nameError != null
-                                  ? colorScheme.error
-                                  : colorScheme.outlineVariant,
-                            ),
-                          ),
-                          focusedBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(AppRadius.lg),
-                            borderSide: BorderSide(
-                              color: _nameError != null
-                                  ? colorScheme.error
-                                  : colorScheme.primary,
-                              width: 1.5,
-                            ),
-                          ),
-                        ),
+                        hasText: _hasRawText,
+                        nameError: _nameError,
+                        canSave: canSave,
+                        availablePresets: availablePresets,
+                        selectedPresetName: selectedPresetName,
+                        onSubmitted: _handleSave,
+                        onClear: _clearName,
+                        onPresetSelected: _applyPreset,
                       ),
-                      if (_nameError case final nameError?) ...[
-                        const SizedBox(height: AppSpacing.xs + 2),
-                        Semantics(
-                          liveRegion: true,
-                          child: Text(
-                            nameError,
-                            style: textStyles.labelMedium?.copyWith(
-                              color: colorScheme.error,
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                        ),
-                      ],
                       const SizedBox(height: AppSpacing.xxl),
                       const SavedPlaceFieldLabel('Icon'),
-                      const SizedBox(height: AppSpacing.md),
+                      const SizedBox(height: AppSpacing.sm),
                       SavedPlaceIconPicker(
                         selectedIcon: _selectedIcon,
                         animationDuration: animationDuration,

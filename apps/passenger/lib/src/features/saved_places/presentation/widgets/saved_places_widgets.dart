@@ -2,8 +2,9 @@ import 'package:design_system/design_system.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:passenger/src/features/saved_places/domain/entities/saved_place.dart';
+import 'package:passenger/src/features/saved_places/presentation/widgets/saved_place_icon.dart';
 
-const double _tileIconSize = 36;
+const double _tileIconSize = 40;
 const double _tileIconGap = 14;
 const double _tileDividerIndent = AppSpacing.lg + _tileIconSize + _tileIconGap;
 
@@ -39,31 +40,78 @@ Future<void> showSavedPlaceOptionsSheet(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              place.label,
-              style: textStyles.titleLarge?.copyWith(
-                fontWeight: FontWeight.w600,
-                letterSpacing: -0.3,
-                color: colorScheme.onSurface,
-              ),
-            ),
-            if (place.savedAddress case final savedAddress?
-                when savedAddress.isNotEmpty) ...[
-              const SizedBox(height: AppSpacing.xs),
-              Text(
-                savedAddress,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: textStyles.bodySmall?.copyWith(
-                  color: colorScheme.onSurfaceVariant,
-                  height: 1.4,
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                ExcludeSemantics(
+                  child: Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: place.isDefault
+                          ? colorScheme.primaryContainer
+                          : colorScheme.surfaceContainerHighest,
+                      shape: BoxShape.circle,
+                    ),
+                    alignment: Alignment.center,
+                    child: Icon(
+                      savedPlaceIconFromName(place.iconName),
+                      size: 18,
+                      color: place.isDefault
+                          ? colorScheme.onPrimaryContainer
+                          : colorScheme.onSurface,
+                    ),
+                  ),
                 ),
-              ),
-            ],
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              place.label,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: textStyles.titleMedium?.copyWith(
+                                fontWeight: FontWeight.w500,
+                                letterSpacing: -0.2,
+                                color: colorScheme.onSurface,
+                              ),
+                            ),
+                          ),
+                          if (place.isDefault) ...[
+                            const SizedBox(width: AppSpacing.sm),
+                            const _OnHomeBadge(),
+                          ],
+                        ],
+                      ),
+                      if (place.savedAddress case final savedAddress?
+                          when savedAddress.isNotEmpty) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          savedAddress,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: textStyles.bodySmall?.copyWith(
+                            color: colorScheme.onSurfaceVariant,
+                            height: 1.38,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
+            ),
             const SizedBox(height: AppSpacing.md),
             if (!place.isDefault) ...[
               const _SavedPlacesDivider(),
               _SavedPlaceSheetAction(
+                icon: LucideIcons.house,
                 title: 'Show on Home',
                 onTap: () => closeThen(sheetContext, onSetDefault),
               ),
@@ -71,17 +119,20 @@ Future<void> showSavedPlaceOptionsSheet(
             if (onEditDetails != null) ...[
               const _SavedPlacesDivider(),
               _SavedPlaceSheetAction(
+                icon: LucideIcons.pencil,
                 title: 'Edit details',
                 onTap: () => closeThen(sheetContext, onEditDetails),
               ),
             ],
             const _SavedPlacesDivider(),
             _SavedPlaceSheetAction(
+              icon: LucideIcons.map_pin,
               title: 'Change location',
               onTap: () => closeThen(sheetContext, onChangeLocation),
             ),
             const _SavedPlacesDivider(),
             _SavedPlaceSheetAction(
+              icon: LucideIcons.trash_2,
               title: 'Remove',
               isDestructive: true,
               onTap: () => closeThen(sheetContext, onRemove),
@@ -127,14 +178,17 @@ class const SavedPlacesSection({
         AppSurfaceCard(
           color: colorScheme.surfaceContainerLowest,
           padding: EdgeInsets.zero,
-          child: Column(
-            children: [
-              for (var index = 0; index < children.length; index++) ...[
-                if (index > 0)
-                  const _SavedPlacesDivider(indent: _tileDividerIndent),
-                children[index],
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(AppRadius.lg - 1),
+            child: Column(
+              children: [
+                for (var index = 0; index < children.length; index++) ...[
+                  if (index > 0)
+                    const _SavedPlacesDivider(indent: _tileDividerIndent),
+                  children[index],
+                ],
               ],
-            ],
+            ),
           ),
         ),
       ],
@@ -175,9 +229,11 @@ class const SavedPlaceTile({
         onTap: onTap,
         leading: Container(
           decoration: BoxDecoration(
-            color: isConfigured
-                ? colorScheme.surfaceContainerHighest
-                : Colors.transparent,
+            color: !isConfigured
+                ? Colors.transparent
+                : isDefault
+                ? colorScheme.primaryContainer
+                : colorScheme.surfaceContainerHighest,
             shape: BoxShape.circle,
             border: isConfigured
                 ? null
@@ -186,19 +242,35 @@ class const SavedPlaceTile({
           alignment: Alignment.center,
           child: Icon(
             icon,
-            size: 17,
-            color: isConfigured
-                ? colorScheme.onSurface
-                : colorScheme.onSurfaceVariant,
+            size: 18,
+            color: !isConfigured
+                ? colorScheme.onSurfaceVariant
+                : isDefault
+                ? colorScheme.onPrimaryContainer
+                : colorScheme.onSurface,
           ),
         ),
         trailing: isConfigured
-            ? null
-            : Text(
-                'Add',
-                style: textStyles.labelLarge?.copyWith(
-                  fontWeight: FontWeight.w500,
-                  color: colorScheme.primary,
+            ? Icon(
+                LucideIcons.ellipsis,
+                size: 17,
+                color: colorScheme.onSurfaceVariant,
+              )
+            : Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.md,
+                  vertical: 5,
+                ),
+                decoration: BoxDecoration(
+                  color: colorScheme.primaryContainer.withValues(alpha: 0.72),
+                  borderRadius: BorderRadius.circular(AppRadius.pill),
+                ),
+                child: Text(
+                  'Add',
+                  style: textStyles.labelMedium?.copyWith(
+                    fontWeight: FontWeight.w500,
+                    color: colorScheme.onPrimaryContainer,
+                  ),
                 ),
               ),
         child: Column(
@@ -247,6 +319,7 @@ class const SavedPlacesAddTile({super.key, required this.onTap})
   @override
   Widget build(BuildContext context) {
     final colorScheme = context.colorScheme;
+    final textStyles = context.textStyles;
     return Semantics(
       button: true,
       label: 'Add a place',
@@ -254,14 +327,44 @@ class const SavedPlacesAddTile({super.key, required this.onTap})
       child: _SavedPlaceRow(
         key: const ValueKey<String>('saved-places-add-button'),
         onTap: onTap,
-        leading: Icon(LucideIcons.plus, size: 18, color: colorScheme.primary),
-        child: Text(
-          'Add a place',
-          style: context.textStyles.titleSmall?.copyWith(
-            fontSize: 15,
-            fontWeight: FontWeight.w500,
-            color: colorScheme.primary,
+        leading: Container(
+          decoration: BoxDecoration(
+            color: colorScheme.primaryContainer.withValues(alpha: 0.75),
+            shape: BoxShape.circle,
           ),
+          alignment: Alignment.center,
+          child: Icon(
+            LucideIcons.plus,
+            size: 18,
+            color: colorScheme.onPrimaryContainer,
+          ),
+        ),
+        trailing: Icon(
+          LucideIcons.chevron_right,
+          size: 17,
+          color: colorScheme.onSurfaceVariant,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Add a place',
+              style: textStyles.titleSmall?.copyWith(
+                fontSize: 15,
+                fontWeight: FontWeight.w500,
+                color: colorScheme.primary,
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              'Pin a favorite spot for quicker booking',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: textStyles.bodySmall?.copyWith(
+                color: colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -283,41 +386,41 @@ class const _SavedPlaceRow({
   @override
   Widget build(BuildContext context) {
     final trailing = this.trailing;
-    final focusColor = context.colorScheme.primary.withValues(alpha: 0.12);
-    return InkWell(
-      onTap: onTap,
-      enableFeedback: false,
-      splashFactory: NoSplash.splashFactory,
-      splashColor: Colors.transparent,
-      highlightColor: Colors.transparent,
-      hoverColor: Colors.transparent,
-      overlayColor: WidgetStateProperty.resolveWith(
-        (states) => states.contains(WidgetState.focused)
-            ? focusColor
-            : Colors.transparent,
-      ),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(
-          minHeight: AppSize.minimumTouchTarget + 16,
+    return Material(
+      type: MaterialType.transparency,
+      child: InkWell(
+        onTap: onTap,
+        enableFeedback: false,
+        splashFactory: NoSplash.splashFactory,
+        splashColor: Colors.transparent,
+        highlightColor: Colors.transparent,
+        hoverColor: Colors.transparent,
+        overlayColor: AppQuietInteraction.focusOverlay(
+          context.colorScheme.primary,
         ),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.lg,
-            vertical: AppSpacing.md,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(
+            minHeight: AppSize.minimumTouchTarget + 16,
           ),
-          child: Row(
-            children: [
-              SizedBox.square(
-                dimension: _tileIconSize,
-                child: Center(child: leading),
-              ),
-              const SizedBox(width: _tileIconGap),
-              Expanded(child: child),
-              if (trailing != null) ...[
-                const SizedBox(width: AppSpacing.sm),
-                trailing,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.lg,
+              vertical: AppSpacing.md,
+            ),
+            child: Row(
+              children: [
+                SizedBox.square(
+                  dimension: _tileIconSize,
+                  child: Center(child: leading),
+                ),
+                const SizedBox(width: _tileIconGap),
+                Expanded(child: child),
+                if (trailing != null) ...[
+                  const SizedBox(width: AppSpacing.sm),
+                  trailing,
+                ],
               ],
-            ],
+            ),
           ),
         ),
       ),
@@ -344,15 +447,15 @@ class const _OnHomeBadge() extends StatelessWidget {
   Widget build(BuildContext context) {
     final colorScheme = context.colorScheme;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
       decoration: BoxDecoration(
+        color: colorScheme.primaryContainer.withValues(alpha: 0.65),
         borderRadius: BorderRadius.circular(AppRadius.pill),
-        border: Border.all(color: colorScheme.outlineVariant),
       ),
       child: Text(
         'On Home',
         style: context.textStyles.labelSmall?.copyWith(
-          color: colorScheme.onSurface,
+          color: colorScheme.onPrimaryContainer,
           fontWeight: FontWeight.w500,
         ),
       ),
@@ -361,10 +464,12 @@ class const _OnHomeBadge() extends StatelessWidget {
 }
 
 class const _SavedPlaceSheetAction({
+  required this.icon,
   required this.title,
   this.isDestructive = false,
   required this.onTap,
 }) extends StatelessWidget {
+  final IconData icon;
   final String title;
   final bool isDestructive;
   final VoidCallback onTap;
@@ -375,31 +480,52 @@ class const _SavedPlaceSheetAction({
     final foregroundColor = isDestructive
         ? colorScheme.error
         : colorScheme.onSurface;
+    final badgeColor = isDestructive
+        ? colorScheme.errorContainer.withValues(alpha: 0.6)
+        : colorScheme.surfaceContainerHighest;
 
-    return InkWell(
-      onTap: onTap,
-      enableFeedback: false,
-      splashFactory: NoSplash.splashFactory,
-      splashColor: Colors.transparent,
-      highlightColor: Colors.transparent,
-      hoverColor: Colors.transparent,
-      overlayColor: WidgetStateProperty.resolveWith(
-        (states) => states.contains(WidgetState.focused)
-            ? foregroundColor.withValues(alpha: 0.12)
-            : Colors.transparent,
-      ),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(
-          minHeight: AppSize.minimumTouchTarget + 8,
-        ),
-        child: Align(
-          alignment: AlignmentDirectional.centerStart,
-          child: Text(
-            title,
-            style: context.textStyles.titleSmall?.copyWith(
-              fontSize: 15,
-              fontWeight: FontWeight.w500,
-              color: foregroundColor,
+    return Material(
+      type: MaterialType.transparency,
+      child: InkWell(
+        onTap: onTap,
+        enableFeedback: false,
+        splashFactory: NoSplash.splashFactory,
+        splashColor: Colors.transparent,
+        highlightColor: Colors.transparent,
+        hoverColor: Colors.transparent,
+        overlayColor: AppQuietInteraction.focusOverlay(foregroundColor),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(
+            minHeight: AppSize.minimumTouchTarget + 8,
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+            child: Row(
+              children: [
+                ExcludeSemantics(
+                  child: Container(
+                    width: 34,
+                    height: 34,
+                    decoration: BoxDecoration(
+                      color: badgeColor,
+                      shape: BoxShape.circle,
+                    ),
+                    alignment: Alignment.center,
+                    child: Icon(icon, size: 16, color: foregroundColor),
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: Text(
+                    title,
+                    style: context.textStyles.titleSmall?.copyWith(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w500,
+                      color: foregroundColor,
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
         ),

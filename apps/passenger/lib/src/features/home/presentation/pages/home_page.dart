@@ -353,7 +353,10 @@ class _HomePageState extends State<HomePage> {
       if (selectedPlace == null || !mounted) return;
       final newPlace = await context.pushNamed<SavedPlace>(
         SavedPlacesRoutes.addCategory,
-        extra: {'place': selectedPlace},
+        extra: {
+          'place': selectedPlace,
+          'takenLabels': [for (final place in cubit.state.places) place.label],
+        },
       );
       if (newPlace != null && mounted) {
         await cubit.addPlace(newPlace);

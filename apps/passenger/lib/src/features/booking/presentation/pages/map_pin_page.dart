@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:design_system/design_system.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
+import 'package:foundation/foundation.dart';
 import 'package:go_router_modular/go_router_modular.dart';
 import 'package:maps/maps.dart';
 import 'package:material_ui/material_ui.dart';
@@ -10,6 +11,7 @@ import 'package:passenger/src/features/booking/booking_routes.dart';
 import 'package:passenger/src/features/booking/presentation/formatters/map_pin_address_formatter.dart';
 import 'package:passenger/src/features/booking/presentation/widgets/map_pin_bottom_sheet.dart';
 import 'package:passenger/src/features/booking/presentation/widgets/map_pin_map.dart';
+import 'package:passenger/src/features/booking/presentation/widgets/map_pin_saved_place_search.dart';
 import 'package:passenger/src/features/booking/presentation/widgets/map_selection_marker.dart';
 
 enum MapPinFlow { pickup, destination, savedPlace }
@@ -35,9 +37,26 @@ class const MapPinPage({
   super.key,
   this.flow = MapPinFlow.pickup,
   this.mapRetention,
+  this.initialLatitude,
+  this.initialLongitude,
+  this.searchPlaces,
+  this.mapBuilder,
 }) extends StatefulWidget {
   final MapPinFlow flow;
   final MapPinMapRetention? mapRetention;
+  final double? initialLatitude;
+  final double? initialLongitude;
+
+  /// Overrides place search in saved-place mode, for tests.
+  final Future<Result<List<Place>, PlaceFailure>> Function(
+    String query, {
+    double? latitude,
+    double? longitude,
+  })?
+  searchPlaces;
+
+  /// Overrides map surface rendering, for tests.
+  final WidgetBuilder? mapBuilder;
 
   @override
   State<MapPinPage> createState() => _MapPinPageState();
@@ -59,23 +78,40 @@ class _MapPinPageState()
   (double, double)? _geocodedPoint;
   bool _geocodeFailed = false;
   Timer? _idleGeocodeTimer;
+  final TextEditingController _savedPlaceSearchController =
+      TextEditingController();
+  final FocusNode _savedPlaceSearchFocusNode = FocusNode();
+  Timer? _savedPlaceSearchTimer;
+  int _savedPlaceSearchRequestId = 0;
+  bool _isSearchingSavedPlaces = false;
+  bool _showSavedPlaceResults = false;
+  List<Place> _savedPlaceResults = const <Place>[];
+  String? _savedPlaceSearchError;
+
+  static const _savedPlaceSearchDelay = Duration(milliseconds: 300);
 
   /// The map reports idle more than once as it settles, so the address is
   /// looked up only once it has stayed still this long.
   static const _idleGeocodeDelay = Duration(milliseconds: 200);
   late final AnimationController _pinAnimationController;
-  double? _centerLat = LocationService.lastPosition?.latitude;
-  double? _centerLng = LocationService.lastPosition?.longitude;
+  double? _centerLat;
+  double? _centerLng;
   MapPinMapConfig? _mapConfig;
 
   @override
   void initState() {
     super.initState();
+    _centerLat =
+        widget.initialLatitude ?? LocationService.lastPosition?.latitude;
+    _centerLng =
+        widget.initialLongitude ?? LocationService.lastPosition?.longitude;
     _pinAnimationController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 180),
       reverseDuration: const Duration(milliseconds: 220),
     );
+    _savedPlaceSearchController.addListener(_onSavedPlaceSearchChanged);
+    _savedPlaceSearchFocusNode.addListener(_onSavedPlaceSearchFocusChanged);
     final lat = _centerLat;
     final lng = _centerLng;
     if (lat != null && lng != null) {
@@ -87,8 +123,127 @@ class _MapPinPageState()
   @override
   void dispose() {
     _idleGeocodeTimer?.cancel();
+    _savedPlaceSearchTimer?.cancel();
+    _savedPlaceSearchController
+      ..removeListener(_onSavedPlaceSearchChanged)
+      ..dispose();
+    _savedPlaceSearchFocusNode
+      ..removeListener(_onSavedPlaceSearchFocusChanged)
+      ..dispose();
     _pinAnimationController.dispose();
     super.dispose();
+  }
+
+  void _onSavedPlaceSearchFocusChanged() {
+    if (!mounted) return;
+    final hasQuery = _savedPlaceSearchController.text.trim().isNotEmpty;
+    final nextShow = _savedPlaceSearchFocusNode.hasFocus && hasQuery;
+    if (nextShow != _showSavedPlaceResults) {
+      setState(() => _showSavedPlaceResults = nextShow);
+    }
+  }
+
+  void _onSavedPlaceSearchChanged() {
+    if (!mounted || widget.flow != MapPinFlow.savedPlace) return;
+    _savedPlaceSearchTimer?.cancel();
+    final query = _savedPlaceSearchController.text.trim();
+    if (query.isEmpty) {
+      _savedPlaceSearchRequestId++;
+      setState(() {
+        _isSearchingSavedPlaces = false;
+        _showSavedPlaceResults = false;
+        _savedPlaceResults = const <Place>[];
+        _savedPlaceSearchError = null;
+      });
+      return;
+    }
+
+    setState(() {
+      _isSearchingSavedPlaces = true;
+      _showSavedPlaceResults = true;
+      _savedPlaceSearchError = null;
+    });
+    _savedPlaceSearchTimer = Timer(_savedPlaceSearchDelay, () {
+      unawaited(_runSavedPlaceSearch(query));
+    });
+  }
+
+  Future<void> _runSavedPlaceSearch(String query) async {
+    final requestId = ++_savedPlaceSearchRequestId;
+    final search = widget.searchPlaces ?? MapProvider.searchPlacesResult;
+    final result = await search(
+      query,
+      latitude: _centerLat,
+      longitude: _centerLng,
+    );
+    if (!mounted || requestId != _savedPlaceSearchRequestId) return;
+    result.fold(
+      (_) => setState(() {
+        _isSearchingSavedPlaces = false;
+        _savedPlaceResults = const <Place>[];
+        _savedPlaceSearchError =
+            'Unable to search right now. Move the map to choose a location.';
+      }),
+      (places) => setState(() {
+        _isSearchingSavedPlaces = false;
+        _savedPlaceResults = places;
+        _savedPlaceSearchError = null;
+      }),
+    );
+  }
+
+  void _clearSavedPlaceSearch() {
+    _savedPlaceSearchTimer?.cancel();
+    _savedPlaceSearchRequestId++;
+    _savedPlaceSearchController.clear();
+    setState(() {
+      _isSearchingSavedPlaces = false;
+      _showSavedPlaceResults = false;
+      _savedPlaceResults = const <Place>[];
+      _savedPlaceSearchError = null;
+    });
+  }
+
+  Future<void> _selectSavedPlaceSearchResult(Place place) async {
+    _savedPlaceSearchTimer?.cancel();
+    _savedPlaceSearchRequestId++;
+    _savedPlaceSearchFocusNode.unfocus();
+    _savedPlaceSearchController.clear();
+    final placeName = place.displayName.trim();
+    final fullAddress = place.fullAddress.trim();
+    final title = placeName.isNotEmpty
+        ? placeName
+        : fullAddress.split(',').first.trim();
+    final point = (
+      (place.latitude * 1e5).roundToDouble() / 1e5,
+      (place.longitude * 1e5).roundToDouble() / 1e5,
+    );
+    _geocodedPoint = point;
+    _geocodeFailed = false;
+    _hasUserPannedMap = true;
+    setState(() {
+      _centerLat = place.latitude;
+      _centerLng = place.longitude;
+      _address = title.isEmpty ? 'Pinned location' : title;
+      _subAddress = formatMapPinSubtitle(place);
+      _isGeocoding = false;
+      _isSearchingSavedPlaces = false;
+      _showSavedPlaceResults = false;
+    });
+    final controller = _mapController;
+    if (controller == null) return;
+    _isProgrammaticCameraMove = true;
+    try {
+      await MapProvider.moveCamera(
+        controller,
+        place.latitude,
+        place.longitude,
+        zoom: 15.0,
+        animate: true,
+      );
+    } finally {
+      _isProgrammaticCameraMove = false;
+    }
   }
 
   Future<void> _initLocation() async {
@@ -159,6 +314,10 @@ class _MapPinPageState()
 
   void _onCameraChanged(AppMapController controller) {
     if (_isProgrammaticCameraMove) return;
+    if (_savedPlaceSearchFocusNode.hasFocus || _showSavedPlaceResults) {
+      _savedPlaceSearchFocusNode.unfocus();
+      setState(() => _showSavedPlaceResults = false);
+    }
     _hasUserPannedMap = true;
     unawaited(_pinAnimationController.forward());
   }
@@ -328,6 +487,10 @@ class _MapPinPageState()
   }
 
   Widget _buildMap(double lat, double lng) {
+    final customBuilder = widget.mapBuilder;
+    if (customBuilder != null) {
+      return customBuilder(context);
+    }
     final config = _mapConfig ??= MapPinMapConfig(
       latitude: lat,
       longitude: lng,
@@ -387,28 +550,45 @@ class _MapPinPageState()
           SafeArea(
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-              child: SizedBox(
-                height: 52,
-                child: widget.flow != MapPinFlow.pickup
-                    ? Align(
-                        alignment: Alignment.centerLeft,
-                        child: AppMapBackButton(onPressed: _popOnce),
-                      )
-                    : Stack(
-                        children: [
-                          Positioned.fill(
-                            left: AppSize.minimumTouchTarget + 8,
-                            right: 0,
-                            child: _buildDestinationSearchField(context),
-                          ),
-                          Positioned(
-                            left: 0,
-                            top: 3,
-                            child: AppMapBackButton(onPressed: _popOnce),
-                          ),
-                        ],
+              child: switch (widget.flow) {
+                MapPinFlow.savedPlace => MapPinSavedPlaceSearchBar(
+                  controller: _savedPlaceSearchController,
+                  focusNode: _savedPlaceSearchFocusNode,
+                  hasQuery: _savedPlaceSearchController.text.isNotEmpty,
+                  isSearching: _isSearchingSavedPlaces,
+                  showResults: _showSavedPlaceResults,
+                  results: _savedPlaceResults,
+                  errorMessage: _savedPlaceSearchError,
+                  onBack: _popOnce,
+                  onClear: _clearSavedPlaceSearch,
+                  onSelectPlace: (place) =>
+                      unawaited(_selectSavedPlaceSearchResult(place)),
+                ),
+                MapPinFlow.destination => SizedBox(
+                  height: 52,
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: AppMapBackButton(onPressed: _popOnce),
+                  ),
+                ),
+                MapPinFlow.pickup => SizedBox(
+                  height: 52,
+                  child: Stack(
+                    children: [
+                      Positioned.fill(
+                        left: AppSize.minimumTouchTarget + 8,
+                        right: 0,
+                        child: _buildDestinationSearchField(context),
                       ),
-              ),
+                      Positioned(
+                        left: 0,
+                        top: 3,
+                        child: AppMapBackButton(onPressed: _popOnce),
+                      ),
+                    ],
+                  ),
+                ),
+              },
             ),
           ),
           Align(
@@ -416,6 +596,9 @@ class _MapPinPageState()
             child: MapPinBottomSheet(
               locationLabel: widget.flow.locationLabel,
               confirmationLabel: widget.flow.confirmationLabel,
+              helperText: widget.flow == MapPinFlow.savedPlace
+                  ? 'Drag map to adjust pin'
+                  : null,
               address: _address,
               subAddress: _subAddress,
               isGeocoding: _isGeocoding,
