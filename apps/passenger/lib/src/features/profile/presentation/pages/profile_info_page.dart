@@ -15,7 +15,9 @@ import 'package:passenger/src/features/auth/presentation/bloc/session/session_bl
 import 'package:passenger/src/features/profile/domain/repositories/profile_repository.dart';
 import 'package:passenger/src/features/profile/presentation/bloc/profile_cubit.dart';
 import 'package:passenger/src/features/profile/presentation/profile_display.dart';
+import 'package:passenger/src/features/profile/presentation/widgets/profile_avatar.dart';
 import 'package:passenger/src/features/profile/presentation/widgets/profile_info_sections.dart';
+import 'package:passenger/src/features/profile/presentation/widgets/profile_photo_viewer.dart';
 
 class ProfileInfoPage extends StatefulWidget {
   const ProfileInfoPage({super.key, this.pickPhoto});
@@ -164,12 +166,28 @@ class _ProfileInfoPageState extends State<ProfileInfoPage> {
     AppSnackBar.show(context, 'Profile updated.');
   }
 
-  Future<void> _pickPhoto() async {
+  bool get _hasProfilePhoto =>
+      _avatarPath.trim().isNotEmpty ||
+      ProfileAvatar.decodeImageData(_avatarData) != null;
+
+  Future<void> _openPhotoActions() async {
     if (_isPickingPhoto || _isSaving) return;
     _isPickingPhoto = true;
     try {
-      final source = await _choosePhotoSource();
-      if (!mounted || source == null) return;
+      final action = await _choosePhotoAction();
+      if (!mounted || action == null) return;
+      if (action == _ProfilePhotoAction.view) {
+        _isPickingPhoto = false;
+        await showProfilePhotoViewer(
+          context,
+          imagePath: _avatarPath,
+          imageData: _avatarData,
+        );
+        return;
+      }
+      final source = action == _ProfilePhotoAction.camera
+          ? ImageSource.camera
+          : ImageSource.gallery;
       final pickPhoto = widget.pickPhoto;
       final picked = pickPhoto != null
           ? await pickPhoto(source)
@@ -234,30 +252,59 @@ class _ProfileInfoPageState extends State<ProfileInfoPage> {
     }
   }
 
-  Future<ImageSource?> _choosePhotoSource() =>
-      showModalBottomSheet<ImageSource>(
+  Future<_ProfilePhotoAction?> _choosePhotoAction() =>
+      showModalBottomSheet<_ProfilePhotoAction>(
         context: context,
         useRootNavigator: true,
         showDragHandle: true,
-        builder: (sheetContext) => SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              ListTile(
-                key: const ValueKey<String>('passenger-photo-take'),
-                title: const Text('Take photo'),
-                onTap: () => Navigator.of(sheetContext).pop(ImageSource.camera),
-              ),
-              ListTile(
-                key: const ValueKey<String>('passenger-photo-library'),
-                title: const Text('Choose from library'),
-                onTap: () =>
-                    Navigator.of(sheetContext).pop(ImageSource.gallery),
-              ),
-              const SizedBox(height: AppSpacing.sm),
-            ],
-          ),
-        ),
+        builder: (sheetContext) {
+          final colorScheme = sheetContext.colorScheme;
+          return SafeArea(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (_hasProfilePhoto)
+                  ListTile(
+                    key: const ValueKey<String>('passenger-photo-view'),
+                    leading: Icon(
+                      LucideIcons.eye,
+                      size: 20,
+                      color: colorScheme.onSurface,
+                    ),
+                    title: const Text('View profile picture'),
+                    onTap: () =>
+                        Navigator.of(sheetContext)
+                            .pop(_ProfilePhotoAction.view),
+                  ),
+                ListTile(
+                  key: const ValueKey<String>('passenger-photo-take'),
+                  leading: Icon(
+                    LucideIcons.camera,
+                    size: 20,
+                    color: colorScheme.onSurface,
+                  ),
+                  title: const Text('Take photo'),
+                  onTap: () =>
+                      Navigator.of(sheetContext)
+                          .pop(_ProfilePhotoAction.camera),
+                ),
+                ListTile(
+                  key: const ValueKey<String>('passenger-photo-library'),
+                  leading: Icon(
+                    LucideIcons.image,
+                    size: 20,
+                    color: colorScheme.onSurface,
+                  ),
+                  title: const Text('Choose from library'),
+                  onTap: () =>
+                      Navigator.of(sheetContext)
+                          .pop(_ProfilePhotoAction.gallery),
+                ),
+                const SizedBox(height: AppSpacing.sm),
+              ],
+            ),
+          );
+        },
       );
 
   @override
@@ -385,7 +432,7 @@ class _ProfileInfoPageState extends State<ProfileInfoPage> {
                               initials: profileInitials(_displayedName),
                               avatarPath: _avatarPath,
                               avatarData: _avatarData,
-                              onPickPhoto: () => unawaited(_pickPhoto()),
+                              onPickPhoto: () => unawaited(_openPhotoActions()),
                             ),
                             const SizedBox(height: AppSpacing.xxxl),
                             const ProfileInfoSectionHeader(title: 'Profile'),
@@ -472,3 +519,5 @@ class _ProfileInfoPageState extends State<ProfileInfoPage> {
         : 'Prefer not to say';
   }
 }
+
+enum _ProfilePhotoAction { view, camera, gallery }

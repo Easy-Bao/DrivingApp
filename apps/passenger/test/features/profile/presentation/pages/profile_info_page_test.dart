@@ -529,4 +529,122 @@ void main() {
       findsNothing,
     );
   });
+
+  testWidgets('hides View profile picture when no profile photo exists', (
+    tester,
+  ) async {
+    await tester.pumpWidget(buildSubject());
+
+    await tester.tap(
+      find.byKey(const ValueKey<String>('passenger-profile-camera')),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      find.byKey(const ValueKey<String>('passenger-photo-view')),
+      findsNothing,
+    );
+    expect(find.text('View profile picture'), findsNothing);
+    expect(find.text('Take photo'), findsOneWidget);
+    expect(find.text('Choose from library'), findsOneWidget);
+  });
+
+  testWidgets(
+    'offers View profile picture for a saved avatar and opens the full-screen viewer',
+    (tester) async {
+      const validPngBase64 =
+          'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+      when(() => profileCubit.state).thenReturn(
+        const ProfileState(
+          name: 'Test Passenger',
+          phone: '+639170000001',
+          email: 'passenger@example.com',
+          gender: 'Female',
+          avatarData: validPngBase64,
+        ),
+      );
+
+      await tester.pumpWidget(buildSubject());
+
+      await tester.tap(
+        find.byKey(const ValueKey<String>('passenger-profile-avatar')),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const ValueKey<String>('passenger-photo-view')),
+        findsOneWidget,
+      );
+      expect(find.text('View profile picture'), findsOneWidget);
+
+      await tester.tap(
+        find.byKey(const ValueKey<String>('passenger-photo-view')),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const ValueKey<String>('passenger-photo-viewer')),
+        findsOneWidget,
+      );
+      expect(find.byType(InteractiveViewer), findsOneWidget);
+      expect(find.text('Profile picture'), findsOneWidget);
+
+      await tester.tap(
+        find.byKey(const ValueKey<String>('passenger-photo-viewer-close')),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const ValueKey<String>('passenger-photo-viewer')),
+        findsNothing,
+      );
+      expect(find.text('Personal details'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey<String>('passenger-profile-save')),
+        findsNothing,
+      );
+    },
+  );
+
+  testWidgets(
+    'enables View profile picture immediately after picking a new draft photo',
+    (tester) async {
+      await tester.pumpWidget(
+        buildSubject(
+          pickPhoto: (_) async => XFile('/tmp/passenger-profile-draft.png'),
+        ),
+      );
+
+      await tester.tap(
+        find.byKey(const ValueKey<String>('passenger-profile-camera')),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byKey(const ValueKey<String>('passenger-photo-library')),
+      );
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(
+        find.byKey(const ValueKey<String>('passenger-profile-camera')),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const ValueKey<String>('passenger-photo-view')),
+        findsOneWidget,
+      );
+      await tester.tap(
+        find.byKey(const ValueKey<String>('passenger-photo-view')),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const ValueKey<String>('passenger-photo-viewer')),
+        findsOneWidget,
+      );
+    },
+  );
 }
