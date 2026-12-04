@@ -45,8 +45,7 @@ class NetworkCircuitOpenException implements Exception {
       'NetworkCircuitOpenException: API circuit is open ($category)';
 }
 
-/// A missing or invalid client configuration value. [message] names the
-/// offending key and how to fix it; it must never contain the value itself.
+/// [message] is user-visible and must never contain the configuration value.
 class ConfigurationException implements Exception {
   const ConfigurationException(this.message);
 

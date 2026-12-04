@@ -3,8 +3,6 @@ import 'package:foundation/src/errors/failure.dart';
 
 typedef DomainFailure = Failure;
 
-/// A closed success/failure value for data-layer work that must not leak
-/// transport exceptions into presentation code.
 sealed class Result<T, F extends DomainFailure> extends Equatable {
   const Result();
 

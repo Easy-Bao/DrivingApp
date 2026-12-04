@@ -26,8 +26,6 @@ func (handler *Handler) MarkArrived(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	// Coordinates remain accepted for older clients, but lifecycle validation
-	// deliberately reads server-owned telemetry instead of trusting this body.
 	ride, err := handler.service.MarkArrived(r.Context(), rideID, driverID, latitude, longitude)
 	if err != nil {
 		response.Error(w, rideErrorStatus(err), safeRideError(err))

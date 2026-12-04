@@ -177,8 +177,6 @@ class HomeCubit extends Cubit<HomeState> {
     );
   }
 
-  /// Drops account-scoped home data on logout while preserving device-level
-  /// location state until the next guest snapshot resolves.
   void clearAccountContext() {
     _dataRevision++;
     _lastLat = null;

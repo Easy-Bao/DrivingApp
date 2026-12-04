@@ -7,10 +7,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:passenger/src/features/profile/presentation/bloc/profile_cubit.dart';
 import 'package:passenger/src/features/profile/presentation/widgets/profile_avatar.dart';
 
-/// Navigation icon for the account tab. Shows the passenger's photo inside a
-/// ring tinted with the tab color, so the selected state still reads, and
-/// falls back to [fallbackIcon] while no photo is available or it fails to
-/// decode.
 class ProfileTabAvatar extends StatelessWidget {
   const ProfileTabAvatar({
     super.key,

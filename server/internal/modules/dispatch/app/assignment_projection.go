@@ -18,15 +18,6 @@ const (
 	_defaultMaxAssignments      = 50_000
 )
 
-// MemoryProjection keeps the small active-assignment index needed by high
-// frequency driver telemetry. It is a routing hint only; ride authorization
-// continues to use the PostgreSQL-backed authority in assignment.Resolver.
-//
-// Entries are fed by cross-node events that can be lost, so each one expires
-// after a short time and the whole index is dropped when the event stream
-// reconnects. An expired entry is a cache miss that reloads the driver from
-// the authority, which bounds how long a missed trip end can keep routing a
-// driver's location to a former passenger.
 type MemoryProjection struct {
 	mu              sync.RWMutex
 	byRide          map[string]projectedAssignment
@@ -62,9 +53,6 @@ func NewMemoryProjection() *MemoryProjection {
 	}
 }
 
-// ResetAfterEventGap drops every cached assignment. The event subscriber calls
-// it after reconnecting, because lifecycle events published while it was
-// disconnected never arrive.
 func (projection *MemoryProjection) ResetAfterEventGap() {
 	if projection == nil {
 		return
@@ -84,8 +72,6 @@ func (projection *MemoryProjection) freshLocked(entry projectedAssignment, now t
 	return now.Sub(entry.cachedAt) < ttl
 }
 
-// Publish applies only ride lifecycle events. Location and chat events do not
-// affect assignment routing and are ignored.
 func (projection *MemoryProjection) Publish(envelope event.Envelope) {
 	if projection == nil {
 		return
@@ -153,7 +139,6 @@ func (projection *MemoryProjection) ForDriverCached(
 		for _, rideID := range rideIDs {
 			entry := projection.byRide[rideID]
 			if !projection.freshLocked(entry, now) {
-				// One expired ride makes the whole slice suspect; reload it.
 				return []Assignment{}, false, nil
 			}
 			values = append(values, entry.value)
@@ -166,10 +151,6 @@ func (projection *MemoryProjection) ForDriverCached(
 	return []Assignment{}, false, nil
 }
 
-// Remember refreshes one driver's routing slice from the authoritative ride
-// query. Clearing that slice first prevents a stale in-memory assignment from
-// surviving a cache miss or process restart recovery. Non-active rides are
-// excluded because this projection tracks active telemetry routing only.
 func (projection *MemoryProjection) Remember(driverID string, values []Assignment) {
 	if projection == nil || driverID == "" {
 		return
@@ -292,9 +273,6 @@ func (projection *MemoryProjection) remove(rideID string) {
 	}
 }
 
-// makeRoomLocked keeps the index under its size limit. Expired entries go
-// first; when every entry is still fresh, the oldest one is dropped and will
-// be reloaded from the authority on its next use.
 func (projection *MemoryProjection) makeRoomLocked(now time.Time) {
 	limit := projection.maxAssignments
 	if limit <= 0 {

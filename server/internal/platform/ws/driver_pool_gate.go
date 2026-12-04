@@ -16,12 +16,6 @@ const (
 	_driverRealtimeRefusedMsg = "This driver account cannot receive ride requests."
 )
 
-// driverPoolGate filters shared ride requests on one driver connection. The
-// subscription to the shared pool is fixed at handshake, so going offline,
-// suspension or a lost verification take effect here instead: standing is
-// re-read at most once per recheck period, and only when a pool event arrives.
-// The gate is owned by the connection write loop and is not safe for
-// concurrent use.
 type driverPoolGate struct {
 	checker   DriverAccessChecker
 	driverID  string
@@ -59,15 +53,10 @@ func (handler *Handler) driverPoolGate(
 	}, nil
 }
 
-// gates reports whether the envelope reached this connection only through the
-// shared driver pool. Events addressed to the driver directly always pass.
 func (gate *driverPoolGate) gates(envelope event.Envelope) bool {
 	return envelope.Scope.DriverPool && envelope.Scope.DriverID != gate.driverID
 }
 
-// allow returns whether a pool event is delivered and whether the connection
-// stays open. A failed lookup withholds pool events without closing, so a
-// brief database outage does not drop drivers who are still eligible.
 func (gate *driverPoolGate) allow(ctx context.Context) (deliver bool, keepOpen bool) {
 	if gate.now().Sub(gate.checkedAt) < gate.period {
 		return gate.eligible, true

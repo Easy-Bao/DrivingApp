@@ -22,8 +22,6 @@ class ProfileCubit extends Cubit<ProfileState> {
   }
 
   Future<void> loadProfile({bool refreshRemote = true}) async {
-    // A save already returns the authoritative profile; refreshing mid-save
-    // would supersede it and report the save as failed.
     if (isClosed || state.isLoading || state.isSaving) return;
     final version = ++_loadVersion;
     emit(state.copyWith(isLoading: true, clearError: true));

@@ -401,7 +401,6 @@ class _HomePageState extends State<HomePage> {
     final trackDriverCubit = _getTrackDriverCubit();
     if (trackDriverCubit?.state.isTerminal == true) return;
 
-    // Ride-history fallback remains available if session storage is absent.
     final session = widget.sessionService;
 
     String? activeRideId;
@@ -534,9 +533,6 @@ class _HomePageState extends State<HomePage> {
   }
 
   Future<void> _handleSavedPlaceTap(SavedPlace place) async {
-    // A second tap while the first is still opening a page is ignored. The
-    // general navigation flag is set by the steps inside, so a separate one
-    // covers the whole flow.
     if (_isOpeningSavedPlace) return;
     _isOpeningSavedPlace = true;
     try {

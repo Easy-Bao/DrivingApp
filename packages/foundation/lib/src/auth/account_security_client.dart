@@ -1,6 +1,5 @@
 import 'package:dio/dio.dart';
 
-/// A failure the user can act on, with a message ready to show.
 final class AccountSecurityException implements Exception {
   const AccountSecurityException(this.message);
 
@@ -10,8 +9,6 @@ final class AccountSecurityException implements Exception {
   String toString() => 'AccountSecurityException: $message';
 }
 
-/// Changes the password of, or deletes, the signed-in account. Use it with
-/// the authenticated API client.
 final class AccountSecurityClient {
   AccountSecurityClient(this._dio);
 
@@ -20,9 +17,6 @@ final class AccountSecurityClient {
 
   final Dio _dio;
 
-  /// Changes the password and returns the new session. Every other session,
-  /// including the tokens this device held, is signed out by the change, so
-  /// the caller must store the returned tokens.
   Future<({String token, String refreshToken})> changePassword({
     required String currentPassword,
     required String newPassword,
@@ -60,7 +54,6 @@ final class AccountSecurityClient {
     }
   }
 
-  /// Deletes the account. The caller must then clear the local session.
   Future<void> deleteAccount({required String password}) async {
     try {
       await _dio.delete<Object?>(
@@ -80,8 +73,6 @@ final class AccountSecurityClient {
     }
   }
 
-  // Deletion is refused either for a trip in progress or for an unsettled
-  // wallet; the answer says which.
   static String _conflictMessage(Object? body) {
     final message = body is Map ? body['message'] : null;
     if (message is String && message.toLowerCase().contains('wallet')) {

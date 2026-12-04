@@ -9,8 +9,6 @@ import 'package:mocktail/mocktail.dart';
 
 class _MockSessionStore extends Mock implements SessionStore {}
 
-/// Stands in for the plugin: the background isolate ignores events until it
-/// has booted, then announces itself and acknowledges each configuration.
 class _SlowBootingService extends Fake implements FlutterBackgroundService {
   _SlowBootingService({required this.acknowledges});
 

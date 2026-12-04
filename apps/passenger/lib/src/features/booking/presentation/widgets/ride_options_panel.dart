@@ -514,7 +514,6 @@ class _RideOptionsPanelState extends State<RideOptionsPanel> {
                           alignment: Alignment.topCenter,
                           clipBehavior: Clip.hardEdge,
                           children: [
-                            // Outgoing content must not hold the sheet open.
                             for (final child in previousChildren)
                               Positioned.fill(
                                 child: IgnorePointer(

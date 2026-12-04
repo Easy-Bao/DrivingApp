@@ -1,7 +1,6 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
 
-/// Pure geographic calculations shared across map data and presentation layers.
 class GeoMath._() {
   static const double earthRadiusKm = 6371.0;
 
@@ -28,12 +27,6 @@ class GeoMath._() {
     return earthRadiusKm * 2.0 * math.asin(math.sqrt(haversineA));
   }
 
-  /// Shortest distance in metres from a point to a route line.
-  ///
-  /// [lngLatCoordinates] holds interleaved longitude, latitude pairs, as in
-  /// a route's coordinate buffer. Distances use a flat projection around the
-  /// point, which is accurate to well under a metre over a city route.
-  /// Returns infinity for an empty line.
   static double distanceToPolylineMeters(
     double latitude,
     double longitude,
@@ -58,7 +51,6 @@ class GeoMath._() {
       final dx = bx - ax;
       final dy = by - ay;
       final lengthSquared = dx * dx + dy * dy;
-      // Project the point (the origin) onto the segment and clamp to its ends.
       final t = lengthSquared == 0
           ? 0.0
           : (-(ax * dx + ay * dy) / lengthSquared).clamp(0.0, 1.0);

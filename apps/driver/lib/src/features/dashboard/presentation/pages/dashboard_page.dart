@@ -73,10 +73,6 @@ class _DashboardPageState extends State<DashboardPage>
   bool _isHandlingRideTerminal = false;
 
   static const _locationAccessPollInterval = Duration(seconds: 5);
-
-  /// New and updated requests arrive over the live connection and trigger an
-  /// immediate refresh, so while it is up the regular check only catches
-  /// anything that was missed. While it is down the check runs every tick.
   static const _connectedRideDataPollInterval = Duration(seconds: 15);
   DateTime? _lastRideDataPollAt;
   static const _locationAccessFailureThreshold = 2;
@@ -271,8 +267,6 @@ class _DashboardPageState extends State<DashboardPage>
       _stopLocationAccessMonitoring();
       await _forceOfflineForLocationLoss();
     } catch (error, stackTrace) {
-      // A plugin/OS read failure is not proof that the driver revoked access.
-      // Keep the driver's intent and let the next bounded check reconcile it.
       dev.log(
         'Unable to verify driver location access.',
         error: error,
@@ -330,8 +324,6 @@ class _DashboardPageState extends State<DashboardPage>
         lng: position?.longitude ?? 0,
       );
       if (!mounted || !cubit.state.isOnline) return;
-      // Keep the heartbeat alive after a transient refresh failure; the next
-      // tick can reconcile the server without changing the driver's intent.
       _startPolling();
     } catch (error) {
       dev.log(
@@ -437,9 +429,6 @@ class _DashboardPageState extends State<DashboardPage>
 
     if (!BlocProvider.of<DashboardCubit>(context).state.isOnline) return;
 
-    // Direct requests already carry the target driver's topic. Refresh the
-    // authoritative offers immediately instead of waiting for the fallback
-    // polling interval.
     if (event is RideOfferCreatedEvent) {
       unawaited(IncomingRequestAlert.play());
       unawaited(_pollRideData(_pollGeneration));
@@ -870,7 +859,6 @@ class _DashboardPageState extends State<DashboardPage>
       if (!mounted || !context.mounted) return (null, false);
       if (shouldOpen != true) return (null, true);
       _reviewedTripIds.add(rideId);
-      // The passenger may cancel while the review is open.
       resolvedTrip = await BlocProvider.of<DashboardCubit>(context)
           .fetchAuthoritativeRide(rideId);
       if (!mounted || !context.mounted || resolvedTrip == null) {
@@ -964,12 +952,8 @@ class _DashboardPageState extends State<DashboardPage>
           listener: (context, state) {
             _syncPulseAnimation(state.isOnline);
             if (state.isOnline) {
-              // A user-triggered transition already establishes telemetry and
-              // starts the background service in the repository. Re-running
-              // the full online handshake here creates a duplicate request
-              // and can race the first transition. Restored sessions still
-              // need the reconciliation performed by
-              // _resumeOnlineTelemetry().
+              // Skip during user toggle to avoid racing the repository
+              // handshake; restored sessions still reconcile here.
               if (!_isTogglingOnline) {
                 unawaited(_resumeOnlineTelemetry());
               }

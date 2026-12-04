@@ -28,8 +28,6 @@ final class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
     required Map<String, dynamic> requestBody,
   }) async {
     try {
-      // Sign-in and recovery calls run without a session. A rejected
-      // password must not be mistaken for an expired session.
       final response = await _dio.post<Object?>(
         path,
         data: requestBody,

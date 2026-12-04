@@ -96,8 +96,6 @@ class _AppTabBranchContainerState extends State<AppTabBranchContainer> {
   }
 
   bool _handleScrollNotification(ScrollNotification notification) {
-    // Child lists also bubble scroll notifications through PageView. Only
-    // depth-zero notifications represent the tab page gesture itself.
     if (notification.depth != 0) return false;
 
     if (notification is ScrollStartNotification &&

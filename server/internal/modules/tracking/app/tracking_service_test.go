@@ -219,7 +219,6 @@ func TestIngestDetachesCleanupContextWhenDriverGoesOfflineDuringPersistence(t *t
 			if calls == 1 {
 				return true, nil
 			}
-			// Simulate client disconnect right as driver transitions offline.
 			cancel()
 			return false, nil
 		})),

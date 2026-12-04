@@ -49,11 +49,7 @@ class RideHistoryListView extends StatefulWidget {
   final bool showHeaderSubtitle;
   final bool showSummary;
   final bool showFilters;
-
-  /// The filter the past rides were loaded for.
   final RideHistoryFilter filter;
-
-  /// Whether rides for a new filter are loading.
   final bool isFiltering;
   final ValueChanged<RideHistoryFilter>? onFilterChanged;
 
@@ -62,8 +58,6 @@ class RideHistoryListView extends StatefulWidget {
 }
 
 class _RideHistoryListViewState extends State<RideHistoryListView> {
-  /// How close to the end of the list, in pixels, the next page starts
-  /// loading.
   static const _loadMoreThreshold = 200.0;
 
   RideHistoryFilter get _selectedFilter => widget.filter;
@@ -232,8 +226,6 @@ class _RideHistoryListViewState extends State<RideHistoryListView> {
               )
           else
             ..._historySlivers(_groupedRides, _presenter, horizontalPadding),
-          // An empty page that still has more to load keeps the footer, so
-          // older rides stay reachable.
           if (showLoadMore)
             SliverPadding(
               padding: EdgeInsets.fromLTRB(

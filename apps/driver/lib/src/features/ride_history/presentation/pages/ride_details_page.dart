@@ -450,7 +450,6 @@ class _TripDetailPageState extends State<TripDetailPage> {
   }
 }
 
-/// Distance, duration and, for a canceled trip, who canceled it and why.
 List<(String, String)> tripFacts(Map<String, dynamic> trip) {
   final facts = <(String, String)>[];
   final distance = trip['distance_km'];
@@ -490,7 +489,6 @@ List<(String, String)> tripFacts(Map<String, dynamic> trip) {
   return facts;
 }
 
-/// Loads a trip by id, then shows it with [builder].
 class const TripDetailLoader({
   super.key,
   required this.rideId,

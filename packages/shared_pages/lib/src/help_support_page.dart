@@ -5,7 +5,6 @@ import 'package:material_ui/material_ui.dart';
 
 typedef AppHelpTopic = ({String question, String answer});
 
-/// Common questions and a way to reach support.
 class const AppHelpSupportPage({
   super.key,
   required this.onBack,
@@ -16,8 +15,6 @@ class const AppHelpSupportPage({
   final VoidCallback onBack;
   final List<AppHelpTopic> topics;
   final String? supportEmail;
-
-  /// Opens the email app addressed to [supportEmail].
   final Future<void> Function(String email)? onEmailSupport;
 
   @override

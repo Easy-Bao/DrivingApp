@@ -15,8 +15,6 @@ import (
 	"github.com/go-chi/chi/v5"
 )
 
-// parseTripHistoryFilter reads the optional status, from, to and q query
-// parameters. from and to are RFC 3339 times; to is exclusive.
 func parseTripHistoryFilter(values url.Values) (domain.TripHistoryFilter, bool) {
 	var filter domain.TripHistoryFilter
 	if raw := values.Get("status"); raw != "" {
@@ -41,8 +39,6 @@ func parseTripHistoryFilter(values url.Values) (domain.TripHistoryFilter, bool) 
 	return filter, filter.Valid()
 }
 
-// filteredHistoryScope ties a page cursor to its filter, so a cursor from one
-// filter cannot continue a list made with another.
 func filteredHistoryScope(base string, filter domain.TripHistoryFilter) string {
 	if filter == (domain.TripHistoryFilter{}) {
 		return base

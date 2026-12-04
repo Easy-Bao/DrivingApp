@@ -24,7 +24,6 @@ func NewPassengerContextRouter(dependencies PassengerContextDependencies) *Passe
 func (router *PassengerContextRouter) RegisterRoutes(mux chi.Router) {
 	canonicalPath := api.V1Prefix + "/passengers/me/home"
 	read := router.routeSecurity.Middleware(middleware.RouteRead)
-	// Guests get an address lookup from a paid provider, within a small budget.
 	guestBudget := router.routeSecurity.GuestBudget(router.verifier)
 	mux.With(read, guestBudget).Get(canonicalPath, router.handler.GetRideContext)
 	mux.With(read, guestBudget, middleware.Deprecation(canonicalPath)).Get(

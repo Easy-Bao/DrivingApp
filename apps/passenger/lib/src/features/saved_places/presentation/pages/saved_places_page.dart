@@ -126,14 +126,11 @@ class _SavedPlacePageState extends State<SavedPlacePage> {
     }
   }
 
-  /// Names already used by places other than [except], which a new or
-  /// edited place may not take.
   List<String> _labelsExcept(SavedPlacesCubit cubit, SavedPlace? except) => [
     for (final place in cubit.state.places)
       if (except == null || place.id != except.id) place.label,
   ];
 
-  /// Renames a place or changes its icon without picking the location again.
   Future<void> _editPlaceDetails(SavedPlace place) async {
     if (_isPlaceFlowOpen) return;
     final latitude = place.latitude;

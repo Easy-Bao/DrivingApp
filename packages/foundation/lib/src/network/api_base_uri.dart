@@ -1,8 +1,5 @@
 const _defaultAndroidEmulatorLoopbackHost = '10.0.2.2';
 
-/// API paths belong to the individual data sources. Keeping this value to an
-/// origin prevents an accidental path, query string, or embedded credential
-/// from changing where authenticated requests are sent.
 Uri parseApiBaseUri(String rawUrl, {bool allowInsecureHttp = true}) {
   final value = rawUrl.trim();
   Uri? uri;
@@ -43,8 +40,6 @@ Uri parseApiBaseUri(String rawUrl, {bool allowInsecureHttp = true}) {
   return uri.replace(path: '');
 }
 
-/// Resolves the configured API origin for a mobile runtime without allowing
-/// platform-specific host rewriting to bypass origin validation.
 Uri resolveMobileApiBaseUri({
   required String rawUrl,
   required bool allowInsecureHttp,

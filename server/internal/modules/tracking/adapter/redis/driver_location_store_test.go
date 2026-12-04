@@ -26,7 +26,6 @@ func TestDriverLocationStoreWithTTLAndRemainingTTL(t *testing.T) {
 		t.Fatalf("WithTTL(0) overwrote TTL to %v, want 90s", got)
 	}
 
-	// Spooled 40s-old observation should keep only 5s of a 45s TTL.
 	remaining, expiresAt, fresh := defaultStore.computeRemainingTTL(now.Add(-40*time.Second), now)
 	if !fresh {
 		t.Fatal("expected 40s-old point within 45s TTL to be fresh")
@@ -38,7 +37,6 @@ func TestDriverLocationStoreWithTTLAndRemainingTTL(t *testing.T) {
 		t.Fatalf("expiresAt = %v, want %v", expiresAt, now.Add(5*time.Second))
 	}
 
-	// Observation older than TTL is rejected as stale.
 	if _, _, fresh := defaultStore.computeRemainingTTL(now.Add(-45*time.Second), now); fresh {
 		t.Fatal("expected point at exact TTL age to be stale")
 	}
@@ -46,13 +44,11 @@ func TestDriverLocationStoreWithTTLAndRemainingTTL(t *testing.T) {
 		t.Fatal("expected point older than TTL to be stale")
 	}
 
-	// Slight future observation is capped to configured TTL.
 	remaining, expiresAt, fresh = defaultStore.computeRemainingTTL(now.Add(5*time.Second), now)
 	if !fresh || remaining != _driverLocationTTL || !expiresAt.Equal(now.Add(_driverLocationTTL)) {
 		t.Fatalf("future observation = (%v, %v, %v), want capped TTL", remaining, expiresAt, fresh)
 	}
 
-	// Zero observation defaults to now.
 	remaining, expiresAt, fresh = defaultStore.computeRemainingTTL(time.Time{}, now)
 	if !fresh || remaining != _driverLocationTTL || !expiresAt.Equal(now.Add(_driverLocationTTL)) {
 		t.Fatalf("zero observation = (%v, %v, %v), want full TTL", remaining, expiresAt, fresh)
@@ -60,8 +56,6 @@ func TestDriverLocationStoreWithTTLAndRemainingTTL(t *testing.T) {
 }
 
 func TestDriverLocationStoreUpsertRejectsExpiredObservationBeforeRedisCall(t *testing.T) {
-	// Pointing at an unused port verifies Upsert returns ErrStaleLocation locally
-	// without issuing a Redis round-trip when remaining TTL has elapsed.
 	client := redis.NewClient(&redis.Options{Addr: "127.0.0.1:0"})
 	t.Cleanup(func() { _ = client.Close() })
 

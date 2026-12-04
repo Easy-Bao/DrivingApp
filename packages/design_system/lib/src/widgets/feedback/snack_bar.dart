@@ -5,11 +5,6 @@ import 'package:material_ui/material_ui.dart';
 
 enum AppSnackBarTone { success, info, warning, error }
 
-/// A native-style floating snack bar for short, transient feedback.
-///
-/// Every tone uses the platform's inverse surface, like a system snack bar;
-/// tone only sets how long the message stays and how it is announced. Prefer
-/// visible on-screen state over a snack bar, and keep messages to one line.
 class AppSnackBar._() {
   static const Duration defaultDuration = Duration(seconds: 4);
   static const Duration errorDuration = Duration(seconds: 5);

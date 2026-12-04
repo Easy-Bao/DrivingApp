@@ -44,8 +44,6 @@ final class ProfileRepositoryImpl implements ProfileRepository {
     );
   }
 
-  /// The encoded photo, an empty string when there is none, or null when it
-  /// could not be loaded. A profile stays usable without its photo.
   Future<String?> _fetchAvatarData(String passengerId) async {
     try {
       final bytes = await remoteDataSource.fetchProfileAvatar(passengerId);
@@ -64,8 +62,6 @@ final class ProfileRepositoryImpl implements ProfileRepository {
         _avatarOwnerId = passengerId;
       }
       final cached = getCachedProfile();
-      // When the last known profile had a photo, ask for it alongside the
-      // profile instead of after it.
       final earlyAvatar = cached.avatarUrl.isEmpty
           ? null
           : _fetchAvatarData(passengerId);
@@ -154,7 +150,6 @@ final class ProfileRepositoryImpl implements ProfileRepository {
       final remote = Profile.fromJson(response);
       if (normalizedAvatarPath == cached.avatarPath &&
           remote.avatarUrl.isNotEmpty) {
-        // The photo did not change, so a loaded copy is still current.
         if (avatarData.isEmpty) {
           avatarData = await _fetchAvatarData(passengerId) ?? avatarData;
         }

@@ -23,8 +23,7 @@ class LoggingInterceptor extends Interceptor {
   }
 }
 
-/// Formats diagnostics without including headers, query parameters, or body
-/// data that could contain credentials or other request secrets.
+/// Omit headers, query parameters, and bodies so logs never expose secrets.
 class HttpLogFormatter._() {
   static String request(RequestOptions options) {
     return 'REQUEST[${options.method}] => PATH: ${_path(options.uri)}';

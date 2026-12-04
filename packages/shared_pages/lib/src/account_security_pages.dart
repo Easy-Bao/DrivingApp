@@ -8,7 +8,6 @@ import 'package:material_ui/material_ui.dart';
 const _minimumPasswordLength = 8;
 const _maximumPasswordBytes = 72;
 
-/// Lets a signed-in user replace their password.
 class AppChangePasswordPage extends StatefulWidget {
   const AppChangePasswordPage({
     super.key,
@@ -18,12 +17,8 @@ class AppChangePasswordPage extends StatefulWidget {
   });
 
   final VoidCallback onBack;
-
-  /// Returns a message to show when the change fails, or null when it worked.
   final Future<String?> Function(String currentPassword, String newPassword)
   onSubmit;
-
-  /// Called after the password was changed.
   final VoidCallback onChanged;
 
   @override
@@ -159,8 +154,6 @@ class _AppChangePasswordPageState extends State<AppChangePasswordPage> {
   }
 }
 
-/// Explains what deleting the account does and deletes it once the user
-/// enters their password and confirms.
 class AppDeleteAccountPage extends StatefulWidget {
   const AppDeleteAccountPage({
     super.key,
@@ -176,13 +169,8 @@ class AppDeleteAccountPage extends StatefulWidget {
   });
 
   final VoidCallback onBack;
-
-  /// Returns a message to show when deletion fails, or null when it worked.
   final Future<String?> Function(String password) onSubmit;
-
-  /// Called after the account was deleted.
   final VoidCallback onDeleted;
-
   final List<String> consequences;
 
   @override

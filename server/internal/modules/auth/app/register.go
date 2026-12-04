@@ -60,7 +60,6 @@ func (service *RegisterService) Driver(ctx context.Context, input RegisterInput)
 	return service.register(ctx, input, domain.Driver)
 }
 
-// DriverSession atomically registers a driver account and creates its initial refresh session.
 func (service *RegisterService) DriverSession(ctx context.Context, input RegisterInput) (domain.User, SessionTokens, error) {
 	if service == nil || service.repository == nil {
 		return domain.User{}, SessionTokens{}, ErrRegistrationUnavailable
@@ -145,7 +144,6 @@ func (service *RegisterService) CommitPendingPassenger(
 	return service.create(ctx, account)
 }
 
-// CommitPendingPassengerSession atomically persists a verified passenger account and refresh session.
 func (service *RegisterService) CommitPendingPassengerSession(
 	ctx context.Context,
 	pending domain.PendingRegistration,

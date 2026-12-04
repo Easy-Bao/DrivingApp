@@ -181,20 +181,17 @@ void main() {
       await tester.tap(find.text('Continue'));
       await tester.pumpAndSettle();
 
-      // Must NOT advance to password creation on invalid OTP.
       expect(find.text('Check your email'), findsOneWidget);
       expect(find.text('Create new password'), findsNothing);
       final otpError = find.text(
         'That verification code is invalid or expired.',
       );
       expect(otpError, findsOneWidget);
-      // Validation error must sit BELOW the OTP input field.
       expect(
         tester.getTopLeft(otpError).dy,
         greaterThan(tester.getBottomLeft(find.byType(TextField)).dy),
       );
 
-      // Valid code advances to password creation.
       await tester.enterText(find.byType(TextField), '123456');
       await tester.pump();
       await tester.tap(find.text('Continue'));
@@ -207,7 +204,6 @@ void main() {
       await tester.tap(find.widgetWithText(FilledButton, 'Reset password'));
       await tester.pumpAndSettle();
 
-      // Submission error must render BELOW password inputs and requirements.
       final submitError = find.byKey(
         const ValueKey('password-reset-bottom-error'),
       );

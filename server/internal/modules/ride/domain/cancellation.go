@@ -5,9 +5,6 @@ import (
 	"unicode/utf8"
 )
 
-// CancellationActor identifies which participant initiated an ordinary
-// cancellation. The server derives this from the ride aggregate instead of
-// trusting a client-provided actor value.
 type CancellationActor string
 
 const (
@@ -15,9 +12,6 @@ const (
 	CancellationActorDriver    CancellationActor = "driver"
 )
 
-// CancellationReason is a stable code shared by the client, server, and
-// future operations tooling. Labels belong in the clients; policy belongs in
-// this domain boundary.
 type CancellationReason string
 
 const (
@@ -41,10 +35,6 @@ const (
 	CancellationReasonOther                    CancellationReason = "other"
 )
 
-// CancellationResponsibility is a server-derived attribution used by later
-// standing and dispute rules. It is intentionally separate from the reason:
-// a safety incident may need review even when neither participant is at
-// fault.
 type CancellationResponsibility string
 
 const (
@@ -64,9 +54,6 @@ type CancellationRequest struct {
 	Details string
 }
 
-// RideTransition is the evidence written in the same transaction as a ride
-// status change. Empty reason and responsibility are valid for ordinary
-// non-cancellation transitions.
 type RideTransition struct {
 	EventType      string
 	Reason         CancellationReason
@@ -164,9 +151,6 @@ func passengerCancellationResponsibility(reason CancellationReason) Cancellation
 		CancellationReasonDriverAskedToCancel,
 		CancellationReasonDriverNoShow,
 		CancellationReasonOther:
-		// These are passenger claims until corroborated by server telemetry,
-		// timestamps, or another evidence source. They must not immediately
-		// reduce the driver's standing.
 		return CancellationResponsibilityPendingReview
 	default:
 		return CancellationResponsibilityPassengerFault
@@ -178,8 +162,6 @@ func driverCancellationResponsibility(reason CancellationReason) CancellationRes
 	case CancellationReasonPassengerRequestedCancel,
 		CancellationReasonPassengerUnreachable,
 		CancellationReasonOther:
-		// A driver's statement alone is not enough to penalize a passenger.
-		// Passenger no-show is attributed separately after the server timer.
 		return CancellationResponsibilityPendingReview
 	case CancellationReasonVehicleProblem:
 		return CancellationResponsibilityDriverFault

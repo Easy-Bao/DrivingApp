@@ -115,13 +115,11 @@ func TestDriverPresenceCacheFallsBackToPostgresOnMissAndRedisFailure(t *testing.
 		t.Fatalf("populated cache = val:%q ttl:%v", kv.values["driver:online:7"], kv.ttls["driver:online:7"])
 	}
 
-	// Next read hits populated cache.
 	online, err = cache.IsOnline(ctx, "7")
 	if err != nil || !online || pgCalls != 1 {
 		t.Fatalf("post-fill hit = (%v, %v, pgCalls=%d), want (true, nil, 1)", online, err, pgCalls)
 	}
 
-	// Redis error falls back to Postgres safely.
 	kv.getErr = errors.New("redis connection reset")
 	online, err = cache.IsOnline(ctx, "7")
 	if err != nil || !online || pgCalls != 2 {

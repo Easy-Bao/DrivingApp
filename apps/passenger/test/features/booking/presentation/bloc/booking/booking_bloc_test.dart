@@ -1822,7 +1822,6 @@ void main() {
         await tester.pump();
         expect((bloc.state as BookingFindingNearbyDrivers).drivers, isEmpty);
 
-        // Second poll at 3s discovers drivers and cancels the 15s timeout.
         await tester.pump(const Duration(seconds: 3));
         expect(bloc.state, isA<BookingFindingNearbyDrivers>());
         expect((bloc.state as BookingFindingNearbyDrivers).drivers, [
@@ -1830,18 +1829,15 @@ void main() {
           farDriver,
         ]);
 
-        // At 10s later (t=13s) third poll still has nearDriver.
         await tester.pump(const Duration(seconds: 10));
         expect(bloc.state, isA<BookingFindingNearbyDrivers>());
         expect((bloc.state as BookingFindingNearbyDrivers).drivers, [
           nearDriver,
         ]);
 
-        // Well past original 15s (t=20s), still active with nearDriver.
         await tester.pump(const Duration(seconds: 7));
         expect(bloc.state, isA<BookingFindingNearbyDrivers>());
 
-        // At t=23s (10s after t=13s), fourth poll returns empty -> fresh 15s timeout starts.
         await tester.pump(const Duration(seconds: 3));
         expect((bloc.state as BookingFindingNearbyDrivers).drivers, isEmpty);
 
@@ -1901,7 +1897,6 @@ void main() {
           isNotNull,
         );
 
-        // Once availability recovers with empty results, the 15s countdown runs.
         shouldFail = false;
         bloc.add(const RefreshBookingSessionEvent());
         await tester.pump();
@@ -1950,14 +1945,12 @@ void main() {
         );
         await tester.pump();
 
-        // Advance 5 seconds in foreground, then background the app for 30s.
         currentTime = currentTime.add(const Duration(seconds: 5));
         await tester.pump(const Duration(seconds: 5));
         lifecycle.update(isForeground: false);
         await tester.pump(const Duration(seconds: 30));
         expect(bloc.state, isA<BookingFindingNearbyDrivers>());
 
-        // Returning to foreground resumes the remaining 10 seconds.
         currentTime = currentTime.add(const Duration(seconds: 30));
         lifecycle.update(isForeground: true);
         await tester.pump();
@@ -2110,7 +2103,6 @@ void main() {
           ),
         );
         await tester.pump();
-        // Poll 1 (0s), 2 (3s), 3 (6s), 4 (9s), 5 (12s - stays in flight past 15s).
         await tester.pump(const Duration(seconds: 15));
         expect(callCount, 5);
         expect(bloc.state, isA<BookingFindingNearbyDrivers>());

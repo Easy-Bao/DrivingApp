@@ -92,8 +92,6 @@ func TestChallengerPlaceOffer_BoundaryAndNegativeOffers(t *testing.T) {
 	})
 
 	t.Run("Floor clamp 50: base fare 60", func(t *testing.T) {
-		// 0.7 * 6000 = 4200 < 5000 -> minFare clamped to 5000
-		// maxFare = 2.0 * 6000 = 12000
 		session := dispatchdomain.BidSession{
 			ID:                20,
 			OfferedFareAmount: 6000,
@@ -134,8 +132,6 @@ func TestChallengerPlaceOffer_BoundaryAndNegativeOffers(t *testing.T) {
 	})
 
 	t.Run("Ceiling clamp 5000: base fare 3500", func(t *testing.T) {
-		// minFare = 0.7 * 350000 = 245000
-		// 2.0 * 350000 = 700000 > 500000 -> maxFare clamped to 500000
 		session := dispatchdomain.BidSession{
 			ID:                30,
 			OfferedFareAmount: 350000,

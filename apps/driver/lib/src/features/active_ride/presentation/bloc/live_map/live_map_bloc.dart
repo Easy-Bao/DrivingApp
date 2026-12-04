@@ -14,20 +14,10 @@ import 'package:rxdart/rxdart.dart';
 part 'live_map_event.dart';
 part 'live_map_state.dart';
 
-/// How far the driver may be from the drawn route before it is recalculated.
 const driverOffRouteThresholdMeters = 60.0;
-
-/// How often a route is refreshed anyway, to keep traffic and arrival time
-/// current while the driver stays on it.
 const driverRouteTrafficRefreshInterval = Duration(seconds: 90);
-
-/// How long to wait before asking again after a route request failed.
 const driverRouteFailureRetryInterval = Duration(seconds: 15);
 
-/// Whether the driver's route needs a new routing request.
-///
-/// Driving along the route is not a reason to recalculate it: only a new
-/// stop, leaving the route, or the periodic traffic refresh are.
 bool shouldRefreshDriverRoute({
   required bool targetChanged,
   required Float64List? routeCoordinates,
@@ -96,7 +86,6 @@ class LiveMapBloc({required this._rideRepository, DateTime Function()? now})
     });
   }
 
-  /// Whether the camera keeps the driver and the next stop in view.
   bool get isFollowingRoute => _isFollowingRoute;
 
   void _onFollowRouteCamera(

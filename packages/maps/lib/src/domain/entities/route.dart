@@ -39,9 +39,6 @@ class const Route({
   final String preference;
   final String profile;
 
-  /// Interleaved, map-ready coordinates in GeoJSON order: longitude,
-  /// latitude, longitude, latitude. The read-only buffer is weakly cached
-  /// because this entity intentionally retains its const constructor.
   Float64List get coordinateBuffer {
     final cached = _routeCoordinateBuffers[this];
     if (cached != null) return cached;
@@ -149,7 +146,6 @@ String _readString(Object? value, [String fallback = '']) {
 }
 
 extension RouteExtension on Route {
-  /// Mapbox coordinates are ordered longitude first.
   List<List<double>> get validPolylinePoints => polylinePoints
       .where(_isValidPolylinePoint)
       .map((point) => [point[0], point[1]])
@@ -165,15 +161,12 @@ extension RouteExtension on Route {
     return false;
   }
 
-  /// Mapbox coordinates are ordered longitude first.
   ({double lat, double lng})? get bufferedStartCoordinate {
     final buffer = coordinateBuffer;
     if (buffer.length < 2) return null;
     return (lat: buffer[1], lng: buffer[0]);
   }
 
-  /// Returns the first valid point from the GeoJSON polyline as a map-ready
-  /// latitude/longitude pair. Mapbox coordinates are ordered longitude first.
   ({double lat, double lng})? get startCoordinate {
     for (final point in polylinePoints) {
       if (_isValidPolylinePoint(point)) {
@@ -185,8 +178,6 @@ extension RouteExtension on Route {
 }
 
 extension RoutePolylinePointsApi on List<List<double>> {
-  /// Invalid points are discarded so legacy tracking payloads remain safe to
-  /// render without allocating intermediate `Position` objects.
   Float64List toCoordinateBuffer() =>
       _buildCoordinateBuffer(this).asUnmodifiableView();
 }

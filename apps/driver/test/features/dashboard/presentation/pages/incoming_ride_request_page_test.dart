@@ -61,7 +61,6 @@ void main() {
     if (settle) {
       await tester.pumpAndSettle();
     } else {
-      // The waiting screen animates without end; pump past the transition.
       await tester.pump();
       await tester.pump(const Duration(seconds: 1));
     }
@@ -173,7 +172,6 @@ void main() {
     expect(find.text('Confirming your trip…'), findsOneWidget);
 
     await tester.tap(find.text('Withdraw offer'));
-    // Closing takes two frames before the route pops.
     for (var frame = 0; frame < 4; frame++) {
       await tester.pump();
     }

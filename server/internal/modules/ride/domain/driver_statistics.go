@@ -18,10 +18,6 @@ type DriverStats struct {
 	Standing            DriverStanding
 }
 
-// DriverStanding exposes independent, evidence-based reliability metrics.
-// It is deliberately not a single punitive score: responsibility categories
-// let future policy distinguish driver fault from passenger, system, safety,
-// and unresolved outcomes.
 type DriverStanding struct {
 	SettledTrips                       int
 	DriverFaultCancellations           int

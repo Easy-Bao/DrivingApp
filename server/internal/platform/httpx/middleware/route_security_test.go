@@ -186,7 +186,6 @@ func TestRouteSecurityEnforcesRateLimitAndGuardsBeforeIdempotency(t *testing.T) 
 		Idempotency: idempotency,
 	})
 
-	// 1. Rate limiter must reject second request even with a cached Idempotency-Key.
 	handler := security.Middleware(RouteCommand)(http.HandlerFunc(func(writer http.ResponseWriter, _ *http.Request) {
 		writer.WriteHeader(http.StatusCreated)
 	}))
@@ -201,7 +200,6 @@ func TestRouteSecurityEnforcesRateLimitAndGuardsBeforeIdempotency(t *testing.T) 
 		}
 	}
 
-	// 2. Role guard must reject unauthorized role before idempotency touches the store.
 	auth := func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
 			ctx := context.WithValue(request.Context(), _principalKey, Principal{UserID: 7, Role: "passenger"})
@@ -231,7 +229,6 @@ func TestRouteSecurityEnforcesRateLimitAndGuardsBeforeIdempotency(t *testing.T) 
 		t.Fatalf("guarded status = %d, want 403 (idempotency should not run before role guard)", res.Code)
 	}
 
-	// 3. Spoofed multipart Content-Type on a JSON command route must still enforce JSONBodyLimit.
 	spoofReq := httptest.NewRequest(http.MethodPost, "/api/v1/rides", strings.NewReader(strings.Repeat("a", 64)))
 	spoofReq.Header.Set("Content-Type", "multipart/form-data; boundary=evil")
 	spoofRes := httptest.NewRecorder()

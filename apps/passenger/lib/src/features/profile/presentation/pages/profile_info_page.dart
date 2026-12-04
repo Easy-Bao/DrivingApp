@@ -22,7 +22,6 @@ import 'package:passenger/src/features/profile/presentation/widgets/profile_phot
 class ProfileInfoPage extends StatefulWidget {
   const ProfileInfoPage({super.key, this.pickPhoto});
 
-  /// Replaces the system picker, for tests.
   final Future<XFile?> Function(ImageSource source)? pickPhoto;
 
   @override
@@ -217,9 +216,7 @@ class _ProfileInfoPageState extends State<ProfileInfoPage> {
           );
           return;
         }
-      } catch (_) {
-        // Proceed when file size cannot be resolved on the host platform.
-      }
+      } catch (_) {}
       if (!mounted) return;
       setState(() {
         _avatarPath = picked.path;

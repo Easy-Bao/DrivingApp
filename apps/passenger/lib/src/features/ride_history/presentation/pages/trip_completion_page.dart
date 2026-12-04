@@ -41,7 +41,6 @@ class _TripCompletionPageState extends State<TripCompletionPage> {
   }
 
   Future<void> _loadReview() async {
-    // The ride and its review are independent, so both load at once.
     await Future.wait<void>([
       widget.detailsCubit.load(widget.ride.id),
       widget.detailsCubit.loadMyReview(widget.ride.id),

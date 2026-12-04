@@ -21,11 +21,7 @@ class const TripHistoryState({
   final String? errorMessage;
   final String? loadMoreError;
   final List<Map<String, dynamic>> trips;
-
-  /// The status the list was asked for. The server returns only matches.
   final DriverTripHistoryFilter filter;
-
-  /// The search text the list was asked for.
   final String query;
 
   bool get isFiltered =>

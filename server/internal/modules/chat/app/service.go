@@ -245,7 +245,6 @@ func (service *Service) communicationAssignment(ctx context.Context, roomID, use
 	return value, nil
 }
 
-// Read access survives closure and is checked against the authoritative ride.
 func (service *Service) CanReadRoom(ctx context.Context, roomID, userID string) (bool, error) {
 	if !validRoomID(roomID) || !validParticipantID(userID) {
 		return false, nil
@@ -340,9 +339,6 @@ func (service *Service) MessagesForUser(ctx context.Context, roomID, userID stri
 	return service.Messages(ctx, roomID)
 }
 
-// ResolveForUser closes a ride's chat for good. Either participant can do it
-// once the ride is over, but not while it is under way, so neither can cut
-// off the other during a trip.
 func (service *Service) ResolveForUser(ctx context.Context, roomID, userID string) error {
 	allowed, err := service.CanAccessRoom(ctx, roomID, userID)
 	if err != nil {

@@ -23,8 +23,6 @@ class const IncomingRequestActionBar({
   final VoidCallback onAccept;
   final VoidCallback onDecline;
   final bool submittingWithdraw;
-
-  /// Lets the driver take back an offer while waiting for confirmation.
   final VoidCallback? onWithdraw;
 
   @override

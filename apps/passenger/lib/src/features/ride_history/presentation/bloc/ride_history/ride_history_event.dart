@@ -32,7 +32,6 @@ final class const LoadMoreRideHistoryEvent({required this.passengerId})
   List<Object?> get props => [passengerId];
 }
 
-/// Shows only rides matching [filter], fetched from the server.
 final class const ChangeRideHistoryFilterEvent({
   required this.passengerId,
   required this.filter,

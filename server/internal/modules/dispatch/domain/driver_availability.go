@@ -17,9 +17,6 @@ type PublicDriverSummary struct {
 	Rating      float64
 }
 
-// DriverRealtimeAccess decides what a driver's live connection may receive:
-// Allowed covers account standing and verification, Online covers whether
-// open ride requests in the shared pool are delivered.
 type DriverRealtimeAccess struct {
 	Allowed bool
 	Online  bool

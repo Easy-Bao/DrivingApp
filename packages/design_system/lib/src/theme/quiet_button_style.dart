@@ -3,8 +3,6 @@ import 'package:design_system/src/tokens/radius.dart';
 import 'package:design_system/src/tokens/size.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Shared interaction helpers for quiet hairline controls that suppress noisy
-/// touch splashes while preserving accessible keyboard focus rings.
 class AppQuietInteraction._() {
   static WidgetStateProperty<Color> focusOverlay(
     Color color, {

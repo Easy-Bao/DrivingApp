@@ -3,25 +3,20 @@ package geo
 import "math"
 
 const (
-	// EarthRadiusKm is the mean Earth radius in kilometers used for haversine distances.
-	EarthRadiusKm = 6371.0
-	// EarthRadiusMeters is the mean Earth radius in meters used for haversine distances.
+	EarthRadiusKm     = 6371.0
 	EarthRadiusMeters = 6_371_000.0
 	_degreesToRadians = math.Pi / 180
 )
 
-// ValidCoordinates reports whether latitude and longitude are finite decimal degree coordinates.
 func ValidCoordinates(latitude, longitude float64) bool {
 	return isFiniteInRange(latitude, -90, 90) &&
 		isFiniteInRange(longitude, -180, 180)
 }
 
-// DistanceKm computes the great-circle haversine distance in kilometers between two coordinates.
 func DistanceKm(latitude1, longitude1, latitude2, longitude2 float64) float64 {
 	return EarthRadiusKm * centralAngleRadians(latitude1, longitude1, latitude2, longitude2)
 }
 
-// DistanceMeters computes the great-circle haversine distance in meters between two coordinates.
 func DistanceMeters(latitude1, longitude1, latitude2, longitude2 float64) float64 {
 	return EarthRadiusMeters * centralAngleRadians(latitude1, longitude1, latitude2, longitude2)
 }

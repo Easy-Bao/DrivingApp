@@ -33,8 +33,6 @@ class SavedPlacesCubit extends Cubit<SavedPlacesState> {
     await request;
   }
 
-  /// Drops in-memory places when the passenger session ends so the next
-  /// account never sees them.
   void clear() {
     _operationVersion++;
     _loadInFlight = null;
@@ -107,9 +105,6 @@ class SavedPlacesCubit extends Cubit<SavedPlacesState> {
     }
   }
 
-  /// Adds a place, or updates the existing one with the same name, so a
-  /// name is never used twice. The existing place keeps its id and whether
-  /// it is shown on Home.
   Future<void> addPlace(SavedPlace place) {
     return _enqueueMutation(() async {
       final existingIndex = indexOfSavedPlaceLabel(state.places, place.label);
@@ -127,7 +122,6 @@ class SavedPlacesCubit extends Cubit<SavedPlacesState> {
     });
   }
 
-  /// Index of the place with [id], or -1.
   int indexOfId(String id) =>
       id.isEmpty ? -1 : state.places.indexWhere((place) => place.id == id);
 

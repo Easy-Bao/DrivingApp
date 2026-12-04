@@ -84,7 +84,6 @@ void main() {
     await tester.pump();
     expect(overlayEnabled(), isFalse);
 
-    // Let route transitions and startup checks finish before teardown.
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(const Duration(minutes: 1));
   });

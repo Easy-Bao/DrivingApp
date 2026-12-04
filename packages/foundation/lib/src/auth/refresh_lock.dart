@@ -2,20 +2,12 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:math';
 
-/// Serializes session refreshes that share one stored refresh token.
 abstract interface class RefreshLock {
   Future<T> run<T>(Future<T> Function() action);
 }
 
-/// A [RefreshLock] shared by every isolate that uses the same [path].
-///
-/// The lock is a file created with an exclusive create, which the operating
-/// system makes atomic. Record locks on an open file are not used because they
-/// belong to the whole process, so two isolates of one app would never block
-/// each other. A lock file older than [staleAfter] is treated as abandoned by
-/// an isolate that stopped while holding it. If the lock cannot be taken
-/// within [waitLimit], or the lock directory cannot be written, the action
-/// runs anyway so a stuck file never blocks sign-in.
+/// Uses atomic exclusive file creation; open-file record locks are
+/// process-wide and do not serialize sibling isolates in the same app.
 final class FileRefreshLock implements RefreshLock {
   FileRefreshLock(
     this.path, {
@@ -34,8 +26,6 @@ final class FileRefreshLock implements RefreshLock {
 
   @override
   Future<T> run<T>(Future<T> Function() action) async {
-    // Callers in this isolate wait for each other here instead of polling
-    // the file against themselves.
     final previous = _tail;
     final released = Completer<void>();
     _tail = released.future;
@@ -63,8 +53,6 @@ final class FileRefreshLock implements RefreshLock {
         return owner;
       } on FileSystemException {
         if (!await file.exists()) {
-          // Nothing holds the lock, yet it could not be created: the
-          // directory is unusable. Retry once in case the holder just left.
           if (++unusableAttempts > 1) return null;
           continue;
         }
@@ -83,8 +71,6 @@ final class FileRefreshLock implements RefreshLock {
       await file.delete();
       return true;
     } on FileSystemException {
-      // Released between the checks, or the file cannot be read at all; wait
-      // one poll interval either way.
       return false;
     }
   }
@@ -92,7 +78,6 @@ final class FileRefreshLock implements RefreshLock {
   Future<void> _release(String owner) async {
     final file = File(path);
     try {
-      // Only remove the lock this call took; a stale takeover may own it now.
       if (await file.readAsString() == owner) await file.delete();
     } on FileSystemException {
       // Already gone.

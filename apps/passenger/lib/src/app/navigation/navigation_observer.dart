@@ -2,10 +2,6 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
-/// Booking pages are siblings of the stateful shell, so a route observer
-/// attached only to the home branch cannot see their pop or removal. The home
-/// page uses this stream to refresh when either navigation path returns.
-/// Closing a dialog or sheet is not reported: the page underneath never left.
 final class AppNavigationObserver extends NavigatorObserver {
   final _routePopEvents = StreamController<void>.broadcast(sync: true);
 

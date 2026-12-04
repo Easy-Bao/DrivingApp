@@ -37,9 +37,6 @@ const (
 	_kmPerDegreeLatitude            = 111.32
 )
 
-// _nearbySampleBearings spreads category lookups around the origin. Mapbox
-// ranks category results by proximity and caps each response, so a single
-// lookup in a dense area returns only the closest few hundred metres.
 var _nearbySampleBearings = [...]float64{0, 90, 180, 270}
 
 const _defaultNearbyCategoriesCSV = "food_and_drink,hotel,hospital,school,gas_station,bank,shopping_mall,park"

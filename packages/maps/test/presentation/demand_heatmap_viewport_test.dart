@@ -125,12 +125,10 @@ void main() {
 
       await coordinator.refresh(tile1);
       await coordinator.refresh(tile2);
-      // Touch tile1 so tile2 becomes the least-recently-used entry.
       await coordinator.refresh(tile1);
       await coordinator.refresh(tile3);
       expect(requestCount, 3);
 
-      // tile1 is still cached; tile2 was evicted and must reload.
       await coordinator.refresh(tile1);
       expect(requestCount, 3);
       await coordinator.refresh(tile2);

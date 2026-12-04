@@ -222,7 +222,6 @@ func TestRunExecutesChatHistoryRetentionAsynchronouslyAndAwaitsBeforeClosingRedi
 		t.Fatal("migrateChatHistory did not start")
 	}
 
-	// HTTP must already be serving while retention is still blocked.
 	var clientErr error
 	for range 20 {
 		time.Sleep(20 * time.Millisecond)

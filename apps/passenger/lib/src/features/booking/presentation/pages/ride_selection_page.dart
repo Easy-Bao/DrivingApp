@@ -154,8 +154,6 @@ class _RideSelectionPageState extends State<RideSelectionPage> {
     _notesController.text = widget.initialNotes.length > 160
         ? widget.initialNotes.substring(0, 160)
         : widget.initialNotes;
-    // Only the passenger name is shown here; the stored profile is enough
-    // unless it has no name yet.
     final profileCubit = BlocProvider.of<ProfileCubit>(context);
     unawaited(profileCubit.loadProfile(refreshRemote: false));
     if (profileCubit.state.name.trim().isEmpty &&
@@ -182,9 +180,7 @@ class _RideSelectionPageState extends State<RideSelectionPage> {
         await _initializeTripDetails();
         return;
       }
-    } catch (_) {
-      // The fare panel will render the location-unavailable recovery state.
-    }
+    } catch (_) {}
     if (!mounted) return;
     setState(() => _isResolvingPickup = false);
     await _initializeTripDetails();

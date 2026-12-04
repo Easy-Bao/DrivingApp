@@ -6,7 +6,6 @@ import 'package:design_system/src/widgets/layout/bottom_sheet_container.dart';
 import 'package:design_system/src/widgets/layout/responsive_action_row.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Reasons accepted by the emergency stop command, keyed by their API value.
 const Map<String, String> appEmergencyStopReasons = {
   'threat_or_violence': 'Threat or violence',
   'medical_emergency': 'Medical emergency',
@@ -16,8 +15,6 @@ const Map<String, String> appEmergencyStopReasons = {
   'police_or_disaster': 'Police or disaster',
 };
 
-/// Asks for the reason and confirmation before an active trip is ended for
-/// safety. Returns the selected reason, or null when the trip continues.
 Future<String?> showAppEmergencyStopSheet(
   BuildContext context, {
   VoidCallback? onCallEmergencyServices,

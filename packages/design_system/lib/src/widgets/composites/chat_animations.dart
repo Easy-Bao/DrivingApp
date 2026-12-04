@@ -222,9 +222,6 @@ class _AppChatTypingIndicatorState extends State<AppChatTypingIndicator>
   }
 }
 
-/// Animates the small delivery acknowledgement without changing the bubble's
-/// layout. The message entrance and this status transition can therefore run
-/// together when the server echoes an accepted message.
 class const AppChatDeliveryIndicator({
   super.key,
   required this.isSending,

@@ -81,12 +81,10 @@ void main() {
       expect(image.fit, BoxFit.cover);
       expect(tester.getSize(find.byType(Image)).width, greaterThan(340));
 
-      // Tapping on the circular photo itself keeps the viewer open.
       await tester.tapAt(circleRect.center);
       await tester.pumpAndSettle();
       expect(viewerFinder, findsOneWidget);
 
-      // Tapping outside on the blurred backdrop dismisses the viewer.
       await tester.tapAt(Offset(viewerRect.center.dx, viewerRect.bottom - 24));
       await tester.pumpAndSettle();
       expect(viewerFinder, findsNothing);

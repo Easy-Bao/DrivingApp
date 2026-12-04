@@ -76,9 +76,6 @@ class const DriverDocument({
   List<Object> get props => [id, type, status, contentType];
 }
 
-/// Latest review state of every document a driver must have approved before
-/// the account is verified. The server lists uploads newest first, so the
-/// first entry seen per type wins.
 class const DriverDocumentSummary(this.latest) extends Equatable {
   final Map<DriverDocumentType, DriverDocument> latest;
 

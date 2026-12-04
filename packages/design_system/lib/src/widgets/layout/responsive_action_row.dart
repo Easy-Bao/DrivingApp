@@ -2,8 +2,6 @@ import 'package:design_system/src/theme/theme_context.dart';
 import 'package:design_system/src/tokens/spacing.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Returns true when every label fits on a single line inside [maxCellWidth]
-/// under the active text scale and directionality.
 bool appLabelsFitSingleLine(
   BuildContext context, {
   required List<String> labels,
@@ -32,8 +30,6 @@ bool appLabelsFitSingleLine(
   return true;
 }
 
-/// Arranges a primary and secondary action side by side when both labels fit on
-/// a single line, and stacks them full-width before either label wraps.
 class const AppResponsiveActionRow({
   super.key,
   required this.primary,

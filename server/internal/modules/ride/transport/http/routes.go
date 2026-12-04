@@ -26,7 +26,6 @@ func NewRouter(dependencies Dependencies) *Router {
 func (router *Router) RegisterRoutes(mux chi.Router) {
 	apiPrefix := api.V1Prefix
 	fare := router.routeSecurity.Middleware(middleware.RouteFareQuery)
-	// Fare estimates call a paid route provider, so guests get a small budget.
 	guestBudget := router.routeSecurity.GuestBudget(router.verifier)
 	authenticate := middleware.RequireAuth(router.verifier)
 	passengerOnly := middleware.RequireRole(security.RolePassenger)

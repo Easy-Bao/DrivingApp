@@ -7,8 +7,6 @@ import 'package:maps/src/presentation/location_access_cubit.dart';
 import 'package:maps/src/presentation/location_access_state.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Mounts the location recovery overlay above [child] while isolating
-/// [LocationAccessCubit] rebuilds from the underlying navigator subtree.
 class LocationAccessOverlayScope extends StatelessWidget {
   const LocationAccessOverlayScope({
     super.key,

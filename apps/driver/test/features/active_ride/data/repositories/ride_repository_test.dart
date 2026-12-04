@@ -53,7 +53,6 @@ void main() {
       ),
     ).thenAnswer((_) async => true);
 
-    // Two publishers reporting several fixes a second for ten seconds.
     for (var tick = 0; tick < 30; tick++) {
       await throttled.publishDriverLocation(latitude: 7.82, longitude: 123.43);
       now = now.add(const Duration(milliseconds: 333));

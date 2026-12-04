@@ -35,9 +35,6 @@ class MapProvider._() {
     _initialized = true;
   }
 
-  /// Drops values that may have been resolved before a background network
-  /// transition. The next visible feature request must reach the server
-  /// instead of reusing a stale empty or route response.
   static void clearLookupCaches() => MapLookupService.clearLookupCaches();
 
   static Future<Result<List<Place>, PlaceFailure>> searchPlacesResult(

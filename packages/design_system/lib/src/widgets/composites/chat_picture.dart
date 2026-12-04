@@ -3,10 +3,6 @@ import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
 
-/// Displays a participant-authorized picture without exposing storage URLs.
-///
-/// [load] may return bytes synchronously when they are already cached, so a
-/// picture that was just sent or seen draws on its first frame.
 class ChatPicture extends StatefulWidget {
   const ChatPicture({
     super.key,

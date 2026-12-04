@@ -1,8 +1,6 @@
 import 'package:driver/src/core/session/session_store.dart';
 import 'package:foundation/foundation.dart';
 
-/// Changes the password of, or deletes, the signed-in driver account.
-/// Each call returns a message to show when it fails, or null when it worked.
 final class AccountSecurityRepository {
   AccountSecurityRepository({
     required this._client,
@@ -21,7 +19,6 @@ final class AccountSecurityRepository {
         currentPassword: currentPassword,
         newPassword: newPassword,
       );
-      // The change signed out the tokens this device held.
       await _sessionStore.saveToken(session.token);
       await _sessionStore.saveRefreshToken(session.refreshToken);
       return null;

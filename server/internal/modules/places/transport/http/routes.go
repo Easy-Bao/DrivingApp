@@ -31,8 +31,6 @@ func (router *Router) RegisterRoutes(mux chi.Router) {
 	optionalAuth := middleware.OptionalAuth(router.verifier)
 	authenticate := middleware.RequireAuth(router.verifier)
 
-	// Read-only place lookups support guest browsing within a small budget,
-	// while still rejecting malformed or expired tokens when one is sent.
 	guestBudget := router.routeSecurity.GuestBudget(router.verifier)
 	mux.With(locationPolicy, optionalAuth, guestBudget).Group(func(lookup chi.Router) {
 		lookup.Get(api.V1Prefix+"/location/search", router.handler.Search)
@@ -40,7 +38,6 @@ func (router *Router) RegisterRoutes(mux chi.Router) {
 		lookup.Get(api.V1Prefix+"/location/reverse", router.handler.Reverse)
 	})
 
-	// Routing and travel-matrix endpoints remain strictly authenticated.
 	mux.With(locationPolicy, authenticate).Group(func(protected chi.Router) {
 		protected.Post(api.V1Prefix+"/location/route", router.handler.Route)
 		protected.Post(api.V1Prefix+"/location/matrix", router.handler.Matrix)

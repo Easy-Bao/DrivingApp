@@ -64,8 +64,6 @@ func (service *LifecycleService) AcceptRide(ctx context.Context, rideID, driverI
 	return ride, nil
 }
 
-// UpdateStatus validates the current aggregate state and persists the next
-// participant-authorized status.
 func (service *LifecycleService) UpdateStatus(ctx context.Context, rideID, actorID int, next string) (domain.Ride, error) {
 	return service.transition(ctx, rideID, actorID, next, domain.RideTransition{
 		EventType: domain.RideEventStatusChanged,
@@ -243,12 +241,6 @@ type driverLocationResult struct {
 	err                 error
 }
 
-// loadRideWithDriverLocation reads the ride and the authoritative driver
-// location concurrently so location-gated commands pay one round trip of
-// latency instead of two. The returned function blocks until the location
-// read finishes; callers still evaluate ride ownership and status first so
-// error precedence is unchanged. The location read is cancelled and drained
-// when the ride cannot be loaded.
 func (service *LifecycleService) loadRideWithDriverLocation(
 	ctx context.Context,
 	rideID, driverID int,

@@ -194,7 +194,6 @@ func shortenAddress(address string) string {
 	return address
 }
 
-// RidesReader adapts the ride application service for passenger recent-destination lookups.
 type RidesReader struct {
 	service *Service
 }

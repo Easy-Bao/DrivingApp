@@ -385,7 +385,6 @@ func TestPlaceOfferKeepsDuplicateErrorForDifferentFare(t *testing.T) {
 }
 
 func TestPlaceOfferEnforcesFareBounds(t *testing.T) {
-	// Base fare 20000 (₱200.00): lower bound = max(5000, 0.70*20000) = 14000, upper bound = min(500000, 2.0*20000) = 40000
 	session := dispatchdomain.BidSession{
 		ID:                10,
 		OfferedFareAmount: 20000,
@@ -420,7 +419,6 @@ func TestPlaceOfferEnforcesFareBounds(t *testing.T) {
 		t.Fatalf("expected success for valid bid, got %v", err)
 	}
 
-	// Absolute cap test: base fare 300000: upper bound = min(500000, 2.0*300000) = 500000
 	store.session.OfferedFareAmount = 300000
 	_, err = service.PlaceOffer(context.Background(), dispatchdomain.BidOffer{
 		SessionID:          10,
@@ -433,7 +431,6 @@ func TestPlaceOfferEnforcesFareBounds(t *testing.T) {
 }
 
 func TestPlaceOfferAllowsAdvertisedShortTripFare(t *testing.T) {
-	// A short trip can have an advertised fare below ₱50 (e.g. 2850 centavos = ₱28.50).
 	session := dispatchdomain.BidSession{
 		ID:                15,
 		OfferedFareAmount: 2850,

@@ -38,7 +38,6 @@ class const TrackDriverPanel({
   final bool? isInTransit;
   final VoidCallback onChatDriverPressed;
 
-  /// Shown only when the driver can be called.
   final VoidCallback? onCallDriverPressed;
   final VoidCallback onReportDriverPressed;
   final VoidCallback onCancelTripPressed;

@@ -1,8 +1,6 @@
 import 'package:design_system/design_system.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Grows the peer typing bubble in from the newest edge of the conversation
-/// and folds it away again, so the messages above glide instead of jumping.
 class const ChatTypingRow({
   super.key,
   required this.isVisible,

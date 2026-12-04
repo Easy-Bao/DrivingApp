@@ -1100,10 +1100,8 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Pending draft banner is hidden while an active booking is waiting.
       expect(find.text('Continue your booking'), findsNothing);
 
-      // Tapping search blocks new booking and shows dialog instead of Search.
       await tester.tap(find.text('Search Robinsons'));
       await tester.pumpAndSettle();
       expect(searchOpened, isFalse);
@@ -1113,7 +1111,6 @@ void main() {
       await tester.tap(find.text('Dismiss'));
       await tester.pumpAndSettle();
 
-      // Tapping saved place also blocks new booking and lets user view active request.
       await tester.tap(find.text('Work'));
       await tester.pumpAndSettle();
       expect(find.text('Request in progress'), findsOneWidget);

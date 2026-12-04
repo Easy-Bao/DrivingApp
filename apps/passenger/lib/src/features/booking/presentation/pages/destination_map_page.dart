@@ -250,7 +250,6 @@ class _DestinationMapPageState() extends State<DestinationMapPage> {
                     width: double.infinity,
                     child: FilledButton(
                       onPressed: () async {
-                        // A second tap while ride selection opens is ignored.
                         if (_isOpeningRideSelection) return;
                         final resolvedAddress = _fullAddress.trim().isNotEmpty
                             ? _fullAddress.trim()

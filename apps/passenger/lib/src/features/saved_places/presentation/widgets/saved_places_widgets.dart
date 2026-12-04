@@ -144,7 +144,6 @@ Future<void> showSavedPlaceOptionsSheet(
   );
 }
 
-/// A titled card of saved place rows separated by inset dividers.
 class const SavedPlacesSection({
   super.key,
   required this.title,
@@ -206,7 +205,6 @@ class const SavedPlaceTile({
   required this.isDefault,
   required this.onTap,
 }) extends StatelessWidget {
-  /// Keys the row when set, so renaming a place keeps its row.
   final String? placeId;
   final IconData icon;
   final String label;

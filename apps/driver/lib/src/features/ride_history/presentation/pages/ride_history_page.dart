@@ -21,9 +21,6 @@ class _TripHistoryPageState extends State<TripHistoryPage>
     with SingleTickerProviderStateMixin {
   static const Duration _transitionDuration = Duration(milliseconds: 220);
   static const Duration _searchDelay = Duration(milliseconds: 350);
-
-  /// How close to the end of the list, in pixels, the next page starts
-  /// loading.
   static const double _loadMoreThreshold = 200;
 
   late final AnimationController _filterTransitionController;
@@ -247,8 +244,6 @@ class _TripHistoryPageState extends State<TripHistoryPage>
           child: Transform.translate(offset: Offset(dx, 0), child: child),
         );
       },
-      // An empty page that still has more to load keeps the list, so the
-      // load more footer stays reachable.
       child: grouped.filteredTrips.isEmpty && !hasLoadMoreItem
           ? TripHistoryMessageState(
               horizontalPadding: horizontalPadding,

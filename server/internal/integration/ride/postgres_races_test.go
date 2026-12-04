@@ -899,7 +899,7 @@ func TestAcceptedRideCapturesDriverRatingSnapshot(t *testing.T) {
 	passengerID := 9501
 	driverID := 9502
 	fixture.seedPassenger(t, ctx, passengerID)
-	fixture.seedDriver(t, ctx, driverID) // rating seeded as 4.8
+	fixture.seedDriver(t, ctx, driverID)
 
 	sessionID := fixture.createBidSession(t, ctx, passengerID)
 	offerID := fixture.createBidOffer(t, ctx, sessionID, driverID)

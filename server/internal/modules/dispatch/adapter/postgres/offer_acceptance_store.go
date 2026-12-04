@@ -71,10 +71,7 @@ func (repository *Store) AcceptOffer(
 	if session.PassengerID != dbPassengerID {
 		return dispatchapp.OfferAcceptance{}, dispatchdomain.ErrUnauthorizedSession
 	}
-	// Resolve the immutable driver ID without locking the offer, then serialize
-	// all acceptances for that driver before locking any pending offer rows. This
-	// ordering prevents two sessions from deadlocking while each withdraws the
-	// other session's outstanding offer.
+	// Read driver ID unlocked and lock the driver profile before pending offer rows to prevent deadlocks.
 	offerDriverID, err := transactionQueries.GetBidOfferDriverForAcceptance(
 		ctx,
 		databasepostgres.GetBidOfferDriverForAcceptanceParams{
@@ -367,8 +364,6 @@ func mapBidOfferWithdrawals(
 ) ([]dispatchdomain.BidOfferWithdrawal, error) {
 	withdrawals := make([]dispatchdomain.BidOfferWithdrawal, 0, len(rows))
 	for _, item := range rows {
-		// The offer columns come from the UPDATE's RETURNING relation so the
-		// payload carries the rejected status rather than the pre-update row.
 		offer, err := fromPostgresBidOffer(databasepostgres.BidOffer{
 			ID:           item.OfferID,
 			SessionID:    item.OfferSessionID,

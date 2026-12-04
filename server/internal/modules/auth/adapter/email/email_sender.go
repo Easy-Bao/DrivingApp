@@ -83,7 +83,6 @@ func newMailGateway(config Config) *MailGateway {
 	}
 }
 
-// Ready reports a configuration problem without contacting the mail server.
 func (gateway *MailGateway) Ready() error {
 	if gateway == nil || gateway.deliver == nil || gateway.breaker == nil {
 		return fmt.Errorf("%w: mail gateway is not configured", ErrInvalidConfig)
@@ -220,9 +219,6 @@ func buildGoMailMessage(config Config, outbound outboundMessage) (*mail.Msg, str
 		return nil, "", fmt.Errorf("generate message id: %w", err)
 	}
 
-	// Suppress go-mail's default User-Agent header (which embeds a repository
-	// URL) and assign a sender-domain Message-ID so containers do not emit
-	// bare container IDs in RFC 5322 headers.
 	message := mail.NewMsg(mail.WithNoDefaultUserAgent())
 	if err := message.EnvelopeFrom(parsedFrom.Address); err != nil {
 		return nil, "", fmt.Errorf("set mail envelope sender: %w", err)
@@ -258,8 +254,6 @@ func generateMessageID(domain string) (string, error) {
 	return fmt.Sprintf("%d.%s@%s", time.Now().UTC().UnixNano(), hex.EncodeToString(token), domain), nil
 }
 
-// resolveHELO ensures the SMTP EHLO greeting always presents a valid FQDN
-// instead of falling back to an unqualified container or workstation hostname.
 func resolveHELO(config Config, fromDomain string, hostname func() (string, error)) string {
 	if helo := strings.TrimSpace(config.HELO); helo != "" {
 		return strings.ToLower(helo)

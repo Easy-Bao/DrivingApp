@@ -51,8 +51,6 @@ type OTPDependencies struct {
 	GenerateCode  func() (string, error)
 }
 
-// AccessRevoker refuses access tokens already issued to an account, for
-// changes that must sign out every device at once.
 type AccessRevoker interface {
 	RevokeSubject(ctx context.Context, subject string) error
 }
@@ -63,9 +61,6 @@ func WithAccessRevoker(revoker AccessRevoker) OTPServiceOption {
 	}
 }
 
-// revokeAccess is best effort: refresh sessions are already revoked in the
-// same database transaction, so a missed marker only leaves live access
-// tokens to expire on their own.
 func (service *OTPService) revokeAccess(ctx context.Context, accountID int) {
 	if service.accessRevoker == nil {
 		return
@@ -75,10 +70,6 @@ func (service *OTPService) revokeAccess(ctx context.Context, accountID int) {
 	}
 }
 
-// WithRequestLimiter spaces out code requests per email. Without it, codes
-// are limited only per client.
-// WithAccountDeletion enables closing accounts. files removes the stored files
-// the account owned, such as a profile picture; it may be nil.
 func WithAccountDeletion(store AccountDeletionStore, files FileRemover) OTPServiceOption {
 	return func(service *OTPService) {
 		service.deletions = store
@@ -92,8 +83,6 @@ func WithRequestLimiter(limiter OTPRequestLimiter) OTPServiceOption {
 	}
 }
 
-// allowRequest applies the per-email spacing. It runs before any account
-// lookup so every email, registered or not, gets the same answer.
 func (service *OTPService) allowRequest(ctx context.Context, scope, email string) error {
 	if service.requests == nil {
 		return nil

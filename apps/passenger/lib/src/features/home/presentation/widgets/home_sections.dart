@@ -16,8 +16,6 @@ import 'package:passenger/src/features/saved_places/presentation/bloc/saved_plac
 import 'package:passenger/src/features/saved_places/presentation/bloc/saved_places_state.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
-/// Where the next ride starts, or why the location is unknown with a way to
-/// try again.
 class const HomePickupStatus({super.key, required this.onRetry})
     extends StatelessWidget {
   final VoidCallback onRetry;

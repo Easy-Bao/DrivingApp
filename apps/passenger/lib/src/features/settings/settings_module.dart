@@ -72,7 +72,6 @@ class SettingsModule._() {
         onSubmit: (password) => Modular.get<AccountSecurityRepository>()
             .deleteAccount(password: password),
         onDeleted: () {
-          // The account is gone, so only the local session is left to clear.
           BlocProvider.of<SessionBloc>(context)
               .add(const SessionLogoutRequested());
           context.pop();

@@ -37,7 +37,7 @@ func TestSummarizeDriverEarningsUsesReportingTimezoneAndDriverPayout(t *testing.
 
 func TestSummarizeDriverEarningsCrossMonthBoundary(t *testing.T) {
 	location := time.FixedZone("Asia/Manila", 8*60*60)
-	now := time.Date(2026, time.October, 2, 14, 0, 0, 0, location) // Friday Oct 2, 2026
+	now := time.Date(2026, time.October, 2, 14, 0, 0, 0, location)
 	entries := []domain.DriverEarning{
 		{CompletedAt: time.Date(2026, time.September, 28, 2, 0, 0, 0, location), PayoutAmount: 500},
 		{CompletedAt: time.Date(2026, time.September, 29, 2, 0, 0, 0, location), PayoutAmount: 500},
@@ -64,7 +64,7 @@ func TestSummarizeDriverEarningsCrossMonthBoundary(t *testing.T) {
 
 func TestDriverEarningsQueryBoundsIncludeCrossMonthWeek(t *testing.T) {
 	location := time.FixedZone("Asia/Manila", 8*60*60)
-	now := time.Date(2026, time.October, 2, 14, 0, 0, 0, location) // Friday Oct 2, 2026; Monday is Sep 28
+	now := time.Date(2026, time.October, 2, 14, 0, 0, 0, location)
 
 	start, end := driverEarningsQueryBounds(now, location)
 	wantStart := time.Date(2026, time.September, 28, 0, 0, 0, 0, location).UTC()

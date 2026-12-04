@@ -76,7 +76,6 @@ class TrackDriverSyncSession {
 
     _isSyncing = true;
     try {
-      // Status and location are independent; ask for both at once.
       final locationRequest = repository.fetchDriverLocationResult(
         activeRideId,
       );
@@ -144,9 +143,6 @@ class TrackDriverSyncSession {
     onEmit(terminalState);
   }
 
-  /// Shows a driver position pushed over the live connection, without asking
-  /// the server for it. Ignored until the first status check has run, and
-  /// for positions older than the one already shown.
   Future<void> applyDriverLocation(DriverLocation location) async {
     final rideUpdate = _lastRideUpdate;
     if (rideUpdate == null ||
@@ -173,9 +169,6 @@ class TrackDriverSyncSession {
     RideUpdate rideUpdate, {
     required Result<DriverLocation, DomainFailure> locationResult,
   }) async {
-    // A status transition is authoritative even when the location endpoint is
-    // temporarily unavailable. Keep the last known coordinate so states such
-    // as `arrived` still reach the UI.
     var resolvedDriverLat = _lastDriverLatitude;
     var resolvedDriverLng = _lastDriverLongitude;
     var locationFetched = false;
@@ -295,8 +288,6 @@ class TrackDriverSyncSession {
     ]);
   }
 
-  /// A drawn route is redrawn only when the driver leaves it or it is due a
-  /// traffic refresh. Without one, a failed request is retried shortly.
   bool _shouldRefreshRoute(
     DateTime? lastAttempt,
     DateTime now,

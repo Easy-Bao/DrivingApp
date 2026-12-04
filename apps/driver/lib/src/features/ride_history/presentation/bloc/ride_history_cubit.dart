@@ -13,24 +13,18 @@ class TripHistoryCubit({
 
   final RideHistoryRepository _repository;
   final SessionStore _sessionService;
-
-  /// Incremented by every first-page load so obsolete pagination responses
-  /// cannot merge into, or overwrite the metadata of, a refreshed list.
   int _generation = 0;
 
   this : super(const TripHistoryState());
 
   Future<void> load() => _loadTrips();
 
-  /// Shows only trips with [filter], asking the server for them so older
-  /// matches can still be paged in.
   Future<void> setFilter(DriverTripHistoryFilter filter) {
     if (filter == state.filter) return Future.value();
     _resetFor(filter: filter);
     return _loadTrips();
   }
 
-  /// Shows only trips whose place or booking reference contains [query].
   Future<void> search(String query) {
     final trimmed = query.trim();
     if (trimmed == state.query) return Future.value();
@@ -38,7 +32,6 @@ class TripHistoryCubit({
     return _loadTrips();
   }
 
-  /// Shows every trip again.
   Future<void> clearFilters() {
     if (!state.isFiltered) return Future.value();
     _resetFor(filter: DriverTripHistoryFilter.all, query: '');
@@ -46,8 +39,6 @@ class TripHistoryCubit({
   }
 
   void _resetFor({DriverTripHistoryFilter? filter, String? query}) {
-    // The old list belongs to another filter, so it is dropped rather than
-    // shown while the new one loads.
     _generation++;
     emit(
       TripHistoryState(

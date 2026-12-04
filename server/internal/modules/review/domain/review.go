@@ -17,29 +17,25 @@ var (
 )
 
 type Review struct {
-	ID            int
-	RideID        int
-	DriverID      int
-	PassengerID   int
-	PassengerName string
-	Rating        float64
-	Comment       string
-	CreatedAt     string
-	// AlreadySubmitted marks a review returned because one already existed
-	// for the ride. It is not stored.
+	ID               int
+	RideID           int
+	DriverID         int
+	PassengerID      int
+	PassengerName    string
+	Rating           float64
+	Comment          string
+	CreatedAt        string
 	AlreadySubmitted bool
 }
 
 type PassengerReview struct {
-	ID          int
-	RideID      int
-	DriverID    int
-	PassengerID int
-	Rating      float64
-	Comment     string
-	CreatedAt   string
-	// AlreadySubmitted marks a review returned because one already existed
-	// for the ride. It is not stored.
+	ID               int
+	RideID           int
+	DriverID         int
+	PassengerID      int
+	Rating           float64
+	Comment          string
+	CreatedAt        string
 	AlreadySubmitted bool
 }
 

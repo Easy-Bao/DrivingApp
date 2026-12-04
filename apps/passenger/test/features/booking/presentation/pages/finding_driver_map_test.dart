@@ -237,7 +237,6 @@ void main() {
       expect(snapshots.last.markers.last.label, isNull);
       expect(snapshots.last.markers.last.color, AppPalette.obsidian);
       expect(snapshots.last.markers.last.isOrigin, isFalse);
-      // Same driver coordinates with only metadata changed should skip map redraws.
       updates.add(
         const NearbyDriversState(
           drivers: [
@@ -351,7 +350,6 @@ void main() {
       expect(find.text('No drivers nearby'), findsOneWidget);
       expect(find.text('Search again'), findsOneWidget);
 
-      // Retrying search discovers drivers when they become available.
       returnDriver = true;
       await tester.tap(find.text('Search again'));
       await tester.pump();

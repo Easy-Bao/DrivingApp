@@ -459,8 +459,6 @@ class const _TripNotice({required this.message, this.onDismiss})
   }
 }
 
-/// Formats a route as a glanceable driving summary, such as "8 min · 3.2 km".
-/// Returns null when either value is missing.
 String? formatDriverRouteSummary({double? distanceKm, int? durationSeconds}) {
   if (distanceKm == null || durationSeconds == null) return null;
   if (distanceKm <= 0 || durationSeconds <= 0) return null;

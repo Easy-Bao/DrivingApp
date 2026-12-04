@@ -21,9 +21,7 @@ type ProfileServiceDependencies struct {
 	Avatars       AvatarStore
 	Notifications NotificationStore
 	PresenceCache PresenceCacheNotifier
-	// Locations, when set, removes a driver from the nearby-driver map as
-	// soon as they go offline instead of waiting for the location to expire.
-	Locations DriverLocationRemover
+	Locations     DriverLocationRemover
 }
 
 func WithContentTypeDetector(detector ContentTypeDetector) ProfileServiceOption {

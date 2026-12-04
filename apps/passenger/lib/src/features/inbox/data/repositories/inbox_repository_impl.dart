@@ -45,8 +45,6 @@ final class InboxRepositoryImpl({required this.remoteDataSource})
         offset: offset,
       );
       var list = _shownNotifications(notificationPage.items);
-      // A page holding only kinds this screen does not show would look like
-      // the end of the inbox, so a few more pages are read before giving up.
       for (
         var pagesRead = 1;
         list.isEmpty &&

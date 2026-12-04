@@ -47,7 +47,6 @@ class NearbyDriversCubit extends Cubit<NearbyDriversState> {
 
   void start() {
     if (isClosed) return;
-    // A stopped task cannot run again, so a restart needs a fresh one.
     if (_stopped) {
       _stopped = false;
       _refreshTask = _createRefreshTask();
@@ -55,7 +54,6 @@ class NearbyDriversCubit extends Cubit<NearbyDriversState> {
     _refreshTask.start();
   }
 
-  /// Pauses refreshing; the drivers already shown stay on screen.
   void stop() {
     if (_stopped) return;
     _stopped = true;

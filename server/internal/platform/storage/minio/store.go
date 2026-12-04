@@ -228,9 +228,6 @@ func (store *ObjectStore) Delete(ctx context.Context, key string) error {
 	return nil
 }
 
-// MigrateLegacyObjects copies PostgreSQL-backed objects to MinIO one at a time.
-// Each pointer is updated only after the stored bytes pass size, MIME, and
-// checksum verification.
 func (store *ObjectStore) MigrateLegacyObjects(ctx context.Context) (int64, error) {
 	if err := store.validate(); err != nil {
 		return 0, err
@@ -311,8 +308,6 @@ func (store *ObjectStore) MigrateLegacyObjects(ctx context.Context) (int64, erro
 	}
 }
 
-// VerifyExternalObjects reads every external object back and records the
-// verification time used by the guarded PostgreSQL content contraction.
 func (store *ObjectStore) VerifyExternalObjects(ctx context.Context) (int64, error) {
 	if err := store.validate(); err != nil {
 		return 0, err

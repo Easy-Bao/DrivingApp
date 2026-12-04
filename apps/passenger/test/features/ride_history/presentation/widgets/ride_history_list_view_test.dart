@@ -298,7 +298,6 @@ Future<void> _pumpHistory(
       child: MaterialApp(
         theme: AppTheme.main,
         home: Scaffold(
-          // The filter belongs to the screen, so a holder stands in for it.
           body: _FilterHolder(
             builder: (filter, onFilterChanged) => RideHistoryListView(
               activeRides: activeRides,

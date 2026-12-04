@@ -26,8 +26,6 @@ class TrackDriverCubit extends Cubit<TrackDriverState> {
   final AppLifecycleCoordinator lifecycleCoordinator;
   final Duration pollInterval;
 
-  /// Used while the live connection delivers driver positions and status
-  /// changes; polling then only reconciles anything it missed.
   final Duration connectedPollInterval;
 
   AppLifecyclePeriodicTask? _trackingTask;
@@ -131,11 +129,6 @@ class TrackDriverCubit extends Cubit<TrackDriverState> {
     task.start();
   }
 
-  /// Polls slowly while the live connection is up and quickly while it is
-  /// down, so the map keeps moving either way.
-  /// The dialer link for the driver of [rideId], or null when they cannot be
-  /// called. The lookup runs once per ride; a failed lookup is retried on the
-  /// next call.
   Future<Uri?> driverCallUri(String rideId) async {
     if (rideId.isEmpty) return null;
     final cached = _driverContact;
@@ -163,7 +156,6 @@ class TrackDriverCubit extends Cubit<TrackDriverState> {
     _startTrackingTask(syncSession);
   }
 
-  /// Applies a driver position pushed for the tracked ride.
   Future<void> applyRealtimeDriverLocation({
     required String rideId,
     required DriverLocation location,
@@ -172,7 +164,6 @@ class TrackDriverCubit extends Cubit<TrackDriverState> {
     await _syncSession?.applyDriverLocation(location);
   }
 
-  /// Checks the tracked ride at once when its status changes.
   Future<void> onRealtimeRideStatusChanged(String rideId) async {
     if (isClosed || rideId.isEmpty || rideId != _activeRideId) return;
     await resyncActiveTrip();
@@ -232,9 +223,6 @@ class TrackDriverCubit extends Cubit<TrackDriverState> {
     await cancelTripRequest(reason: reason, details: details);
   }
 
-  /// Requests cancellation while keeping the active tracker alive until the
-  /// server confirms the transition. A false result leaves the prior ride
-  /// state and polling owner in place for UI rollback.
   Future<bool> cancelTripRequest({
     String reason = 'passenger_changed_mind',
     String details = '',
@@ -287,9 +275,6 @@ class TrackDriverCubit extends Cubit<TrackDriverState> {
     await emergencyStopRequest(reason: reason, details: details);
   }
 
-  /// Ends an active ride through the safety-specific server command. The
-  /// local tracker is cleared only after the server confirms the transition so
-  /// a rejected request can leave the passenger on the active ride screen.
   Future<bool> emergencyStopRequest({
     required String reason,
     String details = '',
@@ -389,8 +374,6 @@ class TrackDriverCubit extends Cubit<TrackDriverState> {
   }
 }
 
-/// Reads the driver position from a live location event, or null when the
-/// event carries none that can be shown.
 DriverLocation? driverLocationFromRealtimePayload(
   Map<String, dynamic> payload,
 ) {

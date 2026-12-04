@@ -49,8 +49,6 @@ func TestOpenPostgresPoolRejectsInvalidConfigBeforeConnecting(t *testing.T) {
 func TestDefaultPostgresNativePoolConfigFitsSeveralReplicas(t *testing.T) {
 	config := DefaultPostgresNativePoolConfig()
 
-	// A stock PostgreSQL server allows 100 connections; four replicas must
-	// fit with room left for migrations and operators.
 	if config.MaxConnections > 25 {
 		t.Fatalf("max connections = %d, want at most 25", config.MaxConnections)
 	}

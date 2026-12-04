@@ -2,9 +2,6 @@ import 'package:design_system/design_system.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Pin picker footer: a floating locate control above a compact sheet that
-/// names the chosen spot and confirms it. The sheet is not draggable, so it
-/// omits a drag handle.
 class const MapPinBottomSheet({
   super.key,
   required this.locationLabel,

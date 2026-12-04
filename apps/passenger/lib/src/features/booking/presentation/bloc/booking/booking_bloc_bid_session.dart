@@ -117,8 +117,6 @@ extension _BookingBlocBidSession on BookingBloc {
     try {
       BidSessionSnapshot? sessionSnapshot;
       String? refreshError;
-      // Ask for the session and its offers together; the offers are ignored
-      // when the session has already ended.
       final offersRequest = _bookingRepository.fetchOffersResult(sessionId);
       final sessionResult = await _bookingRepository.fetchSessionResult(
         sessionId,
@@ -419,9 +417,6 @@ extension _BookingBlocBidSession on BookingBloc {
           rideId: rideId,
         ),
       );
-      // Telemetry is supplementary to the accepted-ride transition. Keep it
-      // off the critical path so the passenger sees the matched state as soon
-      // as the authoritative ride has been persisted.
       unawaited(_startBackgroundTelemetry());
     } catch (error) {
       _isAutoAcceptingOffer = false;

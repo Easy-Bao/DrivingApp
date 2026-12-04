@@ -57,8 +57,6 @@ class DriverProfileRemoteDataSourceImpl(this._dio)
         (value) => decodeObjectMap(value),
       );
     }
-    // Older servers ignore cursor and return an array. Continue their offset
-    // contract until server rollout is complete.
     if (data is! List) {
       throw const FormatException('Driver reviews are invalid.');
     }

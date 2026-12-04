@@ -83,9 +83,7 @@ final class DriverTripChatTracker {
           unreadCount.value = nextUnread;
         }
       }
-    } catch (_) {
-      // Transient chat fetch errors recover on the next bounded refresh tick.
-    }
+    } catch (_) {}
   }
 
   Future<void> dispose() async {

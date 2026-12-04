@@ -108,7 +108,6 @@ func TestRedisEventTransportSendsFrequentUpdatesOnlyToInterestedNodes(t *testing
 	publisher, publisherSubscriber := newDistributedTransport(clients[0], channel)
 	_, interested := newDistributedTransport(clients[1], channel, interestedSink)
 	_, other := newDistributedTransport(clients[2], channel, otherSink)
-	// The interested node serves both the driver and the passenger.
 	interested.TopicActive("driver:driver-1")
 	interested.TopicActive("passenger:passenger-1")
 	for _, subscriber := range []*DistributedSubscriber{publisherSubscriber, interested, other} {

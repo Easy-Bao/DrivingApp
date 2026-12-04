@@ -59,8 +59,6 @@ class TripSafetyReportForm extends StatefulWidget {
   final String title;
   final List<SafetyReportReason> reasons;
   final Widget? tripSummary;
-
-  /// Returns a user-facing failure message, or null after a successful submission.
   final Future<String?> Function(String category, String description) onSubmit;
 
   @override

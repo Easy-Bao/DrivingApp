@@ -205,8 +205,6 @@ func (handler *Handler) login(w http.ResponseWriter, r *http.Request, role domai
 	))
 }
 
-// respondVerificationRequired answers a correct login for an unverified
-// passenger without a session and sends a fresh code for the verify step.
 func (handler *Handler) respondVerificationRequired(w http.ResponseWriter, r *http.Request, email string) {
 	if handler.otp != nil {
 		if err := handler.otp.RequestVerification(r.Context(), email); err != nil {

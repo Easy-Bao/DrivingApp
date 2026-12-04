@@ -8,10 +8,6 @@ import (
 	"time"
 )
 
-// CursorPagination is selected by supplying cursor, including cursor= for the
-// first page. Offset remains available to older callers, but cannot be mixed
-// with a continuation. Cursors describe a boundary, not a frozen snapshot:
-// rows that change filter membership may enter or leave subsequent pages.
 type CursorPagination struct {
 	OffsetPagination
 	Enabled         bool

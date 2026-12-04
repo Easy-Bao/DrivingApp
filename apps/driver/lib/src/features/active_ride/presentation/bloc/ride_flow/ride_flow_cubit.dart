@@ -40,8 +40,6 @@ class RideFlowCubit({
       ),
       super(const RideFlowInitial());
 
-  /// Retains rejected action feedback while the active snapshot is restored
-  /// so map coordinates and retry controls survive a recoverable failure.
   String? get lastActionFailureMessage => _lastActionFailureMessage;
 
   String? get activeRideId => _activeRideId;
@@ -153,9 +151,6 @@ class RideFlowCubit({
     );
   }
 
-  /// The dialer link for the active passenger, or null when they cannot be
-  /// called. The lookup runs once per ride; a failed lookup is retried on the
-  /// next call.
   Future<Uri?> passengerCallUri() async {
     final rideId = _activeRideId;
     if (rideId == null || rideId.isEmpty) return null;
@@ -210,9 +205,7 @@ class RideFlowCubit({
           ),
         );
       }
-    } catch (_) {
-      // A later tracking refresh can recover from a transient location error.
-    }
+    } catch (_) {}
   }
 
   Future<bool> resumeRide({
@@ -559,8 +552,6 @@ class RideFlowCubit({
     final waitStartedAtBeforeStart = _waitTracker.waitStartedAt;
     _waitTracker.clear();
 
-    // A rejected start leaves the ride arrived on the server, so the waiting
-    // snapshot, deadline and timer must survive to allow a retry or no-show.
     void restoreWaitingAfterFailure() {
       if (waitingBeforeStart is! RideFlowWaitingPassenger) return;
       _waitTracker.configure(
@@ -686,8 +677,6 @@ class RideFlowCubit({
     }
 
     try {
-      // Complete straight away. Only when that fails is the ride looked up,
-      // in case an earlier attempt already completed it.
       final completionResult = await _rideRepository.completeRideResult(
         rideId: rideId,
         latitude: driverLatitude,

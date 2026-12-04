@@ -29,10 +29,8 @@ type RateLimitConfig struct {
 	Telemetry      int64
 	Mutation       int64
 	Read           int64
-	// Guest limits each client that is not signed in on routes that call
-	// paid map providers.
-	Guest  int64
-	Window time.Duration
+	Guest          int64
+	Window         time.Duration
 }
 
 func DefaultRateLimitConfig() RateLimitConfig {
@@ -217,8 +215,6 @@ func retryAfterSeconds(now time.Time, window time.Duration) int64 {
 	return max(1, seconds)
 }
 
-// RateLimitClientKey normalizes a client IP for rate limiting, masking IPv6
-// addresses to their /64 prefix so a single allocation cannot rotate host bits.
 func RateLimitClientKey(clientIP string) string {
 	address, ok := parseRequestAddress(clientIP)
 	if !ok {

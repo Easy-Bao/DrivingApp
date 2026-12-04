@@ -7,8 +7,6 @@ import (
 	"github.com/Easy-Bao/DrivingApp/server/internal/platform/geo"
 )
 
-// Coordinates identifies a point in decimal degrees. Callers should validate
-// it before sending the value to a provider.
 type Coordinates struct {
 	Latitude  float64
 	Longitude float64

@@ -4,8 +4,6 @@ import 'package:design_system/src/tokens/radius.dart';
 import 'package:design_system/src/tokens/spacing.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Standard hairline bottom sheet surface with optional drag handle and safe
-/// bottom inset handling.
 class const AppBottomSheetContainer({
   super.key,
   required this.child,

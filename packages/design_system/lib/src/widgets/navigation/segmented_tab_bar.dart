@@ -15,7 +15,6 @@ class const AppSegmentedTabOption<T>({
   final String? keySuffix;
 }
 
-/// Hairline underline-segmented tab bar shared across period and filter views.
 class const AppSegmentedTabBar<T>({
   super.key,
   required this.options,

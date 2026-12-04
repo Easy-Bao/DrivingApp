@@ -64,7 +64,6 @@ func TestMemoryIdempotencyStorePeriodicEviction(t *testing.T) {
 	store := NewMemoryIdempotencyStore()
 	ctx := context.Background()
 	_ = store.Set(ctx, "expired-key", []byte("val"), -time.Second)
-	// Force eviction by simulating interval lapse
 	store.lastEviction = time.Now().Add(-2 * time.Minute)
 	_ = store.Set(ctx, "fresh-key", []byte("fresh"), time.Minute)
 
@@ -390,8 +389,6 @@ func TestIdempotencyRechecksResultAfterLockAcquisition(t *testing.T) {
 	request := httptest.NewRequest(http.MethodPost, "/api/v1/rides", bytes.NewReader(requestBody))
 	request.Header.Set("Idempotency-Key", "race-key-1")
 
-	// Simulate request A having completed and stored its result just as request B
-	// acquires the lock.
 	store.onSetNX = func(ctx context.Context, key string) {
 		resultKey := strings.TrimSuffix(key, ":lock") + ":result"
 		record, _ := json.Marshal(idempotentResponse{

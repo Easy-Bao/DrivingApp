@@ -684,13 +684,7 @@ void main() {
         final availabilityDataSource = MockAvailabilityRemoteDataSource();
         final sessionService = MockSecureSessionService();
         final now = DateTime.utc(2026, 11, 5, 12, 10);
-        final lastActive = DateTime.utc(
-          2026,
-          11,
-          5,
-          12,
-          5,
-        ); // 5 mins ago (> 3 mins)
+        final lastActive = DateTime.utc(2026, 11, 5, 12, 5);
 
         when(() => sessionService.readDriverOnlineStatus())
             .thenAnswer((_) async => true);
@@ -739,13 +733,7 @@ void main() {
         final availabilityDataSource = MockAvailabilityRemoteDataSource();
         final sessionService = MockSecureSessionService();
         final now = DateTime.utc(2026, 11, 5, 12, 10);
-        final lastActive = DateTime.utc(
-          2026,
-          11,
-          5,
-          12,
-          8,
-        ); // 2 mins ago (< 3 mins)
+        final lastActive = DateTime.utc(2026, 11, 5, 12, 8);
 
         when(() => sessionService.readDriverOnlineStatus())
             .thenAnswer((_) async => true);

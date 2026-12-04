@@ -254,9 +254,6 @@ func selectRoute(routes []cachedRoute, preference domain.RoutePreference) cached
 	}
 
 	if preference == domain.RoutePreferenceShortest {
-		// Mapbox alternatives are close-in-time alternatives, not a global
-		// shortest-path search. Keep the primary driveable route unless the
-		// alternative provides a meaningful distance reduction.
 		const meaningfulDistanceReduction = 0.9
 		if shortest.Distance < fastest.Distance*meaningfulDistanceReduction {
 			return shortest

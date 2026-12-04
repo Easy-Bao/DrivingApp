@@ -1,10 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Resolves the name shown for a passenger.
-///
-/// The profile API falls back to the sign-in email when no name was set, so a
-/// name that looks like an email is replaced by the session name, or left
-/// empty for callers to show their own placeholder.
 String resolveProfileName({
   required String name,
   required String email,
@@ -19,7 +14,6 @@ String resolveProfileName({
   return _isPersonName(trimmedSessionName) ? trimmedSessionName : '';
 }
 
-/// Up to two initials for an avatar placeholder, or `P` for no usable name.
 String profileInitials(String name) {
   final parts = name
       .trim()
@@ -34,8 +28,6 @@ String profileInitials(String name) {
 
 bool _isPersonName(String value) => value.isNotEmpty && !value.contains('@');
 
-/// Formats a Philippine mobile number as `+63 917 000 0001`, returning other
-/// values unchanged so unexpected formats still render.
 String formatProfilePhone(String phone) {
   final trimmed = phone.trim();
   var digits = trimmed.replaceAll(RegExp(r'\D'), '');

@@ -201,7 +201,6 @@ void main() {
       final dataSource = MockDriverDiscoveryRemoteDataSource();
       final locationRepository = MockLocationRepository();
 
-      // 10 duplicate pings for driver 1 followed by driver 2 at index 10.
       final nearbyFeed = <Map<String, dynamic>>[
         for (var i = 0; i < 10; i++)
           {'driver_id': '1', 'latitude': latitude, 'longitude': longitude},

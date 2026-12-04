@@ -110,14 +110,11 @@ DELETE FROM rides WHERE id=5;`); err != nil {
 		assertPage(fetch, boundary{pgtype.Timestamptz{Time: at, Valid: true}, 1}, 0, []int32{})
 		assertPage(fetch, boundary{}, 2, []int32{4, 3})
 	}
-	// Changing membership does not recreate a frozen snapshot; active scope still
-	// excludes completed rows, and actor predicates remain authoritative.
 	active, err := queries.ListDriverRides(ctx, databasepostgres.ListDriverRidesParams{DriverID: pgtype.Int4{Int32: 2, Valid: true}, ActiveOnly: true, Limit: 2, BeforeCreatedAt: pgtype.Timestamptz{Time: at, Valid: true}, BeforeID: 5})
 	if err != nil || len(active) != 0 {
 		t.Fatalf("active=%v err=%v", active, err)
 	}
 
-	// Filters narrow the list before paging, for passengers and drivers.
 	if _, err := conn.Exec(ctx, `
 INSERT INTO rides(id,passenger_id,driver_id,status,fare_amount,created_at,pickup_name,dropoff_name) VALUES
  (9,1,2,'cancelled',1000,'2026-11-05 08:00:00+00','Mall_of Asia','Airport 100%'),

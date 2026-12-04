@@ -4,7 +4,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:maps/maps.dart';
 
 void main() {
-  // A road running due north from (7.0, 123.0) for about 2.2 km.
   final northbound = Float64List.fromList([123.0, 7.0, 123.0, 7.02]);
   const metresPerDegreeLatitude = 111194.9;
 

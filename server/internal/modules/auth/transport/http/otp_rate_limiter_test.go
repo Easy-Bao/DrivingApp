@@ -132,13 +132,11 @@ func TestOTPVerificationRateLimiterScopesAuthenticatedRequestsByUser(t *testing.
 		}
 	}
 
-	// Same user from a different IP is still throttled under the user scope.
 	blocked := serveAuthed(user1Token, "198.51.100.9:4321")
 	if blocked.Code != http.StatusTooManyRequests {
 		t.Fatalf("user 101 from new IP status = %d, want %d", blocked.Code, http.StatusTooManyRequests)
 	}
 
-	// Different authenticated user from the same IP gets their own bucket.
 	otherUser := serveAuthed(user2Token, "198.51.100.9:4321")
 	if otherUser.Code != http.StatusNoContent {
 		t.Fatalf("user 202 status = %d, want %d", otherUser.Code, http.StatusNoContent)

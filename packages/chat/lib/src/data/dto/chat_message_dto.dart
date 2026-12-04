@@ -89,8 +89,6 @@ Map<String, Object?> _canonicalPayload(Map<String, dynamic> json) => {
   'delivery_status': json['deliveryStatus'] ?? json['delivery_status'],
 };
 
-/// Marks a message that has a picture. Pictures are fetched by message id,
-/// so this is only a reference: the fetch path, or the older key field.
 String _readImageReference(Map<String, dynamic> json) {
   final url = _readString(json['image_url'], 'image_url');
   if (url.isNotEmpty) return url;

@@ -9,8 +9,6 @@ import (
 	websockethub "github.com/Easy-Bao/DrivingApp/server/internal/platform/ws"
 )
 
-// driverRealtimeAccess adapts dispatch availability to the realtime
-// transport, which identifies drivers by their token subject.
 type driverRealtimeAccess struct {
 	reader dispatchapplication.DriverRealtimeAccessReader
 }

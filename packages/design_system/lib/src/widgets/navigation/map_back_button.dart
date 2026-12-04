@@ -4,7 +4,6 @@ import 'package:design_system/src/tokens/size.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Circular floating back button used over full-bleed map canvases.
 class const AppMapBackButton({
   super.key,
   required this.onPressed,

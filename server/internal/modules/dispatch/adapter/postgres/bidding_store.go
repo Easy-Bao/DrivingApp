@@ -81,8 +81,6 @@ func (repository *Store) CreateSession(
 	if activeRide {
 		return dispatchdomain.BidSession{}, domain.ErrActiveBooking
 	}
-	// A request sent to one driver must name an active driver who is online,
-	// or it would wait for someone who can never answer.
 	if targetDriverID.Valid {
 		if _, err := transactionQueries.GetOnlineDriverProfileForBidding(
 			ctx,
@@ -431,8 +429,6 @@ func (repository *Store) DeclineSession(ctx context.Context, sessionID, driverID
 	if err != nil {
 		return dispatchdomain.BidSession{}, err
 	}
-	// Acceptance locks the same session row; the predicate prevents either
-	// terminal transition from overwriting the other after waiting.
 	item, err := repository.queries.DeclineTargetedBidSession(ctx, databasepostgres.DeclineTargetedBidSessionParams{
 		ID:             dbSessionID,
 		TargetDriverID: pgtype.Int4{Int32: dbDriverID, Valid: true},
@@ -463,8 +459,6 @@ func (repository *Store) DeclineSession(ctx context.Context, sessionID, driverID
 
 const _defaultSweepBatchSize = 200
 
-// ExpireAllElapsedBidSessions transitions overdue open bid sessions in bounded batches
-// without blocking concurrent acceptance or decline transactions.
 func (repository *Store) ExpireAllElapsedBidSessions(
 	ctx context.Context,
 	now time.Time,

@@ -39,9 +39,6 @@ type ConnectionProtocol interface {
 	EncodeEnvelope(envelope event.Envelope) ([]byte, error)
 }
 
-// DriverAccess is the live-connection standing of a driver account. Allowed
-// covers account status and verification; PoolEligible covers whether open
-// ride requests broadcast to every driver should reach this connection.
 type DriverAccess struct {
 	Allowed      bool
 	PoolEligible bool
@@ -92,10 +89,7 @@ type HandlerDependencies struct {
 	Hub           *Hub
 	Authenticator IdentityAuthenticator
 	Protocol      ConnectionProtocol
-	// DriverAccess gates driver connections on the server-push stream. When
-	// set, suspended or unverified drivers are refused and shared ride
-	// requests reach a driver only while that driver is online.
-	DriverAccess DriverAccessChecker
+	DriverAccess  DriverAccessChecker
 }
 
 func WithLogger(logger *slog.Logger) HandlerOption {
@@ -131,9 +125,7 @@ func NewHandler(dependencies HandlerDependencies, options ...HandlerOption) *Han
 		}
 	}
 	handler.upgrader = websocket.Upgrader{
-		CheckOrigin: handler.originAllowed,
-		// Idle sockets hand their write buffer back instead of holding one
-		// for the life of the connection.
+		CheckOrigin:     handler.originAllowed,
 		WriteBufferPool: &sync.Pool{},
 	}
 	return handler
@@ -156,8 +148,6 @@ func (handler *Handler) ServeHTTP(writer http.ResponseWriter, request *http.Requ
 		response.Error(writer, http.StatusUnauthorized, "Your session has expired. Please sign in again to continue.")
 		return
 	}
-	// Connection ownership ends with the verified credential, even when pongs
-	// keep the transport healthy. Protocol I/O inherits the same cancellation.
 	connectionContext, cancelConnection := context.WithDeadline(request.Context(), identity.ExpiresAt)
 	defer cancelConnection()
 	request = request.WithContext(connectionContext)
@@ -253,8 +243,6 @@ func (handler *Handler) ServeHTTP(writer http.ResponseWriter, request *http.Requ
 	case <-connectionContext.Done():
 	case <-readDone:
 	case <-writerDone:
-		// A failed write is the first signal for a half-open socket. Stop
-		// waiting on the reader so the subscription is scavenged immediately.
 	}
 	cancelConnection()
 	close(stopWriter)
@@ -312,7 +300,6 @@ func (handler *Handler) readPump(
 			return
 		}
 		if handler.protocol == nil {
-			// Server-push realtime sockets do not accept client data frames.
 			return
 		}
 		responseMessage, protocolErr := handler.protocol.HandleMessage(
@@ -376,8 +363,6 @@ func (handler *Handler) writePump(
 					continue
 				}
 			}
-			// The hub shares one encoding per event among all of this
-			// handler's sockets.
 			message, err := envelope.EncodeOnce(handler, handler.encodeEnvelope)
 			if err != nil {
 				handler.logger.Warn("encode websocket event failed", "error", err, "event_type", envelope.Type)
@@ -445,7 +430,6 @@ func topicsForIdentity(identity security.Identity) ([]string, error) {
 	}
 }
 
-// Socket liveness cannot extend a connection beyond its authentication deadline.
 func connectionDeadline(ctx context.Context, timeout time.Duration) time.Time {
 	deadline := time.Now().Add(timeout)
 	if expires, ok := ctx.Deadline(); ok && expires.Before(deadline) {

@@ -37,7 +37,6 @@ import (
 	websockethub "github.com/Easy-Bao/DrivingApp/server/internal/platform/ws"
 )
 
-// _realtimeDeliveryQueueSize bounds events waiting for local socket delivery.
 const _realtimeDeliveryQueueSize = 4096
 
 type applicationModules struct {
@@ -90,8 +89,7 @@ func buildApplicationModules(dependencies httpRouterDependencies) applicationMod
 		},
 	).WithLogger(applicationLogger)
 	emailGateway := email.NewMailGateway(config.Mail)
-	// Codes are sent in the background so a request for a registered email
-	// takes as long as one for an unknown email.
+	// Send codes asynchronously to prevent timing-based email enumeration.
 	otpDelivery := email.NewAsyncSender(emailGateway, email.WithAsyncLogger(applicationLogger))
 	otpService := authapp.NewOTPService(
 		authapp.OTPDependencies{
@@ -185,8 +183,6 @@ func buildApplicationModules(dependencies httpRouterDependencies) applicationMod
 			return rideapplication.RouteMetrics{DistanceKm: route.DistanceKm, DurationMinutes: route.DurationMin}, nil
 		},
 	)
-	// Requests that publish events return without waiting for delivery to
-	// every connected socket.
 	eventHub := websockethub.NewHub(websockethub.WithAsyncDelivery(_realtimeDeliveryQueueSize))
 	assignmentProjection := dispatchapplication.NewMemoryProjection()
 	eventPublisher, eventSubscriber := eventadapter.NewDistributedTransport(
@@ -195,7 +191,6 @@ func buildApplicationModules(dependencies httpRouterDependencies) applicationMod
 		eventHub,
 	)
 	eventSubscriber.WithLogger(applicationLogger)
-	// Frequent updates are received only for recipients connected here.
 	eventHub.SetTopicListener(eventSubscriber)
 	rideEventPublisher := ridewebsocket.NewEventPublisher(eventPublisher)
 	dispatchEventPublisher := dispatchwebsocket.NewEventPublisher(eventPublisher)

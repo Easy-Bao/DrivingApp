@@ -2,8 +2,6 @@ import 'package:maps/maps.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:passenger/src/features/booking/presentation/widgets/retained_map.dart';
 
-/// Camera callbacks for the page currently showing the pin map. A parked map
-/// uses [MapPinMapConfig.parked], so camera events while hidden are ignored.
 final class const MapPinMapConfig({
   required this.latitude,
   required this.longitude,
@@ -68,9 +66,6 @@ class _MapPinMapViewState extends State<_MapPinMapView> {
     widget.config.onMapCreated?.call(controller);
   }
 
-  /// A warm map was created for an earlier page. Handing its controller to
-  /// the page that just claimed it lets that page centre the camera without
-  /// waiting for a native creation callback that will never fire again.
   @override
   void didUpdateWidget(_MapPinMapView oldWidget) {
     super.didUpdateWidget(oldWidget);

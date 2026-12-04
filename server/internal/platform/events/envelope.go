@@ -1,5 +1,3 @@
-// Package event defines the versioned, transport-neutral messages exchanged
-// between the application modules and realtime clients.
 package event
 
 import (
@@ -27,7 +25,6 @@ const (
 	_identifierRequired
 )
 
-// DriverPoolTopic fans out open ride offers to authenticated driver streams.
 const DriverPoolTopic = "driver-pool"
 
 type Type string
@@ -45,9 +42,6 @@ const (
 	PresenceUpdated          Type = "presence.updated"
 )
 
-// Scope contains the server-authorized identifiers used to route an event.
-// A single event can address more than one scope, for example a ride and its
-// assigned driver.
 type Scope struct {
 	RideID      string `json:"ride_id,omitempty"`
 	RoomID      string `json:"room_id,omitempty"`
@@ -56,9 +50,6 @@ type Scope struct {
 	DriverPool  bool   `json:"driver_pool,omitempty"`
 }
 
-// Envelope is the common contract held only transiently by realtime delivery
-// and forwarded to connected clients. The authoritative state remains in the
-// ride and location stores and is recovered through REST snapshots.
 type Envelope struct {
 	ID         string          `json:"id"`
 	Version    int             `json:"version"`
@@ -67,8 +58,6 @@ type Envelope struct {
 	Scope      Scope           `json:"scope"`
 	Payload    json.RawMessage `json:"payload"`
 
-	// encodings is shared by every copy of an envelope prepared for fan-out,
-	// so a broadcast is encoded once rather than once per recipient.
 	encodings *sharedEncodings
 }
 
@@ -82,16 +71,11 @@ type encodedResult struct {
 	err  error
 }
 
-// WithSharedEncoding returns a copy whose EncodeOnce results are shared by
-// every further copy of it.
 func (envelope Envelope) WithSharedEncoding() Envelope {
 	envelope.encodings = &sharedEncodings{}
 	return envelope
 }
 
-// EncodeOnce returns encode's result for this envelope, computing it only
-// once per key across copies made after WithSharedEncoding. Callers must not
-// modify the returned bytes. Without a shared encoding it simply encodes.
 func (envelope Envelope) EncodeOnce(
 	key any,
 	encode func(Envelope) ([]byte, error),
@@ -113,9 +97,6 @@ func (envelope Envelope) EncodeOnce(
 	return data, err
 }
 
-// NewID produces a transport-safe identifier for deduplicating transient
-// event delivery. If the operating system random source is unavailable, the
-// timestamp fallback still preserves the authoritative REST recovery path.
 func NewID() string {
 	var bytes [16]byte
 	if _, err := rand.Read(bytes[:]); err == nil {
@@ -215,8 +196,6 @@ func (scope Scope) Validate() error {
 	return nil
 }
 
-// Topics returns the internal fan-out destinations for an already validated
-// event. Topic names are never accepted from mobile clients.
 func (envelope Envelope) Topics() []string {
 	topics := make([]string, 0, 5)
 	if envelope.Scope.RideID != "" {
@@ -258,10 +237,6 @@ func RoomTopic(roomID string) (string, error) {
 	return "room:" + roomID, nil
 }
 
-// Droppable reports whether events of this type are frequent and superseded
-// by the next one, so they may be dropped under load. Chat messages are never
-// droppable: clients reload history only after a reconnect, so a lost message
-// would stay missing.
 func (eventType Type) Droppable() bool {
 	switch eventType {
 	case DriverLocationUpdated,
@@ -315,8 +290,6 @@ func validatePayload(payload json.RawMessage) error {
 	if len(trimmed) == 0 || !jsontext.Value(payload).IsValid() {
 		return errors.New("realtime event payload must be valid JSON")
 	}
-	// IsValid already rejects malformed JSON and duplicate member names, so
-	// the payload does not need to be decoded a second time.
 	if jsontext.Value(payload).Kind() != jsontext.KindBeginObject {
 		return errors.New("realtime event payload must be a JSON object")
 	}

@@ -233,7 +233,6 @@ void main() {
       await tester.tap(find.text('Open'));
       await tester.pumpAndSettle();
 
-      // Home is taken, so its quick-label chip is omitted while Gym is offered.
       expect(
         find.byKey(const ValueKey<String>('add-place-preset-home')),
         findsNothing,
@@ -243,7 +242,6 @@ void main() {
         findsOneWidget,
       );
 
-      // Clear the reverse-geocoded street name in one tap.
       await tester.tap(
         find.byKey(const ValueKey<String>('add-place-clear-name')),
       );
@@ -258,7 +256,6 @@ void main() {
         isEmpty,
       );
 
-      // Select the Gym quick suggestion.
       final gymPreset = find.byKey(
         const ValueKey<String>('add-place-preset-gym'),
       );

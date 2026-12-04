@@ -8,8 +8,6 @@ import (
 	event "github.com/Easy-Bao/DrivingApp/server/internal/platform/events"
 )
 
-// BiddingStore persists bid-session state and the ride created by acceptance
-// in one transaction.
 type BiddingStore interface {
 	CreateSession(ctx context.Context, session domain.BidSession) (domain.BidSession, error)
 	ActiveSessions(ctx context.Context, driverID *int) ([]domain.BidSession, error)
@@ -54,9 +52,6 @@ type RouteResolver func(
 	durationMinutes float64,
 ) (RouteMetrics, error)
 
-// DriverAvailabilityReader supplies bounded availability and public driver projections.
-// DriverRealtimeAccessReader reports whether a driver may hold a live
-// connection and whether shared ride requests should reach it.
 type DriverRealtimeAccessReader interface {
 	DriverRealtimeAccess(ctx context.Context, driverID int) (domain.DriverRealtimeAccess, error)
 }

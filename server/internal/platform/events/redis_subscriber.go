@@ -20,13 +20,9 @@ const (
 	_redisStablePeriod        = time.Minute
 	_redisPubSubHealthTimeout = 15 * time.Second
 	_redisPubSubPingTimeout   = 5 * time.Second
-	// A frequent update addressed to several local recipients arrives once per
-	// recipient channel; recently seen IDs let the copies be ignored.
-	_recentTopicEventCount = 4096
+	_recentTopicEventCount    = 4096
 )
 
-// DistributedSubscriber forwards events published by other application
-// processes to this process's sinks. It reconnects after Redis disconnects.
 type DistributedSubscriber struct {
 	client    *redisclient.Client
 	origin    string
@@ -43,13 +39,11 @@ type DistributedSubscriber struct {
 	recent          recentEventIDs
 }
 
-// TopicActive subscribes this process to frequent updates for topic. It never
-// blocks, so it is safe to call while the caller holds a lock.
+// TopicActive must not block; callers may invoke it while holding a lock.
 func (subscriber *DistributedSubscriber) TopicActive(topic string) {
 	subscriber.setInterest(topic, true)
 }
 
-// TopicInactive stops frequent updates for topic.
 func (subscriber *DistributedSubscriber) TopicInactive(topic string) {
 	subscriber.setInterest(topic, false)
 }
@@ -72,8 +66,6 @@ func (subscriber *DistributedSubscriber) setInterest(topic string, active bool) 
 	}
 }
 
-// syncTopicChannels keeps pubsub subscribed to the channels of topics with a
-// local subscriber until stop closes. A fresh pubsub starts with none.
 func (subscriber *DistributedSubscriber) syncTopicChannels(
 	ctx context.Context,
 	pubsub *redisclient.PubSub,
@@ -97,8 +89,6 @@ func (subscriber *DistributedSubscriber) syncTopicChannels(
 
 		if len(add) > 0 {
 			if err := pubsub.Subscribe(ctx, add...); err != nil {
-				// The receive loop reconnects on a broken connection and a
-				// new sync starts from scratch.
 				subscriber.log().WarnContext(ctx, "subscribe to realtime update channels failed", "error", err)
 			} else {
 				for _, channel := range add {
@@ -126,15 +116,12 @@ func (subscriber *DistributedSubscriber) syncTopicChannels(
 	}
 }
 
-// recentEventIDs remembers the last IDs seen on recipient channels. Only the
-// receive goroutine uses it.
 type recentEventIDs struct {
 	order []string
 	next  int
 	seen  map[string]struct{}
 }
 
-// add reports whether id is new, remembering it.
 func (recent *recentEventIDs) add(id string) bool {
 	if recent.seen == nil {
 		recent.seen = make(map[string]struct{}, _recentTopicEventCount)
@@ -159,8 +146,6 @@ func (subscriber *DistributedSubscriber) WithLogger(logger *slog.Logger) *Distri
 	return subscriber
 }
 
-// Connected reports whether the subscriber currently holds a live Pub/Sub
-// subscription to Redis.
 func (subscriber *DistributedSubscriber) Connected() bool {
 	if subscriber == nil {
 		return false
@@ -177,9 +162,6 @@ func (subscriber *DistributedSubscriber) Ready() <-chan struct{} {
 	return subscriber.ready
 }
 
-// Run blocks until ctx is canceled. The readiness channel closes after the
-// first successful subscription, allowing the HTTP server to start only after
-// this process can receive cross-node events.
 func (subscriber *DistributedSubscriber) Run(ctx context.Context) error {
 	if subscriber == nil || subscriber.client == nil {
 		return errors.New("subscribe to realtime events: redis client is required")
@@ -308,8 +290,6 @@ func (subscriber *DistributedSubscriber) dispatch(payload string, fromTopic bool
 	return nil
 }
 
-// resetAfterGap clears sinks that cache event-derived state, since events
-// published during the disconnect are lost.
 func (subscriber *DistributedSubscriber) resetAfterGap() {
 	for _, sink := range subscriber.sinks {
 		if aware, ok := sink.(GapAwareSink); ok {

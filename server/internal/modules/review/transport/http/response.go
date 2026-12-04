@@ -65,9 +65,6 @@ func NewPassengerReviewResponse(review domain.PassengerReview) PassengerReviewRe
 	}
 }
 
-// PublicReviewResponse is a review as anyone signed in sees it on a driver's
-// profile. It leaves out who wrote it and which ride it was for, shortens the
-// reviewer's name and gives only the day.
 type PublicReviewResponse struct {
 	ID            int     `json:"id"`
 	DriverID      int     `json:"driver_id"`
@@ -95,8 +92,6 @@ func NewPublicReviewResponses(reviews []domain.Review) []PublicReviewResponse {
 	return responses
 }
 
-// shortReviewerName keeps the first name and the first letter of the last,
-// so "Maria Santos" becomes "Maria S.".
 func shortReviewerName(name string) string {
 	parts := strings.Fields(name)
 	switch len(parts) {
@@ -109,8 +104,7 @@ func shortReviewerName(name string) string {
 	return parts[0] + " " + string(initial) + "."
 }
 
-// reviewDay gives the review date without the time of day, which could link a
-// review to a particular ride.
+// reviewDay omits time of day so a public review cannot be linked to a ride.
 func reviewDay(createdAt string) string {
 	for _, layout := range []string{time.RFC3339Nano, time.RFC3339} {
 		if parsed, err := time.Parse(layout, createdAt); err == nil {

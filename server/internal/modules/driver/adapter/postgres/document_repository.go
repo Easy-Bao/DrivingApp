@@ -53,8 +53,6 @@ func (repository *DocumentRepository) Create(
 		platformdatabase.Rollback(ctx, transaction)
 	}()
 	queries := repository.queries.WithTx(transaction)
-	// Uploads by one driver take turns, so two at once cannot both survive
-	// as pending documents of the same type.
 	if err := queries.LockDriverDocumentUploads(ctx, driverID); err != nil {
 		return domain.Document{}, nil, fmt.Errorf("lock driver document uploads: %w", err)
 	}
@@ -180,8 +178,6 @@ func (repository *DocumentRepository) ListForReview(
 	return documents, nil
 }
 
-// Review persists a moderation decision and distinguishes missing or finalized
-// documents in its returned domain error.
 func (repository *DocumentRepository) Review(
 	ctx context.Context,
 	id int,
@@ -228,8 +224,6 @@ func (repository *DocumentRepository) Review(
 			return domain.Document{}, fmt.Errorf("verify driver after document approval: %w", err)
 		}
 	}
-	// The upload screen promises a notice once the review is complete; it is
-	// written with the decision so neither exists without the other.
 	reviewedType := domain.Type(updated.DocumentType)
 	title, body := domain.ReviewNotice(reviewedType, status)
 	if err := txQueries.NotifyDriverDocumentReviewed(ctx, databasepostgres.NotifyDriverDocumentReviewedParams{

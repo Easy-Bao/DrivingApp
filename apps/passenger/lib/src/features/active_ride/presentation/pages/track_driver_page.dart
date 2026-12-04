@@ -120,8 +120,6 @@ class _TrackDriverPageState extends State<TrackDriverPage> {
     }
   }
 
-  /// Driver positions and status changes arrive over the live connection;
-  /// polling slows down while it is up.
   void _listenToRealtime() {
     final client = widget.realtimeClient;
     if (client == null) return;
@@ -167,7 +165,6 @@ class _TrackDriverPageState extends State<TrackDriverPage> {
     unawaited(_locationSubscription?.cancel());
     unawaited(_realtimeEvents?.cancel());
     unawaited(_realtimeStates?.cancel());
-    // Without this page nothing applies pushed updates; poll at full pace.
     _trackDriverCubit.setRealtimeConnected(false);
     _chatTracker.dispose();
     _mapController.dispose();

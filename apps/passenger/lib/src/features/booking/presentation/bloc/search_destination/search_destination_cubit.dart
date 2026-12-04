@@ -365,8 +365,6 @@ class SearchDestinationCubit extends Cubit<SearchDestinationState> {
         case Ok(value: final apiResults):
           final mergedResults = mergeUniqueDestinationResults(
             localMatches,
-            // Far destinations such as airports stay; the search service
-            // already bounds results around the passenger.
             apiResults.where(
               (place) => destinationMatchesSearchQuery(place, query),
             ),

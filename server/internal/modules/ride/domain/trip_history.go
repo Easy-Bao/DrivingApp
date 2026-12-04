@@ -8,7 +8,6 @@ import (
 	"unicode/utf8"
 )
 
-// MaxTripHistorySearchLength bounds the free-text search in characters.
 const MaxTripHistorySearchLength = 64
 
 type TripHistoryQuery struct {
@@ -20,18 +19,13 @@ type TripHistoryQuery struct {
 	TripHistoryFilter
 }
 
-// TripHistoryFilter narrows a trip history page. Zero values mean no filter.
 type TripHistoryFilter struct {
-	// Status is empty, completed or cancelled.
-	Status RideStatus
-	// CreatedFrom is inclusive and CreatedBefore exclusive.
+	Status        RideStatus
 	CreatedFrom   time.Time
 	CreatedBefore time.Time
-	// Search matches the booking reference, pickup or dropoff name.
-	Search string
+	Search        string
 }
 
-// Valid reports whether the filter can be run.
 func (filter TripHistoryFilter) Valid() bool {
 	switch filter.Status {
 	case "", RideCompleted, RideCancelled:
@@ -50,8 +44,6 @@ func (filter TripHistoryFilter) Valid() bool {
 	return !strings.ContainsFunc(filter.Search, unicode.IsControl)
 }
 
-// SearchPattern returns a case-insensitive contains pattern for the search
-// text, with LIKE wildcards escaped, or an empty string when there is none.
 func (filter TripHistoryFilter) SearchPattern() string {
 	if filter.Search == "" {
 		return ""

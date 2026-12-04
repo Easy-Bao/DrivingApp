@@ -23,13 +23,8 @@ class const ChatMessageBubble({
   final bool isOutgoing;
   final bool animate;
   final FutureOr<Uint8List> Function(String messageId) onLoadImage;
-
-  /// Grouped bubbles share a flat edge on the sender side and only the last
-  /// one in a group shows its time and delivery state.
   final bool isFirstInGroup;
   final bool isLastInGroup;
-
-  /// Shows a day label above the first message of each day.
   final bool showsDay;
   final VoidCallback? onRetry;
 
@@ -213,7 +208,6 @@ class const _ChatDayLabel({required this.date}) extends StatelessWidget {
   }
 }
 
-/// Formats a message time with the device's 12 or 24 hour preference.
 String formatChatTime(BuildContext context, DateTime dateTime) {
   return MaterialLocalizations.of(context).formatTimeOfDay(
     TimeOfDay.fromDateTime(dateTime.toLocal()),

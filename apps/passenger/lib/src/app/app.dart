@@ -140,10 +140,7 @@ class _AppState extends State<App> with WidgetsBindingObserver {
     _lifecycleCoordinator = Modular.get<AppLifecycleCoordinator>();
     try {
       _networkAvailability = Modular.get<NetworkAvailabilityCoordinator>();
-    } catch (_) {
-      // Tests that mount App without full dependency registration may omit
-      // the global network availability coordinator.
-    }
+    } catch (_) {}
     WidgetsBinding.instance.addObserver(this);
     final lifecycleState = WidgetsBinding.instance.lifecycleState;
     if (lifecycleState != null) {

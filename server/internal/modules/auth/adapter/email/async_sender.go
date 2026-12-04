@@ -11,10 +11,8 @@ import (
 )
 
 var (
-	// ErrDeliveryQueueFull means too many codes are already waiting to be sent.
 	ErrDeliveryQueueFull = errors.New("code delivery queue is full")
-	// ErrDeliveryClosed means the sender is shutting down.
-	ErrDeliveryClosed = errors.New("code delivery is closed")
+	ErrDeliveryClosed    = errors.New("code delivery is closed")
 )
 
 const (
@@ -23,8 +21,6 @@ const (
 	_defaultAsyncTimeout   = 30 * time.Second
 )
 
-// readinessChecker is implemented by senders that can report a configuration
-// problem without contacting the mail server.
 type readinessChecker interface {
 	Ready() error
 }
@@ -34,13 +30,6 @@ type queuedCode struct {
 	code      string
 }
 
-// AsyncSender hands codes to a small pool of workers so a request returns
-// before the mail server answers. Without it, a request for a registered
-// email waited on the mail exchange while one for an unknown email returned at
-// once, which revealed whether the email was registered.
-//
-// AsyncSender owns its workers: Close stops accepting codes and waits for the
-// queued ones to be sent.
 type AsyncSender struct {
 	sender  authports.OTPSender
 	timeout time.Duration
@@ -56,7 +45,6 @@ var _ authports.OTPSender = (*AsyncSender)(nil)
 
 type AsyncSenderOption func(*AsyncSender)
 
-// WithAsyncTimeout bounds one delivery attempt.
 func WithAsyncTimeout(timeout time.Duration) AsyncSenderOption {
 	return func(sender *AsyncSender) {
 		if timeout > 0 {
@@ -65,7 +53,6 @@ func WithAsyncTimeout(timeout time.Duration) AsyncSenderOption {
 	}
 }
 
-// WithAsyncLogger sets where failed deliveries are reported.
 func WithAsyncLogger(logger *slog.Logger) AsyncSenderOption {
 	return func(sender *AsyncSender) {
 		if logger != nil {
@@ -74,7 +61,6 @@ func WithAsyncLogger(logger *slog.Logger) AsyncSenderOption {
 	}
 }
 
-// WithAsyncQueueSize sets how many codes may wait for a worker.
 func WithAsyncQueueSize(size int) AsyncSenderOption {
 	return func(sender *AsyncSender) {
 		if size > 0 {
@@ -101,8 +87,6 @@ func NewAsyncSender(sender authports.OTPSender, options ...AsyncSenderOption) *A
 	return async
 }
 
-// Send queues the code and returns without waiting for the mail server. It
-// fails only when the sender is misconfigured, full or shutting down.
 func (async *AsyncSender) Send(ctx context.Context, recipient, code string) error {
 	if async == nil || async.sender == nil {
 		return ErrInvalidConfig
@@ -128,8 +112,6 @@ func (async *AsyncSender) Send(ctx context.Context, recipient, code string) erro
 	}
 }
 
-// Close stops accepting codes and waits until the queued ones are sent or ctx
-// ends.
 func (async *AsyncSender) Close(ctx context.Context) error {
 	if async == nil {
 		return nil

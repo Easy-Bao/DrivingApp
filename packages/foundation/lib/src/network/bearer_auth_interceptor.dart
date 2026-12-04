@@ -6,7 +6,6 @@ const authRetryAttemptExtraKey = 'authRetryAttempt';
 const skipAuthRefreshExtraKey = 'skipAuthRefresh';
 const skipAuthTokenExtraKey = 'skipAuthToken';
 
-/// Applies origin-scoped access tokens and retries an unauthorized request once.
 class BearerAuthInterceptor({
   required RefreshableTokenProvider tokenProvider,
   Dio? dio,
@@ -63,8 +62,6 @@ class BearerAuthInterceptor({
     final sentHeader = _readAuthorizationHeader(requestOptions.headers);
     String? accessToken;
     try {
-      // Another request may already have refreshed the token this one sent.
-      // Peek rather than call getToken, which can start a refresh of its own.
       final latestToken = await _tokenProvider.peekToken();
       if (latestToken != null &&
           sentHeader != null &&
@@ -86,7 +83,6 @@ class BearerAuthInterceptor({
     _setAuthorizationHeader(updatedHeaders, accessToken);
     final retryOptions = requestOptions.copyWith(
       headers: updatedHeaders,
-      // A multipart body can be sent only once; send a fresh copy.
       data: switch (requestOptions.data) {
         final FormData formData => formData.clone(),
         final other => other,

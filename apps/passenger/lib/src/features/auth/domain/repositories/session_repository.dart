@@ -6,6 +6,5 @@ abstract interface class SessionRepository {
 
   Future<Result<Session, Failure>> clearSession();
 
-  /// Ends the session on the server as well, for a sign-out the user chose.
   Future<Result<Session, Failure>> signOut();
 }

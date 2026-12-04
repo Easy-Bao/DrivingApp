@@ -296,9 +296,6 @@ func writeProfileReadError(w http.ResponseWriter, err error) {
 	response.Error(w, http.StatusInternalServerError, "Your profile is temporarily unavailable.")
 }
 
-// notificationOwnerID resolves whose notifications a request addresses: the
-// signed-in account for /users/me routes, or the passenger in the path for the
-// older passenger routes, which must be the signed-in account.
 func (handler *Handler) notificationOwnerID(w http.ResponseWriter, r *http.Request) (int, bool) {
 	if chi.URLParam(r, "id") != "" {
 		return handler.authorizedPassengerID(w, r)
@@ -338,7 +335,6 @@ func (handler *Handler) Notifications(w http.ResponseWriter, r *http.Request) {
 	result := notificationPage{
 		OffsetPage: response.NewOffsetPage(NewNotificationResponses(items), page.Limit, page.Offset),
 	}
-	// The count is a convenience for badges; the list is still useful without it.
 	if unread, err := handler.service.UnreadNotificationCount(r.Context(), targetID); err == nil {
 		result.UnreadCount = &unread
 	} else {
@@ -442,8 +438,6 @@ func (handler *Handler) Online(w http.ResponseWriter, r *http.Request) {
 		response.Error(w, http.StatusInternalServerError, "could not update online status")
 		return
 	}
-	// The verified account ID and the legacy profile-ID path are both accepted
-	// by one scoped update query, avoiding a full profile read/write cycle.
 	updated, err := handler.service.UpdateOnlineStatus(
 		r.Context(),
 		actorID,

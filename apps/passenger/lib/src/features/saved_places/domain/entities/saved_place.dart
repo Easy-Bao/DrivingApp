@@ -11,8 +11,6 @@ class SavedPlace extends Equatable {
     this.isDefault = false,
   });
 
-  /// Stable identity that survives renames. Empty until the place is first
-  /// saved, when one is assigned.
   final String id;
   final String label;
   final String iconName;

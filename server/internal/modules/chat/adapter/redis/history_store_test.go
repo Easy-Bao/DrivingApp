@@ -88,7 +88,6 @@ func TestCachedHistoryFiniteTTLsAndReadWatermarks(t *testing.T) {
 		}
 	}
 
-	// Simulate legacy persisted keys (-1 TTL) and verify ExpireLegacyHistory adds finite TTLs.
 	if err := client.Persist(ctx, roomKey("ride")).Err(); err != nil {
 		t.Fatal(err)
 	}

@@ -327,7 +327,6 @@ func TestAvatarUploadReturns413WhenMultipartBodyExceedsMaxBytes(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// Exceeds MaxAvatarBytes (2 MiB) + 1 MiB envelope limit so ParseMultipartForm hits *http.MaxBytesError.
 	if _, err := part.Write(bytes.Repeat([]byte("A"), int(domain.MaxAvatarBytes)+(2<<20))); err != nil {
 		t.Fatal(err)
 	}

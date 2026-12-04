@@ -169,7 +169,6 @@ func TestConnectionProtocolStripsUnicodeFoldedSpoofedFields(t *testing.T) {
 	}
 	identity := security.Identity{Subject: "7", Role: "passenger"}
 
-	// U+017F (LATIN SMALL LETTER LONG S) case-folds to 's' under encoding/json v1.
 	reply, err := protocol.HandleMessage(
 		context.Background(),
 		request,
@@ -212,11 +211,9 @@ func TestChatLimiterAllowsStopTypingWhenThrottledAndCapsMemory(t *testing.T) {
 	if !limiter.allowTyping("room-1", "user-1", true) {
 		t.Fatal("first typing=true should be allowed")
 	}
-	// Budget is now exhausted, but stopping from active typing=true must still pass.
 	if !limiter.allowTyping("room-1", "user-1", false) {
 		t.Fatal("stop-typing transition from typing=true must bypass throttle")
 	}
-	// Redundant typing=false and subsequent typing=true remain blocked.
 	if limiter.allowTyping("room-1", "user-1", false) {
 		t.Fatal("duplicate typing=false should be blocked")
 	}
@@ -224,7 +221,6 @@ func TestChatLimiterAllowsStopTypingWhenThrottledAndCapsMemory(t *testing.T) {
 		t.Fatal("subsequent typing=true should remain throttled")
 	}
 
-	// Verify hard capacity bound.
 	limiter.maxEntries = 3
 	for i := range 10 {
 		now = now.Add(time.Second)
@@ -503,8 +499,7 @@ func TestChatMessageEventsGiveAFetchPathNotTheStorageKey(t *testing.T) {
 	protocol := &ConnectionProtocol{}
 	cases := map[string]map[string]any{
 		"current event": {"sender_id": "9", "has_image": true, "text": "", "created_at": "2026-10-10T10:00:00Z"},
-		// Events published before the change still carry the storage key.
-		"older event": {"sender_id": "9", "image_key": "minio/v1/abc", "text": "", "created_at": "2026-10-10T10:00:00Z"},
+		"older event":   {"sender_id": "9", "image_key": "minio/v1/abc", "text": "", "created_at": "2026-10-10T10:00:00Z"},
 	}
 	for name, payload := range cases {
 		t.Run(name, func(t *testing.T) {

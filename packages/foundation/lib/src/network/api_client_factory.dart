@@ -9,7 +9,6 @@ import 'package:foundation/src/network/logging_interceptor.dart';
 import 'package:foundation/src/network/request_metrics.dart';
 import 'package:foundation/src/network/retry_interceptor.dart';
 
-/// Minimal credential storage contract required by shared HTTP auth plumbing.
 abstract interface class SessionTokenStore {
   Future<String?> readToken();
 
@@ -22,7 +21,6 @@ abstract interface class SessionTokenStore {
   Future<void> clearSession();
 }
 
-/// Builds the standardized resilient Dio pipeline shared by client apps.
 class ApiClientFactory._() {
   static const Duration defaultTimeout = Duration(seconds: 15);
 

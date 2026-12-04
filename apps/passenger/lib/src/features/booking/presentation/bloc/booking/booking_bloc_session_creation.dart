@@ -194,8 +194,6 @@ extension _BookingBlocSessionCreation on BookingBloc {
         final createResult = await _bookingRepository.createSessionResult(
           storedRequest,
         );
-        // The passenger signed out while the request was in flight; their
-        // stored booking state is gone and must not be written back.
         if (signOutGeneration != _signOutGeneration) return;
         switch (createResult) {
           case Err(:final failure):

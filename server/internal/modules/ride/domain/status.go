@@ -14,8 +14,6 @@ const (
 	RideCancelled RideStatus = "cancelled"
 )
 
-// NormalizeRideStatus keeps legacy spelling at the boundary while allowing
-// storage, events, and clients to use one canonical lifecycle value.
 func NormalizeRideStatus(value string) (RideStatus, bool) {
 	status := RideStatus(strings.ToLower(strings.TrimSpace(value)))
 	if status == "canceled" {
@@ -51,9 +49,6 @@ func CanTransition(current, next string) bool {
 	}
 }
 
-// CanEmergencyStop identifies active states where a participant may need to
-// end a ride early for a safety reason. This is deliberately separate from
-// CanTransition because ordinary cancellation is not valid after pickup.
 func CanEmergencyStop(status string) bool {
 	normalized, ok := NormalizeRideStatus(status)
 	if !ok {

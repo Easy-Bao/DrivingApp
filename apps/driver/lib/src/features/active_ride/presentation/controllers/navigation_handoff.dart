@@ -5,11 +5,6 @@ import 'package:url_launcher/url_launcher.dart';
 
 typedef NavigationUrlLauncher = Future<bool> Function(Uri uri);
 
-/// Hands a trip destination to the phone's turn-by-turn navigation app.
-///
-/// Android first asks Google Maps to start driving navigation directly and
-/// falls back to a directions link that any maps app or browser can open. iOS
-/// opens Apple Maps driving directions.
 class NavigationHandoff {
   NavigationHandoff({NavigationUrlLauncher? launcher, this._platform})
     : _launcher = launcher ?? _launchExternally;
@@ -17,7 +12,6 @@ class NavigationHandoff {
   final NavigationUrlLauncher _launcher;
   final TargetPlatform? _platform;
 
-  /// The links tried in order for [latitude], [longitude].
   List<Uri> candidates(double latitude, double longitude) {
     final destination = '$latitude,$longitude';
     final directions = Uri.https('www.google.com', '/maps/dir/', {
@@ -38,7 +32,6 @@ class NavigationHandoff {
     };
   }
 
-  /// Opens navigation to the destination. Returns false when no link opened.
   Future<bool> navigateTo(double latitude, double longitude) async {
     for (final uri in candidates(latitude, longitude)) {
       try {

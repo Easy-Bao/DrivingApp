@@ -72,7 +72,6 @@ class SettingsModule._() {
         onSubmit: (password) => Modular.get<AccountSecurityRepository>()
             .deleteAccount(password: password),
         onDeleted: () async {
-          // The account is gone; stop location sharing and clear this device.
           await Modular.get<LogoutCoordinator>().logout();
           if (context.mounted) context.goNamed(AuthRoutes.signin);
         },

@@ -32,8 +32,6 @@ var (
 	ErrDocumentCorrupt        = errors.New("driver document content failed integrity validation")
 )
 
-// RequiredTypes lists the documents an administrator must approve before a
-// driver account is verified and allowed to go online or bid.
 func RequiredTypes() []Type {
 	return []Type{DriverLicense, VehicleRegistration, VehicleInsurance, GovernmentID}
 }
@@ -75,7 +73,6 @@ type Content struct {
 	Bytes    []byte
 }
 
-// Label names the document type the way drivers see it.
 func (documentType Type) Label() string {
 	switch documentType {
 	case DriverLicense:
@@ -91,7 +88,6 @@ func (documentType Type) Label() string {
 	}
 }
 
-// ReviewNotice is the inbox message telling a driver how a review ended.
 func ReviewNotice(documentType Type, status Status) (title, body string) {
 	label := documentType.Label()
 	if status == Approved {

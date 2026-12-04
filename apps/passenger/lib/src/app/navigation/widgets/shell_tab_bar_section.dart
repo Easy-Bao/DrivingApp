@@ -39,8 +39,6 @@ class ShellTabBarSection extends StatelessWidget {
     this.bannerOnly = false,
   });
 
-  /// Shows only the active ride or booking banner, without the tab bar. Wide
-  /// layouts use it because their navigation rail replaces the tab bar.
   final bool bannerOnly;
 
   final int selectedIndex;

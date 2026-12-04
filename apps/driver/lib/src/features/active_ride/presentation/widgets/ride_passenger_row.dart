@@ -14,8 +14,6 @@ class const RidePassengerRow({
   final String subtitle;
   final int unreadCount;
   final VoidCallback onChat;
-
-  /// Shown only when the passenger can be called.
   final VoidCallback? onCall;
 
   @override

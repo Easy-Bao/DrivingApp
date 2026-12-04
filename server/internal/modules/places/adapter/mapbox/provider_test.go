@@ -146,7 +146,6 @@ func TestNearbyForGuestsMakesOneLookupAndKeepsItApart(t *testing.T) {
 		t.Fatalf("guest nearby request count = %d, want 1", got)
 	}
 
-	// A signed-in user still gets the full lookup, not the guest result.
 	if _, err := provider.Nearby(context.Background(), origin, 1); err != nil {
 		t.Fatalf("nearby failed: %v", err)
 	}
@@ -155,7 +154,6 @@ func TestNearbyForGuestsMakesOneLookupAndKeepsItApart(t *testing.T) {
 		t.Fatalf("request count after full lookup = %d, want %d", got, 1+full)
 	}
 
-	// Guests then reuse the full result at no extra cost.
 	if _, err := provider.Nearby(domain.WithGuestLookup(context.Background()), origin, 1); err != nil {
 		t.Fatalf("second guest nearby failed: %v", err)
 	}

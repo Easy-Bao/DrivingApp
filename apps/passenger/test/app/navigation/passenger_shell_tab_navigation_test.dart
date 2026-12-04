@@ -172,8 +172,6 @@ void main() {
     );
     final homeCapsule = tester.getRect(capsule);
 
-    // A first-use swipe must load the adjacent branch while the page is still
-    // following the finger. The highlight also moves before release.
     final firstPreviewGesture = await tester.startGesture(
       tester.getCenter(find.byKey(const ValueKey<String>('home-page'))),
     );

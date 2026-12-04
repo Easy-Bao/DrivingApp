@@ -5,9 +5,6 @@ import (
 	"strings"
 )
 
-// AdminAuthorizer keeps the privileged user set outside the token format. This
-// lets operators revoke administrative access without changing passenger or
-// driver role semantics.
 type AdminAuthorizer struct {
 	allowed map[string]struct{}
 }

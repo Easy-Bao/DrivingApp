@@ -108,8 +108,6 @@ func (repository *ProfileRepository) Get(ctx context.Context, userID int) (domai
 
 const defaultDriverPresenceMaxAge = 45 * time.Second
 
-// TouchDriverOnlineLastSeen keeps an online driver's presence fresh from
-// location updates. It does not change whether the driver is online.
 func (repository *ProfileRepository) TouchDriverOnlineLastSeen(ctx context.Context, userID int) error {
 	if err := repository.validate(); err != nil {
 		return fmt.Errorf("validate profile repository: %w", err)
@@ -473,8 +471,6 @@ func (repository *ProfileRepository) UpdateOnlineStatus(
 	if err := transaction.Commit(ctx); err != nil {
 		return domain.Profile{}, fmt.Errorf("commit driver online status transaction: %w", err)
 	}
-	// The account row is not loaded here, so contact details are left out;
-	// the driver fields come back in full.
 	return driverProfileFromRow(
 		databasepostgres.User{},
 		profile.ID,

@@ -5,7 +5,6 @@ abstract class RideOfferRemoteDataSource {
 
   Future<void> declineRequest(String sessionId);
 
-  /// Withdraws this driver's pending offer on [sessionId].
   Future<void> withdrawOffer(String sessionId);
 
   Future<bool> placeBid({

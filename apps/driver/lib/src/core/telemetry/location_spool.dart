@@ -44,17 +44,7 @@ typedef LocationOutcomeSender = Future<LocationSendOutcome> Function(
   LocationPoint point,
 );
 
-/// Persists location points until the server accepts them.
-///
-/// The server keeps only each driver's latest position and ignores points
-/// older than about a minute, so the queue holds only the last minute of
-/// points, at most [_maximumPoints]. A long offline stretch therefore ends
-/// with a handful of requests instead of one per point recorded.
-///
-/// The app and its background service run in separate isolates, and the
-/// in-memory operation queue below only orders calls inside one isolate. Each
-/// isolate therefore keeps its own stored list, so neither can overwrite
-/// points the other just queued or flushed.
+// Each isolate uses its own storage key because _serialize is isolate-local.
 final class LocationSpool {
   static const foregroundStorageKey = 'driver_location_spool_v1';
   static const backgroundStorageKey = 'driver_location_spool_background_v1';
@@ -83,8 +73,6 @@ final class LocationSpool {
     );
   }
 
-  /// Removes queued points from every isolate. Sign-out calls this after
-  /// background telemetry has stopped, so no other isolate is writing.
   Future<void> clear() {
     return _serialize(() async {
       for (final key in _allStorageKeys) {
@@ -114,7 +102,6 @@ final class LocationSpool {
             try {
               outcome = await send(points[consumedCount]);
             } catch (_) {
-              // Keep the acknowledged part of this batch from being replayed.
               if (consumedCount > 0) {
                 points.removeRange(0, consumedCount);
                 await _write(points);
@@ -131,8 +118,6 @@ final class LocationSpool {
             consumedCount++;
           }
 
-          // A process restart may replay one acknowledged batch; the server
-          // treats already-seen timestamps as successful stale-point no-ops.
           points.removeRange(0, consumedCount);
           await _write(points);
         }
@@ -141,10 +126,6 @@ final class LocationSpool {
     );
   }
 
-  /// Keeps points within [maximumPointSpan] of the newest one, up to
-  /// [_maximumPoints]. Ages are compared between points, not to the clock, so
-  /// a queue restored after a long pause still delivers its latest point.
-  /// Returns whether anything was removed.
   static bool _dropSupersededPoints(List<LocationPoint> points) {
     if (points.isEmpty) return false;
     final before = points.length;

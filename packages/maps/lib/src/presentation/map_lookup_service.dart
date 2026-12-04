@@ -35,9 +35,6 @@ class MapLookupService._() {
     clearLookupCaches();
   }
 
-  /// Drops values that may have been resolved before a background network
-  /// transition. The next visible feature request must reach the server
-  /// instead of reusing a stale empty or route response.
   static void clearLookupCaches() {
     _searchCache.clear();
     _nearbyCache.clear();

@@ -25,8 +25,6 @@ final class const HttpRequestMetric({
 }) extends Equatable {
   final String method;
   final String path;
-
-  /// Number of network attempts, including retries.
   final int count;
   final int successCount;
   final int failureCount;
@@ -59,8 +57,6 @@ final class const HttpRequestMetric({
   ];
 }
 
-/// Captures development-time request volume and timing without retaining
-/// headers, bodies, query values, or raw numeric/UUID path identifiers.
 final class HttpRequestMetrics({int maxTrackedRoutes = 256}) {
   this : assert(maxTrackedRoutes > 0), _maxTrackedRoutes = maxTrackedRoutes;
 

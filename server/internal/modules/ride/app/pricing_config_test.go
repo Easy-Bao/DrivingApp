@@ -46,7 +46,6 @@ func TestPricingConfigFareAmountRoundsAndGuardsOverflow(t *testing.T) {
 		PerKilometerAmount: 300,
 		PerMinuteAmount:    100,
 	}
-	// 1000 + 1.9999999999999998*300 = 1600 (not truncated to 1599).
 	if got := config.FareAmount(1.9999999999999998, 0); got != 1600 {
 		t.Fatalf("FareAmount rounded = %d, want 1600", got)
 	}

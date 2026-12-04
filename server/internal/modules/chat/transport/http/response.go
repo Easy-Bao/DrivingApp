@@ -6,8 +6,7 @@ type MessageResponse struct {
 	ID       string `json:"id"`
 	HasImage bool   `json:"has_image"`
 	ImageURL string `json:"image_url,omitempty"`
-	// ImageKey repeats ImageURL for app versions that only check whether it
-	// is set. It never holds the storage key.
+	// ImageKey repeats ImageURL for legacy clients; never holds the storage key.
 	ImageKey        string `json:"image_key,omitempty"`
 	Seen            bool   `json:"seen"`
 	Text            string `json:"text"`

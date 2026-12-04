@@ -9,8 +9,6 @@ import (
 
 var ErrCacheMiss = errors.New("location cache miss")
 
-// Cache stores bounded provider responses without coupling place lookup use
-// cases to a cache implementation.
 type Cache interface {
 	GetPlaces(ctx context.Context, key string) ([]domain.Place, error)
 	SetPlaces(ctx context.Context, key string, places []domain.Place) error
@@ -20,8 +18,6 @@ type Cache interface {
 	SetMatrix(ctx context.Context, key string, matrix *domain.Matrix) error
 }
 
-// Provider isolates search, route, and geocoding use cases from the mapping
-// vendor.
 type Provider interface {
 	Search(ctx context.Context, query string, origin domain.Coordinates) ([]domain.Place, error)
 	Nearby(ctx context.Context, origin domain.Coordinates, page int) ([]domain.Place, error)

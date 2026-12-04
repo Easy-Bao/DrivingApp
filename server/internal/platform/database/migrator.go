@@ -20,7 +20,6 @@ const (
 	_defaultMigrationTimeout     = 5 * time.Minute
 )
 
-// PostgresMigratorConfig controls the PostgreSQL migration driver.
 type PostgresMigratorConfig struct {
 	MigrationsTable       string
 	DatabaseName          string
@@ -45,9 +44,6 @@ func DefaultPostgresMigratorConfig() PostgresMigratorConfig {
 	}
 }
 
-// OpenPostgresMigrator opens a PostgreSQL migration connection and binds it to
-// migrations at migrationPath. Ownership of the underlying database handle
-// transfers to the returned migrator, which callers must close.
 func OpenPostgresMigrator(
 	ctx context.Context,
 	databaseURL string,
@@ -78,10 +74,6 @@ func OpenPostgresMigrator(
 	return migrator, nil
 }
 
-// NewPostgresMigrator connects embedded migration files to the official
-// PostgreSQL migration driver. Ownership of database transfers to the returned
-// migrator; callers must close the migrator and must not reuse database after
-// that close.
 func NewPostgresMigrator(dependencies PostgresMigratorDependencies) (*migrate.Migrate, error) {
 	if dependencies.Migrations == nil {
 		return nil, fmt.Errorf("migration filesystem is required")

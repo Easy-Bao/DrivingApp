@@ -26,12 +26,8 @@ class const AddCategoryPage({
   final String? initialLabel;
   final String? initialIconName;
   final bool isEditing;
-
-  /// Names other saved places already use.
   final Iterable<String> takenLabels;
   final WidgetBuilder? mapPreviewBuilder;
-
-  /// Lets the passenger move the pin. Defaults to the map pin screen.
   final Future<Place?> Function(BuildContext context)? pickLocation;
 
   @override

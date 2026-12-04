@@ -9,9 +9,6 @@ const _defaultNetworkMessage = 'Check your internet and try again.';
 const _defaultTimeoutMessage = 'The request took too long. Try again.';
 const _defaultCacheMessage = 'Saved information is unavailable. Try again.';
 
-/// Data sources may contain backend-provided details, but those details must
-/// stay in technical logs. Repositories use this mapper before a failure can
-/// cross into a BLoC or view.
 class FailureMapper {
   const FailureMapper._();
 

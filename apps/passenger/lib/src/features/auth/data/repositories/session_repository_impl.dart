@@ -46,9 +46,7 @@ final class SessionRepositoryImpl implements SessionRepository {
     if (revoker != null) {
       try {
         await revoker.revoke(await _secureSessionService.readRefreshToken());
-      } catch (_) {
-        // Local sign-out proceeds even when the stored token cannot be read.
-      }
+      } catch (_) {}
     }
     return clearSession();
   }

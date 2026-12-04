@@ -30,9 +30,6 @@ class const MapViewportBounds({
       minLongitude <= maxLongitude;
 }
 
-/// Completed tiles are retained up to [maxLoadedTiles] using least-recently-used
-/// eviction. A failed tile is not marked as loaded, allowing the next map-idle
-/// event to retry it.
 final class DemandHeatmapViewportCoordinator<T> {
   DemandHeatmapViewportCoordinator({
     required this.loadTile,

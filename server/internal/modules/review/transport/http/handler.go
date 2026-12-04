@@ -185,8 +185,6 @@ func safeReviewError(err error) string {
 	}
 }
 
-// createdStatus answers a repeated submission with 200 and the review that
-// was already saved, so a retry is not reported as a new review.
 func createdStatus(alreadySubmitted bool) int {
 	if alreadySubmitted {
 		return http.StatusOK

@@ -1,8 +1,5 @@
 typedef CacheClock = DateTime Function();
 
-/// Errors are never retained. Callers can also opt out of caching a resolved
-/// value, which is useful for nullable results where `null` means a transient
-/// failure.
 class AsyncTtlCache<K, V>({
   required this.ttl,
   required this.maxEntries,

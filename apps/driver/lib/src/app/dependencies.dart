@@ -105,8 +105,6 @@ class AppDependencies extends Module {
           configureDio: (dio) => dio.addSentry(),
         ),
       )
-      // Active ride state spans dashboard and active-ride routes, so its transport
-      // remains at application scope while page-specific sources do not.
       ..addLazySingleton<RideRemoteDataSource>(
         (i) => RideRemoteDataSourceImpl(i.get<Dio>()),
       )
@@ -169,8 +167,5 @@ Future<void> _handleSessionExpired(
 Future<void> _runCleanupStep(Future<void> Function() step) async {
   try {
     await step();
-  } catch (_) {
-    // Cleanup must remain best-effort so forced sign-out still completes even
-    // when background services or platform channels are unavailable.
-  }
+  } catch (_) {}
 }

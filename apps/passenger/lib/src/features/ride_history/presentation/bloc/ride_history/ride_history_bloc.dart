@@ -121,8 +121,6 @@ class RideHistoryBloc({
     );
   }
 
-  /// Loads the first page of past rides for the filter in [base]. Active
-  /// rides do not depend on the filter, so they are kept.
   Future<void> _fetchFiltered(
     String passengerId,
     RideHistoryLoaded base,
@@ -148,7 +146,6 @@ class RideHistoryBloc({
       return;
     }
     result.fold(
-      // An empty cursor asks for the first page again, so Retry works.
       (failure) {
         _filterCache.remove(base.filter);
         emit(
@@ -348,8 +345,6 @@ class RideHistoryBloc({
     );
   }
 
-  /// Builds the loaded state from [page], keeping the summary, filter and,
-  /// when filtered, the active rides of [base].
   RideHistoryLoaded _loadedState(
     OffsetPage<RideHistory> page, {
     List<RideHistory>? rides,

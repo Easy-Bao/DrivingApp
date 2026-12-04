@@ -203,12 +203,10 @@ func TestResolverForRideDoesNotWipeActiveRidesOrCacheTerminalRides(t *testing.T)
 		t.Fatalf("ForRide(100) = (%#v, %t, %v)", got, found, err)
 	}
 
-	// Completed ride must NOT be cached in the active projection.
 	if _, cached, err := projection.ForRide(context.Background(), "100"); err != nil || cached {
 		t.Fatalf("completed ride leaked into projection: cached=%t, err=%v", cached, err)
 	}
 
-	// Driver 42's active rides must remain intact.
 	active, err := projection.ForDriver(context.Background(), "42")
 	if err != nil || len(active) != 2 {
 		t.Fatalf("driver active rides after ForRide = %#v, %v; want 2 active rides preserved", active, err)
@@ -231,20 +229,17 @@ func TestResolverCachesIdleDriverAndInvalidatesOnRideMatched(t *testing.T) {
 		Authority:     authority,
 	})
 
-	// First lookup hits authority and remembers the idle state.
 	got, err := resolver.ForDriver(context.Background(), "55")
 	if err != nil || len(got) != 0 || driverCalls != 1 {
 		t.Fatalf("first ForDriver = (%#v, %v), calls=%d", got, err, driverCalls)
 	}
 
-	// Second lookup within TTL hits the negative cache (no authority query).
 	now = now.Add(5 * time.Second)
 	got, err = resolver.ForDriver(context.Background(), "55")
 	if err != nil || len(got) != 0 || driverCalls != 1 {
 		t.Fatalf("cached idle ForDriver = (%#v, %v), calls=%d, want 1", got, err, driverCalls)
 	}
 
-	// Matching a ride immediately invalidates the idle cache.
 	matched, err := event.New(
 		"match-1",
 		event.RideMatched,

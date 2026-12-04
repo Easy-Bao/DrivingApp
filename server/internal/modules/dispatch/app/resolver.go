@@ -7,8 +7,6 @@ import (
 	"slices"
 )
 
-// Resolver uses the lifecycle projection for hot-path reads and consults the
-// ride store when the projection has not observed the assignment yet.
 type Resolver struct {
 	routing       Lookup
 	cachedRouting CachedDriverLookup
@@ -41,10 +39,6 @@ func (resolver *Resolver) WithLogger(logger *slog.Logger) *Resolver {
 	return resolver
 }
 
-// ForRide answers who may act on one ride: chat access and ride-scoped
-// location reads and writes. Those are authorization decisions, so they come
-// from the authority whenever one is configured. The routing projection is
-// fed by events that can be lost and is only consulted without an authority.
 func (resolver *Resolver) ForRide(ctx context.Context, rideID string) (Assignment, bool, error) {
 	if resolver == nil {
 		return Assignment{}, false, nil
@@ -72,9 +66,6 @@ func (resolver *Resolver) ForRide(ctx context.Context, rideID string) (Assignmen
 	if err := contextError(ctx); err != nil {
 		return Assignment{}, false, err
 	}
-	// Do NOT call resolver.remember(value.DriverID, []Assignment{value}) here:
-	// a single-ride lookup does not contain a driver's full active-ride set and
-	// may return a terminal/completed ride for post-trip chat authorization.
 	return value, found, nil
 }
 

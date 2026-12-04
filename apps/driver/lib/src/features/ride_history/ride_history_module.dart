@@ -47,8 +47,6 @@ class RideHistoryModule._() {
           sessionService: Modular.get<SessionStore>(),
           rideRepository: Modular.get<RideRepository>(),
         );
-        // Without the trip from the list, as after the app restores the
-        // route, the trip is loaded by its id.
         if (trip['id']?.toString() == rideId) return detail(trip);
         return TripDetailLoader(
           rideId: rideId,

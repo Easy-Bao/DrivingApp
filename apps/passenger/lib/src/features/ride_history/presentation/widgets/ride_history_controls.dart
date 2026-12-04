@@ -8,7 +8,6 @@ enum RideHistoryFilter {
   completed,
   cancelled;
 
-  /// The status the server filters by, or null for every ride.
   String? get serverStatus => switch (this) {
     all => null,
     completed => 'completed',

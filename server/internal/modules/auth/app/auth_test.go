@@ -224,8 +224,6 @@ func TestAuthenticationUpgradesLegacyPasswordHashAfterSuccessfulLogin(t *testing
 	}
 }
 
-// resetDuringLoginRepository simulates a password reset finishing between the
-// login's credential check and its legacy hash upgrade.
 type resetDuringLoginRepository struct {
 	*repository
 	resetHash string
@@ -260,8 +258,6 @@ func TestConcurrentPasswordResetBeatsLegacyUpgradeAndOldPasswordSession(t *testi
 		Sessions:   newTestRefreshSessionStore(),
 	})
 
-	// The login verified the superseded password, so it must not keep a
-	// session once the reset has replaced it.
 	_, _, err := authenticate.Execute(context.Background(), "legacy@example.test", "legacy-8")
 	if !errors.Is(err, domain.ErrInvalidCredentials) {
 		t.Fatalf("Execute() error = %v, want invalid credentials", err)
@@ -356,7 +352,6 @@ func TestCredentialRecheckRevokesOnlyNewlyIssuedSession(t *testing.T) {
 		t.Fatalf("device B login error = %v, want context.Canceled", err)
 	}
 
-	// Device A's unrelated session must still be active.
 	if _, err := existingService.Refresh(context.Background(), deviceA.RefreshToken); err != nil {
 		t.Fatalf("device A session was unexpectedly revoked: %v", err)
 	}

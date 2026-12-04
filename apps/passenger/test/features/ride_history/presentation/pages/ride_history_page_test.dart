@@ -353,7 +353,6 @@ void main() {
       expect(find.text('City Mall'), findsOneWidget);
       expect(find.text('Harbor Pier'), findsNothing);
 
-      // Returning to All and back to Completed uses the cached category pages.
       await tester.tap(
         find.byKey(const ValueKey<String>('activity-filter-all')),
       );

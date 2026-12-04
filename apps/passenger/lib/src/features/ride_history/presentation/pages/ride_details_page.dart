@@ -50,7 +50,6 @@ class RideDetailsPage extends StatefulWidget {
   State<RideDetailsPage> createState() => _RideDetailsPageState();
 }
 
-/// Whether a ride is over and has a destination to book again.
 bool canBookRideAgain(RideHistory ride, String status) {
   final finished =
       status == 'completed' || status == 'cancelled' || status == 'canceled';
@@ -65,8 +64,6 @@ class _RideDetailsPageState extends State<RideDetailsPage> {
   late final RideDetailsCubit _detailsCubit;
   bool _isBookingAgain = false;
 
-  /// Starts a new booking to the same destination from where the passenger
-  /// is now.
   Future<void> _bookAgain(RideHistory ride) async {
     if (_isBookingAgain) return;
     _isBookingAgain = true;
@@ -606,8 +603,6 @@ class _RideDetailsPageState extends State<RideDetailsPage> {
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.xxxl),
-      // Without a ride id there is nothing to retry, so the action leads
-      // back to Activity instead.
       child: AppRetryErrorView(
         title: 'Unable to load receipt',
         message:

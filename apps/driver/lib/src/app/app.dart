@@ -26,10 +26,6 @@ class _AppState extends State<App> with WidgetsBindingObserver {
   void Function()? _removeRideFlowReset;
   NetworkAvailabilityCoordinator? _networkAvailability;
   bool _locationMonitoringRequested = false;
-
-  /// Mirrors the current route. The router does not rebuild the app builder
-  /// on navigation, so the overlay reads this value and route changes update
-  /// it with setState.
   bool _showLocationOverlay = false;
 
   @override
@@ -45,16 +41,10 @@ class _AppState extends State<App> with WidgetsBindingObserver {
       _removeRideFlowReset = Modular.get<SessionStateReset>().add(
         _rideFlowCubit.reset,
       );
-    } catch (_) {
-      // Tests that mount App without full dependency registration may omit
-      // the session reset helper.
-    }
+    } catch (_) {}
     try {
       _networkAvailability = Modular.get<NetworkAvailabilityCoordinator>();
-    } catch (_) {
-      // Tests that mount App without full dependency registration may omit
-      // the global network availability coordinator.
-    }
+    } catch (_) {}
     WidgetsBinding.instance.addObserver(this);
     _showLocationOverlay = _requiresLocationAccess;
     Modular.routerConfig.routerDelegate.addListener(_onRouteChanged);
@@ -100,8 +90,7 @@ class _AppState extends State<App> with WidgetsBindingObserver {
     if (!mounted) return;
     _ensureLocationMonitoring();
     if (_showLocationOverlay == _requiresLocationAccess) return;
-    // The router notifies while it is still building the new route; update
-    // the overlay on the next frame instead of during that build.
+    // Defer setState to the next frame; routerDelegate notifies during build.
     WidgetsBinding.instance.scheduleFrameCallback((_) {
       if (!mounted) return;
       final enabled = _requiresLocationAccess;
@@ -113,10 +102,7 @@ class _AppState extends State<App> with WidgetsBindingObserver {
   Future<void> _setBackgroundTelemetryVisibility(bool isVisible) async {
     try {
       await Modular.get<BackgroundTelemetry>().setAppVisible(isVisible);
-    } catch (_) {
-      // The application can reach its first frame before service bindings are
-      // ready. A later lifecycle event or service configuration will sync it.
-    }
+    } catch (_) {}
   }
 
   @override
@@ -172,9 +158,6 @@ class _AppState extends State<App> with WidgetsBindingObserver {
   );
 }
 
-/// Signed-in driver screens need location access; sign-in and the settings
-/// pages, such as the legal pages and account deletion, must stay usable
-/// without it.
 bool driverRouteRequiresLocationAccess(String path) {
   return path.startsWith(AppRoutes.driverModulePath) &&
       !path.contains('/${SettingsRoutes.pathPrefix}');

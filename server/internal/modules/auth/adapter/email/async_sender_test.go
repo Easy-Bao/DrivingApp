@@ -88,7 +88,6 @@ func TestAsyncSenderRefusesWhenTheQueueIsFull(t *testing.T) {
 	})
 
 	var full error
-	// Two workers each hold one code and one waits in the queue.
 	for range 4 {
 		if err := async.Send(t.Context(), "a@example.test", "123456"); err != nil {
 			full = err

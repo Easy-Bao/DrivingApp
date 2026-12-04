@@ -5,9 +5,6 @@ import (
 	"unicode/utf8"
 )
 
-// EmergencyStopReason identifies why a participant had to end an active ride
-// early. It is stored with the ride event so the stop is not mistaken for an
-// ordinary cancellation.
 type EmergencyStopReason string
 
 const (

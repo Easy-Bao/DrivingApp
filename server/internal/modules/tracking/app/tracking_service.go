@@ -46,9 +46,6 @@ func WithDriverPresence(reader DriverPresenceReader) TrackingOption {
 	return func(service *TrackingService) { service.presence = reader }
 }
 
-// PresenceHeartbeat records that an online driver is still active. Location
-// updates call it so presence stays fresh without a separate heartbeat call;
-// implementations throttle the writes and never fail the update.
 type PresenceHeartbeat interface {
 	Heartbeat(ctx context.Context, driverID string)
 }
@@ -173,15 +170,10 @@ func (service *TrackingService) Ingest(ctx context.Context, point domain.DriverP
 		return domain.ErrInvalidLocation
 	}
 	if observedAge < 0 {
-		// Clamp small forward client clock skew to server time so downstream
-		// freshness checks never treat recently ingested telemetry as stale.
 		point.ObservedAt = now
 		observedAge = 0
 	}
 	if observedAge > service.maxLocationAge() {
-		// A delayed mobile spool may legitimately deliver an old point after
-		// reconnecting. It must not replace fresh telemetry, but retrying it is
-		// also pointless, so treat it as an accepted no-op.
 		timings.outcome = "stale_age_ignored"
 		return nil
 	}
@@ -261,7 +253,6 @@ func (service *TrackingService) Ingest(ctx context.Context, point domain.DriverP
 		timings.eventPublicationDuration = timings.measure(eventPublicationStartedAt)
 	}()
 	if len(assignments) == 0 {
-		// Idle drivers have no active ride listeners; avoid flooding cluster Pub/Sub.
 		if timings.outcome == "not_accepted" {
 			timings.outcome = "accepted"
 		}

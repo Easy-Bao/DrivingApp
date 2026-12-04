@@ -7,7 +7,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:passenger/src/features/profile/presentation/widgets/profile_avatar.dart';
 
 void main() {
-  // 1x1 transparent PNG
   const validPngBase64 =
       'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
 

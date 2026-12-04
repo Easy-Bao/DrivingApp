@@ -24,7 +24,6 @@ func TestSettlementIntegrity(t *testing.T) {
 	if _, err := conn.Exec(ctx, "CREATE TABLE rides (id integer PRIMARY KEY);"+string(ddl)); err != nil {
 		t.Fatal(err)
 	}
-	// Drop the new constraints to model the pre-migration schema.
 	if err := executeEmbeddedMigration(ctx, conn, "2026102301_settlement_integrity.down.sql"); err != nil {
 		t.Fatal(err)
 	}

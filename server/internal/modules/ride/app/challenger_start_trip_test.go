@@ -16,7 +16,6 @@ func TestChallengerStartTrip_BoundaryConditions(t *testing.T) {
 	const radiusMeters = 100.0
 	const earthRadius = 6_371_000.0
 
-	// 1 radian of latitude is earthRadius meters
 	justInsideDeltaDeg := ((radiusMeters - 0.05) / earthRadius) * (180.0 / math.Pi)
 	justOutsideDeltaDeg := ((radiusMeters + 0.05) / earthRadius) * (180.0 / math.Pi)
 
@@ -69,7 +68,6 @@ func TestChallengerStartTrip_BoundaryConditions(t *testing.T) {
 	})
 
 	t.Run("Boundary: Exact edge of arrival radius (within float tolerance)", func(t *testing.T) {
-		// Use delta that yields distance <= radiusMeters within IEEE 754 precision
 		edgeDeltaDeg := ((radiusMeters - 1e-4) / earthRadius) * (180.0 / math.Pi)
 		driverLat := 14.5995 + edgeDeltaDeg
 		driverLng := 120.9842
@@ -238,8 +236,6 @@ func TestChallengerStartTrip_BoundaryConditions(t *testing.T) {
 				ArrivedAt:       &tenSecAgo,
 			},
 		}
-		// Location reader returns far location (out of radius), but caller sends near location:
-		// Authoritative reader MUST take priority and reject!
 		farLat := 14.5995 + justOutsideDeltaDeg
 		svc := lifecycle.NewLifecycleService(lifecycle.LifecycleDependencies{
 			Store: store,

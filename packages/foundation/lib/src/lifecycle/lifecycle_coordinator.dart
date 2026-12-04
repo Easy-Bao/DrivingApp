@@ -2,10 +2,6 @@ import 'dart:async';
 
 enum AppLifecycleStatus { foreground, background }
 
-/// The Flutter application root is the only object that translates platform
-/// lifecycle callbacks into this coordinator. Feature pages subscribe to the
-/// resulting stream so timers, realtime sockets, and foreground refreshes do
-/// not each register their own platform observer.
 final class AppLifecycleCoordinator({bool initiallyForeground = true}) {
   this : _isForeground = initiallyForeground;
 

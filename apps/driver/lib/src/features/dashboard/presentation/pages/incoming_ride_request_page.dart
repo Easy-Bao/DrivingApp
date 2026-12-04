@@ -75,8 +75,6 @@ class _IncomingRideRequestPageState extends State<IncomingRideRequestPage> {
   void _close() {
     if (_closing || !mounted) return;
     _closing = true;
-    // A withdrawn offer never counts as accepted, even if the request
-    // disappears before the withdrawal finishes.
     final wasAccepted = _accepted && !_withdrawing;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -114,9 +112,6 @@ class _IncomingRideRequestPageState extends State<IncomingRideRequestPage> {
     } else if (bid['target_driver_id'] != null) {
       succeeded = await widget.cubit.declineRideRequest(widget.sessionId);
     } else {
-      // Requests sent to every driver have nothing to decline on the
-      // server; remembering the choice keeps the next refresh from showing
-      // the request again.
       widget.cubit.dismissRideRequest(widget.sessionId);
       succeeded = true;
     }
@@ -390,8 +385,6 @@ class _IncomingRideRequestPageState extends State<IncomingRideRequestPage> {
     },
   );
 
-  /// How far away the pickup is and how long the trip runs, so the driver can
-  /// judge the request before accepting.
   List<Widget> _tripDetails(BuildContext context, Map<String, dynamic> bid) {
     final lines = incomingRequestTripDetails(
       bid,
@@ -417,8 +410,6 @@ class _IncomingRideRequestPageState extends State<IncomingRideRequestPage> {
   }
 }
 
-/// Readable pickup distance and trip length for a ride request. The pickup
-/// distance is a straight line from the driver, so it is labelled as approximate.
 @visibleForTesting
 List<String> incomingRequestTripDetails(
   Map<String, dynamic> bid, {

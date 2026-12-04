@@ -227,7 +227,6 @@ void main() {
   test('keeps only the last minute of points, at most twenty', () async {
     final spool = LocationSpool();
     final start = DateTime.utc(2026, 9, 18, 8);
-    // Twenty minutes offline, one point every second.
     for (var second = 0; second < 1200; second += 1) {
       await spool.enqueue(
         LocationPoint(

@@ -8,7 +8,6 @@ import 'package:mocktail/mocktail.dart';
 class _RideRepository extends Mock implements RideRepository {}
 
 void main() {
-  // A straight 2 km road heading north.
   const startLatitude = 7.828;
   const longitude = 123.434;
   const metresPerDegreeLatitude = 111194.9;
@@ -22,8 +21,7 @@ void main() {
   test('driving along the route only refreshes it for traffic', () {
     final start = DateTime.utc(2026, 1, 1, 8);
     var fetchedAt = start;
-    var refreshes = 1; // The first route request when the trip opened.
-    // Fifty metres every four seconds for 160 seconds, as at 45 km/h.
+    var refreshes = 1;
     for (var tick = 1; tick <= 40; tick++) {
       final now = start.add(Duration(seconds: tick * 4));
       final shouldRefresh = shouldRefreshDriverRoute(

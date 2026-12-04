@@ -249,7 +249,6 @@ func TestHybridStoreFallsBackToPostgresAndWarmsCacheOnEviction(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// Simulate Redis eviction under volatile-lru.
 	delete(cache.rooms, "ride-1")
 
 	msgs, err := store.Messages(ctx, "ride-1")
@@ -260,7 +259,6 @@ func TestHybridStoreFallsBackToPostgresAndWarmsCacheOnEviction(t *testing.T) {
 		t.Fatalf("expected cache warm on miss, got %v", cache.warmed)
 	}
 
-	// FindMessage falls back to Postgres even when cache fails.
 	cache.cacheErr = errors.New("redis down")
 	msg, found, err := store.FindMessage(ctx, "ride-1", "m1")
 	if err != nil || !found || msg.Body != "hello" || durable.findMessageCalls != 1 {

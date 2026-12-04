@@ -1,8 +1,6 @@
 import 'package:design_system/design_system.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Peer identity for the app bar. The subtitle swaps between live status and
-/// the vehicle so riders can confirm who they are talking to at a glance.
 class const ChatHeader({
   super.key,
   required this.name,

@@ -8,9 +8,6 @@ import 'package:driver/src/features/active_ride/data/dto/ride_dto.dart';
 import 'package:driver/src/features/active_ride/domain/repositories/ride_repository.dart';
 import 'package:foundation/foundation.dart';
 
-/// The dashboard and the trip map both report the driver's position. The
-/// server keeps only the latest one, so more than one update in this window
-/// adds load without adding information.
 const driverLocationPublishInterval = Duration(seconds: 4);
 
 final class RideRepositoryImpl({
@@ -229,9 +226,7 @@ final class RideRepositoryImpl({
         lat: latitude,
         lng: longitude,
       );
-    } catch (_) {
-      // Ephemeral telemetry failure does not block completing the trip.
-    }
+    } catch (_) {}
 
     try {
       final data = await _rideDataSource.completeRide(

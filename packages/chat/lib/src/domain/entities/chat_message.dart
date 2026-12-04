@@ -20,9 +20,6 @@ class const ChatMessage({
   final bool isFromPeer;
   final DateTime createdAt;
   final ChatMessageDeliveryStatus deliveryStatus;
-
-  /// Client-side identity that survives the server echo, so a sent message
-  /// keeps its bubble while its id changes from pending to delivered.
   final String localKey;
 
   ChatMessage copyWith({

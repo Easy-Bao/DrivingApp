@@ -262,8 +262,6 @@ class _RideHistoryPageState extends State<RideHistoryPage> {
         unawaited(
           context.pushNamed(RideHistoryRoutes.rideDetails, extra: ride),
         );
-      // A ride still waiting for a driver has no live trip to track yet, so
-      // its details are shown instead of starting a new search.
       case RideStatus.requested || RideStatus.unknown:
         unawaited(
           context.pushNamed(RideHistoryRoutes.rideDetails, extra: ride),

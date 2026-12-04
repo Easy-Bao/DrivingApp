@@ -33,7 +33,6 @@ type cacheRoomStore interface {
 	ExpireKeys(ctx context.Context, keys []string) error
 }
 
-// Store pairs durable PostgreSQL chat persistence with a bounded-TTL Redis hot cache.
 type Store struct {
 	durable durableRoomStore
 	cache   cacheRoomStore
@@ -233,8 +232,6 @@ func (store *Store) MarkRead(ctx context.Context, roomID, userID, through string
 	return nil
 }
 
-// MigrateLegacyRedisRooms copies non-expiring legacy Redis chat rooms and
-// messages into PostgreSQL, then applies finite TTLs so Redis memory stays bounded.
 func (store *Store) MigrateLegacyRedisRooms(ctx context.Context) error {
 	if store == nil || store.durable == nil || store.cache == nil {
 		return nil

@@ -45,8 +45,6 @@ class DashboardCubit({
     }
   }
 
-  /// Returns to a signed-out dashboard. Work still running for the previous
-  /// driver is ignored when it finishes.
   void resetForSignOut() {
     ++_sessionGeneration;
     ++_activeRideRevision;
@@ -468,8 +466,6 @@ class DashboardCubit({
     };
   }
 
-  /// Hides [sessionId] until it expires, so a later refresh that still lists
-  /// the open request does not show it to this driver again.
   void dismissRideRequest(String sessionId) {
     _offerStore.recordDismissedOfferSession(
       sessionId,
@@ -478,7 +474,6 @@ class DashboardCubit({
     removeActiveBid(sessionId);
   }
 
-  /// Withdraws the pending offer on [sessionId] and stops showing it.
   Future<bool> withdrawRideOffer(String sessionId) async {
     final result = await _repository.withdrawRideOfferResult(sessionId);
     if (isClosed) return false;
@@ -671,7 +666,6 @@ class DashboardCubit({
           );
           return false;
         }
-        // Presence is background work; transient failures must not interrupt the UI.
         dev.log('Unable to refresh driver presence: ${failure.runtimeType}');
         return false;
     }

@@ -64,8 +64,6 @@ func (provider *RoutingProvider) Nearby(
 	}
 	guest := domain.IsGuestLookup(ctx)
 	if guest {
-		// A guest reuses a full result when one exists, otherwise gets the
-		// single-point lookup, kept apart so signed-in users never get it.
 		cacheKey += "|guest"
 		if cached, ok := provider.cachedNearby(cacheKey); ok {
 			return paginateNearbyPlaces(cached, page), nil
@@ -92,9 +90,6 @@ func (provider *RoutingProvider) Nearby(
 	return paginateNearbyPlaces(places, page), nil
 }
 
-// sampleNearby queries every configured category from the origin and from
-// points on a ring around it, all bounded to the nearby radius, so the merged
-// list covers the whole radius instead of only the closest results.
 func (provider *RoutingProvider) sampleNearby(
 	ctx context.Context,
 	origin domain.Coordinates,
@@ -105,8 +100,6 @@ func (provider *RoutingProvider) sampleNearby(
 	}
 	samples := make([]domain.Coordinates, 0, len(_nearbySampleBearings)+1)
 	samples = append(samples, origin)
-	// Guests get the origin lookup only: one paid call per category rather
-	// than one per point on the ring as well.
 	if !domain.IsGuestLookup(ctx) {
 		for _, bearing := range _nearbySampleBearings {
 			samples = append(samples, offsetCoordinates(origin, _nearbySampleRingKm, bearing))
@@ -146,9 +139,6 @@ func (provider *RoutingProvider) sampleNearby(
 	return places, nil
 }
 
-// offsetCoordinates moves origin by distanceKm along bearingDegrees using an
-// equirectangular approximation, which is accurate well within the few
-// kilometres used for nearby sampling.
 func offsetCoordinates(
 	origin domain.Coordinates,
 	distanceKm float64,
@@ -163,8 +153,6 @@ func offsetCoordinates(
 	}
 }
 
-// nearbyBounds returns a Mapbox bbox of minLon,minLat,maxLon,maxLat around
-// origin.
 func nearbyBounds(origin domain.Coordinates, radiusKm float64) string {
 	latitudeDelta := radiusKm / _kmPerDegreeLatitude
 	longitudeDelta := radiusKm / kmPerDegreeLongitude(origin.Latitude)

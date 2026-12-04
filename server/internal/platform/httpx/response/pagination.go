@@ -23,8 +23,6 @@ func NewOffsetPage[T any](items []T, limit, offset int) OffsetPage[T] {
 	return page
 }
 
-// NewCursorPage retains the item envelope while distinguishing continuation
-// from legacy offsets. An empty next cursor signals the end of the list.
 func NewCursorPage[T any](items []T, limit int, next string) OffsetPage[T] {
 	page := NewOffsetPage(items, limit, 0)
 	page.NextOffset = nil

@@ -136,9 +136,7 @@ func (idempotency *Idempotency) Middleware(next http.Handler) http.Handler {
 		}
 		defer idempotency.releaseLock(request, lockKey, lockToken)
 
-		// A concurrent request may have stored its result and released the lock
-		// between the first lookup and this acquisition; replay it instead of
-		// running the command a second time.
+		// Re-check under the lock in case a concurrent request stored the result before acquisition.
 		cached, err = idempotency.store.Get(request.Context(), resultKey)
 		if err != nil {
 			writeProtectionUnavailable(writer)

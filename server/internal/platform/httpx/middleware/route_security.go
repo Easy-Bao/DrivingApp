@@ -8,9 +8,6 @@ import (
 	"github.com/Easy-Bao/DrivingApp/server/internal/platform/security"
 )
 
-// _uploadRequestTimeout bounds one upload. The server-wide read and write
-// timeouts suit JSON requests but cut off a photo or document sent over a slow
-// mobile uplink.
 const _uploadRequestTimeout = 2 * time.Minute
 
 type RouteSecurity struct {
@@ -80,10 +77,6 @@ func (security *RouteSecurity) middlewareFor(policy RoutePolicy, next http.Handl
 	return bodyLimitMiddleware(policy, security.config.JSONBodyLimit, security.config.UploadBodyLimit)(handler)
 }
 
-// Authenticated returns a middleware chain that enforces pre-authentication limits
-// (request body size and rate limits), authenticates the principal, checks role/access
-// guards, and then applies command protections (such as idempotency) scoped to the
-// authorized principal.
 func (security *RouteSecurity) Authenticated(
 	policy RoutePolicy,
 	authenticate func(http.Handler) http.Handler,
@@ -127,15 +120,11 @@ func bodyLimitMiddleware(policy RoutePolicy, jsonLimit, uploadLimit int64) func(
 	return JSONBodyLimit(jsonLimit)
 }
 
-// ExtendUploadDeadline gives an authorized upload enough time to send its body
-// and store it. It belongs after authentication so unauthenticated clients keep
-// the short server-wide deadlines.
+// ExtendUploadDeadline must run after authentication so unauthenticated clients keep short server deadlines.
 func ExtendUploadDeadline(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
 		deadline := time.Now().Add(_uploadRequestTimeout)
 		controller := http.NewResponseController(writer)
-		// Writers without connection deadlines, such as test recorders, keep
-		// their defaults.
 		_ = controller.SetReadDeadline(deadline)
 		_ = controller.SetWriteDeadline(deadline)
 		next.ServeHTTP(writer, request)
@@ -144,16 +133,11 @@ func ExtendUploadDeadline(next http.Handler) http.Handler {
 
 type guestRequestKey struct{}
 
-// IsGuestRequest reports whether GuestBudget admitted request as a caller who
-// is not signed in.
 func IsGuestRequest(request *http.Request) bool {
 	guest, _ := request.Context().Value(guestRequestKey{}).(bool)
 	return guest
 }
 
-// GuestBudget lets signed-in callers through and limits everyone else to a
-// small quota per client, for routes that call paid map providers. A request
-// it admits as a guest is marked so handlers can choose a cheaper answer.
 func (routeSecurity *RouteSecurity) GuestBudget(
 	tokenManager *security.TokenManager,
 ) func(http.Handler) http.Handler {

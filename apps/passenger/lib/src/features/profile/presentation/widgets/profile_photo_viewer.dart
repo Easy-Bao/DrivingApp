@@ -9,7 +9,6 @@ import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:passenger/src/features/profile/presentation/widgets/profile_avatar.dart';
 
-/// Opens a centered circular profile photo viewer over a blurred backdrop.
 Future<void> showProfilePhotoViewer(
   BuildContext context, {
   required String imagePath,

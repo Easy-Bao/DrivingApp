@@ -286,10 +286,8 @@ func (repository *DriverLocationStore) Nearby(
 		logger.WarnContext(ctx, "clean up expired driver locations failed", "error", cleanupErr)
 	}
 
-	// Only the member IDs are needed here. GeoSearchLocation expects a nested
-	// location response when using RESP3, but Redis returns a flat member list
-	// when coordinates are not requested. GeoSearch matches that response shape
-	// and keeps this lookup compatible with the native Redis/Valkey setup.
+	// GeoSearchLocation expects a nested RESP3 response, but Redis/Valkey returns
+	// a flat member list when coordinates are omitted; keep GeoSearch.
 	geoSearchStartedAt := timings.start()
 	locationIDs, err := repository.client.GeoSearch(ctx, _driverLocationsKey, &redis.GeoSearchQuery{
 		Longitude:  longitude,

@@ -123,8 +123,6 @@ func (service *AuthenticateService) execute(
 	if !account.IsActive() {
 		return domain.User{}, SessionTokens{}, domain.ErrAccountSuspended
 	}
-	// A passenger session is only issued after email verification, so a
-	// correct password alone must not yield tokens for an unverified account.
 	if requireVerifiedPassenger && account.Role == domain.Passenger && !account.IsVerified {
 		return account, SessionTokens{}, domain.ErrVerificationRequired
 	}
@@ -155,11 +153,6 @@ func (service *AuthenticateService) execute(
 	return account, tokens, nil
 }
 
-// ensureCredentialsUnchanged closes the window where a password reset, email
-// change, or account suspension finishes between the credential check and
-// session issuance. Only the newly issued session is revoked here so a client
-// disconnect or concurrent login on another device never wipes unrelated
-// sessions.
 func (service *AuthenticateService) ensureCredentialsUnchanged(
 	ctx context.Context,
 	account domain.User,
@@ -213,8 +206,6 @@ func (service *AuthenticateService) Refresh(ctx context.Context, rawToken string
 	current, err := service.sessions.FindActive(ctx, tokenHash, now)
 	if err != nil {
 		if errors.Is(err, domain.ErrInvalidRefreshToken) {
-			// A rotated token presented after its grace window is a replay of a
-			// copied token, so every session from that sign-in is ended.
 			if revokeErr := service.sessions.Revoke(ctx, tokenHash, now); revokeErr != nil {
 				service.log().WarnContext(ctx, "revoke reused refresh session family failed", "error", revokeErr)
 			}

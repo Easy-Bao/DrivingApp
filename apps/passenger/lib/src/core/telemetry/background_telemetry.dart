@@ -150,8 +150,6 @@ class BackgroundTelemetry {
   Future<void> stopRideTelemetry() => stop();
 }
 
-/// Manages background telemetry configuration, periodic location dispatch,
-/// and service shutdown inside the background service isolate.
 @visibleForTesting
 class BackgroundTelemetrySession {
   BackgroundTelemetrySession({

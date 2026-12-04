@@ -126,18 +126,14 @@ func (limiter *ChatLimiter) allowTyping(roomID, principal string, isTyping bool)
 	now := limiter.now()
 	b := limiter.budgetLocked(roomID, principal, now)
 
-	// Coalesce redundant typing events of the same state within the cooldown window.
 	if b.hasTypingState && b.lastTypingState == isTyping {
 		if now.Sub(b.lastTypingTime) < limiter.typingCooldown {
 			return false
 		}
 	}
 
-	// Always allow a single stop-typing transition from active typing so peers
-	// are never left with a stuck typing indicator when throttled.
 	stoppingFromTyping := !isTyping && b.hasTypingState && b.lastTypingState
 
-	// Throttle rapid typing state toggles.
 	if now.After(b.typingReset) {
 		b.typingReset = now.Add(limiter.typingWindow)
 		b.typingCount = 0

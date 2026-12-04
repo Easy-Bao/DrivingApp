@@ -26,8 +26,6 @@ func (handler *Handler) ChangePassword(writer http.ResponseWriter, request *http
 		response.Error(writer, http.StatusServiceUnavailable, "Password change is temporarily unavailable.")
 		return
 	}
-	// Each account gets the sign-in attempt budget, so the current password
-	// cannot be guessed from many addresses.
 	if !handler.routeSecurity.AllowAuthenticationSubject(writer, request, "password-change:"+strconv.Itoa(userID)) {
 		return
 	}

@@ -28,8 +28,6 @@ VoidCallback createFirstFrameTimingRecorder(String timelineEventName) {
   };
 }
 
-/// Technical details remain in internal logs while framework error widgets
-/// render an actionable, presentation-safe message.
 void configureClientErrorBoundary({required String appName}) {
   FlutterError.onError = (details) {
     if (kDebugMode) FlutterError.presentError(details);
@@ -68,8 +66,6 @@ void configureClientErrorBoundary({required String appName}) {
   };
 }
 
-/// Resolves a startup failure into a specific title and message without leaking
-/// arbitrary runtime internals in release builds.
 ({String title, String message}) resolveStartupErrorPresentation({
   required Object error,
   required StackTrace stackTrace,

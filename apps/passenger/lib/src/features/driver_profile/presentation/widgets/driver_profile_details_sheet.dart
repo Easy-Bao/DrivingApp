@@ -121,8 +121,6 @@ class _DriverProfileDetailsSheetState extends State<DriverProfileDetailsSheet> {
     }
   }
 
-  /// A short page cannot be scrolled, so keep loading until the list fills
-  /// the sheet or the driver has no more reviews.
   void _fillViewportAfterLayout() {
     if (!_hasMore) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {

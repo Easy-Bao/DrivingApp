@@ -47,7 +47,6 @@ class const MapPinPage({
   final double? initialLatitude;
   final double? initialLongitude;
 
-  /// Overrides place search in saved-place mode, for tests.
   final Future<Result<List<Place>, PlaceFailure>> Function(
     String query, {
     double? latitude,
@@ -55,7 +54,6 @@ class const MapPinPage({
   })?
   searchPlaces;
 
-  /// Overrides map surface rendering, for tests.
   final WidgetBuilder? mapBuilder;
 
   @override
@@ -90,8 +88,6 @@ class _MapPinPageState()
 
   static const _savedPlaceSearchDelay = Duration(milliseconds: 300);
 
-  /// The map reports idle more than once as it settles, so the address is
-  /// looked up only once it has stayed still this long.
   static const _idleGeocodeDelay = Duration(milliseconds: 200);
   late final AnimationController _pinAnimationController;
   double? _centerLat;
@@ -341,8 +337,6 @@ class _MapPinPageState()
 
   Future<void> _reverseGeocode(double lat, double lng) async {
     if (!mounted) return;
-    // The same spot is often requested more than once while the screen
-    // opens; reuse a lookup that is running or succeeded for it.
     final point = (
       (lat * 1e5).roundToDouble() / 1e5,
       (lng * 1e5).roundToDouble() / 1e5,

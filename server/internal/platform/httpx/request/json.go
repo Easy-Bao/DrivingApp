@@ -9,10 +9,6 @@ import (
 
 const DefaultJSONBodyLimit int64 = 16 << 10
 
-// DecodeJSONV2 accepts exactly one object using the strict streaming decoder.
-// Case-insensitive field matching is retained for existing clients while
-// duplicate members, unknown fields, invalid UTF-8, and trailing documents are
-// rejected by the v2 contract.
 func DecodeJSONV2(writer http.ResponseWriter, request *http.Request, target any, maxBytes int64) error {
 	if request == nil || request.Body == nil {
 		return io.EOF

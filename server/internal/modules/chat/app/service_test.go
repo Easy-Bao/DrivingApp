@@ -437,7 +437,6 @@ func TestPicturesUsePrivateStorageAndRoomAuthorization(t *testing.T) {
 	if _, _, err := service.Image(context.Background(), "ride-1", "outsider", message.ID); !errors.Is(err, domain.ErrForbidden) {
 		t.Fatalf("outsider picture read: %v", err)
 	}
-	// An already-locked room must reject before uploading bytes to object storage.
 	history.locked = true
 	storesBeforeLocked := pictures.storeCalls
 	if _, err := service.SendImage(context.Background(), "ride-1", "7", picture.Bytes()); !errors.Is(err, domain.ErrRoomLocked) {
@@ -446,7 +445,6 @@ func TestPicturesUsePrivateStorageAndRoomAuthorization(t *testing.T) {
 	if pictures.storeCalls != storesBeforeLocked || pictures.deleted {
 		t.Fatalf("already-locked room touched object storage: storeCalls=%d (was %d), deleted=%v", pictures.storeCalls, storesBeforeLocked, pictures.deleted)
 	}
-	// If the room locks concurrently during object upload, the uploaded orphan must be deleted.
 	history.locked = false
 	pictures.onStore = func() { history.locked = true }
 	if _, err := service.SendImage(context.Background(), "ride-1", "7", picture.Bytes()); !errors.Is(err, domain.ErrRoomLocked) || !pictures.deleted {

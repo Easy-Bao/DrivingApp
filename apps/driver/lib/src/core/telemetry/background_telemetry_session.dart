@@ -17,13 +17,8 @@ const _backgroundPresenceInterval = Duration(seconds: 20);
 const _backgroundRideRequestInterval = Duration(seconds: 4);
 const _backgroundInactivityTimeout = Duration(minutes: 3);
 
-/// Sent by the background isolate once it listens for events, and again in
-/// reply to [backgroundTelemetryPingEvent].
 const backgroundTelemetryReadyEvent = 'ready';
-
-/// Sent by the background isolate after it applies a configuration.
 const backgroundTelemetryConfiguredEvent = 'configured';
-
 const backgroundTelemetryPingEvent = 'ping';
 
 @visibleForTesting
@@ -106,8 +101,6 @@ class DriverBackgroundTelemetrySession {
     _syncBackgroundWork();
   }
 
-  /// Background work runs only while the app is hidden; the visible app
-  /// shares location and checks requests itself.
   @visibleForTesting
   bool get isRunningBackgroundWork => _locationTimer != null;
 
@@ -351,8 +344,6 @@ class DriverBackgroundTelemetrySession {
       }
       return !_isStopping;
     } catch (error) {
-      // If the local online intent cannot be read, fail closed. Continuing to
-      // publish a heartbeat could resurrect an explicitly stopped driver.
       dev.log('Unable to read driver online intent: $error');
       return false;
     }
@@ -558,10 +549,6 @@ bool _isValidTelemetryBaseUri(Uri uri) {
   return (uri.scheme == 'http' || uri.scheme == 'https') && uri.host.isNotEmpty;
 }
 
-/// Reads the driver's position from one continuous location stream instead
-/// of asking for a new fix every few seconds, which is slower and drains the
-/// battery. A recent streamed fix is reused; without one, a single fix is
-/// requested with enough time to succeed indoors.
 @visibleForTesting
 final class StreamedPositionReader {
   StreamedPositionReader({

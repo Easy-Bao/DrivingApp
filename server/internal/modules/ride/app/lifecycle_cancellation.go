@@ -8,9 +8,6 @@ import (
 	"strings"
 )
 
-// Cancel applies the ordinary cancellation policy and records the reason and
-// server-derived responsibility with the same transaction as the status
-// change. Emergency termination uses its own safety command.
 func (service *LifecycleService) Cancel(ctx context.Context, request domain.CancellationRequest) (domain.Ride, error) {
 	if service.store == nil {
 		return domain.Ride{}, ErrPersistenceUnavailable
@@ -58,9 +55,6 @@ func (service *LifecycleService) Cancel(ctx context.Context, request domain.Canc
 	})
 }
 
-// EmergencyStop ends an active ride through a dedicated safety command. It
-// records the safety attribution and reason in the same atomic status update,
-// rather than routing an emergency through ordinary cancellation policy.
 func (service *LifecycleService) EmergencyStop(
 	ctx context.Context,
 	request domain.EmergencyStopRequest,

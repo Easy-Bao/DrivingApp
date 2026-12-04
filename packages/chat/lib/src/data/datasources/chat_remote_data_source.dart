@@ -210,9 +210,7 @@ class ChatRemoteDataSourceImpl({
       if (_shouldRefreshToken(error) || _reconnectAttempt > 0) {
         try {
           await _refreshTokenProvider?.call();
-        } catch (_) {
-          // The regular reconnect schedule remains responsible for recovery.
-        }
+        } catch (_) {}
       }
       _scheduleReconnect();
       if (reportFailure) {
@@ -251,10 +249,7 @@ class ChatRemoteDataSourceImpl({
   ) async {
     try {
       await subscription?.cancel();
-    } catch (_) {
-      // The socket is already in its disconnect path; no recovery action is
-      // possible for a failed cancellation.
-    }
+    } catch (_) {}
   }
 
   void _scheduleReconnect() {

@@ -6,9 +6,6 @@ final class DashboardOfferStore {
 
   final DateTime Function() _now;
   final Map<String, DateTime> _resolvedOfferSessions = <String, DateTime>{};
-
-  /// Requests the driver turned down or withdrew from. Kept until they expire,
-  /// even across going offline, so a later refresh never shows them again.
   final Map<String, DateTime> _dismissedOfferSessions = <String, DateTime>{};
   final Set<String> _terminalRideIds = <String>{};
 
@@ -24,7 +21,6 @@ final class DashboardOfferStore {
 
   void clearResolvedOffers() => _resolvedOfferSessions.clear();
 
-  /// Forgets everything recorded for the signed-out driver.
   void clear() {
     _resolvedOfferSessions.clear();
     _dismissedOfferSessions.clear();

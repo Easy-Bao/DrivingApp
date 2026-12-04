@@ -184,7 +184,6 @@ func TestRequestVerificationAntiEnumeration(t *testing.T) {
 		t.Fatal("expected no OTP sent for non-existent account")
 	}
 
-	// Driver accounts should also return nil to prevent role enumeration
 	repository.account = domain.User{ID: 10, Email: "driver@example.test", Role: domain.Driver, AccountStatus: "active"}
 	err = service.RequestVerification(context.Background(), "driver@example.test")
 	if err != nil {
@@ -216,7 +215,6 @@ func TestSuspendedPassengerCannotUseVerificationOTP(t *testing.T) {
 		t.Fatal("verification code was sent to a suspended account")
 	}
 
-	// A code issued before the suspension must not yield credentials.
 	store.values["verification:p@example.test"] = "123456"
 	_, token, err := service.VerifyPassenger(context.Background(), "p@example.test", "123456")
 	if !errors.Is(err, domain.ErrAccountSuspended) || token != "" {
@@ -349,7 +347,6 @@ func TestVerifiedPassengerCannotRequestOrUseVerificationOTP(t *testing.T) {
 		t.Fatalf("verification code %q was sent to an already-verified passenger", gateway.sent)
 	}
 
-	// Even if a verification OTP existed, VerifyPassenger must never issue tokens for an already-verified account.
 	store.values["verification:verified@example.test"] = "123456"
 	_, token, err := service.VerifyPassenger(context.Background(), repository.account.Email, "123456")
 	if !errors.Is(err, domain.ErrInvalidOTP) || token != "" {
@@ -416,7 +413,6 @@ func TestResetPasswordDoesNotEnumerateAccountsWithoutValidOTP(t *testing.T) {
 		})
 	}
 
-	// Non-not-found DB failures must propagate as ErrOTPUnavailable rather than silent success.
 	dbErrService := authapp.NewOTPService(authapp.OTPDependencies{
 		Users:    &failingFindUserStore{findErr: errors.New("connection refused")},
 		Store:    &otpMemoryStore{values: map[string]string{}},

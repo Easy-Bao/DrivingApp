@@ -9,7 +9,6 @@ import 'package:go_router_modular/go_router_modular.dart';
 import 'package:material_ui/material_ui.dart';
 
 class const NotificationsPage({super.key, this.now}) extends StatelessWidget {
-  /// Fixes the clock for tests.
   final DateTime Function()? now;
 
   @override
@@ -95,8 +94,6 @@ class const NotificationsPage({super.key, this.now}) extends StatelessWidget {
   }
 }
 
-/// A short time for a notification: minutes or hours today, otherwise the
-/// day and month.
 String notificationTimeLabel(DateTime? at, DateTime now) {
   if (at == null) return '';
   final age = now.difference(at);

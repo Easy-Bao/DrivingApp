@@ -15,15 +15,9 @@ const (
 	_outboundQueueSize           = 64
 	_defaultMaxGlobalConnections = 10_000
 	_defaultMaxUserConnections   = 8
-	// Topics are spread over independently locked shards so connects and
-	// disconnects on one topic never hold up a broadcast on another.
-	_topicShardCount = 64
+	_topicShardCount             = 64
 )
 
-// Hub owns local WebSocket queues. Priority buffer eviction drops telemetry,
-// typing and read receipts first when a queue reaches capacity, protecting
-// lifecycle events and chat messages without terminating mobile connections
-// during cellular network jitter.
 type Hub struct {
 	// lifecycle orders Subscribe against Close so no subscription can be
 	// registered after Close has collected the ones to shut down.
@@ -31,9 +25,6 @@ type Hub struct {
 	closed    atomic.Bool
 	shards    [_topicShardCount]topicShard
 
-	// With asynchronous delivery, Publish hands events to one goroutine that
-	// fans them out in publish order, so the caller (often an HTTP request)
-	// never waits on thousands of sockets.
 	dispatchQueueSize int
 	dispatch          chan event.Envelope
 	dispatchDone      chan struct{}
@@ -48,9 +39,7 @@ type Hub struct {
 	activeConns   sync.WaitGroup
 }
 
-// TopicListener learns when a topic gains its first local subscriber and when
-// it loses its last one. It is called while the topic is locked, so it must
-// return quickly and must not call back into the hub.
+// TopicListener callbacks run with the topic shard locked and must not block or call back into the hub.
 type TopicListener interface {
 	TopicActive(topic string)
 	TopicInactive(topic string)
@@ -58,9 +47,7 @@ type TopicListener interface {
 
 type topicListenerHolder struct{ listener TopicListener }
 
-// SetTopicListener reports every topic with a local subscriber now, and each
-// later change, to listener. A topic created meanwhile may be reported active
-// twice, so the listener should treat reports as idempotent.
+// SetTopicListener may report a concurrently created topic active twice; listener must be idempotent.
 func (hub *Hub) SetTopicListener(listener TopicListener) {
 	if hub == nil || listener == nil {
 		return
@@ -112,9 +99,6 @@ func WithConnectionLimits(maxGlobal, maxPerSubject int) HubOption {
 	}
 }
 
-// WithAsyncDelivery makes Publish queue events for a delivery goroutine owned
-// by the hub and stopped by Close. When the queue is full, droppable events
-// are discarded and others wait for space.
 func WithAsyncDelivery(queueSize int) HubOption {
 	return func(hub *Hub) {
 		if queueSize > 0 {
@@ -124,12 +108,10 @@ func WithAsyncDelivery(queueSize int) HubOption {
 }
 
 type Subscription struct {
-	hub           *Hub
-	topics        []string
-	events        chan event.Envelope
-	evictionMutex sync.Mutex
-	// evictionBuffer is reused for every eviction so a full queue does not
-	// allocate; evictionMutex guards it.
+	hub            *Hub
+	topics         []string
+	events         chan event.Envelope
+	evictionMutex  sync.Mutex
 	evictionBuffer []event.Envelope
 	closed         bool
 	once           sync.Once
@@ -164,9 +146,6 @@ func (hub *Hub) runDispatch() {
 	}
 }
 
-// AcquireConnection reserves a connection slot for subject while respecting
-// global and per-user caps and hub shutdown state. Callers must invoke the
-// returned release function when the connection terminates.
 func (hub *Hub) AcquireConnection(subject string) (func(), bool) {
 	if hub == nil {
 		return func() {}, false
@@ -207,7 +186,6 @@ func (hub *Hub) AcquireConnection(subject string) (func(), bool) {
 	}, true
 }
 
-// Wait blocks until all acquired WebSocket connections have exited or ctx expires.
 func (hub *Hub) Wait(ctx context.Context) error {
 	if hub == nil {
 		return nil
@@ -300,7 +278,6 @@ func (hub *Hub) Publish(envelope event.Envelope) {
 		select {
 		case hub.dispatch <- envelope:
 		default:
-			// A newer update will follow; skip this one rather than wait.
 		}
 		return
 	}
@@ -344,7 +321,6 @@ func (hub *Hub) deliver(envelope event.Envelope) {
 	if len(targets) == 0 {
 		return
 	}
-	// Every recipient shares one encoding of this event.
 	envelope = envelope.WithSharedEncoding()
 
 	var slowSubscriptions []*Subscription
@@ -365,11 +341,7 @@ func (hub *Hub) deliver(envelope event.Envelope) {
 }
 
 func (subscription *Subscription) deliver(envelope event.Envelope) bool {
-	// Every producer serializes on evictionMutex. Eviction drains and refills
-	// the queue, so a lock-free enqueue could consume the freed capacity and
-	// make the refill block forever while the hub read lock is held. With a
-	// single producer at a time, refilling at most the drained count can never
-	// block because the consumer only frees more space.
+	// Serialize all sends on evictionMutex so no concurrent enqueue can steal capacity while eviction drains and refills events.
 	subscription.evictionMutex.Lock()
 	defer subscription.evictionMutex.Unlock()
 
@@ -388,7 +360,6 @@ func (subscription *Subscription) deliver(envelope event.Envelope) bool {
 		drained = make([]event.Envelope, 0, _outboundQueueSize+1)
 	}
 	defer func() {
-		// Drop references so evicted events can be collected.
 		clear(drained[:cap(drained)])
 		subscription.evictionBuffer = drained[:0]
 	}()
@@ -415,8 +386,6 @@ drainLoop:
 
 	keep := false
 	if len(drained) < _outboundQueueSize {
-		// The consumer freed at least one slot between the non-blocking send
-		// attempt and the drain loop; preserve every buffered event.
 		drained = append(drained, envelope)
 		keep = true
 	} else if droppableIndex != -1 {
@@ -424,8 +393,6 @@ drainLoop:
 		drained = append(drained, envelope)
 		keep = true
 	} else if envelope.Type.Droppable() {
-		// No droppable events exist in buffer; all are critical.
-		// Discard incoming droppable event to preserve critical queue and avoid closing connection.
 		keep = true
 	}
 

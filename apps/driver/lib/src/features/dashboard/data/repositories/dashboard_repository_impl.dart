@@ -211,9 +211,8 @@ final class DashboardRepositoryImpl implements DashboardRepository {
     required String driverId,
     required bool markServerOffline,
   }) async {
-    // Persist the local intent first. A background isolate may still have a
-    // timer tick in flight while the foreground service is shutting down; it
-    // must observe offline before it can send another heartbeat.
+    // Persist offline first so any in-flight background isolate tick observes
+    // it before sending another heartbeat.
     try {
       await _sessionService.saveDriverOnlineStatus(false);
       await _sessionService.clearDriverLastActive();
@@ -279,9 +278,6 @@ final class DashboardRepositoryImpl implements DashboardRepository {
     try {
       await _backgroundTelemetryService?.start();
     } catch (error, stackTrace) {
-      // Online presence is already confirmed by the API. The foreground
-      // heartbeat and the next background lifecycle event can retry service
-      // startup without making the switch wait for native plugin work.
       dev.log(
         'Unable to start background driver telemetry.',
         error: error,
@@ -345,9 +341,6 @@ final class DashboardRepositoryImpl implements DashboardRepository {
         isOnline: true,
       );
 
-      // The availability response is the user-visible transition. Location
-      // delivery and native service startup are retryable telemetry work and
-      // must not serialize behind the switch.
       await _persistOnlineState();
       unawaited(_publishInitialLocation(lat: lat, lng: lng));
       unawaited(_startBackgroundTelemetry());

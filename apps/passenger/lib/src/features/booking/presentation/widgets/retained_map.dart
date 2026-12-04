@@ -1,10 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Owns one map subtree that moves between the route showing it and an
-/// offstage parking slot. A [GlobalKey] reparents the subtree, so the native
-/// map, its style and camera survive the route closing and the next visit
-/// skips the cold map load. [T] is the configuration the view is built from
-/// while presented or parked.
 abstract base class RetainedMap<T extends Object> extends ChangeNotifier {
   final _key = GlobalKey();
   State? _presenter;
@@ -39,8 +34,6 @@ abstract base class RetainedMap<T extends Object> extends ChangeNotifier {
   }
 }
 
-/// Hosts the parked map of [retention] offstage behind [child]. Place it on a
-/// page that outlives the routes presenting the map.
 class const RetainedMapParking({
   super.key,
   required this.retention,
@@ -68,9 +61,6 @@ class const RetainedMapParking({
   );
 }
 
-/// Shows the retained map inside the current route. The map is claimed after
-/// the first frame and parked with [parkedConfig] once the route's exit
-/// animation completes, so the outgoing transition still renders it.
 class const RetainedMapPresenter<T extends Object>({
   super.key,
   required this.retention,

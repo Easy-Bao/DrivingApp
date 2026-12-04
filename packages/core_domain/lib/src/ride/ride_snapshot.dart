@@ -209,7 +209,6 @@ final class const RideSnapshot({
 
   bool get isTerminal => RideStatus.fromString(status).isTerminal;
 
-  /// Age is a recovery prompt, never evidence that a ride can be cancelled.
   bool needsRecoveryReview(DateTime now) {
     if (isTerminal) return false;
     final current = now.toUtc();

@@ -161,7 +161,6 @@ void main() {
       },
     );
 
-    // Queue before initialization, then clear before InitializeMapEvent.
     bloc
       ..add(const AddMapMarkerEvent(lat: 14.61, lng: 120.91))
       ..add(
@@ -183,7 +182,6 @@ void main() {
     expect(addedCount, 0);
     expect(fitCount, 0);
 
-    // Now add two markers via ReplaceMapMarkersEvent, then replace again.
     bloc.add(
       const ReplaceMapMarkersEvent(
         markers: [
@@ -249,7 +247,6 @@ void main() {
       ..add(const AddMapMarkerEvent(lat: 14.61, lng: 120.91));
     await Future<void>.delayed(Duration.zero);
 
-    // Switch controller while controllerA's addMarker is still in-flight.
     bloc.add(
       InitializeMapEvent(
         controller: controllerB,
@@ -263,7 +260,6 @@ void main() {
     await Future<void>.delayed(Duration.zero);
     expect(clearedIds, ['orphan']);
 
-    // Add a marker on controllerB, then close and confirm cleanup.
     bloc.add(const AddMapMarkerEvent(lat: 14.71, lng: 121.01));
     await Future<void>.delayed(Duration.zero);
 

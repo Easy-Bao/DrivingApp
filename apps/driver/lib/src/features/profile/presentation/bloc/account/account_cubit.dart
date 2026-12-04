@@ -9,7 +9,6 @@ class AccountCubit({required this._repository}) extends Cubit<AccountState> {
 
   this : super(const AccountState());
 
-  /// Drops the signed-out driver's account details.
   void reset() {
     ++_sessionGeneration;
     if (!isClosed) emit(const AccountState());

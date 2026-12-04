@@ -16,8 +16,6 @@ const (
 	_presenceHeartbeatTimeout   = time.Second
 )
 
-// PresenceTouch records an online driver's latest activity in the
-// authoritative store.
 type PresenceTouch func(ctx context.Context, driverID int) error
 
 type heartbeatGate interface {
@@ -37,10 +35,6 @@ func (gate goRedisHeartbeatGate) Del(ctx context.Context, key string) error {
 	return gate.client.Del(ctx, key).Err()
 }
 
-// PresenceHeartbeat writes a driver's activity to the authoritative store at
-// most once per interval across all instances. A shared Redis key acts as the
-// gate, so frequent location updates cost one key check instead of a
-// database write each.
 type PresenceHeartbeat struct {
 	gate     heartbeatGate
 	touch    PresenceTouch
@@ -103,8 +97,6 @@ func (heartbeat *PresenceHeartbeat) Heartbeat(ctx context.Context, driverID stri
 		return
 	}
 	if err := heartbeat.touch(writeCtx, parsedID); err != nil {
-		// Let the next location update try again instead of waiting a full
-		// interval with stale presence.
 		if delErr := heartbeat.gate.Del(writeCtx, key); delErr != nil {
 			heartbeat.logger.DebugContext(ctx, "release driver presence heartbeat gate failed", "error", delErr)
 		}

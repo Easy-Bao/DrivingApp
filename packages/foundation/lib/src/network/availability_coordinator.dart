@@ -20,9 +20,6 @@ enum NetworkAvailabilityStatus {
 
 typedef NetworkNow = DateTime Function();
 
-/// Only the Dio boundary calls [tryAcquireRequest], [recordSuccess], and
-/// [recordFailure]. UI consumers subscribe to [changes] for one deduplicated
-/// status stream instead of deriving connectivity from individual pages.
 final class NetworkAvailabilityCoordinator({
   int failureThreshold = 3,
   Duration cooldown = const Duration(seconds: 5),
@@ -78,8 +75,6 @@ final class NetworkAvailabilityCoordinator({
     return openUntil != null && _now().isBefore(openUntil);
   }
 
-  /// Returns false while the circuit is open. Once the cooldown expires, only
-  /// one request is admitted as the half-open probe.
   bool tryAcquireRequest() {
     final openUntil = _circuitOpenUntil;
     if (openUntil == null) return true;
@@ -112,9 +107,6 @@ final class NetworkAvailabilityCoordinator({
     );
   }
 
-  /// HTTP failures affect service availability without opening the connection
-  /// circuit. Normalized endpoint failures expire automatically or clear as
-  /// soon as the endpoint responds normally.
   void recordResponse(Response<dynamic> response) {
     final code = response.statusCode;
     if (code == null) {
@@ -139,16 +131,12 @@ final class NetworkAvailabilityCoordinator({
     recordSuccess();
   }
 
-  /// Frees the half-open probe slot without judging network health, for
-  /// requests that ended before reaching the server (e.g. cancellation).
   void releaseProbe() {
     _probeInFlight = false;
     _probeStartedAt = null;
   }
 
   void recordFailure({int? requestGeneration, NetworkErrorCategory? category}) {
-    // An older request timing out cannot overturn a response that reached the
-    // server after that request began. Only fresh failures judge recovery.
     if (requestGeneration != null && requestGeneration != _successGeneration) {
       return;
     }
@@ -247,8 +235,7 @@ final class const NetworkAvailabilityInterceptor(this.coordinator)
   void onError(DioException err, ErrorInterceptorHandler handler) {
     if (NetworkAvailabilityCoordinator.isNetworkFailure(err)) {
       if (isRetryScheduled(err)) {
-        // Only the final attempt judges the network. Free the probe slot so
-        // the retry is admitted if this request was the half-open probe.
+        // Free the half-open probe slot so the scheduled retry is admitted.
         coordinator.releaseProbe();
         handler.next(err);
         return;

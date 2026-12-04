@@ -18,8 +18,6 @@ final class BatteryOptimization {
     }
   }
 
-  /// Opens the system screen where battery optimization can be turned off
-  /// for this app. Returns false when no such screen could be opened.
   static Future<bool> openSettings() async {
     try {
       return await _channel.invokeMethod<bool>(

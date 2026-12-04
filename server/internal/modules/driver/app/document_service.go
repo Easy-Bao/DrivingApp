@@ -145,9 +145,6 @@ func (service *DocumentService) Upload(
 	return domain.Document{}, persistenceErr
 }
 
-// deleteReplaced removes the files of pending documents a new upload
-// replaced. Their records are already gone, so a failure only leaves an
-// unreferenced file behind.
 func (service *DocumentService) deleteReplaced(ctx context.Context, keys []string) {
 	if len(keys) == 0 {
 		return

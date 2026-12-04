@@ -386,7 +386,6 @@ class _SearchingDriverTitleState extends State<_SearchingDriverTitle> {
         text: _title,
         children: [
           TextSpan(text: '.' * _dotCount),
-          // Hidden dots keep the title width fixed so the line never reflows.
           TextSpan(
             text: '.' * (3 - _dotCount),
             style: style.copyWith(color: Colors.transparent),

@@ -281,7 +281,6 @@ void main() {
 
       final starting = start(cubit);
       await pumpEventQueue();
-      // The status answer has arrived while the location is still pending.
       verify(() => repo.getRideStatusUpdate('ride-1')).called(1);
       verify(() => repo.fetchDriverLocation('ride-1')).called(1);
 
@@ -318,7 +317,6 @@ void main() {
       final moved = cubit.state as TrackDriverInProgress;
       expect(moved.driverLat, 7.829);
 
-      // Older pushes and other rides are ignored.
       await cubit.applyRealtimeDriverLocation(
         rideId: 'ride-1',
         location: DriverLocation(
@@ -774,7 +772,6 @@ void main() {
         ),
       ],
       verify: (_) {
-        // The location is requested alongside the status and then ignored.
         verify(() => session.saveActiveRideId('')).called(1);
       },
     );

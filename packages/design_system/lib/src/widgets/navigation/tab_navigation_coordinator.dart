@@ -1,8 +1,5 @@
 import 'package:flutter/foundation.dart';
 
-/// The committed index is intentionally separate from [pagePosition]. The
-/// former drives routing and accessibility semantics; the latter follows the
-/// [PageController] continuously while a page is being dragged or animated.
 class TabNavigationCoordinator extends ChangeNotifier {
   int? _selectedIndex;
   final List<int> _navigationHistory = <int>[];

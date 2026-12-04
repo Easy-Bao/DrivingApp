@@ -19,7 +19,6 @@ import (
 
 const _defaultMaxLoadedMessages int32 = 1000
 
-// LegacyRoomSnapshot captures persisted Redis chat room state migrated into PostgreSQL.
 type LegacyRoomSnapshot struct {
 	RoomID               string
 	PassengerID          string
@@ -30,7 +29,6 @@ type LegacyRoomSnapshot struct {
 	Messages             []domain.Message
 }
 
-// HistoryStore persists durable chat rooms, messages, and read watermarks in PostgreSQL.
 type HistoryStore struct {
 	pool        *pgxpool.Pool
 	queries     *databasepostgres.Queries
@@ -141,7 +139,6 @@ func (store *HistoryStore) Messages(ctx context.Context, roomID string) ([]domai
 	return result, nil
 }
 
-// RoomSnapshot returns the full persisted room metadata and recent messages for cache warming.
 func (store *HistoryStore) RoomSnapshot(ctx context.Context, roomID string) (LegacyRoomSnapshot, []domain.Message, bool, error) {
 	if err := store.validate(); err != nil {
 		return LegacyRoomSnapshot{}, nil, false, err
@@ -277,7 +274,6 @@ func (store *HistoryStore) MarkRead(ctx context.Context, roomID, userID, through
 	return nil
 }
 
-// ImportRoomState idempotently imports a legacy Redis chat room and its messages into PostgreSQL.
 func (store *HistoryStore) ImportRoomState(ctx context.Context, snapshot LegacyRoomSnapshot) error {
 	if err := store.validate(); err != nil {
 		return err

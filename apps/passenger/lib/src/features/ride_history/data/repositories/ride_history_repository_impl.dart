@@ -81,7 +81,6 @@ final class RideHistoryRepositoryImpl({required this._remoteDataSource})
         cursor: '',
       );
       final summaryFuture = _remoteDataSource.fetchSummary(passengerId);
-      // Awaiting both together keeps a failure in either request handled.
       final (rawPage, summary) = await (pageFuture, summaryFuture).wait;
       return Ok(
         RideHistoryOverview(

@@ -175,8 +175,6 @@ class InboxCubit({required this.inboxRepository}) extends Cubit<InboxState> {
     final current = state;
     final passengerId = _activePassengerId;
     final revision = _sessionRevision;
-    // Unread notifications may sit on pages not loaded yet, so a list that
-    // has more pages is always sent.
     if (current is! InboxLoadedState ||
         passengerId == null ||
         _markAllReadRevision == revision ||
@@ -310,8 +308,6 @@ class InboxCubit({required this.inboxRepository}) extends Cubit<InboxState> {
     if (!alreadyRead) unawaited(_markRemoteNotificationRead(notificationId));
   }
 
-  /// Saves a read so it survives a restart. Notifications that exist only on
-  /// this device, such as chat alerts, have no saved copy to update.
   Future<void> _markRemoteNotificationRead(String notificationId) async {
     final passengerId = _activePassengerId;
     final revision = _sessionRevision;
@@ -327,7 +323,6 @@ class InboxCubit({required this.inboxRepository}) extends Cubit<InboxState> {
       );
       if (isClosed || revision != _sessionRevision) return;
       if (result is Err) {
-        // Show it as unread again so the next refresh agrees with the list.
         _readNotificationIds.remove(notificationId);
         if (state case final InboxLoadedState latest) {
           _emitLoaded(

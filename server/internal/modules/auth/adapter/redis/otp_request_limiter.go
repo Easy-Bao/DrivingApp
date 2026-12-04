@@ -19,8 +19,6 @@ const (
 	_defaultOTPRequestWindowMax = 5
 )
 
-// OTPRequestLimiter allows one code per email and purpose each cooldown, and
-// a few per window, whatever client asks.
 type OTPRequestLimiter struct {
 	client    *redisclient.Client
 	cooldown  time.Duration
@@ -39,8 +37,6 @@ func NewOTPRequestLimiter(client *redisclient.Client) *OTPRequestLimiter {
 	}
 }
 
-// WithLimits replaces the cooldown, window and per-window maximum. Values
-// that are not positive keep the defaults.
 func (limiter *OTPRequestLimiter) WithLimits(cooldown, window time.Duration, windowMax int) *OTPRequestLimiter {
 	if cooldown > 0 {
 		limiter.cooldown = cooldown
@@ -73,13 +69,11 @@ func (limiter *OTPRequestLimiter) Allow(ctx context.Context, scope, email string
 	return result == 1, nil
 }
 
-// otpRequestKey hashes the email so the limiter keys do not hold addresses.
 func otpRequestKey(scope, email string) string {
 	digest := sha256.Sum256([]byte(strings.ToLower(strings.TrimSpace(email))))
 	return "auth:otp-request:" + scope + ":" + hex.EncodeToString(digest[:])
 }
 
-// A refused request is not counted, so waiting out the cooldown always helps.
 var _allowOTPRequestScript = redisclient.NewScript(`
 if redis.call("EXISTS", KEYS[1]) == 1 then
   return 0

@@ -244,8 +244,6 @@ class _InboxPageState extends State<InboxPage>
     final bottomClearance = _bottomClearance(context);
     final showFilters =
         !isGuest && loadedState != null && notifications.isNotEmpty;
-    // Older pages may still hold matches, so the footer stays reachable even
-    // when nothing loaded so far is shown.
     final canLoadMore =
         loadedState != null &&
         (loadedState.hasMore || loadedState.loadMoreError != null);

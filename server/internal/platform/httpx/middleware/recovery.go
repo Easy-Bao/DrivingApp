@@ -53,8 +53,6 @@ func (responseWriter *recoveryResponseWriter) Hijack() (net.Conn, *bufio.ReadWri
 	return connection, buffered, err
 }
 
-// Recovery catches unhandled panics in downstream HTTP handlers, logs the stack trace
-// with request correlation metadata, and returns a structured HTTP 500 JSON envelope.
 func Recovery(logger *slog.Logger) func(http.Handler) http.Handler {
 	if logger == nil {
 		logger = slog.Default()

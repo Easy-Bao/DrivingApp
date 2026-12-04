@@ -72,11 +72,6 @@ final class const RealtimeConnecting(this.attempt)
 
 final class const RealtimeConnected() extends RealtimeConnectionState {}
 
-/// The token provider is consulted for every connection attempt. An optional
-/// refresher handles failures that happen before a server can identify an
-/// expired or rotated access token during the WebSocket handshake. When a
-/// connection is restored, an optional active-trip resync callback runs as one
-/// coalesced operation so screens can consume one authoritative snapshot.
 final class RealtimeWebSocketClient({
   required this._uri,
   required this._tokenProvider,
@@ -128,8 +123,6 @@ final class RealtimeWebSocketClient({
     _onResyncActiveTrip = handler;
   }
 
-  /// Concurrent callers share the same future instead of issuing duplicate
-  /// status, location, and offer requests after a network transition.
   Future<void> resyncActiveTrip() {
     final handler = _onResyncActiveTrip;
     if (handler == null || !_wanted || _socket == null) {
@@ -217,8 +210,6 @@ final class RealtimeWebSocketClient({
     await _states.close();
   }
 
-  /// Replaces a stale transport immediately after the process detects a
-  /// network transition. Concurrent network callbacks share one reconnect.
   Future<void> reconnectNow() {
     if (_disposed || !_wanted) return Future<void>.value();
 
@@ -336,9 +327,7 @@ final class RealtimeWebSocketClient({
       if (_attempt > 0) {
         try {
           await _refreshToken?.call();
-        } catch (_) {
-          // The regular reconnect schedule remains responsible for recovery.
-        }
+        } catch (_) {}
       }
       if (!_wanted || _disposed) {
         return;
@@ -374,9 +363,9 @@ final class RealtimeWebSocketClient({
         _events.add(realtimeEvent);
       }
     } on FormatException {
-      // Malformed messages are isolated to this transient delivery attempt.
+      // Ignore malformed messages.
     } on TypeError {
-      // Invalid JSON shapes are isolated to this transient delivery attempt.
+      // Ignore invalid JSON shapes.
     }
   }
 
@@ -394,10 +383,7 @@ final class RealtimeWebSocketClient({
   Future<void> _resyncAfterReconnect() async {
     try {
       await resyncActiveTrip();
-    } catch (_) {
-      // A failed snapshot must not tear down a healthy stream. The owning
-      // domain handler remains responsible for its bounded retry policy.
-    }
+    } catch (_) {}
   }
 
   Future<void> _cancelSocketSubscription(
@@ -405,10 +391,7 @@ final class RealtimeWebSocketClient({
   ) async {
     try {
       await subscription?.cancel();
-    } catch (_) {
-      // The socket is already in its disconnect path; no recovery action is
-      // possible for a failed cancellation.
-    }
+    } catch (_) {}
   }
 
   void _scheduleReconnect() {

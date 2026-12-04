@@ -31,7 +31,6 @@ type fareRouteFlight struct {
 
 type FareCalculator func(distanceKm, durationMinutes float64) int64
 
-// RideEventPublisher routes a ride event only after persistence succeeds.
 type RideEventPublisher func(ctx context.Context, eventType event.Type, ride domain.Ride, payload map[string]any)
 
 type BookingDependencies struct {
@@ -101,8 +100,6 @@ func (service *BookingService) Create(ctx context.Context, passengerID int, fare
 	return ride, nil
 }
 
-// CreateWithDetails replaces client-supplied route metrics with authoritative
-// values before persisting a fully described ride request.
 func (service *BookingService) CreateWithDetails(ctx context.Context, ride domain.Ride) (domain.Ride, error) {
 	if ride.PassengerID <= 0 {
 		return domain.Ride{}, domain.ErrInvalidTrip
@@ -161,8 +158,6 @@ func (service *BookingService) CreateWithDetails(ctx context.Context, ride domai
 	return created, nil
 }
 
-// EstimateFare uses provider metrics when coordinates are available and
-// validates supplied metrics when the provider is not configured.
 func (service *BookingService) EstimateFare(
 	ctx context.Context,
 	originLatitude, originLongitude, destinationLatitude, destinationLongitude *float64,

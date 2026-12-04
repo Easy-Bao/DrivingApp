@@ -34,8 +34,6 @@ final class AuthRepositoryImpl implements AuthRepository {
         },
       );
       if (responseData['needsVerification'] == true) {
-        // The verify step issues the session; nothing from this response may
-        // outlive an app restart, or reopening would skip verification.
         await _secureSessionService.clearAll();
         await _secureSessionService.configurePersistence(
           rememberMe: rememberMe,

@@ -712,8 +712,6 @@ void main() {
       expect(find.text('Charleston Park'), findsOneWidget);
       expect(find.text('Nearby places unavailable'), findsNothing);
 
-      // Verify the expanded nearby panel fills the viewport rather than
-      // clipping to the top search bar height.
       final nearbyTileRect = tester.getRect(find.text('Charleston Park'));
       final overlayStackSize = tester.getSize(
         find
@@ -826,7 +824,6 @@ void main() {
                     path: '/home',
                     pageBuilder: (_, state) => NoTransitionPage<void>(
                       key: state.pageKey,
-                      // Scope HomeCubit inside the branch route just like HomeModule.
                       child: BlocProvider<HomeCubit>.value(
                         value: homeCubit,
                         child: RetainedMapParking(

@@ -20,8 +20,6 @@ const (
 	_defaultResetAfter       = 30 * time.Second
 )
 
-// NonTripError wraps an error that should be returned to the caller without
-// counting as a downstream health failure against the circuit breaker.
 type NonTripError struct {
 	Err error
 }
@@ -103,7 +101,6 @@ func (breaker *CircuitBreaker) Do(ctx context.Context, operation func(context.Co
 	completed = true
 	if err != nil {
 		if errors.Is(err, context.Canceled) && errors.Is(ctx.Err(), context.Canceled) {
-			// Caller cancellation says nothing about downstream health.
 			breaker.release(generation, isProbe)
 			return fmt.Errorf("execute circuit-protected operation: %w", err)
 		}
@@ -184,8 +181,6 @@ func (breaker *CircuitBreaker) release(generation uint64, isProbe bool) {
 	if !isProbe || generation != breaker.generation || breaker.state != stateHalfOpen {
 		return
 	}
-	// Return to open while preserving openedAt so the next caller can probe
-	// immediately, and bump generation to fence any stale work.
 	breaker.state = stateOpen
 	breaker.generation++
 }

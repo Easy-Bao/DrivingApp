@@ -43,7 +43,6 @@ FROM bid_sessions AS session JOIN rides AS ride ON ride.bid_session_id=session.i
 	if count != 1000 || distinct != 1000 {
 		t.Fatalf("allocations = %d distinct = %d", count, distinct)
 	}
-	// Repeat the PRNG sequence to force a real collision in the first candidate.
 	if _, err := connection.Exec(ctx, `SELECT setseed(0.42)`); err != nil {
 		t.Fatal(err)
 	}

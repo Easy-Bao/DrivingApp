@@ -5,9 +5,6 @@ import 'package:driver/src/core/telemetry/battery_optimization.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Shown only while battery optimization can delay location updates and
-/// ride requests. It checks again whenever the app returns to the
-/// foreground, so it disappears once the driver changes the setting.
 class BatteryUsageSection extends StatefulWidget {
   const BatteryUsageSection({
     super.key,

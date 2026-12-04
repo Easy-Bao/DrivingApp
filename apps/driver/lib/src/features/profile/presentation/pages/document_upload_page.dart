@@ -120,8 +120,6 @@ class _DocumentUploadPageState extends State<DocumentUploadPage> {
         .submit(type: _type, bytes: bytes, contentType: contentType);
   }
 
-  /// The server verifies uploads by their leading bytes, so the client does
-  /// the same instead of trusting the picker file name or declared type.
   String? _contentType(Uint8List bytes) {
     if (bytes.length >= 3 &&
         bytes[0] == 0xff &&

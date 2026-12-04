@@ -70,7 +70,6 @@ func TestMemoryProjectionExcludesNonActiveAndRemovesNoShow(t *testing.T) {
 		t.Fatalf("ForDriver() = %#v, %v; want only active-1", values, err)
 	}
 
-	// Replayed RideMatched with terminal status must not enter the projection.
 	terminalMatch, err := event.New(
 		"replayed-match",
 		event.RideMatched,
@@ -86,7 +85,6 @@ func TestMemoryProjectionExcludesNonActiveAndRemovesNoShow(t *testing.T) {
 		t.Fatalf("terminal RideMatched leaked into projection: found=%t err=%v", found, err)
 	}
 
-	// no_show transition must evict the active ride.
 	noShow, err := event.New(
 		"no-show",
 		event.RideStatusChanged,

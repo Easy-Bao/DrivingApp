@@ -12,9 +12,6 @@ import (
 	"time"
 )
 
-// SnapshotLegacyPersistedRooms inspects chat:room:* keys lacking a TTL (-1),
-// returning their decoded room state and messages so callers can durably
-// persist them before expiring the Redis keys.
 func (repository *HistoryStore) SnapshotLegacyPersistedRooms(ctx context.Context) ([]StoredRoomState, []string, error) {
 	if err := repository.validate(); err != nil {
 		return nil, nil, err
@@ -93,8 +90,6 @@ func (repository *HistoryStore) SnapshotLegacyPersistedRooms(ctx context.Context
 	return snapshots, persistedKeys, nil
 }
 
-// ExpireKeys applies finite TTLs to persisted legacy Redis chat keys so
-// volatile-lru can evict cold rooms cleanly.
 func (repository *HistoryStore) ExpireKeys(ctx context.Context, keys []string) error {
 	if err := repository.validate(); err != nil {
 		return err
@@ -114,7 +109,6 @@ func (repository *HistoryStore) ExpireKeys(ctx context.Context, keys []string) e
 	return nil
 }
 
-// ExpireLegacyHistory transitions existing non-expiring chat keys in Redis to a finite TTL.
 func (repository *HistoryStore) ExpireLegacyHistory(ctx context.Context) error {
 	_, persistedKeys, err := repository.SnapshotLegacyPersistedRooms(ctx)
 	if err != nil {

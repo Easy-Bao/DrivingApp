@@ -101,7 +101,6 @@ class AppDependencies extends Module {
       ..addLazySingleton<LocationRepository>(
         (i) => LocationRemoteDataSource(i.get<Dio>()),
       )
-      // App provides this state before the passenger route module is active.
       ..addLazySingleton<BookingDraftCubit>((_) => BookingDraftCubit());
   }
 

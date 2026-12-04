@@ -172,9 +172,8 @@ func (protocol *ConnectionProtocol) EncodeEnvelope(envelope events.Envelope) ([]
 	switch envelope.Type {
 	case events.ChatMessageCreated:
 		var payload struct {
-			SenderID string `json:"sender_id"`
-			HasImage bool   `json:"has_image"`
-			// ImageKey is read only from events published before has_image.
+			SenderID  string `json:"sender_id"`
+			HasImage  bool   `json:"has_image"`
 			ImageKey  string `json:"image_key,omitempty"`
 			Text      string `json:"text"`
 			CreatedAt string `json:"created_at"`
@@ -197,8 +196,7 @@ func (protocol *ConnectionProtocol) EncodeEnvelope(envelope events.Envelope) ([]
 			SenderID string `json:"sender_id"`
 			HasImage bool   `json:"has_image"`
 			ImageURL string `json:"image_url,omitempty"`
-			// ImageKey repeats ImageURL for app versions that only check
-			// whether it is set.
+			// ImageKey repeats ImageURL for legacy clients; never holds the storage key.
 			ImageKey  string `json:"image_key,omitempty"`
 			Text      string `json:"text"`
 			CreatedAt string `json:"created_at"`

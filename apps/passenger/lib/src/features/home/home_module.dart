@@ -54,9 +54,6 @@ class HomeModule._() {
         providers: [
           BlocProvider(create: (_) => Modular.get<HomeCubit>()),
           BlocProvider(create: (_) => Modular.get<RideHistoryBloc>()),
-          // The cubit is a module singleton shared by Home and Profile.
-          // Passing it by value keeps route disposal from closing the
-          // singleton while a saved-place flow is still in progress.
           BlocProvider<SavedPlacesCubit>.value(
             value: Modular.get<SavedPlacesCubit>(),
           ),

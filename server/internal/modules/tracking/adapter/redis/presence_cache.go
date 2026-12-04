@@ -40,11 +40,8 @@ func (store goRedisPresenceKV) SetNX(ctx context.Context, key, value string, exp
 	return store.client.SetNX(ctx, key, value, expiration).Err()
 }
 
-// PostgresPresenceReader loads authoritative driver online presence on cache miss.
 type PostgresPresenceReader func(ctx context.Context, userID int, maxAge time.Duration) (bool, error)
 
-// DriverPresenceCache caches driver online state in Redis to keep high-frequency
-// GPS ingestion off PostgreSQL while falling back to PostgreSQL on cache miss or outage.
 type DriverPresenceCache struct {
 	kv       presenceKVStore
 	fallback PostgresPresenceReader

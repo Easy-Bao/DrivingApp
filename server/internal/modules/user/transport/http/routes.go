@@ -47,7 +47,6 @@ func (router *Router) RegisterRoutes(mux chi.Router) {
 			"/passengers/{id}/notifications/{notificationID}",
 			router.handler.DeleteNotification,
 		)
-		// Every signed-in account, driver or passenger, has an inbox.
 		withPolicy(middleware.RouteRead).Get("/users/me/notifications", router.handler.Notifications)
 		withPolicy(middleware.RouteCommand).Post(
 			"/users/me/notifications/read-all",

@@ -25,8 +25,6 @@ type Message struct {
 	CreatedAt string
 }
 
-// ImagePath is where participants fetch a message's picture. Clients get this
-// path, never the storage key behind it.
 func ImagePath(roomID, messageID string) string {
 	return "/api/v1/chat/rooms/" + url.PathEscape(roomID) + "/messages/" + url.PathEscape(messageID) + "/image"
 }

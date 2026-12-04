@@ -7,7 +7,6 @@ import (
 	"github.com/Easy-Bao/DrivingApp/server/internal/modules/chat/domain"
 )
 
-// ClientEvent holds a validated inbound chat WebSocket payload decoded in a single pass.
 type ClientEvent struct {
 	Type      string
 	RoomID    string
@@ -18,8 +17,7 @@ type ClientEvent struct {
 	HasTyping bool
 }
 
-// ParseClientEvent parses raw client JSON once using exact-key lookups so
-// Unicode-folded keys cannot shadow canonical fields.
+// ParseClientEvent uses exact-key lookups so Unicode-folded keys cannot shadow canonical fields.
 func ParseClientEvent(message []byte) (ClientEvent, error) {
 	var fields map[string]json.RawMessage
 	if err := json.Unmarshal(message, &fields); err != nil {

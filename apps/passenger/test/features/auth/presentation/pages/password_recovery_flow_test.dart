@@ -102,7 +102,6 @@ void main() {
         tester.widget<FilledButton>(find.byType(FilledButton)).onPressed,
         isNull,
       );
-      // Invalid OTP must stay on Check your email and show error below OTP input.
       await tester.enterText(find.byType(TextField), '000000');
       await tester.pump();
       await tester.tap(find.text('Continue'));

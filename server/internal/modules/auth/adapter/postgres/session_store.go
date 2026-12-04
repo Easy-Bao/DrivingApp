@@ -16,8 +16,6 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-// RefreshSessionRepository stores only refresh-token digests and keeps
-// rotation atomic through a PostgreSQL row lock.
 type RefreshSessionRepository struct {
 	pool    *pgxpool.Pool
 	queries *databasepostgres.Queries
@@ -108,8 +106,6 @@ func (repository *RefreshSessionRepository) Rotate(
 	if err != nil {
 		return fmt.Errorf("lock account for refresh rotation: %w", err)
 	}
-	// The caller checked the account before this lock; a suspension committed
-	// in between must still stop the new session.
 	if account.AccountStatus != "active" {
 		return domain.ErrAccountSuspended
 	}
@@ -165,8 +161,6 @@ func (repository *RefreshSessionRepository) Rotate(
 	return nil
 }
 
-// Revoke ends the session family the token belongs to: every session rotated
-// from the same sign-in, including one minted from a copied token.
 func (repository *RefreshSessionRepository) Revoke(ctx context.Context, tokenHash string, now time.Time) error {
 	if err := repository.validate(); err != nil {
 		return fmt.Errorf("validate refresh session repository: %w", err)
@@ -185,7 +179,6 @@ func (repository *RefreshSessionRepository) Revoke(ctx context.Context, tokenHas
 
 const _defaultPruneBatchSize = 500
 
-// PruneExpired deletes expired and previously revoked refresh sessions in bounded batches.
 func (repository *RefreshSessionRepository) PruneExpired(
 	ctx context.Context,
 	now time.Time,

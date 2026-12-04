@@ -1,7 +1,4 @@
 abstract final class SettingsRoutes {
-  /// Every settings page lives under this path and works without location
-  /// access, so a driver who denied it can still read the legal pages or
-  /// delete their account.
   static const String pathPrefix = 'account/settings/';
 
   static const String terms = 'DriverTermsOfService';

@@ -20,8 +20,6 @@ const (
 )
 
 var (
-	// _createRoomScript atomically preserves existing participants and lock state on concurrent opens
-	// while enforcing a finite TTL for volatile-lru memory safety.
 	_createRoomScript = redis.NewScript(`
 if redis.call('EXISTS', KEYS[1]) == 0 then
 	redis.call('HSET', KEYS[1], 'passenger_id', ARGV[1], 'driver_id', ARGV[2], 'locked', '0', 'has_messages', '0')
@@ -36,9 +34,6 @@ end
 return 1
 `)
 
-	// _appendMessageScript checks room existence, lock state, and membership
-	// atomically with appending, bounds the list length, refreshes finite TTLs,
-	// and returns the room's participants in one RTT.
 	_appendMessageScript = redis.NewScript(`
 if redis.call('EXISTS', KEYS[1]) == 0 then
 	return {'-1'}
@@ -66,7 +61,6 @@ end
 return {'1', passenger, driver}
 `)
 
-	// _markReadScript advances a participant's read watermark monotonically.
 	// Fixed-width UTC timestamps compare chronologically.
 	_markReadScript = redis.NewScript(`
 if redis.call('EXISTS', KEYS[1]) == 0 then
@@ -84,7 +78,6 @@ return 1
 `)
 )
 
-// StoredRoomState represents Redis metadata for a cached or legacy chat room.
 type StoredRoomState struct {
 	RoomID               string
 	PassengerID          string
@@ -107,7 +100,6 @@ type storedMessage struct {
 	LegacyCreatedAt string `json:"createdAt,omitempty"`
 }
 
-// HistoryStore is the Redis adapter for bounded-TTL hot-cache chat room state.
 type HistoryStore struct {
 	client      *redis.Client
 	activeTTL   time.Duration
@@ -158,7 +150,6 @@ func NewHistoryStore(client *redis.Client, options ...Option) *HistoryStore {
 	return store
 }
 
-// CreateRoom creates or refreshes a bounded-TTL participant-scoped room without changing its lock.
 func (repository *HistoryStore) CreateRoom(ctx context.Context, roomID, passengerID, driverID string) error {
 	if err := repository.validate(); err != nil {
 		return err
@@ -176,14 +167,11 @@ func (repository *HistoryStore) CreateRoom(ctx context.Context, roomID, passenge
 	return nil
 }
 
-// Append adds a message to the cached room list with bounded retention.
 func (repository *HistoryStore) Append(ctx context.Context, message domain.Message) error {
 	_, _, err := repository.AppendWithParticipants(ctx, message)
 	return err
 }
 
-// AppendWithParticipants atomically validates room existence, lock state, and
-// sender membership while appending a canonical JSON payload and returning the room's participants.
 func (repository *HistoryStore) AppendWithParticipants(ctx context.Context, message domain.Message) (string, string, error) {
 	if err := repository.validate(); err != nil {
 		return "", "", err
@@ -228,14 +216,11 @@ func (repository *HistoryStore) AppendWithParticipants(ctx context.Context, mess
 	}
 }
 
-// Messages returns bounded recent entries from Redis when present.
 func (repository *HistoryStore) Messages(ctx context.Context, roomID string) ([]domain.Message, error) {
 	messages, _, err := repository.MessagesIfCached(ctx, roomID)
 	return messages, err
 }
 
-// MessagesIfCached returns messages only if the room hash exists in Redis and any
-// expected message list has not been evicted under volatile-lru.
 func (repository *HistoryStore) MessagesIfCached(ctx context.Context, roomID string) ([]domain.Message, bool, error) {
 	if err := repository.validate(); err != nil {
 		return nil, false, err
@@ -269,7 +254,6 @@ func (repository *HistoryStore) MessagesIfCached(ctx context.Context, roomID str
 	return decodeStoredMessages(roomID, fields, items), true, nil
 }
 
-// FindMessage locates a single message by ID within the cached bounded history.
 func (repository *HistoryStore) FindMessage(ctx context.Context, roomID, messageID string) (domain.Message, bool, error) {
 	messages, hit, err := repository.MessagesIfCached(ctx, roomID)
 	if err != nil || !hit {
@@ -283,7 +267,6 @@ func (repository *HistoryStore) FindMessage(ctx context.Context, roomID, message
 	return domain.Message{}, false, nil
 }
 
-// Resolve marks a room locked and applies the finite post-resolution expiration.
 func (repository *HistoryStore) Resolve(ctx context.Context, roomID string) error {
 	if err := repository.validate(); err != nil {
 		return err
@@ -374,7 +357,6 @@ func (repository *HistoryStore) MarkRead(ctx context.Context, roomID, userID, th
 	).Err()
 }
 
-// WarmRoom repopulates Redis hot cache with finite TTL from authoritative storage.
 func (repository *HistoryStore) WarmRoom(ctx context.Context, state StoredRoomState) error {
 	if err := repository.validate(); err != nil {
 		return err

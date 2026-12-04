@@ -393,10 +393,6 @@ func fromPostgresUser(account databasepostgres.User) domain.User {
 	}
 }
 
-// DeleteAccount closes the account inside one transaction, with the account
-// row locked so a concurrent password or email change cannot interleave. A
-// ride request started at the very same moment can still slip past the check;
-// it then belongs to an account that cannot sign in and expires unanswered.
 func (repository *UserRepository) DeleteAccount(ctx context.Context, expected domain.User) ([]string, error) {
 	if err := repository.validate(); err != nil {
 		return nil, fmt.Errorf("validate user repository: %w", err)

@@ -1,13 +1,10 @@
 import 'package:design_system/design_system.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// The date the current Terms of Service and Privacy Policy took effect.
-/// Change it whenever either document changes in substance.
 const legalDocumentsEffectiveDate = 'December 3, 2026';
 
 typedef LegalSection = ({String title, String body});
 
-/// A titled, numbered legal document shown as a secondary page.
 class const LegalDocumentPage({
   super.key,
   required this.pageTitle,
@@ -20,8 +17,6 @@ class const LegalDocumentPage({
   final String heading;
   final List<LegalSection> sections;
   final VoidCallback onBack;
-
-  /// Shown at the end so readers know where to send questions.
   final String? supportEmail;
 
   @override

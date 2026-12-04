@@ -7,10 +7,6 @@ import 'package:foundation/src/errors/network_error_category.dart';
 
 export 'package:foundation/src/errors/network_error_category.dart';
 
-/// The category is intended for development logs and telemetry correlation.
-/// It deliberately contains no request URL, headers, response body, or socket
-/// text, so adding it to the shared logging boundary cannot expose credentials
-/// or backend details.
 final class NetworkErrorDiagnostic {
   const NetworkErrorDiagnostic({required this.category, this.statusCode});
 

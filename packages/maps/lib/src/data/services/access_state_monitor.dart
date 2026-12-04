@@ -3,7 +3,6 @@ import 'dart:async';
 typedef AccessStateStream<T> = Stream<T> Function();
 typedef AccessStateReader<T> = Future<T> Function();
 
-/// Coalesces access reads and deduplicates native service state updates.
 final class AccessStateMonitor<T>({
   required this._stateChanges,
   required this._readState,
@@ -70,9 +69,7 @@ final class AccessStateMonitor<T>({
     if (_disposed) return;
     try {
       await refresh();
-    } catch (_) {
-      // A native stream error is reconciled by the next explicit refresh.
-    }
+    } catch (_) {}
   }
 
   void _publish(T state) {

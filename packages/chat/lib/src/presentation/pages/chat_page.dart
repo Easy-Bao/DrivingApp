@@ -59,9 +59,6 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
   bool _isTyping = false;
   bool _isPickingImage = false;
   bool _isCalling = false;
-
-  // Bubbles animate in only when they are new since the conversation opened,
-  // never for loaded history or when a recycled row is built again.
   final Set<String> _knownMessageKeys = {};
   final Set<String> _enteringMessageKeys = {};
   bool _messagesSeeded = false;
@@ -117,8 +114,6 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
 
   Future<void> _sendDraft() => _send(_messageController.text, isDraft: true);
 
-  /// Sends optimistically: the draft clears and the bubble appears at once.
-  /// A draft that never reached the conversation is put back for editing.
   Future<void> _send(String text, {bool isDraft = false}) async {
     final trimmed = text.trim();
     if (trimmed.isEmpty) return;
@@ -224,8 +219,6 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
     }
   }
 
-  /// The list is anchored to the newest message, so the latest position is
-  /// the start of the scroll range.
   void _scrollToLatest() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !_scrollController.hasClients) return;
@@ -308,9 +301,7 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
     required bool canSendMessage,
   }) {
     final messages = state.messages;
-    // The first row hosts the typing bubble so it can grow in and out.
     const typingOffset = 1;
-    // Newest first so the list stays anchored to the composer.
     int messageIndexFor(int index) =>
         messages.length - 1 - (index - typingOffset);
 
@@ -474,7 +465,6 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                           canSendMessage: canSendMessage,
                         ),
                 ),
-                // Quick replies step aside while a draft is being written.
                 ValueListenableBuilder<TextEditingValue>(
                   valueListenable: _messageController,
                   builder: (context, draft, _) {

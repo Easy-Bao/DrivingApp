@@ -11,8 +11,6 @@ import (
 
 const _redisEventChannel = "driveapp:realtime:events:v1"
 
-// topicChannel is where frequent updates for one recipient topic are
-// published. Only processes with a local subscriber for the topic listen.
 func topicChannel(base, topic string) string {
 	return base + ":topic:" + topic
 }
@@ -22,8 +20,6 @@ type serializedEventFrame struct {
 	Envelope json.RawMessage `json:"envelope"`
 }
 
-// DistributedPublisher delivers each event to local sinks and publishes it for
-// every other application process subscribed to the realtime channel.
 type DistributedPublisher struct {
 	client  *redisclient.Client
 	origin  string
@@ -31,10 +27,6 @@ type DistributedPublisher struct {
 	sinks   []Sink
 }
 
-// NewDistributedTransport builds the matching publisher and subscriber used by
-// one application process. A process identifier prevents its subscriber from
-// delivering an event a second time after the publisher already notified local
-// sinks.
 func NewDistributedTransport(
 	client *redisclient.Client,
 	sinks ...Sink,
@@ -100,14 +92,11 @@ func (publisher *DistributedPublisher) Publish(ctx context.Context, envelope Env
 		sink.Publish(envelope)
 	}
 	if !envelope.Type.Droppable() {
-		// Lifecycle events go to every process: besides sockets, they keep
-		// each process's assignment projection current.
 		if err := publisher.client.Publish(ctx, publisher.channel, encodedFrame).Err(); err != nil {
 			return fmt.Errorf("publish realtime event to redis: %w", err)
 		}
 		return nil
 	}
-	// Frequent updates go only to processes serving one of the recipients.
 	pipeline := publisher.client.Pipeline()
 	for _, topic := range envelope.Topics() {
 		pipeline.Publish(ctx, topicChannel(publisher.channel, topic), encodedFrame)

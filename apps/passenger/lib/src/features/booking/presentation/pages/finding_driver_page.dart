@@ -34,8 +34,6 @@ bool shouldRebuildDriverDiscoveryOverlay(
   return (previous is NearestDriverFound) != (current is NearestDriverFound);
 }
 
-/// The ride to open when a driver already matched before the page opened, or
-/// null when the search is still going.
 ({String? rideId})? tripReadyOnOpen(BookingState state) => switch (state) {
   BookingDriverMatched(:final rideId) => (rideId: rideId),
   BookingRideRecovered(:final rideId) => (rideId: rideId),
@@ -244,8 +242,6 @@ class _FindingDriverPageContentState() extends State<FindingDriverPageContent> {
   @override
   void initState() {
     super.initState();
-    // A driver may have matched before this page opened, so the listener
-    // below would never see it; go to the trip straight away.
     final bookingState = BlocProvider.of<BookingBloc>(context).state;
     if (tripReadyOnOpen(bookingState) case (rideId: final rideId)) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -617,7 +613,6 @@ class _FindingDriverPageContentState() extends State<FindingDriverPageContent> {
           _announcedRequestSent = true;
           unawaited(HapticFeedback.lightImpact());
         }
-        // While one chosen driver decides, other drivers are not needed.
         final nearbyDrivers = BlocProvider.of<NearbyDriversCubit>(context);
         if (isDirect) {
           nearbyDrivers.stop();

@@ -26,7 +26,6 @@ class ChatCubit({required this._chatRepository, this.currentUserId})
   String? _lastReadId;
   bool _markingRead = false;
   DateTime? _peerReadThrough;
-  // Insertion order doubles as recency, so the oldest picture is evicted.
   final Map<String, Uint8List> _images = {};
   final Map<String, Future<Uint8List>> _imageLoads = {};
 
@@ -65,8 +64,6 @@ class ChatCubit({required this._chatRepository, this.currentUserId})
     if (roomId == null || isClosed) {
       return const Err(ValidationFailure('Trip contact is unavailable.'));
     }
-    // Refresh permission at the moment of calling; a visible chat can outlive
-    // the server's contact window.
     final result = await _chatRepository.fetchPeer(roomId);
     if (isClosed) {
       return const Err(ValidationFailure('Trip contact is unavailable.'));
@@ -293,8 +290,6 @@ class ChatCubit({required this._chatRepository, this.currentUserId})
     };
   }
 
-  /// Shows the picture at once as a sending bubble, then swaps in the
-  /// delivered message under the same bubble.
   Future<void> sendImage(Uint8List bytes) async {
     final roomId = _roomId;
     if (roomId == null ||
@@ -354,8 +349,6 @@ class ChatCubit({required this._chatRepository, this.currentUserId})
     }
   }
 
-  /// Returns cached bytes synchronously so a picture that was sent or seen
-  /// draws immediately when its row is built again.
   FutureOr<Uint8List> loadImage(String messageId) {
     final cached = _images.remove(messageId);
     if (cached != null) {
@@ -495,9 +488,6 @@ class ChatCubit({required this._chatRepository, this.currentUserId})
     return List<ChatMessage>.unmodifiable(messages);
   }
 
-  /// Replaces each pending message with its server echo. The echo inherits
-  /// the pending message's local key so its bubble is updated in place
-  /// instead of being removed and inserted again.
   List<ChatMessage> _mergeIncomingMessages(
     List<ChatMessage> current,
     List<ChatMessage> incoming,

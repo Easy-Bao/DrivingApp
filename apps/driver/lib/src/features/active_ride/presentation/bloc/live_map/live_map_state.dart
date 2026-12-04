@@ -35,9 +35,6 @@ final class LiveMapRouteUpdated extends LiveMapState {
   final double driverLongitude;
   final double? passengerLatitude;
   final double? passengerLongitude;
-
-  /// Road distance and driving time to the current target, from the latest
-  /// route; null when no route is available.
   final double? distanceKm;
   final int? durationSeconds;
 

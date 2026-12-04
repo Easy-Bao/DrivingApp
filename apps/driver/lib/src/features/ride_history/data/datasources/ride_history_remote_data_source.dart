@@ -12,7 +12,6 @@ abstract class RideHistoryRemoteDataSource {
     String? search,
   });
 
-  /// One trip by id, for opening a trip without the history list.
   Future<Map<String, dynamic>> fetchTrip(String tripId);
 }
 

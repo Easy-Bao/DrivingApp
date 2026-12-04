@@ -10,17 +10,11 @@ import (
 
 const _revocationLookupTimeout = 500 * time.Millisecond
 
-// AccessRevocationStore keeps, per subject, the moment before which every
-// access token is refused. Access tokens are stateless, so this is how a
-// password reset, email change or sign-out everywhere takes effect before the
-// tokens already handed out expire on their own.
 type AccessRevocationStore interface {
 	RevokedAfter(ctx context.Context, subject string) (time.Time, bool, error)
 	RevokeBefore(ctx context.Context, subject string, at time.Time, ttl time.Duration) error
 }
 
-// WithAccessRevocations makes VerifyIdentity refuse tokens issued before the
-// subject's latest revocation.
 func (manager *TokenManager) WithAccessRevocations(
 	store AccessRevocationStore,
 	logger *slog.Logger,
@@ -32,8 +26,6 @@ func (manager *TokenManager) WithAccessRevocations(
 	return manager
 }
 
-// RevokeSubject refuses every access token issued to the subject up to now.
-// The marker only needs to outlive the longest access token.
 func (manager *TokenManager) RevokeSubject(ctx context.Context, subject string) error {
 	if manager == nil || manager.revocations == nil {
 		return nil
@@ -51,9 +43,7 @@ func (manager *TokenManager) RevokeSubject(ctx context.Context, subject string) 
 	return nil
 }
 
-// revokedBefore fails open on lookup errors: an unavailable revocation store
-// must not sign every user out, and refresh sessions are still revoked in the
-// database.
+// Fails open on lookup errors so a store outage does not sign every user out; refresh sessions remain revoked in the database.
 func (manager *TokenManager) revokedBefore(identity Identity) bool {
 	if manager.revocations == nil {
 		return false

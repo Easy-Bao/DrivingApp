@@ -531,7 +531,6 @@ func TestAsyncHubDeliversInPublishOrder(t *testing.T) {
 func TestAsyncHubSkipsDroppableEventsWhenTheQueueIsFull(t *testing.T) {
 	t.Parallel()
 
-	// No delivery goroutine drains this queue, so it stays full.
 	hub := NewHub()
 	hub.dispatch = make(chan event.Envelope, 1)
 	defer hub.Close()

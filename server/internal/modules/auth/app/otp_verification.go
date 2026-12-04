@@ -45,13 +45,9 @@ func (service *OTPService) RegisterPassenger(
 	if err != nil {
 		return domain.PendingRegistration{}, fmt.Errorf("prepare passenger registration: %w", err)
 	}
-	// Checked after the form is validated, so fixing a typo is not delayed.
 	if err := service.allowRequest(ctx, "verification", registration.Email); err != nil {
 		return domain.PendingRegistration{}, err
 	}
-	// Save the registration before its code goes out, so a code is never
-	// sent for a registration that was not stored. A failed send restores
-	// whatever attempt was pending before.
 	previous, err := service.pending.Get(ctx, registration.Email)
 	hasPrevious := err == nil
 	if err != nil && !errors.Is(err, domain.ErrPendingRegistrationNotFound) {
@@ -139,8 +135,6 @@ func (service *OTPService) VerifyPassenger(ctx context.Context, email, code stri
 	return account, tokens.AccessToken, err
 }
 
-// VerifyPassengerSession consumes the verification OTP, persists verification/account creation
-// atomically with a refresh session, and returns both access and refresh tokens.
 func (service *OTPService) VerifyPassengerSession(ctx context.Context, email, code string) (domain.User, SessionTokens, error) {
 	return service.verifyPassenger(ctx, email, code, true)
 }

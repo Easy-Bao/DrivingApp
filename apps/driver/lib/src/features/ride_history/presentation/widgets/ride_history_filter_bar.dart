@@ -7,7 +7,6 @@ enum DriverTripHistoryFilter {
   completed,
   cancelled;
 
-  /// The status the server filters by, or null for every trip.
   String? get serverStatus => switch (this) {
     all => null,
     completed => 'completed',
@@ -15,7 +14,6 @@ enum DriverTripHistoryFilter {
   };
 }
 
-/// Searches trips by place or booking reference.
 class const TripHistorySearchField({
   super.key,
   required this.controller,

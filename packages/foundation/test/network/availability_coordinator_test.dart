@@ -241,7 +241,6 @@ void main() {
       );
       expect(coordinator.status, NetworkAvailabilityStatus.serviceUnavailable);
 
-      // A successful call to another ride ID on the same route clears it.
       final okReq = RequestOptions(
         baseUrl: 'https://api.example.test',
         path: '/api/v1/rides/99/cancel',
@@ -252,7 +251,6 @@ void main() {
       );
       expect(coordinator.status, NetworkAvailabilityStatus.available);
 
-      // Unretried 5xx failures also expire after serviceFailureTtl.
       coordinator.recordResponse(
         Response<dynamic>(requestOptions: failReq, statusCode: 502),
       );

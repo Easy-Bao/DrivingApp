@@ -58,8 +58,6 @@ class _SignUpFormState extends State<_SignUpForm> {
 
   String _text(_Field field) => _controllers[field]!.text.trim();
 
-  /// The server accepts E.164 numbers only, so local Philippine mobile
-  /// formats are normalized before the account is created.
   static String _normalizePhone(String raw) {
     final digits = raw.replaceAll(RegExp(r'\D'), '');
     if (digits.startsWith('63')) return '+$digits';

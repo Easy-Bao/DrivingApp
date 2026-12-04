@@ -50,7 +50,6 @@ class const ChatComposer({
             AppSpacing.sm,
             AppSpacing.sm,
           ),
-          // Only the composer rebuilds while typing, not the conversation.
           child: ValueListenableBuilder<TextEditingValue>(
             valueListenable: controller,
             builder: (context, value, _) {
@@ -140,7 +139,6 @@ class const ChatComposer({
       colors,
       foregroundColor: colors.onSurfaceVariant,
     );
-    // The picture itself shows upload progress in the conversation.
     final enabled = canSendMessage && !isSendingImage;
     return Row(
       mainAxisSize: MainAxisSize.min,

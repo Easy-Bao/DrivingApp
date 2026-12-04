@@ -1,6 +1,5 @@
 package domain
 
-// CashOutcome describes the result of the driver's physical cash collection.
 type CashOutcome string
 
 const (
@@ -11,8 +10,6 @@ const (
 	CashOutcomeDisputed CashOutcome = "disputed"
 )
 
-// CashSettlementRequest is the driver command recorded for a completed cash
-// ride. ReceivedAmount is the tendered amount before change is returned.
 type CashSettlementRequest struct {
 	RideID         int
 	DriverID       int
@@ -21,8 +18,6 @@ type CashSettlementRequest struct {
 	Outcome        CashOutcome
 }
 
-// CashSettlement contains the validated cash result and the internal ledger
-// economics derived from cash that was actually retained by the driver.
 type CashSettlement struct {
 	Outcome         CashOutcome
 	ReceivedAmount  int64
@@ -32,9 +27,6 @@ type CashSettlement struct {
 	Snapshot        SettlementSnapshot
 }
 
-// NewCashSettlement validates a cash collection against the authoritative
-// fare. A paid ride must net exactly the fare after change; a partial ride is
-// recorded as an unresolved cash exception and cannot silently become paid.
 func NewCashSettlement(
 	fareAmount int64,
 	receivedAmount int64,

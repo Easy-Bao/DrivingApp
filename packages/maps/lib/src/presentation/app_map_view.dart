@@ -32,9 +32,6 @@ class AppMapView extends StatefulWidget {
   final bool interactive;
   final bool showUserLocation;
   final EdgeInsets? padding;
-
-  /// Called when the person pans, zooms, rotates or tilts the map by hand.
-  /// Camera moves made by the app do not call it.
   final VoidCallback? onUserGesture;
 
   @override
@@ -136,9 +133,6 @@ class _AppMapViewState extends State<AppMapView> {
     ]);
   }
 
-  /// Disables default Mapbox ornaments (logo, attribution, scale bar) as soon
-  /// as the native map exists, deduplicating concurrent calls and delaying
-  /// map reveal until those settings have been applied.
   Future<void> _hideChromeForMap(
     AppMapController controller,
     (String, int) identity,

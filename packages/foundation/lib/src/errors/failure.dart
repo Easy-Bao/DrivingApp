@@ -24,9 +24,6 @@ enum NetworkFailureReason {
   connectionInterrupted,
 }
 
-/// [technicalLog] and [stackTrace] are intentionally kept separate from the
-/// user copy. They are available to an internal logger and must never be
-/// rendered by a widget.
 class AppFailure {
   const AppFailure({
     required this.userMessage,
@@ -293,8 +290,6 @@ abstract class Failure extends Equatable implements Exception {
   String toString() => '$runtimeType: $message';
 }
 
-/// A sanitized, domain-authored failure whose message is safe to display
-/// directly to end users (for example, a conflict or precondition message).
 class BusinessRuleFailure extends Failure {
   const BusinessRuleFailure(super.message);
 }

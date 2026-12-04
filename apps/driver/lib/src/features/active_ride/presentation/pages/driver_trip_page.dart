@@ -61,9 +61,6 @@ class _DriverTripPageState extends State<DriverTripPage> {
   late final AppLifecyclePeriodicTask _trackingTask;
   StreamSubscription<RealtimeEvent>? _chatEvents;
   DateTime? _lastChatRefreshAt;
-
-  /// Unread chat is refreshed at once when a live message arrives, so the
-  /// regular check only needs to catch anything that was missed.
   static const _chatRefreshInterval = Duration(seconds: 15);
   late final DriverTripChatTracker _chatTracker;
   final ValueNotifier<double> _progressNotifier = ValueNotifier<double>(0);
@@ -129,9 +126,7 @@ class _DriverTripPageState extends State<DriverTripPage> {
         _lastChatRefreshAt = DateTime.now();
         unawaited(_chatTracker.refreshUnreadCount(rideId));
       });
-    } catch (_) {
-      // Without the live connection the regular check still refreshes chat.
-    }
+    } catch (_) {}
   }
 
   void _ensureMap(RideState state) {
@@ -192,9 +187,7 @@ class _DriverTripPageState extends State<DriverTripPage> {
         setState(() {});
       }
       await _refreshTracking();
-    } catch (_) {
-      // The periodic refresh keeps the trip usable after a transient map failure.
-    }
+    } catch (_) {}
   }
 
   Future<void> _refreshTracking() async {
@@ -206,8 +199,6 @@ class _DriverTripPageState extends State<DriverTripPage> {
     }
     _isRefreshing = true;
     try {
-      // The driver's own position comes first so a slow chat or passenger
-      // request never holds up the map.
       final position =
           LocationService.lastPosition ??
           await LocationService.getCurrentPosition();
@@ -234,13 +225,11 @@ class _DriverTripPageState extends State<DriverTripPage> {
           _rideCubit.refreshPassengerLocation(),
       ]);
     } catch (_) {
-      // A later foreground refresh can recover without replacing the trip screen.
     } finally {
       _isRefreshing = false;
     }
   }
 
-  /// The pickup while heading to the passenger, then the destination.
   (double, double)? _routeTarget() {
     final state = _rideCubit.state;
     final inTransit = state is TripInProgress;
@@ -378,8 +367,6 @@ class _DriverTripPageState extends State<DriverTripPage> {
     if (!mounted) return;
     final route = ModalRoute.of(context);
     if (route != null && route.isActive && !route.isCurrent) {
-      // A modal notice (such as TripEndedDialog) is already above this route.
-      // Remove only the trip route underneath without dismissing the modal.
       Navigator.of(context).removeRoute(route);
       return;
     }

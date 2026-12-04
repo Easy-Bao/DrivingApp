@@ -15,9 +15,6 @@ final class AuthRepositoryImpl({
   final AuthRemoteDataSource _remoteDataSource;
   final SessionStore _secureSessionService;
   final SharedPreferences? _preferences;
-
-  /// Runs once a new session is stored, so session handling left over from an
-  /// earlier expiry starts fresh for this driver.
   final void Function()? _onSessionStarted;
 
   @override
@@ -66,9 +63,6 @@ final class AuthRepositoryImpl({
       );
     }
     final driver = Map<String, dynamic>.from(driverData);
-    // Availability endpoints are authorized with the user ID from the JWT.
-    // Older profile-shaped login responses also contained a separate
-    // profile ID, so prefer the account ID when either shape is returned.
     final driverId = _firstNonEmptyString([
       driver['userId'],
       driver['user_id'],

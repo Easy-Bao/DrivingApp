@@ -230,9 +230,6 @@ void main() {
       expect(mapInterface.scaleBarSettings.updates, hasLength(1));
       expect(mapInterface.scaleBarSettings.updates.single.enabled, isFalse);
 
-      // Even if a styled frame finishes while ornament settings are in flight,
-      // the cover stays up so the default scale bar, logo, and attribution
-      // never flash on screen.
       final interval = _loadedEvent().timeInterval;
       platform.onMapEvent!(StyleLoadedEventData(timeInterval: interval));
       platform.onMapEvent!(
@@ -250,7 +247,6 @@ void main() {
       await tester.pump();
       expect(find.text('Loading map…'), findsNothing);
 
-      // MapLoaded reuses the completed chrome state without duplicate calls.
       platform.onMapEvent!(_loadedEvent());
       await tester.pump();
       expect(mapInterface.logoSettings.updates, hasLength(1));

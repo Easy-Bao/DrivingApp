@@ -32,14 +32,7 @@ class AppFloatingTabBar extends StatelessWidget {
     this.pagePosition,
     this.iconBuilder,
     this.showInteractionFeedback = true,
-
-    /// Optional banner stacked directly above the tab row inside the same
-    /// floating surface card (for example, an active-ride status banner).
     this.header,
-
-    /// When true the widget renders only the inner tab-row content with no outer
-    /// container decoration, border, or shadow. Use when a parent supplies the
-    /// shared surface (e.g. a merged active-ride + tab bar layout).
     this.bare = false,
   }) : assert(destinations.length > 0);
 

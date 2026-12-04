@@ -373,7 +373,6 @@ void main() {
 
       expect(started, isFalse);
       expect(cubit.lastActionFailureMessage, message);
-      // The ride is still arrived on the server, so the wait must be retryable.
       expect(cubit.state.isWaitingAtPickup, isTrue);
       expect(cubit.state, isA<RideFlowWaitingPassenger>());
       await cubit.close();

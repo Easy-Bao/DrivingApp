@@ -10,9 +10,6 @@ import (
 	"github.com/Easy-Bao/DrivingApp/server/internal/platform/security"
 )
 
-// ChangePassword replaces a signed-in user's password after checking the
-// current one. Every existing session is signed out, including ones on other
-// devices, and the caller gets a fresh session so it stays signed in.
 func (service *OTPService) ChangePassword(
 	ctx context.Context,
 	userID int,
@@ -50,7 +47,6 @@ func (service *OTPService) ChangePassword(
 	}
 	if err := service.users.UpdatePasswordAndRevokeSessions(ctx, account, passwordHash); err != nil {
 		if errors.Is(err, domain.ErrPasswordResetStale) {
-			// The password changed between the check and the update.
 			return domain.User{}, SessionTokens{}, domain.ErrCurrentPasswordIncorrect
 		}
 		return domain.User{}, SessionTokens{}, fmt.Errorf("update password: %w", err)

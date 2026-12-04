@@ -28,9 +28,6 @@ class AppNetworkStatusScope extends InheritedWidget {
   }
 }
 
-/// Bridges [NetworkAvailabilityCoordinator] updates into [AppNetworkStatusScope]
-/// and renders a global connectivity banner when the network or backend service
-/// is unavailable without remounting [child].
 class AppNetworkStatusHost extends StatefulWidget {
   const AppNetworkStatusHost({
     super.key,

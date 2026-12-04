@@ -26,10 +26,6 @@ class _ProfileSessionLoaderState extends State<ProfileSessionLoader> {
     unawaited(BlocProvider.of<ProfileCubit>(context).loadProfile());
   }
 
-  /// Shell tabs stay mounted across sign-in, and signing out resets the
-  /// profile cubit, so a load started before the passenger was authenticated
-  /// is discarded. Reloading on each new authenticated passenger keeps the
-  /// photo and details current without waiting for another screen to refresh.
   static bool _isNewPassenger(SessionState previous, SessionState current) =>
       current is AuthenticatedSession &&
       (previous is! AuthenticatedSession ||

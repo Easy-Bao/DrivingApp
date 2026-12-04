@@ -84,9 +84,6 @@ class MainActivity : FlutterActivity() {
 
     private fun playIncomingRideAlert() {
         releaseIncomingRideTone()
-        // The notification stream follows the phone's silent and Do Not
-        // Disturb settings, unlike the alarm stream. Some audio drivers refuse
-        // to create a tone generator; the alert is then skipped, not fatal.
         val tone = try {
             ToneGenerator(AudioManager.STREAM_NOTIFICATION, ToneGenerator.MAX_VOLUME)
         } catch (error: RuntimeException) {
@@ -101,7 +98,6 @@ class MainActivity : FlutterActivity() {
             releaseIncomingRideTone()
             return
         }
-        // Free the native audio handle once the tone has finished.
         mainHandler.postDelayed(
             {
                 if (incomingRideTone === tone) releaseIncomingRideTone()
@@ -122,10 +118,6 @@ class MainActivity : FlutterActivity() {
         return powerManager.isIgnoringBatteryOptimizations(packageName)
     }
 
-    // Opens the list where the driver can turn battery optimization off for
-    // this app, or the app details page on phones without that list. The
-    // direct exemption prompt is not used: it needs a permission that app
-    // stores allow only for a few kinds of app.
     private fun openBatteryOptimizationSettings(): Boolean {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return false
         val intents = listOf(
@@ -153,9 +145,6 @@ class MainActivity : FlutterActivity() {
     }
 
     private fun resetBackgroundServiceAfterInstall() {
-        // Android recreates this screen while the tracking service keeps
-        // running, for example after freeing memory during a trip. Only a
-        // service left from an earlier install or update is stale.
         val installTime = try {
             packageManager.getPackageInfo(packageName, 0).lastUpdateTime
         } catch (error: Exception) {

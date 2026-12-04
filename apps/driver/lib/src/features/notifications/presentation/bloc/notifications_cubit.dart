@@ -70,8 +70,6 @@ class NotificationsCubit extends Cubit<NotificationsState> {
     }
   }
 
-  /// Shows the notification as read at once and saves it; a failed save
-  /// shows it unread again.
   Future<void> markRead(int notificationId) async {
     final target = _find(notificationId);
     if (target == null || target.isRead) return;

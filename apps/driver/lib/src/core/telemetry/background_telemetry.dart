@@ -39,11 +39,6 @@ class BackgroundTelemetry({
 
   bool get isEnabled => _isEnabled;
 
-  /// Stops a tracking service left running at launch, unless the driver is
-  /// still online or on a trip. Android keeps the service alive when it
-  /// closes the app screen to free memory, and tracking must survive that.
-  /// The Android activity separately stops a service left from an older
-  /// install of the app.
   static Future<void> stopIdleServiceForStartup(SessionStore session) async {
     await stopIdleService(
       service: FlutterBackgroundService(),
@@ -61,8 +56,6 @@ class BackgroundTelemetry({
       if (activeRideId != null && activeRideId.isNotEmpty) return;
       if (await session.readDriverOnlineStatus() == true) return;
     } catch (error) {
-      // Without the stored state, keep the service; the dashboard stops it
-      // once it restores the driver's availability.
       dev.log('Unable to read driver state before startup: $error');
       return;
     }
@@ -117,13 +110,6 @@ class BackgroundTelemetry({
     );
   }
 
-  /// Sends the configuration until the background isolate acknowledges it.
-  ///
-  /// A newly started isolate can take a while to boot on slow phones and
-  /// misses events sent before it listens. It announces itself when ready,
-  /// which triggers an immediate resend; periodic resends cover an
-  /// announcement sent before this listener existed. Configuration is
-  /// idempotent in the isolate.
   @visibleForTesting
   Future<void> configureService({
     required bool serviceWasStarted,
@@ -149,7 +135,6 @@ class BackgroundTelemetry({
       final deadline = DateTime.now().add(_configureTimeout);
       _service.invoke('configure', configuration);
       if (!serviceWasStarted) {
-        // A running isolate is already listening; ask it to confirm.
         _service.invoke(backgroundTelemetryPingEvent);
       }
       while (!acknowledged.isCompleted) {

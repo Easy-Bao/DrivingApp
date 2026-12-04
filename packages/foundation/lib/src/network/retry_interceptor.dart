@@ -10,18 +10,11 @@ const requestRetryPolicyExtraKey = 'requestRetryPolicy';
 const retryAttemptExtraKey = 'retryAttempt';
 const _retryEligibleExtraKey = 'foundation.retry.eligible';
 
-/// Retries after the first attempt; a request is sent at most three times.
 const maxRequestRetries = 2;
-
-/// The longest server-requested wait worth holding a request open for.
 const maxRetryAfter = Duration(seconds: 10);
 
 typedef RetryDelay = Duration Function(int retryAttempt);
 
-/// Whether [RetryInterceptor] will send this failed request again.
-///
-/// Other interceptors use it to tell an intermediate attempt from the final
-/// outcome, so one flaky request is judged once rather than per attempt.
 bool isRetryScheduled(DioException error) {
   final options = error.requestOptions;
   if (options.extra[_retryEligibleExtraKey] != true) return false;
@@ -85,8 +78,7 @@ class RetryInterceptor(
 
   @override
   void onRequest(RequestOptions options, RequestInterceptorHandler handler) {
-    // Decided before sending so error interceptors that run earlier than this
-    // one can still tell whether a failure will be retried.
+    // Set pre-send so earlier error interceptors can check isRetryScheduled.
     options.extra[_retryEligibleExtraKey] = _isEligible(options);
     handler.next(options);
   }

@@ -69,8 +69,6 @@ func (service *Service) WithLogger(logger *slog.Logger) *Service {
 	return service
 }
 
-// CreateSession opens a passenger bid session using authoritative route
-// metrics and pricing.
 func (service *Service) CreateSession(ctx context.Context, session dispatchdomain.BidSession) (dispatchdomain.BidSession, error) {
 	if service == nil || service.store == nil {
 		return dispatchdomain.BidSession{}, ErrPersistenceUnavailable
@@ -127,7 +125,6 @@ func (service *Service) CreateSession(ctx context.Context, session dispatchdomai
 		}
 		session.OfferedFareAmount = *session.CustomFareAmount
 	}
-	// Session state and expiration are server-owned even for internal callers.
 	session.Status = "open"
 	session.ExpiresAt = service.now().UTC().Add(service.config.sessionDuration())
 	created, err := service.store.CreateSession(ctx, session)
@@ -228,8 +225,6 @@ func (service *Service) Session(ctx context.Context, sessionID int) (dispatchdom
 	return session, nil
 }
 
-// SessionForViewer loads a bid session, enforces viewer authorization, and filters
-// competing offers when viewed by a driver.
 func (service *Service) SessionForViewer(
 	ctx context.Context,
 	sessionID int,

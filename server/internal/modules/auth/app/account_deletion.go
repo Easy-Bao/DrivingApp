@@ -12,10 +12,6 @@ import (
 
 const _accountFileCleanupTimeout = 10 * time.Second
 
-// DeleteAccount closes the signed-in user's account after checking their
-// password. Personal details are cleared, every session is signed out, and
-// the email address becomes free to register again. Trip and payment records
-// stay, without the person's details.
 func (service *OTPService) DeleteAccount(ctx context.Context, userID int, currentPassword string) error {
 	if service == nil || service.users == nil || service.deletions == nil {
 		return domain.ErrRefreshSessionUnavailable
@@ -39,7 +35,6 @@ func (service *OTPService) DeleteAccount(ctx context.Context, userID int, curren
 	removedFiles, err := service.deletions.DeleteAccount(ctx, account)
 	if err != nil {
 		if errors.Is(err, domain.ErrPasswordResetStale) {
-			// The password or email changed between the check and the delete.
 			return domain.ErrCurrentPasswordIncorrect
 		}
 		return fmt.Errorf("delete account: %w", err)
@@ -49,8 +44,6 @@ func (service *OTPService) DeleteAccount(ctx context.Context, userID int, curren
 	return nil
 }
 
-// removeAccountFiles is best effort: the records no longer point at the
-// files, so a failure only leaves an unreferenced file behind.
 func (service *OTPService) removeAccountFiles(ctx context.Context, keys []string) {
 	if service.accountFiles == nil || len(keys) == 0 {
 		return

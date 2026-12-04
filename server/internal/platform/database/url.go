@@ -2,8 +2,6 @@ package database
 
 import "net/url"
 
-// NormalizePostgresURL supplies the local Compose TLS default only when the
-// connection URL does not specify its own policy.
 func NormalizePostgresURL(databaseURL string) string {
 	parsed, err := url.Parse(databaseURL)
 	if err != nil {

@@ -15,8 +15,6 @@ class TrackDriverChatTracker {
     _pollingTask = _createPollingTask(runImmediately: true);
   }
 
-  /// While the live connection is up, new messages trigger a refresh as they
-  /// arrive, so the regular check only catches anything that was missed.
   static const disconnectedPollInterval = Duration(seconds: 4);
   static const connectedPollInterval = Duration(seconds: 30);
 
@@ -61,7 +59,6 @@ class TrackDriverChatTracker {
     if (_started) _pollingTask.start();
   }
 
-  /// Called for each live chat message; refreshes only for this ride.
   void onChatMessage(String? roomId) {
     if (_isDisposed || roomId != rideId) return;
     unawaited(refreshUnreadCount());
@@ -125,7 +122,6 @@ class TrackDriverChatTracker {
         }
       }
     } catch (_) {
-      // A later bounded refresh can recover from a transient chat failure.
     } finally {
       _isPollingChat = false;
     }

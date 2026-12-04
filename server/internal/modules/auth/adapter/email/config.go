@@ -108,9 +108,6 @@ func parseSenderAddress(raw string) (*stdmail.Address, string, error) {
 	return parsed, domain, nil
 }
 
-// isValidFQDN checks that host is a syntactically valid multi-label domain
-// name suitable for SMTP EHLO and RFC 5322 Message-ID right-hand sides,
-// rejecting container IDs and local-only hostnames.
 func isValidFQDN(host string) bool {
 	host = strings.ToLower(strings.TrimSpace(host))
 	if len(host) == 0 || len(host) > 253 {

@@ -386,8 +386,6 @@ func (application *Application) Run(ctx context.Context) error {
 	}
 }
 
-// drainCodeDelivery sends the verification codes still queued, so a code a
-// user was told about is not lost when the server stops.
 func (application *Application) drainCodeDelivery(ctx context.Context) {
 	if application.otpDelivery == nil {
 		return

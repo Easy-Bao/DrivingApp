@@ -2,7 +2,6 @@ import 'package:passenger/src/app/navigation/app_routes.dart';
 
 abstract final class RideHistoryRoutes {
   static const String rideDetails = 'RideDetails';
-  // Keep the existing path so saved/deep-linked passenger routes continue to work.
   static const String rideDetailsPath = 'activity/viewDetails';
   static const String passengerRating = 'PassengerRating';
   static const String passengerRatingPath = 'activity/rating';

@@ -409,9 +409,6 @@ class _SearchDestinationPageState()
           },
         );
 
-    // A nearby page that does not fill the list, or one that arrives while
-    // the list is already at its end, produces no scroll event, so the end
-    // check also runs whenever the list's extent changes.
     final resultsPanelContent = NotificationListener<ScrollMetricsNotification>(
       onNotification: (_) {
         _onScroll();

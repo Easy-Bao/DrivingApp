@@ -9,7 +9,6 @@ import (
 	"github.com/Easy-Bao/DrivingApp/server/internal/modules/auth/domain"
 )
 
-// onceLimiter allows the first request per scope and email and refuses the rest.
 type onceLimiter struct {
 	seen map[string]bool
 	err  error
@@ -107,8 +106,6 @@ func TestCodeRequestsFailClosedWhenSpacingCannotBeChecked(t *testing.T) {
 	}
 }
 
-// pendingCheckingGateway records whether the registration was already saved
-// when its code was sent.
 type pendingCheckingGateway struct {
 	pending     *pendingRegistrationStore
 	savedAtSend bool

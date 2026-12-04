@@ -183,8 +183,6 @@ void main() {
     expect(firstResult.isOk, isTrue);
     expect(repository.getCachedProfile().avatarData, isNotEmpty);
 
-    // Switching passenger accounts must never inherit the prior passenger's
-    // in-memory avatar bytes even if the new avatar request fails transiently.
     activePassengerId = '99';
     final secondResult = await repository.refreshProfile();
     switch (secondResult) {
@@ -196,7 +194,6 @@ void main() {
     }
     expect(repository.getCachedProfile().avatarData, isEmpty);
 
-    // Explicit cache reset must also drop in-memory avatar data immediately.
     activePassengerId = '42';
     await repository.refreshProfile();
     expect(repository.getCachedProfile().avatarData, isNotEmpty);

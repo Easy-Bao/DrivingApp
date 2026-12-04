@@ -5,7 +5,6 @@ import 'package:passenger/src/app/navigation/safe_navigation.dart';
 import 'package:passenger/src/features/home/home_routes.dart';
 import 'package:passenger/src/features/ride_history/ride_history_routes.dart';
 
-/// Shown when a trip page opens without its trip, such as from an old link.
 class const TripUnavailablePage({super.key}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {

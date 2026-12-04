@@ -60,13 +60,10 @@ type BidOfferWithdrawal struct {
 }
 
 const (
-	// MaxPlaceNameRunes bounds the pickup and drop-off names sent to drivers.
-	MaxPlaceNameRunes = 255
-	// MaxPassengerNoteRunes bounds the note sent to drivers.
+	MaxPlaceNameRunes     = 255
 	MaxPassengerNoteRunes = 500
 )
 
-// ValidateRequestText keeps the text broadcast to drivers to a sensible size.
 func ValidateRequestText(pickupName, dropoffName, passengerNote string) error {
 	if utf8.RuneCountInString(pickupName) > MaxPlaceNameRunes ||
 		utf8.RuneCountInString(dropoffName) > MaxPlaceNameRunes ||

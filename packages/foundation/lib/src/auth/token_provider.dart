@@ -8,15 +8,6 @@ import 'package:foundation/src/auth/refresh_lock.dart';
 import 'package:foundation/src/network/bearer_auth_interceptor.dart';
 import 'package:foundation/src/network/offset_page.dart';
 
-/// Access tokens are intentionally decoded only to read their expiry. The
-/// server remains responsible for validating the token signature and claims.
-/// A single refresh request is shared by concurrent callers so a foreground
-/// resume cannot create a refresh stampede.
-///
-/// When several isolates share the stored tokens, pass the same [refreshLock]
-/// to each. Refreshes then run one at a time, and an isolate that waited uses
-/// the access token another isolate just stored instead of rotating the
-/// refresh token a second time, which the server would treat as reuse.
 final class RefreshableTokenProvider({
   required Future<String?> Function() readAccessToken,
   required Future<String?> Function() readRefreshToken,
@@ -52,7 +43,6 @@ final class RefreshableTokenProvider({
 
   bool get isDeferredExpiryPending => _deferredExpiryPending;
 
-  /// Resets transient cooldown and expiry flags after a fresh sign-in.
   void reset() {
     _refreshBlockedUntil = null;
     _sessionExpiryNotified = false;
@@ -64,7 +54,6 @@ final class RefreshableTokenProvider({
     _hasActiveMission = checker;
   }
 
-  /// The stored access token, without refreshing it.
   Future<String?> peekToken() async {
     final token = (await _readAccessToken())?.trim();
     return token == null || token.isEmpty ? null : token;
@@ -128,7 +117,6 @@ final class RefreshableTokenProvider({
           current.isNotEmpty &&
           current != accessTokenBefore &&
           _isUsable(current)) {
-        // Another isolate refreshed while this one waited for the lock.
         _refreshBlockedUntil = null;
         _sessionExpiryNotified = false;
         _deferredExpiryPending = false;
@@ -194,9 +182,6 @@ final class RefreshableTokenProvider({
       }
       return null;
     } catch (_) {
-      // A timeout, connection loss, or transient response must not sign out a
-      // user. Requests made during the short cooldown go out without trying
-      // the refresh again; the first one after it retries the refresh.
       _blockAfterTransientFailure();
       return null;
     }
@@ -225,8 +210,6 @@ final class RefreshableTokenProvider({
       try {
         inProgress = await checker();
       } catch (_) {
-        // Fail safe when mission status cannot be read so an active trip is
-        // never interrupted by a transient checker failure.
         inProgress = true;
       }
       if (inProgress) {
@@ -237,16 +220,12 @@ final class RefreshableTokenProvider({
     _deferredExpiryPending = false;
     try {
       await _clearSession();
-    } catch (_) {
-      // Session expiry notification must not be blocked by storage cleanup.
-    }
+    } catch (_) {}
     if (_sessionExpiryNotified) return;
     _sessionExpiryNotified = true;
     try {
       await _onSessionExpired?.call();
-    } catch (_) {
-      // The session is already treated as expired by the caller.
-    }
+    } catch (_) {}
   }
 
   Future<void> flushDeferredExpiry() async {

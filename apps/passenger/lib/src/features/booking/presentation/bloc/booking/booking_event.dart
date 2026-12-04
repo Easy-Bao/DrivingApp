@@ -83,9 +83,6 @@ final class const CancelBookingEvent() extends BookingEvent;
 
 final class const ResetBookingEvent() extends BookingEvent;
 
-/// Drops the signed-out passenger's booking from memory only. It makes no
-/// network call and writes nothing, because the session and its stored
-/// booking state are already gone and the next passenger must start clean.
 final class const ClearBookingForSignOutEvent() extends BookingEvent;
 
 final class const RestoreActiveBookingEvent() extends BookingEvent;

@@ -17,8 +17,6 @@ import (
 
 const _refreshTokenBytes = 32
 
-// RefreshTokenRotationGracePeriod lets parallel requests finish a refresh
-// that began just before another request rotated the same session.
 const RefreshTokenRotationGracePeriod = 30 * time.Second
 
 type SessionTokens struct {
@@ -89,7 +87,6 @@ func IssueRefreshToken(
 	return refreshToken, nil
 }
 
-// NewRefreshSession generates an opaque refresh token and its hashed persistence record.
 func NewRefreshSession(userID int, now time.Time) (string, domain.RefreshSession, error) {
 	refreshToken, tokenHash, err := newRefreshToken()
 	if err != nil {

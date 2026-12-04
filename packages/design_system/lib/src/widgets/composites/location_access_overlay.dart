@@ -13,7 +13,6 @@ enum LocationAccessOverlayState {
   permissionDeniedForever,
 }
 
-/// Keeps location recovery visible without replacing the route underneath it.
 class const LocationAccessOverlay({
   super.key,
   required this.state,

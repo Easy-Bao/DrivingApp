@@ -3,7 +3,6 @@ import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:maps/maps.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Floating search bar and suggestion list for pinning a saved place on the map.
 class MapPinSavedPlaceSearchBar extends StatelessWidget {
   const MapPinSavedPlaceSearchBar({
     super.key,

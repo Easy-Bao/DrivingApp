@@ -1,4 +1,3 @@
-/// App-specific copy and quick replies supplied when mounting [ChatPage].
 class const ChatPageConfig({
   required this.defaultPeerName,
   required this.callTooltip,

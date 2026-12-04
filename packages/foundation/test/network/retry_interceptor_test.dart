@@ -8,7 +8,6 @@ void main() {
   test(
     'a read that recovers on its last retry leaves the connection healthy',
     () async {
-      // A low threshold shows retries are not counted as separate failures.
       final coordinator = NetworkAvailabilityCoordinator(failureThreshold: 2);
       addTearDown(coordinator.dispose);
       final statuses = [0, 0, 200];

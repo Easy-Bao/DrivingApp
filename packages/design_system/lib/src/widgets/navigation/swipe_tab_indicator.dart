@@ -1,7 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 
-/// A single capsule follows the page. Its leading edge moves first and its
-/// trailing edge catches up, deforming the indicator without moving the tabs.
 class const SwipeActiveTabIndicator({
   super.key,
   required this.pagePosition,

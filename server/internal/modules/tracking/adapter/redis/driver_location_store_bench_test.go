@@ -67,8 +67,6 @@ func BenchmarkDriverLocationStoreNearbyStalePayloads(b *testing.B) {
 				b.StopTimer()
 				driverIDs := seedDriverLocationBenchmarkData(b, ctx, client, driverCount, false)
 				stalePayloadKeys := make([]string, staleCount)
-				// Seeded coordinates are ordered by distance, so these missing
-				// payloads occupy the first nearby-result slots.
 				for index := range staleCount {
 					stalePayloadKeys[index] = driverLocationKey(driverIDs[index])
 				}

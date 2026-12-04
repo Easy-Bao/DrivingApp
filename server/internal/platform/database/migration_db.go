@@ -19,9 +19,6 @@ func OpenPostgresMigrationDatabase(databaseURL string) (*sql.DB, error) {
 	)
 }
 
-// OpenPostgresMigrationDatabaseWithContext opens and verifies a PostgreSQL
-// database/sql handle for a one-shot migration process. The caller owns the
-// returned handle and must close it after the migration completes.
 func OpenPostgresMigrationDatabaseWithContext(
 	ctx context.Context,
 	databaseURL string,

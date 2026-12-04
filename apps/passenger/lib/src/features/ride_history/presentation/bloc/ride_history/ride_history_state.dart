@@ -41,11 +41,7 @@ final class const RideHistoryLoaded({
   final String? loadMoreError;
   final int weeklyFareAmount;
   final int weeklyRideCount;
-
-  /// The status the past rides were fetched for.
   final RideHistoryFilter filter;
-
-  /// Whether the first page for a new filter is loading.
   final bool isFiltering;
 
   bool get isFiltered => filter != RideHistoryFilter.all;

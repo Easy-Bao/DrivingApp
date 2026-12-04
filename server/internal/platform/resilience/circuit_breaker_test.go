@@ -124,7 +124,6 @@ func TestCircuitBreakerReleasesProbeOnPanic(t *testing.T) {
 			})
 		}()
 
-		// Breaker must not be permanently locked in half-open state
 		timer2 := time.NewTimer(2 * time.Millisecond)
 		defer timer2.Stop()
 		<-timer2.C
@@ -174,20 +173,17 @@ func TestCircuitBreakerStaleInFlightSuccessDoesNotCloseOpenCircuit(t *testing.T)
 	}()
 	<-started
 
-	// Trip the circuit while the earlier request is still in flight.
 	if err := breaker.Do(context.Background(), func(context.Context) error {
 		return errors.New("downstream outage")
 	}); err == nil {
 		t.Fatal("expected failure")
 	}
 
-	// Stale pre-open request completes successfully.
 	close(release)
 	if err := <-done; err != nil {
 		t.Fatalf("stale request error = %v, want nil", err)
 	}
 
-	// Circuit must remain open.
 	if err := breaker.Do(context.Background(), func(context.Context) error { return nil }); !errors.Is(err, ErrCircuitOpen) {
 		t.Fatalf("expected circuit to remain open after stale success, got %v", err)
 	}
