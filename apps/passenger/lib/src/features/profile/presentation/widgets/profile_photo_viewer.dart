@@ -1,5 +1,7 @@
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:typed_data';
+import 'dart:ui' show ImageFilter;
 
 import 'package:design_system/design_system.dart';
 import 'package:flutter/services.dart' show SystemUiOverlayStyle;
@@ -7,7 +9,7 @@ import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:passenger/src/features/profile/presentation/widgets/profile_avatar.dart';
 
-/// Opens a full-screen interactive viewer for the passenger's profile photo.
+/// Opens a centered circular profile photo viewer over a blurred backdrop.
 Future<void> showProfilePhotoViewer(
   BuildContext context, {
   required String imagePath,
@@ -17,7 +19,7 @@ Future<void> showProfilePhotoViewer(
   return Navigator.of(context, rootNavigator: true).push<void>(
     PageRouteBuilder<void>(
       opaque: false,
-      barrierColor: Colors.black,
+      barrierColor: Colors.transparent,
       transitionDuration: reduceMotion
           ? Duration.zero
           : const Duration(milliseconds: 220),
@@ -39,6 +41,11 @@ class ProfilePhotoViewer extends StatelessWidget {
     required this.imageData,
   });
 
+  static const double _maxCircleDiameter = 420;
+  static const double _verticalChromeInset = 160;
+  static const double _backdropBlurSigma = 18;
+  static const double _backdropScrimAlpha = 0.42;
+
   final String imagePath;
   final String imageData;
 
@@ -51,7 +58,8 @@ class ProfilePhotoViewer extends StatelessWidget {
       if (trimmedPath.isNotEmpty) {
         return Image.file(
           File(trimmedPath),
-          fit: BoxFit.contain,
+          fit: BoxFit.cover,
+          gaplessPlayback: true,
           errorBuilder: (_, _, _) =>
               _buildMemoryOrFallback(context, decodedBytes),
         );
@@ -67,53 +75,133 @@ class ProfilePhotoViewer extends StatelessWidget {
         body: Stack(
           children: [
             Positioned.fill(
-              child: Semantics(
-                image: true,
-                label: 'Profile picture',
-                child: InteractiveViewer(
-                  minScale: 1,
-                  maxScale: 4,
-                  child: Center(child: buildPhoto()),
+              child: GestureDetector(
+                key: const ValueKey<String>('passenger-photo-viewer-backdrop'),
+                behavior: HitTestBehavior.opaque,
+                onTap: () => Navigator.of(context).maybePop(),
+                child: ClipRect(
+                  child: BackdropFilter(
+                    filter: ImageFilter.blur(
+                      sigmaX: _backdropBlurSigma,
+                      sigmaY: _backdropBlurSigma,
+                    ),
+                    child: ColoredBox(
+                      color: Colors.black.withValues(
+                        alpha: _backdropScrimAlpha,
+                      ),
+                    ),
+                  ),
                 ),
               ),
             ),
-            SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.sm,
-                  vertical: AppSpacing.sm,
-                ),
-                child: Row(
-                  children: [
-                    IconButton(
-                      key: const ValueKey<String>(
-                        'passenger-photo-viewer-close',
-                      ),
-                      tooltip: MaterialLocalizations.of(context)
-                          .closeButtonTooltip,
-                      onPressed: () => Navigator.of(context).maybePop(),
-                      style: IconButton.styleFrom(
-                        backgroundColor: Colors.black45,
-                        foregroundColor: Colors.white,
-                        minimumSize: const Size.square(
-                          AppSize.minimumTouchTarget,
+            Positioned.fill(
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final maxHorizontal = math.max(
+                    0.0,
+                    constraints.maxWidth - AppSpacing.xl * 2,
+                  );
+                  final maxVertical = math.max(
+                    0.0,
+                    constraints.maxHeight - _verticalChromeInset,
+                  );
+                  final circleDiameter = math.min(
+                    math.min(maxHorizontal, maxVertical),
+                    _maxCircleDiameter,
+                  );
+
+                  return Center(
+                    child: Semantics(
+                      image: true,
+                      label: 'Profile picture',
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () {},
+                        child: InteractiveViewer(
+                          minScale: 1,
+                          maxScale: 4,
+                          clipBehavior: Clip.none,
+                          child: SizedBox.square(
+                            key: const ValueKey<String>(
+                              'passenger-photo-viewer-circle',
+                            ),
+                            dimension: circleDiameter,
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: Colors.white.withValues(alpha: 0.28),
+                                  width: 2.5,
+                                ),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: Colors.black.withValues(alpha: 0.3),
+                                    blurRadius: 28,
+                                    offset: const Offset(0, 10),
+                                  ),
+                                ],
+                              ),
+                              child: Padding(
+                                padding: const EdgeInsets.all(2.5),
+                                child: ClipOval(
+                                  child: ColoredBox(
+                                    color: Colors.black.withValues(alpha: 0.35),
+                                    child: SizedBox.expand(child: buildPhoto()),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
                         ),
                       ),
-                      icon: const Icon(LucideIcons.x, size: 20),
                     ),
-                    const SizedBox(width: AppSpacing.sm),
-                    Expanded(
-                      child: Text(
-                        'Profile picture',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: context.textStyles.titleMedium?.copyWith(
-                          color: Colors.white,
-                          fontWeight: FontWeight.w500,
+                  );
+                },
+              ),
+            ),
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              child: SafeArea(
+                bottom: false,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.sm,
+                    vertical: AppSpacing.sm,
+                  ),
+                  child: Row(
+                    children: [
+                      IconButton(
+                        key: const ValueKey<String>(
+                          'passenger-photo-viewer-close',
+                        ),
+                        tooltip: MaterialLocalizations.of(context)
+                            .closeButtonTooltip,
+                        onPressed: () => Navigator.of(context).maybePop(),
+                        style: IconButton.styleFrom(
+                          backgroundColor: Colors.black.withValues(alpha: 0.36),
+                          foregroundColor: Colors.white,
+                          minimumSize: const Size.square(
+                            AppSize.minimumTouchTarget,
+                          ),
+                        ),
+                        icon: const Icon(LucideIcons.x, size: 20),
+                      ),
+                      const SizedBox(width: AppSpacing.sm),
+                      Expanded(
+                        child: Text(
+                          'Profile picture',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: context.textStyles.titleMedium?.copyWith(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w500,
+                          ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -129,27 +217,30 @@ class ProfilePhotoViewer extends StatelessWidget {
     }
     return Image.memory(
       bytes,
-      fit: BoxFit.contain,
+      fit: BoxFit.cover,
+      gaplessPlayback: true,
       errorBuilder: (_, _, _) => _buildUnavailableState(context),
     );
   }
 
   Widget _buildUnavailableState(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.all(AppSpacing.xxl),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Icon(LucideIcons.image_off, size: 32, color: Colors.white70),
-          const SizedBox(height: AppSpacing.md),
-          Text(
-            'Profile picture unavailable',
-            textAlign: TextAlign.center,
-            style: context.textStyles.bodyMedium?.copyWith(
-              color: Colors.white70,
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.xxl),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(LucideIcons.image_off, size: 32, color: Colors.white70),
+            const SizedBox(height: AppSpacing.md),
+            Text(
+              'Profile picture unavailable',
+              textAlign: TextAlign.center,
+              style: context.textStyles.bodyMedium?.copyWith(
+                color: Colors.white70,
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

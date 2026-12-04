@@ -587,7 +587,30 @@ void main() {
         findsOneWidget,
       );
       expect(find.byType(InteractiveViewer), findsOneWidget);
+      expect(find.byType(BackdropFilter), findsOneWidget);
       expect(find.text('Profile picture'), findsOneWidget);
+
+      final viewerRect = tester.getRect(
+        find.byKey(const ValueKey<String>('passenger-photo-viewer')),
+      );
+      final circleFinder = find.byKey(
+        const ValueKey<String>('passenger-photo-viewer-circle'),
+      );
+      expect(circleFinder, findsOneWidget);
+      expect(
+        find.descendant(of: circleFinder, matching: find.byType(ClipOval)),
+        findsOneWidget,
+      );
+      final circleRect = tester.getRect(circleFinder);
+      expect(circleRect.width, closeTo(circleRect.height, 0.5));
+      expect(circleRect.width, greaterThanOrEqualTo(240));
+      expect(circleRect.center.dx, closeTo(viewerRect.center.dx, 0.5));
+      expect(circleRect.center.dy, closeTo(viewerRect.center.dy, 0.5));
+
+      final photoImage = tester.widget<Image>(
+        find.descendant(of: circleFinder, matching: find.byType(Image)),
+      );
+      expect(photoImage.fit, BoxFit.cover);
 
       await tester.tap(
         find.byKey(const ValueKey<String>('passenger-photo-viewer-close')),
