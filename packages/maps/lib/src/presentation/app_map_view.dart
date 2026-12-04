@@ -48,11 +48,14 @@ class _AppMapViewState extends State<AppMapView> {
   bool _mapLoaded = false;
   bool _mapLoadFailed = false;
   bool _chromeHidden = false;
+  Future<void>? _hidingChrome;
   (String, int)? _preparingMap;
   int _mapGeneration = 0;
   final List<StreamSubscription<Object?>> _gestureSubscriptions = [];
 
-  bool get _mapVisible => _hasStyledFrame || _mapLoaded;
+  bool get _chromeReady => _mapController == null || _chromeHidden;
+
+  bool get _mapVisible => (_hasStyledFrame || _mapLoaded) && _chromeReady;
 
   bool _isCurrentMap((String, int) identity) =>
       mounted && identity == (widget.styleUri, _mapGeneration);
@@ -94,6 +97,7 @@ class _AppMapViewState extends State<AppMapView> {
     _mapLoaded = false;
     _mapLoadFailed = false;
     _chromeHidden = false;
+    _hidingChrome = null;
     _preparingMap = null;
     _mapGeneration++;
   }
@@ -119,7 +123,6 @@ class _AppMapViewState extends State<AppMapView> {
   }
 
   Future<void> _hideMapChrome(AppMapController controller) async {
-    if (_chromeHidden) return;
     await Future.wait([
       controller.native.logo.updateSettings(
         mapbox.LogoSettings(enabled: false),
@@ -131,7 +134,31 @@ class _AppMapViewState extends State<AppMapView> {
         mapbox.ScaleBarSettings(enabled: false),
       ),
     ]);
-    _chromeHidden = true;
+  }
+
+  /// Disables default Mapbox ornaments (logo, attribution, scale bar) as soon
+  /// as the native map exists, deduplicating concurrent calls and delaying
+  /// map reveal until those settings have been applied.
+  Future<void> _hideChromeForMap(
+    AppMapController controller,
+    (String, int) identity,
+  ) async {
+    if (!_isCurrentMap(identity) || _chromeHidden) return;
+    try {
+      await (_hidingChrome ??= _hideMapChrome(controller));
+    } catch (_) {
+      if (_isCurrentMap(identity)) _hidingChrome = null;
+      rethrow;
+    }
+    if (!_isCurrentMap(identity)) return;
+    _hidingChrome = null;
+    if (!_chromeHidden) {
+      if (_hasStyledFrame || _mapLoaded) {
+        setState(() => _chromeHidden = true);
+      } else {
+        _chromeHidden = true;
+      }
+    }
   }
 
   Future<void> _applyGestureSettings(
@@ -170,7 +197,7 @@ class _AppMapViewState extends State<AppMapView> {
     try {
       final controller = _mapController;
       if (controller != null) {
-        await _hideMapChrome(controller);
+        await _hideChromeForMap(controller, identity);
       }
       if (!_isCurrentMap(identity)) return;
       setState(() {
@@ -207,7 +234,7 @@ class _AppMapViewState extends State<AppMapView> {
         if (_isCurrentMap(mapIdentity)) _styleLoaded = true;
       },
       onRenderFrameFinishedListener: (_) {
-        if (!_isCurrentMap(mapIdentity) || !_styleLoaded || _mapVisible) {
+        if (!_isCurrentMap(mapIdentity) || !_styleLoaded || _hasStyledFrame) {
           return;
         }
         setState(() {
@@ -239,18 +266,22 @@ class _AppMapViewState extends State<AppMapView> {
           return;
         }
 
+        final currentController = AppMapController(controller);
+        _mapController = currentController;
+        unawaited(
+          _hideChromeForMap(
+            currentController,
+            mapIdentity,
+          ).catchError((Object _) {}),
+        );
+
         if (!widget.interactive) {
           unawaited(_applyGestureSettings(controller, false));
         }
 
-        final currentController = AppMapController(controller);
-        _mapController = currentController;
         _listenForUserGestures(controller);
         if (widget.showUserLocation) {
           unawaited(_applyUserLocationSettings(controller, true));
-        }
-        if (_mapLoaded && !_chromeHidden) {
-          unawaited(_hideMapChrome(currentController));
         }
         widget.onMapCreated?.call(currentController);
       },

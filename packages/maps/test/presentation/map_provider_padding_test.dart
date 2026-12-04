@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -199,11 +201,106 @@ void main() {
     expect(viewport.center!.coordinates.lng, 120.9842);
     expect(viewport.zoom, 14.0);
   });
+
+  testWidgets(
+    'hides logo, attribution, and scale bar on map creation and keeps cover until applied',
+    (tester) async {
+      final platform = _TestMapPlatform();
+      final chromeCompleter = Completer<void>();
+      final mapInterface = _FakeMapInterface(
+        onUpdateOrnament: () => chromeCompleter.future,
+      );
+      MapboxMapsFlutterPlatform.instance = platform;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: MapProvider.buildMapView(latitude: 14.5, longitude: 120.9),
+          ),
+        ),
+      );
+
+      platform.onMapCreated!(mapInterface);
+      await tester.pump();
+
+      expect(mapInterface.logoSettings.updates, hasLength(1));
+      expect(mapInterface.logoSettings.updates.single.enabled, isFalse);
+      expect(mapInterface.attributionSettings.updates, hasLength(1));
+      expect(mapInterface.attributionSettings.updates.single.enabled, isFalse);
+      expect(mapInterface.scaleBarSettings.updates, hasLength(1));
+      expect(mapInterface.scaleBarSettings.updates.single.enabled, isFalse);
+
+      // Even if a styled frame finishes while ornament settings are in flight,
+      // the cover stays up so the default scale bar, logo, and attribution
+      // never flash on screen.
+      final interval = _loadedEvent().timeInterval;
+      platform.onMapEvent!(StyleLoadedEventData(timeInterval: interval));
+      platform.onMapEvent!(
+        RenderFrameFinishedEventData(
+          timeInterval: interval,
+          renderMode: RenderMode.PARTIAL,
+          needsRepaint: true,
+          placementChanged: false,
+        ),
+      );
+      await tester.pump();
+      expect(find.text('Loading map…'), findsOneWidget);
+
+      chromeCompleter.complete();
+      await tester.pump();
+      expect(find.text('Loading map…'), findsNothing);
+
+      // MapLoaded reuses the completed chrome state without duplicate calls.
+      platform.onMapEvent!(_loadedEvent());
+      await tester.pump();
+      expect(mapInterface.logoSettings.updates, hasLength(1));
+      expect(mapInterface.attributionSettings.updates, hasLength(1));
+      expect(mapInterface.scaleBarSettings.updates, hasLength(1));
+    },
+  );
+
+  testWidgets(
+    'retries hiding ornaments on map loaded when the initial creation attempt fails',
+    (tester) async {
+      final platform = _TestMapPlatform();
+      var failFirstBatch = true;
+      final mapInterface = _FakeMapInterface(
+        onUpdateOrnament: () async {
+          if (failFirstBatch) {
+            throw StateError('transient channel failure');
+          }
+        },
+      );
+      MapboxMapsFlutterPlatform.instance = platform;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: MapProvider.buildMapView(latitude: 14.5, longitude: 120.9),
+          ),
+        ),
+      );
+
+      platform.onMapCreated!(mapInterface);
+      await tester.pump();
+      expect(find.text('Loading map…'), findsOneWidget);
+
+      failFirstBatch = false;
+      platform.onMapEvent!(_loadedEvent());
+      await tester.pump();
+
+      expect(find.text('Loading map…'), findsNothing);
+      expect(mapInterface.logoSettings.updates, hasLength(2));
+      expect(mapInterface.attributionSettings.updates, hasLength(2));
+      expect(mapInterface.scaleBarSettings.updates, hasLength(2));
+    },
+  );
 }
 
 final class _TestMapPlatform extends MapboxMapsFlutterPlatform {
   ViewportState? viewport;
   void Function(MapEvent)? onMapEvent;
+  PlatformMapCreatedCallback? onMapCreated;
 
   @override
   Widget buildView({
@@ -222,11 +319,92 @@ final class _TestMapPlatform extends MapboxMapsFlutterPlatform {
   }) {
     this.viewport = viewport;
     this.onMapEvent = onMapEvent;
+    this.onMapCreated = onMapCreated;
     return const SizedBox.expand();
   }
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+final class _FakeMapInterface implements MapboxMapPlatformInterface {
+  _FakeMapInterface({Future<void> Function()? onUpdateOrnament})
+    : logoSettings = _FakeLogoSettings(onUpdateOrnament),
+      attributionSettings = _FakeAttributionSettings(onUpdateOrnament),
+      scaleBarSettings = _FakeScaleBarSettings(onUpdateOrnament);
+
+  final _FakeLogoSettings logoSettings;
+  final _FakeAttributionSettings attributionSettings;
+  final _FakeScaleBarSettings scaleBarSettings;
+
+  @override
+  final StylePlatformInterface style = _FakeStyle();
+
+  @override
+  LogoSettingsPlatformInterface get logo => logoSettings;
+
+  @override
+  AttributionSettingsPlatformInterface get attribution => attributionSettings;
+
+  @override
+  ScaleBarSettingsPlatformInterface get scaleBar => scaleBarSettings;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+final class _FakeStyle implements StylePlatformInterface {
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+final class _FakeLogoSettings implements LogoSettingsPlatformInterface {
+  _FakeLogoSettings(this._onUpdate);
+
+  final Future<void> Function()? _onUpdate;
+  final List<LogoSettings> updates = <LogoSettings>[];
+
+  @override
+  Future<void> updateSettings(LogoSettings settings) {
+    updates.add(settings);
+    return _onUpdate?.call() ?? Future<void>.value();
+  }
+
+  @override
+  Future<LogoSettings> getSettings() async => LogoSettings();
+}
+
+final class _FakeAttributionSettings
+    implements AttributionSettingsPlatformInterface {
+  _FakeAttributionSettings(this._onUpdate);
+
+  final Future<void> Function()? _onUpdate;
+  final List<AttributionSettings> updates = <AttributionSettings>[];
+
+  @override
+  Future<void> updateSettings(AttributionSettings settings) {
+    updates.add(settings);
+    return _onUpdate?.call() ?? Future<void>.value();
+  }
+
+  @override
+  Future<AttributionSettings> getSettings() async => AttributionSettings();
+}
+
+final class _FakeScaleBarSettings implements ScaleBarSettingsPlatformInterface {
+  _FakeScaleBarSettings(this._onUpdate);
+
+  final Future<void> Function()? _onUpdate;
+  final List<ScaleBarSettings> updates = <ScaleBarSettings>[];
+
+  @override
+  Future<void> updateSettings(ScaleBarSettings settings) {
+    updates.add(settings);
+    return _onUpdate?.call() ?? Future<void>.value();
+  }
+
+  @override
+  Future<ScaleBarSettings> getSettings() async => ScaleBarSettings();
 }
 
 MapLoadedEventData _loadedEvent() => MapLoadedEventData(
