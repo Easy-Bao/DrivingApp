@@ -2,15 +2,26 @@ package email
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/hex"
 	"errors"
 	"fmt"
+	stdmail "net/mail"
 	"net/textproto"
+	"os"
 	"strings"
 	"time"
 
 	authports "github.com/Easy-Bao/DrivingApp/server/internal/modules/auth/app"
 	"github.com/Easy-Bao/DrivingApp/server/internal/platform/resilience"
 	mail "github.com/wneessen/go-mail"
+)
+
+const (
+	_headerAutoSubmitted       mail.Header = "Auto-Submitted"
+	_autoSubmittedGenerated                = "auto-generated"
+	_autoResponseSuppressValue             = "OOF, AutoReply"
+	_messageIDRandomBytes                  = 16
 )
 
 type Delivery func(
@@ -21,11 +32,20 @@ type Delivery func(
 	string,
 ) error
 
+type outboundMessage struct {
+	recipient string
+	subject   string
+	textBody  string
+	htmlBody  string
+}
+
+type messageDelivery func(context.Context, Config, outboundMessage) error
+
 type MailGatewayOption func(*MailGateway)
 
 type MailGateway struct {
 	config  Config
-	deliver Delivery
+	deliver messageDelivery
 	breaker *resilience.CircuitBreaker
 }
 
@@ -45,7 +65,9 @@ func NewMailGateway(config Config, options ...MailGatewayOption) *MailGateway {
 func WithDelivery(deliver Delivery) MailGatewayOption {
 	return func(gateway *MailGateway) {
 		if deliver != nil {
-			gateway.deliver = deliver
+			gateway.deliver = func(ctx context.Context, config Config, message outboundMessage) error {
+				return deliver(ctx, config, message.recipient, message.subject, message.textBody)
+			}
 		}
 	}
 }
@@ -89,14 +111,14 @@ func (gateway *MailGateway) Send(ctx context.Context, recipient, code string) er
 	if recipient == "" {
 		return fmt.Errorf("%w: recipient is empty", ErrInvalidConfig)
 	}
+	outbound := outboundMessage{
+		recipient: recipient,
+		subject:   gateway.config.Subject,
+		textBody:  verificationTextBody(gateway.config.FromName, code),
+		htmlBody:  verificationHTMLBody(gateway.config.FromName, code),
+	}
 	if err := gateway.breaker.Do(ctx, func(ctx context.Context) error {
-		err := gateway.deliver(
-			ctx,
-			gateway.config,
-			recipient,
-			gateway.config.Subject,
-			verificationBody(code),
-		)
+		err := gateway.deliver(ctx, gateway.config, outbound)
 		if isPermanentRecipientError(err) {
 			return resilience.NonTripError{Err: err}
 		}
@@ -125,14 +147,14 @@ func (gateway *MailGateway) NotifyEmailChanged(ctx context.Context, previousEmai
 	if previousEmail == "" || newEmail == "" {
 		return fmt.Errorf("%w: email change notification address is empty", ErrInvalidConfig)
 	}
-	const subject = "Your DriveApp email address changed"
-	body := fmt.Sprintf(
-		"The email address for your DriveApp account was changed to %s.\n\n"+
-			"If you did not make this change, reset your password and contact support.",
-		newEmail,
-	)
+	outbound := outboundMessage{
+		recipient: previousEmail,
+		subject:   emailChangedSubject(gateway.config.FromName),
+		textBody:  emailChangedTextBody(gateway.config.FromName, newEmail),
+		htmlBody:  emailChangedHTMLBody(gateway.config.FromName, newEmail),
+	}
 	if err := gateway.breaker.Do(ctx, func(ctx context.Context) error {
-		err := gateway.deliver(ctx, gateway.config, previousEmail, subject, body)
+		err := gateway.deliver(ctx, gateway.config, outbound)
 		if isPermanentRecipientError(err) {
 			return resilience.NonTripError{Err: err}
 		}
@@ -171,43 +193,99 @@ func isPermanentRecipientError(err error) bool {
 func deliverWithGoMail(
 	ctx context.Context,
 	config Config,
-	recipient string,
-	subject string,
-	body string,
+	outbound outboundMessage,
 ) error {
-	client, err := mail.NewClient(config.Host, clientOptions(config)...)
+	message, fromDomain, err := buildGoMailMessage(config, outbound)
+	if err != nil {
+		return err
+	}
+	helo := resolveHELO(config, fromDomain, os.Hostname)
+	client, err := mail.NewClient(strings.TrimSpace(config.Host), clientOptions(config, helo)...)
 	if err != nil {
 		return fmt.Errorf("create mail client: %w", err)
 	}
-
-	message := mail.NewMsg()
-	if config.FromName == "" {
-		err = message.From(config.From)
-	} else {
-		err = message.FromFormat(config.FromName, config.From)
-	}
-	if err != nil {
-		return fmt.Errorf("set mail sender: %w", err)
-	}
-	if err := message.To(recipient); err != nil {
-		return resilience.NonTripError{Err: fmt.Errorf("set mail recipient: %w", err)}
-	}
-	message.Subject(subject)
-	message.SetBodyString(mail.TypeTextPlain, body)
-
 	if err := client.DialAndSendWithContext(ctx, message); err != nil {
 		return fmt.Errorf("deliver mail: %w", err)
 	}
 	return nil
 }
 
-func clientOptions(config Config) []mail.Option {
+func buildGoMailMessage(config Config, outbound outboundMessage) (*mail.Msg, string, error) {
+	parsedFrom, fromDomain, err := parseSenderAddress(config.From)
+	if err != nil {
+		return nil, "", fmt.Errorf("parse mail sender: %w", err)
+	}
+	messageID, err := generateMessageID(fromDomain)
+	if err != nil {
+		return nil, "", fmt.Errorf("generate message id: %w", err)
+	}
+
+	// Suppress go-mail's default User-Agent header (which embeds a repository
+	// URL) and assign a sender-domain Message-ID so containers do not emit
+	// bare container IDs in RFC 5322 headers.
+	message := mail.NewMsg(mail.WithNoDefaultUserAgent())
+	if err := message.EnvelopeFrom(parsedFrom.Address); err != nil {
+		return nil, "", fmt.Errorf("set mail envelope sender: %w", err)
+	}
+	displayName := strings.TrimSpace(config.FromName)
+	if displayName == "" {
+		displayName = strings.TrimSpace(parsedFrom.Name)
+	}
+	message.FromMailAddress(&stdmail.Address{
+		Name:    displayName,
+		Address: parsedFrom.Address,
+	})
+	if err := message.To(outbound.recipient); err != nil {
+		return nil, "", resilience.NonTripError{Err: fmt.Errorf("set mail recipient: %w", err)}
+	}
+	message.Subject(outbound.subject)
+	message.SetDateWithValue(time.Now().UTC())
+	message.SetMessageIDWithValue(messageID)
+	message.SetGenHeader(_headerAutoSubmitted, _autoSubmittedGenerated)
+	message.SetGenHeader(mail.HeaderXAutoResponseSuppress, _autoResponseSuppressValue)
+	message.SetBodyString(mail.TypeTextPlain, outbound.textBody)
+	if outbound.htmlBody != "" {
+		message.AddAlternativeString(mail.TypeTextHTML, outbound.htmlBody)
+	}
+	return message, fromDomain, nil
+}
+
+func generateMessageID(domain string) (string, error) {
+	token := make([]byte, _messageIDRandomBytes)
+	if _, err := rand.Read(token); err != nil {
+		return "", err
+	}
+	return fmt.Sprintf("%d.%s@%s", time.Now().UTC().UnixNano(), hex.EncodeToString(token), domain), nil
+}
+
+// resolveHELO ensures the SMTP EHLO greeting always presents a valid FQDN
+// instead of falling back to an unqualified container or workstation hostname.
+func resolveHELO(config Config, fromDomain string, hostname func() (string, error)) string {
+	if helo := strings.TrimSpace(config.HELO); helo != "" {
+		return strings.ToLower(helo)
+	}
+	if hostname != nil {
+		if host, err := hostname(); err == nil && isValidFQDN(host) {
+			return strings.ToLower(strings.TrimSpace(host))
+		}
+	}
+	return fromDomain
+}
+
+func clientOptions(config Config, helo string) []mail.Option {
+	authType := mail.SMTPAuthAutoDiscover
+	if config.Security == _securityNone {
+		authType = mail.SMTPAuthPlain
+	}
 	options := []mail.Option{
 		mail.WithPort(config.Port),
 		mail.WithTimeout(config.Timeout),
-		mail.WithSMTPAuth(mail.SMTPAuthPlain),
+		mail.WithSMTPAuth(authType),
 		mail.WithUsername(config.Username),
 		mail.WithPassword(config.Password),
+	}
+	if helo != "" {
+		options = append(options, mail.WithHELO(helo))
 	}
 	switch config.Security {
 	case _securitySSL:
@@ -215,7 +293,7 @@ func clientOptions(config Config) []mail.Option {
 	case _securityNone:
 		options = append(options, mail.WithTLSPolicy(mail.NoTLS))
 	default:
-		options = append(options, mail.WithTLSPortPolicy(mail.TLSMandatory))
+		options = append(options, mail.WithTLSPolicy(mail.TLSMandatory))
 	}
 	return options
 }

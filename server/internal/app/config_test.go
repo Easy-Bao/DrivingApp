@@ -85,6 +85,7 @@ func TestLoadApplicationReadsOverrides(t *testing.T) {
 		"MAIL_FROM":                               "noreply@example.test",
 		"MAIL_FROM_NAME":                          "EasyRide",
 		"MAIL_SUBJECT":                            "Sign in to EasyRide",
+		"MAIL_HELO_HOST":                          "mail.easyride.test",
 		"MAIL_SECURITY":                           "ssl",
 		"MAIL_TIMEOUT":                            "4s",
 		"MINIO_USE_SSL":                           "true",
@@ -116,8 +117,10 @@ func TestLoadApplicationReadsOverrides(t *testing.T) {
 		config.PostgresPool.ConnectionMaxLifetimeJitter != 2*time.Minute {
 		t.Fatalf("postgres pool overrides = %#v", config.PostgresPool)
 	}
-	if config.Mail.Port != 465 || config.Mail.Security != "ssl" || config.Mail.Timeout != 4*time.Second {
-		t.Fatalf("mail overrides = port %d, security %q, timeout %s", config.Mail.Port, config.Mail.Security, config.Mail.Timeout)
+	if config.Mail.Port != 465 || config.Mail.Security != "ssl" || config.Mail.Timeout != 4*time.Second ||
+		config.Mail.HELO != "mail.easyride.test" {
+		t.Fatalf("mail overrides = port %d, security %q, timeout %s, helo %q",
+			config.Mail.Port, config.Mail.Security, config.Mail.Timeout, config.Mail.HELO)
 	}
 	if !config.MinIO.Secure || config.RideLifecycle.PassengerWaitDuration != 10*time.Minute ||
 		config.RideLifecycle.DriverLocationMaxAge != 60*time.Second || config.RideLifecycle.ArrivalRadiusMeters != 180.5 ||
@@ -173,6 +176,16 @@ func TestLoadApplicationRejectsInvalidEnvironment(t *testing.T) {
 		},
 		"invalid mail security": func(values map[string]string) {
 			values["MAIL_SECURITY"] = "plain"
+		},
+		"invalid mail helo host": func(values map[string]string) {
+			values["MAIL_HELO_HOST"] = "container1234"
+		},
+		"invalid mail from": func(values map[string]string) {
+			values["MAIL_HOST"] = "mail.example.test"
+			values["MAIL_PORT"] = "587"
+			values["MAIL_USERNAME"] = "mailer"
+			values["MAIL_PASSWORD"] = "test-password"
+			values["MAIL_FROM"] = "noreply@localhost"
 		},
 		"fractional lifecycle duration": func(values map[string]string) {
 			values["PASSENGER_NO_SHOW_WAIT"] = "1500ms"

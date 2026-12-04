@@ -51,6 +51,7 @@ func loadMailConfig(getenv environmentReader) (email.Config, error) {
 		From:     strings.TrimSpace(getenv("MAIL_FROM")),
 		FromName: valueOrDefault(getenv, "MAIL_FROM_NAME", "DriveApp"),
 		Subject:  valueOrDefault(getenv, "MAIL_SUBJECT", "DriveApp verification code"),
+		HELO:     strings.TrimSpace(getenv("MAIL_HELO_HOST")),
 		Security: strings.ToLower(valueOrDefault(getenv, "MAIL_SECURITY", "starttls")),
 		Timeout:  10 * time.Second,
 	}
