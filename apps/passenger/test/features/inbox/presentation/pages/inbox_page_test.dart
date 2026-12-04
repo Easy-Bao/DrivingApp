@@ -608,6 +608,60 @@ void main() {
     },
   );
 
+  testWidgets(
+    'auto-dismisses the delete notification snackbar after 5 seconds and commits deletion',
+    (tester) async {
+      final session = MockSessionBloc();
+      when(() => session.state)
+          .thenReturn(const AuthenticatedSession(passengerId: 'p'));
+      final repository = MockDismissibleInboxRepository();
+      when(() => repository.fetchPassengerNotifications('p')).thenAnswer(
+        (_) async => Ok([
+          InboxNotification(
+            id: '78',
+            title: 'Ride completed',
+            message: 'Receipt ready',
+            timestamp: DateTime.now(),
+            type: 'ride',
+            isRead: false,
+          ),
+        ]),
+      );
+      when(() => repository.deletePassengerNotification('p', '78'))
+          .thenAnswer((_) async => const Ok(null));
+
+      final cubit = InboxCubit(inboxRepository: repository);
+      addTearDown(cubit.close);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.main,
+          home: BlocProvider<SessionBloc>.value(
+            value: session,
+            child: InboxPage(inboxCubit: cubit),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.drag(
+        find.byKey(const ValueKey<String>('inbox-dismissible-78')),
+        const Offset(-500, 0),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Notification deleted.'), findsOneWidget);
+      expect(find.text('Undo'), findsOneWidget);
+
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Notification deleted.'), findsNothing);
+      expect(find.byType(SnackBar), findsNothing);
+      verify(() => repository.deletePassengerNotification('p', '78')).called(1);
+    },
+  );
+
   testWidgets('a filter with no matches yet keeps load more reachable', (
     tester,
   ) async {

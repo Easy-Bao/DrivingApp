@@ -13,7 +13,7 @@ enum AppSnackBarTone { success, info, warning, error }
 class AppSnackBar._() {
   static const Duration defaultDuration = Duration(seconds: 4);
   static const Duration errorDuration = Duration(seconds: 5);
-  static const Duration actionDuration = Duration(seconds: 6);
+  static const Duration actionDuration = Duration(seconds: 5);
 
   static void show(
     BuildContext context,
@@ -44,12 +44,13 @@ class AppSnackBar._() {
             : defaultDuration);
 
     messenger
-      ..hideCurrentSnackBar()
+      ..clearSnackBars()
       ..showSnackBar(
         SnackBar(
           behavior: SnackBarBehavior.floating,
           dismissDirection: DismissDirection.down,
           duration: resolvedDuration,
+          persist: false,
           margin: margin,
           elevation: 3,
           padding: const EdgeInsetsDirectional.only(

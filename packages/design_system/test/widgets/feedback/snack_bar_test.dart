@@ -75,6 +75,8 @@ void main() {
 
     final withAction = tester.widget<SnackBar>(find.byType(SnackBar));
     expect(withAction.duration, AppSnackBar.actionDuration);
+    expect(withAction.duration, const Duration(seconds: 5));
+    expect(withAction.persist, isFalse);
     expect(withAction.action, isNotNull);
     expect(
       withAction.action!.textColor,
@@ -89,6 +91,35 @@ void main() {
 
     final withoutCallback = tester.widget<SnackBar>(find.byType(SnackBar));
     expect(withoutCallback.duration, AppSnackBar.defaultDuration);
+    expect(withoutCallback.persist, isFalse);
     expect(withoutCallback.action, isNull);
   });
+
+  testWidgets(
+    'automatically dismisses action snack bars after 5 seconds without manual swipe',
+    (tester) async {
+      final context = await pumpHost(tester);
+
+      AppSnackBar.show(
+        context,
+        'Notification deleted.',
+        tone: AppSnackBarTone.info,
+        actionLabel: 'Undo',
+        onAction: () {},
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Notification deleted.'), findsOneWidget);
+      expect(find.text('Undo'), findsOneWidget);
+
+      await tester.pump(const Duration(seconds: 4));
+      expect(find.text('Notification deleted.'), findsOneWidget);
+
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Notification deleted.'), findsNothing);
+      expect(find.byType(SnackBar), findsNothing);
+    },
+  );
 }
