@@ -240,6 +240,48 @@ void main() {
 
     expect(selectedRideId, 'active-ride');
   });
+
+  testWidgets(
+    'centers the category loading indicator in the remaining viewport area',
+    (tester) async {
+      tester.view.physicalSize = const Size(400, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.main,
+          home: Scaffold(
+            body: RideHistoryListView(
+              activeRides: const [],
+              pastRides: const [],
+              referenceTime: referenceTime,
+              onRideTap: (_) {},
+              filter: RideHistoryFilter.completed,
+              isFiltering: true,
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      final filterRect = tester.getRect(
+        find.byKey(const ValueKey<String>('activity-filter-completed')),
+      );
+      final spinnerFinder = find.byKey(
+        const ValueKey<String>('activity-filter-loading'),
+      );
+      expect(spinnerFinder, findsOneWidget);
+      final spinnerCenter = tester.getCenter(spinnerFinder);
+
+      expect(spinnerCenter.dx, closeTo(200, 1));
+      final visibleBottom = 800 - (AppFloatingTabBar.height + 10);
+      final expectedCenterY =
+          (filterRect.bottom + AppSpacing.lg + visibleBottom) / 2;
+      expect(spinnerCenter.dy, closeTo(expectedCenterY, 4));
+    },
+  );
 }
 
 Future<void> _pumpHistory(

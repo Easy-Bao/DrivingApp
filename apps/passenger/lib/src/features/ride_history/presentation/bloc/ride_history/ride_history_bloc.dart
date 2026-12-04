@@ -26,6 +26,7 @@ class RideHistoryBloc({
   final SessionBloc? _sessionBloc = sessionBloc;
   StreamSubscription<String?>? _sessionSubscription;
   AppLifecyclePeriodicTask? _automaticRetryTask;
+  final Map<RideHistoryFilter, _CachedFilterPage> _filterCache = {};
   int _generation = 0;
 
   static const _automaticRetryInterval = Duration(seconds: 15);
@@ -60,6 +61,7 @@ class RideHistoryBloc({
   this : super(const RideHistoryInitial()) {
     on<_RideHistorySessionChanged>((event, emit) {
       unawaited(_stopAutomaticRetry());
+      _filterCache.clear();
       emit(const RideHistoryInitial());
     });
     var owner = sessionBloc == null ? null : _sessionOwner(sessionBloc.state);
@@ -89,6 +91,29 @@ class RideHistoryBloc({
     final current = state;
     if (current is! RideHistoryLoaded) return;
     if (event.filter == current.filter) return;
+
+    if (!current.isFiltering && current.loadMoreError == null) {
+      _cacheFilterPage(current);
+    }
+
+    final cached = _cachedOrDerivedPage(event.filter);
+    if (cached != null) {
+      _generation++;
+      emit(
+        RideHistoryLoaded(
+          past: cached.past,
+          upcoming: current.upcoming,
+          hasMore: cached.hasMore,
+          nextOffset: cached.nextOffset,
+          nextCursor: cached.nextCursor,
+          weeklyFareAmount: current.weeklyFareAmount,
+          weeklyRideCount: current.weeklyRideCount,
+          filter: event.filter,
+        ),
+      );
+      return;
+    }
+
     await _fetchFiltered(
       event.passengerId,
       current.copyWith(filter: event.filter),
@@ -124,15 +149,22 @@ class RideHistoryBloc({
     }
     result.fold(
       // An empty cursor asks for the first page again, so Retry works.
-      (failure) => emit(
-        pending.copyWith(
-          isFiltering: false,
-          hasMore: true,
-          nextCursor: '',
-          loadMoreError: ErrorHandler.getErrorMessage(failure),
-        ),
-      ),
-      (page) => emit(_loadedState(page, base: pending)),
+      (failure) {
+        _filterCache.remove(base.filter);
+        emit(
+          pending.copyWith(
+            isFiltering: false,
+            hasMore: true,
+            nextCursor: '',
+            loadMoreError: ErrorHandler.getErrorMessage(failure),
+          ),
+        );
+      },
+      (page) {
+        final loaded = _loadedState(page, base: pending);
+        _cacheFilterPage(loaded);
+        emit(loaded);
+      },
     );
   }
 
@@ -142,6 +174,7 @@ class RideHistoryBloc({
   ) async {
     if (!_canLoad(event.passengerId)) return;
     unawaited(_stopAutomaticRetry());
+    _filterCache.clear();
     var existingRideCount = 0;
     final currentState = state;
     if (currentState is RideHistoryLoaded) {
@@ -160,9 +193,13 @@ class RideHistoryBloc({
       final current = state;
       if (current is RideHistoryLoaded && current.isFiltered) {
         if (_canLoad(event.passengerId)) {
+          _filterCache.clear();
           await _fetchFiltered(event.passengerId, current, emit);
         }
         return;
+      }
+      if (_canLoad(event.passengerId)) {
+        _filterCache.clear();
       }
       await _fetchAndEmit(event.passengerId, emit);
     } finally {
@@ -204,17 +241,17 @@ class RideHistoryBloc({
       },
       (overview) {
         unawaited(_stopAutomaticRetry());
-        emit(
-          _loadedState(
-            overview.rides,
-            base: RideHistoryLoaded(
-              past: const [],
-              upcoming: const [],
-              weeklyFareAmount: overview.weeklyFareAmount,
-              weeklyRideCount: overview.weeklyRideCount,
-            ),
+        final loaded = _loadedState(
+          overview.rides,
+          base: RideHistoryLoaded(
+            past: const [],
+            upcoming: const [],
+            weeklyFareAmount: overview.weeklyFareAmount,
+            weeklyRideCount: overview.weeklyRideCount,
           ),
         );
+        _cacheFilterPage(loaded);
+        emit(loaded);
       },
     );
   }
@@ -300,9 +337,13 @@ class RideHistoryBloc({
             ride.id: ride,
           for (final ride in page.items) ride.id: ride,
         };
-        emit(
-          _loadedState(page, rides: ridesById.values.toList(), base: current),
+        final loaded = _loadedState(
+          page,
+          rides: ridesById.values.toList(),
+          base: current,
         );
+        _cacheFilterPage(loaded);
+        emit(loaded);
       },
     );
   }
@@ -337,4 +378,58 @@ class RideHistoryBloc({
       filter: base.filter,
     );
   }
+
+  void _cacheFilterPage(RideHistoryLoaded loaded) {
+    _filterCache[loaded.filter] = _CachedFilterPage(
+      past: List<RideHistory>.unmodifiable(loaded.past),
+      hasMore: loaded.hasMore,
+      nextOffset: loaded.nextOffset,
+      nextCursor: loaded.nextCursor,
+    );
+  }
+
+  _CachedFilterPage? _cachedOrDerivedPage(RideHistoryFilter filter) {
+    final direct = _filterCache[filter];
+    if (direct != null) return direct;
+    if (filter == RideHistoryFilter.all) return null;
+    final allPage = _filterCache[RideHistoryFilter.all];
+    if (allPage == null || allPage.hasMore) return null;
+    final derived = _CachedFilterPage(
+      past: List<RideHistory>.unmodifiable(
+        _filterPastRides(allPage.past, filter),
+      ),
+      hasMore: false,
+      nextOffset: null,
+      nextCursor: null,
+    );
+    _filterCache[filter] = derived;
+    return derived;
+  }
+
+  List<RideHistory> _filterPastRides(
+    List<RideHistory> past,
+    RideHistoryFilter filter,
+  ) => switch (filter) {
+    RideHistoryFilter.all => past,
+    RideHistoryFilter.completed =>
+      past
+          .where((r) => RideStatus.fromString(r.status) == RideStatus.completed)
+          .toList(growable: false),
+    RideHistoryFilter.cancelled =>
+      past
+          .where((r) => RideStatus.fromString(r.status) == RideStatus.cancelled)
+          .toList(growable: false),
+  };
+}
+
+final class const _CachedFilterPage({
+  required this.past,
+  required this.hasMore,
+  required this.nextOffset,
+  required this.nextCursor,
+}) {
+  final List<RideHistory> past;
+  final bool hasMore;
+  final int? nextOffset;
+  final String? nextCursor;
 }

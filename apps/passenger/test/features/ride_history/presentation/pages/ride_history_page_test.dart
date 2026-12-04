@@ -222,7 +222,7 @@ void main() {
   });
 
   testWidgets(
-    'keeps the activity list mounted without flashing No rides yet when returning from Completed to All',
+    'switches categories without showing a loading spinner when all rides are already loaded',
     (tester) async {
       final sessionBloc = SessionBloc(
         sessionRepository: _AuthenticatedSessionRepository(),
@@ -258,17 +258,71 @@ void main() {
       await tester.tap(
         find.byKey(const ValueKey<String>('activity-filter-completed')),
       );
-      await tester.pumpAndSettle();
+      await tester.pump();
 
+      expect(find.byType(CircularProgressIndicator), findsNothing);
       expect(find.text('City Mall'), findsOneWidget);
       expect(find.text('Harbor Pier'), findsNothing);
 
-      final allTabCompleter =
-          Completer<Result<OffsetPage<RideHistory>, Failure>>();
-      repository.pendingAllTab = allTabCompleter;
+      await tester.tap(
+        find.byKey(const ValueKey<String>('activity-filter-cancelled')),
+      );
+      await tester.pump();
+
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+      expect(find.text('City Mall'), findsNothing);
+      expect(find.text('Harbor Pier'), findsOneWidget);
 
       await tester.tap(
         find.byKey(const ValueKey<String>('activity-filter-all')),
+      );
+      await tester.pump();
+
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+      expect(find.text('No rides yet'), findsNothing);
+      expect(find.text('City Mall'), findsOneWidget);
+      expect(find.text('Harbor Pier'), findsOneWidget);
+      expect(repository.filterCalls, 0);
+    },
+  );
+
+  testWidgets(
+    'keeps the activity list mounted with a centered loader only for an uncached server category and reuses it on return',
+    (tester) async {
+      final sessionBloc = SessionBloc(
+        sessionRepository: _AuthenticatedSessionRepository(),
+      );
+      final completedCompleter =
+          Completer<Result<OffsetPage<RideHistory>, Failure>>();
+      final repository = _TabSwitchingRideHistoryRepository(
+        overviewHasMore: true,
+        pendingCompletedTab: completedCompleter,
+      );
+      addTearDown(sessionBloc.close);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.main,
+          home: AppNetworkStatusScope(
+            isUnavailable: false,
+            child: MultiBlocProvider(
+              providers: [
+                BlocProvider<SessionBloc>.value(value: sessionBloc),
+                BlocProvider<RideHistoryBloc>(
+                  create: (_) => RideHistoryBloc(repository: repository),
+                ),
+              ],
+              child: const RideHistoryPage(),
+            ),
+          ),
+        ),
+      );
+
+      sessionBloc.add(const SessionStarted());
+      await tester.pumpAndSettle();
+
+      await tester.tap(
+        find.byKey(const ValueKey<String>('activity-filter-completed')),
       );
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 50));
@@ -278,12 +332,17 @@ void main() {
         find.byKey(const ValueKey<String>('passenger-activity-history')),
         findsOneWidget,
       );
-      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey<String>('activity-filter-loading')),
+        findsOneWidget,
+      );
 
-      allTabCompleter.complete(
+      completedCompleter.complete(
         Ok(
           OffsetPage<RideHistory>(
-            items: repository.allRides,
+            items: repository.allRides
+                .where((r) => r.status == 'completed')
+                .toList(),
             hasMore: false,
             nextOffset: null,
           ),
@@ -291,10 +350,29 @@ void main() {
       );
       await tester.pumpAndSettle();
 
+      expect(find.text('City Mall'), findsOneWidget);
+      expect(find.text('Harbor Pier'), findsNothing);
+
+      // Returning to All and back to Completed uses the cached category pages.
+      await tester.tap(
+        find.byKey(const ValueKey<String>('activity-filter-all')),
+      );
+      await tester.pump();
+
+      expect(find.byType(CircularProgressIndicator), findsNothing);
       expect(find.text('No rides yet'), findsNothing);
       expect(find.text('City Mall'), findsOneWidget);
       expect(find.text('Harbor Pier'), findsOneWidget);
-      expect(find.byType(TextField), findsNothing);
+
+      await tester.tap(
+        find.byKey(const ValueKey<String>('activity-filter-completed')),
+      );
+      await tester.pump();
+
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+      expect(find.text('City Mall'), findsOneWidget);
+      expect(find.text('Harbor Pier'), findsNothing);
+      expect(repository.filterCalls, 1);
     },
   );
 }
@@ -427,7 +505,14 @@ final class _RecoveringRideHistoryRepository implements RideHistoryRepository {
 
 final class _TabSwitchingRideHistoryRepository
     implements RideHistoryRepository {
-  Completer<Result<OffsetPage<RideHistory>, Failure>>? pendingAllTab;
+  _TabSwitchingRideHistoryRepository({
+    this.overviewHasMore = false,
+    this.pendingCompletedTab,
+  });
+
+  final bool overviewHasMore;
+  Completer<Result<OffsetPage<RideHistory>, Failure>>? pendingCompletedTab;
+  int filterCalls = 0;
 
   final List<RideHistory> allRides = const [
     RideHistory(
@@ -473,8 +558,9 @@ final class _TabSwitchingRideHistoryRepository
       RideHistoryOverview(
         rides: OffsetPage<RideHistory>(
           items: allRides,
-          hasMore: false,
+          hasMore: overviewHasMore,
           nextOffset: null,
+          nextCursor: overviewHasMore ? 'cursor-1' : null,
         ),
         weeklyFareAmount: 12000,
         weeklyRideCount: 1,
@@ -490,8 +576,9 @@ final class _TabSwitchingRideHistoryRepository
     String? cursor,
     String? status,
   }) {
-    if (status == null && pendingAllTab != null) {
-      return pendingAllTab!.future;
+    filterCalls++;
+    if (status == 'completed' && pendingCompletedTab != null) {
+      return pendingCompletedTab!.future;
     }
     final items = switch (status) {
       'completed' => allRides.where((r) => r.status == 'completed').toList(),

@@ -191,13 +191,28 @@ class _RideHistoryListViewState extends State<RideHistoryListView> {
               ),
             ),
           if (widget.isFiltering)
-            const SliverToBoxAdapter(
+            SliverFillRemaining(
+              hasScrollBody: false,
               child: Padding(
-                padding: EdgeInsets.only(top: AppSpacing.xl),
+                padding: EdgeInsets.fromLTRB(
+                  horizontalPadding,
+                  AppSpacing.xl,
+                  horizontalPadding,
+                  (widget.showBackButton
+                          ? MediaQuery.paddingOf(context).bottom
+                          : AppFloatingTabBar.height +
+                                MediaQuery.paddingOf(context).bottom +
+                                10) +
+                      AppSpacing.xl,
+                ),
                 child: Center(
                   child: SizedBox.square(
+                    key: const ValueKey<String>('activity-filter-loading'),
                     dimension: 22,
-                    child: CircularProgressIndicator(strokeWidth: 2),
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: context.colorScheme.onSurface,
+                    ),
                   ),
                 ),
               ),
@@ -229,7 +244,8 @@ class _RideHistoryListViewState extends State<RideHistoryListView> {
               ),
               sliver: SliverToBoxAdapter(child: _buildLoadMore()),
             ),
-          if (_filteredRides.isNotEmpty || showLoadMore)
+          if (!widget.isFiltering &&
+              (_filteredRides.isNotEmpty || showLoadMore))
             const SliverToBoxAdapter(child: SizedBox(height: 112)),
         ],
       ),
