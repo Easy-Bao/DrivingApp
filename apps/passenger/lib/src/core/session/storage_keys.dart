@@ -17,6 +17,7 @@ extension type const StorageKeys._(int _) {
   static const String passengerGender = 'passenger_gender';
   static const String passengerAvatarPath = 'passenger_avatar_path';
   static const String savedPlaces = 'passenger_saved_places_v1';
+  static const String chatReadAtPrefix = 'chat_read_at_';
 
   static const List<String> profileCacheKeys = [
     passengerName,
@@ -28,5 +29,9 @@ extension type const StorageKeys._(int _) {
     savedPlaces,
   ];
 
-  static String chatReadAt(String rideId) => 'chat_read_at_${rideId.trim()}';
+  static bool isProfileCacheKey(String key) =>
+      profileCacheKeys.contains(key) || key.startsWith('${savedPlaces}_');
+
+  static String chatReadAt(String rideId) =>
+      '$chatReadAtPrefix${rideId.trim()}';
 }

@@ -339,7 +339,9 @@ Future<Position> _defaultReadCurrentPosition() => Geolocator.getCurrentPosition(
 Future<void> _defaultClearProfileCache() async {
   try {
     final preferences = await SharedPreferences.getInstance();
-    for (final key in StorageKeys.profileCacheKeys) {
+    for (final key in preferences.getKeys().where(
+      StorageKeys.isProfileCacheKey,
+    )) {
       await preferences.remove(key);
     }
   } catch (_) {}

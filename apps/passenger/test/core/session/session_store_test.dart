@@ -26,6 +26,7 @@ void main() {
     });
     when(() => storage.read(key: any(named: 'key')))
         .thenAnswer((call) async => stored[call.namedArguments[#key]]);
+    when(() => storage.readAll()).thenAnswer((_) async => Map.of(stored));
     when(() => storage.delete(key: any(named: 'key'))).thenAnswer((call) async {
       stored.remove(call.namedArguments[#key]);
     });
@@ -90,6 +91,20 @@ void main() {
 
     verify(() => storage.delete(key: StorageKeys.activeRideId)).called(1);
   });
+
+  test(
+    'clears all ride read markers but keeps unrelated secure keys',
+    () async {
+      stored['unrelated'] = 'kept';
+      final readAt = DateTime.utc(2026, 9, 18);
+      await sessionStore.saveChatReadAt('ride-1', readAt);
+      await sessionStore.saveChatReadAt('ride-2', readAt);
+
+      await sessionStore.clearAll();
+
+      expect(stored, {'unrelated': 'kept'});
+    },
+  );
 
   test('keeps granular token deletion behavior', () async {
     await sessionStore.deleteToken();

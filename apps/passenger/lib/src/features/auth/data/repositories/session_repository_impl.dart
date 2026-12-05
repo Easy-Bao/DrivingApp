@@ -56,7 +56,9 @@ final class SessionRepositoryImpl implements SessionRepository {
     try {
       await Future.wait([
         _secureSessionService.clearAll(),
-        for (final key in StorageKeys.profileCacheKeys)
+        for (final key in _preferences.getKeys().where(
+          StorageKeys.isProfileCacheKey,
+        ))
           _preferences.remove(key),
       ]);
       return const Ok(Session.guest());

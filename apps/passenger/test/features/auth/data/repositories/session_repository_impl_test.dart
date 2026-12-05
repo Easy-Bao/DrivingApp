@@ -42,9 +42,12 @@ void main() {
       'passenger_gender': 'Female',
       'passenger_avatar_path': '/tmp/old-avatar.png',
       'passenger_saved_places_v1': '[{"label":"Home"}]',
+      'passenger_saved_places_v1_old-account': '[{"label":"Home"}]',
+      'unrelated': 'kept',
     });
     final preferences = await SharedPreferences.getInstance();
     final storage = MockFlutterSecureStorage();
+    when(() => storage.readAll()).thenAnswer((_) async => {});
     when(() => storage.delete(key: any(named: 'key'))).thenAnswer((_) async {});
     final repository = SessionRepositoryImpl(
       secureSessionService: SessionStore(storage: storage),
@@ -62,14 +65,17 @@ void main() {
       'passenger_gender',
       'passenger_avatar_path',
       'passenger_saved_places_v1',
+      'passenger_saved_places_v1_old-account',
     ]) {
       expect(preferences.containsKey(key), isFalse, reason: key);
     }
+    expect(preferences.getString('unrelated'), 'kept');
   });
 
   test('sign out revokes the refresh token before clearing it', () async {
     SharedPreferences.setMockInitialValues({});
     final storage = MockFlutterSecureStorage();
+    when(() => storage.readAll()).thenAnswer((_) async => {});
     final calls = <String>[];
     when(() => storage.read(key: StorageKeys.refreshToken))
         .thenAnswer((_) async {

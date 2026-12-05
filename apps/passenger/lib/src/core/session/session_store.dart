@@ -249,6 +249,10 @@ class SessionStore({FlutterSecureStorage? storage})
 
   Future<void> clearAll() async {
     await _deleteKeys(_sessionKeys);
+    final stored = await _storage.readAll();
+    await _deleteKeys(
+      stored.keys.where((key) => key.startsWith(StorageKeys.chatReadAtPrefix)),
+    );
     _temporaryValues.clear();
     _persistent = true;
     for (final listener in List<void Function()>.of(_sessionClearedListeners)) {
