@@ -576,6 +576,35 @@ void main() {
       },
     );
 
+    const retainedBid = {'id': 'pending-bid'};
+    const restoredTrip = RideSnapshot(
+      id: 'restored-trip',
+      status: 'accepted',
+      pickupName: 'Pickup',
+      dropoffName: 'Dropoff',
+    );
+    blocTest<DashboardCubit, DashboardState>(
+      'restores an active trip without clearing offers when the offer refresh failed',
+      build: () {
+        when(() => repo.getDispatchSnapshot(includeOffers: true)).thenAnswer(
+          (_) async => const Ok(
+            DispatchSnapshot(activeRides: [restoredTrip], rideOffers: null),
+          ),
+        );
+        return _makeCubit(repo);
+      },
+      seed: () =>
+          const DashboardState(isOnline: true, activeBids: [retainedBid]),
+      act: (cubit) => cubit.loadDispatchSnapshot(silent: true),
+      expect: () => const [
+        DashboardState(
+          isOnline: true,
+          activeBids: [retainedBid],
+          activeRides: [restoredTrip],
+        ),
+      ],
+    );
+
     test('ignores a stale snapshot after a realtime ride is matched', () async {
       final response = Completer<Result<DispatchSnapshot, Failure>>();
       when(() => repo.getDispatchSnapshot(includeOffers: true))

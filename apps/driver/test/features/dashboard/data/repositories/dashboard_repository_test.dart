@@ -145,7 +145,7 @@ void main() {
     },
   );
 
-  test('maps one active ride from the active-history response', () async {
+  test('keeps the active ride when active offers fail to load', () async {
     final availabilityDataSource = MockAvailabilityRemoteDataSource();
     final sessionService = MockSecureSessionService();
 
@@ -175,7 +175,7 @@ void main() {
       ),
     );
     when(() => _rideOfferDataSource.fetchActiveBids())
-        .thenAnswer((_) async => const []);
+        .thenThrow(_httpFailure(statusCode: 503));
 
     final repository = _buildRepository(
       availabilityDataSource: availabilityDataSource,
@@ -190,6 +190,13 @@ void main() {
         (snapshot) => snapshot.activeRide?.id,
       ),
       'ride-42',
+    );
+    expect(
+      result.fold(
+        (_) => fail('Expected an active ride.'),
+        (snapshot) => snapshot.rideOffers,
+      ),
+      isNull,
     );
     verify(
       () => _rideHistoryRepository.fetchTripHistory(

@@ -6,5 +6,5 @@ class const DispatchSnapshot({
 }) {
   final List<RideSnapshot> activeRides;
   RideSnapshot? get activeRide => activeRides.firstOrNull;
-  final List<Map<String, dynamic>> rideOffers;
+  final List<Map<String, dynamic>>? rideOffers;
 }

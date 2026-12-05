@@ -200,9 +200,10 @@ class DashboardCubit({
           );
           final isFull = activeRides.length >= DashboardState.maxActiveBookings;
           _silentDispatchRetryAfter = null;
-          final partitioned = shouldIncludeOffers
+          final offers = snapshot.rideOffers;
+          final partitioned = shouldIncludeOffers && offers != null
               ? _offerStore.partitionSnapshotOffers(
-                  snapshotOffers: snapshot.rideOffers,
+                  snapshotOffers: offers,
                   currentSubmittedOffers: state.submittedOffers,
                   preserveLocalSubmissions:
                       submittedOfferRevision != _submittedOfferRevision,

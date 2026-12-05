@@ -374,7 +374,9 @@ final class DashboardRepositoryImpl implements DashboardRepository {
         ),
       );
     } catch (error) {
-      return Err(_mapExceptionToFailure(error));
+      return Err(
+        _mapDashboardReadFailure(error, 'Unable to load driver statistics.'),
+      );
     }
   }
 
@@ -397,8 +399,8 @@ final class DashboardRepositoryImpl implements DashboardRepository {
           activeOnly: true,
         ),
         includeOffers
-            ? _rideOfferDataSource.fetchActiveBids()
-            : Future.value(const <Map<String, dynamic>>[]),
+            ? _loadDispatchOffers()
+            : Future<List<Map<String, dynamic>>?>.value(),
       ).wait;
       return await tripResult.fold(Err.new, (page) {
         final activeRides = page.items
@@ -412,7 +414,27 @@ final class DashboardRepositoryImpl implements DashboardRepository {
         );
       });
     } catch (error) {
-      return Err(_mapExceptionToFailure(error));
+      return Err(
+        _mapDashboardReadFailure(error, 'Unable to load active trips.'),
+      );
+    }
+  }
+
+  Failure _mapDashboardReadFailure(Object error, String message) {
+    if (error is CacheException) return _mapExceptionToFailure(error);
+    return FailureMapper.fromException(error, serverMessage: message);
+  }
+
+  Future<List<Map<String, dynamic>>?> _loadDispatchOffers() async {
+    try {
+      return await _rideOfferDataSource.fetchActiveBids();
+    } catch (error, stackTrace) {
+      dev.log(
+        'Unable to refresh ride offers.',
+        error: error,
+        stackTrace: stackTrace,
+      );
+      return null;
     }
   }
 
