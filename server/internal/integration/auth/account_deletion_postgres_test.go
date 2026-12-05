@@ -36,7 +36,7 @@ func TestDeleteAccountClearsDetailsAndFreesTheEmailInPostgres(test *testing.T) {
 	if err != nil {
 		test.Fatal("open test database pool")
 	}
-	defer pool.Close()
+	test.Cleanup(pool.Close)
 	users, err := authpostgres.NewUserRepository(pool)
 	if err != nil {
 		test.Fatalf("create user repository: %v", err)
