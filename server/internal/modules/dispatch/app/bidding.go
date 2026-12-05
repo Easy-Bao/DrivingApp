@@ -179,7 +179,7 @@ func (service *Service) CancelSession(ctx context.Context, sessionID, passengerI
 		if !recoveredOK {
 			return dispatchdomain.BidSession{}, fmt.Errorf("cancel bid session: %w", err)
 		}
-		session = recovered
+		return recovered, nil
 	}
 	service.publishSessionEvent(
 		ctx,

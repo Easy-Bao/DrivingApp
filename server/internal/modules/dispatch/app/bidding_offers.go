@@ -150,7 +150,7 @@ func (service *Service) CancelOffer(ctx context.Context, sessionID, driverID int
 		if !recoveredOK {
 			return dispatchdomain.BidOffer{}, fmt.Errorf("cancel bid offer: %w", err)
 		}
-		offer = recovered
+		return recovered, nil
 	}
 	session, sessionErr := service.store.Session(ctx, sessionID)
 	if sessionErr == nil {

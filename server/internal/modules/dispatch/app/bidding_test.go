@@ -611,7 +611,8 @@ func TestCancelSessionRecoversAnAlreadyCancelledSession(t *testing.T) {
 		session:          existing,
 		cancelSessionErr: errors.New("response lost after cancellation"),
 	}
-	service := dispatchapplication.NewService(dispatchapplication.Dependencies{Store: store})
+	publisher := &eventPublisherStub{}
+	service := dispatchapplication.NewService(dispatchapplication.Dependencies{Store: store, EventPublisher: publisher})
 
 	recovered, err := service.CancelSession(context.Background(), existing.ID, existing.PassengerID)
 	if err != nil {
@@ -621,6 +622,9 @@ func TestCancelSessionRecoversAnAlreadyCancelledSession(t *testing.T) {
 		recovered.PassengerID != existing.PassengerID ||
 		recovered.Status != existing.Status {
 		t.Fatalf("recovered session = %+v, want %+v", recovered, existing)
+	}
+	if len(publisher.events) != 0 {
+		t.Fatalf("replayed cancellation published %d events, want 0", len(publisher.events))
 	}
 }
 
@@ -635,7 +639,8 @@ func TestCancelOfferRecoversAnAlreadyRejectedOffer(t *testing.T) {
 		offers:         []dispatchdomain.BidOffer{existing},
 		cancelOfferErr: errors.New("response lost after cancellation"),
 	}
-	service := dispatchapplication.NewService(dispatchapplication.Dependencies{Store: store})
+	publisher := &eventPublisherStub{}
+	service := dispatchapplication.NewService(dispatchapplication.Dependencies{Store: store, EventPublisher: publisher})
 
 	recovered, err := service.CancelOffer(context.Background(), existing.SessionID, existing.DriverID)
 	if err != nil {
@@ -643,6 +648,9 @@ func TestCancelOfferRecoversAnAlreadyRejectedOffer(t *testing.T) {
 	}
 	if recovered != existing {
 		t.Fatalf("recovered offer = %+v, want %+v", recovered, existing)
+	}
+	if len(publisher.events) != 0 {
+		t.Fatalf("replayed cancellation published %d events, want 0", len(publisher.events))
 	}
 }
 
