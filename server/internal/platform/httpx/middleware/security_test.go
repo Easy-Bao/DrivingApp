@@ -4,6 +4,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -28,6 +29,50 @@ func TestSecureHTTPAddsRequestIDAndSecurityHeaders(t *testing.T) {
 	}
 	if response.Header().Get("X-Content-Type-Options") != "nosniff" {
 		t.Error("nosniff header was not set")
+	}
+}
+
+func TestCORSPreflightCaching(t *testing.T) {
+	for _, test := range []struct {
+		name   string
+		origin string
+		status int
+		maxAge string
+	}{
+		{name: "allowed", origin: "https://app.example", status: http.StatusNoContent, maxAge: "600"},
+		{name: "denied", origin: "https://other.example", status: http.StatusForbidden},
+		{name: "missing origin", status: http.StatusForbidden},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			handler := CORS([]string{"https://app.example"})(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {
+				t.Error("preflight reached the downstream handler")
+			}))
+			request := httptest.NewRequest(http.MethodOptions, "/fares/configs", nil)
+			request.Header.Set("Origin", test.origin)
+			request.Header.Set("Access-Control-Request-Method", http.MethodGet)
+			request.Header.Set("Access-Control-Request-Headers", "if-none-match")
+			recorder := httptest.NewRecorder()
+			recorder.Header().Add("Vary", "Accept-Encoding")
+			handler.ServeHTTP(recorder, request)
+			if recorder.Code != test.status || recorder.Header().Get("Access-Control-Max-Age") != test.maxAge {
+				t.Fatalf("preflight status = %d, headers = %v", recorder.Code, recorder.Header())
+			}
+			if !slices.Equal(recorder.Header().Values("Vary"), []string{"Accept-Encoding", "Origin"}) {
+				t.Errorf("Vary = %v", recorder.Header().Values("Vary"))
+			}
+			if test.status == http.StatusNoContent {
+				allowed := strings.Split(recorder.Header().Get("Access-Control-Allow-Headers"), ", ")
+				if !slices.Contains(allowed, "If-None-Match") {
+					t.Error("browser cannot send conditional request headers")
+				}
+				exposed := strings.Split(recorder.Header().Get("Access-Control-Expose-Headers"), ", ")
+				for _, header := range []string{"ETag", "X-RateLimit-Limit", "X-RateLimit-Remaining", "Deprecation", "Link"} {
+					if !slices.Contains(exposed, header) {
+						t.Errorf("browser cannot read %s", header)
+					}
+				}
+			}
+		})
 	}
 }
 

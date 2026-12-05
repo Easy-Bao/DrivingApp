@@ -181,6 +181,7 @@ func CORS(allowedOrigins []string) func(http.Handler) http.Handler {
 	}
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+			writer.Header().Add("Vary", "Origin")
 			origin := strings.TrimSpace(request.Header.Get("Origin"))
 			if origin != "" {
 				if _, ok := allowed[origin]; !ok {
@@ -188,9 +189,9 @@ func CORS(allowedOrigins []string) func(http.Handler) http.Handler {
 					return
 				}
 				writer.Header().Set("Access-Control-Allow-Origin", origin)
-				writer.Header().Set("Vary", "Origin")
 				writer.Header().Set("Access-Control-Allow-Credentials", "true")
-				writer.Header().Set("Access-Control-Expose-Headers", "X-Request-ID, Retry-After")
+				writer.Header().Set("Access-Control-Expose-Headers",
+					"X-Request-ID, Retry-After, ETag, X-RateLimit-Limit, X-RateLimit-Remaining, Deprecation, Link")
 			}
 			if request.Method == http.MethodOptions {
 				if origin == "" {
@@ -198,7 +199,9 @@ func CORS(allowedOrigins []string) func(http.Handler) http.Handler {
 					return
 				}
 				writer.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS")
-				writer.Header().Set("Access-Control-Allow-Headers", "Authorization, Content-Type, Idempotency-Key, X-Request-ID")
+				writer.Header().Set("Access-Control-Allow-Headers",
+					"Authorization, Content-Type, Idempotency-Key, X-Request-ID, If-None-Match")
+				writer.Header().Set("Access-Control-Max-Age", "600")
 				writer.WriteHeader(http.StatusNoContent)
 				return
 			}
