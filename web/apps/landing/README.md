@@ -37,6 +37,13 @@ bun install
 bun dev
 ```
 
+### App Download Links
+
+Set `VITE_PASSENGER_PLAY_URL`, `VITE_PASSENGER_IOS_URL`, and
+`VITE_DRIVER_PLAY_URL` to the published HTTPS store destinations before building.
+Unconfigured store buttons say “Coming soon.” Set `VITE_DRIVER_APK_URL` only
+when there is an official HTTPS APK download to publish alongside Google Play.
+
 ### Type-Check, Compile and Minify for Production
 
 ```sh

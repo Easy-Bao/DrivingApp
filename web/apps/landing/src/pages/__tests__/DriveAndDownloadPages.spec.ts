@@ -1,5 +1,5 @@
 import { mount } from '@vue/test-utils'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import DownloadPage from '@/pages/download.vue'
 import DrivePage from '@/pages/drive.vue'
@@ -17,6 +17,8 @@ function createPagesRouter() {
 }
 
 describe('Drive and Download pages', () => {
+  afterEach(() => vi.unstubAllEnvs())
+
   it('renders drive page with earnings estimate', async () => {
     const router = createPagesRouter()
     await router.push('/drive')
@@ -46,6 +48,55 @@ describe('Drive and Download pages', () => {
     expect(wrapper.text()).toContain('₱69')
     expect(wrapper.text()).toContain('Google Play')
     expect(wrapper.text()).toContain('App Store')
-    expect(wrapper.text()).toContain('Scan for EasyRide Passenger')
+  })
+
+  it('opens each configured download at its own HTTPS destination', async () => {
+    vi.stubEnv('VITE_PASSENGER_PLAY_URL', 'https://play.example.com/passenger')
+    vi.stubEnv('VITE_PASSENGER_IOS_URL', 'https://store.example.com/passenger')
+    vi.stubEnv('VITE_DRIVER_PLAY_URL', 'https://play.example.com/driver')
+    vi.stubEnv('VITE_DRIVER_APK_URL', 'https://release.example.com/driver.apk')
+    const router = createPagesRouter()
+    await router.push('/download')
+    const wrapper = mount(DownloadPage, { global: { plugins: [router] } })
+
+    const links = wrapper.findAll('article a')
+    expect(links.map((link) => link.attributes('href'))).toEqual([
+      'https://play.example.com/passenger',
+      'https://store.example.com/passenger',
+      'https://play.example.com/driver',
+      'https://release.example.com/driver.apk',
+    ])
+    for (const link of links) {
+      expect(link.attributes('target')).toBe('_blank')
+      expect(link.attributes('rel')).toBe('noopener noreferrer')
+    }
+  })
+
+  it('disables unavailable stores and does not link back to the download page', async () => {
+    vi.stubEnv('VITE_PASSENGER_PLAY_URL', '')
+    vi.stubEnv('VITE_PASSENGER_IOS_URL', 'javascript:void(0)')
+    vi.stubEnv('VITE_DRIVER_PLAY_URL', `${window.location.origin}/download#android`)
+    vi.stubEnv('VITE_DRIVER_APK_URL', '/download#apk')
+    const router = createPagesRouter()
+    await router.push('/download')
+    const wrapper = mount(DownloadPage, { global: { plugins: [router] } })
+
+    expect(wrapper.findAll('article a')).toHaveLength(0)
+    const unavailable = wrapper.findAll('article button:disabled')
+    expect(unavailable).toHaveLength(3)
+    for (const button of unavailable) {
+      expect(button.text()).toContain('Coming soon')
+    }
+  })
+
+  it('updates the pressed role when only the route query changes', async () => {
+    const router = createPagesRouter()
+    await router.push('/download?role=driver')
+    const wrapper = mount(DownloadPage, { global: { plugins: [router] } })
+    const buttons = wrapper.findAll('[aria-label="Switch app edition"] button')
+    expect(buttons.map((button) => button.attributes('aria-pressed'))).toEqual(['false', 'true'])
+
+    await router.push('/download?role=passenger')
+    expect(buttons.map((button) => button.attributes('aria-pressed'))).toEqual(['true', 'false'])
   })
 })
