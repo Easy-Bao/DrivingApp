@@ -147,15 +147,27 @@ class DashboardCubit({
     if (!silent) {
       emit(state.copyWith(isLoadingDispatch: true, errorMessage: null));
     }
-    final activeRideRevision = _activeRideRevision;
-    final submittedOfferRevision = _submittedOfferRevision;
+    final sessionGeneration = _sessionGeneration;
+    final startedOnline = state.isOnline;
+    var activeRideRevision = _activeRideRevision;
+    var submittedOfferRevision = _submittedOfferRevision;
 
     try {
       final shouldIncludeOffers = includeOffers && !state.isAtBookingCapacity;
-      final result = await _repository.getDispatchSnapshotResult(
+      var result = await _repository.getDispatchSnapshotResult(
         includeOffers: shouldIncludeOffers,
       );
-      if (isClosed) return false;
+      if (isClosed || sessionGeneration != _sessionGeneration) return false;
+      if (result is Ok &&
+          shouldIncludeOffers &&
+          activeRideRevision != _activeRideRevision &&
+          (!startedOnline || state.isOnline) &&
+          !state.isAtBookingCapacity) {
+        activeRideRevision = _activeRideRevision;
+        submittedOfferRevision = _submittedOfferRevision;
+        result = await _repository.getDispatchSnapshotResult();
+        if (isClosed || sessionGeneration != _sessionGeneration) return false;
+      }
       switch (result) {
         case Err(:final failure):
           if (_pausesSilentDispatch(failure)) {
@@ -201,7 +213,9 @@ class DashboardCubit({
           final isFull = activeRides.length >= DashboardState.maxActiveBookings;
           _silentDispatchRetryAfter = null;
           final offers = snapshot.rideOffers;
-          final partitioned = shouldIncludeOffers && offers != null
+          final canApplyOffers =
+              shouldIncludeOffers && (!startedOnline || state.isOnline);
+          final partitioned = canApplyOffers && offers != null
               ? _offerStore.partitionSnapshotOffers(
                   snapshotOffers: offers,
                   currentSubmittedOffers: state.submittedOffers,
@@ -225,7 +239,7 @@ class DashboardCubit({
           return true;
       }
     } catch (error, stackTrace) {
-      if (isClosed) return false;
+      if (isClosed || sessionGeneration != _sessionGeneration) return false;
       dev.log(
         'Unable to load driver dispatch snapshot.',
         error: error,
@@ -242,7 +256,9 @@ class DashboardCubit({
       _silentDispatchRetryAfter = _now().add(_silentDispatchFailureCooldown);
       return false;
     } finally {
-      _isDispatchRequestInFlight = false;
+      if (sessionGeneration == _sessionGeneration) {
+        _isDispatchRequestInFlight = false;
+      }
     }
   }
 

@@ -605,19 +605,30 @@ void main() {
       ],
     );
 
-    test('ignores a stale snapshot after a realtime ride is matched', () async {
+    test('refreshes offers after a realtime match invalidates the dispatch snapshot', () async {
       final response = Completer<Result<DispatchSnapshot, Failure>>();
-      when(() => repo.getDispatchSnapshot(includeOffers: true))
-          .thenAnswer((_) => response.future);
-      final cubit = _makeCubit(repo);
-      final pendingSnapshot = cubit.loadDispatchSnapshot();
-
       const matchedRide = RideSnapshot(
         id: 'matched-trip',
         status: 'accepted',
         pickupName: 'Pickup',
         dropoffName: 'Dropoff',
       );
+      const freshOffer = {'id': 'fresh-offer'};
+      var requests = 0;
+      when(() => repo.getDispatchSnapshot(includeOffers: true)).thenAnswer(
+        (_) async => ++requests == 1
+            ? response.future
+            : const Ok(
+                DispatchSnapshot(
+                  activeRides: [matchedRide],
+                  rideOffers: [freshOffer],
+                ),
+              ),
+      );
+      final cubit = _makeCubit(repo);
+      addTearDown(cubit.close);
+      final pendingSnapshot = cubit.loadDispatchSnapshot();
+
       cubit.mergeActiveRide(matchedRide);
       response.complete(
         const Ok(
@@ -631,8 +642,8 @@ void main() {
       await pendingSnapshot;
 
       expect(cubit.state.activeRide, matchedRide);
-      expect(cubit.state.activeBids, isEmpty);
-      await cubit.close();
+      expect(cubit.state.activeBids, [freshOffer]);
+      expect(requests, 2);
     });
 
     test('clears the matched session from submitted offers when realtime ride is matched', () async {
