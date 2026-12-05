@@ -60,8 +60,6 @@ class HomeCubit extends Cubit<HomeState> {
       }
     }
 
-    _lastLat = lat;
-    _lastLng = lng;
     final dataRevision = ++_dataRevision;
 
     if (state.currentAddress.isEmpty && state.recentLocations.isEmpty) {
@@ -84,6 +82,10 @@ class HomeCubit extends Cubit<HomeState> {
         },
         (homeData) {
           final address = homeData.currentAddress.trim();
+          if (address.isNotEmpty) {
+            _lastLat = lat;
+            _lastLng = lng;
+          }
           final displayedAddress = address.isNotEmpty
               ? address
               : state.currentAddress;

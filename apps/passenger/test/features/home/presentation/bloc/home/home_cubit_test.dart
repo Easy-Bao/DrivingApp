@@ -135,6 +135,39 @@ void main() {
       ],
     );
 
+    test('retries the same pickup after a failed refresh', () async {
+      var requests = 0;
+      when(
+        () => repo.loadHomeData(
+          lat: any(named: 'lat'),
+          lng: any(named: 'lng'),
+        ),
+      ).thenAnswer(
+        (_) async => switch (++requests) {
+          1 => const Ok(
+            HomeData(currentAddress: resolvedAddress, recentLocations: []),
+          ),
+          2 => const Err(ServerFailure('network error')),
+          _ => const Ok(
+            HomeData(currentAddress: 'Plaza Luz', recentLocations: []),
+          ),
+        },
+      );
+
+      final cubit = _makeCubit(repo, currentLocationRepo);
+      addTearDown(cubit.close);
+      await cubit.loadHomeData(lat: 7.828282, lng: 123.434343);
+      await cubit.loadHomeData(lat: 7.829282, lng: 123.435343);
+      expect(cubit.state.currentAddress, resolvedAddress);
+
+      await cubit.loadHomeData(lat: 7.829282, lng: 123.435343);
+      expect(cubit.state.currentAddress, 'Plaza Luz');
+      expect(cubit.state.locationErrorMessage, isEmpty);
+
+      await cubit.loadHomeData(lat: 7.829282, lng: 123.435343);
+      expect(requests, 3);
+    });
+
     test(
       'keeps the last pickup address when a later refresh is unresolved',
       () async {
