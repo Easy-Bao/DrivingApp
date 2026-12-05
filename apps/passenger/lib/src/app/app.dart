@@ -8,6 +8,7 @@ import 'package:go_router_modular/go_router_modular.dart';
 import 'package:maps/maps.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:passenger/src/app/navigation/app_routes.dart';
+import 'package:passenger/src/app/passenger_realtime_lifecycle.dart';
 import 'package:passenger/src/core/session/session_store.dart';
 import 'package:passenger/src/core/telemetry/background_telemetry.dart';
 import 'package:passenger/src/features/active_ride/domain/repositories/track_repository.dart';
@@ -29,6 +30,7 @@ class _AppState extends State<App> with WidgetsBindingObserver {
   late final SessionBloc _sessionBloc;
   late final LocationAccessCubit _locationAccessCubit;
   late final AppLifecycleCoordinator _lifecycleCoordinator;
+  late final PassengerRealtimeLifecycle _realtimeLifecycle;
   late bool _showLocationOverlay;
   NetworkAvailabilityCoordinator? _networkAvailability;
 
@@ -126,6 +128,7 @@ class _AppState extends State<App> with WidgetsBindingObserver {
   void dispose() {
     _router.routerDelegate.removeListener(_onRouteChanged);
     WidgetsBinding.instance.removeObserver(this);
+    unawaited(_realtimeLifecycle.dispose());
     super.dispose();
   }
 
@@ -148,6 +151,11 @@ class _AppState extends State<App> with WidgetsBindingObserver {
         isForeground: lifecycleState == AppLifecycleState.resumed,
       );
     }
+    _realtimeLifecycle = PassengerRealtimeLifecycle(
+      sessionBloc: _sessionBloc,
+      lifecycleCoordinator: _lifecycleCoordinator,
+      client: Modular.get<RealtimeWebSocketClient>(),
+    );
     WidgetsBinding.instance.addPostFrameCallback((_) {
       unawaited(_locationAccessCubit.start());
     });

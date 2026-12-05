@@ -13,6 +13,7 @@ import 'package:passenger/src/app/navigation/floating_tab_bar.dart';
 import 'package:passenger/src/app/navigation/navigation_shell.dart';
 import 'package:passenger/src/app/navigation/widgets/active_booking_banner.dart';
 import 'package:passenger/src/app/navigation/widgets/pending_booking_banner.dart';
+import 'package:passenger/src/app/passenger_realtime_lifecycle.dart';
 import 'package:passenger/src/features/active_ride/active_ride_routes.dart';
 import 'package:passenger/src/features/auth/domain/entities/session.dart';
 import 'package:passenger/src/features/auth/domain/repositories/session_repository.dart';
@@ -45,6 +46,11 @@ void main() {
     );
     final navigationCoordinator = TabNavigationCoordinator();
     final lifecycleCoordinator = AppLifecycleCoordinator();
+    final realtimeLifecycle = PassengerRealtimeLifecycle(
+      sessionBloc: sessionBloc,
+      lifecycleCoordinator: lifecycleCoordinator,
+      client: realtimeClient,
+    );
     final router = _createRouter(
       inboxCubit,
       realtimeClient,
@@ -53,6 +59,7 @@ void main() {
     );
     addTearDown(() async {
       router.dispose();
+      await realtimeLifecycle.dispose();
       await sessionBloc.close();
       await inboxCubit.close();
       await realtimeClient.dispose();
@@ -71,6 +78,14 @@ void main() {
     expect(connector.connectionCount, 1);
     expect(realtimeClient.isConnected, isTrue);
 
+    router.goNamed(ActiveRideRoutes.trackDriver, extra: 'ride-1');
+    await tester.pumpAndSettle();
+
+    expect(find.text('Track Driver Screen'), findsOneWidget);
+    expect(find.byType(ShellLayout), findsNothing);
+    expect(realtimeClient.isConnected, isTrue);
+    expect(connector.closeCount, 0);
+
     lifecycleCoordinator.update(isForeground: false);
     await tester.pumpAndSettle();
 
@@ -85,6 +100,10 @@ void main() {
 
     expect(connector.connectionCount, 2);
     expect(realtimeClient.isConnected, isTrue);
+
+    sessionBloc.add(const SessionGuestRequested());
+    await tester.pumpAndSettle();
+    expect(realtimeClient.isConnected, isFalse);
   });
 
   testWidgets('tab changes, named navigation, and swipes stay synchronized', (

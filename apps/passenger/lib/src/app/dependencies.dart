@@ -33,6 +33,14 @@ class AppDependencies extends Module {
       ..addLazySingleton<NetworkAvailabilityCoordinator>(
         (_) => NetworkAvailabilityCoordinator(),
       )
+      ..addLazySingleton<RealtimeWebSocketClient>(
+        (i) => RealtimeWebSocketClient(
+          uri: EnvConfig.webSocketBaseUri.replace(path: '/api/v1/realtime/ws'),
+          tokenProvider: i.get<RefreshableTokenProvider>().getToken,
+          refreshToken: i.get<RefreshableTokenProvider>().refreshAccessToken,
+          networkAvailability: i.get<NetworkAvailabilityCoordinator>(),
+        ),
+      )
       ..addLazySingleton<SessionStore>((i) => _sessionService)
       ..addLazySingleton<RefreshableTokenProvider>((i) {
         final session = i.get<SessionStore>();

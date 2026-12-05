@@ -35,6 +35,7 @@ extension _BookingBlocBidSession on BookingBloc {
             ..add(updatedOffer);
       add(UpdateOffersEvent(updatedOffers));
     });
+    _realtimeWasConnected = realtimeClient.isConnected;
     _realtimeStateSubscription = realtimeClient.states.listen((realtimeState) {
       if (isClosed || _activeBidSessionId != sessionId) return;
       if (realtimeState is RealtimeConnected) {
@@ -46,17 +47,6 @@ extension _BookingBlocBidSession on BookingBloc {
         unawaited(_loadOfferSnapshot(sessionId, source: 'realtime_fallback'));
       }
     });
-    unawaited(_connectRealtime());
-  }
-
-  Future<void> _connectRealtime() async {
-    final realtimeClient = _realtimeClient;
-    if (realtimeClient == null || !_lifecycleCoordinator.isForeground) return;
-    try {
-      await realtimeClient.start();
-    } catch (error) {
-      dev.log('Realtime booking updates are unavailable: $error');
-    }
   }
 
   void _startOfferRefresh(String sessionId) {

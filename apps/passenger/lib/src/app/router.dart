@@ -6,7 +6,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:foundation/foundation.dart';
 import 'package:go_router_modular/go_router_modular.dart';
 import 'package:passenger/src/app/navigation/navigation_shell.dart';
-import 'package:passenger/src/core/config/env_config.dart';
 import 'package:passenger/src/core/session/session_store.dart';
 import 'package:passenger/src/features/active_ride/active_ride_module.dart';
 import 'package:passenger/src/features/auth/presentation/bloc/session/session_bloc.dart';
@@ -91,17 +90,8 @@ class AppRouter extends Module {
     BookingModule.binds(i);
     SettingsModule.binds(i);
 
-    i
-      ..addLazySingleton<TabNavigationCoordinator>(
-        (_) => TabNavigationCoordinator(),
-      )
-      ..addLazySingleton<RealtimeWebSocketClient>(
-        (i) => RealtimeWebSocketClient(
-          uri: EnvConfig.webSocketBaseUri.replace(path: '/api/v1/realtime/ws'),
-          tokenProvider: i.get<RefreshableTokenProvider>().getToken,
-          refreshToken: i.get<RefreshableTokenProvider>().refreshAccessToken,
-          networkAvailability: i.get<NetworkAvailabilityCoordinator>(),
-        ),
-      );
+    i..addLazySingleton<TabNavigationCoordinator>(
+      (_) => TabNavigationCoordinator(),
+    );
   }
 }

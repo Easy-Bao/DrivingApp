@@ -128,7 +128,6 @@ class _ShellLayoutState extends State<ShellLayout> {
     unawaited(_lifecycleSubscription.cancel());
     unawaited(_realtimeSubscription?.cancel());
     unawaited(_bookingSubscription.cancel());
-    unawaited(widget.realtimeClient.stop());
     super.dispose();
   }
 
@@ -160,17 +159,9 @@ class _ShellLayoutState extends State<ShellLayout> {
 
   void _onLifecycleChanged(AppLifecycleStatus status) {
     final isForeground = status == AppLifecycleStatus.foreground;
-    if (!isForeground) {
-      if (_isForeground) {
-        _isForeground = false;
-        unawaited(widget.realtimeClient.stop());
-      }
-      return;
-    }
-
-    if (_isForeground) return;
-    _isForeground = true;
-    if (_activePassengerId != null) {
+    if (_isForeground == isForeground) return;
+    _isForeground = isForeground;
+    if (isForeground && _activePassengerId != null) {
       unawaited(_loadInboxNotifications(refresh: true));
     }
   }
@@ -226,9 +217,6 @@ class _ShellLayoutState extends State<ShellLayout> {
       return;
     }
     _activePassengerId = sessionState.passengerId;
-    if (_isForeground) {
-      unawaited(widget.realtimeClient.start());
-    }
     if (!refresh && sessionState.passengerId == _loadedInboxPassengerId) return;
     _loadedInboxPassengerId = sessionState.passengerId;
     await widget.inboxCubit.loadNotifications(sessionState.passengerId);
@@ -286,7 +274,6 @@ class _ShellLayoutState extends State<ShellLayout> {
             _forceHomeForGuest();
             _loadedInboxPassengerId = null;
             _activePassengerId = null;
-            unawaited(widget.realtimeClient.stop());
             if (!widget.inboxCubit.isClosed) {
               widget.inboxCubit.clearSessionData();
             }
@@ -295,7 +282,6 @@ class _ShellLayoutState extends State<ShellLayout> {
             _forceHomeForGuest();
             _loadedInboxPassengerId = null;
             _activePassengerId = null;
-            unawaited(widget.realtimeClient.stop());
             if (!widget.inboxCubit.isClosed) {
               widget.inboxCubit.clearSessionData();
             }
