@@ -22,6 +22,7 @@ void main() {
     final preferences = await SharedPreferences.getInstance();
     final storage = _MockFlutterSecureStorage();
     when(() => storage.delete(key: any(named: 'key'))).thenAnswer((_) async {});
+    when(storage.readAll).thenAnswer((_) async => <String, String>{});
     final session = SessionStore(storage: storage);
     await dotenv.load(fileName: '.env', isOptional: true);
 

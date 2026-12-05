@@ -15,6 +15,7 @@ import (
 
 	dispatchpostgres "github.com/Easy-Bao/DrivingApp/server/internal/modules/dispatch/adapter/postgres"
 	dispatchapp "github.com/Easy-Bao/DrivingApp/server/internal/modules/dispatch/app"
+	dispatchdomain "github.com/Easy-Bao/DrivingApp/server/internal/modules/dispatch/domain"
 	ridepostgres "github.com/Easy-Bao/DrivingApp/server/internal/modules/ride/adapter/postgres"
 	ridelifecycle "github.com/Easy-Bao/DrivingApp/server/internal/modules/ride/app"
 	"github.com/Easy-Bao/DrivingApp/server/internal/modules/ride/domain"
@@ -250,24 +251,29 @@ func TestConcurrentDirectAndBidAcceptanceShareDriverCapacity(t *testing.T) {
 	offerID := fixture.createBidOffer(t, ctx, sessionID, driverID)
 	service := ridelifecycle.NewLifecycleService(ridelifecycle.LifecycleDependencies{Store: fixture.store})
 	start := make(chan struct{})
-	results := make(chan error, 2)
-	go func() { <-start; _, err := service.AcceptRide(ctx, rideID, driverID); results <- err }()
+	directResult := make(chan error, 1)
+	bidResult := make(chan error, 1)
+	go func() { <-start; _, err := service.AcceptRide(ctx, rideID, driverID); directResult <- err }()
 	go func() {
 		<-start
 		_, err := fixture.dispatchStore.AcceptOffer(ctx, sessionID, offerID, 110)
-		results <- err
+		bidResult <- err
 	}()
 	close(start)
-	first, second := <-results, <-results
-	if (first == nil) == (second == nil) {
-		t.Fatalf("mixed acceptances = (%v, %v), want exactly one success", first, second)
+	directErr, bidErr := <-directResult, <-bidResult
+	if (directErr == nil) == (bidErr == nil) {
+		t.Fatalf("direct acceptance = %v, bid acceptance = %v, want exactly one success", directErr, bidErr)
 	}
-	failure := first
-	if failure == nil {
-		failure = second
-	}
-	if !errors.Is(failure, domain.ErrDriverCapacityReached) {
-		t.Fatalf("failed acceptance = %v, want capacity error", failure)
+	if directErr == nil {
+		if !errors.Is(bidErr, dispatchdomain.ErrOfferNotFound) {
+			t.Fatalf("bid acceptance = %v, want the withdrawn offer to be unavailable", bidErr)
+		}
+		assertRowCount(t, ctx, fixture.pool, `SELECT count(*) FROM bid_offers WHERE id = $1 AND status = 'rejected'`, offerID, 1)
+	} else {
+		if !errors.Is(directErr, domain.ErrDriverCapacityReached) {
+			t.Fatalf("direct acceptance = %v, want capacity error", directErr)
+		}
+		assertRowCount(t, ctx, fixture.pool, `SELECT count(*) FROM bid_offers WHERE id = $1 AND status = 'accepted'`, offerID, 1)
 	}
 	assertRowCount(t, ctx, fixture.pool, `SELECT count(*) FROM rides WHERE driver_id = $1 AND status IN ('assigned', 'accepted', 'arrived', 'in_transit')`, driverID, 5)
 }

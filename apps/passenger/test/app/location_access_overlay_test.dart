@@ -25,16 +25,18 @@ class _MockLocationAccessRepository extends Mock
     implements LocationAccessRepository {}
 
 class _TestModule extends Module {
-  _TestModule(this.session, this.location);
+  _TestModule(this.session, this.location, this.realtime);
 
   final SessionBloc session;
   final LocationAccessCubit location;
+  final RealtimeWebSocketClient realtime;
 
   @override
   void binds(Injector injector) {
     injector
       ..addSingleton<SessionBloc>((_) => session)
       ..addSingleton<LocationAccessCubit>((_) => location)
+      ..addSingleton<RealtimeWebSocketClient>((_) => realtime)
       ..addLazySingleton<AppLifecycleCoordinator>(
         (_) => AppLifecycleCoordinator(),
       )
@@ -67,10 +69,15 @@ void main() {
         .thenAnswer((_) async => LocationAccessState.serviceDisabled);
     when(repository.dispose).thenAnswer((_) async {});
     final location = LocationAccessCubit(repository: repository);
+    final realtime = RealtimeWebSocketClient(
+      uri: Uri.parse('ws://localhost/realtime'),
+      tokenProvider: () async => null,
+    );
     addTearDown(location.close);
+    addTearDown(realtime.dispose);
 
     await Modular.configure(
-      appModule: _TestModule(session, location),
+      appModule: _TestModule(session, location, realtime),
       initialRoute: AuthRoutes.signinPath,
       debugLogDiagnostics: false,
       debugLogDiagnosticsGoRouter: false,
