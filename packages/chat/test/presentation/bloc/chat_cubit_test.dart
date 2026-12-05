@@ -11,6 +11,64 @@ class MockChatRepository extends Mock implements ChatRepository {}
 void main() {
   setUpAll(() => registerFallbackValue(Uri.parse('wss://example.test')));
 
+  test('coalesces newer visible read receipts during a request', () async {
+    final repository = MockChatRepository();
+    final events = StreamController<Result<ChatEvent, Failure>>();
+    final firstRead = Completer<Result<void, Failure>>();
+    ChatMessage peerMessage(int number) => ChatMessage(
+      id: 'message-$number',
+      text: 'Hello',
+      senderId: '8',
+      isFromPeer: true,
+      createdAt: DateTime.utc(2026, 1, 1, 0, 0, number),
+    );
+    when(() => repository.connectionStateStream)
+        .thenAnswer((_) => const Stream.empty());
+    when(() => repository.chatEventsStream).thenAnswer((_) => events.stream);
+    when(
+      () => repository.establishChatConnection(
+        roomId: 'ride-1',
+        chatUri: any(named: 'chatUri'),
+        token: any(named: 'token'),
+      ),
+    ).thenAnswer((_) async => const Ok(null));
+    when(() => repository.fetchRoomMessages('ride-1'))
+        .thenAnswer((_) async => Ok([peerMessage(1)]));
+    when(() => repository.markRead('ride-1', 'message-1'))
+        .thenAnswer((_) => firstRead.future);
+    when(() => repository.markRead('ride-1', 'message-3'))
+        .thenAnswer((_) async => const Ok(null));
+    when(() => repository.terminateChatConnection())
+        .thenAnswer((_) async => const Ok(null));
+    when(() => repository.dispose()).thenAnswer((_) async {});
+
+    final cubit = ChatCubit(chatRepository: repository, currentUserId: '7');
+    addTearDown(() async {
+      await cubit.close();
+      await events.close();
+    });
+    await cubit.connectToChatRoom(
+      roomId: 'ride-1',
+      chatUri: Uri.parse('wss://example.test/chat'),
+    );
+    await Future<void>.delayed(Duration.zero);
+
+    final markingRead = cubit.markVisibleMessagesRead();
+    for (final number in [2, 3]) {
+      events.add(Ok(ChatMessageReceived(peerMessage(number))));
+      await Future<void>.delayed(Duration.zero);
+      await cubit.markVisibleMessagesRead();
+    }
+    verifyNever(() => repository.markRead('ride-1', 'message-2'));
+    verifyNever(() => repository.markRead('ride-1', 'message-3'));
+
+    firstRead.complete(const Ok(null));
+    await markingRead;
+    verify(() => repository.markRead('ride-1', 'message-3')).called(1);
+    await cubit.markVisibleMessagesRead();
+    verifyNever(() => repository.markRead('ride-1', 'message-3'));
+  });
+
   test(
     'two checks require a peer receipt and never regress on stale history',
     () async {

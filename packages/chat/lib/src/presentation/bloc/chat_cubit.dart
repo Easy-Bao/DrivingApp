@@ -25,6 +25,7 @@ class ChatCubit({required this._chatRepository, this.currentUserId})
   bool _historyRequested = false;
   String? _lastReadId;
   bool _markingRead = false;
+  ({String roomId, String messageId})? _pendingRead;
   DateTime? _peerReadThrough;
   final Map<String, Uint8List> _images = {};
   final Map<String, Future<Uint8List>> _imageLoads = {};
@@ -388,17 +389,30 @@ class ChatCubit({required this._chatRepository, this.currentUserId})
 
   Future<void> markVisibleMessagesRead() async {
     final roomId = _roomId;
-    if (roomId == null || isClosed || _markingRead) return;
+    if (roomId == null || isClosed) return;
     final peerMessages = state.messages.where(
       (message) => message.isFromPeer && message.id.isNotEmpty,
     );
     if (peerMessages.isEmpty) return;
     final id = peerMessages.last.id;
     if (id == _lastReadId) return;
+    _pendingRead = (roomId: roomId, messageId: id);
+    if (_markingRead) return;
     _markingRead = true;
     try {
-      final result = await _chatRepository.markRead(roomId, id);
-      if (result.isOk) _lastReadId = id;
+      while (!isClosed) {
+        final pending = _pendingRead;
+        if (pending == null) break;
+        _pendingRead = null;
+        if (pending.roomId != _roomId || pending.messageId == _lastReadId) {
+          continue;
+        }
+        final result = await _chatRepository.markRead(
+          pending.roomId,
+          pending.messageId,
+        );
+        if (result.isOk) _lastReadId = pending.messageId;
+      }
     } finally {
       _markingRead = false;
     }
@@ -573,6 +587,7 @@ class ChatCubit({required this._chatRepository, this.currentUserId})
 
   @override
   Future<void> close() async {
+    _pendingRead = null;
     _peerTypingTimer?.cancel();
     await _chatSubscription?.cancel();
     await _connectionStateSubscription?.cancel();
