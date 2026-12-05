@@ -64,6 +64,10 @@ Configuration is intentionally split by runtime boundary:
 - Melos only orchestrates workspace commands. It does not load or copy any
   environment file.
 
+Passenger sessions started without **Remember me** share active-ride location
+only while the trip screen is in the foreground. The background service is not
+started for these sessions because their credentials stay in application memory.
+
 For Flutter, a non-empty `--dart-define` value takes precedence over the
 app-local `.env` asset, followed by the configuration class default. The
 asset is public once bundled, so it must contain no backend credentials. The

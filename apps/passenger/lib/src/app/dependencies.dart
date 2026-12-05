@@ -74,6 +74,7 @@ class AppDependencies extends Module {
         (i) => BackgroundTelemetry(
           apiBaseUri: EnvConfig.apiBaseUri,
           lifecycleCoordinator: i.get<AppLifecycleCoordinator>(),
+          sessionStore: i.get<SessionStore>(),
         ),
       )
       ..addLazySingleton<SessionRepository>(

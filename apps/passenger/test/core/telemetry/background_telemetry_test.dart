@@ -4,12 +4,15 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:flutter_background_service/flutter_background_service.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:foundation/foundation.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:passenger/src/core/session/session_store.dart';
 import 'package:passenger/src/core/telemetry/background_telemetry.dart';
 
 class _MockServiceInstance extends Mock implements ServiceInstance {}
+
+class _MockBackgroundService extends Mock implements FlutterBackgroundService {}
 
 class _MockSessionStore extends Mock implements SessionStore {}
 
@@ -69,6 +72,22 @@ void main() {
   late _MockSessionStore sessionStore;
   late _FakeHttpClientAdapter adapter;
   var gpsReadCount = 0;
+
+  test('temporary sessions do not start the background service', () async {
+    final store = _MockSessionStore();
+    when(() => store.isPersistent).thenReturn(false);
+    final backgroundService = _MockBackgroundService();
+    final telemetry = BackgroundTelemetry(
+      apiBaseUri: Uri.parse('https://api.example.com'),
+      lifecycleCoordinator: AppLifecycleCoordinator(),
+      sessionStore: store,
+      service: backgroundService,
+    );
+
+    await telemetry.start();
+
+    verifyZeroInteractions(backgroundService);
+  });
 
   setUp(() {
     service = _MockServiceInstance();

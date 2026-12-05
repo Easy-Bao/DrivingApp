@@ -20,11 +20,14 @@ class BackgroundTelemetry {
   BackgroundTelemetry({
     required this.apiBaseUri,
     required this.lifecycleCoordinator,
+    required SessionStore sessionStore,
     FlutterBackgroundService? service,
-  }) : _service = service ?? FlutterBackgroundService();
+  }) : _service = service ?? FlutterBackgroundService(),
+       _sessionStore = sessionStore;
 
   final Uri apiBaseUri;
   final FlutterBackgroundService _service;
+  final SessionStore _sessionStore;
   final AppLifecycleCoordinator lifecycleCoordinator;
   bool _configured = false;
 
@@ -62,9 +65,12 @@ class BackgroundTelemetry {
   }
 
   Future<void> start() async {
+    if (!_sessionStore.isPersistent) return;
+
     await initialize();
     await _waitForResumedActivity();
     await _ensureLocationAccess();
+    if (!_sessionStore.isPersistent) return;
     var serviceWasStarted = false;
     if (!await _service.isRunning()) {
       final started = await _service.startService();

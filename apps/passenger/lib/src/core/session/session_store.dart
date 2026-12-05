@@ -34,6 +34,8 @@ class SessionStore({FlutterSecureStorage? storage})
 
   this : _storage = storage ?? _defaultStorage;
 
+  bool get isPersistent => _persistent;
+
   Future<void> configurePersistence({required bool rememberMe}) async {
     if (!rememberMe) {
       await _deleteSessionKeys();
