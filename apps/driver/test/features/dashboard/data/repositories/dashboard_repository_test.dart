@@ -79,6 +79,34 @@ void main() {
     _rideRepository = MockRideRepository();
   });
 
+  for (final (status, message) in [
+    (404, 'This ride request is no longer available.'),
+    (409, 'This offer conflicts with the current ride request.'),
+  ]) {
+    test('explains a rejected offer with status $status', () async {
+      when(
+        () => _rideOfferDataSource.placeBid(
+          sessionId: 'ride-request',
+          offerPrice: 75,
+          driverName: '',
+          plateNumber: '',
+          vehicleType: '',
+        ),
+      ).thenThrow(_httpFailure(statusCode: status));
+      final repository = _buildRepository(
+        availabilityDataSource: MockAvailabilityRemoteDataSource(),
+        sessionService: MockSecureSessionService(),
+      );
+
+      final result = await repository.submitRideOffer(
+        sessionId: 'ride-request',
+        farePesos: 75,
+      );
+
+      expect(result, Err<void, Failure>(BusinessRuleFailure(message)));
+    });
+  }
+
   test(
     'maps completed trip statistics from the server contract once',
     () async {

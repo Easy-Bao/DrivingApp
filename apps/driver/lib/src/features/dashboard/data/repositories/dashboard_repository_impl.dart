@@ -436,7 +436,24 @@ final class DashboardRepositoryImpl implements DashboardRepository {
           ? const Ok(null)
           : const Err(ServerFailure('The ride offer was not accepted.'));
     } catch (error) {
-      return Err(_mapExceptionToFailure(error));
+      final status = switch (error) {
+        DioException(:final response) => response?.statusCode,
+        ServerException(:final statusCode) => statusCode,
+        _ => null,
+      };
+      return Err(switch (status) {
+        404 => const BusinessRuleFailure(
+          'This ride request is no longer available.',
+        ),
+        409 => const BusinessRuleFailure(
+          'This offer conflicts with the current ride request.',
+        ),
+        _ => FailureMapper.fromException(
+          error,
+          serverMessage: 'Unable to submit your ride offer. Please try again.',
+          validationMessage: 'Check the ride offer and try again.',
+        ),
+      });
     }
   }
 
