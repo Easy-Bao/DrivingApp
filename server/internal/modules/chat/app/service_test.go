@@ -7,6 +7,7 @@ import (
 	"errors"
 	"image"
 	"image/png"
+	"slices"
 	"testing"
 	"time"
 
@@ -383,12 +384,38 @@ func TestReadReceiptRequiresAPeerMessageAndPublishesItsTimestamp(t *testing.T) {
 	if len(publisher.events) != 1 || publisher.events[0].Type != event.ChatMessagesRead {
 		t.Fatalf("receipt events = %v", publisher.events)
 	}
+	wantTopics := []string{"room:ride-1", "driver:8", "passenger:7"}
+	if got := publisher.events[0].Topics(); !slices.Equal(got, wantTopics) {
+		t.Fatalf("receipt topics = %v, want %v", got, wantTopics)
+	}
 	var payload map[string]any
 	if err := json.Unmarshal(publisher.events[0].Payload, &payload); err != nil {
 		t.Fatal(err)
 	}
 	if payload["sender_id"] != "7" || payload["read_through"] != "2026-10-23T02:00:00.123456789Z" {
 		t.Fatalf("receipt payload = %v", payload)
+	}
+}
+
+func TestReadReceiptOmitsDirectDeliveryToAnUnassignedDriver(t *testing.T) {
+	history := &chatHistory{
+		passengerID: "7",
+		driverID:    "previous-driver",
+		messages: []domain.Message{{
+			ID: "peer", SenderID: "previous-driver", CreatedAt: "2026-10-23T02:00:00Z",
+		}},
+	}
+	publisher := &chatEventPublisher{}
+	service := newChatService(history).WithEventPublisher(publisher)
+	if err := service.MarkRead(t.Context(), "ride-1", "7", "peer"); err != nil {
+		t.Fatal(err)
+	}
+	if len(publisher.events) != 1 {
+		t.Fatalf("receipt events = %v", publisher.events)
+	}
+	wantTopics := []string{"room:ride-1", "passenger:7"}
+	if got := publisher.events[0].Topics(); !slices.Equal(got, wantTopics) {
+		t.Fatalf("receipt topics = %v, want %v", got, wantTopics)
 	}
 }
 

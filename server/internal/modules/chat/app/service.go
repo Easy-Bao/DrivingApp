@@ -246,27 +246,39 @@ func (service *Service) communicationAssignment(ctx context.Context, roomID, use
 }
 
 func (service *Service) CanReadRoom(ctx context.Context, roomID, userID string) (bool, error) {
-	if !validRoomID(roomID) || !validParticipantID(userID) {
-		return false, nil
-	}
-	if service == nil || service.history == nil {
-		return false, domain.ErrRoomUnavailable
-	}
-	_, err := service.participantAssignment(ctx, roomID, userID)
+	_, err := service.readableRoomScope(ctx, roomID, userID)
 	if errors.Is(err, domain.ErrForbidden) {
 		return false, nil
 	}
+	return err == nil, err
+}
+
+func (service *Service) readableRoomScope(ctx context.Context, roomID, userID string) (event.Scope, error) {
+	if !validRoomID(roomID) || !validParticipantID(userID) {
+		return event.Scope{}, domain.ErrForbidden
+	}
+	if service == nil || service.history == nil {
+		return event.Scope{}, domain.ErrRoomUnavailable
+	}
+	assignment, err := service.participantAssignment(ctx, roomID, userID)
 	if err != nil {
-		return false, err
+		return event.Scope{}, err
 	}
 	passengerID, driverID, err := service.history.RoomParticipants(ctx, roomID)
 	if err != nil {
-		return false, fmt.Errorf("load chat participants: %w", err)
+		return event.Scope{}, fmt.Errorf("load chat participants: %w", err)
 	}
-	if passengerID == "" && driverID == "" {
-		return true, nil
+	if (passengerID != "" || driverID != "") && userID != passengerID && userID != driverID {
+		return event.Scope{}, domain.ErrForbidden
 	}
-	return userID == passengerID || userID == driverID, nil
+	scope := event.Scope{RoomID: roomID}
+	if passengerID == assignment.PassengerID {
+		scope.PassengerID = passengerID
+	}
+	if driverID == assignment.DriverID {
+		scope.DriverID = driverID
+	}
+	return scope, nil
 }
 
 func (service *Service) Messages(ctx context.Context, roomID string) ([]domain.Message, error) {
@@ -452,12 +464,9 @@ func (service *Service) MarkRead(ctx context.Context, roomID, userID, messageID 
 	if messageID == "" {
 		return domain.ErrInvalidMessage
 	}
-	allowed, err := service.CanReadRoom(ctx, roomID, userID)
+	scope, err := service.readableRoomScope(ctx, roomID, userID)
 	if err != nil {
 		return err
-	}
-	if !allowed {
-		return domain.ErrForbidden
 	}
 	message, found, err := service.history.FindMessage(ctx, roomID, messageID)
 	if err != nil {
@@ -475,7 +484,13 @@ func (service *Service) MarkRead(ctx context.Context, roomID, userID, messageID 
 		return fmt.Errorf("save chat receipt: %w", err)
 	}
 	if service.events != nil {
-		envelope, err := event.New(event.NewID(), event.ChatMessagesRead, time.Now().UTC(), event.Scope{RoomID: roomID}, map[string]any{"sender_id": userID, "read_through": through})
+		envelope, err := event.New(
+			event.NewID(),
+			event.ChatMessagesRead,
+			time.Now().UTC(),
+			scope,
+			map[string]any{"sender_id": userID, "read_through": through},
+		)
 		if err != nil {
 			return err
 		}
