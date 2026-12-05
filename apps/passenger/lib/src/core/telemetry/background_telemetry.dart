@@ -30,6 +30,8 @@ class BackgroundTelemetry {
   final SessionStore _sessionStore;
   final AppLifecycleCoordinator lifecycleCoordinator;
   bool _configured = false;
+  bool _stopRequested = false;
+  Future<void>? _starting;
 
   static Future<void> stopExistingServiceForStartup() async {
     await _stopRunningService(FlutterBackgroundService());
@@ -66,34 +68,48 @@ class BackgroundTelemetry {
 
   Future<void> start() async {
     if (!_sessionStore.isPersistent) return;
+    final starting = _starting;
+    if (starting != null) return starting;
 
+    _stopRequested = false;
+    final operation = _start();
+    _starting = operation;
+    try {
+      await operation;
+    } finally {
+      _starting = null;
+    }
+  }
+
+  Future<void> _start() async {
     await initialize();
     await _waitForResumedActivity();
     await _ensureLocationAccess();
-    if (!_sessionStore.isPersistent) return;
-    var serviceWasStarted = false;
-    if (!await _service.isRunning()) {
-      final started = await _service.startService();
-      if (!started) {
-        throw StateError('Background telemetry service could not be started.');
-      }
-      serviceWasStarted = true;
+    final running = await _service.isRunning();
+    if (_stopRequested || !_sessionStore.isPersistent) return;
+    if (!running) await _startAndWaitForReady();
+    if (_stopRequested || !_sessionStore.isPersistent) {
+      await _stopRunningService(_service);
+      return;
     }
-    await _configureService(serviceWasStarted: serviceWasStarted);
+    _service.invoke('configure', {'baseUrl': apiBaseUri.toString()});
   }
 
-  Future<void> _configureService({required bool serviceWasStarted}) async {
-    final configuration = <String, dynamic>{'baseUrl': apiBaseUri.toString()};
-    _service.invoke('configure', configuration);
-    if (!serviceWasStarted) return;
-
-    for (final delay in const [
-      Duration(milliseconds: 200),
-      Duration(milliseconds: 500),
-    ]) {
-      await Future<void>.delayed(delay);
-      if (!await _service.isRunning()) return;
-      _service.invoke('configure', configuration);
+  Future<void> _startAndWaitForReady() async {
+    final ready = Completer<void>();
+    final subscription = _service.on('ready').listen((_) {
+      if (!ready.isCompleted) ready.complete();
+    });
+    try {
+      if (!await _service.startService()) {
+        throw StateError('Background telemetry service could not be started.');
+      }
+      await ready.future.timeout(const Duration(seconds: 5));
+    } on TimeoutException {
+      await _stopRunningService(_service);
+      rethrow;
+    } finally {
+      await subscription.cancel();
     }
   }
 
@@ -148,6 +164,7 @@ class BackgroundTelemetry {
   }
 
   Future<void> stop() async {
+    _stopRequested = true;
     if (await _service.isRunning()) {
       _service.invoke('stopService');
     }
@@ -180,8 +197,8 @@ class BackgroundTelemetrySession {
   Dio? _telemetryClient;
   Dio? _refreshClient;
   RefreshableTokenProvider? _tokenProvider;
+  Uri? _configuredUri;
   bool _sending = false;
-  bool _isConfigured = false;
   bool _isStopping = false;
   Timer? _timer;
   StreamSubscription<Map<String, dynamic>?>? _configureSubscription;
@@ -196,19 +213,20 @@ class BackgroundTelemetrySession {
       _backgroundTelemetryInterval,
       (_) => unawaited(sendLocation()),
     );
-    unawaited(sendLocation());
+    service.invoke('ready');
   }
 
-  void configure(Map<String, dynamic>? event) {
+  Future<void> configure(Map<String, dynamic>? event) async {
     if (_isStopping) return;
-    final baseUrl = event?['baseUrl'] as String?;
-    final parsed = Uri.tryParse(baseUrl ?? '');
+    final baseUrl = event?['baseUrl'];
+    final parsed = baseUrl is String ? Uri.tryParse(baseUrl) : null;
     if (parsed == null || !_isValidTelemetryBaseUri(parsed)) {
-      _isConfigured = false;
+      _configuredUri = null;
       _closeClients();
       _tokenProvider = null;
       return;
     }
+    if (parsed == _configuredUri) return;
 
     _closeClients();
     final client = _createHttpClient(parsed);
@@ -240,17 +258,14 @@ class BackgroundTelemetrySession {
     _telemetryClient = client;
     _refreshClient = refresh;
     _tokenProvider = provider;
-    _isConfigured = true;
+    _configuredUri = parsed;
+    await sendLocation();
   }
 
   Future<void> sendLocation() async {
     final client = _telemetryClient;
     final provider = _tokenProvider;
-    if (_isStopping ||
-        !_isConfigured ||
-        _sending ||
-        client == null ||
-        provider == null) {
+    if (_isStopping || _sending || client == null || provider == null) {
       return;
     }
 
@@ -259,7 +274,6 @@ class BackgroundTelemetrySession {
       final token = await provider.getToken();
       final rideId = (await _sessionStore.readActiveRideId())?.trim();
       if (_isStopping ||
-          !_isConfigured ||
           !identical(_telemetryClient, client) ||
           token == null ||
           token.isEmpty ||
@@ -269,9 +283,7 @@ class BackgroundTelemetrySession {
       }
 
       final position = await _readCurrentPosition();
-      if (_isStopping ||
-          !_isConfigured ||
-          !identical(_telemetryClient, client)) {
+      if (_isStopping || !identical(_telemetryClient, client)) {
         return;
       }
       await client.post<void>(
@@ -292,7 +304,7 @@ class BackgroundTelemetrySession {
   Future<void> shutdown() async {
     if (_isStopping) return;
     _isStopping = true;
-    _isConfigured = false;
+    _configuredUri = null;
     _timer?.cancel();
     _timer = null;
 

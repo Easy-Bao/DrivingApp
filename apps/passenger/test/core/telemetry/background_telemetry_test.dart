@@ -16,6 +16,15 @@ class _MockBackgroundService extends Mock implements FlutterBackgroundService {}
 
 class _MockSessionStore extends Mock implements SessionStore {}
 
+class _EnabledLocation extends GeolocatorPlatform {
+  @override
+  Future<bool> isLocationServiceEnabled() async => true;
+
+  @override
+  Future<LocationPermission> checkPermission() async =>
+      LocationPermission.whileInUse;
+}
+
 class _CapturedTelemetryRequest {
   const _CapturedTelemetryRequest({
     required this.uri,
@@ -30,6 +39,7 @@ class _CapturedTelemetryRequest {
 
 class _FakeHttpClientAdapter implements HttpClientAdapter {
   final List<_CapturedTelemetryRequest> requests = [];
+  int closeCount = 0;
 
   @override
   Future<ResponseBody> fetch(
@@ -48,7 +58,7 @@ class _FakeHttpClientAdapter implements HttpClientAdapter {
   }
 
   @override
-  void close({bool force = false}) {}
+  void close({bool force = false}) => closeCount += 1;
 }
 
 Position _testPosition({
@@ -72,6 +82,7 @@ void main() {
   late _MockSessionStore sessionStore;
   late _FakeHttpClientAdapter adapter;
   var gpsReadCount = 0;
+  var clientCount = 0;
 
   test('temporary sessions do not start the background service', () async {
     final store = _MockSessionStore();
@@ -89,11 +100,65 @@ void main() {
     verifyZeroInteractions(backgroundService);
   });
 
+  test(
+    'configures a newly started service once after its ready signal',
+    () async {
+      final previousLocation = GeolocatorPlatform.instance;
+      GeolocatorPlatform.instance = _EnabledLocation();
+      addTearDown(() => GeolocatorPlatform.instance = previousLocation);
+      final ready = StreamController<Map<String, dynamic>?>.broadcast();
+      addTearDown(ready.close);
+      final nativeStart = Completer<void>();
+      final store = _MockSessionStore();
+      when(() => store.isPersistent).thenReturn(true);
+      final backgroundService = _MockBackgroundService();
+      registerFallbackValue(IosConfiguration());
+      registerFallbackValue(
+        AndroidConfiguration(onStart: (_) {}, isForegroundMode: true),
+      );
+      when(() => backgroundService.isRunning()).thenAnswer((_) async => false);
+      when(
+        () => backgroundService.configure(
+          iosConfiguration: any(named: 'iosConfiguration'),
+          androidConfiguration: any(named: 'androidConfiguration'),
+        ),
+      ).thenAnswer((_) async => true);
+      when(() => backgroundService.on('ready')).thenAnswer((_) => ready.stream);
+      when(() => backgroundService.startService()).thenAnswer((_) async {
+        nativeStart.complete();
+        return true;
+      });
+      final coordinator = AppLifecycleCoordinator();
+      addTearDown(coordinator.dispose);
+      final telemetry = BackgroundTelemetry(
+        apiBaseUri: Uri.parse('https://api.example.com'),
+        lifecycleCoordinator: coordinator,
+        sessionStore: store,
+        service: backgroundService,
+      );
+
+      final first = telemetry.start();
+      final second = telemetry.start();
+      await nativeStart.future.timeout(const Duration(seconds: 2));
+      verifyNever(() => backgroundService.invoke('configure', any()));
+      ready.add(null);
+      await Future.wait([first, second]);
+
+      verify(() => backgroundService.startService()).called(1);
+      verify(
+        () => backgroundService.invoke('configure', {
+          'baseUrl': 'https://api.example.com',
+        }),
+      ).called(1);
+    },
+  );
+
   setUp(() {
     service = _MockServiceInstance();
     sessionStore = _MockSessionStore();
     adapter = _FakeHttpClientAdapter();
     gpsReadCount = 0;
+    clientCount = 0;
 
     when(() => service.on(any()))
         .thenAnswer((_) => const Stream<Map<String, dynamic>?>.empty());
@@ -113,9 +178,11 @@ void main() {
   }) => BackgroundTelemetrySession(
     service: service,
     sessionStore: sessionStore,
-    createHttpClient: (baseUri) =>
-        Dio(BaseOptions(baseUrl: baseUri.toString()))
-          ..httpClientAdapter = adapter,
+    createHttpClient: (baseUri) {
+      clientCount += 1;
+      return Dio(BaseOptions(baseUrl: baseUri.toString()))
+        ..httpClientAdapter = adapter;
+    },
     readCurrentPosition:
         readCurrentPosition ??
         () async {
@@ -127,12 +194,26 @@ void main() {
 
   group('BackgroundTelemetrySession', () {
     test(
-      'posts passenger coordinates to active ride endpoint with bearer header',
+      'signals ready only after listening for configuration and stop',
       () async {
         final session = createSession();
-        session.configure({'baseUrl': 'https://api.example.com'});
+        session.start();
+        await session.shutdown();
 
-        await session.sendLocation();
+        verifyInOrder([
+          () => service.on('configure'),
+          () => service.on('stopService'),
+          () => service.invoke('ready'),
+        ]);
+        expect(adapter.requests, isEmpty);
+      },
+    );
+
+    test(
+      'posts passenger coordinates immediately after configuration',
+      () async {
+        final session = createSession();
+        await session.configure({'baseUrl': 'https://api.example.com'});
 
         expect(adapter.requests, hasLength(1));
         final request = adapter.requests.single;
@@ -145,6 +226,30 @@ void main() {
       },
     );
 
+    test('duplicate configuration keeps the initial send in flight', () async {
+      final position = Completer<Position>();
+      final readingPosition = Completer<void>();
+      final session = createSession(
+        readCurrentPosition: () {
+          readingPosition.complete();
+          return position.future;
+        },
+      );
+      const config = {'baseUrl': 'https://api.example.com'};
+
+      final first = session.configure(config);
+      await readingPosition.future;
+      await session.configure(config);
+      await session.configure(config);
+      expect(clientCount, 2);
+      expect(adapter.closeCount, 0);
+
+      position.complete(_testPosition());
+      await first;
+      expect(adapter.requests, hasLength(1));
+      await session.shutdown();
+    });
+
     test(
       'drops concurrent sendLocation call while token lookup is in flight',
       () async {
@@ -153,9 +258,9 @@ void main() {
             .thenAnswer((_) => tokenCompleter.future);
 
         final session = createSession();
-        session.configure({'baseUrl': 'https://api.example.com'});
-
-        final firstSend = session.sendLocation();
+        final firstSend = session.configure({
+          'baseUrl': 'https://api.example.com',
+        });
         await Future<void>.delayed(Duration.zero);
         await session.sendLocation();
 
@@ -179,9 +284,9 @@ void main() {
             .thenAnswer((_) => tokenCompleter.future);
 
         final session = createSession();
-        session.configure({'baseUrl': 'https://api.example.com'});
-
-        final firstSend = session.sendLocation();
+        final firstSend = session.configure({
+          'baseUrl': 'https://api.example.com',
+        });
         await Future<void>.delayed(Duration.zero);
 
         await session.shutdown();
@@ -204,9 +309,9 @@ void main() {
             return positionCompleter.future;
           },
         );
-        session.configure({'baseUrl': 'https://api.example.com'});
-
-        final firstSend = session.sendLocation();
+        final firstSend = session.configure({
+          'baseUrl': 'https://api.example.com',
+        });
         await Future<void>.delayed(Duration.zero);
 
         await session.shutdown();
@@ -223,8 +328,7 @@ void main() {
       'disables sending when configure receives a non-HTTP baseUrl',
       () async {
         final session = createSession();
-        session.configure({'baseUrl': 'https://api.example.com'});
-        session.configure({'baseUrl': 'ftp://bad'});
+        await session.configure({'baseUrl': 'ftp://bad'});
 
         await session.sendLocation();
 
