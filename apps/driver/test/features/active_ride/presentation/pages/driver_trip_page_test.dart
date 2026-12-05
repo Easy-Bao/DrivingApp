@@ -93,6 +93,10 @@ final class _MapPlatform extends MapboxMapsFlutterPlatform {
 }
 
 void main() {
+  setUpAll(() {
+    registerFallbackValue(const FollowRouteCameraEvent(follow: false));
+  });
+
   testWidgets('one map survives pickup, waiting, and transit before payment', (
     tester,
   ) async {
@@ -123,7 +127,8 @@ void main() {
     when(() => ride.activeBookingReference).thenReturn('reference');
     when(() => ride.canMarkPassengerNoShow).thenReturn(false);
     when(() => ride.passengerNoShowTimeRemaining).thenReturn(null);
-    when(() => ride.refreshPassengerLocation()).thenAnswer((_) async {});
+    when(() => ride.refreshPassengerLocation())
+        .thenAnswer((_) async => (14.61, 120.91));
     final router = GoRouter(
       routes: [
         GoRoute(
@@ -152,6 +157,25 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('Head to pickup'), findsOneWidget);
+    verify(() => ride.refreshPassengerLocation())
+        .called(greaterThanOrEqualTo(1));
+    expect(
+      verify(() => map.add(captureAny())).captured
+          .whereType<UpdateLocationsAndDrawRouteEvent>(),
+      contains(
+        isA<UpdateLocationsAndDrawRouteEvent>()
+            .having(
+              (event) => event.routeTargetLatitude,
+              'pickup latitude',
+              14.6,
+            )
+            .having(
+              (event) => event.passengerLatitude,
+              'passenger latitude',
+              14.61,
+            ),
+      ),
+    );
     final mapElement = find
         .byKey(const ValueKey('persistent-trip-map'))
         .evaluate()
@@ -181,6 +205,8 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('Head to destination'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 4));
+    verifyNever(() => ride.refreshPassengerLocation());
     expect(
       find.byKey(const ValueKey('persistent-trip-map')).evaluate().single,
       same(mapElement),
@@ -225,7 +251,6 @@ void main() {
       when(() => ride.activePassengerName).thenReturn('Alex');
       when(() => ride.canMarkPassengerNoShow).thenReturn(false);
       when(() => ride.passengerNoShowTimeRemaining).thenReturn(null);
-      when(() => ride.refreshPassengerLocation()).thenAnswer((_) async {});
       when(() => ride.reset()).thenAnswer((_) async {});
       when(() => completionHandler.afterRideCompleted(rideId: 'trip-42'))
           .thenAnswer((_) async {});

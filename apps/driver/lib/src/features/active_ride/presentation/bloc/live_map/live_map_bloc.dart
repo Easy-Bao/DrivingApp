@@ -192,9 +192,7 @@ class LiveMapBloc({required this._rideRepository, DateTime Function()? now})
 
       final passengerLat = event.passengerLatitude;
       final passengerLng = event.passengerLongitude;
-      if (event.routeTargetLatitude == null &&
-          passengerLat != null &&
-          passengerLng != null) {
+      if (passengerLat != null && passengerLng != null) {
         final passengerPosition = (passengerLat, passengerLng);
         if (_passengerMarkerManager == null ||
             !_isSamePosition(_lastPassengerPosition, passengerPosition)) {
@@ -204,6 +202,7 @@ class LiveMapBloc({required this._rideRepository, DateTime Function()? now})
             passengerLat,
             passengerLng,
             color: TripMapMarkerStyle.tripLocation,
+            label: event.routeTargetLatitude != null ? 'Passenger' : null,
           );
           if (!_isCurrentRouteOperation(
             routeOperationGeneration,

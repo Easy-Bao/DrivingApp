@@ -27,7 +27,6 @@ class RideFlowCubit({
   bool _isActionInFlight = false;
   String? _lastActionFailureMessage;
   int _actionGeneration = 0;
-  Future<void>? _passengerLocationRefresh;
   Future<void>? _rideStatusSync;
   Timer? _rideStatusSyncTimer;
   bool _isRideCompletionPending = false;
@@ -169,43 +168,17 @@ class RideFlowCubit({
     return null;
   }
 
-  Future<void> refreshPassengerLocation() async {
+  Future<(double, double)?> refreshPassengerLocation() async {
     final rideId = _activeRideId;
-    if (rideId == null || state is! RideFlowInTransit) return;
-
-    final inFlight = _passengerLocationRefresh;
-    if (inFlight != null) return inFlight;
-
-    late final Future<void> request;
-    request = _refreshPassengerLocation(rideId).whenComplete(() {
-      if (identical(_passengerLocationRefresh, request)) {
-        _passengerLocationRefresh = null;
-      }
-    });
-    _passengerLocationRefresh = request;
-    return request;
-  }
-
-  Future<void> _refreshPassengerLocation(String rideId) async {
-    try {
-      final result = await _rideRepository.fetchPassengerLocationResult(rideId);
-      if (isClosed || _activeRideId != rideId) return;
-
-      if (result case Ok(value: final location?)) {
-        final currentState = state;
-        if (currentState is! RideFlowInTransit) return;
-        emit(
-          RideFlowInTransit(
-            passengerName: currentState.passengerName,
-            destinationLatitude: currentState.destinationLatitude,
-            destinationLongitude: currentState.destinationLongitude,
-            distanceKm: currentState.distanceKm,
-            passengerLatitude: location.$1,
-            passengerLongitude: location.$2,
-          ),
-        );
-      }
-    } catch (_) {}
+    if (rideId == null || state is! DriverEnRoute) return null;
+    final result = await _rideRepository.fetchPassengerLocationResult(rideId);
+    if (isClosed || _activeRideId != rideId || state is! DriverEnRoute) {
+      return null;
+    }
+    return switch (result) {
+      Ok(:final value) => value,
+      Err() => null,
+    };
   }
 
   Future<bool> resumeRide({

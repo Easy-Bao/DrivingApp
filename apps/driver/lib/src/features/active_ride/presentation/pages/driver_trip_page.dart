@@ -75,6 +75,7 @@ class _DriverTripPageState extends State<DriverTripPage> {
   String? _notice;
   Uri? _passengerCallUri;
   bool _isRefreshing = false;
+  (double, double)? _pickupPassengerPosition;
   bool _tripFinished = false;
   bool _isFinishingCompletion = false;
   double? _completedFare;
@@ -221,13 +222,27 @@ class _DriverTripPageState extends State<DriverTripPage> {
       await Future.wait<void>([
         if (refreshChat)
           _chatTracker.refreshUnreadCount(_rideCubit.activeRideId),
-        if (_rideCubit.state is TripInProgress)
-          _rideCubit.refreshPassengerLocation(),
+        if (_rideCubit.state is DriverEnRoute)
+          _refreshPickupPassengerPosition(),
       ]);
     } catch (_) {
     } finally {
       _isRefreshing = false;
     }
+  }
+
+  Future<void> _refreshPickupPassengerPosition() async {
+    final rideId = _rideCubit.activeRideId;
+    final passengerPosition = await _rideCubit.refreshPassengerLocation();
+    if (!mounted ||
+        _rideCubit.activeRideId != rideId ||
+        _rideCubit.state is! DriverEnRoute ||
+        passengerPosition == _pickupPassengerPosition) {
+      return;
+    }
+    _pickupPassengerPosition = passengerPosition;
+    final position = LocationService.lastPosition;
+    if (position != null) _drawRoute(position.latitude, position.longitude);
   }
 
   (double, double)? _routeTarget() {
@@ -267,8 +282,9 @@ class _DriverTripPageState extends State<DriverTripPage> {
   }
 
   void _drawRoute(double latitude, double longitude) {
-    final state = _rideCubit.state;
-    final inTransit = state is TripInProgress;
+    final passenger = _rideCubit.state is DriverEnRoute
+        ? _pickupPassengerPosition
+        : null;
     final target = _routeTarget();
     if (target == null) return;
     final (targetLat, targetLng) = target;
@@ -284,10 +300,10 @@ class _DriverTripPageState extends State<DriverTripPage> {
               MediaQuery.paddingOf(context).bottom +
               32,
         ),
-        passengerLatitude: inTransit ? state.passengerLatitude : targetLat,
-        passengerLongitude: inTransit ? state.passengerLongitude : targetLng,
-        routeTargetLatitude: inTransit ? targetLat : null,
-        routeTargetLongitude: inTransit ? targetLng : null,
+        passengerLatitude: passenger?.$1,
+        passengerLongitude: passenger?.$2,
+        routeTargetLatitude: targetLat,
+        routeTargetLongitude: targetLng,
       ),
     );
   }
@@ -309,6 +325,7 @@ class _DriverTripPageState extends State<DriverTripPage> {
   }
 
   void _onRideChanged(BuildContext context, RideState state) {
+    if (state is! DriverEnRoute) _pickupPassengerPosition = null;
     if (_map == null) {
       _ensureMap(state);
       if (mounted && _map != null) setState(() {});
