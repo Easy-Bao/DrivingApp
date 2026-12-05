@@ -346,17 +346,12 @@ void main() {
       final router = GoRouter(
         observers: [observer],
         routes: [
-          ShellRoute(
-            builder: (_, _, child) => child,
-            routes: [
-              GoRoute(
-                path: '/',
-                builder: (_, _) => DashboardPage(
-                  lifecycleCoordinator: lifecycle,
-                  realtimeClient: realtime,
-                ),
-              ),
-            ],
+          GoRoute(
+            path: '/',
+            builder: (_, _) => DashboardPage(
+              lifecycleCoordinator: lifecycle,
+              realtimeClient: realtime,
+            ),
           ),
           GoRoute(
             path: '/trip',

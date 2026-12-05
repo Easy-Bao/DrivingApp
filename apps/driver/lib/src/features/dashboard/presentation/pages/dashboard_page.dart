@@ -676,11 +676,11 @@ class _DashboardPageState extends State<DashboardPage>
     if (!mounted || _isShowingRequest || _isOpeningTrip || !_isForeground) {
       return false;
     }
+    if (_isActiveTripRouteOpen) return true;
     if (ModalRoute.of(context)?.isCurrent != true) {
       return false;
     }
-    final rootCanPop = Navigator.of(context, rootNavigator: true).canPop();
-    return !rootCanPop || _isActiveTripRouteOpen;
+    return !Navigator.of(context, rootNavigator: true).canPop();
   }
 
   Future<void> _showIncomingRequest() async {
