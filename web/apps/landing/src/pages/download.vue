@@ -2,6 +2,7 @@
 import { motion } from 'motion-v'
 import { computed, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
+import { configuredHttpsUrl } from '@/core/config/environment-configuration'
 import { RIDE_TIER_CONFIGS } from '@/features/fare-estimation/api/fare-estimation.api'
 import type { RideTier } from '@/features/fare-estimation/types'
 import LandingLayout from '@/shared/layouts/LandingLayout.vue'
@@ -31,14 +32,8 @@ watch(
 )
 
 function downloadUrl(value: unknown): string | undefined {
-  if (typeof value !== 'string') return
-  let url: URL
-  try {
-    url = new URL(value.trim())
-  } catch {
-    return
-  }
-  if (url.protocol !== 'https:' || url.username || url.password) return
+  const url = configuredHttpsUrl(value)
+  if (!url) return
   if (url.origin === window.location.origin && url.pathname.replace(/\/$/, '') === route.path)
     return
   return url.href

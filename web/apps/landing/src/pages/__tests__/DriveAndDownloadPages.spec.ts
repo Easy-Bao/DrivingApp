@@ -120,4 +120,19 @@ describe('Drive and Download pages', () => {
       wrapper.unmount()
     }
   })
+
+  it('only shows footer links with configured HTTPS destinations', async () => {
+    vi.stubEnv('VITE_TERMS_URL', 'https://legal.example.com/terms')
+    vi.stubEnv('VITE_PRIVACY_URL', '')
+    vi.stubEnv('VITE_SUPPORT_URL', 'https://help.example.com/contact')
+    const router = createPagesRouter()
+    await router.push('/download')
+    const wrapper = mount(DownloadPage, { global: { plugins: [router] } })
+
+    const links = wrapper.get('[aria-label="Help and legal"]').findAll('a')
+    expect(links.map((link) => [link.text(), link.attributes('href')])).toEqual([
+      ['Terms', 'https://legal.example.com/terms'],
+      ['Support', 'https://help.example.com/contact'],
+    ])
+  })
 })
