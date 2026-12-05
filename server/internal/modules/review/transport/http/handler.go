@@ -66,10 +66,10 @@ func (handler *Handler) DriverReviews(writer http.ResponseWriter, request *http.
 				return
 			}
 		}
-		response.JSON(writer, http.StatusOK, response.NewCursorPage(NewPublicReviewResponses(items), page.Limit, next))
+		response.CompressibleJSON(writer, request, response.NewCursorPage(NewPublicReviewResponses(items), page.Limit, next))
 		return
 	}
-	response.JSON(writer, http.StatusOK, NewPublicReviewResponses(items))
+	response.CompressibleJSON(writer, request, NewPublicReviewResponses(items))
 }
 
 func (handler *Handler) PassengerDriverReviewForRide(writer http.ResponseWriter, request *http.Request) {

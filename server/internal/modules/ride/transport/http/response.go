@@ -292,9 +292,15 @@ func newDriverStandingResponse(standing domain.DriverStanding) DriverStandingRes
 	}
 }
 
-func writeRideHistoryPage(w http.ResponseWriter, items []domain.Ride, page sharedrequest.CursorPagination, scope string) {
+func writeRideHistoryPage(
+	w http.ResponseWriter,
+	request *http.Request,
+	items []domain.Ride,
+	page sharedrequest.CursorPagination,
+	scope string,
+) {
 	if !page.Enabled {
-		response.JSON(w, http.StatusOK, response.NewOffsetPage(rideResponsesFromDomain(items), page.Limit, page.Offset))
+		response.CompressibleJSON(w, request, response.NewOffsetPage(rideResponsesFromDomain(items), page.Limit, page.Offset))
 		return
 	}
 	next := ""
@@ -311,5 +317,5 @@ func writeRideHistoryPage(w http.ResponseWriter, items []domain.Ride, page share
 			return
 		}
 	}
-	response.JSON(w, http.StatusOK, response.NewCursorPage(rideResponsesFromDomain(items), page.Limit, next))
+	response.CompressibleJSON(w, request, response.NewCursorPage(rideResponsesFromDomain(items), page.Limit, next))
 }

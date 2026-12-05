@@ -1,12 +1,69 @@
 package response
 
 import (
+	"compress/gzip"
 	"encoding/json"
+	"io"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 )
+
+func TestCompressibleJSON(t *testing.T) {
+	for _, test := range []struct {
+		name    string
+		header  string
+		length  int
+		encoded bool
+	}{
+		{name: "negotiated", header: "br, GZip;q=0.5", length: 4096, encoded: true},
+		{name: "wildcard", header: "*;q=0.4", length: 4096, encoded: true},
+		{name: "explicit refusal", header: "*, gzip;q=0", length: 4096},
+		{name: "prefer identity", header: "gzip;q=0.5, identity;q=1", length: 4096},
+		{name: "unrecognized", header: "x-gzip-extension", length: 4096},
+		{name: "unrequested", length: 4096},
+		{name: "small", header: "gzip", length: 16},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			payload := strings.Repeat("a", test.length)
+			plain := httptest.NewRecorder()
+			JSON(plain, http.StatusOK, payload)
+			request := httptest.NewRequest(http.MethodGet, "/", nil)
+			request.Header.Set("Accept-Encoding", test.header)
+			recorder := httptest.NewRecorder()
+			recorder.Header().Add("Vary", "Origin")
+			CompressibleJSON(recorder, request, payload)
+			if recorder.Code != http.StatusOK || recorder.Header().Get("Content-Type") != plain.Header().Get("Content-Type") {
+				t.Fatalf("unexpected status or content type: %d, %v", recorder.Code, recorder.Header())
+			}
+			if test.length == 4096 && !slices.Equal(recorder.Header().Values("Vary"), []string{"Origin", "Accept-Encoding"}) {
+				t.Fatalf("Vary = %v", recorder.Header().Values("Vary"))
+			}
+			encoding := recorder.Header().Get("Content-Encoding")
+			if (encoding == "gzip") != test.encoded {
+				t.Fatalf("Content-Encoding = %q, gzip expected: %t", encoding, test.encoded)
+			}
+			var body io.Reader = recorder.Body
+			if test.encoded {
+				if recorder.Body.Len() >= plain.Body.Len()/2 {
+					t.Errorf("gzip body uses %d bytes vs %d plain", recorder.Body.Len(), plain.Body.Len())
+				}
+				reader, err := gzip.NewReader(body)
+				if err != nil {
+					t.Fatal(err)
+				}
+				defer reader.Close()
+				body = reader
+			}
+			decoded, err := io.ReadAll(body)
+			if err != nil || string(decoded) != plain.Body.String() {
+				t.Fatalf("wire body changed the JSON representation: %v", err)
+			}
+		})
+	}
+}
 
 func TestErrorUsesProblemContractAndKeepsLegacyMessageFields(t *testing.T) {
 	writer := httptest.NewRecorder()

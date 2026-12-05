@@ -2,11 +2,16 @@ package response
 
 import (
 	"bytes"
+	"compress/gzip"
 	"crypto/sha256"
 	"encoding/json"
 	"fmt"
+	"io"
 	"log/slog"
 	"net/http"
+	"strconv"
+	"strings"
+	"sync"
 	"time"
 )
 
@@ -34,6 +39,65 @@ func JSON(writer http.ResponseWriter, status int, value any) {
 	}
 	writer.Header().Set("Content-Type", "application/json; charset=utf-8")
 	writeJSON(writer, status, payload)
+}
+
+var gzipWriters = sync.Pool{New: func() any { return gzip.NewWriter(io.Discard) }}
+
+func CompressibleJSON(writer http.ResponseWriter, request *http.Request, value any) {
+	payload, ok := encodeJSON(writer, http.StatusOK, value)
+	if !ok {
+		return
+	}
+	writer.Header().Set("Content-Type", "application/json; charset=utf-8")
+	if len(payload)+1 < 1024 {
+		writeJSON(writer, http.StatusOK, payload)
+		return
+	}
+	writer.Header().Add("Vary", "Accept-Encoding")
+	if !acceptsGzip(request.Header.Values("Accept-Encoding")) {
+		writeJSON(writer, http.StatusOK, payload)
+		return
+	}
+	writer.Header().Set("Content-Encoding", "gzip")
+	compressed := gzipWriters.Get().(*gzip.Writer)
+	compressed.Reset(writer)
+	_, writeErr := compressed.Write(append(payload, '\n'))
+	closeErr := compressed.Close()
+	compressed.Reset(io.Discard)
+	gzipWriters.Put(compressed)
+	if writeErr != nil || closeErr != nil {
+		slog.DebugContext(request.Context(), "write gzip json response failed", "write_error", writeErr, "close_error", closeErr)
+	}
+}
+
+func acceptsGzip(headers []string) bool {
+	gzipQuality, wildcardQuality, identityQuality := -1.0, 0.0, 0.0
+	for _, line := range headers {
+		for entry := range strings.SplitSeq(line, ",") {
+			coding, parameter, hasParameter := strings.Cut(entry, ";")
+			quality := 1.0
+			if hasParameter {
+				name, value, ok := strings.Cut(parameter, "=")
+				parsed, err := strconv.ParseFloat(strings.TrimSpace(value), 64)
+				quality = 0
+				if ok && strings.EqualFold(strings.TrimSpace(name), "q") && err == nil && parsed > 0 && parsed <= 1 {
+					quality = parsed
+				}
+			}
+			switch strings.ToLower(strings.TrimSpace(coding)) {
+			case "gzip":
+				gzipQuality = quality
+			case "*":
+				wildcardQuality = quality
+			case "identity":
+				identityQuality = quality
+			}
+		}
+	}
+	if gzipQuality < 0 {
+		gzipQuality = wildcardQuality
+	}
+	return gzipQuality > 0 && gzipQuality >= identityQuality
 }
 
 func CachedJSON(writer http.ResponseWriter, request *http.Request, cacheControl string, value any) {

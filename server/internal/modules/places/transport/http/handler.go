@@ -46,7 +46,7 @@ func (handler *Handler) Nearby(writer http.ResponseWriter, request *http.Request
 		writeServiceError(writer, err)
 		return
 	}
-	response.JSON(writer, http.StatusOK, map[string]any{"places": NewPlaceResponses(places), "page": page})
+	response.CompressibleJSON(writer, request, map[string]any{"places": NewPlaceResponses(places), "page": page})
 }
 
 func (handler *Handler) Search(writer http.ResponseWriter, request *http.Request) {
@@ -65,7 +65,7 @@ func (handler *Handler) Search(writer http.ResponseWriter, request *http.Request
 		writeServiceError(writer, err)
 		return
 	}
-	response.JSON(writer, http.StatusOK, map[string]any{"places": NewPlaceResponses(places)})
+	response.CompressibleJSON(writer, request, map[string]any{"places": NewPlaceResponses(places)})
 }
 
 func (handler *Handler) Reverse(writer http.ResponseWriter, request *http.Request) {
@@ -103,7 +103,7 @@ func (handler *Handler) Route(writer http.ResponseWriter, request *http.Request)
 		writeServiceError(writer, err)
 		return
 	}
-	response.JSON(writer, http.StatusOK, NewRouteResponse(route))
+	response.CompressibleJSON(writer, request, NewRouteResponse(route))
 }
 
 func (handler *Handler) Matrix(writer http.ResponseWriter, request *http.Request) {

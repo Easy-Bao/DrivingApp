@@ -82,7 +82,7 @@ func (handler *Handler) PassengerRides(w http.ResponseWriter, r *http.Request) {
 		response.Error(w, http.StatusInternalServerError, "Your trip history is temporarily unavailable.")
 		return
 	}
-	writeRideHistoryPage(w, items, page, scope)
+	writeRideHistoryPage(w, r, items, page, scope)
 }
 
 func (handler *Handler) PassengerActivitySummary(w http.ResponseWriter, r *http.Request) {
@@ -193,5 +193,5 @@ func (handler *Handler) DriverTrips(w http.ResponseWriter, r *http.Request) {
 		response.Error(w, http.StatusInternalServerError, "Driver trip history is temporarily unavailable.")
 		return
 	}
-	writeRideHistoryPage(w, items, page, scope)
+	writeRideHistoryPage(w, r, items, page, scope)
 }
