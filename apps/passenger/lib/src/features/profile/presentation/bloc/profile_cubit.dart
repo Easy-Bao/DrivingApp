@@ -27,7 +27,7 @@ class ProfileCubit extends Cubit<ProfileState> {
     emit(state.copyWith(isLoading: true, clearError: true));
 
     try {
-      final cached = repository.getCachedProfile();
+      final cached = await repository.getCachedProfile();
       if (isClosed || version != _loadVersion) return;
 
       emit(

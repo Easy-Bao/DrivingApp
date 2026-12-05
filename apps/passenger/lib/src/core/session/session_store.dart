@@ -90,6 +90,25 @@ class SessionStore({FlutterSecureStorage? storage})
   Future<String?> readSavedPlaces(String passengerId) =>
       _readValue(key: StorageKeys.savedPlacesFor(passengerId));
 
+  Future<Map<String, dynamic>> readProfile(String passengerId) async {
+    final raw = await _readValue(
+      key: '${StorageKeys.profilePrefix}$passengerId',
+    );
+    if (raw == null) return {};
+    try {
+      final value = jsonDecode(raw);
+      return value is Map<String, dynamic> ? value : {};
+    } on FormatException {
+      return {};
+    }
+  }
+
+  Future<void> saveProfile(String passengerId, Map<String, String> profile) =>
+      _writeValue(
+        key: '${StorageKeys.profilePrefix}$passengerId',
+        value: jsonEncode(profile),
+      );
+
   Future<void> saveSavedPlaces(String passengerId, String value) =>
       _writeValue(key: StorageKeys.savedPlacesFor(passengerId), value: value);
 
@@ -269,6 +288,7 @@ class SessionStore({FlutterSecureStorage? storage})
       stored.keys.where(
         (key) =>
             key.startsWith(StorageKeys.chatReadAtPrefix) ||
+            key.startsWith(StorageKeys.profilePrefix) ||
             StorageKeys.isScopedSavedPlacesKey(key),
       ),
     );

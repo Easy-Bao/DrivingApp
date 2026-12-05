@@ -19,6 +19,7 @@ final class SessionRepositoryImpl implements SessionRepository {
   @override
   Future<Result<Session, Failure>> restoreSession() async {
     try {
+      await Future.wait(StorageKeys.legacyProfileKeys.map(_preferences.remove));
       final token = await _secureSessionService.readToken();
       final passengerId = await _secureSessionService.readPassengerId();
       final normalizedToken = token?.trim() ?? '';
@@ -26,11 +27,13 @@ final class SessionRepositoryImpl implements SessionRepository {
       if (normalizedToken.isEmpty || normalizedPassengerId.isEmpty) {
         return const Ok(Session.guest());
       }
+      final profile = await _secureSessionService.readProfile(
+        normalizedPassengerId,
+      );
       return Ok(
         Session.authenticated(
           passengerId: normalizedPassengerId,
-          passengerName:
-              _preferences.getString(StorageKeys.passengerName) ?? '',
+          passengerName: SafeParse.toStringValue(profile['name']),
         ),
       );
     } catch (_) {

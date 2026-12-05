@@ -37,10 +37,12 @@ void main() {
     await sessionStore.saveToken('access');
     await sessionStore.saveRefreshToken('refresh');
     await sessionStore.savePassengerId('42');
+    await sessionStore.saveProfile('42', {'name': 'Remembered Passenger'});
     final reopened = SessionStore(storage: storage);
     expect(await reopened.readToken(), 'access');
     expect(await reopened.readRefreshToken(), 'refresh');
     expect(await reopened.readPassengerId(), '42');
+    expect(await reopened.readProfile('42'), {'name': 'Remembered Passenger'});
   });
 
   test('unchecked sessions and refreshed tokens stay in memory only', () async {
@@ -52,6 +54,7 @@ void main() {
     await sessionStore.saveRefreshToken('refresh');
     await sessionStore.savePassengerId('42');
     await sessionStore.saveActiveRideId('ride-1');
+    await sessionStore.saveProfile('42', {'name': 'Temporary Passenger'});
     await sessionStore.saveToken('rotated-access');
     await sessionStore.saveRefreshToken('rotated-refresh');
 
@@ -59,11 +62,15 @@ void main() {
     expect(await sessionStore.readRefreshToken(), 'rotated-refresh');
     expect(await sessionStore.readPassengerId(), '42');
     expect(await sessionStore.readActiveRideId(), 'ride-1');
+    expect(await sessionStore.readProfile('42'), {
+      'name': 'Temporary Passenger',
+    });
     expect(stored, isEmpty);
     final reopened = SessionStore(storage: storage);
     expect(await reopened.readToken(), isNull);
     expect(await reopened.readRefreshToken(), isNull);
     expect(await reopened.readPassengerId(), isNull);
+    expect(await reopened.readProfile('42'), isEmpty);
 
     await sessionStore.clearAll();
     expect(await sessionStore.readToken(), isNull);

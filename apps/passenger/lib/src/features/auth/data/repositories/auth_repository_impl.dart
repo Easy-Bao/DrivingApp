@@ -208,20 +208,23 @@ final class AuthRepositoryImpl implements AuthRepository {
     await _secureSessionService.saveRefreshToken(credentials.refreshToken);
     await _secureSessionService.savePassengerId(credentials.passengerId);
     final incomingName = credentials.passengerName.trim();
-    final cachedName = _preferences.getString(StorageKeys.passengerName) ?? '';
-    if (incomingName.isNotEmpty && !incomingName.contains('@')) {
-      await _preferences.setString(StorageKeys.passengerName, incomingName);
-    } else if (cachedName.isEmpty || cachedName.contains('@')) {
-      await _preferences.setString(StorageKeys.passengerName, incomingName);
-    }
-    await _preferences.setString(
-      StorageKeys.passengerEmail,
-      credentials.passengerEmail,
+    final previous = await _secureSessionService.readProfile(
+      credentials.passengerId,
     );
-    await _preferences.setString(
-      StorageKeys.passengerPhone,
-      credentials.passengerPhone,
-    );
+    final cachedName = SafeParse.toStringValue(previous['name']);
+    await _secureSessionService.saveProfile(credentials.passengerId, {
+      for (final entry in previous.entries)
+        if (entry.value is String) entry.key: entry.value as String,
+      'name':
+          incomingName.isNotEmpty && !incomingName.contains('@') ||
+              cachedName.isEmpty ||
+              cachedName.contains('@')
+          ? incomingName
+          : cachedName,
+      'email': credentials.passengerEmail,
+      'phone': credentials.passengerPhone,
+    });
+    await Future.wait(StorageKeys.legacyProfileKeys.map(_preferences.remove));
   }
 
   String _stringValue(Object? value) => value?.toString() ?? '';

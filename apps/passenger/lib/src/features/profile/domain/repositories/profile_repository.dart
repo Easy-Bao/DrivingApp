@@ -4,7 +4,7 @@ import 'package:foundation/foundation.dart';
 abstract interface class ProfileRepository {
   static const int maxAvatarBytes = 2 << 20;
 
-  Profile getCachedProfile();
+  Future<Profile> getCachedProfile();
 
   void clearCachedProfile();
 

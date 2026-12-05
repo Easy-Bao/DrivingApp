@@ -7,17 +7,19 @@ import 'package:mocktail/mocktail.dart';
 import 'package:passenger/src/core/session/session_store.dart';
 import 'package:passenger/src/features/profile/data/datasources/profile_remote_data_source.dart';
 import 'package:passenger/src/features/profile/data/repositories/profile_repository_impl.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 class MockProfileRemoteDataSource extends Mock
     implements ProfileRemoteDataSource {}
 
-class MockSecureSessionService extends Mock implements SessionStore {}
+class MockSecureSessionService extends Mock implements SessionStore {
+  MockSecureSessionService() {
+    when(() => readProfile(any())).thenAnswer((_) async => {});
+    when(() => saveProfile(any(), any())).thenAnswer((_) async {});
+  }
+}
 
 void main() {
   test('uploads a newly selected avatar as part of profile save', () async {
-    SharedPreferences.setMockInitialValues(<String, Object>{});
-    final preferences = await SharedPreferences.getInstance();
     final remoteDataSource = MockProfileRemoteDataSource();
     final sessionService = MockSecureSessionService();
     final avatarFile = File(
@@ -57,7 +59,6 @@ void main() {
     final repository = ProfileRepositoryImpl(
       remoteDataSource: remoteDataSource,
       sessionService: sessionService,
-      preferences: preferences,
     );
     final result = await repository.updateProfile(
       name: 'Updated Passenger',
@@ -98,8 +99,6 @@ void main() {
   test(
     'keeps forbidden profile responses separate from session expiry',
     () async {
-      SharedPreferences.setMockInitialValues(<String, Object>{});
-      final preferences = await SharedPreferences.getInstance();
       final remoteDataSource = MockProfileRemoteDataSource();
       final sessionService = MockSecureSessionService();
       final request = RequestOptions(path: '/api/v1/passengers/42');
@@ -122,7 +121,6 @@ void main() {
       final repository = ProfileRepositoryImpl(
         remoteDataSource: remoteDataSource,
         sessionService: sessionService,
-        preferences: preferences,
       );
       final result = await repository.updateProfile(
         name: 'Passenger',
@@ -144,8 +142,6 @@ void main() {
   );
 
   test('clears in-memory avatar data across passenger sessions and account switches', () async {
-    SharedPreferences.setMockInitialValues(<String, Object>{});
-    final preferences = await SharedPreferences.getInstance();
     final remoteDataSource = MockProfileRemoteDataSource();
     final sessionService = MockSecureSessionService();
 
@@ -176,12 +172,11 @@ void main() {
     final repository = ProfileRepositoryImpl(
       remoteDataSource: remoteDataSource,
       sessionService: sessionService,
-      preferences: preferences,
     );
 
     final firstResult = await repository.refreshProfile();
     expect(firstResult.isOk, isTrue);
-    expect(repository.getCachedProfile().avatarData, isNotEmpty);
+    expect((await repository.getCachedProfile()).avatarData, isNotEmpty);
 
     activePassengerId = '99';
     final secondResult = await repository.refreshProfile();
@@ -192,12 +187,12 @@ void main() {
         expect(value.name, 'Passenger B');
         expect(value.avatarData, isEmpty);
     }
-    expect(repository.getCachedProfile().avatarData, isEmpty);
+    expect((await repository.getCachedProfile()).avatarData, isEmpty);
 
     activePassengerId = '42';
     await repository.refreshProfile();
-    expect(repository.getCachedProfile().avatarData, isNotEmpty);
+    expect((await repository.getCachedProfile()).avatarData, isNotEmpty);
     repository.clearCachedProfile();
-    expect(repository.getCachedProfile().avatarData, isEmpty);
+    expect((await repository.getCachedProfile()).avatarData, isEmpty);
   });
 }

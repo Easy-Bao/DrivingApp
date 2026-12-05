@@ -19,18 +19,21 @@ extension type const StorageKeys._(int _) {
   static const String savedPlaces = 'passenger_saved_places_v1';
   static const String chatReadAtPrefix = 'chat_read_at_';
 
-  static const List<String> profileCacheKeys = [
+  static const String profilePrefix = 'passenger_profile_';
+
+  static const List<String> legacyProfileKeys = [
     passengerName,
     passengerEmail,
     passengerPhone,
     passengerAddress,
     passengerGender,
     passengerAvatarPath,
-    savedPlaces,
   ];
 
   static bool isProfileCacheKey(String key) =>
-      profileCacheKeys.contains(key) || isScopedSavedPlacesKey(key);
+      legacyProfileKeys.contains(key) ||
+      key == savedPlaces ||
+      isScopedSavedPlacesKey(key);
 
   static bool isScopedSavedPlacesKey(String key) =>
       key.startsWith('${savedPlaces}_');

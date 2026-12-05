@@ -12,7 +12,6 @@ import 'package:passenger/src/features/profile/presentation/pages/account_page.d
 import 'package:passenger/src/features/profile/presentation/pages/profile_info_page.dart';
 import 'package:passenger/src/features/profile/presentation/widgets/profile_session_loader.dart';
 import 'package:passenger/src/features/profile/profile_routes.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 class ProfileModule._() {
   static void binds(Injector i) {
@@ -24,7 +23,6 @@ class ProfileModule._() {
         (i) => ProfileRepositoryImpl(
           remoteDataSource: i.get<ProfileRemoteDataSource>(),
           sessionService: i.get<SessionStore>(),
-          preferences: i.get<SharedPreferences>(),
         ),
       )
       ..addLazySingleton<ProfileCubit>(

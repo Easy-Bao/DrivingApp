@@ -28,7 +28,7 @@ class _FakeProfileRepository implements ProfileRepository {
   );
 
   @override
-  Profile getCachedProfile() => cached;
+  Future<Profile> getCachedProfile() async => cached;
 
   @override
   void clearCachedProfile() {

@@ -42,6 +42,10 @@ void main() {
     when(() => secureSessionService.savePassengerId(any()))
         .thenAnswer((_) async {});
     when(() => secureSessionService.clearAll()).thenAnswer((_) async {});
+    when(() => secureSessionService.readProfile(any()))
+        .thenAnswer((_) async => {});
+    when(() => secureSessionService.saveProfile(any(), any()))
+        .thenAnswer((_) async {});
   });
 
   group('AuthRepository.authenticate', () {
@@ -142,6 +146,7 @@ void main() {
 
         expect(preferences.containsKey('jwt_token'), isFalse);
         expect(preferences.containsKey('passenger_id'), isFalse);
+        expect(preferences.getKeys(), isEmpty);
       },
     );
 

@@ -5,23 +5,19 @@ import 'package:core_domain/core_domain.dart';
 import 'package:dio/dio.dart';
 import 'package:foundation/foundation.dart';
 import 'package:passenger/src/core/session/session_store.dart';
-import 'package:passenger/src/core/session/storage_keys.dart';
 import 'package:passenger/src/features/profile/data/datasources/profile_remote_data_source.dart';
 import 'package:passenger/src/features/profile/domain/repositories/profile_repository.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 final class ProfileRepositoryImpl implements ProfileRepository {
   ProfileRepositoryImpl({
     required this.remoteDataSource,
     required this.sessionService,
-    required this.preferences,
   }) {
     sessionService.addSessionClearedListener(clearCachedProfile);
   }
 
   final ProfileRemoteDataSource remoteDataSource;
   final SessionStore sessionService;
-  final SharedPreferences preferences;
   String _avatarData = '';
   String? _avatarOwnerId;
 
@@ -32,15 +28,22 @@ final class ProfileRepositoryImpl implements ProfileRepository {
   }
 
   @override
-  Profile getCachedProfile() {
+  Future<Profile> getCachedProfile() async {
+    final passengerId = await sessionService.readPassengerId();
+    if (passengerId == null || passengerId.isEmpty) return const Profile();
+    return _readProfile(passengerId);
+  }
+
+  Future<Profile> _readProfile(String passengerId) async {
+    final cached = await sessionService.readProfile(passengerId);
     return Profile(
-      name: preferences.getString(StorageKeys.passengerName) ?? '',
-      phone: preferences.getString(StorageKeys.passengerPhone) ?? '',
-      email: preferences.getString(StorageKeys.passengerEmail) ?? '',
-      address: preferences.getString(StorageKeys.passengerAddress) ?? '',
-      gender: preferences.getString(StorageKeys.passengerGender) ?? '',
-      avatarPath: preferences.getString(StorageKeys.passengerAvatarPath) ?? '',
-      avatarData: _avatarData,
+      name: SafeParse.toStringValue(cached['name']),
+      phone: SafeParse.toStringValue(cached['phone']),
+      email: SafeParse.toStringValue(cached['email']),
+      address: SafeParse.toStringValue(cached['address']),
+      gender: SafeParse.toStringValue(cached['gender']),
+      avatarPath: SafeParse.toStringValue(cached['avatar_path']),
+      avatarData: _avatarOwnerId == passengerId ? _avatarData : '',
     );
   }
 
@@ -61,7 +64,7 @@ final class ProfileRepositoryImpl implements ProfileRepository {
         _avatarData = '';
         _avatarOwnerId = passengerId;
       }
-      final cached = getCachedProfile();
+      final cached = await _readProfile(passengerId);
       final earlyAvatar = cached.avatarUrl.isEmpty
           ? null
           : _fetchAvatarData(passengerId);
@@ -97,7 +100,7 @@ final class ProfileRepositoryImpl implements ProfileRepository {
         avatarUrl: remote.avatarUrl,
         avatarData: avatarData,
       );
-      await _cache(profile);
+      await _cache(passengerId, profile);
       return Ok(profile);
     } catch (error) {
       return Err(_mapFailure(error));
@@ -121,7 +124,7 @@ final class ProfileRepositoryImpl implements ProfileRepository {
         _avatarData = '';
         _avatarOwnerId = passengerId;
       }
-      final cached = getCachedProfile();
+      final cached = await _readProfile(passengerId);
       final normalizedAvatarPath = avatarPath.trim();
       var avatarData = _avatarData;
       if (normalizedAvatarPath.isNotEmpty &&
@@ -171,7 +174,7 @@ final class ProfileRepositoryImpl implements ProfileRepository {
         avatarUrl: remote.avatarUrl,
         avatarData: avatarData,
       );
-      await _cache(profile);
+      await _cache(passengerId, profile);
       return Ok(profile);
     } catch (error) {
       return Err(_mapFailure(error));
@@ -186,18 +189,16 @@ final class ProfileRepositoryImpl implements ProfileRepository {
     return passengerId;
   }
 
-  Future<void> _cache(Profile profile) async {
-    await Future.wait<void>([
-      preferences.setString(StorageKeys.passengerName, profile.name),
-      preferences.setString(StorageKeys.passengerPhone, profile.phone),
-      preferences.setString(StorageKeys.passengerEmail, profile.email),
-      preferences.setString(StorageKeys.passengerAddress, profile.address),
-      preferences.setString(StorageKeys.passengerGender, profile.gender),
-      preferences.setString(
-        StorageKeys.passengerAvatarPath,
-        profile.avatarPath,
-      ),
-    ]);
+  Future<void> _cache(String passengerId, Profile profile) async {
+    if (await sessionService.readPassengerId() != passengerId) return;
+    await sessionService.saveProfile(passengerId, {
+      'name': profile.name,
+      'phone': profile.phone,
+      'email': profile.email,
+      'address': profile.address,
+      'gender': profile.gender,
+      'avatar_path': profile.avatarPath,
+    });
   }
 
   String _avatarFileName(String path) {
