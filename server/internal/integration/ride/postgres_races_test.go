@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -269,6 +270,67 @@ func TestConcurrentDirectAndBidAcceptanceShareDriverCapacity(t *testing.T) {
 		t.Fatalf("failed acceptance = %v, want capacity error", failure)
 	}
 	assertRowCount(t, ctx, fixture.pool, `SELECT count(*) FROM rides WHERE driver_id = $1 AND status IN ('assigned', 'accepted', 'arrived', 'in_transit')`, driverID, 5)
+}
+
+type simultaneousRideAcceptanceStore struct {
+	*ridepostgres.RideRepository
+	reads atomic.Int32
+	ready chan struct{}
+}
+
+func (store *simultaneousRideAcceptanceStore) Get(ctx context.Context, rideID int) (domain.Ride, error) {
+	ride, err := store.RideRepository.Get(ctx, rideID)
+	if err != nil {
+		return ride, err
+	}
+	reads := store.reads.Add(1)
+	if reads == 2 {
+		close(store.ready)
+	}
+	if reads <= 2 {
+		select {
+		case <-store.ready:
+		case <-ctx.Done():
+			return domain.Ride{}, ctx.Err()
+		}
+	}
+	return ride, nil
+}
+
+func TestConcurrentDirectAcceptanceReplaysAtCapacityAndClearsPendingOffers(t *testing.T) {
+	fixture := newPostgresRideFixture(t)
+	ctx, cancel := context.WithTimeout(t.Context(), 15*time.Second)
+	defer cancel()
+	const driverID = 207
+	fixture.seedDriver(t, ctx, driverID)
+	for index, status := range []string{"assigned", "accepted", "arrived", "in_transit"} {
+		passengerID := 105 + index
+		fixture.seedPassenger(t, ctx, passengerID)
+		fixture.createRide(t, ctx, passengerID, driverID, status, 2000)
+	}
+	fixture.seedPassenger(t, ctx, 109)
+	fixture.seedPassenger(t, ctx, 110)
+	rideID := fixture.createRide(t, ctx, 109, 0, "requested", 2000)
+	sessionID := fixture.createBidSession(t, ctx, 110)
+	offerID := fixture.createBidOffer(t, ctx, sessionID, driverID)
+	store := &simultaneousRideAcceptanceStore{RideRepository: fixture.store, ready: make(chan struct{})}
+	service := ridelifecycle.NewLifecycleService(ridelifecycle.LifecycleDependencies{Store: store})
+	results := make(chan error, 2)
+	for range 2 {
+		go func() {
+			accepted, err := service.AcceptRide(ctx, rideID, driverID)
+			if err == nil && accepted.ID != rideID {
+				err = fmt.Errorf("accepted ride = %d, want %d", accepted.ID, rideID)
+			}
+			results <- err
+		}()
+	}
+	first, second := <-results, <-results
+	if first != nil || second != nil {
+		t.Fatalf("same-driver acceptances = (%v, %v), want both successful", first, second)
+	}
+	assertRowCount(t, ctx, fixture.pool, `SELECT count(*) FROM ride_settlements WHERE ride_id = $1`, rideID, 1)
+	assertRowCount(t, ctx, fixture.pool, `SELECT count(*) FROM bid_offers WHERE id = $1 AND status = 'rejected'`, offerID, 1)
 }
 
 func TestSessionCancellationRacingOfferAcceptanceHasOneCommittedOutcome(t *testing.T) {

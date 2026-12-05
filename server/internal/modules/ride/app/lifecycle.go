@@ -43,16 +43,19 @@ func (service *LifecycleService) AcceptRide(ctx context.Context, rideID, driverI
 	if err != nil {
 		return domain.Ride{}, fmt.Errorf("load ride for acceptance: %w", err)
 	}
-	currentStatus, currentStatusOK := domain.NormalizeRideStatus(current.Status)
-	if current.DriverID != nil &&
-		*current.DriverID == driverID &&
-		currentStatusOK &&
-		domain.IsActive(current.Status) &&
-		currentStatus != domain.RideRequested {
+	if isAcceptedByDriver(current, driverID) {
 		return current, nil
 	}
 	ride, err := service.store.AcceptRide(ctx, rideID, driverID)
 	if err != nil {
+		if errors.Is(err, domain.ErrInvalidStatusTransition) ||
+			errors.Is(err, domain.ErrDriverCapacityReached) ||
+			errors.Is(err, domain.ErrDriverUnavailable) {
+			accepted, lookupErr := service.store.Get(ctx, rideID)
+			if lookupErr == nil && isAcceptedByDriver(accepted, driverID) {
+				return accepted, nil
+			}
+		}
 		return domain.Ride{}, fmt.Errorf("accept ride: %w", err)
 	}
 	service.publish(
@@ -62,6 +65,12 @@ func (service *LifecycleService) AcceptRide(ctx context.Context, rideID, driverI
 		map[string]any{"ride": ride},
 	)
 	return ride, nil
+}
+
+func isAcceptedByDriver(ride domain.Ride, driverID int) bool {
+	status, valid := domain.NormalizeRideStatus(ride.Status)
+	return ride.DriverID != nil && *ride.DriverID == driverID &&
+		valid && status != domain.RideRequested && domain.IsActive(ride.Status)
 }
 
 func (service *LifecycleService) UpdateStatus(ctx context.Context, rideID, actorID int, next string) (domain.Ride, error) {

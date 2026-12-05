@@ -113,6 +113,14 @@ func (repository *RideRepository) AcceptRide(ctx context.Context, rideID, driver
 	if err != nil {
 		return domain.Ride{}, fmt.Errorf("create ride settlement: %w", err)
 	}
+	if activeRides+1 >= domain.MaxActiveRidesPerDriver {
+		if _, err := transactionQueries.RejectDriverPendingBidOffers(
+			ctx,
+			databasepostgres.RejectDriverPendingBidOffersParams{DriverID: profile.UserID},
+		); err != nil {
+			return domain.Ride{}, fmt.Errorf("reject driver's outstanding offers: %w", err)
+		}
+	}
 	if err := transaction.Commit(ctx); err != nil {
 		return domain.Ride{}, fmt.Errorf("commit ride acceptance transaction: %w", err)
 	}
