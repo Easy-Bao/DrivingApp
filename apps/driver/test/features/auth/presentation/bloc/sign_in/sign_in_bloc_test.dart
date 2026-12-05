@@ -15,6 +15,16 @@ void main() {
   });
 
   blocTest<SignInBloc, SignInState>(
+    'rejects an incomplete email before calling the repository',
+    build: () => SignInBloc(authRepository),
+    act: (bloc) => bloc.add(
+      const SignInSubmitted(email: 'driver@localhost', password: 'password'),
+    ),
+    expect: () => const [SignInFailure('Enter a valid email address.')],
+    verify: (_) => verifyZeroInteractions(authRepository),
+  );
+
+  blocTest<SignInBloc, SignInState>(
     'shows a credential error instead of a session-expired message',
     setUp: () {
       when(

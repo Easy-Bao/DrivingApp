@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:design_system/design_system.dart';
 import 'package:driver/src/features/auth/auth_routes.dart';
+import 'package:driver/src/features/auth/domain/services/email_validation.dart';
 import 'package:driver/src/features/auth/presentation/bloc/sign_in/sign_in_bloc.dart';
 import 'package:driver/src/features/dashboard/dashboard_routes.dart';
 import 'package:driver/src/features/settings/settings_routes.dart';
@@ -40,10 +41,6 @@ class _SigninPageContent extends StatefulWidget {
 }
 
 class _SigninPageContentState extends State<_SigninPageContent> {
-  static final RegExp _emailRegex = RegExp(
-    r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$',
-  );
-
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
 
@@ -81,7 +78,7 @@ class _SigninPageContentState extends State<_SigninPageContent> {
     setState(() {
       if (email.isEmpty) {
         _emailError = 'Enter your email address.';
-      } else if (!_emailRegex.hasMatch(email)) {
+      } else if (!isValidEmail(email)) {
         _emailError = 'Enter a valid email address.';
       } else {
         _emailError = null;

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:design_system/design_system.dart';
+import 'package:driver/src/features/auth/domain/services/email_validation.dart';
 import 'package:driver/src/features/auth/presentation/bloc/sign_up/sign_up_cubit.dart';
 import 'package:driver/src/features/dashboard/dashboard_routes.dart';
 import 'package:driver/src/features/profile/profile_routes.dart';
@@ -31,9 +32,6 @@ class const _SignUpForm() extends StatefulWidget {
 enum _Field { name, email, phone, password, vehicleType, plateNumber }
 
 class _SignUpFormState extends State<_SignUpForm> {
-  static final RegExp _emailPattern = RegExp(
-    r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$',
-  );
   static final RegExp _phMobilePattern = RegExp(r'^(\+639|639|09)\d{9}$');
 
   final Map<_Field, TextEditingController> _controllers = {
@@ -72,7 +70,7 @@ class _SignUpFormState extends State<_SignUpForm> {
       _Field.email =>
         value.isEmpty
             ? 'Enter your email address.'
-            : !_emailPattern.hasMatch(value)
+            : !isValidEmail(value)
             ? 'Enter a valid email address.'
             : null,
       _Field.phone =>
