@@ -15,7 +15,7 @@ const EASE = [0.22, 1, 0.36, 1] as const
           :animate="{ opacity: 1, y: 0 }"
           :transition="{ duration: 0.45, ease: EASE }"
         >
-          <p class="text-[11px] font-bold tracking-[0.14em] text-neutral-600 uppercase">Platform</p>
+          <p class="text-[11px] font-bold tracking-[0.14em] text-neutral-400 uppercase">Platform</p>
           <h1
             class="mt-3 text-3xl leading-tight font-bold tracking-[-0.035em] text-neutral-950 sm:text-4xl lg:text-5xl"
           >

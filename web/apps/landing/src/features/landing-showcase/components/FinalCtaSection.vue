@@ -32,7 +32,7 @@ const EASE = [0.22, 1, 0.36, 1] as const
         </RouterLink>
       </div>
 
-      <p class="mt-5 text-xs text-neutral-600">Free for passengers · Android &amp; iOS</p>
+      <p class="mt-5 text-xs text-neutral-400">Free for passengers · Android &amp; iOS</p>
     </motion.div>
   </section>
 </template>

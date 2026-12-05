@@ -50,12 +50,11 @@ const activeNode = computed(() => {
 
 <template>
   <section id="services" class="space-y-5">
-    <div role="group" aria-label="Architecture components" class="grid gap-4 md:grid-cols-3">
+    <div class="grid gap-4 md:grid-cols-3">
       <button
         v-for="node in ARCHITECTURE_NODES"
         :key="node.id"
         type="button"
-        :aria-pressed="selectedNodeId === node.id"
         class="rounded-2xl border p-6 text-left transition-all duration-150"
         :class="
           selectedNodeId === node.id
@@ -64,8 +63,8 @@ const activeNode = computed(() => {
         "
         @click="selectedNodeId = node.id"
       >
-        <span class="flex items-center justify-between gap-2">
-          <span class="font-mono text-[11px] font-bold tabular-nums text-neutral-600">
+        <div class="flex items-center justify-between gap-2">
+          <span class="font-mono text-[11px] font-bold tabular-nums text-neutral-400">
             {{ node.step }}
           </span>
           <span
@@ -73,12 +72,12 @@ const activeNode = computed(() => {
             :class="selectedNodeId === node.id ? 'bg-emerald-600' : 'bg-neutral-200'"
             aria-hidden="true"
           />
-        </span>
+        </div>
 
-        <span class="mt-4 block text-base font-bold tracking-[-0.015em] text-neutral-950">
+        <h2 class="mt-4 text-base font-bold tracking-[-0.015em] text-neutral-950">
           {{ node.name }}
-        </span>
-        <span class="mt-1 block text-xs font-medium text-neutral-600">{{ node.role }}</span>
+        </h2>
+        <p class="mt-1 text-xs font-medium text-neutral-500">{{ node.role }}</p>
 
         <span
           class="mt-5 inline-flex rounded-full border border-neutral-200/80 bg-neutral-50 px-2.5 py-1 font-mono text-[11px] text-neutral-600"
@@ -97,10 +96,10 @@ const activeNode = computed(() => {
       class="rounded-2xl border border-neutral-200/85 bg-white p-6 shadow-[0_1px_3px_rgba(9,13,22,0.03)] sm:p-7"
     >
       <div class="flex flex-wrap items-center justify-between gap-2">
-        <h2 class="text-base font-bold tracking-[-0.015em] text-neutral-950">
+        <h3 class="text-base font-bold tracking-[-0.015em] text-neutral-950">
           {{ activeNode.name }}
-        </h2>
-        <span class="font-mono text-xs text-neutral-600">{{ activeNode.protocol }}</span>
+        </h3>
+        <span class="font-mono text-xs text-neutral-400">{{ activeNode.protocol }}</span>
       </div>
       <p class="mt-2.5 max-w-2xl text-sm leading-relaxed text-neutral-600">
         {{ activeNode.responsibility }}

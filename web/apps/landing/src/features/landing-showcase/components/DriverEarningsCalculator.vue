@@ -44,12 +44,11 @@ const netWeeklyPhp = computed(() => netDailyPhp.value * workingDaysPerWeek.value
 
     <div class="mt-6 grid gap-8 lg:grid-cols-12">
       <div class="space-y-6 lg:col-span-6">
-        <div role="group" aria-label="Commission tier" class="grid grid-cols-3 gap-2.5">
+        <div class="grid grid-cols-3 gap-2.5">
           <button
             v-for="tier in COMMISSION_TIERS"
             :key="tier.id"
             type="button"
-            :aria-pressed="selectedTierId === tier.id"
             class="rounded-xl border p-3.5 text-left transition-all duration-150"
             :class="
               selectedTierId === tier.id
@@ -115,19 +114,14 @@ const netWeeklyPhp = computed(() => netDailyPhp.value * workingDaysPerWeek.value
         </div>
 
         <div>
-          <p id="driving-days-label" class="text-xs font-medium text-neutral-500">
-            Driving days per week
-          </p>
+          <p class="text-xs font-medium text-neutral-500">Driving days per week</p>
           <div
-            role="group"
-            aria-labelledby="driving-days-label"
             class="mt-2.5 inline-flex rounded-full border border-neutral-200/90 bg-neutral-50 p-1"
           >
             <button
               v-for="days in [5, 6, 7]"
               :key="days"
               type="button"
-              :aria-pressed="workingDaysPerWeek === days"
               class="relative z-10 rounded-full px-4 py-1.5 text-xs font-semibold tabular-nums transition-colors duration-150"
               :class="
                 workingDaysPerWeek === days
@@ -152,10 +146,6 @@ const netWeeklyPhp = computed(() => netDailyPhp.value * workingDaysPerWeek.value
       <div
         class="relative flex flex-col justify-between overflow-hidden rounded-2xl bg-[#090d16] p-6 text-white ring-1 ring-inset ring-white/10 sm:p-7 lg:col-span-6"
       >
-        <span role="status" aria-atomic="true" class="sr-only">
-          Estimated net earnings: {{ netDailyPhp.toLocaleString() }} pesos per day and
-          {{ netWeeklyPhp.toLocaleString() }} pesos per week.
-        </span>
         <div
           class="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_70%_70%_at_90%_0%,rgba(5,150,105,0.18),transparent_60%)]"
           aria-hidden="true"

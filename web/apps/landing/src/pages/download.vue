@@ -1,8 +1,7 @@
 <script setup lang="ts">
 import { motion } from 'motion-v'
-import { computed, ref, watch } from 'vue'
+import { computed, ref } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
-import { configuredHttpsUrl } from '@/core/config/environment-configuration'
 import { RIDE_TIER_CONFIGS } from '@/features/fare-estimation/api/fare-estimation.api'
 import type { RideTier } from '@/features/fare-estimation/types'
 import LandingLayout from '@/shared/layouts/LandingLayout.vue'
@@ -22,27 +21,8 @@ function readQueryString(value: unknown): string {
 
 const route = useRoute()
 
-const selectedRole = ref<'passenger' | 'driver'>('passenger')
-watch(
-  () => route.query.role,
-  (role) => {
-    selectedRole.value = readQueryString(role) === 'driver' ? 'driver' : 'passenger'
-  },
-  { immediate: true },
-)
-
-function downloadUrl(value: unknown): string | undefined {
-  const url = configuredHttpsUrl(value)
-  if (!url) return
-  if (url.origin === window.location.origin && url.pathname.replace(/\/$/, '') === route.path)
-    return
-  return url.href
-}
-
-const passengerPlay = downloadUrl(import.meta.env.VITE_PASSENGER_PLAY_URL)
-const passengerIos = downloadUrl(import.meta.env.VITE_PASSENGER_IOS_URL)
-const driverPlay = downloadUrl(import.meta.env.VITE_DRIVER_PLAY_URL)
-const driverApk = downloadUrl(import.meta.env.VITE_DRIVER_APK_URL)
+const initialRole = readQueryString(route?.query?.role) === 'driver' ? 'driver' : 'passenger'
+const selectedRole = ref<'passenger' | 'driver'>(initialRole)
 
 const prefilledRoute = computed(() => {
   const from = readQueryString(route?.query?.from)
@@ -78,7 +58,7 @@ const prefilledRoute = computed(() => {
           <div class="flex items-start gap-3">
             <span class="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-emerald-600" aria-hidden="true" />
             <div>
-              <p class="text-[11px] font-bold tracking-[0.12em] text-neutral-600 uppercase">
+              <p class="text-[11px] font-bold tracking-[0.12em] text-neutral-400 uppercase">
                 Selected Route Estimate
               </p>
               <p class="mt-0.5 font-semibold text-neutral-950">
@@ -105,7 +85,7 @@ const prefilledRoute = computed(() => {
           :transition="{ duration: 0.48, ease: EASE }"
           class="text-center"
         >
-          <p class="text-[11px] font-bold tracking-[0.14em] text-neutral-600 uppercase">
+          <p class="text-[11px] font-bold tracking-[0.14em] text-neutral-400 uppercase">
             Mobile Apps
           </p>
           <h1
@@ -125,7 +105,6 @@ const prefilledRoute = computed(() => {
           >
             <button
               type="button"
-              :aria-pressed="selectedRole === 'passenger'"
               class="relative z-10 rounded-full px-5 py-2 text-sm font-semibold transition-colors duration-150"
               :class="
                 selectedRole === 'passenger'
@@ -145,7 +124,6 @@ const prefilledRoute = computed(() => {
             </button>
             <button
               type="button"
-              :aria-pressed="selectedRole === 'driver'"
               class="relative z-10 rounded-full px-5 py-2 text-sm font-semibold transition-colors duration-150"
               :class="
                 selectedRole === 'driver' ? 'text-white' : 'text-neutral-500 hover:text-neutral-950'
@@ -186,7 +164,7 @@ const prefilledRoute = computed(() => {
                 >
                   Commuters
                 </span>
-                <span class="font-medium text-neutral-600">Android &amp; iOS</span>
+                <span class="font-medium text-neutral-400">Android &amp; iOS</span>
               </div>
 
               <h2 class="mt-5 text-2xl font-bold tracking-[-0.02em] text-neutral-950">
@@ -214,13 +192,8 @@ const prefilledRoute = computed(() => {
             </div>
 
             <div id="ios" class="mt-8 flex flex-wrap gap-2.5 border-t border-neutral-100 pt-6">
-              <component
-                :is="passengerPlay ? 'a' : 'button'"
-                :href="passengerPlay"
-                :target="passengerPlay ? '_blank' : undefined"
-                :rel="passengerPlay ? 'noopener noreferrer' : undefined"
-                :type="passengerPlay ? undefined : 'button'"
-                :disabled="passengerPlay ? undefined : true"
+              <RouterLink
+                :to="{ path: '/download', query: { role: 'passenger' }, hash: '#android' }"
                 class="inline-flex min-h-11 items-center gap-2.5 rounded-xl bg-neutral-950 px-4 py-2 text-left text-white shadow-[0_4px_12px_-4px_rgba(9,13,22,0.3)] transition-all duration-150 hover:bg-neutral-800 active:scale-[0.985]"
               >
                 <svg
@@ -236,19 +209,14 @@ const prefilledRoute = computed(() => {
                 </svg>
                 <span>
                   <span class="block text-[9px] uppercase tracking-wider text-neutral-300">
-                    {{ passengerPlay ? 'Get it on' : 'Coming soon' }}
+                    Get it on
                   </span>
                   <span class="block text-xs font-bold leading-tight">Google Play</span>
                 </span>
-              </component>
+              </RouterLink>
 
-              <component
-                :is="passengerIos ? 'a' : 'button'"
-                :href="passengerIos"
-                :target="passengerIos ? '_blank' : undefined"
-                :rel="passengerIos ? 'noopener noreferrer' : undefined"
-                :type="passengerIos ? undefined : 'button'"
-                :disabled="passengerIos ? undefined : true"
+              <RouterLink
+                :to="{ path: '/download', query: { role: 'passenger' }, hash: '#ios' }"
                 class="inline-flex min-h-11 items-center gap-2.5 rounded-xl border border-neutral-200/90 bg-white px-4 py-2 text-left text-neutral-950 shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition-all duration-150 hover:border-neutral-300 hover:bg-neutral-50 active:scale-[0.985]"
               >
                 <svg
@@ -264,11 +232,11 @@ const prefilledRoute = computed(() => {
                 </svg>
                 <span>
                   <span class="block text-[9px] uppercase tracking-wider text-neutral-500">
-                    {{ passengerIos ? 'Download on the' : 'Coming soon' }}
+                    Download on the
                   </span>
                   <span class="block text-xs font-bold leading-tight">App Store</span>
                 </span>
-              </component>
+              </RouterLink>
             </div>
           </article>
 
@@ -286,7 +254,7 @@ const prefilledRoute = computed(() => {
                 <span class="rounded-full bg-neutral-950 px-3 py-1 font-semibold text-white">
                   Taxicle Drivers
                 </span>
-                <span class="font-medium text-neutral-600">Android Build</span>
+                <span class="font-medium text-neutral-400">Android Build</span>
               </div>
 
               <h2 class="mt-5 text-2xl font-bold tracking-[-0.02em] text-neutral-950">
@@ -314,13 +282,8 @@ const prefilledRoute = computed(() => {
             </div>
 
             <div class="mt-8 flex flex-wrap gap-2.5 border-t border-neutral-100 pt-6">
-              <component
-                :is="driverPlay ? 'a' : 'button'"
-                :href="driverPlay"
-                :target="driverPlay ? '_blank' : undefined"
-                :rel="driverPlay ? 'noopener noreferrer' : undefined"
-                :type="driverPlay ? undefined : 'button'"
-                :disabled="driverPlay ? undefined : true"
+              <RouterLink
+                :to="{ path: '/download', query: { role: 'driver' }, hash: '#android' }"
                 class="inline-flex min-h-11 items-center gap-2.5 rounded-xl bg-neutral-950 px-4 py-2 text-left text-white shadow-[0_4px_12px_-4px_rgba(9,13,22,0.3)] transition-all duration-150 hover:bg-neutral-800 active:scale-[0.985]"
               >
                 <svg
@@ -336,20 +299,11 @@ const prefilledRoute = computed(() => {
                 </svg>
                 <span>
                   <span class="block text-[9px] uppercase tracking-wider text-neutral-300">
-                    {{ driverPlay ? 'Driver Android' : 'Coming soon' }}
+                    Driver Android
                   </span>
                   <span class="block text-xs font-bold leading-tight">Google Play</span>
                 </span>
-              </component>
-              <a
-                v-if="driverApk"
-                :href="driverApk"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="inline-flex min-h-11 items-center rounded-xl border border-neutral-200/90 bg-white px-4 py-2 text-xs font-bold text-neutral-950 hover:bg-neutral-50"
-              >
-                Download APK
-              </a>
+              </RouterLink>
             </div>
           </article>
         </motion.div>

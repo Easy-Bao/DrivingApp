@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { motion } from 'motion-v'
-import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { AnimatePresence, motion } from 'motion-v'
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import BrandLogo from '@/shared/components/BrandLogo.vue'
 
@@ -17,32 +17,13 @@ const NAV_LINKS: NavLinkItem[] = [
 
 const route = useRoute()
 const headerRef = ref<HTMLElement | null>(null)
-const mobileNavRef = ref<HTMLElement | null>(null)
-const mobileTriggerRef = ref<HTMLButtonElement | null>(null)
 const mobileMenuOpen = ref(false)
 
 const isActiveLink = (path: string) => route?.path === path
 
-function closeMobileMenu(restoreFocus = false) {
-  if (!mobileMenuOpen.value) return
-  mobileMenuOpen.value = false
-  if (restoreFocus) mobileTriggerRef.value?.focus()
-}
-
-async function toggleMobileMenu() {
-  if (mobileMenuOpen.value) {
-    closeMobileMenu(true)
-    return
-  }
-  mobileMenuOpen.value = true
-  await nextTick()
-  if (mobileMenuOpen.value) mobileNavRef.value?.querySelector<HTMLAnchorElement>('a[href]')?.focus()
-}
-
 const handleKeyDown = (event: KeyboardEvent) => {
   if (event.key === 'Escape' && mobileMenuOpen.value) {
-    event.preventDefault()
-    closeMobileMenu(true)
+    mobileMenuOpen.value = false
   }
 }
 
@@ -52,19 +33,14 @@ const handlePointerDown = (event: PointerEvent) => {
   }
   const target = event.target
   if (headerRef.value && target instanceof Node && !headerRef.value.contains(target)) {
-    closeMobileMenu()
+    mobileMenuOpen.value = false
   }
-}
-
-function handleFocusOut(event: FocusEvent) {
-  const next = event.relatedTarget
-  if (next instanceof Node && !headerRef.value?.contains(next)) closeMobileMenu()
 }
 
 watch(
   () => route?.fullPath,
   () => {
-    closeMobileMenu()
+    mobileMenuOpen.value = false
   },
 )
 
@@ -82,7 +58,6 @@ onBeforeUnmount(() => {
 <template>
   <header
     ref="headerRef"
-    @focusout="handleFocusOut"
     class="sticky top-0 z-40 w-full border-b border-neutral-200/75 bg-white/80 backdrop-blur-md supports-[backdrop-filter]:bg-white/75"
   >
     <div class="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-5 sm:px-6">
@@ -128,14 +103,14 @@ onBeforeUnmount(() => {
         </RouterLink>
       </div>
 
-      <button
-        ref="mobileTriggerRef"
+      <motion.button
         type="button"
-        class="inline-flex h-10 w-10 items-center justify-center rounded-lg text-neutral-950 transition-all hover:opacity-70 active:scale-90 md:hidden"
+        class="inline-flex h-10 w-10 items-center justify-center rounded-lg text-neutral-950 transition-opacity hover:opacity-70 md:hidden"
+        :while-press="{ scale: 0.9 }"
         :aria-expanded="mobileMenuOpen"
-        :aria-controls="mobileMenuOpen ? 'mobile-nav-drawer' : undefined"
+        aria-controls="mobile-nav-drawer"
         aria-label="Toggle navigation menu"
-        @click="toggleMobileMenu"
+        @click="mobileMenuOpen = !mobileMenuOpen"
       >
         <span class="relative flex h-4 w-5 flex-col items-center justify-center" aria-hidden="true">
           <motion.span
@@ -157,57 +132,58 @@ onBeforeUnmount(() => {
             :transition="{ type: 'spring', stiffness: 420, damping: 30 }"
           />
         </span>
-      </button>
+      </motion.button>
     </div>
 
-    <motion.div
-      v-if="mobileMenuOpen"
-      id="mobile-nav-drawer"
-      key="mobile-nav-drawer"
-      :initial="{ opacity: 0, y: -8 }"
-      :animate="{ opacity: 1, y: 0 }"
-      :transition="{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }"
-      class="absolute inset-x-0 top-full z-40 border-b border-neutral-200/80 bg-white/95 shadow-[0_20px_40px_-16px_rgba(9,13,22,0.14)] backdrop-blur-md md:hidden"
-    >
-      <div class="px-5 py-4">
-        <nav ref="mobileNavRef" aria-label="Mobile navigation" class="flex flex-col gap-1">
+    <AnimatePresence>
+      <motion.div
+        v-if="mobileMenuOpen"
+        id="mobile-nav-drawer"
+        key="mobile-nav-drawer"
+        :initial="{ opacity: 0, y: -8 }"
+        :animate="{ opacity: 1, y: 0 }"
+        :exit="{ opacity: 0, y: -6 }"
+        :transition="{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }"
+        class="absolute inset-x-0 top-full z-40 border-b border-neutral-200/80 bg-white/95 shadow-[0_20px_40px_-16px_rgba(9,13,22,0.14)] backdrop-blur-md md:hidden"
+      >
+        <div class="px-5 py-4">
+          <nav aria-label="Mobile navigation" class="flex flex-col gap-1">
+            <motion.div
+              v-for="(item, index) in NAV_LINKS"
+              :key="item.to"
+              :initial="{ opacity: 0, x: -6 }"
+              :animate="{ opacity: 1, x: 0 }"
+              :transition="{ duration: 0.18, delay: index * 0.035, ease: [0.22, 1, 0.36, 1] }"
+            >
+              <RouterLink
+                :to="item.to"
+                class="block rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors"
+                :class="
+                  isActiveLink(item.to)
+                    ? 'bg-neutral-100 font-semibold text-neutral-950'
+                    : 'text-neutral-600 hover:bg-neutral-50 hover:text-neutral-950'
+                "
+              >
+                {{ item.label }}
+              </RouterLink>
+            </motion.div>
+          </nav>
+
           <motion.div
-            v-for="(item, index) in NAV_LINKS"
-            :key="item.to"
-            :initial="{ opacity: 0, x: -6 }"
-            :animate="{ opacity: 1, x: 0 }"
-            :transition="{ duration: 0.18, delay: index * 0.035, ease: [0.22, 1, 0.36, 1] }"
+            :initial="{ opacity: 0, y: 4 }"
+            :animate="{ opacity: 1, y: 0 }"
+            :transition="{ duration: 0.2, delay: 0.1, ease: [0.22, 1, 0.36, 1] }"
+            class="mt-3 border-t border-neutral-100 pt-3"
           >
             <RouterLink
-              :to="item.to"
-              @click="closeMobileMenu(true)"
-              class="block rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors"
-              :class="
-                isActiveLink(item.to)
-                  ? 'bg-neutral-100 font-semibold text-neutral-950'
-                  : 'text-neutral-600 hover:bg-neutral-50 hover:text-neutral-950'
-              "
+              to="/download"
+              class="inline-flex min-h-10 w-full items-center justify-center rounded-full bg-neutral-950 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-neutral-800"
             >
-              {{ item.label }}
+              Get App
             </RouterLink>
           </motion.div>
-        </nav>
-
-        <motion.div
-          :initial="{ opacity: 0, y: 4 }"
-          :animate="{ opacity: 1, y: 0 }"
-          :transition="{ duration: 0.2, delay: 0.1, ease: [0.22, 1, 0.36, 1] }"
-          class="mt-3 border-t border-neutral-100 pt-3"
-        >
-          <RouterLink
-            to="/download"
-            @click="closeMobileMenu(true)"
-            class="inline-flex min-h-10 w-full items-center justify-center rounded-full bg-neutral-950 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-neutral-800"
-          >
-            Get App
-          </RouterLink>
-        </motion.div>
-      </div>
-    </motion.div>
+        </div>
+      </motion.div>
+    </AnimatePresence>
   </header>
 </template>

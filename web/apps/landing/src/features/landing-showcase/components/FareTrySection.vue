@@ -21,7 +21,7 @@ const FARE_HIGHLIGHTS = [
         :transition="{ duration: 0.5, ease: EASE }"
         class="lg:col-span-5"
       >
-        <p class="text-[11px] font-bold tracking-[0.14em] text-neutral-600 uppercase">
+        <p class="text-[11px] font-bold tracking-[0.14em] text-neutral-400 uppercase">
           Fare Preview
         </p>
         <h2
