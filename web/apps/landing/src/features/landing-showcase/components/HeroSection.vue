@@ -20,7 +20,7 @@ const EASE = [0.22, 1, 0.36, 1] as const
           :initial="{ opacity: 0, y: 10 }"
           :animate="{ opacity: 1, y: 0 }"
           :transition="{ duration: 0.45, ease: EASE }"
-          class="text-[11px] font-bold tracking-[0.14em] text-neutral-400 uppercase"
+          class="text-[11px] font-bold tracking-[0.14em] text-neutral-600 uppercase"
         >
           Pagadian City
         </motion.p>

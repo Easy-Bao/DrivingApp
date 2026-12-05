@@ -61,7 +61,7 @@ const DRIVER_STEPS = [
           :viewport="{ once: true, amount: 0.3 }"
           :transition="{ duration: 0.45, ease: EASE }"
         >
-          <p class="text-[11px] font-bold tracking-[0.14em] text-neutral-400 uppercase">
+          <p class="text-[11px] font-bold tracking-[0.14em] text-neutral-600 uppercase">
             Onboarding
           </p>
           <h2 class="mt-2.5 text-2xl font-bold tracking-[-0.025em] text-neutral-950 sm:text-3xl">

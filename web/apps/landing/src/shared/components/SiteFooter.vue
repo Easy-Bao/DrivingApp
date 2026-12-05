@@ -40,7 +40,7 @@ const FOOTER_LINKS: FooterLink[] = [
       </div>
 
       <div
-        class="mt-8 flex flex-col gap-2 border-t border-neutral-200/70 pt-6 text-xs text-neutral-400 sm:flex-row sm:items-center sm:justify-between"
+        class="mt-8 flex flex-col gap-2 border-t border-neutral-200/70 pt-6 text-xs text-neutral-600 sm:flex-row sm:items-center sm:justify-between"
       >
         <p>Upfront Taxicle, TukTuk, and e-BaoBao fares across Pagadian.</p>
         <p>Cash on arrival · Android &amp; iOS</p>

@@ -70,13 +70,10 @@
     -moz-osx-font-smoothing: grayscale;
   }
 
-  :where(a, button, summary, [tabindex], input[type='range']):focus-visible {
+  :where(a, button, summary, [tabindex], input, textarea, select):focus-visible {
     outline: 2px solid #090d16;
     outline-offset: 2px;
-  }
-
-  :where(input:not([type='range']), textarea, select):focus {
-    outline: none;
+    box-shadow: 0 0 0 2px white;
   }
 }
 

@@ -83,7 +83,7 @@ const prefilledRoute = computed(() => {
           <div class="flex items-start gap-3">
             <span class="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-emerald-600" aria-hidden="true" />
             <div>
-              <p class="text-[11px] font-bold tracking-[0.12em] text-neutral-400 uppercase">
+              <p class="text-[11px] font-bold tracking-[0.12em] text-neutral-600 uppercase">
                 Selected Route Estimate
               </p>
               <p class="mt-0.5 font-semibold text-neutral-950">
@@ -110,7 +110,7 @@ const prefilledRoute = computed(() => {
           :transition="{ duration: 0.48, ease: EASE }"
           class="text-center"
         >
-          <p class="text-[11px] font-bold tracking-[0.14em] text-neutral-400 uppercase">
+          <p class="text-[11px] font-bold tracking-[0.14em] text-neutral-600 uppercase">
             Mobile Apps
           </p>
           <h1
@@ -191,7 +191,7 @@ const prefilledRoute = computed(() => {
                 >
                   Commuters
                 </span>
-                <span class="font-medium text-neutral-400">Android &amp; iOS</span>
+                <span class="font-medium text-neutral-600">Android &amp; iOS</span>
               </div>
 
               <h2 class="mt-5 text-2xl font-bold tracking-[-0.02em] text-neutral-950">
@@ -291,7 +291,7 @@ const prefilledRoute = computed(() => {
                 <span class="rounded-full bg-neutral-950 px-3 py-1 font-semibold text-white">
                   Taxicle Drivers
                 </span>
-                <span class="font-medium text-neutral-400">Android Build</span>
+                <span class="font-medium text-neutral-600">Android Build</span>
               </div>
 
               <h2 class="mt-5 text-2xl font-bold tracking-[-0.02em] text-neutral-950">

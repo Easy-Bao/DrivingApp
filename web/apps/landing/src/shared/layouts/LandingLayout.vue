@@ -16,7 +16,7 @@ import SiteHeader from '@/shared/components/SiteHeader.vue'
 
       <SiteHeader />
 
-      <main id="main-content" tabindex="-1" class="flex-1 focus:outline-none">
+      <main id="main-content" tabindex="-1" class="flex-1">
         <slot />
       </main>
 

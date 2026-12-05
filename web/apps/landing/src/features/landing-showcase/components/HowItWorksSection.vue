@@ -16,7 +16,7 @@ const EASE = [0.22, 1, 0.36, 1] as const
         class="flex flex-col justify-between gap-2 sm:flex-row sm:items-end"
       >
         <div>
-          <p class="text-[11px] font-bold tracking-[0.14em] text-neutral-400 uppercase">
+          <p class="text-[11px] font-bold tracking-[0.14em] text-neutral-600 uppercase">
             Simple Process
           </p>
           <h2 class="mt-2.5 text-2xl font-bold tracking-[-0.025em] text-neutral-950 sm:text-3xl">

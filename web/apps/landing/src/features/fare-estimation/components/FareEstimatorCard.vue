@@ -155,7 +155,7 @@ const formatPresetLabel = (label: string) => label.replace('->', '→')
               type="text"
               autocomplete="off"
               placeholder="Agora Public Market"
-              class="mt-1 w-full rounded-lg border border-neutral-200/90 bg-white px-3 py-2 text-sm text-neutral-950 shadow-[0_1px_2px_rgba(0,0,0,0.02)] placeholder:text-neutral-400 transition-[border-color,box-shadow] duration-150 focus:border-neutral-950 focus:shadow-[0_0_0_1px_#090d16] focus:outline-none"
+              class="mt-1 w-full rounded-lg border border-neutral-200/90 bg-white px-3 py-2 text-sm text-neutral-950 shadow-[0_1px_2px_rgba(0,0,0,0.02)] placeholder:text-neutral-600 transition-[border-color,box-shadow] duration-150 focus:border-neutral-950"
               @input="activePresetId = null"
             />
           </div>
@@ -173,7 +173,7 @@ const formatPresetLabel = (label: string) => label.replace('->', '→')
               type="text"
               autocomplete="off"
               placeholder="Dao Provincial Capitol"
-              class="mt-1 w-full rounded-lg border border-neutral-200/90 bg-white px-3 py-2 text-sm text-neutral-950 shadow-[0_1px_2px_rgba(0,0,0,0.02)] placeholder:text-neutral-400 transition-[border-color,box-shadow] duration-150 focus:border-neutral-950 focus:shadow-[0_0_0_1px_#090d16] focus:outline-none"
+              class="mt-1 w-full rounded-lg border border-neutral-200/90 bg-white px-3 py-2 text-sm text-neutral-950 shadow-[0_1px_2px_rgba(0,0,0,0.02)] placeholder:text-neutral-600 transition-[border-color,box-shadow] duration-150 focus:border-neutral-950"
               @input="activePresetId = null"
             />
           </div>
