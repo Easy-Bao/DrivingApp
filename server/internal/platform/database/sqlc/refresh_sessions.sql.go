@@ -149,7 +149,7 @@ UPDATE refresh_sessions
 SET revoked_at = $1,
     rotation_grace_until = COALESCE(
         rotation_grace_until,
-        $1 + INTERVAL '30 seconds'
+        $1::timestamptz + INTERVAL '30 seconds'
     )
 WHERE family_id = $2
   AND id <> $3
@@ -176,7 +176,7 @@ SET revoked_at = $2,
     last_used_at = $2,
     rotation_grace_until = COALESCE(
         rotation_grace_until,
-        $2 + INTERVAL '30 seconds'
+        $2::timestamptz + INTERVAL '30 seconds'
     )
 WHERE id = $1
   AND (revoked_at IS NULL OR rotation_grace_until > $2)

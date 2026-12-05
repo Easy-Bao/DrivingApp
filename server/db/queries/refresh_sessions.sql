@@ -25,7 +25,7 @@ SET revoked_at = $2,
     last_used_at = $2,
     rotation_grace_until = COALESCE(
         rotation_grace_until,
-        $2 + INTERVAL '30 seconds'
+        $2::timestamptz + INTERVAL '30 seconds'
     )
 WHERE id = $1
   AND (revoked_at IS NULL OR rotation_grace_until > $2);
@@ -42,7 +42,7 @@ UPDATE refresh_sessions
 SET revoked_at = sqlc.arg('now'),
     rotation_grace_until = COALESCE(
         rotation_grace_until,
-        sqlc.arg('now') + INTERVAL '30 seconds'
+        sqlc.arg('now')::timestamptz + INTERVAL '30 seconds'
     )
 WHERE family_id = sqlc.arg('family_id')
   AND id <> sqlc.arg('keep_id')
