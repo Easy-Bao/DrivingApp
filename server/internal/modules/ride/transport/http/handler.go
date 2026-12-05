@@ -173,11 +173,15 @@ func (handler *Handler) Estimate(w http.ResponseWriter, r *http.Request) {
 		"total_fare":      float64(total) / 100,
 	})
 }
-func (handler *Handler) FareConfigs(w http.ResponseWriter, _ *http.Request) {
-	response.JSON(w, http.StatusOK, handler.service.PricingConfig().FareConfigsJSON())
+
+const fareConfigCacheControl = "private, max-age=300"
+
+func (handler *Handler) FareConfigs(w http.ResponseWriter, request *http.Request) {
+	response.CachedJSON(w, request, fareConfigCacheControl, handler.service.PricingConfig().FareConfigsJSON())
 }
-func (handler *Handler) RatingConfig(w http.ResponseWriter, _ *http.Request) {
-	response.JSON(w, http.StatusOK, handler.service.PricingConfig().RatingConfigJSON())
+
+func (handler *Handler) RatingConfig(w http.ResponseWriter, request *http.Request) {
+	response.CachedJSON(w, request, fareConfigCacheControl, handler.service.PricingConfig().RatingConfigJSON())
 }
 func (handler *Handler) CalculateFinal(w http.ResponseWriter, r *http.Request) {
 	if handler.verifier != nil {

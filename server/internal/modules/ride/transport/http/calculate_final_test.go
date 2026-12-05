@@ -11,6 +11,48 @@ import (
 	"github.com/Easy-Bao/DrivingApp/server/internal/platform/security"
 )
 
+func TestFareConfigReadsRevalidate(t *testing.T) {
+	service := application.NewService(application.Dependencies{
+		PricingConfig: application.PricingConfig{BaseFareAmount: 2500},
+	})
+	handler := NewHandler(Dependencies{Service: service})
+	for _, endpoint := range []struct {
+		path string
+		read http.HandlerFunc
+	}{
+		{path: "/fares/configs", read: handler.FareConfigs},
+		{path: "/fares/rating-config", read: handler.RatingConfig},
+	} {
+		t.Run(endpoint.path, func(t *testing.T) {
+			first := httptest.NewRecorder()
+			endpoint.read(first, httptest.NewRequest(http.MethodGet, endpoint.path, nil))
+			etag := first.Header().Get("ETag")
+			if first.Code != http.StatusOK || etag == "" || !json.Valid(first.Body.Bytes()) {
+				t.Fatalf("initial read returned %d, ETag=%q, body=%s", first.Code, etag, first.Body)
+			}
+			for _, conditional := range []struct {
+				tag    string
+				status int
+			}{
+				{tag: `"older"`, status: http.StatusOK},
+				{tag: `"older", W/` + etag, status: http.StatusNotModified},
+			} {
+				request := httptest.NewRequest(http.MethodGet, endpoint.path, nil)
+				request.Header.Set("If-None-Match", conditional.tag)
+				result := httptest.NewRecorder()
+				endpoint.read(result, request)
+				if result.Code != conditional.status || result.Header().Get("ETag") != etag ||
+					result.Header().Get("Cache-Control") != "private, max-age=300" {
+					t.Fatalf("conditional read for %q returned %d, headers=%v", conditional.tag, result.Code, result.Header())
+				}
+				if conditional.status == http.StatusNotModified && result.Body.Len() != 0 {
+					t.Error("revalidation sent a response body")
+				}
+			}
+		})
+	}
+}
+
 func TestCalculateFinalUsesServerConfiguredCommission(t *testing.T) {
 	pricingConfig := application.PricingConfig{
 		BaseFareAmount:        2500,

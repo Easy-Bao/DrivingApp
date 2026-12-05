@@ -1,9 +1,13 @@
 package response
 
 import (
+	"bytes"
+	"crypto/sha256"
 	"encoding/json"
+	"fmt"
 	"log/slog"
 	"net/http"
+	"time"
 )
 
 type Violation struct {
@@ -24,6 +28,27 @@ type Problem struct {
 }
 
 func JSON(writer http.ResponseWriter, status int, value any) {
+	payload, ok := encodeJSON(writer, status, value)
+	if !ok {
+		return
+	}
+	writer.Header().Set("Content-Type", "application/json; charset=utf-8")
+	writeJSON(writer, status, payload)
+}
+
+func CachedJSON(writer http.ResponseWriter, request *http.Request, cacheControl string, value any) {
+	payload, ok := encodeJSON(writer, http.StatusOK, value)
+	if !ok {
+		return
+	}
+	payload = append(payload, '\n')
+	writer.Header().Set("Content-Type", "application/json; charset=utf-8")
+	writer.Header().Set("Cache-Control", cacheControl)
+	writer.Header().Set("ETag", fmt.Sprintf(`"%x"`, sha256.Sum256(payload)))
+	http.ServeContent(writer, request, "", time.Time{}, bytes.NewReader(payload))
+}
+
+func encodeJSON(writer http.ResponseWriter, status int, value any) ([]byte, bool) {
 	payload, err := json.Marshal(value)
 	if err != nil {
 		slog.Error("encode json response failed", "error", err, "status", status)
@@ -33,10 +58,9 @@ func JSON(writer http.ResponseWriter, status int, value any) {
 			Detail:  "We encountered an unexpected issue while processing your request. Please try again in a few moments.",
 			Message: "We encountered an unexpected issue while processing your request. Please try again in a few moments.",
 		})
-		return
+		return nil, false
 	}
-	writer.Header().Set("Content-Type", "application/json; charset=utf-8")
-	writeJSON(writer, status, payload)
+	return payload, true
 }
 
 func Error(writer http.ResponseWriter, status int, message string) {
