@@ -279,7 +279,7 @@ func (application *Application) Run(ctx context.Context) error {
 		return nil
 	}
 
-	monitorContext, stopMonitoring := context.WithCancel(context.WithoutCancel(ctx))
+	monitorContext, stopMonitoring := context.WithCancel(ctx)
 	monitorDone := make(chan struct{})
 	go func() {
 		defer close(monitorDone)
@@ -334,7 +334,8 @@ func (application *Application) Run(ctx context.Context) error {
 	var shutdownErr error
 	stopServer := func() error {
 		shutdownOnce.Do(func() {
-			shutdownContext, cancel := context.WithTimeout(context.WithoutCancel(ctx), 15*time.Second)
+			stopMonitoring()
+			shutdownContext, cancel := context.WithTimeout(context.WithoutCancel(ctx), 12*time.Second)
 			defer cancel()
 			shutdownErr = application.server.Shutdown(shutdownContext)
 			if shutdownErr != nil {
@@ -344,13 +345,12 @@ func (application *Application) Run(ctx context.Context) error {
 			}
 			if application.eventHub != nil {
 				application.eventHub.Close()
-				drainContext, cancelDrain := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+				drainContext, cancelDrain := context.WithTimeout(context.WithoutCancel(ctx), 4*time.Second)
 				defer cancelDrain()
 				if drainErr := application.eventHub.Wait(drainContext); drainErr != nil {
 					applicationLogger.Warn("timed out waiting for websocket connections to drain", "error", drainErr)
 				}
 			}
-			application.drainCodeDelivery(ctx)
 		})
 		return shutdownErr
 	}
@@ -387,7 +387,7 @@ func (application *Application) drainCodeDelivery(ctx context.Context) {
 	if application.otpDelivery == nil {
 		return
 	}
-	drainContext, cancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
+	drainContext, cancel := context.WithTimeout(context.WithoutCancel(ctx), 4*time.Second)
 	defer cancel()
 	if err := application.otpDelivery.Close(drainContext); err != nil {
 		application.log().Warn("timed out sending queued verification codes", "error", err)

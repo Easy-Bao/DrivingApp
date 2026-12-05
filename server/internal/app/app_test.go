@@ -187,10 +187,20 @@ func TestRunExecutesChatHistoryRetentionAsynchronouslyAndAwaitsBeforeClosingRedi
 		lifecycleOrder []string
 	)
 	retentionStarted := make(chan struct{})
+	retentionStopped := make(chan struct{})
+	requestStarted := make(chan struct{})
+	releaseRequest := make(chan struct{})
+	var releaseOnce sync.Once
+	release := func() { releaseOnce.Do(func() { close(releaseRequest) }) }
+	t.Cleanup(release)
 	subscriber := newTestSubscriber(nil)
 	server := &http.Server{
 		Addr: addr,
 		Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if r.URL.Path == "/in-flight" {
+				close(requestStarted)
+				<-releaseRequest
+			}
 			w.WriteHeader(http.StatusOK)
 		}),
 	}
@@ -204,6 +214,7 @@ func TestRunExecutesChatHistoryRetentionAsynchronouslyAndAwaitsBeforeClosingRedi
 			mu.Lock()
 			lifecycleOrder = append(lifecycleOrder, "retention_done")
 			mu.Unlock()
+			close(retentionStopped)
 			return ctx.Err()
 		},
 	}
@@ -237,7 +248,29 @@ func TestRunExecutesChatHistoryRetentionAsynchronouslyAndAwaitsBeforeClosingRedi
 		t.Fatalf("server blocked on chat retention: %v", clientErr)
 	}
 
+	inFlightDone := make(chan error, 1)
+	go func() {
+		response, err := http.Get("http://" + addr + "/in-flight")
+		if err == nil {
+			err = response.Body.Close()
+		}
+		inFlightDone <- err
+	}()
+	select {
+	case <-requestStarted:
+	case <-time.After(3 * time.Second):
+		t.Fatal("in-flight request did not reach the handler")
+	}
 	cancel()
+	select {
+	case <-retentionStopped:
+	case <-time.After(time.Second):
+		t.Fatal("chat retention stayed active while HTTP was draining")
+	}
+	release()
+	if err := <-inFlightDone; err != nil {
+		t.Fatalf("drain in-flight request: %v", err)
+	}
 
 	select {
 	case err := <-runDone:
