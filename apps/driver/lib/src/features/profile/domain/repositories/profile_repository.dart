@@ -2,7 +2,7 @@ import 'package:driver/src/features/profile/domain/entities/account_snapshot.dar
 import 'package:foundation/foundation.dart';
 
 abstract interface class ProfileRepository {
-  AccountSnapshot getCachedAccount();
+  Future<AccountSnapshot> getCachedAccount();
 
   Future<Result<AccountSnapshot, Failure>> refreshAccount();
 

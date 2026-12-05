@@ -13,7 +13,7 @@ class _FakeProfileRepository(this.account) implements ProfileRepository {
   AccountSnapshot account;
 
   @override
-  AccountSnapshot getCachedAccount() => account;
+  Future<AccountSnapshot> getCachedAccount() async => account;
 
   @override
   Future<Result<AccountSnapshot, Failure>> refreshAccount() async {

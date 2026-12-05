@@ -36,8 +36,8 @@ void main() {
     });
     final preferences = await SharedPreferences.getInstance();
     repository = _MockProfileRepository();
-    when(() => repository.getCachedAccount()).thenReturn(
-      const AccountSnapshot(
+    when(() => repository.getCachedAccount()).thenAnswer(
+      (_) async => const AccountSnapshot(
         name: 'Bao Driver',
         phone: '+639170000001',
         email: 'bao@example.com',

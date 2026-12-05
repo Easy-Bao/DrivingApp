@@ -17,7 +17,6 @@ import 'package:driver/src/features/dashboard/domain/repositories/dashboard_repo
 import 'package:driver/src/features/performance/domain/repositories/performance_repository.dart';
 import 'package:driver/src/features/ride_history/domain/repositories/ride_history_repository.dart';
 import 'package:foundation/foundation.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 final class DashboardRepositoryImpl implements DashboardRepository {
   DashboardRepositoryImpl({
@@ -27,7 +26,6 @@ final class DashboardRepositoryImpl implements DashboardRepository {
     required RideOfferRemoteDataSource rideOfferDataSource,
     required RideRepository rideRepository,
     required SessionStore sessionService,
-    required SharedPreferences preferences,
     BackgroundTelemetry? backgroundTelemetryService,
     DateTime Function()? now,
     Duration? maxInactivityDuration,
@@ -37,7 +35,6 @@ final class DashboardRepositoryImpl implements DashboardRepository {
        _rideOfferDataSource = rideOfferDataSource,
        _rideRepository = rideRepository,
        _sessionService = sessionService,
-       _preferences = preferences,
        _backgroundTelemetryService = backgroundTelemetryService,
        _now = now ?? DateTime.now,
        _maxInactivityDuration =
@@ -51,7 +48,6 @@ final class DashboardRepositoryImpl implements DashboardRepository {
   final RideOfferRemoteDataSource _rideOfferDataSource;
   final RideRepository _rideRepository;
   final SessionStore _sessionService;
-  final SharedPreferences _preferences;
   final BackgroundTelemetry? _backgroundTelemetryService;
   final DateTime Function() _now;
   final Duration _maxInactivityDuration;
@@ -447,11 +443,15 @@ final class DashboardRepositoryImpl implements DashboardRepository {
       return const Err(ValidationFailure('The ride offer is invalid.'));
     }
     try {
+      final driverId = await _sessionService.readDriverId();
+      final profile = driverId == null
+          ? <String, dynamic>{}
+          : await _sessionService.readProfile(driverId);
       final accepted = await _rideOfferDataSource.placeBid(
         sessionId: sessionId,
-        driverName: _preferences.getString(StorageKeys.driverName) ?? '',
-        plateNumber: _preferences.getString(StorageKeys.plateNumber) ?? '',
-        vehicleType: _preferences.getString(StorageKeys.vehicleType) ?? '',
+        driverName: SafeParse.toStringValue(profile[StorageKeys.driverName]),
+        plateNumber: SafeParse.toStringValue(profile[StorageKeys.plateNumber]),
+        vehicleType: SafeParse.toStringValue(profile[StorageKeys.vehicleType]),
         offerPrice: farePesos,
       );
       return accepted

@@ -20,7 +20,8 @@ class AccountCubit({required this._repository}) extends Cubit<AccountState> {
     final sessionGeneration = _sessionGeneration;
 
     try {
-      final cached = _repository.getCachedAccount();
+      final cached = await _repository.getCachedAccount();
+      if (isClosed || sessionGeneration != _sessionGeneration) return;
       emit(state.copyWith(account: cached, isLoading: true));
 
       final result = await _repository.refreshAccount();

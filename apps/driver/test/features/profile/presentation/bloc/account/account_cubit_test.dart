@@ -9,7 +9,7 @@ import 'package:foundation/foundation.dart';
 
 class const _FakeProfileRepository() implements ProfileRepository {
   @override
-  AccountSnapshot getCachedAccount() =>
+  Future<AccountSnapshot> getCachedAccount() async =>
       const AccountSnapshot(name: 'Cached Driver', email: 'cached@example.com');
 
   @override
@@ -89,7 +89,11 @@ void main() {
     final cubit = AccountCubit(repository: repository);
     addTearDown(cubit.close);
 
+    final cached = cubit.stream.firstWhere(
+      (state) => state.account.name == 'Cached Driver',
+    );
     final firstLoad = cubit.load();
+    await cached;
     expect(cubit.state.account.name, 'Cached Driver');
     expect(cubit.state.isLoading, isTrue);
 

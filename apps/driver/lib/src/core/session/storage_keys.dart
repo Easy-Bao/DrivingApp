@@ -2,6 +2,7 @@ abstract final class StorageKeys {
   static const String accessToken = 'jwt_token';
   static const String refreshToken = 'refresh_token';
   static const String driverId = 'driver_id';
+  static const String driverProfile = 'driver_profile';
   static const String driverName = 'driver_name';
   static const String driverPhone = 'driver_phone';
   static const String driverEmail = 'driver_email';

@@ -6,24 +6,30 @@ import 'package:driver/src/features/profile/domain/entities/account_snapshot.dar
 import 'package:flutter_test/flutter_test.dart';
 import 'package:foundation/foundation.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 class _MockProfileDataSource extends Mock implements ProfileRemoteDataSource {}
 
-class _MockSessionService extends Mock implements SessionStore {}
+class _MockSessionService extends Mock implements SessionStore {
+  _MockSessionService() {
+    when(readDriverId).thenAnswer((_) async => 'driver-42');
+    when(() => readProfile(any())).thenAnswer((_) async => {});
+    when(() => saveProfile(any(), any())).thenAnswer((_) async {});
+  }
+}
 
 void main() {
   test(
     'loads profile data without coupling account refresh to statistics',
     () async {
-      SharedPreferences.setMockInitialValues({
-        'driver_name': 'Cached Driver',
-        'driver_phone': '+639170000001',
-        'driver_email': 'cached@example.com',
-      });
-      final preferences = await SharedPreferences.getInstance();
-      final profileDataSource = _MockProfileDataSource();
       final sessionService = _MockSessionService();
+      when(() => sessionService.readProfile('driver-42')).thenAnswer(
+        (_) async => {
+          'driver_name': 'Cached Driver',
+          'driver_phone': '+639170000001',
+          'driver_email': 'cached@example.com',
+        },
+      );
+      final profileDataSource = _MockProfileDataSource();
       when(() => sessionService.readDriverId())
           .thenAnswer((_) async => 'driver-42');
       when(() => profileDataSource.fetchProfile('driver-42')).thenAnswer(
@@ -39,7 +45,6 @@ void main() {
       final repository = ProfileRepositoryImpl(
         profileDataSource: profileDataSource,
         sessionService: sessionService,
-        preferences: preferences,
       );
 
       final result = await repository.refreshAccount();
@@ -57,8 +62,6 @@ void main() {
   );
 
   test('updates profile fields without posting contact identifiers', () async {
-    SharedPreferences.setMockInitialValues({});
-    final preferences = await SharedPreferences.getInstance();
     final profileDataSource = _MockProfileDataSource();
     when(
       () => profileDataSource.updateProfile(
@@ -69,7 +72,6 @@ void main() {
     final repository = ProfileRepositoryImpl(
       profileDataSource: profileDataSource,
       sessionService: _MockSessionService(),
-      preferences: preferences,
     );
     final currentAccount = const AccountSnapshot(
       name: 'Driver',
@@ -105,8 +107,6 @@ void main() {
   test(
     'updates a contact name before the driver has a registered vehicle',
     () async {
-      SharedPreferences.setMockInitialValues({});
-      final preferences = await SharedPreferences.getInstance();
       final profileDataSource = _MockProfileDataSource();
       when(
         () => profileDataSource.updateProfile(
@@ -117,7 +117,6 @@ void main() {
       final repository = ProfileRepositoryImpl(
         profileDataSource: profileDataSource,
         sessionService: _MockSessionService(),
-        preferences: preferences,
       );
       const currentAccount = AccountSnapshot(
         name: 'Driver',
@@ -151,13 +150,10 @@ void main() {
   );
 
   test('rejects incomplete vehicle details before making a request', () async {
-    SharedPreferences.setMockInitialValues({});
-    final preferences = await SharedPreferences.getInstance();
     final profileDataSource = _MockProfileDataSource();
     final repository = ProfileRepositoryImpl(
       profileDataSource: profileDataSource,
       sessionService: _MockSessionService(),
-      preferences: preferences,
     );
 
     final result = await repository.updateAccount(
@@ -179,8 +175,6 @@ void main() {
   });
 
   test('sends only the changed vehicle field in a profile patch', () async {
-    SharedPreferences.setMockInitialValues({});
-    final preferences = await SharedPreferences.getInstance();
     final profileDataSource = _MockProfileDataSource();
     when(
       () => profileDataSource.updateProfile(
@@ -191,7 +185,6 @@ void main() {
     final repository = ProfileRepositoryImpl(
       profileDataSource: profileDataSource,
       sessionService: _MockSessionService(),
-      preferences: preferences,
     );
     const currentAccount = AccountSnapshot(
       name: 'Driver',
@@ -224,13 +217,10 @@ void main() {
   });
 
   test('skips a profile patch when no account fields changed', () async {
-    SharedPreferences.setMockInitialValues({});
-    final preferences = await SharedPreferences.getInstance();
     final profileDataSource = _MockProfileDataSource();
     final repository = ProfileRepositoryImpl(
       profileDataSource: profileDataSource,
       sessionService: _MockSessionService(),
-      preferences: preferences,
     );
     const currentAccount = AccountSnapshot(
       name: 'Driver',
@@ -254,8 +244,6 @@ void main() {
   });
 
   test('preserves the actionable HTTP 409 offline vehicle message through ErrorHandler', () async {
-    SharedPreferences.setMockInitialValues({});
-    final preferences = await SharedPreferences.getInstance();
     final profileDataSource = _MockProfileDataSource();
     when(
       () => profileDataSource.updateProfile(
@@ -274,7 +262,6 @@ void main() {
     final repository = ProfileRepositoryImpl(
       profileDataSource: profileDataSource,
       sessionService: _MockSessionService(),
-      preferences: preferences,
     );
 
     final result = await repository.updateAccount(

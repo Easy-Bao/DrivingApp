@@ -10,7 +10,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 class _MockProfileDataSource extends Mock implements ProfileRemoteDataSource {}
 
@@ -22,14 +21,11 @@ void main() {
     (tester) async {
       await tester.binding.setSurfaceSize(const Size(320, 640));
       addTearDown(() => tester.binding.setSurfaceSize(null));
-      SharedPreferences.setMockInitialValues({});
-      final preferences = await SharedPreferences.getInstance();
       final profileDataSource = _MockProfileDataSource();
 
       final repository = ProfileRepositoryImpl(
         profileDataSource: profileDataSource,
         sessionService: _MockSessionService(),
-        preferences: preferences,
       );
       final cubit = AccountCubit(repository: repository)
         ..emit(

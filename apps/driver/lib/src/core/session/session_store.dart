@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:driver/src/core/session/storage_keys.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -45,6 +46,46 @@ class SessionStore({FlutterSecureStorage? storage, this._preferences})
 
   Future<String?> readDriverId() async {
     return _storage.read(key: StorageKeys.driverId);
+  }
+
+  Future<Map<String, dynamic>> readProfile(String driverId) async {
+    final raw = await _storage.read(key: StorageKeys.driverProfile);
+    if (raw != null) {
+      try {
+        final value = jsonDecode(raw);
+        if (value is Map<String, dynamic> &&
+            value[StorageKeys.driverId] == driverId) {
+          return value;
+        }
+      } on FormatException {}
+    }
+    final preferences = _preferences;
+    if (preferences == null) return {};
+    if (preferences.getString(StorageKeys.driverId) != driverId) {
+      await _clearLegacyProfile();
+      return {};
+    }
+    final profile = {
+      for (final key in StorageKeys.profileCacheKeys)
+        if (preferences.getString(key) case final String value) key: value,
+    };
+    await saveProfile(driverId, profile);
+    return profile;
+  }
+
+  Future<void> saveProfile(String driverId, Map<String, String> profile) async {
+    if (await readDriverId() != driverId) return;
+    await _storage.write(
+      key: StorageKeys.driverProfile,
+      value: jsonEncode({...profile, StorageKeys.driverId: driverId}),
+    );
+    await _clearLegacyProfile();
+  }
+
+  Future<void> _clearLegacyProfile() async {
+    final preferences = _preferences;
+    if (preferences == null) return;
+    await Future.wait(StorageKeys.profileCacheKeys.map(preferences.remove));
   }
 
   Future<bool> hasValidSession() async {
@@ -105,20 +146,19 @@ class SessionStore({FlutterSecureStorage? storage, this._preferences})
 
   @override
   Future<void> clearSession() async {
-    final preferences = _preferences;
     await Future.wait([
       ...const [
         StorageKeys.accessToken,
         StorageKeys.refreshToken,
         StorageKeys.driverId,
+        StorageKeys.driverProfile,
         StorageKeys.driverOnlineStatus,
         StorageKeys.driverOnlineSince,
         StorageKeys.driverLastActive,
         StorageKeys.passengerId,
         StorageKeys.activeRideId,
       ].map((key) => _storage.delete(key: key)),
-      if (preferences != null)
-        for (final key in StorageKeys.profileCacheKeys) preferences.remove(key),
+      _clearLegacyProfile(),
     ]);
   }
 }

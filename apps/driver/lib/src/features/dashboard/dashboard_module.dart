@@ -17,7 +17,6 @@ import 'package:driver/src/features/ride_history/domain/repositories/ride_histor
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:foundation/foundation.dart';
 import 'package:go_router_modular/go_router_modular.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 class DashboardModule._() {
   static void binds(Injector i) {
@@ -36,7 +35,6 @@ class DashboardModule._() {
           rideOfferDataSource: i.get<RideOfferRemoteDataSource>(),
           rideRepository: i.get<RideRepository>(),
           sessionService: i.get<SessionStore>(),
-          preferences: i.get<SharedPreferences>(),
           backgroundTelemetryService: i.get<BackgroundTelemetry>(),
         ),
       )

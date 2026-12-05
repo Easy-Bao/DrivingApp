@@ -4,17 +4,14 @@ import 'package:driver/src/features/auth/data/datasources/auth_endpoints.dart';
 import 'package:driver/src/features/auth/domain/entities/auth_credentials.dart';
 import 'package:driver/src/features/auth/domain/repositories/auth_repository.dart';
 import 'package:foundation/foundation.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 final class AuthRepositoryImpl({
   required this._remoteDataSource,
   required this._secureSessionService,
-  this._preferences,
   this._onSessionStarted,
 }) implements AuthRepository {
   final AuthRemoteDataSource _remoteDataSource;
   final SessionStore _secureSessionService;
-  final SharedPreferences? _preferences;
   final void Function()? _onSessionStarted;
 
   @override
@@ -95,19 +92,15 @@ final class AuthRepositoryImpl({
     await _secureSessionService.saveToken(token);
     await _secureSessionService.saveRefreshToken(refreshToken);
     await _secureSessionService.saveDriverId(driverId);
+    await _secureSessionService.saveProfile(driverId, {
+      StorageKeys.driverName: driverName,
+      StorageKeys.driverPhone: driverPhone,
+      StorageKeys.driverEmail: driverEmail,
+      StorageKeys.vehicleType: vehicleType,
+      StorageKeys.plateNumber: plateNumber,
+      StorageKeys.rating: rating > 0 ? rating.toStringAsFixed(1) : '—',
+    });
     _onSessionStarted?.call();
-
-    final prefs = _preferences ?? await SharedPreferences.getInstance();
-    await prefs.setString(StorageKeys.driverId, driverId);
-    await prefs.setString(StorageKeys.driverName, driverName);
-    await prefs.setString(StorageKeys.driverPhone, driverPhone);
-    await prefs.setString(StorageKeys.driverEmail, driverEmail);
-    await prefs.setString(StorageKeys.vehicleType, vehicleType);
-    await prefs.setString(StorageKeys.plateNumber, plateNumber);
-    await prefs.setString(
-      StorageKeys.rating,
-      rating > 0 ? rating.toStringAsFixed(1) : '—',
-    );
 
     final credentials = AuthCredentials(
       driverId: driverId,

@@ -32,6 +32,8 @@ void main() {
         .thenAnswer((_) async {});
     when(() => secureSessionService.saveDriverId(any()))
         .thenAnswer((_) async {});
+    when(() => secureSessionService.saveProfile(any(), any()))
+        .thenAnswer((_) async {});
   });
 
   test('normalizes numeric driver IDs before persisting the session', () async {
@@ -144,8 +146,14 @@ void main() {
       expect(result.isOk, isTrue);
       verify(() => secureSessionService.saveDriverId('42')).called(1);
       final prefs = await SharedPreferences.getInstance();
-      expect(prefs.getString('vehicle_type'), isEmpty);
-      expect(prefs.getString('plate_number'), isEmpty);
+      expect(prefs.getKeys(), isEmpty);
+      final saved =
+          verify(() => secureSessionService.saveProfile('42', captureAny()))
+                  .captured
+                  .single
+              as Map;
+      expect(saved['vehicle_type'], isEmpty);
+      expect(saved['plate_number'], isEmpty);
     },
   );
 

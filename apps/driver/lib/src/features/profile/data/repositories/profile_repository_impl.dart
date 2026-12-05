@@ -6,26 +6,30 @@ import 'package:driver/src/features/profile/data/datasources/profile_remote_data
 import 'package:driver/src/features/profile/domain/entities/account_snapshot.dart';
 import 'package:driver/src/features/profile/domain/repositories/profile_repository.dart';
 import 'package:foundation/foundation.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 final class ProfileRepositoryImpl({
   required this._profileDataSource,
   required this._sessionService,
-  required this._preferences,
 }) implements ProfileRepository {
   final ProfileRemoteDataSource _profileDataSource;
   final SessionStore _sessionService;
-  final SharedPreferences _preferences;
 
   @override
-  AccountSnapshot getCachedAccount() {
+  Future<AccountSnapshot> getCachedAccount() async {
+    final driverId = await _sessionService.readDriverId();
+    if (driverId == null || driverId.isEmpty) return const AccountSnapshot();
+    return _readAccount(driverId);
+  }
+
+  Future<AccountSnapshot> _readAccount(String driverId) async {
+    final cached = await _sessionService.readProfile(driverId);
     return AccountSnapshot(
-      name: _preferences.getString(StorageKeys.driverName) ?? '',
-      phone: _preferences.getString(StorageKeys.driverPhone) ?? '',
-      email: _preferences.getString(StorageKeys.driverEmail) ?? '',
-      vehicleType: _preferences.getString(StorageKeys.vehicleType) ?? '',
-      plateNumber: _preferences.getString(StorageKeys.plateNumber) ?? '',
-      ratingLabel: _preferences.getString(StorageKeys.rating) ?? '—',
+      name: SafeParse.toStringValue(cached[StorageKeys.driverName]),
+      phone: SafeParse.toStringValue(cached[StorageKeys.driverPhone]),
+      email: SafeParse.toStringValue(cached[StorageKeys.driverEmail]),
+      vehicleType: SafeParse.toStringValue(cached[StorageKeys.vehicleType]),
+      plateNumber: SafeParse.toStringValue(cached[StorageKeys.plateNumber]),
+      ratingLabel: SafeParse.toStringValue(cached[StorageKeys.rating], '—'),
     );
   }
 
@@ -37,7 +41,7 @@ final class ProfileRepositoryImpl({
         return const Err(CacheFailure('Driver ID is not registered.'));
       }
       final profileValues = await _profileDataSource.fetchProfile(driverId);
-      final cached = getCachedAccount();
+      final cached = await _readAccount(driverId);
       final profile = Profile.fromJson(profileValues);
       final ratingValue = profile.rating;
       final snapshot = AccountSnapshot(
@@ -58,7 +62,7 @@ final class ProfileRepositoryImpl({
         lifetimeEarnings: cached.lifetimeEarnings,
         averageRating: cached.averageRating,
       );
-      await _cacheAccount(snapshot);
+      await _cacheAccount(driverId, snapshot);
       return Ok(snapshot);
     } catch (error) {
       return Err(_mapFailure(error));
@@ -88,6 +92,7 @@ final class ProfileRepositoryImpl({
     if (!nameChanged && !vehicleChanged) return Ok(currentAccount);
 
     try {
+      final driverId = await _sessionService.readDriverId();
       final response = await _profileDataSource.updateProfile(
         data: {
           if (nameChanged) 'name': normalizedName,
@@ -114,22 +119,23 @@ final class ProfileRepositoryImpl({
         lifetimeEarnings: currentAccount.lifetimeEarnings,
         averageRating: currentAccount.averageRating,
       );
-      await _cacheAccount(updated);
+      if (driverId != null && driverId.isNotEmpty)
+        await _cacheAccount(driverId, updated);
       return Ok(updated);
     } catch (error) {
       return Err(_mapFailure(error));
     }
   }
 
-  Future<void> _cacheAccount(AccountSnapshot account) async {
-    await Future.wait<void>([
-      _preferences.setString(StorageKeys.driverName, account.name),
-      _preferences.setString(StorageKeys.driverPhone, account.phone),
-      _preferences.setString(StorageKeys.driverEmail, account.email),
-      _preferences.setString(StorageKeys.vehicleType, account.vehicleType),
-      _preferences.setString(StorageKeys.plateNumber, account.plateNumber),
-      _preferences.setString(StorageKeys.rating, account.ratingLabel),
-    ]);
+  Future<void> _cacheAccount(String driverId, AccountSnapshot account) async {
+    await _sessionService.saveProfile(driverId, {
+      StorageKeys.driverName: account.name,
+      StorageKeys.driverPhone: account.phone,
+      StorageKeys.driverEmail: account.email,
+      StorageKeys.vehicleType: account.vehicleType,
+      StorageKeys.plateNumber: account.plateNumber,
+      StorageKeys.rating: account.ratingLabel,
+    });
   }
 }
 

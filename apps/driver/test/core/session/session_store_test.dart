@@ -44,6 +44,33 @@ void main() {
     expect(await sessionService.hasValidSession(), isFalse);
   });
 
+  test('migrates profile details only for the matching driver', () async {
+    SharedPreferences.setMockInitialValues({
+      StorageKeys.driverId: 'driver-1',
+      StorageKeys.driverName: 'Cached Driver',
+      'unrelated': 'kept',
+    });
+    final preferences = await SharedPreferences.getInstance();
+    final session = SessionStore(storage: storage, preferences: preferences);
+    when(() => storage.read(key: StorageKeys.driverProfile))
+        .thenAnswer((_) async => null);
+    when(() => storage.read(key: StorageKeys.driverId))
+        .thenAnswer((_) async => 'driver-1');
+
+    expect(
+      (await session.readProfile('driver-1'))[StorageKeys.driverName],
+      'Cached Driver',
+    );
+    expect(preferences.getKeys(), {'unrelated'});
+    verify(
+      () => storage.write(
+        key: StorageKeys.driverProfile,
+        value: any(named: 'value'),
+      ),
+    ).called(1);
+    expect(await session.readProfile('driver-2'), isEmpty);
+  });
+
   test('deletes the cached active ride ID', () async {
     await sessionService.clearActiveRideId();
 
@@ -115,6 +142,7 @@ void main() {
         StorageKeys.accessToken,
         StorageKeys.refreshToken,
         StorageKeys.driverId,
+        StorageKeys.driverProfile,
         StorageKeys.driverOnlineStatus,
         StorageKeys.driverOnlineSince,
         StorageKeys.driverLastActive,

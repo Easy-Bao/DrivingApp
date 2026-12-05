@@ -14,7 +14,6 @@ import 'package:driver/src/features/auth/presentation/pages/sign_in_page.dart';
 import 'package:driver/src/features/auth/presentation/pages/sign_up_page.dart';
 import 'package:foundation/foundation.dart';
 import 'package:go_router_modular/go_router_modular.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 class AuthModule extends Module {
   @override
@@ -27,7 +26,6 @@ class AuthModule extends Module {
         (i) => AuthRepositoryImpl(
           remoteDataSource: i.get<AuthRemoteDataSource>(),
           secureSessionService: i.get<SessionStore>(),
-          preferences: i.get<SharedPreferences>(),
           onSessionStarted: () => i.get<RefreshableTokenProvider>().reset(),
         ),
       );

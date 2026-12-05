@@ -19,7 +19,6 @@ import 'package:driver/src/features/profile/presentation/pages/vehicle_informati
 import 'package:driver/src/features/profile/profile_routes.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router_modular/go_router_modular.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 class ProfileModule._() {
   static void binds(Injector i) {
@@ -37,7 +36,6 @@ class ProfileModule._() {
         (i) => ProfileRepositoryImpl(
           profileDataSource: i.get<ProfileRemoteDataSource>(),
           sessionService: i.get<SessionStore>(),
-          preferences: i.get<SharedPreferences>(),
         ),
       )
       ..addLazySingleton<AccountCubit>(

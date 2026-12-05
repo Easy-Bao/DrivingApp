@@ -12,7 +12,6 @@ import 'package:driver/src/features/ride_history/domain/repositories/ride_histor
 import 'package:flutter_test/flutter_test.dart';
 import 'package:foundation/foundation.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 class MockAvailabilityRemoteDataSource extends Mock
     implements AvailabilityRemoteDataSource {}
@@ -31,7 +30,6 @@ class MockRideOfferRemoteDataSource extends Mock
 
 class MockRideRepository extends Mock implements RideRepository {}
 
-late SharedPreferences _preferences;
 late MockPerformanceRepository _performanceRepository;
 late MockRideHistoryRepository _rideHistoryRepository;
 late MockRideOfferRemoteDataSource _rideOfferDataSource;
@@ -51,7 +49,6 @@ DashboardRepositoryImpl _buildRepository({
     rideOfferDataSource: _rideOfferDataSource,
     rideRepository: _rideRepository,
     sessionService: sessionService,
-    preferences: _preferences,
     backgroundTelemetryService: backgroundTelemetryService,
     now: now,
     maxInactivityDuration: maxInactivityDuration,
@@ -71,8 +68,6 @@ DioException _httpFailure({required int statusCode, Object? data}) {
 
 void main() {
   setUp(() async {
-    SharedPreferences.setMockInitialValues({});
-    _preferences = await SharedPreferences.getInstance();
     _performanceRepository = MockPerformanceRepository();
     _rideHistoryRepository = MockRideHistoryRepository();
     _rideOfferDataSource = MockRideOfferRemoteDataSource();
@@ -93,9 +88,11 @@ void main() {
           vehicleType: '',
         ),
       ).thenThrow(_httpFailure(statusCode: status));
+      final sessionService = MockSecureSessionService();
+      when(sessionService.readDriverId).thenAnswer((_) async => null);
       final repository = _buildRepository(
         availabilityDataSource: MockAvailabilityRemoteDataSource(),
-        sessionService: MockSecureSessionService(),
+        sessionService: sessionService,
       );
 
       final result = await repository.submitRideOffer(
