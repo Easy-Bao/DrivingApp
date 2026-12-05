@@ -48,7 +48,7 @@ type Querier interface {
 	DeletePrivateObjectByStorageKey(ctx context.Context, storageKey string) error
 	DeleteUserNotifications(ctx context.Context, userID int32) error
 	DriverWalletBalance(ctx context.Context, driverID int32) (int64, error)
-	ExpireAllElapsedBidSessions(ctx context.Context, arg ExpireAllElapsedBidSessionsParams) (int64, error)
+	ExpireAllElapsedBidSessions(ctx context.Context, arg ExpireAllElapsedBidSessionsParams) ([]ExpireAllElapsedBidSessionsRow, error)
 	ExpireBidSessions(ctx context.Context, arg ExpireBidSessionsParams) error
 	GetActiveRefreshSession(ctx context.Context, arg GetActiveRefreshSessionParams) (GetActiveRefreshSessionRow, error)
 	GetActiveRefreshSessionForUpdate(ctx context.Context, arg GetActiveRefreshSessionForUpdateParams) (GetActiveRefreshSessionForUpdateRow, error)

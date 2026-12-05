@@ -355,7 +355,7 @@ func (q *Queries) DeclineTargetedBidSession(ctx context.Context, arg DeclineTarg
 	return i, err
 }
 
-const expireAllElapsedBidSessions = `-- name: ExpireAllElapsedBidSessions :execrows
+const expireAllElapsedBidSessions = `-- name: ExpireAllElapsedBidSessions :many
 WITH targets AS (
     SELECT bs.id
     FROM bid_sessions AS bs
@@ -375,19 +375,28 @@ WITH targets AS (
     SET status = 'rejected'
     WHERE bid_offers.status = 'pending'
       AND bid_offers.session_id IN (SELECT expired.id FROM expired)
+    RETURNING session_id, driver_id
+), notifications_written AS (
+    INSERT INTO notifications (user_id, type, title, body)
+    SELECT
+        expired.passenger_id,
+        'ride',
+        CASE
+            WHEN expired.target_driver_id IS NOT NULL THEN 'Driver timed out'
+            ELSE 'Ride request timed out'
+        END,
+        CASE
+            WHEN expired.target_driver_id IS NOT NULL THEN 'The driver did not respond to booking ' || expired.booking_reference || '.'
+            ELSE 'No driver accepted booking ' || expired.booking_reference || '.'
+        END
+    FROM expired
 )
-INSERT INTO notifications (user_id, type, title, body)
-SELECT
-    expired.passenger_id,
-    'ride',
-    CASE
-        WHEN expired.target_driver_id IS NOT NULL THEN 'Driver timed out'
-        ELSE 'Ride request timed out'
-    END,
-    CASE
-        WHEN expired.target_driver_id IS NOT NULL THEN 'The driver did not respond to booking ' || expired.booking_reference || '.'
-        ELSE 'No driver accepted booking ' || expired.booking_reference || '.'
-    END
+SELECT expired.id, expired.passenger_id, expired.target_driver_id,
+    ARRAY(
+        SELECT rejected_offers.driver_id
+        FROM rejected_offers
+        WHERE rejected_offers.session_id = expired.id
+    )::integer[] AS offer_driver_ids
 FROM expired
 `
 
@@ -396,12 +405,36 @@ type ExpireAllElapsedBidSessionsParams struct {
 	Limit     int32              `db:"limit"`
 }
 
-func (q *Queries) ExpireAllElapsedBidSessions(ctx context.Context, arg ExpireAllElapsedBidSessionsParams) (int64, error) {
-	result, err := q.db.Exec(ctx, expireAllElapsedBidSessions, arg.ExpiresAt, arg.Limit)
+type ExpireAllElapsedBidSessionsRow struct {
+	ID             int32       `db:"id"`
+	PassengerID    int32       `db:"passenger_id"`
+	TargetDriverID pgtype.Int4 `db:"target_driver_id"`
+	OfferDriverIds []int32     `db:"offer_driver_ids"`
+}
+
+func (q *Queries) ExpireAllElapsedBidSessions(ctx context.Context, arg ExpireAllElapsedBidSessionsParams) ([]ExpireAllElapsedBidSessionsRow, error) {
+	rows, err := q.db.Query(ctx, expireAllElapsedBidSessions, arg.ExpiresAt, arg.Limit)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
-	return result.RowsAffected(), nil
+	defer rows.Close()
+	items := []ExpireAllElapsedBidSessionsRow{}
+	for rows.Next() {
+		var i ExpireAllElapsedBidSessionsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.PassengerID,
+			&i.TargetDriverID,
+			&i.OfferDriverIds,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const expireBidSessions = `-- name: ExpireBidSessions :exec

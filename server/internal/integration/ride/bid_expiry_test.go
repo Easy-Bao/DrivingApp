@@ -43,19 +43,19 @@ SET expires_at = CASE WHEN id = $1 THEN $2::timestamptz ELSE $3::timestamptz END
 		ExpiresAt: pgtype.Timestamptz{Time: now, Valid: true},
 		Limit:     1,
 	})
-	if err != nil || rows != 1 {
-		t.Fatalf("first expiry batch processed %d rows: %v", rows, err)
+	if err != nil || len(rows) != 1 || int(rows[0].ID) != sessionIDs[1] {
+		t.Fatalf("first expiry batch returned %v: %v", rows, err)
 	}
 	assertRowCount(t, ctx, fixture.pool, "SELECT count(*) FROM bid_offers WHERE status = 'rejected' AND id = $1", offerID, 1)
 	assertRowCount(t, ctx, fixture.pool, "SELECT count(*) FROM notifications WHERE user_id = $1", 102, 1)
 	if err := locked.Rollback(ctx); err != nil {
 		t.Fatal(err)
 	}
-	if rows, err := fixture.dispatchStore.ExpireAllElapsedBidSessions(ctx, now, 1); err != nil || rows != 2 {
-		t.Fatalf("remaining expiry batches processed %d rows: %v", rows, err)
+	if rows, err := fixture.dispatchStore.ExpireAllElapsedBidSessions(ctx, now, 1); err != nil || len(rows) != 2 {
+		t.Fatalf("remaining expiry batches processed %d rows: %v", len(rows), err)
 	}
-	if rows, err := fixture.dispatchStore.ExpireAllElapsedBidSessions(ctx, now, 1); err != nil || rows != 0 {
-		t.Fatalf("repeated expiry sweep processed %d rows: %v", rows, err)
+	if rows, err := fixture.dispatchStore.ExpireAllElapsedBidSessions(ctx, now, 1); err != nil || len(rows) != 0 {
+		t.Fatalf("repeated expiry sweep processed %d rows: %v", len(rows), err)
 	}
 	assertRowCount(t, ctx, fixture.pool, "SELECT count(DISTINCT user_id) FROM notifications WHERE user_id = ANY($1::int[])", []int32{101, 102, 103}, 3)
 	assertRowCount(t, ctx, fixture.pool, "SELECT count(*) FROM notifications WHERE user_id = ANY($1::int[])", []int32{101, 102, 103, 104, 105}, 3)

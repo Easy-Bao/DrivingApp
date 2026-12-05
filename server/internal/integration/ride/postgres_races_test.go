@@ -13,13 +13,70 @@ import (
 	"time"
 
 	dispatchpostgres "github.com/Easy-Bao/DrivingApp/server/internal/modules/dispatch/adapter/postgres"
+	dispatchapp "github.com/Easy-Bao/DrivingApp/server/internal/modules/dispatch/app"
 	ridepostgres "github.com/Easy-Bao/DrivingApp/server/internal/modules/ride/adapter/postgres"
 	ridelifecycle "github.com/Easy-Bao/DrivingApp/server/internal/modules/ride/app"
 	"github.com/Easy-Bao/DrivingApp/server/internal/modules/ride/domain"
+	event "github.com/Easy-Bao/DrivingApp/server/internal/platform/events"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
+
+type expiryEventRecorder struct {
+	events []event.RealtimeEvent
+}
+
+func (recorder *expiryEventRecorder) Publish(_ context.Context, update event.RealtimeEvent) error {
+	recorder.events = append(recorder.events, update)
+	return nil
+}
+
+func TestBidExpiryNotifiesThePassengerAndAffectedDriversOnce(t *testing.T) {
+	fixture := newPostgresRideFixture(t)
+	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+	defer cancel()
+	const passengerID = 101
+	const targetDriverID = 201
+	const otherDriverID = 202
+	fixture.seedPassenger(t, ctx, passengerID)
+	fixture.seedDriver(t, ctx, targetDriverID)
+	fixture.seedDriver(t, ctx, otherDriverID)
+	sessionID := fixture.createBidSession(t, ctx, passengerID)
+	fixture.createBidOffer(t, ctx, sessionID, targetDriverID)
+	fixture.createBidOffer(t, ctx, sessionID, otherDriverID)
+	if _, err := fixture.pool.Exec(ctx, `UPDATE bid_sessions SET target_driver_id = $2 WHERE id = $1`, sessionID, targetDriverID); err != nil {
+		t.Fatal(err)
+	}
+	recorder := &expiryEventRecorder{}
+	service := dispatchapp.NewService(dispatchapp.Dependencies{
+		ExpireSessions: fixture.dispatchStore.ExpireAllElapsedBidSessions,
+		EventPublisher: recorder,
+		Now:            func() time.Time { return time.Now().Add(time.Hour) },
+	})
+	if count, err := service.ExpireElapsedSessions(ctx); err != nil || count != 1 {
+		t.Fatalf("expire sessions = (%d, %v), want (1, nil)", count, err)
+	}
+	if count, err := service.ExpireElapsedSessions(ctx); err != nil || count != 0 {
+		t.Fatalf("replayed expiry = (%d, %v), want (0, nil)", count, err)
+	}
+	if len(recorder.events) != 2 {
+		t.Fatalf("expiry events = %v, want two scoped updates", recorder.events)
+	}
+	wantScopes := []event.Scope{{PassengerID: "101", DriverID: "201"}, {DriverID: "202"}}
+	for index, update := range recorder.events {
+		if update.Type != event.RideOfferUpdated || update.Scope != wantScopes[index] {
+			t.Fatalf("expiry event = %+v, want ride offer update for %+v", update, wantScopes[index])
+		}
+		payload, ok := update.Payload["session"].(map[string]any)
+		if !ok || payload["id"] != sessionID || payload["status"] != "expired" {
+			t.Fatalf("expiry payload = %v", update.Payload)
+		}
+	}
+	assertRowCount(t, ctx, fixture.pool, `SELECT count(*) FROM bid_sessions WHERE id = $1 AND status = 'expired'`, sessionID, 1)
+	assertRowCount(t, ctx, fixture.pool, `SELECT count(*) FROM bid_offers WHERE session_id = $1 AND status = 'rejected'`, sessionID, 2)
+	assertRowCount(t, ctx, fixture.pool, `SELECT count(*) FROM notifications WHERE user_id = $1`, passengerID, 1)
+}
 
 func TestConcurrentOfferAcceptanceCreatesOneRideAndSettlement(t *testing.T) {
 	fixture := newPostgresRideFixture(t)

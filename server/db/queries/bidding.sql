@@ -32,7 +32,7 @@ SELECT
     END
 FROM expired;
 
--- name: ExpireAllElapsedBidSessions :execrows
+-- name: ExpireAllElapsedBidSessions :many
 WITH targets AS (
     SELECT bs.id
     FROM bid_sessions AS bs
@@ -52,19 +52,28 @@ WITH targets AS (
     SET status = 'rejected'
     WHERE bid_offers.status = 'pending'
       AND bid_offers.session_id IN (SELECT expired.id FROM expired)
+    RETURNING session_id, driver_id
+), notifications_written AS (
+    INSERT INTO notifications (user_id, type, title, body)
+    SELECT
+        expired.passenger_id,
+        'ride',
+        CASE
+            WHEN expired.target_driver_id IS NOT NULL THEN 'Driver timed out'
+            ELSE 'Ride request timed out'
+        END,
+        CASE
+            WHEN expired.target_driver_id IS NOT NULL THEN 'The driver did not respond to booking ' || expired.booking_reference || '.'
+            ELSE 'No driver accepted booking ' || expired.booking_reference || '.'
+        END
+    FROM expired
 )
-INSERT INTO notifications (user_id, type, title, body)
-SELECT
-    expired.passenger_id,
-    'ride',
-    CASE
-        WHEN expired.target_driver_id IS NOT NULL THEN 'Driver timed out'
-        ELSE 'Ride request timed out'
-    END,
-    CASE
-        WHEN expired.target_driver_id IS NOT NULL THEN 'The driver did not respond to booking ' || expired.booking_reference || '.'
-        ELSE 'No driver accepted booking ' || expired.booking_reference || '.'
-    END
+SELECT expired.id, expired.passenger_id, expired.target_driver_id,
+    ARRAY(
+        SELECT rejected_offers.driver_id
+        FROM rejected_offers
+        WHERE rejected_offers.session_id = expired.id
+    )::integer[] AS offer_driver_ids
 FROM expired;
 
 -- name: HasActiveBidSession :one

@@ -9,6 +9,7 @@ import (
 	authapp "github.com/Easy-Bao/DrivingApp/server/internal/modules/auth/app"
 	chatapplication "github.com/Easy-Bao/DrivingApp/server/internal/modules/chat/app"
 	dispatchapplication "github.com/Easy-Bao/DrivingApp/server/internal/modules/dispatch/app"
+	dispatchdomain "github.com/Easy-Bao/DrivingApp/server/internal/modules/dispatch/domain"
 	documentapplication "github.com/Easy-Bao/DrivingApp/server/internal/modules/driver/app"
 	reviewapplication "github.com/Easy-Bao/DrivingApp/server/internal/modules/review/app"
 	rideapplication "github.com/Easy-Bao/DrivingApp/server/internal/modules/ride/app"
@@ -40,6 +41,7 @@ type dispatchRuntimeStore interface {
 	dispatchapplication.BiddingStore
 	dispatchapplication.DriverAvailabilityReader
 	dispatchapplication.DriverRealtimeAccessReader
+	ExpireAllElapsedBidSessions(context.Context, time.Time, int) ([]dispatchdomain.ExpiredBidSession, error)
 }
 
 type authRuntimeStore interface {

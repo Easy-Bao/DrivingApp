@@ -22,6 +22,7 @@ String? resolvedOfferSessionIdFromUpdate(RideOfferUpdatedEvent event) {
       const {
         'cancelled',
         'canceled',
+        'expired',
       }.contains(valueAsString(session['status'])?.toLowerCase());
   final reason = valueAsString(payload['reason']);
   if (reason == 'another_driver_selected' || wasClosed) {

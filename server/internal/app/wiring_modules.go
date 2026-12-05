@@ -46,6 +46,7 @@ type applicationModules struct {
 	documentRouter            *documenthttp.Router
 	ridesRouter               *ridehttp.Router
 	dispatchRouter            *dispatchhttp.Router
+	dispatchService           *dispatchapplication.Service
 	reviewRouter              *reviewhttp.Router
 	adminRouter               *adminhttp.Router
 	locationService           *placesapplication.Service
@@ -254,7 +255,8 @@ func buildApplicationModules(dependencies httpRouterDependencies) applicationMod
 		rideapplication.WithRouteCalculator(routeCalculator),
 	).WithReportingLocation(config.ReportingLocation).WithLogger(applicationLogger)
 	dispatchService := dispatchapplication.NewService(dispatchapplication.Dependencies{
-		Store: dependencies.dispatchStore,
+		Store:          dependencies.dispatchStore,
+		ExpireSessions: dependencies.dispatchStore.ExpireAllElapsedBidSessions,
 		ResolveRoute: func(
 			ctx context.Context,
 			pickupLatitude float64,
@@ -350,6 +352,7 @@ func buildApplicationModules(dependencies httpRouterDependencies) applicationMod
 		documentRouter:            documentRouter,
 		ridesRouter:               ridesRouter,
 		dispatchRouter:            dispatchRouter,
+		dispatchService:           dispatchService,
 		reviewRouter:              reviewRouter,
 		adminRouter:               adminRouter,
 		locationService:           locationService,

@@ -17,6 +17,13 @@ var (
 	ErrOfferNotFound       = errors.New("offer not found")
 )
 
+type ExpiredBidSession struct {
+	ID             int
+	PassengerID    int
+	TargetDriverID int
+	OfferDriverIDs []int
+}
+
 type BidSession struct {
 	ID               int
 	BookingReference string `json:"booking_reference"`

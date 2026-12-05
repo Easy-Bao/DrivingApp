@@ -232,11 +232,9 @@ func New(ctx context.Context, config Config) (*Application, error) {
 			return sessionStore.PruneExpired(taskCtx, now, now.Add(-24*time.Hour), 500)
 		},
 		pruneRefreshInterval: _defaultPruneRefreshInterval,
-		expireBidSessions: func(taskCtx context.Context) (int64, error) {
-			return dispatchStore.ExpireAllElapsedBidSessions(taskCtx, time.Now().UTC(), 200)
-		},
-		expireBidInterval: _defaultSweepBidInterval,
-		logger:            applicationLogger,
+		expireBidSessions:    modules.dispatchService.ExpireElapsedSessions,
+		expireBidInterval:    _defaultSweepBidInterval,
+		logger:               applicationLogger,
 	}
 	closePostgresPool = false
 	closeRedis = false

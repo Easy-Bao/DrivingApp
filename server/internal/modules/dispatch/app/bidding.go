@@ -26,6 +26,7 @@ type FareCalculator func(distanceKm, durationMinutes float64) int64
 
 type Dependencies struct {
 	Store             BiddingStore
+	ExpireSessions    func(context.Context, time.Time, int) ([]dispatchdomain.ExpiredBidSession, error)
 	ActiveRideChecker PassengerActiveRideChecker
 	ResolveRoute      RouteResolver
 	CalculateFare     FareCalculator
@@ -36,6 +37,7 @@ type Dependencies struct {
 
 type Service struct {
 	store             BiddingStore
+	expireSessions    func(context.Context, time.Time, int) ([]dispatchdomain.ExpiredBidSession, error)
 	activeRideChecker PassengerActiveRideChecker
 	resolveRoute      RouteResolver
 	calculateFare     FareCalculator
@@ -52,6 +54,7 @@ func NewService(dependencies Dependencies) *Service {
 	}
 	return &Service{
 		store:             dependencies.Store,
+		expireSessions:    dependencies.ExpireSessions,
 		activeRideChecker: dependencies.ActiveRideChecker,
 		resolveRoute:      dependencies.ResolveRoute,
 		calculateFare:     dependencies.CalculateFare,
@@ -301,12 +304,21 @@ func (service *Service) publish(
 		_dispatchEventPublishTimeout,
 	)
 	defer cancel()
-	if err := service.eventPublisher.Publish(publishCtx, event.RealtimeEvent{
+	service.publishEvent(publishCtx, eventType, scope, payload)
+}
+
+func (service *Service) publishEvent(
+	ctx context.Context,
+	eventType event.Type,
+	scope event.Scope,
+	payload map[string]any,
+) {
+	if err := service.eventPublisher.Publish(ctx, event.RealtimeEvent{
 		Type:    eventType,
 		Scope:   scope,
 		Payload: payload,
 	}); err != nil {
-		service.log().WarnContext(publishCtx, "publish realtime dispatch event failed", "error", err, "event_type", eventType)
+		service.log().WarnContext(ctx, "publish realtime dispatch event failed", "error", err, "event_type", eventType)
 	}
 }
 

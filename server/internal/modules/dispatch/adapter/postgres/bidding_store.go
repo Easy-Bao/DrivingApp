@@ -463,9 +463,9 @@ func (repository *Store) ExpireAllElapsedBidSessions(
 	ctx context.Context,
 	now time.Time,
 	batchSize int,
-) (int64, error) {
+) ([]dispatchdomain.ExpiredBidSession, error) {
 	if err := repository.validate(); err != nil {
-		return 0, err
+		return nil, err
 	}
 	if now.IsZero() {
 		now = time.Now().UTC()
@@ -473,19 +473,32 @@ func (repository *Store) ExpireAllElapsedBidSessions(
 	if batchSize <= 0 {
 		batchSize = _defaultSweepBatchSize
 	}
-	var total int64
+	expiredSessions := make([]dispatchdomain.ExpiredBidSession, 0)
 	for range 10 {
 		expired, err := repository.queries.ExpireAllElapsedBidSessions(ctx, databasepostgres.ExpireAllElapsedBidSessionsParams{
 			ExpiresAt: pgutil.ToTimestamptz(now.UTC()),
 			Limit:     int32(batchSize),
 		})
 		if err != nil {
-			return total, fmt.Errorf("sweep expired bid sessions: %w", err)
+			return expiredSessions, fmt.Errorf("sweep expired bid sessions: %w", err)
 		}
-		total += expired
-		if expired < int64(batchSize) {
+		for _, item := range expired {
+			session := dispatchdomain.ExpiredBidSession{
+				ID:             int(item.ID),
+				PassengerID:    int(item.PassengerID),
+				OfferDriverIDs: make([]int, 0, len(item.OfferDriverIds)),
+			}
+			if item.TargetDriverID.Valid {
+				session.TargetDriverID = int(item.TargetDriverID.Int32)
+			}
+			for _, driverID := range item.OfferDriverIds {
+				session.OfferDriverIDs = append(session.OfferDriverIDs, int(driverID))
+			}
+			expiredSessions = append(expiredSessions, session)
+		}
+		if len(expired) < batchSize {
 			break
 		}
 	}
-	return total, nil
+	return expiredSessions, nil
 }
