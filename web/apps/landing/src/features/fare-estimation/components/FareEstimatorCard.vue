@@ -30,6 +30,29 @@ const highlighted = ref(false)
 const swapCount = ref(0)
 let highlightTimer: ReturnType<typeof setTimeout> | null = null
 
+function handleTierKeydown(event: KeyboardEvent) {
+  const current = TIER_ORDER.indexOf(request.rideTier)
+  let index: number
+  switch (event.key) {
+    case 'ArrowRight':
+    case 'ArrowDown':
+      index = (current + 1) % TIER_ORDER.length
+      break
+    case 'ArrowLeft':
+    case 'ArrowUp':
+      index = (current + TIER_ORDER.length - 1) % TIER_ORDER.length
+      break
+    default:
+      return
+  }
+  const tier = TIER_ORDER[index]
+  const group = event.currentTarget
+  if (!tier || !(group instanceof HTMLElement)) return
+  event.preventDefault()
+  group.querySelectorAll<HTMLButtonElement>('[role="radio"]')[index]?.focus()
+  void selectTier(tier)
+}
+
 const handleSwap = async () => {
   swapCount.value += 1
   await swapLocations()
@@ -86,11 +109,12 @@ const formatPresetLabel = (label: string) => label.replace('->', '→')
       </span>
     </div>
 
-    <div class="mt-4 flex flex-wrap gap-1.5">
+    <div role="group" aria-label="Suggested routes" class="mt-4 flex flex-wrap gap-1.5">
       <button
         v-for="corridor in presets.slice(0, 3)"
         :key="corridor.id"
         type="button"
+        :aria-pressed="activePresetId === corridor.id"
         class="rounded-full border px-3 py-1.5 text-xs font-medium transition-all duration-150"
         :class="
           activePresetId === corridor.id
@@ -185,13 +209,19 @@ const formatPresetLabel = (label: string) => label.replace('->', '→')
 
       <div>
         <span id="ride-tier-label" class="sr-only">Ride Tier</span>
-        <div role="radiogroup" aria-labelledby="ride-tier-label" class="grid grid-cols-3 gap-2">
+        <div
+          role="radiogroup"
+          aria-labelledby="ride-tier-label"
+          class="grid grid-cols-3 gap-2"
+          @keydown="handleTierKeydown"
+        >
           <button
             v-for="tierKey in TIER_ORDER"
             :key="tierKey"
             type="button"
             role="radio"
             :aria-checked="request.rideTier === tierKey"
+            :tabindex="request.rideTier === tierKey ? 0 : -1"
             class="rounded-xl border px-3 py-2.5 text-left transition-all duration-150"
             :class="
               request.rideTier === tierKey
@@ -230,15 +260,21 @@ const formatPresetLabel = (label: string) => label.replace('->', '→')
         </motion.p>
       </AnimatePresence>
 
+      <span role="status" aria-atomic="true" class="sr-only">
+        {{
+          estimate && !isCalculating && !validationError
+            ? `Fare preview: ${floorFarePhp} pesos.`
+            : ''
+        }}
+      </span>
       <div
         v-if="estimate"
-        aria-live="polite"
         class="rounded-xl border border-neutral-200/75 bg-neutral-50/80 px-4 py-4"
       >
         <div class="flex flex-wrap items-baseline justify-between gap-3">
           <div>
             <span class="block text-[11px] font-semibold tracking-wide text-neutral-500 uppercase">
-              Floor Fare
+              Preview Fare
             </span>
             <motion.span
               :key="floorFarePhp"
@@ -266,11 +302,8 @@ const formatPresetLabel = (label: string) => label.replace('->', '→')
           </div>
         </div>
 
-        <p
-          v-if="estimate.corridorNote"
-          class="mt-3 border-t border-neutral-200/70 pt-2.5 text-[11px] text-neutral-500"
-        >
-          {{ estimate.corridorNote }}
+        <p class="mt-3 border-t border-neutral-200/70 pt-2.5 text-[11px] text-neutral-600">
+          Calculated locally, not a live quote. {{ estimate.corridorNote }}
         </p>
       </div>
 
