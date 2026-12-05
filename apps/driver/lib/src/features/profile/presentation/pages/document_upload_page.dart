@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:design_system/design_system.dart';
 import 'package:driver/src/features/profile/domain/entities/driver_document.dart';
@@ -21,7 +22,6 @@ class const DocumentUploadPage({super.key, this.pickPhoto, this.onBack})
 
 class _DocumentUploadPageState extends State<DocumentUploadPage> {
   DriverDocumentType _type = DriverDocumentType.driverLicense;
-  XFile? _draft;
   Uint8List? _draftBytes;
   String? _draftError;
   bool _isPickingPhoto = false;
@@ -40,14 +40,13 @@ class _DocumentUploadPageState extends State<DocumentUploadPage> {
     setState(() {
       _type = next;
       _typeChosen = true;
-      _draft = null;
       _draftBytes = null;
       _draftError = null;
     });
   }
 
   void _selectFirstOpenType(DriverDocumentSummary summary) {
-    if (_typeChosen || _draft != null) return;
+    if (_typeChosen || _draftBytes != null) return;
     for (final type in DriverDocumentType.values) {
       if (summary.statusOf(type) == DriverDocumentStatus.approved) continue;
       if (summary.statusOf(type) == DriverDocumentStatus.pending) continue;
@@ -59,22 +58,30 @@ class _DocumentUploadPageState extends State<DocumentUploadPage> {
   Future<void> _choosePhoto({ImageSource source = ImageSource.camera}) async {
     if (_isPickingPhoto) return;
     _isPickingPhoto = true;
+    File? pickerCopy;
     try {
       final pickPhoto = widget.pickPhoto;
-      final picked = source == ImageSource.camera && pickPhoto != null
+      final usingOverride = source == ImageSource.camera && pickPhoto != null;
+      final picked = usingOverride
           ? await pickPhoto()
           : await ImagePicker().pickImage(
               source: source,
-              maxWidth: 1800,
-              imageQuality: 90,
+              maxWidth: source == ImageSource.camera ? 1800 : null,
+              imageQuality: source == ImageSource.camera ? 90 : null,
               requestFullMetadata: false,
             );
-      if (!mounted || picked == null) return;
-      final bytes = await picked.readAsBytes();
+      if (picked == null) return;
+      if (Platform.isAndroid || Platform.isIOS || usingOverride) {
+        final file = File(picked.path);
+        if (file.isAbsolute) pickerCopy = file;
+      }
       if (!mounted) return;
-      if (bytes.lengthInBytes > _maxDocumentBytes) {
+      final bytes = await picked.length() > _maxDocumentBytes
+          ? null
+          : await picked.readAsBytes();
+      if (!mounted) return;
+      if (bytes == null || bytes.lengthInBytes > _maxDocumentBytes) {
         setState(() {
-          _draft = null;
           _draftBytes = null;
           _draftError =
               'This photo is larger than 10 MB. Choose a smaller one.';
@@ -83,14 +90,12 @@ class _DocumentUploadPageState extends State<DocumentUploadPage> {
       }
       if (_contentType(bytes) == null) {
         setState(() {
-          _draft = null;
           _draftBytes = null;
           _draftError = 'Choose a JPEG or PNG photo.';
         });
         return;
       }
       setState(() {
-        _draft = picked;
         _draftBytes = bytes;
         _draftError = null;
       });
@@ -98,19 +103,20 @@ class _DocumentUploadPageState extends State<DocumentUploadPage> {
     } catch (_) {
       if (!mounted) return;
       setState(() {
-        _draft = null;
         _draftBytes = null;
         _draftError = 'The selected photo could not be loaded. Choose another.';
       });
     } finally {
+      try {
+        await pickerCopy?.delete();
+      } on FileSystemException {}
       _isPickingPhoto = false;
     }
   }
 
   Future<void> _submit() async {
-    final draft = _draft;
     final bytes = _draftBytes;
-    if (draft == null || bytes == null) return;
+    if (bytes == null) return;
     final contentType = _contentType(bytes);
     if (contentType == null) {
       setState(() => _draftError = 'Choose a JPEG or PNG photo.');
@@ -152,7 +158,6 @@ class _DocumentUploadPageState extends State<DocumentUploadPage> {
 
   void _uploadAnother() {
     setState(() {
-      _draft = null;
       _draftBytes = null;
       _draftError = null;
     });
@@ -221,7 +226,6 @@ class _DocumentUploadPageState extends State<DocumentUploadPage> {
         if (state.status == DocumentUploadStatus.succeeded) {
           unawaited(HapticFeedback.mediumImpact());
           setState(() {
-            _draft = null;
             _draftBytes = null;
             _draftError = null;
           });
@@ -361,7 +365,7 @@ class _DocumentUploadPageState extends State<DocumentUploadPage> {
                           }),
                         ),
                     child: Text(
-                      _draft == null ? 'Take a photo' : 'Retake photo',
+                      _draftBytes == null ? 'Take a photo' : 'Retake photo',
                       textAlign: TextAlign.center,
                     ),
                   ),
@@ -409,7 +413,7 @@ class _DocumentUploadPageState extends State<DocumentUploadPage> {
                   const SizedBox(height: AppSpacing.sm + 2),
                   FilledButton(
                     key: const ValueKey('driver-document-submit'),
-                    onPressed: _draft == null || state.isUploading
+                    onPressed: _draftBytes == null || state.isUploading
                         ? null
                         : _submit,
                     style:

@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:design_system/design_system.dart';
@@ -57,6 +58,45 @@ class _CountingXFile extends XFile {
 }
 
 void main() {
+  testWidgets('deletes the picker copy before the document is uploaded', (
+    tester,
+  ) async {
+    final directory = Directory.systemTemp.createTempSync();
+    addTearDown(() => directory.deleteSync(recursive: true));
+    final photo = File('${directory.path}/license.png')
+      ..writeAsBytesSync(_pngBytes);
+    final cubit = DocumentUploadCubit(_FakeDocumentRepository());
+    addTearDown(cubit.close);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.main,
+        home: BlocProvider.value(
+          value: cubit,
+          child: DocumentUploadPage(pickPhoto: () async => XFile(photo.path)),
+        ),
+      ),
+    );
+    final choosePhoto = find.byKey(
+      const ValueKey('driver-document-choose-photo'),
+    );
+    await tester.ensureVisible(choosePhoto);
+    await tester.pumpAndSettle();
+    await tester.runAsync(() async {
+      await tester.tap(choosePhoto);
+      for (var attempt = 0; attempt < 20 && photo.existsSync(); attempt++) {
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+      }
+    });
+    await tester.pumpAndSettle();
+
+    expect(photo.existsSync(), isFalse);
+    expect(
+      find.byKey(const ValueKey('driver-document-photo-preview')),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('previews a captured photo before upload', (tester) async {
     final repository = _FakeDocumentRepository();
     final cubit = DocumentUploadCubit(repository);
