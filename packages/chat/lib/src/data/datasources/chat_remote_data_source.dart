@@ -77,7 +77,11 @@ class ChatRemoteDataSourceImpl({
     if (_disposed) {
       throw StateError('Chat transport has been disposed.');
     }
-    final disconnecting = disconnect();
+    if (_chatServiceUri != chatServiceUri) {
+      _pendingChatMessages.clear();
+      _chatServiceUri = chatServiceUri;
+    }
+    final disconnecting = _stopConnection();
     final version = _connectionVersion;
     await disconnecting;
     if (_disposed) {
@@ -85,7 +89,6 @@ class ChatRemoteDataSourceImpl({
     }
     if (version != _connectionVersion) return;
     _shouldReconnect = true;
-    _chatServiceUri = chatServiceUri;
     _token = token;
     _reconnectAttempt = 0;
     _ensureNetworkMonitoring();
@@ -119,11 +122,16 @@ class ChatRemoteDataSourceImpl({
   }
 
   @override
-  Future<void> disconnect() async {
+  Future<void> disconnect() {
+    _pendingChatMessages.clear();
+    _chatServiceUri = null;
+    return _stopConnection();
+  }
+
+  Future<void> _stopConnection() async {
     _shouldReconnect = false;
     final version = ++_connectionVersion;
     _cancelReconnectTimer();
-    _pendingChatMessages.clear();
     await _disconnectSocket();
     if (version == _connectionVersion) {
       _emitConnectionState(const ChatDisconnected());

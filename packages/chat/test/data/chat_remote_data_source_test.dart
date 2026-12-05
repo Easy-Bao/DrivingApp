@@ -9,6 +9,42 @@ import 'package:foundation/foundation.dart';
 void main() {
   final uri = Uri.parse('ws://chat.example.test/ws');
 
+  for (final (description, switchRoom, disconnect, expected) in [
+    (
+      'manual retry sends queued messages in the same room',
+      false,
+      false,
+      ['queued'],
+    ),
+    ('switching rooms discards the old queue', true, false, <String>[]),
+    ('explicit disconnect discards the old queue', false, true, <String>[]),
+  ]) {
+    test(description, () async {
+      final socket = _Socket();
+      var attempts = 0;
+      final chat = ChatRemoteDataSourceImpl(
+        openSocket: (_, {headers}) async {
+          if (attempts++ == 0) {
+            throw const SocketException('network unavailable');
+          }
+          return socket;
+        },
+      );
+      addTearDown(chat.dispose);
+
+      await expectLater(chat.connect(uri), throwsA(isA<SocketException>()));
+      chat.sendMessage('queued');
+      if (disconnect) await chat.disconnect();
+
+      await chat.connect(
+        switchRoom ? uri.replace(path: '/another-room') : uri,
+        token: 'refreshed-token',
+      );
+
+      expect(socket.sent, expected);
+    });
+  }
+
   test(
     'skips credential refresh when reconnect attempts fail offline',
     () async {
