@@ -15,7 +15,46 @@ typedef RealtimeTokenRefresher = Future<String?> Function();
 typedef ReconnectDelay = Duration Function(int attempt);
 typedef RealtimeActiveTripResync = Future<void> Function();
 
-const realtimeHeartbeatInterval = Duration(seconds: 54);
+const realtimeHeartbeatInterval = Duration(seconds: 20);
+
+Future<WebSocket> openWebSocket(
+  Uri uri, {
+  Map<String, String>? headers,
+  Duration pingInterval = realtimeHeartbeatInterval,
+  Duration timeout = const Duration(seconds: 15),
+}) async {
+  final client = HttpClient();
+  var timedOut = false;
+  try {
+    final handshake =
+        WebSocket.connect(
+          uri.toString(),
+          headers: headers,
+          customClient: client,
+        ).then((socket) async {
+          if (timedOut) {
+            await socket.close();
+          } else {
+            socket.pingInterval = pingInterval;
+          }
+          return socket;
+        });
+    return await handshake.timeout(
+      timeout,
+      onTimeout: () {
+        timedOut = true;
+        throw TimeoutException('WebSocket handshake timed out.', timeout);
+      },
+    );
+  } finally {
+    client.close(force: true);
+  }
+}
+
+bool isWebSocketAuthenticationRejection(Object error) =>
+    error is WebSocketException &&
+    (error.httpStatusCode == HttpStatus.unauthorized ||
+        error.httpStatusCode == HttpStatus.forbidden);
 
 abstract interface class RealtimeSocket {
   Stream<Object?> get messages;
@@ -42,8 +81,11 @@ final class const IoRealtimeSocketConnector({
   }) async {
     // Ownership transfers to _IoRealtimeSocket, which closes the socket.
     // ignore: close_sinks
-    final socket = await WebSocket.connect(uri.toString(), headers: headers);
-    socket.pingInterval = pingInterval;
+    final socket = await openWebSocket(
+      uri,
+      headers: headers,
+      pingInterval: pingInterval,
+    );
     return _IoRealtimeSocket(socket);
   }
 }
@@ -110,7 +152,7 @@ final class RealtimeWebSocketClient({
   bool _hasEstablishedConnection = false;
   Future<void>? _resyncing;
   StreamSubscription<NetworkAvailabilityStatus>? _networkSubscription;
-  Future<void>? _reconnecting;
+  int _connectionVersion = 0;
   int _attempt = 0;
   String? _connectionRequestId;
 
@@ -147,6 +189,7 @@ final class RealtimeWebSocketClient({
       throw StateError('RealtimeWebSocketClient has been disposed.');
     }
     _wanted = true;
+    _cancelReconnectTimer();
     _ensureNetworkMonitoring();
     final stopping = _stopping;
     if (stopping != null) await stopping;
@@ -156,8 +199,7 @@ final class RealtimeWebSocketClient({
 
   Future<void> stop() {
     _wanted = false;
-    _reconnectTimer?.cancel();
-    _reconnectTimer = null;
+    _invalidateConnection();
     final activeStop = _stopping;
     if (activeStop != null) return activeStop;
 
@@ -170,29 +212,10 @@ final class RealtimeWebSocketClient({
   }
 
   Future<void> _stop() async {
-    final connecting = _connecting;
-    if (connecting != null) {
-      try {
-        await connecting;
-      } catch (_) {}
-    }
-    final reconnecting = _reconnecting;
-    if (reconnecting != null) {
-      try {
-        await reconnecting;
-      } catch (_) {}
-    }
-    final subscription = _socketSubscription;
-    _socketSubscription = null;
-    final socket = _socket;
-    _socket = null;
     _hasEstablishedConnection = false;
     _seenIds.clear();
     _attempt = 0;
-    await _cancelSocketSubscription(subscription);
-    try {
-      await socket?.close();
-    } catch (_) {}
+    await _disconnectSocket();
     _emitState(const RealtimeDisconnected());
   }
 
@@ -210,49 +233,35 @@ final class RealtimeWebSocketClient({
     await _states.close();
   }
 
-  Future<void> reconnectNow() {
-    if (_disposed || !_wanted) return Future<void>.value();
+  Future<void> reconnectNow() async {
+    if (_disposed || !_wanted) return;
 
-    final active = _reconnecting;
-    if (active != null) return active;
+    _invalidateConnection();
+    final version = _connectionVersion;
+    await _disconnectSocket();
+    if (!_isCurrent(version) || _socket != null || _connecting != null) return;
 
-    late final Future<void> reconnecting;
-    reconnecting = _reconnectNow().whenComplete(() {
-      if (identical(_reconnecting, reconnecting)) {
-        _reconnecting = null;
-      }
-    });
-    _reconnecting = reconnecting;
-    return reconnecting;
+    _attempt = 0;
+    _emitState(const RealtimeDisconnected(reconnectIn: Duration.zero));
+    await _connect();
   }
 
-  Future<void> _reconnectNow() async {
-    if (_disposed || !_wanted) return;
+  void _invalidateConnection() {
+    _connectionVersion++;
+    _connecting = null;
+    _cancelReconnectTimer();
+  }
 
-    _reconnectTimer?.cancel();
-    _reconnectTimer = null;
+  bool _isCurrent(int version) =>
+      _wanted && !_disposed && version == _connectionVersion;
 
-    final connecting = _connecting;
-    if (connecting != null) {
-      try {
-        await connecting;
-      } catch (_) {}
-    }
-    if (_disposed || !_wanted) return;
-
+  Future<void> _disconnectSocket() async {
     final subscription = _socketSubscription;
     _socketSubscription = null;
     final socket = _socket;
     _socket = null;
     await _cancelSocketSubscription(subscription);
-    try {
-      await socket?.close();
-    } catch (_) {}
-    if (_disposed || !_wanted) return;
-
-    _attempt = 0;
-    _emitState(const RealtimeDisconnected(reconnectIn: Duration.zero));
-    await _connect();
+    await _closeSocket(socket);
   }
 
   void _ensureNetworkMonitoring() {
@@ -276,7 +285,7 @@ final class RealtimeWebSocketClient({
     if (active != null) {
       return active;
     }
-    final connection = _open();
+    final connection = _open(_connectionVersion);
     _connecting = connection;
     return connection.whenComplete(() {
       if (identical(_connecting, connection)) {
@@ -285,15 +294,15 @@ final class RealtimeWebSocketClient({
     });
   }
 
-  Future<void> _open() async {
-    if (!_wanted || _disposed || _socket != null) {
+  Future<void> _open(int version) async {
+    if (!_isCurrent(version) || _socket != null) {
       return;
     }
     _connectionRequestId = _isReleaseMode ? null : newRequestCorrelationId();
     _emitState(RealtimeConnecting(_attempt));
     try {
       final token = await _tokenProvider();
-      if (!_wanted || _disposed) {
+      if (!_isCurrent(version)) {
         return;
       }
       if (token == null || token.trim().isEmpty) {
@@ -303,10 +312,11 @@ final class RealtimeWebSocketClient({
       final requestId = _connectionRequestId;
       if (requestId != null) headers['X-Request-ID'] = requestId;
       final socket = await _connector.connect(_uri, headers: headers);
-      if (!_wanted || _disposed) {
-        await socket.close();
+      if (!_isCurrent(version)) {
+        await _closeSocket(socket);
         return;
       }
+      _cancelReconnectTimer();
       final shouldResync = _hasEstablishedConnection;
       _hasEstablishedConnection = true;
       _socket = socket;
@@ -320,16 +330,16 @@ final class RealtimeWebSocketClient({
       if (shouldResync) {
         unawaited(_resyncAfterReconnect());
       }
-    } catch (_) {
-      if (!_wanted || _disposed) {
+    } catch (error) {
+      if (!_isCurrent(version)) {
         return;
       }
-      if (_attempt > 0) {
+      if (isWebSocketAuthenticationRejection(error)) {
         try {
           await _refreshToken?.call();
         } catch (_) {}
       }
-      if (!_wanted || _disposed) {
+      if (!_isCurrent(version)) {
         return;
       }
       _scheduleReconnect();
@@ -373,10 +383,7 @@ final class RealtimeWebSocketClient({
     if (!identical(_socket, socket)) {
       return;
     }
-    final subscription = _socketSubscription;
-    _socket = null;
-    _socketSubscription = null;
-    unawaited(_cancelSocketSubscription(subscription));
+    unawaited(_disconnectSocket());
     _scheduleReconnect();
   }
 
@@ -392,6 +399,17 @@ final class RealtimeWebSocketClient({
     try {
       await subscription?.cancel();
     } catch (_) {}
+  }
+
+  Future<void> _closeSocket(RealtimeSocket? socket) async {
+    try {
+      await socket?.close();
+    } catch (_) {}
+  }
+
+  void _cancelReconnectTimer() {
+    _reconnectTimer?.cancel();
+    _reconnectTimer = null;
   }
 
   void _scheduleReconnect() {

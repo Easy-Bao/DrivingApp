@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -6,7 +7,23 @@ import 'package:foundation/foundation.dart';
 
 void main() {
   test('uses the server-compatible heartbeat interval', () {
-    expect(realtimeHeartbeatInterval, const Duration(seconds: 54));
+    expect(realtimeHeartbeatInterval, const Duration(seconds: 20));
+  });
+
+  test('bounds an upgrade that never receives a response', () async {
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(() => server.close(force: true));
+    final requestReceived = server.first;
+    final uri = Uri(
+      scheme: 'ws',
+      host: server.address.address,
+      port: server.port,
+    );
+    final socket = openWebSocket(uri, timeout: const Duration(seconds: 1));
+    await Future.wait([
+      requestReceived,
+      expectLater(socket, throwsA(isA<TimeoutException>())),
+    ]);
   });
 
   test(
@@ -111,34 +128,155 @@ void main() {
     await client.dispose();
   });
 
+  test('refreshes credentials after the first rejected upgrade', () async {
+    var accessToken = 'old-token';
+    var refreshCount = 0;
+    final connector = _ScriptedConnector([
+      () async => throw const WebSocketException('', HttpStatus.unauthorized),
+      () async => _Socket(),
+    ]);
+    final client = RealtimeWebSocketClient(
+      uri: Uri.parse('ws://example.test/api/v1/realtime/ws'),
+      tokenProvider: () async => accessToken,
+      refreshToken: () async {
+        refreshCount++;
+        accessToken = 'new-token';
+        return accessToken;
+      },
+      connector: connector,
+      reconnectDelay: (_) => Duration.zero,
+    );
+
+    addTearDown(client.dispose);
+    final connected = client.states.firstWhere(
+      (state) => state is RealtimeConnected,
+    );
+    await client.start();
+    await connected.timeout(const Duration(seconds: 1));
+
+    expect(refreshCount, 1);
+    expect(connector.headers.last, {
+      'Authorization': 'Bearer new-token',
+      'X-Request-ID': matches(RegExp(r'^[0-9a-f]{32}$')),
+    });
+  });
+
+  test('does not refresh credentials for transport failures', () async {
+    final connector = _ScriptedConnector([
+      for (var attempt = 0; attempt < 5; attempt++)
+        () async => throw const SocketException('network unavailable'),
+      () async => throw const WebSocketException('', HttpStatus.badGateway),
+      () async => _Socket(),
+    ]);
+    var refreshCount = 0;
+    final client = RealtimeWebSocketClient(
+      uri: Uri.parse('ws://example.test/api/v1/realtime/ws'),
+      tokenProvider: () => 'access-token',
+      connector: connector,
+      reconnectDelay: (_) => Duration.zero,
+      refreshToken: () async {
+        refreshCount++;
+        return 'new-token';
+      },
+    );
+    addTearDown(client.dispose);
+
+    final connected = client.states.firstWhere(
+      (state) => state is RealtimeConnected,
+    );
+    await client.start();
+    await connected.timeout(const Duration(seconds: 1));
+
+    expect(connector.headers, hasLength(7));
+    expect(refreshCount, 0);
+  });
+
   test(
-    'refreshes credentials before a later failed reconnect attempt',
+    'start replaces the pending timer before the next socket drops',
     () async {
-      var accessToken = 'old-token';
-      var refreshCount = 0;
-      final connected = Completer<void>();
-      final connector = _FailThenConnectConnector(connected);
+      final firstSocket = _Socket();
+      final connector = _ScriptedConnector([
+        () async => throw const SocketException('network unavailable'),
+        () async => firstSocket,
+        () async => _Socket(),
+      ]);
       final client = RealtimeWebSocketClient(
         uri: Uri.parse('ws://example.test/api/v1/realtime/ws'),
-        tokenProvider: () async => accessToken,
-        refreshToken: () async {
-          refreshCount++;
-          accessToken = 'new-token';
-          return accessToken;
-        },
+        tokenProvider: () => 'access-token',
         connector: connector,
-        reconnectDelay: (_) => Duration.zero,
+        reconnectDelay: (attempt) =>
+            attempt == 1 && connector.headers.length == 1
+            ? const Duration(hours: 1)
+            : Duration.zero,
+        random: Random(1),
       );
+      addTearDown(client.dispose);
 
       await client.start();
-      await connected.future.timeout(const Duration(seconds: 1));
+      await client.start();
+      final recovery = client.states
+          .where(
+            (state) =>
+                state is RealtimeDisconnected || state is RealtimeConnected,
+          )
+          .take(2)
+          .toList();
+      firstSocket.fail();
 
-      expect(refreshCount, 1);
-      expect(connector.headers.last, {
-        'Authorization': 'Bearer new-token',
-        'X-Request-ID': matches(RegExp(r'^[0-9a-f]{32}$')),
+      expect(await recovery.timeout(const Duration(seconds: 1)), [
+        isA<RealtimeDisconnected>(),
+        isA<RealtimeConnected>(),
+      ]);
+      expect(firstSocket.wasClosed, isTrue);
+    },
+  );
+
+  test(
+    'reconnect and stop supersede handshakes that have not finished',
+    () async {
+      final firstDial = Completer<RealtimeSocket>();
+      final lastDial = Completer<RealtimeSocket>();
+      final firstDialStarted = Completer<void>();
+      final lastDialStarted = Completer<void>();
+      final connector = _ScriptedConnector([
+        () {
+          firstDialStarted.complete();
+          return firstDial.future;
+        },
+        () async => _Socket(),
+        () {
+          lastDialStarted.complete();
+          return lastDial.future;
+        },
+      ]);
+      final client = RealtimeWebSocketClient(
+        uri: Uri.parse('ws://example.test/api/v1/realtime/ws'),
+        tokenProvider: () => 'access-token',
+        connector: connector,
+      );
+      final firstSocket = _Socket();
+      final lastSocket = _Socket();
+      addTearDown(() async {
+        if (!firstDial.isCompleted) firstDial.complete(firstSocket);
+        if (!lastDial.isCompleted) lastDial.complete(lastSocket);
+        await client.dispose();
       });
-      await client.dispose();
+
+      final opening = client.start();
+      await firstDialStarted.future;
+      await client.reconnectNow().timeout(const Duration(seconds: 1));
+      firstDial.complete(firstSocket);
+      await opening;
+      expect(firstSocket.wasClosed, isTrue);
+      expect(client.isConnected, isTrue);
+
+      final reconnecting = client.reconnectNow();
+      await lastDialStarted.future;
+      await client.stop().timeout(const Duration(seconds: 1));
+      lastDial.complete(lastSocket);
+      await reconnecting;
+      expect(lastSocket.wasClosed, isTrue);
+      expect(client.isConnected, isFalse);
     },
   );
 
@@ -358,6 +496,8 @@ final class _Socket implements RealtimeSocket {
 
   void add(String value) => _messages.add(value);
 
+  void fail() => _messages.addError(const SocketException('connection lost'));
+
   @override
   Future<void> close() async {
     wasClosed = true;
@@ -387,24 +527,18 @@ final class _SequenceConnector implements RealtimeSocketConnector {
   }
 }
 
-final class _FailThenConnectConnector(this._connected)
-    implements RealtimeSocketConnector {
-  final Completer<void> _connected;
+final class _ScriptedConnector(this.steps) implements RealtimeSocketConnector {
+  final List<Future<RealtimeSocket> Function()> steps;
   final headers = <Map<String, String>>[];
-  var _attempt = 0;
 
   @override
   Future<RealtimeSocket> connect(
     Uri _, {
     required Map<String, String> headers,
   }) async {
+    final step = steps[this.headers.length];
     this.headers.add(headers);
-    _attempt++;
-    if (_attempt < 3) {
-      throw StateError('connection rejected');
-    }
-    if (!_connected.isCompleted) _connected.complete();
-    return _Socket();
+    return step();
   }
 }
 
