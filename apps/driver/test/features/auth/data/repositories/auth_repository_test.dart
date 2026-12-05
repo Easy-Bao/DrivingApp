@@ -72,6 +72,10 @@ void main() {
     expect(credentials.driverId, '42');
     expect(credentials.driverName, 'Test Driver');
     expect(credentials.rating, 4.75);
+    expect(credentials.toJson().keys, isNot(contains('token')));
+    expect(credentials.toJson().keys, isNot(contains('refreshToken')));
+    expect(credentials.toString(), isNot(contains('jwt-token')));
+    expect(credentials.props, isNot(contains('jwt-token')));
     verify(() => secureSessionService.saveToken('jwt-token')).called(1);
     verify(() => secureSessionService.saveRefreshToken('refresh-jwt-token'))
         .called(1);

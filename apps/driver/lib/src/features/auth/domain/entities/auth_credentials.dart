@@ -8,8 +8,6 @@ final class const AuthCredentials({
   required final String vehicleType,
   required final String plateNumber,
   required final double rating,
-  final String token = '',
-  final String refreshToken = '',
 }) extends Equatable {
   factory fromJson(Map<String, dynamic> json) {
     return AuthCredentials(
@@ -27,8 +25,6 @@ final class const AuthCredentials({
         'No plate number',
       ),
       rating: SafeParse.toDouble(json['rating']),
-      token: SafeParse.toStringValue(json['token']),
-      refreshToken: SafeParse.toStringValue(json['refreshToken']),
     );
   }
 
@@ -42,10 +38,11 @@ final class const AuthCredentials({
       'vehicleType': vehicleType,
       'plateNumber': plateNumber,
       'rating': rating,
-      'token': token,
-      'refreshToken': refreshToken,
     };
   }
+
+  @override
+  bool get stringify => false;
 
   @override
   List<Object?> get props => [
@@ -55,7 +52,5 @@ final class const AuthCredentials({
     vehicleType,
     plateNumber,
     rating,
-    token,
-    refreshToken,
   ];
 }

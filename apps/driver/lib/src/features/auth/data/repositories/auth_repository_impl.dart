@@ -116,8 +116,6 @@ final class AuthRepositoryImpl({
       vehicleType: vehicleType,
       plateNumber: plateNumber,
       rating: rating,
-      token: token,
-      refreshToken: refreshToken,
     );
 
     return credentials;
