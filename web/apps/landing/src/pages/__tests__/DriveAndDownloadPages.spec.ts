@@ -99,4 +99,25 @@ describe('Drive and Download pages', () => {
     await router.push('/download?role=passenger')
     expect(buttons.map((button) => button.attributes('aria-pressed'))).toEqual(['true', 'false'])
   })
+
+  it('moves focus into mobile navigation and restores it on Escape', async () => {
+    const router = createPagesRouter()
+    await router.push('/download')
+    const wrapper = mount(DownloadPage, { attachTo: document.body, global: { plugins: [router] } })
+    try {
+      const trigger = wrapper.get<HTMLButtonElement>('[aria-label="Toggle navigation menu"]')
+      trigger.element.focus()
+      await trigger.trigger('click')
+      const firstLink = wrapper.get('[aria-label="Mobile navigation"] a')
+      expect(document.activeElement).toBe(firstLink.element)
+      expect(trigger.attributes('aria-expanded')).toBe('true')
+
+      await firstLink.trigger('keydown', { key: 'Escape' })
+      expect(document.activeElement).toBe(trigger.element)
+      expect(trigger.attributes('aria-expanded')).toBe('false')
+      expect(wrapper.find('[aria-label="Mobile navigation"]').exists()).toBe(false)
+    } finally {
+      wrapper.unmount()
+    }
+  })
 })
