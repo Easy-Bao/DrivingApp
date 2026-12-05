@@ -165,6 +165,47 @@ func TestHandlerStreamsEventsOnlyToTheVerifiedIdentity(t *testing.T) {
 	}
 }
 
+func TestHandlerDeliversQueuedEventsBeforeGoingAway(t *testing.T) {
+	hub := NewHub()
+	handler := newTestHandler(
+		hub,
+		authenticatorStub{identity: security.Identity{Subject: "7", Role: "driver"}},
+	)
+	server := newIPv4TestServer(t, handler)
+	t.Cleanup(func() { _ = server.Close() })
+	connection, _, err := websocket.DefaultDialer.Dial(
+		"ws"+strings.TrimPrefix(server.URL, "http"),
+		http.Header{"Authorization": {"Bearer valid"}},
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = connection.Close() })
+	if err := connection.SetReadDeadline(time.Now().Add(2 * time.Second)); err != nil {
+		t.Fatal(err)
+	}
+	envelope, err := event.New(
+		"final-event",
+		event.RideMatched,
+		time.Now().UTC(),
+		event.Scope{DriverID: "7"},
+		map[string]any{"ride_id": "ride-1"},
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	hub.Publish(envelope)
+	hub.Close()
+
+	var received event.Envelope
+	if err := connection.ReadJSON(&received); err != nil || received.ID != envelope.ID {
+		t.Fatalf("final event = %q, error = %v", received.ID, err)
+	}
+	if _, _, err := connection.ReadMessage(); !websocket.IsCloseError(err, websocket.CloseGoingAway) {
+		t.Fatalf("close error = %v, want going away", err)
+	}
+}
+
 func TestHandlerStreamsOpenOffersToVerifiedDrivers(t *testing.T) {
 	hub := NewHub()
 	handler := newTestHandler(hub, authenticatorStub{identity: security.Identity{Subject: "7", Role: "driver"}})

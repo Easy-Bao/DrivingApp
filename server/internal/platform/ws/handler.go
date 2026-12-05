@@ -352,6 +352,13 @@ func (handler *Handler) writePump(
 			return
 		case envelope, ok := <-events:
 			if !ok {
+				if err := connection.WriteControl(
+					websocket.CloseMessage,
+					websocket.FormatCloseMessage(websocket.CloseGoingAway, "server shutting down"),
+					connectionDeadline(ctx, time.Second),
+				); err != nil {
+					handler.logger.DebugContext(ctx, "send websocket shutdown frame failed", "error", err)
+				}
 				return
 			}
 			if poolGate != nil && poolGate.gates(envelope) {

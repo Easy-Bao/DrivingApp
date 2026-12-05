@@ -238,7 +238,6 @@ func New(ctx context.Context, config Config) (*Application, error) {
 		expireBidInterval: _defaultSweepBidInterval,
 		logger:            applicationLogger,
 	}
-	application.server.RegisterOnShutdown(modules.eventHub.Close)
 	closePostgresPool = false
 	closeRedis = false
 	return application, nil
