@@ -30,9 +30,9 @@ class ChatRemoteDataSourceImpl({
   Future<String?> Function()? refreshTokenProvider,
   NetworkAvailabilityCoordinator? networkAvailability,
   math.Random? random,
+  Future<WebSocket> Function(Uri, {Map<String, String>? headers}) openSocket =
+      openWebSocket,
 }) implements ChatRemoteDataSource {
-  static const _connectionTimeout = Duration(seconds: 15);
-  static const _pingInterval = Duration(seconds: 20);
   static const _maximumReconnectAttempt = 6;
   static const _maxPendingMessages = 100;
 
@@ -47,11 +47,13 @@ class ChatRemoteDataSourceImpl({
   final NetworkAvailabilityCoordinator? _networkAvailability =
       networkAvailability;
   final math.Random _random = random ?? math.Random();
+  final _openSocket = openSocket;
   int _connectionVersion = 0;
   int _reconnectAttempt = 0;
   Timer? _reconnectTimer;
   final List<String> _pendingChatMessages = <String>[];
   StreamSubscription<dynamic>? _socketSubscription;
+  StreamSubscription<NetworkAvailabilityStatus>? _networkSubscription;
   final StreamController<String> _chatEventStreamController =
       StreamController<String>.broadcast();
   final StreamController<ChatConnectionState> _connectionStateController =
@@ -75,14 +77,18 @@ class ChatRemoteDataSourceImpl({
     if (_disposed) {
       throw StateError('Chat transport has been disposed.');
     }
-    await disconnect();
+    final disconnecting = disconnect();
+    final version = _connectionVersion;
+    await disconnecting;
     if (_disposed) {
       throw StateError('Chat transport has been disposed.');
     }
+    if (version != _connectionVersion) return;
     _shouldReconnect = true;
     _chatServiceUri = chatServiceUri;
     _token = token;
     _reconnectAttempt = 0;
+    _ensureNetworkMonitoring();
     await _openConnection(reportFailure: true);
   }
 
@@ -115,29 +121,52 @@ class ChatRemoteDataSourceImpl({
   @override
   Future<void> disconnect() async {
     _shouldReconnect = false;
-    _connectionVersion++;
-    _reconnectTimer?.cancel();
-    _reconnectTimer = null;
-    final subscription = _socketSubscription;
-    _socketSubscription = null;
+    final version = ++_connectionVersion;
+    _cancelReconnectTimer();
+    _pendingChatMessages.clear();
+    await _disconnectSocket();
+    if (version == _connectionVersion) {
+      _emitConnectionState(const ChatDisconnected());
+    }
+  }
+
+  Future<void> _disconnectSocket() async {
     final socket = _chatWebSocket;
     _chatWebSocket = null;
-    await _cancelSocketSubscription(subscription);
-    await socket?.close();
-    _pendingChatMessages.clear();
-    _emitConnectionState(const ChatDisconnected());
+    final cancellation = Future<void>.sync(() => _socketSubscription?.cancel());
+    _socketSubscription = null;
+    try {
+      await cancellation;
+    } catch (_) {}
+    await _closeSocket(socket);
   }
 
   @override
   Future<void> dispose() async {
     if (_disposed) return;
     _disposed = true;
-    await _socketSubscription?.cancel();
-    _socketSubscription = null;
     await disconnect();
+    await _networkSubscription?.cancel();
+    _networkSubscription = null;
     await _chatEventStreamController.close();
     await _connectionStateController.close();
   }
+
+  void _ensureNetworkMonitoring() {
+    final network = _networkAvailability;
+    if (network == null || _networkSubscription != null) return;
+    var wasUnavailable = network.status.isConnectionUnavailable;
+    _networkSubscription = network.changes.listen((status) {
+      final recovered = wasUnavailable && !status.isConnectionUnavailable;
+      wasUnavailable = status.isConnectionUnavailable;
+      if (!recovered || _reconnectTimer == null) return;
+      _cancelReconnectTimer();
+      unawaited(_openConnection(reportFailure: false));
+    });
+  }
+
+  bool _isCurrent(int version) =>
+      _shouldReconnect && !_disposed && version == _connectionVersion;
 
   Future<void> _openConnection({required bool reportFailure}) async {
     final uri = _chatServiceUri;
@@ -158,27 +187,20 @@ class ChatRemoteDataSourceImpl({
       final token = _tokenProvider == null
           ? _token
           : await _tokenProvider.call();
-      if (!_shouldReconnect ||
-          _disposed ||
-          connectionVersion != _connectionVersion) {
-        return;
-      }
+      if (!_isCurrent(connectionVersion)) return;
 
-      final socket = await WebSocket.connect(
-        uri.toString(),
+      final socket = await _openSocket(
+        uri,
         headers: token == null || token.trim().isEmpty
             ? null
             : {'Authorization': 'Bearer ${token.trim()}'},
-      ).timeout(_connectionTimeout);
+      );
 
-      if (!_shouldReconnect ||
-          _disposed ||
-          connectionVersion != _connectionVersion) {
-        await socket.close();
+      if (!_isCurrent(connectionVersion)) {
+        await _closeSocket(socket);
         return;
       }
 
-      socket.pingInterval = _pingInterval;
       _chatWebSocket = socket;
       _reconnectAttempt = 0;
       _emitConnectionState(const ChatConnected());
@@ -202,28 +224,18 @@ class ChatRemoteDataSourceImpl({
       );
       _flushPendingChatMessages();
     } catch (error, stackTrace) {
-      if (connectionVersion != _connectionVersion ||
-          !_shouldReconnect ||
-          _disposed) {
-        return;
-      }
-      if (_shouldRefreshToken(error) || _reconnectAttempt > 0) {
+      if (!_isCurrent(connectionVersion)) return;
+      if (isWebSocketAuthenticationRejection(error)) {
         try {
           await _refreshTokenProvider?.call();
         } catch (_) {}
       }
+      if (!_isCurrent(connectionVersion)) return;
       _scheduleReconnect();
       if (reportFailure) {
         Error.throwWithStackTrace(error, stackTrace);
       }
     }
-  }
-
-  bool _shouldRefreshToken(Object error) {
-    if (error is WebSocketException) {
-      return error.message.contains('401') || error.message.contains('403');
-    }
-    return false;
   }
 
   void _enqueuePending(String payload) {
@@ -235,21 +247,19 @@ class ChatRemoteDataSourceImpl({
 
   void _handleSocketDisconnect(WebSocket socket) {
     if (!identical(_chatWebSocket, socket)) return;
-    final subscription = _socketSubscription;
-    _socketSubscription = null;
-    _chatWebSocket = null;
-    if (subscription != null) {
-      unawaited(_cancelSocketSubscription(subscription));
-    }
+    unawaited(_disconnectSocket());
     _scheduleReconnect();
   }
 
-  Future<void> _cancelSocketSubscription(
-    StreamSubscription<dynamic>? subscription,
-  ) async {
+  Future<void> _closeSocket(WebSocket? socket) async {
     try {
-      await subscription?.cancel();
+      await socket?.close();
     } catch (_) {}
+  }
+
+  void _cancelReconnectTimer() {
+    _reconnectTimer?.cancel();
+    _reconnectTimer = null;
   }
 
   void _scheduleReconnect() {
