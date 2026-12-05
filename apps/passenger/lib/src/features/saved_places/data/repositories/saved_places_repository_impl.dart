@@ -9,45 +9,42 @@ import 'package:passenger/src/features/saved_places/domain/repositories/saved_pl
 import 'package:shared_preferences/shared_preferences.dart';
 
 final class SavedPlacesRepositoryImpl implements SavedPlacesRepository {
-  SavedPlacesRepositoryImpl({required this._preferences, this._sessionService});
-
-  static const String storageKey = StorageKeys.savedPlaces;
+  SavedPlacesRepositoryImpl({
+    required this._preferences,
+    required this._sessionService,
+  });
 
   final SharedPreferences _preferences;
-  final SessionStore? _sessionService;
+  final SessionStore _sessionService;
 
-  Future<String?> _resolveStorageKey() async {
-    final sessionService = _sessionService;
-    if (sessionService == null) return storageKey;
-    final passengerId = (await sessionService.readPassengerId())?.trim() ?? '';
+  Future<String?> _currentPassengerId() async {
+    final passengerId = (await _sessionService.readPassengerId())?.trim() ?? '';
     if (passengerId.isEmpty) return null;
-    return '${storageKey}_$passengerId';
+    return passengerId;
   }
 
   @override
   Future<List<SavedPlace>> loadPlaces() async {
-    final key = await _resolveStorageKey();
-    if (key == null) return const [];
+    final passengerId = await _currentPassengerId();
+    if (passengerId == null) return const [];
     try {
-      var raw = _preferences.getString(key);
-      var migratedFromLegacy = false;
-      if ((raw == null || raw.trim().isEmpty) && key != storageKey) {
-        final legacyRaw = _preferences.getString(storageKey);
-        if (legacyRaw != null && legacyRaw.trim().isNotEmpty) {
-          raw = legacyRaw;
-          migratedFromLegacy = true;
-        }
-      }
+      final key = StorageKeys.savedPlacesFor(passengerId);
+      final legacy = _preferences.getString(key);
+      final raw = await _sessionService.readSavedPlaces(passengerId) ?? legacy;
+      await _preferences.remove(StorageKeys.savedPlaces);
       if (raw == null || raw.trim().isEmpty) {
         return const [];
       }
 
-      final decoded = jsonDecode(raw);
+      final Object? decoded;
+      try {
+        decoded = jsonDecode(raw);
+      } on FormatException {
+        await _writeRaw(passengerId, const []);
+        return const [];
+      }
       if (decoded is! List<dynamic>) {
-        await _preferences.remove(key);
-        if (migratedFromLegacy) {
-          await _preferences.remove(storageKey);
-        }
+        await _writeRaw(passengerId, const []);
         return const [];
       }
 
@@ -65,35 +62,27 @@ final class SavedPlacesRepositoryImpl implements SavedPlacesRepository {
         }
       }
 
-      if (migratedFromLegacy || droppedMalformedItem) {
-        if (places.isEmpty) {
-          await _preferences.remove(key);
-        } else {
-          await _writeRaw(key, places);
-        }
-        if (migratedFromLegacy) {
-          await _preferences.remove(storageKey);
-        }
+      if (legacy != null || droppedMalformedItem) {
+        await _writeRaw(passengerId, places);
       }
       return places;
     } catch (_) {
-      await _preferences.remove(key);
       return const [];
     }
   }
 
   @override
   Future<void> savePlaces(List<SavedPlace> places) async {
-    final key = await _resolveStorageKey();
-    if (key == null) return;
+    final passengerId = await _currentPassengerId();
+    if (passengerId == null) return;
     try {
-      await _writeRaw(key, places);
+      await _writeRaw(passengerId, places);
     } catch (_) {
       throw const CacheFailure('Failed to write saved places to storage.');
     }
   }
 
-  Future<void> _writeRaw(String key, List<SavedPlace> places) async {
+  Future<void> _writeRaw(String passengerId, List<SavedPlace> places) async {
     final models = places
         .map(
           (p) => SavedPlaceDto(
@@ -107,6 +96,11 @@ final class SavedPlacesRepositoryImpl implements SavedPlacesRepository {
           ),
         )
         .toList();
-    await _preferences.setString(key, SavedPlaceDto.encodeList(models));
+    if (await _currentPassengerId() != passengerId) return;
+    await _sessionService.saveSavedPlaces(
+      passengerId,
+      SavedPlaceDto.encodeList(models),
+    );
+    await _preferences.remove(StorageKeys.savedPlacesFor(passengerId));
   }
 }

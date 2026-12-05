@@ -30,7 +30,13 @@ extension type const StorageKeys._(int _) {
   ];
 
   static bool isProfileCacheKey(String key) =>
-      profileCacheKeys.contains(key) || key.startsWith('${savedPlaces}_');
+      profileCacheKeys.contains(key) || isScopedSavedPlacesKey(key);
+
+  static bool isScopedSavedPlacesKey(String key) =>
+      key.startsWith('${savedPlaces}_');
+
+  static String savedPlacesFor(String passengerId) =>
+      '${savedPlaces}_$passengerId';
 
   static String chatReadAt(String rideId) =>
       '$chatReadAtPrefix${rideId.trim()}';

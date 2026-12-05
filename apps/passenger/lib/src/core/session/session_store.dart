@@ -36,7 +36,7 @@ class SessionStore({FlutterSecureStorage? storage})
 
   Future<void> configurePersistence({required bool rememberMe}) async {
     if (!rememberMe) {
-      await _deleteKeys(_sessionKeys);
+      await _deleteSessionKeys();
     }
     _temporaryValues.clear();
     _persistent = rememberMe;
@@ -86,6 +86,12 @@ class SessionStore({FlutterSecureStorage? storage})
   Future<String?> readPassengerId() async {
     return _readValue(key: StorageKeys.passengerId);
   }
+
+  Future<String?> readSavedPlaces(String passengerId) =>
+      _readValue(key: StorageKeys.savedPlacesFor(passengerId));
+
+  Future<void> saveSavedPlaces(String passengerId, String value) =>
+      _writeValue(key: StorageKeys.savedPlacesFor(passengerId), value: value);
 
   Future<void> saveActiveRideId(String rideId) async {
     await _writeValue(key: StorageKeys.activeRideId, value: rideId);
@@ -248,16 +254,24 @@ class SessionStore({FlutterSecureStorage? storage})
   }
 
   Future<void> clearAll() async {
-    await _deleteKeys(_sessionKeys);
-    final stored = await _storage.readAll();
-    await _deleteKeys(
-      stored.keys.where((key) => key.startsWith(StorageKeys.chatReadAtPrefix)),
-    );
+    await _deleteSessionKeys();
     _temporaryValues.clear();
     _persistent = true;
     for (final listener in List<void Function()>.of(_sessionClearedListeners)) {
       listener();
     }
+  }
+
+  Future<void> _deleteSessionKeys() async {
+    await _deleteKeys(_sessionKeys);
+    final stored = await _storage.readAll();
+    await _deleteKeys(
+      stored.keys.where(
+        (key) =>
+            key.startsWith(StorageKeys.chatReadAtPrefix) ||
+            StorageKeys.isScopedSavedPlacesKey(key),
+      ),
+    );
   }
 
   @override
