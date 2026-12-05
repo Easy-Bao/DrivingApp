@@ -19,6 +19,7 @@ class AvailabilityCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final blocksGoingOffline = isOnline && hasActiveRide;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: AppLayout.pagePadding),
       child: AnimatedContainer(
@@ -43,7 +44,9 @@ class AvailabilityCard extends StatelessWidget {
                         const SizedBox(width: AppSpacing.sm),
                         Expanded(
                           child: Text(
-                            'Active trip',
+                            blocksGoingOffline
+                                ? 'Finish your active trip before going offline'
+                                : 'Active trip',
                             style: context.textStyles.bodyMedium?.copyWith(
                               fontWeight: FontWeight.w500,
                               color: context.colorScheme.onSurface,
@@ -102,7 +105,7 @@ class AvailabilityCard extends StatelessWidget {
                                 context.colorScheme.onSurfaceVariant,
                             inactiveTrackColor:
                                 context.colorScheme.surfaceContainerHighest,
-                            onChanged: onChanged,
+                            onChanged: blocksGoingOffline ? null : onChanged,
                           ),
                         ),
                       ),

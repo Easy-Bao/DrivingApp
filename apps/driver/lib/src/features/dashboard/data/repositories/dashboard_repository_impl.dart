@@ -300,6 +300,7 @@ final class DashboardRepositoryImpl implements DashboardRepository {
     required bool isOnline,
     required double lat,
     required double lng,
+    bool forceLocalOffline = false,
   }) async {
     final String driverId;
     try {
@@ -320,10 +321,7 @@ final class DashboardRepositoryImpl implements DashboardRepository {
           isOnline: false,
         );
       } catch (error) {
-        final isActiveRideConflict =
-            (error is DioException && error.response?.statusCode == 409) ||
-            (error is ServerException && error.statusCode == 409);
-        if (!isActiveRideConflict) {
+        if (forceLocalOffline) {
           await _clearOnlinePresence(
             driverId: driverId,
             markServerOffline: false,

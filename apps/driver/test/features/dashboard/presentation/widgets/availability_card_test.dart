@@ -55,14 +55,24 @@ void main() {
     semanticsHandle.dispose();
   });
 
-  testWidgets('active ride reduces the availability card to a status row', (
+  testWidgets('active ride blocks going offline and explains why', (
     tester,
   ) async {
-    await tester.pumpWidget(_buildCard(isOnline: true, hasActiveRide: true));
+    await tester.pumpWidget(
+      _buildCard(
+        isOnline: true,
+        hasActiveRide: true,
+        onChanged: (_) => fail('Active trips must block the offline switch.'),
+      ),
+    );
 
     expect(find.text('ONLINE'), findsOneWidget);
-    expect(find.text('Active trip'), findsOneWidget);
+    expect(
+      find.text('Finish your active trip before going offline'),
+      findsOneWidget,
+    );
     expect(find.text('Available for ride requests nearby'), findsNothing);
+    expect(tester.widget<Switch>(find.byType(Switch)).onChanged, isNull);
   });
 
   testWidgets('offline status retains clear copy and a neutral label', (

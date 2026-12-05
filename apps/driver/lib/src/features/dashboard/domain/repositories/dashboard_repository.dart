@@ -10,6 +10,7 @@ abstract interface class DashboardRepository {
     required bool isOnline,
     required double lat,
     required double lng,
+    bool forceLocalOffline = false,
   });
 
   Future<Result<void, Failure>> recordActivity() async => const Ok(null);
@@ -50,9 +51,15 @@ extension DashboardRepositoryResultApi on DashboardRepository {
     required bool isOnline,
     required double lat,
     required double lng,
+    bool forceLocalOffline = false,
   }) {
     return captureResult(
-      () => updateOnlineStatus(isOnline: isOnline, lat: lat, lng: lng),
+      () => updateOnlineStatus(
+        isOnline: isOnline,
+        lat: lat,
+        lng: lng,
+        forceLocalOffline: forceLocalOffline,
+      ),
       message: 'Unable to update driver availability right now.',
     );
   }

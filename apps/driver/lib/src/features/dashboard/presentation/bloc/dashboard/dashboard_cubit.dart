@@ -555,8 +555,6 @@ class DashboardCubit({
     if (_isTogglingOnline) return;
     _isTogglingOnline = true;
     final goingOnline = requestedOnline ?? !state.isOnline;
-    final previousOnline = state.isOnline;
-    emit(state.copyWith(isOnline: goingOnline, errorMessage: null));
 
     try {
       final updateResult = await _repository.updateOnlineStatusResult(
@@ -569,10 +567,7 @@ class DashboardCubit({
       switch (updateResult) {
         case Err(:final failure):
           emit(
-            state.copyWith(
-              isOnline: previousOnline,
-              errorMessage: ErrorHandler.getErrorMessage(failure),
-            ),
+            state.copyWith(errorMessage: ErrorHandler.getErrorMessage(failure)),
           );
         case Ok():
           emit(state.copyWith(isOnline: goingOnline, errorMessage: null));
@@ -586,7 +581,6 @@ class DashboardCubit({
       );
       emit(
         state.copyWith(
-          isOnline: previousOnline,
           errorMessage: ErrorHandler.getErrorMessage(error, stackTrace),
         ),
       );
@@ -600,6 +594,7 @@ class DashboardCubit({
       isOnline: false,
       lat: lat,
       lng: lng,
+      forceLocalOffline: true,
     );
     if (isClosed) return;
 
@@ -656,6 +651,7 @@ class DashboardCubit({
             isOnline: false,
             lat: lat,
             lng: lng,
+            forceLocalOffline: true,
           );
           if (isClosed) return false;
           emit(

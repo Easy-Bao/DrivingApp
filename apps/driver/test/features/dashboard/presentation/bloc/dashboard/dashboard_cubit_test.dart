@@ -913,7 +913,6 @@ void main() {
       },
       act: (cubit) => cubit.toggleOnline(lat: lat, lng: lng),
       expect: () => [
-        const DashboardState(isOnline: true),
         const DashboardState(
           errorMessage: 'Check your internet and try again.',
         ),
@@ -921,7 +920,7 @@ void main() {
     );
 
     blocTest<DashboardCubit, DashboardState>(
-      'rolls back an optimistic offline transition when the server rejects it',
+      'stays online without losing pending offers when the server rejects going offline',
       build: () {
         when(() => repo.updateOnlineStatus(isOnline: false, lat: lat, lng: lng))
             .thenAnswer(
@@ -929,13 +928,20 @@ void main() {
             );
         return _makeCubit(repo);
       },
-      seed: () => const DashboardState(isOnline: true),
+      seed: () => const DashboardState(
+        isOnline: true,
+        activeBids: [
+          {'id': 'bid-1'},
+        ],
+      ),
       act: (cubit) =>
           cubit.toggleOnline(requestedOnline: false, lat: lat, lng: lng),
       expect: () => [
-        const DashboardState(isOnline: false),
         const DashboardState(
           isOnline: true,
+          activeBids: [
+            {'id': 'bid-1'},
+          ],
           errorMessage: 'Check your internet and try again.',
         ),
       ],
@@ -944,8 +950,14 @@ void main() {
     blocTest<DashboardCubit, DashboardState>(
       'forces the driver offline when location access is lost',
       build: () {
-        when(() => repo.updateOnlineStatus(isOnline: false, lat: lat, lng: lng))
-            .thenAnswer((_) async => const Ok(null));
+        when(
+          () => repo.updateOnlineStatus(
+            isOnline: false,
+            lat: lat,
+            lng: lng,
+            forceLocalOffline: true,
+          ),
+        ).thenAnswer((_) async => const Ok(null));
         return _makeCubit(repo);
       },
       seed: () => const DashboardState(isOnline: true),
@@ -976,8 +988,14 @@ void main() {
                 ServerFailure.withStatusCode('availability restricted', 403),
               ),
             );
-        when(() => repo.updateOnlineStatus(isOnline: false, lat: lat, lng: lng))
-            .thenAnswer((_) async => const Ok(null));
+        when(
+          () => repo.updateOnlineStatus(
+            isOnline: false,
+            lat: lat,
+            lng: lng,
+            forceLocalOffline: true,
+          ),
+        ).thenAnswer((_) async => const Ok(null));
         return _makeCubit(repo);
       },
       seed: () => const DashboardState(isOnline: true),
@@ -989,7 +1007,12 @@ void main() {
       ],
       verify: (_) {
         verify(
-          () => repo.updateOnlineStatus(isOnline: false, lat: lat, lng: lng),
+          () => repo.updateOnlineStatus(
+            isOnline: false,
+            lat: lat,
+            lng: lng,
+            forceLocalOffline: true,
+          ),
         ).called(1);
       },
     );
@@ -1003,10 +1026,16 @@ void main() {
                 ServerFailure.withStatusCode('availability restricted', 403),
               ),
             );
-        when(() => repo.updateOnlineStatus(isOnline: false, lat: lat, lng: lng))
-            .thenAnswer(
-              (_) async => const Err(ServerFailure('offline sync failed')),
-            );
+        when(
+          () => repo.updateOnlineStatus(
+            isOnline: false,
+            lat: lat,
+            lng: lng,
+            forceLocalOffline: true,
+          ),
+        ).thenAnswer(
+          (_) async => const Err(ServerFailure('offline sync failed')),
+        );
         return _makeCubit(repo);
       },
       seed: () => const DashboardState(isOnline: true),
@@ -1018,7 +1047,12 @@ void main() {
       ],
       verify: (_) {
         verify(
-          () => repo.updateOnlineStatus(isOnline: false, lat: lat, lng: lng),
+          () => repo.updateOnlineStatus(
+            isOnline: false,
+            lat: lat,
+            lng: lng,
+            forceLocalOffline: true,
+          ),
         ).called(1);
       },
     );
@@ -1026,14 +1060,25 @@ void main() {
     test(
       'forceOffline reconciles the server even from local offline state',
       () async {
-        when(() => repo.updateOnlineStatus(isOnline: false, lat: lat, lng: lng))
-            .thenAnswer((_) async => const Ok(null));
+        when(
+          () => repo.updateOnlineStatus(
+            isOnline: false,
+            lat: lat,
+            lng: lng,
+            forceLocalOffline: true,
+          ),
+        ).thenAnswer((_) async => const Ok(null));
         final cubit = _makeCubit(repo);
 
         await cubit.forceOffline(lat: lat, lng: lng);
 
         verify(
-          () => repo.updateOnlineStatus(isOnline: false, lat: lat, lng: lng),
+          () => repo.updateOnlineStatus(
+            isOnline: false,
+            lat: lat,
+            lng: lng,
+            forceLocalOffline: true,
+          ),
         ).called(1);
         await cubit.close();
       },

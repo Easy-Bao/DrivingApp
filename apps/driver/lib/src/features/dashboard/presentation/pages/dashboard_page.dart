@@ -57,7 +57,6 @@ class _DashboardPageState extends State<DashboardPage>
   bool _isTogglingOnline = false;
   bool _isResumingOnline = false;
   bool _isRefreshingPresence = false;
-  bool? _pendingOnline;
   bool _isShowingRequest = false;
   bool _isOpeningTrip = false;
   bool _isActiveTripRouteOpen = false;
@@ -603,10 +602,7 @@ class _DashboardPageState extends State<DashboardPage>
 
   Future<void> _toggleOnline(BuildContext context, bool requestedOnline) async {
     if (_isTogglingOnline) return;
-    setState(() {
-      _isTogglingOnline = true;
-      _pendingOnline = requestedOnline;
-    });
+    setState(() => _isTogglingOnline = true);
 
     try {
       if (requestedOnline && await _hasReadyLocationAccess(context) == false) {
@@ -639,7 +635,6 @@ class _DashboardPageState extends State<DashboardPage>
         final resolvedOnline = BlocProvider.of<DashboardCubit>(context)
             .state
             .isOnline;
-        _pendingOnline = null;
         if (resolvedOnline) {
           _startPolling();
           if (LocationService.lastPosition == null) {
@@ -1096,7 +1091,7 @@ class _DashboardPageState extends State<DashboardPage>
   }
 
   Widget _buildOnlineCardBanner(BuildContext context, DashboardState state) {
-    final isOnline = _pendingOnline ?? state.isOnline;
+    final isOnline = state.isOnline;
     final locationReady = context.select<LocationAccessCubit, bool>(
       (cubit) => cubit.state is LocationAccessReady,
     );
