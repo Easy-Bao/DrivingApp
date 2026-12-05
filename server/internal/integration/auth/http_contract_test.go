@@ -194,6 +194,7 @@ func TestLoginAndRefreshIssueRotatingSessionTokens(t *testing.T) {
 			Email:        "passenger@example.test",
 			Role:         domain.Passenger,
 			PasswordHash: testPasswordHash(t, "secret"),
+			IsVerified:   true,
 		},
 	}}
 	manager := security.NewTokenManager("refresh-http-test-secret")
@@ -250,7 +251,10 @@ func TestLoginAndRefreshIssueRotatingSessionTokens(t *testing.T) {
 		t.Fatalf("decode refresh response: %v", err)
 	}
 	if refreshBody.Data.Token == "" || refreshBody.Data.RefreshToken == "" {
-		t.Fatal("expected refresh to rotate both session tokens")
+		t.Fatal("expected refresh to return both session tokens")
+	}
+	if refreshBody.Data.RefreshToken == loginBody.Data.RefreshToken {
+		t.Fatal("expected refresh to return a new refresh token")
 	}
 }
 
