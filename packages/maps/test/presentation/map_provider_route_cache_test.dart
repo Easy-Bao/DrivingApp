@@ -215,18 +215,45 @@ void main() {
     },
   );
 
-  test('retries a transient route network failure once', () async {
+  test('leaves transient route retries to the HTTP client', () async {
     apiClient.failNextRoute = true;
 
-    final route = await MapProvider.getRoute(
+    final failed = await MapProvider.getRoute(
       8.8242,
       124.4350,
       8.8300,
       124.4400,
     );
+    expect(failed, isNull);
+    expect(apiClient.routeCallCount, 1);
 
-    expect(route, isNotNull);
+    final retried = await MapProvider.getRoute(
+      8.8242,
+      124.4350,
+      8.8300,
+      124.4400,
+    );
+    expect(retried, isNotNull);
     expect(apiClient.routeCallCount, 2);
+  });
+
+  test('reuses a route across GPS jitter of a few metres', () async {
+    await MapProvider.getRoute(7.82421, 123.43501, 7.8300, 123.4400);
+    await MapProvider.getRoute(7.82424, 123.43497, 7.8300, 123.4400);
+
+    expect(apiClient.routeCallCount, 1);
+  });
+
+  test('reuses an address for the same spot', () async {
+    final first = await MapProvider.getPlaceFromCoordinates(7.82421, 123.43501);
+    final second = await MapProvider.getPlaceFromCoordinates(
+      7.82424,
+      123.43497,
+    );
+
+    expect(first, isNotNull);
+    expect(second?.name, first?.name);
+    expect(apiClient.reverseCallCount, 1);
   });
 
   test('evicts old route results after the bounded cache fills', () async {
@@ -247,6 +274,7 @@ class _DelayedLocationRemoteDataSource extends MockLocationRemoteDataSource {
   int nearbyCallCount = 0;
   int searchCallCount = 0;
   int matrixCallCount = 0;
+  int reverseCallCount = 0;
   bool failNextRoute = false;
   bool failNextNearby = false;
   bool failNextSearch = false;
@@ -258,6 +286,7 @@ class _DelayedLocationRemoteDataSource extends MockLocationRemoteDataSource {
     nearbyCallCount = 0;
     searchCallCount = 0;
     matrixCallCount = 0;
+    reverseCallCount = 0;
     failNextRoute = false;
     failNextNearby = false;
     failNextSearch = false;
@@ -320,6 +349,15 @@ class _DelayedLocationRemoteDataSource extends MockLocationRemoteDataSource {
       longitude: longitude,
       page: page,
     );
+  }
+
+  @override
+  Future<Place> reverseGeocode({
+    required double latitude,
+    required double longitude,
+  }) {
+    reverseCallCount++;
+    return super.reverseGeocode(latitude: latitude, longitude: longitude);
   }
 
   @override

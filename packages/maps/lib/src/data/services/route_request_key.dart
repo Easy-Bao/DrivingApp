@@ -42,4 +42,5 @@ class RouteRequestKey extends Equatable {
   ];
 }
 
-String _coordinateKey(double value) => value.toStringAsFixed(6);
+// About ten metres, so GPS jitter between requests for one trip shares a key.
+String _coordinateKey(double value) => value.toStringAsFixed(4);

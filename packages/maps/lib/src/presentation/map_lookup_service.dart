@@ -14,7 +14,7 @@ class MapLookupService._() {
   static const double nearbyRadiusKm = 5.0;
   static const _lookupCacheTtl = Duration(seconds: 15);
   static const _routeCacheTtl = Duration(seconds: 20);
-  static const _routeRetryDelay = Duration(milliseconds: 250);
+  static const _addressCacheTtl = Duration(seconds: 60);
 
   static MapNativeService? _nativeService;
   static final AsyncTtlCache<String, List<Place>> _searchCache = AsyncTtlCache(
@@ -29,6 +29,10 @@ class MapLookupService._() {
       AsyncTtlCache(ttl: _lookupCacheTtl, maxEntries: 24);
   static final AsyncTtlCache<RouteRequestKey, Route?> _routeCache =
       AsyncTtlCache(ttl: _routeCacheTtl, maxEntries: 24);
+  static final AsyncTtlCache<String, Place?> _addressCache = AsyncTtlCache(
+    ttl: _addressCacheTtl,
+    maxEntries: 24,
+  );
 
   static void configure(MapNativeService nativeService) {
     _nativeService = nativeService;
@@ -40,6 +44,7 @@ class MapLookupService._() {
     _nearbyCache.clear();
     _drivingDistanceCache.clear();
     _routeCache.clear();
+    _addressCache.clear();
   }
 
   static MapNativeService _requireNativeService() {
@@ -113,21 +118,26 @@ class MapLookupService._() {
     double longitude,
   ) async {
     final nativeService = _requireNativeService();
+    final key =
+        '${_coordinateCacheKey(latitude, _routeKeyDigits)}|'
+        '${_coordinateCacheKey(longitude, _routeKeyDigits)}';
 
     try {
-      final result = await nativeService.reverseGeocode(
-        latitude: latitude,
-        longitude: longitude,
-      );
-      return switch (result) {
-        Ok(:final value) => value,
-        Err(:final failure) => () {
-          _log(
-            'MapProvider.getPlaceFromCoordinates failure: ${failure.runtimeType}',
-          );
-          return null;
-        }(),
-      };
+      return await _addressCache.getOrLoad(key, () async {
+        final result = await nativeService.reverseGeocode(
+          latitude: latitude,
+          longitude: longitude,
+        );
+        return switch (result) {
+          Ok(:final value) => value,
+          Err(:final failure) => () {
+            _log(
+              'MapProvider.getPlaceFromCoordinates failure: ${failure.runtimeType}',
+            );
+            return null;
+          }(),
+        };
+      }, shouldCache: (place) => place != null);
     } catch (_) {
       _log('MapProvider.getPlaceFromCoordinates error.');
       return null;
@@ -184,35 +194,32 @@ class MapLookupService._() {
     required RouteProfile profile,
     required List<({double latitude, double longitude})> excludePoints,
   }) async {
-    for (var attempt = 0; attempt < 2; attempt++) {
-      try {
-        final result = await traceTimelineStage(
-          'maps.route.provider_request',
-          () => nativeService.getRoute(
-            originLatitude: originLatitude,
-            originLongitude: originLongitude,
-            destinationLatitude: destinationLatitude,
-            destinationLongitude: destinationLongitude,
-            preference: preference,
-            profile: profile,
-            excludePoints: excludePoints,
-          ),
-        );
-        final (route, retryable) = switch (result) {
-          Ok(:final value) => (value, false),
-          Err(:final failure) => () {
-            _log('MapProvider.getRoute failure: ${failure.runtimeType}');
-            return (null, failure is PlaceNetworkError);
-          }(),
-        };
-        if (route != null || !retryable || attempt == 1) return route;
-      } catch (_) {
-        _log('MapProvider.getRoute error.');
-        return null;
-      }
-      await Future<void>.delayed(_routeRetryDelay);
+    // The HTTP client already retries transient failures for this request;
+    // retrying here as well multiplied the attempts.
+    try {
+      final result = await traceTimelineStage(
+        'maps.route.provider_request',
+        () => nativeService.getRoute(
+          originLatitude: originLatitude,
+          originLongitude: originLongitude,
+          destinationLatitude: destinationLatitude,
+          destinationLongitude: destinationLongitude,
+          preference: preference,
+          profile: profile,
+          excludePoints: excludePoints,
+        ),
+      );
+      return switch (result) {
+        Ok(:final value) => value,
+        Err(:final failure) => () {
+          _log('MapProvider.getRoute failure: ${failure.runtimeType}');
+          return null;
+        }(),
+      };
+    } catch (_) {
+      _log('MapProvider.getRoute error.');
+      return null;
     }
-    return null;
   }
 
   static Future<List<double>?> getDrivingDistances({
@@ -301,11 +308,19 @@ class MapLookupService._() {
   }
 }
 
+// Search and nearby results cover kilometres, so about a hundred metres is
+// precise enough; routes and distances use about ten metres.
+const _areaKeyDigits = 3;
+const _routeKeyDigits = 4;
+
 String _searchRequestKey(String query, double? latitude, double? longitude) =>
-    '${query.trim().toLowerCase()}|${_coordinateCacheKey(latitude)}|${_coordinateCacheKey(longitude)}';
+    '${query.trim().toLowerCase()}|'
+    '${_coordinateCacheKey(latitude, _areaKeyDigits)}|'
+    '${_coordinateCacheKey(longitude, _areaKeyDigits)}';
 
 String _nearbyRequestKey(double latitude, double longitude, int page) =>
-    '${_coordinateCacheKey(latitude)}|${_coordinateCacheKey(longitude)}|$page';
+    '${_coordinateCacheKey(latitude, _areaKeyDigits)}|'
+    '${_coordinateCacheKey(longitude, _areaKeyDigits)}|$page';
 
 String _drivingDistanceRequestKey(
   double originLatitude,
@@ -315,14 +330,16 @@ String _drivingDistanceRequestKey(
   final destinationKey = destinations
       .map(
         (destination) =>
-            '${_coordinateCacheKey(destination.latitude)},${_coordinateCacheKey(destination.longitude)}',
+            '${_coordinateCacheKey(destination.latitude, _routeKeyDigits)},'
+            '${_coordinateCacheKey(destination.longitude, _routeKeyDigits)}',
       )
       .join(';');
-  return '${_coordinateCacheKey(originLatitude)},${_coordinateCacheKey(originLongitude)}|$destinationKey';
+  return '${_coordinateCacheKey(originLatitude, _routeKeyDigits)},'
+      '${_coordinateCacheKey(originLongitude, _routeKeyDigits)}|$destinationKey';
 }
 
-String _coordinateCacheKey(double? value) =>
-    value?.toStringAsFixed(6) ?? 'none';
+String _coordinateCacheKey(double? value, int digits) =>
+    value?.toStringAsFixed(digits) ?? 'none';
 
 class const _MapLookupFailure(this.failure) implements Exception {
   final PlaceFailure failure;
