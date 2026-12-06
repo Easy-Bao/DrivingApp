@@ -233,6 +233,53 @@ func TestConcurrentOfferAcceptanceStopsAtFiveActiveBookings(t *testing.T) {
 	assertRowCount(t, ctx, fixture.pool, `SELECT count(*) FROM ride_settlements AS settlement JOIN rides ON rides.id = settlement.ride_id WHERE rides.driver_id = $1`, driverID, 5)
 }
 
+func TestCrossSessionAcceptancesAtCapacityDoNotDeadlock(t *testing.T) {
+	fixture := newPostgresRideFixture(t)
+	ctx, cancel := context.WithTimeout(t.Context(), 60*time.Second)
+	defer cancel()
+	nextUserID := 1000
+	newUser := func(seed func(*testing.T, context.Context, int)) int {
+		nextUserID++
+		seed(t, ctx, nextUserID)
+		return nextUserID
+	}
+	for iteration := range 20 {
+		firstDriver := newUser(fixture.seedDriver)
+		secondDriver := newUser(fixture.seedDriver)
+		for range domain.MaxActiveRidesPerDriver - 1 {
+			fixture.createRide(t, ctx, newUser(fixture.seedPassenger), firstDriver, "accepted", 2000)
+			fixture.createRide(t, ctx, newUser(fixture.seedPassenger), secondDriver, "accepted", 2000)
+		}
+		firstPassenger := newUser(fixture.seedPassenger)
+		secondPassenger := newUser(fixture.seedPassenger)
+		firstSession := fixture.createBidSession(t, ctx, firstPassenger)
+		secondSession := fixture.createBidSession(t, ctx, secondPassenger)
+		firstAccepted := fixture.createBidOffer(t, ctx, firstSession, firstDriver)
+		fixture.createBidOffer(t, ctx, firstSession, secondDriver)
+		secondAccepted := fixture.createBidOffer(t, ctx, secondSession, secondDriver)
+		fixture.createBidOffer(t, ctx, secondSession, firstDriver)
+
+		start := make(chan struct{})
+		results := make(chan error, 2)
+		accept := func(sessionID, offerID, passengerID int) {
+			<-start
+			_, err := fixture.dispatchStore.AcceptOffer(ctx, sessionID, offerID, passengerID)
+			results <- err
+		}
+		go accept(firstSession, firstAccepted, firstPassenger)
+		go accept(secondSession, secondAccepted, secondPassenger)
+		close(start)
+		for range 2 {
+			if err := <-results; err != nil {
+				t.Fatalf("iteration %d: cross-session acceptance failed: %v", iteration, err)
+			}
+		}
+		for _, sessionID := range []int{firstSession, secondSession} {
+			assertRowCount(t, ctx, fixture.pool, `SELECT count(*) FROM bid_offers WHERE session_id = $1 AND status = 'pending'`, sessionID, 0)
+		}
+	}
+}
+
 func TestConcurrentDirectAndBidAcceptanceShareDriverCapacity(t *testing.T) {
 	fixture := newPostgresRideFixture(t)
 	ctx, cancel := context.WithTimeout(t.Context(), 15*time.Second)

@@ -128,8 +128,11 @@ type Querier interface {
 	NotifyDriverDocumentReviewed(ctx context.Context, arg NotifyDriverDocumentReviewedParams) error
 	PassengerAvatarStorageKey(ctx context.Context, userID int32) (string, error)
 	RefreshDriverProfileRating(ctx context.Context, driverID int32) error
+	// One ordered statement locks the session's competing offers and, at
+	// capacity, the driver's offers elsewhere, so two acceptances that touch each
+	// other's sessions take row locks in the same order instead of deadlocking.
+	RejectCompetingBidOffers(ctx context.Context, arg RejectCompetingBidOffersParams) ([]RejectCompetingBidOffersRow, error)
 	RejectDriverPendingBidOffers(ctx context.Context, arg RejectDriverPendingBidOffersParams) ([]RejectDriverPendingBidOffersRow, error)
-	RejectOtherPendingBidOffers(ctx context.Context, arg RejectOtherPendingBidOffersParams) ([]BidOffer, error)
 	ReviewDriverDocument(ctx context.Context, arg ReviewDriverDocumentParams) (DriverDocument, error)
 	// A rotation leaves one live session per family. Siblings minted by a
 	// concurrent retry inside the grace window keep a short grace of their own,

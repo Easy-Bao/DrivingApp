@@ -44,23 +44,48 @@ WHERE id = $1
 RETURNING id, session_id, driver_id, driver_name, plate_number, vehicle_type,
     proposed_fare, status, created_at;
 
--- name: RejectOtherPendingBidOffers :many
+-- name: RejectCompetingBidOffers :many
+-- One ordered statement locks the session's competing offers and, at
+-- capacity, the driver's offers elsewhere, so two acceptances that touch each
+-- other's sessions take row locks in the same order instead of deadlocking.
 WITH targets AS (
     SELECT candidate.id
     FROM bid_offers AS candidate
-    WHERE candidate.session_id = $1
-      AND candidate.status = 'pending'
-      AND candidate.id <> $2
+    WHERE candidate.status = 'pending'
+      AND candidate.id <> sqlc.arg('accepted_offer_id')
+      AND (
+          candidate.session_id = sqlc.arg('session_id')
+          OR (
+              sqlc.arg('include_driver_offers')::boolean
+              AND candidate.driver_id = sqlc.arg('driver_id')
+          )
+      )
     ORDER BY candidate.id
     FOR UPDATE
+),
+rejected AS (
+    UPDATE bid_offers
+    SET status = 'rejected'
+    FROM targets
+    WHERE bid_offers.id = targets.id
+    RETURNING bid_offers.id, bid_offers.session_id, bid_offers.driver_id,
+        bid_offers.driver_name, bid_offers.plate_number,
+        bid_offers.vehicle_type, bid_offers.proposed_fare,
+        bid_offers.status, bid_offers.created_at
 )
-UPDATE bid_offers
-SET status = 'rejected'
-FROM targets
-WHERE bid_offers.id = targets.id
-RETURNING bid_offers.id, bid_offers.session_id, bid_offers.driver_id,
-    bid_offers.driver_name, bid_offers.plate_number, bid_offers.vehicle_type,
-    bid_offers.proposed_fare, bid_offers.status, bid_offers.created_at;
+SELECT rejected.id AS offer_id,
+    rejected.session_id AS offer_session_id,
+    rejected.driver_id AS offer_driver_id,
+    rejected.driver_name AS offer_driver_name,
+    rejected.plate_number AS offer_plate_number,
+    rejected.vehicle_type AS offer_vehicle_type,
+    rejected.proposed_fare AS offer_proposed_fare,
+    rejected.status AS offer_status,
+    rejected.created_at AS offer_created_at,
+    sqlc.embed(bid_sessions)
+FROM rejected
+JOIN bid_sessions ON bid_sessions.id = rejected.session_id
+ORDER BY rejected.id;
 
 -- name: RejectDriverPendingBidOffers :many
 WITH targets AS (

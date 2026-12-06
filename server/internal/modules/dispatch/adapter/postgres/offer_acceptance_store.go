@@ -143,34 +143,27 @@ func (repository *Store) AcceptOffer(
 		}
 		return dispatchapp.OfferAcceptance{}, fmt.Errorf("accept bid offer: %w", err)
 	}
-	rejectedRows, err := transactionQueries.RejectOtherPendingBidOffers(ctx, databasepostgres.RejectOtherPendingBidOffersParams{
-		SessionID: session.ID,
-		ID:        offer.ID,
+	competingRows, err := transactionQueries.RejectCompetingBidOffers(ctx, databasepostgres.RejectCompetingBidOffersParams{
+		AcceptedOfferID:     offer.ID,
+		SessionID:           session.ID,
+		IncludeDriverOffers: activeDriverRides+1 >= domain.MaxActiveRidesPerDriver,
+		DriverID:            offer.DriverID,
 	})
 	if err != nil {
 		return dispatchapp.OfferAcceptance{}, fmt.Errorf("reject competing bid offers: %w", err)
 	}
-	rejectedOffers := make([]dispatchdomain.BidOffer, 0, len(rejectedRows))
-	for _, row := range rejectedRows {
-		rejectedOffer, mappingErr := fromPostgresBidOffer(row)
-		if mappingErr != nil {
-			return dispatchapp.OfferAcceptance{}, fmt.Errorf("map rejected competing bid offer: %w", mappingErr)
-		}
-		rejectedOffers = append(rejectedOffers, rejectedOffer)
+	competingOffers, err := mapCompetingBidOffers(competingRows)
+	if err != nil {
+		return dispatchapp.OfferAcceptance{}, err
 	}
+	rejectedOffers := make([]dispatchdomain.BidOffer, 0, len(competingOffers))
 	var withdrawnOffers []dispatchdomain.BidOfferWithdrawal
-	if activeDriverRides+1 >= domain.MaxActiveRidesPerDriver {
-		withdrawnRows, err := transactionQueries.RejectDriverPendingBidOffers(
-			ctx,
-			databasepostgres.RejectDriverPendingBidOffersParams{DriverID: offer.DriverID, ID: offer.ID},
-		)
-		if err != nil {
-			return dispatchapp.OfferAcceptance{}, fmt.Errorf("reject driver's outstanding offers: %w", err)
+	for _, competing := range competingOffers {
+		if competing.Offer.SessionID == int(session.ID) {
+			rejectedOffers = append(rejectedOffers, competing.Offer)
+			continue
 		}
-		withdrawnOffers, err = mapBidOfferWithdrawals(withdrawnRows)
-		if err != nil {
-			return dispatchapp.OfferAcceptance{}, err
-		}
+		withdrawnOffers = append(withdrawnOffers, competing)
 	}
 	updatedSession, err := transactionQueries.MarkBidSessionAccepted(ctx, databasepostgres.MarkBidSessionAcceptedParams{
 		ID:               session.ID,
@@ -359,8 +352,8 @@ func createAcceptedRideAndSettlement(
 	return createdRide, settlementRecord, nil
 }
 
-func mapBidOfferWithdrawals(
-	rows []databasepostgres.RejectDriverPendingBidOffersRow,
+func mapCompetingBidOffers(
+	rows []databasepostgres.RejectCompetingBidOffersRow,
 ) ([]dispatchdomain.BidOfferWithdrawal, error) {
 	withdrawals := make([]dispatchdomain.BidOfferWithdrawal, 0, len(rows))
 	for _, item := range rows {
@@ -376,11 +369,11 @@ func mapBidOfferWithdrawals(
 			CreatedAt:    item.OfferCreatedAt,
 		})
 		if err != nil {
-			return nil, fmt.Errorf("map withdrawn bid offer: %w", err)
+			return nil, fmt.Errorf("map competing bid offer: %w", err)
 		}
 		session, err := fromPostgresBidSession(item.BidSession)
 		if err != nil {
-			return nil, fmt.Errorf("map withdrawn offer session: %w", err)
+			return nil, fmt.Errorf("map competing offer session: %w", err)
 		}
 		withdrawals = append(withdrawals, dispatchdomain.BidOfferWithdrawal{
 			Session: session,

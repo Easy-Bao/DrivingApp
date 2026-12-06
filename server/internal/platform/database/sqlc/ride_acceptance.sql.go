@@ -499,6 +499,124 @@ func (q *Queries) MarkBidSessionAccepted(ctx context.Context, arg MarkBidSession
 	return i, err
 }
 
+const rejectCompetingBidOffers = `-- name: RejectCompetingBidOffers :many
+WITH targets AS (
+    SELECT candidate.id
+    FROM bid_offers AS candidate
+    WHERE candidate.status = 'pending'
+      AND candidate.id <> $1
+      AND (
+          candidate.session_id = $2
+          OR (
+              $3::boolean
+              AND candidate.driver_id = $4
+          )
+      )
+    ORDER BY candidate.id
+    FOR UPDATE
+),
+rejected AS (
+    UPDATE bid_offers
+    SET status = 'rejected'
+    FROM targets
+    WHERE bid_offers.id = targets.id
+    RETURNING bid_offers.id, bid_offers.session_id, bid_offers.driver_id,
+        bid_offers.driver_name, bid_offers.plate_number,
+        bid_offers.vehicle_type, bid_offers.proposed_fare,
+        bid_offers.status, bid_offers.created_at
+)
+SELECT rejected.id AS offer_id,
+    rejected.session_id AS offer_session_id,
+    rejected.driver_id AS offer_driver_id,
+    rejected.driver_name AS offer_driver_name,
+    rejected.plate_number AS offer_plate_number,
+    rejected.vehicle_type AS offer_vehicle_type,
+    rejected.proposed_fare AS offer_proposed_fare,
+    rejected.status AS offer_status,
+    rejected.created_at AS offer_created_at,
+    bid_sessions.id, bid_sessions.booking_reference, bid_sessions.passenger_id, bid_sessions.ride_type, bid_sessions.pickup_latitude, bid_sessions.pickup_longitude, bid_sessions.pickup_name, bid_sessions.dropoff_latitude, bid_sessions.dropoff_longitude, bid_sessions.dropoff_name, bid_sessions.passenger_note, bid_sessions.distance_km, bid_sessions.duration_minutes, bid_sessions.offered_fare, bid_sessions.status, bid_sessions.target_driver_id, bid_sessions.accepted_driver_id, bid_sessions.expires_at, bid_sessions.created_at
+FROM rejected
+JOIN bid_sessions ON bid_sessions.id = rejected.session_id
+ORDER BY rejected.id
+`
+
+type RejectCompetingBidOffersParams struct {
+	AcceptedOfferID     int32 `db:"accepted_offer_id"`
+	SessionID           int32 `db:"session_id"`
+	IncludeDriverOffers bool  `db:"include_driver_offers"`
+	DriverID            int32 `db:"driver_id"`
+}
+
+type RejectCompetingBidOffersRow struct {
+	OfferID           int32              `db:"offer_id"`
+	OfferSessionID    int32              `db:"offer_session_id"`
+	OfferDriverID     int32              `db:"offer_driver_id"`
+	OfferDriverName   pgtype.Text        `db:"offer_driver_name"`
+	OfferPlateNumber  pgtype.Text        `db:"offer_plate_number"`
+	OfferVehicleType  pgtype.Text        `db:"offer_vehicle_type"`
+	OfferProposedFare int64              `db:"offer_proposed_fare"`
+	OfferStatus       string             `db:"offer_status"`
+	OfferCreatedAt    pgtype.Timestamptz `db:"offer_created_at"`
+	BidSession        BidSession         `db:"bid_session"`
+}
+
+// One ordered statement locks the session's competing offers and, at
+// capacity, the driver's offers elsewhere, so two acceptances that touch each
+// other's sessions take row locks in the same order instead of deadlocking.
+func (q *Queries) RejectCompetingBidOffers(ctx context.Context, arg RejectCompetingBidOffersParams) ([]RejectCompetingBidOffersRow, error) {
+	rows, err := q.db.Query(ctx, rejectCompetingBidOffers,
+		arg.AcceptedOfferID,
+		arg.SessionID,
+		arg.IncludeDriverOffers,
+		arg.DriverID,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []RejectCompetingBidOffersRow{}
+	for rows.Next() {
+		var i RejectCompetingBidOffersRow
+		if err := rows.Scan(
+			&i.OfferID,
+			&i.OfferSessionID,
+			&i.OfferDriverID,
+			&i.OfferDriverName,
+			&i.OfferPlateNumber,
+			&i.OfferVehicleType,
+			&i.OfferProposedFare,
+			&i.OfferStatus,
+			&i.OfferCreatedAt,
+			&i.BidSession.ID,
+			&i.BidSession.BookingReference,
+			&i.BidSession.PassengerID,
+			&i.BidSession.RideType,
+			&i.BidSession.PickupLatitude,
+			&i.BidSession.PickupLongitude,
+			&i.BidSession.PickupName,
+			&i.BidSession.DropoffLatitude,
+			&i.BidSession.DropoffLongitude,
+			&i.BidSession.DropoffName,
+			&i.BidSession.PassengerNote,
+			&i.BidSession.DistanceKm,
+			&i.BidSession.DurationMinutes,
+			&i.BidSession.OfferedFare,
+			&i.BidSession.Status,
+			&i.BidSession.TargetDriverID,
+			&i.BidSession.AcceptedDriverID,
+			&i.BidSession.ExpiresAt,
+			&i.BidSession.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const rejectDriverPendingBidOffers = `-- name: RejectDriverPendingBidOffers :many
 WITH targets AS (
     SELECT candidate.id
@@ -590,60 +708,6 @@ func (q *Queries) RejectDriverPendingBidOffers(ctx context.Context, arg RejectDr
 			&i.BidSession.AcceptedDriverID,
 			&i.BidSession.ExpiresAt,
 			&i.BidSession.CreatedAt,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
-const rejectOtherPendingBidOffers = `-- name: RejectOtherPendingBidOffers :many
-WITH targets AS (
-    SELECT candidate.id
-    FROM bid_offers AS candidate
-    WHERE candidate.session_id = $1
-      AND candidate.status = 'pending'
-      AND candidate.id <> $2
-    ORDER BY candidate.id
-    FOR UPDATE
-)
-UPDATE bid_offers
-SET status = 'rejected'
-FROM targets
-WHERE bid_offers.id = targets.id
-RETURNING bid_offers.id, bid_offers.session_id, bid_offers.driver_id,
-    bid_offers.driver_name, bid_offers.plate_number, bid_offers.vehicle_type,
-    bid_offers.proposed_fare, bid_offers.status, bid_offers.created_at
-`
-
-type RejectOtherPendingBidOffersParams struct {
-	SessionID int32 `db:"session_id"`
-	ID        int32 `db:"id"`
-}
-
-func (q *Queries) RejectOtherPendingBidOffers(ctx context.Context, arg RejectOtherPendingBidOffersParams) ([]BidOffer, error) {
-	rows, err := q.db.Query(ctx, rejectOtherPendingBidOffers, arg.SessionID, arg.ID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []BidOffer{}
-	for rows.Next() {
-		var i BidOffer
-		if err := rows.Scan(
-			&i.ID,
-			&i.SessionID,
-			&i.DriverID,
-			&i.DriverName,
-			&i.PlateNumber,
-			&i.VehicleType,
-			&i.ProposedFare,
-			&i.Status,
-			&i.CreatedAt,
 		); err != nil {
 			return nil, err
 		}

@@ -65,7 +65,7 @@ func TestFromPostgresBiddingRowsRejectMissingTimestamps(t *testing.T) {
 
 func TestMapBidOfferWithdrawalsUsesUpdatedOfferStatus(t *testing.T) {
 	createdAt := pgutil.ToTimestamptz(time.Date(2026, time.January, 2, 3, 0, 0, 0, time.UTC))
-	withdrawals, err := mapBidOfferWithdrawals([]databasepostgres.RejectDriverPendingBidOffersRow{{
+	withdrawals, err := mapCompetingBidOffers([]databasepostgres.RejectCompetingBidOffersRow{{
 		OfferID:           9,
 		OfferSessionID:    21,
 		OfferDriverID:     11,
@@ -82,7 +82,7 @@ func TestMapBidOfferWithdrawalsUsesUpdatedOfferStatus(t *testing.T) {
 		},
 	}})
 	if err != nil {
-		t.Fatalf("mapBidOfferWithdrawals() error = %v", err)
+		t.Fatalf("mapCompetingBidOffers() error = %v", err)
 	}
 	if len(withdrawals) != 1 {
 		t.Fatalf("withdrawals = %d, want 1", len(withdrawals))
