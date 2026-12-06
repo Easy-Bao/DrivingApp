@@ -89,4 +89,44 @@ void main() {
     expect(tester.getSize(capsule), start.size);
     expect(tester.getCenter(capsule).dx, tester.getCenter(activity).dx);
   });
+
+  testWidgets('paints the swiping tabs apart from the shadowed frame', (
+    tester,
+  ) async {
+    final position = ValueNotifier<double>(0);
+    addTearDown(position.dispose);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.main,
+        home: Scaffold(
+          body: AppFloatingTabBar(
+            destinations: const [
+              AppTabDestination(icon: Icons.home, label: 'Home'),
+              AppTabDestination(icon: Icons.person, label: 'Account'),
+            ],
+            selectedIndex: 0,
+            onDestinationSelected: (_) {},
+            itemKeyPrefix: 'tab',
+            indicatorKey: 'tab-indicator',
+            pagePosition: position,
+            header: const Text('Banner'),
+          ),
+        ),
+      ),
+    );
+
+    final boundaryAroundTabs = find.ancestor(
+      of: find.text('Account'),
+      matching: find.descendant(
+        of: find.byType(AppFloatingTabBar),
+        matching: find.byType(RepaintBoundary),
+      ),
+    );
+    expect(boundaryAroundTabs, findsWidgets);
+    expect(
+      find.ancestor(of: find.text('Banner'), matching: boundaryAroundTabs),
+      findsNothing,
+    );
+  });
 }

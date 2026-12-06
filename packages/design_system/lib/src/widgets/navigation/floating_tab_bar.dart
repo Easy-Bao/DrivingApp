@@ -54,35 +54,42 @@ class AppFloatingTabBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final activeIndex = selectedIndex.clamp(0, destinations.length - 1).toInt();
     if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) {
-      return _buildBar(
+      return _buildFrame(
         context,
-        activeIndex: activeIndex,
-        pagePosition: activeIndex.toDouble(),
-      );
-    }
-
-    final positionListenable = pagePosition;
-    if (positionListenable != null) {
-      return ValueListenableBuilder<double>(
-        valueListenable: positionListenable,
-        builder: (context, position, child) => _buildBar(
+        _buildContents(
           context,
           activeIndex: activeIndex,
-          pagePosition: position,
+          pagePosition: activeIndex.toDouble(),
         ),
       );
     }
 
-    return TweenAnimationBuilder<double>(
-      duration: animationDuration,
-      curve: Curves.easeOutCubic,
-      tween: Tween<double>(end: activeIndex.toDouble()),
-      builder: (context, position, child) =>
-          _buildBar(context, activeIndex: activeIndex, pagePosition: position),
-    );
+    // Only the indicator and tabs follow the swipe; the frame with its
+    // shadows and header is built once and painted apart from them.
+    final positionListenable = pagePosition;
+    final Widget contents = positionListenable != null
+        ? ValueListenableBuilder<double>(
+            valueListenable: positionListenable,
+            builder: (context, position, _) => _buildContents(
+              context,
+              activeIndex: activeIndex,
+              pagePosition: position,
+            ),
+          )
+        : TweenAnimationBuilder<double>(
+            duration: animationDuration,
+            curve: Curves.easeOutCubic,
+            tween: Tween<double>(end: activeIndex.toDouble()),
+            builder: (context, position, _) => _buildContents(
+              context,
+              activeIndex: activeIndex,
+              pagePosition: position,
+            ),
+          );
+    return _buildFrame(context, RepaintBoundary(child: contents));
   }
 
-  Widget _buildBar(
+  Widget _buildContents(
     BuildContext context, {
     required int activeIndex,
     required double pagePosition,
@@ -129,8 +136,13 @@ class AppFloatingTabBar extends StatelessWidget {
       ),
     );
 
+    return inner;
+  }
+
+  Widget _buildFrame(BuildContext context, Widget inner) {
     if (bare) return inner;
 
+    final colorScheme = context.colorScheme;
     final headerBanner = header;
     if (headerBanner != null) {
       return Container(
