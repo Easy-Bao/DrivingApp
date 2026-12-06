@@ -46,6 +46,7 @@ type Querier interface {
 	// instances prune at once without waiting on each other's batches.
 	DeleteExpiredRefreshSessions(ctx context.Context, arg DeleteExpiredRefreshSessionsParams) (int64, error)
 	DeleteNotification(ctx context.Context, arg DeleteNotificationParams) (int64, error)
+	DeleteOrphanedPrivateObject(ctx context.Context, arg DeleteOrphanedPrivateObjectParams) (string, error)
 	DeletePendingDriverDocumentsOfType(ctx context.Context, arg DeletePendingDriverDocumentsOfTypeParams) ([]string, error)
 	DeletePrivateObjectByStorageKey(ctx context.Context, storageKey string) error
 	DeleteUserNotifications(ctx context.Context, userID int32) error
@@ -98,6 +99,7 @@ type Querier interface {
 	ListDriverRides(ctx context.Context, arg ListDriverRidesParams) ([]ListDriverRidesRow, error)
 	ListNotifications(ctx context.Context, arg ListNotificationsParams) ([]Notification, error)
 	ListOnlineDrivers(ctx context.Context, arg ListOnlineDriversParams) ([]ListOnlineDriversRow, error)
+	ListOrphanedPrivateObjects(ctx context.Context, arg ListOrphanedPrivateObjectsParams) ([]int64, error)
 	ListPassengerRides(ctx context.Context, arg ListPassengerRidesParams) ([]ListPassengerRidesRow, error)
 	ListPendingBidOffersForDriver(ctx context.Context, arg ListPendingBidOffersForDriverParams) ([]BidOffer, error)
 	ListPublicDriverSummaries(ctx context.Context, arg ListPublicDriverSummariesParams) ([]ListPublicDriverSummariesRow, error)

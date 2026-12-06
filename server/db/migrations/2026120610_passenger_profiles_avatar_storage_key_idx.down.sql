@@ -1,0 +1,1 @@
+DROP INDEX CONCURRENTLY IF EXISTS passenger_profiles_avatar_storage_key_idx;

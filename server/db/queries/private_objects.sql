@@ -56,3 +56,43 @@ WHERE id = sqlc.arg('id')
 -- name: DeletePrivateObjectByStorageKey :exec
 DELETE FROM private_objects
 WHERE storage_key = $1;
+
+-- name: ListOrphanedPrivateObjects :many
+SELECT po.id
+FROM private_objects AS po
+WHERE po.id > sqlc.arg('after_id')
+  AND po.created_at < sqlc.arg('created_before')
+  AND NOT EXISTS (
+      SELECT 1 FROM passenger_profiles AS profile
+      WHERE profile.avatar_storage_key = po.storage_key
+  )
+  AND NOT EXISTS (
+      SELECT 1 FROM driver_documents AS document
+      WHERE document.storage_key = po.storage_key
+  )
+  AND NOT EXISTS (
+      SELECT 1 FROM chat_messages AS message
+      WHERE message.image_key = po.storage_key
+        AND message.image_key <> ''
+  )
+ORDER BY po.id
+LIMIT sqlc.arg('batch_size');
+
+-- name: DeleteOrphanedPrivateObject :one
+DELETE FROM private_objects AS po
+WHERE po.id = sqlc.arg('id')
+  AND po.created_at < sqlc.arg('created_before')
+  AND NOT EXISTS (
+      SELECT 1 FROM passenger_profiles AS profile
+      WHERE profile.avatar_storage_key = po.storage_key
+  )
+  AND NOT EXISTS (
+      SELECT 1 FROM driver_documents AS document
+      WHERE document.storage_key = po.storage_key
+  )
+  AND NOT EXISTS (
+      SELECT 1 FROM chat_messages AS message
+      WHERE message.image_key = po.storage_key
+        AND message.image_key <> ''
+  )
+RETURNING po.external_storage_key;

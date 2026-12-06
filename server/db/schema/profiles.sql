@@ -32,6 +32,10 @@ CREATE TABLE passenger_profiles (
         FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
 );
 
+CREATE INDEX passenger_profiles_avatar_storage_key_idx
+    ON passenger_profiles (avatar_storage_key)
+    WHERE avatar_storage_key IS NOT NULL;
+
 CREATE INDEX driver_profiles_online_last_seen_at_idx
     ON driver_profiles (online_last_seen_at, user_id)
     WHERE is_online = true;

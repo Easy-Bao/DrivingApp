@@ -18,6 +18,7 @@ import (
 	databasepostgres "github.com/Easy-Bao/DrivingApp/server/internal/platform/database/sqlc"
 	platformstorage "github.com/Easy-Bao/DrivingApp/server/internal/platform/storage"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 	miniosdk "github.com/minio/minio-go/v7"
 	"github.com/minio/minio-go/v7/pkg/credentials"
@@ -509,4 +510,88 @@ func newMinIOObjectKey() (string, error) {
 		return "", fmt.Errorf("generate MinIO object key: %w", err)
 	}
 	return _minioObjectKeyPrefix + hex.EncodeToString(random), nil
+}
+
+const (
+	_orphanGracePeriod = 24 * time.Hour
+	_orphanBatchSize   = 100
+	_orphanMaxBatches  = 10
+	// Bounds the joined error so one bad sweep cannot flood the log.
+	_orphanReportedFailures = 5
+)
+
+// SweepOrphans removes objects that no avatar, driver document or chat
+// message has referenced for a day. Uploads store the object before the row
+// that points at it, so a crash or failed cleanup between the two would
+// otherwise keep the object forever.
+func (store *ObjectStore) SweepOrphans(ctx context.Context) (int64, error) {
+	if err := store.validate(); err != nil {
+		return 0, err
+	}
+	cutoff := pgtype.Timestamptz{Time: time.Now().UTC().Add(-_orphanGracePeriod), Valid: true}
+	var removed int64
+	var afterID int64
+	var failures []error
+	for range _orphanMaxBatches {
+		ids, err := store.queries.ListOrphanedPrivateObjects(ctx, databasepostgres.ListOrphanedPrivateObjectsParams{
+			AfterID:       afterID,
+			CreatedBefore: cutoff,
+			BatchSize:     _orphanBatchSize,
+		})
+		if err != nil {
+			failures = append(failures, fmt.Errorf("list orphaned private objects: %w", err))
+			break
+		}
+		for _, id := range ids {
+			afterID = id
+			deleted, err := store.deleteOrphan(ctx, id, cutoff)
+			if err != nil {
+				if ctxErr := ctx.Err(); ctxErr != nil {
+					return removed, ctxErr
+				}
+				// One object that cannot be removed must not stall the rest.
+				if len(failures) < _orphanReportedFailures {
+					failures = append(failures, err)
+				}
+				continue
+			}
+			if deleted {
+				removed++
+			}
+		}
+		if len(ids) < _orphanBatchSize {
+			break
+		}
+	}
+	return removed, errors.Join(failures...)
+}
+
+// deleteOrphan commits the metadata deletion only after the object is gone,
+// so a failed object delete leaves the row for the next sweep to retry.
+func (store *ObjectStore) deleteOrphan(ctx context.Context, id int64, cutoff pgtype.Timestamptz) (bool, error) {
+	tx, err := store.pool.Begin(ctx)
+	if err != nil {
+		return false, fmt.Errorf("begin orphaned private object deletion: %w", err)
+	}
+	defer func() { _ = tx.Rollback(context.WithoutCancel(ctx)) }()
+	externalKey, err := store.queries.WithTx(tx).DeleteOrphanedPrivateObject(ctx, databasepostgres.DeleteOrphanedPrivateObjectParams{
+		ID:            id,
+		CreatedBefore: cutoff,
+	})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return false, nil
+	}
+	if err != nil {
+		return false, fmt.Errorf("delete orphaned private object metadata: %w", err)
+	}
+	if err := validateStorageObjectKey(externalKey); err != nil {
+		return false, fmt.Errorf("orphaned private object has an invalid MinIO key: %w", err)
+	}
+	if err := store.removeMinIOObject(ctx, externalKey); err != nil {
+		return false, fmt.Errorf("delete orphaned private object: %w", err)
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return false, fmt.Errorf("commit orphaned private object deletion: %w", err)
+	}
+	return true, nil
 }

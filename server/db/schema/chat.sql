@@ -22,3 +22,9 @@ CREATE TABLE chat_messages (
 
 CREATE INDEX chat_messages_room_created_id_idx
     ON chat_messages (room_id, created_at ASC, id ASC);
+
+CREATE INDEX chat_messages_image_key_idx
+
+    ON chat_messages (image_key)
+
+    WHERE image_key <> '';

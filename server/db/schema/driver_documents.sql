@@ -41,3 +41,7 @@ CREATE INDEX driver_document_status_created_at
 CREATE INDEX driver_document_reviewer_id_idx
     ON driver_documents (reviewed_by)
     WHERE reviewed_by IS NOT NULL;
+
+CREATE INDEX driver_documents_storage_key_idx
+
+    ON driver_documents (storage_key);

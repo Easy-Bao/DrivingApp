@@ -7,6 +7,8 @@ package sqlc
 
 import (
 	"context"
+
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 const countPrivateObjectsPendingExternalStorage = `-- name: CountPrivateObjectsPendingExternalStorage :one
@@ -50,6 +52,38 @@ func (q *Queries) CreateExternalPrivateObject(ctx context.Context, arg CreateExt
 		arg.ChecksumSha256,
 	)
 	return err
+}
+
+const deleteOrphanedPrivateObject = `-- name: DeleteOrphanedPrivateObject :one
+DELETE FROM private_objects AS po
+WHERE po.id = $1
+  AND po.created_at < $2
+  AND NOT EXISTS (
+      SELECT 1 FROM passenger_profiles AS profile
+      WHERE profile.avatar_storage_key = po.storage_key
+  )
+  AND NOT EXISTS (
+      SELECT 1 FROM driver_documents AS document
+      WHERE document.storage_key = po.storage_key
+  )
+  AND NOT EXISTS (
+      SELECT 1 FROM chat_messages AS message
+      WHERE message.image_key = po.storage_key
+        AND message.image_key <> ''
+  )
+RETURNING po.external_storage_key
+`
+
+type DeleteOrphanedPrivateObjectParams struct {
+	ID            int64              `db:"id"`
+	CreatedBefore pgtype.Timestamptz `db:"created_before"`
+}
+
+func (q *Queries) DeleteOrphanedPrivateObject(ctx context.Context, arg DeleteOrphanedPrivateObjectParams) (string, error) {
+	row := q.db.QueryRow(ctx, deleteOrphanedPrivateObject, arg.ID, arg.CreatedBefore)
+	var external_storage_key string
+	err := row.Scan(&external_storage_key)
+	return external_storage_key, err
 }
 
 const deletePrivateObjectByStorageKey = `-- name: DeletePrivateObjectByStorageKey :exec
@@ -151,6 +185,54 @@ func (q *Queries) GetPrivateObjectByStorageKey(ctx context.Context, storageKey s
 		&i.ChecksumSha256,
 	)
 	return i, err
+}
+
+const listOrphanedPrivateObjects = `-- name: ListOrphanedPrivateObjects :many
+SELECT po.id
+FROM private_objects AS po
+WHERE po.id > $1
+  AND po.created_at < $2
+  AND NOT EXISTS (
+      SELECT 1 FROM passenger_profiles AS profile
+      WHERE profile.avatar_storage_key = po.storage_key
+  )
+  AND NOT EXISTS (
+      SELECT 1 FROM driver_documents AS document
+      WHERE document.storage_key = po.storage_key
+  )
+  AND NOT EXISTS (
+      SELECT 1 FROM chat_messages AS message
+      WHERE message.image_key = po.storage_key
+        AND message.image_key <> ''
+  )
+ORDER BY po.id
+LIMIT $3
+`
+
+type ListOrphanedPrivateObjectsParams struct {
+	AfterID       int64              `db:"after_id"`
+	CreatedBefore pgtype.Timestamptz `db:"created_before"`
+	BatchSize     int32              `db:"batch_size"`
+}
+
+func (q *Queries) ListOrphanedPrivateObjects(ctx context.Context, arg ListOrphanedPrivateObjectsParams) ([]int64, error) {
+	rows, err := q.db.Query(ctx, listOrphanedPrivateObjects, arg.AfterID, arg.CreatedBefore, arg.BatchSize)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []int64{}
+	for rows.Next() {
+		var id int64
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const setPrivateObjectExternalStorageKey = `-- name: SetPrivateObjectExternalStorageKey :execrows

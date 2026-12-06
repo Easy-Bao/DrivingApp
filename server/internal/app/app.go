@@ -33,6 +33,8 @@ const (
 	_defaultPruneRefreshInterval = 15 * time.Minute
 	_defaultSweepBidInterval     = 10 * time.Second
 	_defaultSweepDriverInterval  = 5 * time.Second
+	_defaultSweepObjectInterval  = time.Hour
+	_objectSweepTimeout          = 2 * time.Minute
 	_defaultBackgroundTimeout    = 10 * time.Second
 )
 
@@ -50,6 +52,8 @@ type Application struct {
 	expireBidInterval    time.Duration
 	sweepDriverLocations func(context.Context) (int64, error)
 	sweepDriverInterval  time.Duration
+	sweepPrivateObjects  func(context.Context) (int64, error)
+	sweepObjectInterval  time.Duration
 	logger               *slog.Logger
 }
 
@@ -239,6 +243,8 @@ func New(ctx context.Context, config Config) (*Application, error) {
 		expireBidInterval:    _defaultSweepBidInterval,
 		sweepDriverLocations: modules.sweepDriverLocations,
 		sweepDriverInterval:  _defaultSweepDriverInterval,
+		sweepPrivateObjects:  privateObjectStore.SweepOrphans,
+		sweepObjectInterval:  _defaultSweepObjectInterval,
 		logger:               applicationLogger,
 	}
 	closePostgresPool = false
@@ -330,6 +336,15 @@ func (application *Application) Run(ctx context.Context) error {
 		_defaultBackgroundTimeout,
 		application.sweepDriverLocations,
 	)
+	sweepObjectsDone := startPeriodicTask(
+		monitorContext,
+		applicationLogger,
+		"sweep orphaned private objects",
+		application.sweepObjectInterval,
+		_defaultSweepObjectInterval,
+		_objectSweepTimeout,
+		application.sweepPrivateObjects,
+	)
 	defer func() {
 		stopMonitoring()
 		<-monitorDone
@@ -337,6 +352,7 @@ func (application *Application) Run(ctx context.Context) error {
 		<-pruneDone
 		<-sweepBidsDone
 		<-sweepDriversDone
+		<-sweepObjectsDone
 	}()
 
 	serverErrors := make(chan error, 1)
