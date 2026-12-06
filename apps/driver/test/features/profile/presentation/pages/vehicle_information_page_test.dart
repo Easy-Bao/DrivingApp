@@ -116,4 +116,47 @@ void main() {
     expect(cubit.state.account.vehicleType, 'SUV');
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('keeps typed changes when the account refreshes', (tester) async {
+    const saved = AccountSnapshot(
+      name: 'Bao Driver',
+      phone: '+639170000001',
+      email: 'bao@example.com',
+      vehicleType: 'Sedan',
+      plateNumber: 'ABC-1234',
+    );
+    final cubit = AccountCubit(repository: _FakeProfileRepository(saved))
+      ..emit(const AccountState(account: saved));
+    addTearDown(cubit.close);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.main,
+        home: BlocProvider<AccountCubit>.value(
+          value: cubit,
+          child: VehicleInformationPage(onBack: () {}),
+        ),
+      ),
+    );
+    final vehicleField = find.byKey(
+      const ValueKey<String>('driver-account-field-Vehicle Type'),
+    );
+    await tester.enterText(vehicleField, 'SUV');
+    await tester.pump();
+
+    cubit.emit(
+      const AccountState(
+        account: AccountSnapshot(
+          name: 'Bao Driver',
+          phone: '+639170000001',
+          email: 'bao@example.com',
+          vehicleType: 'Sedan',
+          plateNumber: 'XYZ-9876',
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(tester.widget<TextField>(vehicleField).controller?.text, 'SUV');
+  });
 }

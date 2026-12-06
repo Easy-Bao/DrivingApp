@@ -55,8 +55,11 @@ class _VehicleInformationPageState extends State<VehicleInformationPage> {
   }
 
   void _applyAccount(AccountSnapshot account) {
+    // A background refresh must not replace what the driver is typing.
+    final keepEdits = _hasChanges;
     _initialVehicleType = account.vehicleType.trim();
     _initialPlateNumber = account.plateNumber.trim();
+    if (keepEdits) return;
     _vehicleTypeController.text = account.vehicleType;
     _plateNumberController.text = account.plateNumber;
   }

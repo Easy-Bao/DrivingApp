@@ -37,7 +37,7 @@ void main() {
       );
       expect(find.text('Reason for cancellation'), findsOneWidget);
       expect(find.text('Select a reason'), findsOneWidget);
-      expect(find.textContaining('Passenger No-Show'), findsOneWidget);
+      expect(find.textContaining('Passenger did not arrive'), findsOneWidget);
       expect(find.text('Keep ride'), findsOneWidget);
       expect(
         find.byKey(const ValueKey('confirm-driver-cancel-ride-button')),

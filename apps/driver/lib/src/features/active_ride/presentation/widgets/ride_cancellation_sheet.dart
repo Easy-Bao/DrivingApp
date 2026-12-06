@@ -190,7 +190,7 @@ class _RideCancellationSheetState extends State<RideCancellationSheet> {
                     ),
                     children: [
                       TextSpan(
-                        text: 'Passenger No-Show',
+                        text: 'Passenger did not arrive',
                         style: textStyles.bodySmall?.copyWith(
                           fontWeight: FontWeight.w500,
                           color: colors.onSurface,
