@@ -29,3 +29,7 @@ CREATE UNIQUE INDEX bidoffer_session_id_driver_id
 CREATE INDEX bid_offers_driver_pending_id_idx
     ON bid_offers (driver_id, id)
     WHERE status = 'pending';
+
+CREATE UNIQUE INDEX bid_offers_one_accepted_per_session_uidx
+    ON bid_offers (session_id)
+    WHERE status = 'accepted';

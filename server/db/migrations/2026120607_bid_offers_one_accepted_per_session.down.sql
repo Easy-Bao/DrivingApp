@@ -1,0 +1,1 @@
+DROP INDEX CONCURRENTLY IF EXISTS bid_offers_one_accepted_per_session_uidx;

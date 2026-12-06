@@ -1,0 +1,1 @@
+DROP INDEX CONCURRENTLY IF EXISTS bidsession_target_driver_id_created_at;

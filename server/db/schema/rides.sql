@@ -72,9 +72,7 @@ CREATE TABLE rides (
     CONSTRAINT rides_driver_fk
         FOREIGN KEY (driver_id) REFERENCES users (id) ON DELETE RESTRICT,
     CONSTRAINT rides_cancelled_by_fkey
-        FOREIGN KEY (cancelled_by) REFERENCES users (id) ON DELETE SET NULL,
-    CONSTRAINT rides_bid_session_fk
-        FOREIGN KEY (bid_session_id) REFERENCES bid_sessions (id) ON DELETE RESTRICT
+        FOREIGN KEY (cancelled_by) REFERENCES users (id) ON DELETE SET NULL
 );
 
 CREATE INDEX ride_passenger_id_status_completed_at
@@ -91,10 +89,6 @@ CREATE INDEX rides_active_driver_idx
     ON rides (driver_id)
     WHERE driver_id IS NOT NULL
       AND status IN ('assigned', 'accepted', 'arrived', 'in_transit');
-
-CREATE INDEX rides_waiting_until_idx
-    ON rides (status, waiting_until)
-    WHERE status = 'arrived';
 
 CREATE UNIQUE INDEX rides_bid_session_id_idx
     ON rides (bid_session_id)
