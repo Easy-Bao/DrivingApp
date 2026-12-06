@@ -75,6 +75,7 @@ class _MapPinPageState()
   int _geocodeRequestId = 0;
   (double, double)? _geocodedPoint;
   bool _geocodeFailed = false;
+  bool _locationUnavailable = false;
   Timer? _idleGeocodeTimer;
   final TextEditingController _savedPlaceSearchController =
       TextEditingController();
@@ -254,7 +255,17 @@ class _MapPinPageState()
 
     final pos = _centerLat != null && _centerLng != null
         ? null
-        : await LocationService.getCurrentPosition();
+        : await () async {
+            try {
+              return await LocationService.getCurrentPosition();
+            } catch (_) {
+              return null;
+            }
+          }();
+    if (pos == null && (_centerLat == null || _centerLng == null)) {
+      if (mounted) setState(() => _locationUnavailable = true);
+      return;
+    }
     if (pos != null && mounted) {
       if (!_hasUserPannedMap) {
         setState(() {
@@ -368,12 +379,16 @@ class _MapPinPageState()
           .map((part) => part.trim())
           .where((part) => part.isNotEmpty)
           .toList();
+      // Without an address the pin itself still marks the spot, so name it
+      // by its coordinates rather than calling it unknown.
       final title = placeName.isNotEmpty
           ? placeName
-          : addressParts.firstOrNull ?? 'Unknown location';
+          : addressParts.firstOrNull ?? 'Pinned location';
       setState(() {
         _address = title;
-        _subAddress = formatMapPinSubtitle(place);
+        _subAddress = place == null
+            ? '${lat.toStringAsFixed(5)}, ${lng.toStringAsFixed(5)}'
+            : formatMapPinSubtitle(place);
         _centerLat = lat;
         _centerLng = lng;
         _isGeocoding = false;
@@ -505,11 +520,20 @@ class _MapPinPageState()
         appBar: AppBar(
           leading: Center(child: AppMapBackButton(onPressed: _popOnce)),
         ),
-        body: Center(
-          child: CircularProgressIndicator(
-            color: context.colorScheme.onSurface,
-          ),
-        ),
+        body: _locationUnavailable
+            ? AppRetryErrorView(
+                title: 'Location unavailable',
+                message: 'Turn on location and try again.',
+                onRetry: () {
+                  setState(() => _locationUnavailable = false);
+                  unawaited(_initLocation());
+                },
+              )
+            : Center(
+                child: CircularProgressIndicator(
+                  color: context.colorScheme.onSurface,
+                ),
+              ),
       );
     }
 
