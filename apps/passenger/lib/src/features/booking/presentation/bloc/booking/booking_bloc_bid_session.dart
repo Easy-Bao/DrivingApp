@@ -410,6 +410,7 @@ extension _BookingBlocBidSession on BookingBloc {
       unawaited(_startBackgroundTelemetry());
     } catch (error) {
       _isAutoAcceptingOffer = false;
+      if (_keepOtherOffersAfterRejection(error, event.offerId, emit)) return;
       _cleanupSubscriptions();
       if (isClosed) return;
       emit(
@@ -419,6 +420,40 @@ extension _BookingBlocBidSession on BookingBloc {
         ),
       );
     }
+  }
+
+  // An offer that was withdrawn or whose driver became unavailable fails on
+  // its own; the remaining offers stay valid, so only that one is dropped.
+  // Offer polling and realtime updates keep running, so a session that has
+  // closed is still noticed.
+  bool _keepOtherOffersAfterRejection(
+    Object error,
+    String offerId,
+    Emitter<BookingState> emit,
+  ) {
+    final current = state;
+    final offerGone = switch (error) {
+      ServerFailure(statusCode: 404 || 409 || 410) => true,
+      _ => false,
+    };
+    if (!offerGone || current is! BookingOffersReceived || isClosed) {
+      return false;
+    }
+    emit(
+      BookingOffersReceived(
+        offers: [
+          for (final offer in current.offers)
+            if (offer.offerId != offerId) offer,
+        ],
+        isDirect: current.isDirect,
+        targetDriver: current.targetDriver,
+        sessionId: current.sessionId,
+        bookingReference: current.bookingReference,
+        expiresAt: current.expiresAt,
+        refreshError: 'That offer is no longer available.',
+      ),
+    );
+    return true;
   }
 
   Future<void> _onCancelBooking(

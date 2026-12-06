@@ -1177,6 +1177,94 @@ void main() {
     );
   });
 
+  group('BookingBloc — rejected offer acceptance', () {
+    test('keeps the other offers when the chosen one is gone', () async {
+      const keptOffer = BookingOffer(
+        offerId: '31',
+        sessionId: '30',
+        driverId: '4',
+        driverName: 'Kept Driver',
+        vehicleType: 'Sedan',
+        plateNumber: 'KEP 1',
+        status: 'pending',
+        proposedFareAmount: 3000,
+      );
+      when(() => bookingRepository.createSession(any())).thenAnswer(
+        (_) async => const Ok(
+          BidSessionSnapshot(
+            id: '30',
+            status: 'open',
+            expiresAt: null,
+            bookingReference: '701612345678930',
+          ),
+        ),
+      );
+      when(() => bookingRepository.fetchOffers('30')).thenAnswer(
+        (_) async => const Ok([
+          BookingOffer(
+            offerId: '32',
+            sessionId: '30',
+            driverId: '5',
+            driverName: 'Gone Driver',
+            vehicleType: 'Sedan',
+            plateNumber: 'GON 2',
+            status: 'pending',
+            proposedFareAmount: 2800,
+          ),
+          keptOffer,
+        ]),
+      );
+      when(
+        () => bookingRepository.acceptOffer(sessionId: '30', offerId: '32'),
+      ).thenAnswer(
+        (_) async =>
+            const Err(ServerFailure.withStatusCode('Offer not found.', 404)),
+      );
+
+      final bloc = _makeBookingBloc(
+        driverRepo: driverRepo,
+        bookingRepository: bookingRepository,
+        driverProfileRepository: driverProfileRepository,
+        secureSessionService: secureSessionService,
+        offerRefreshInterval: const Duration(minutes: 5),
+      );
+      addTearDown(bloc.close);
+      final offered = bloc.stream.firstWhere(
+        (state) => state is BookingOffersReceived && state.offers.length == 2,
+      );
+      bloc.add(
+        const StartOpenBookingEvent(
+          trip: testTrip,
+          pickupLat: 7.828,
+          pickupLng: 123.434,
+          distanceKm: 2,
+          durationMinutes: 5,
+        ),
+      );
+      await offered.timeout(const Duration(seconds: 1));
+
+      final afterRejection = bloc.stream.firstWhere(
+        (state) => state is! BookingOffersReceived || state.offers.length == 1,
+      );
+      bloc.add(
+        const AcceptBidOfferEvent(
+          offerId: '32',
+          driverId: '5',
+          driverName: 'Gone Driver',
+          vehicleType: 'Sedan',
+          plateNumber: 'GON 2',
+          proposedFare: 28,
+        ),
+      );
+      final state = await afterRejection.timeout(const Duration(seconds: 1));
+
+      expect(state, isA<BookingOffersReceived>());
+      final offers = state as BookingOffersReceived;
+      expect(offers.offers, [keptOffer]);
+      expect(offers.refreshError, 'That offer is no longer available.');
+    });
+  });
+
   group('BookingBloc — CancelBookingEvent', () {
     test('stops offer polling after the booking session is canceled', () async {
       final lifecycleCoordinator = AppLifecycleCoordinator();
