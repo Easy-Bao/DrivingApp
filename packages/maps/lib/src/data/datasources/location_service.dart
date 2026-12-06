@@ -104,8 +104,19 @@ class LocationService._() {
       }
       return position;
     } catch (_) {
-      return _lastPosition;
+      return _recentLastPosition();
     }
+  }
+
+  /// How old a remembered fix may be when a fresh one cannot be had; older
+  /// fixes may be far from where the phone is now.
+  static const Duration maxFallbackAge = Duration(minutes: 2);
+
+  static Position? _recentLastPosition() {
+    final position = _lastPosition;
+    if (position == null) return null;
+    final age = DateTime.now().difference(position.timestamp);
+    return age <= maxFallbackAge ? position : null;
   }
 
   static Stream<Position> getPositionStream() {
