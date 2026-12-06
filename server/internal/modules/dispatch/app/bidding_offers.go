@@ -62,23 +62,7 @@ func (service *Service) PlaceOffer(ctx context.Context, offer dispatchdomain.Bid
 		}
 		return dispatchdomain.BidOffer{}, fmt.Errorf("place bid offer: %w", err)
 	}
-	session, sessionErr := service.store.Session(ctx, created.SessionID)
-	if sessionErr == nil {
-		service.publishOfferEvent(
-			ctx,
-			session,
-			created,
-			map[string]any{"offer": created},
-		)
-	} else {
-		service.log().DebugContext(
-			ctx,
-			"load bid session after offer placement failed; using driver notification",
-			"error",
-			sessionErr,
-		)
-		service.publishDriverOfferEvent(ctx, created, map[string]any{"offer": created})
-	}
+	service.publishOfferEvent(ctx, session, created, map[string]any{"offer": created})
 	return created, nil
 }
 

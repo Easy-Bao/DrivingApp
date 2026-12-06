@@ -35,6 +35,7 @@ type biddingStoreStub struct {
 	cancelSessionErr error
 	cancelOfferErr   error
 	declineErr       error
+	sessionReads     int
 }
 
 func (stub *biddingStoreStub) CreateSession(_ context.Context, session dispatchdomain.BidSession) (dispatchdomain.BidSession, error) {
@@ -69,6 +70,7 @@ func (stub *biddingStoreStub) CancelOffer(context.Context, int, int) (dispatchdo
 	return dispatchdomain.BidOffer{}, stub.cancelOfferErr
 }
 func (stub *biddingStoreStub) Session(context.Context, int) (dispatchdomain.BidSession, error) {
+	stub.sessionReads++
 	return stub.session, nil
 }
 
@@ -359,6 +361,30 @@ func TestPlaceOfferRecoversAnIdempotentDuplicate(t *testing.T) {
 	}
 	if created != existing {
 		t.Fatalf("recovered offer = %+v, want %+v", created, existing)
+	}
+}
+
+func TestPlaceOfferReadsTheSessionOnceAndNotifiesItsPassenger(t *testing.T) {
+	store := &biddingStoreStub{session: dispatchdomain.BidSession{
+		ID: 10, PassengerID: 101, OfferedFareAmount: 5000, Status: "open",
+	}}
+	publisher := &eventPublisherStub{}
+	service := dispatchapplication.NewService(dispatchapplication.Dependencies{
+		Store:          store,
+		EventPublisher: publisher,
+	})
+
+	if _, err := service.PlaceOffer(context.Background(), dispatchdomain.BidOffer{
+		SessionID: 10, DriverID: 303,
+	}); err != nil {
+		t.Fatalf("PlaceOffer() error = %v", err)
+	}
+	if store.sessionReads != 1 {
+		t.Fatalf("session reads = %d, want 1", store.sessionReads)
+	}
+	if len(publisher.events) != 1 || publisher.events[0].Scope.PassengerID != "101" ||
+		publisher.events[0].Scope.DriverID != "303" {
+		t.Fatalf("published events = %+v, want one event for passenger 101 and driver 303", publisher.events)
 	}
 }
 

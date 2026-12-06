@@ -404,6 +404,9 @@ func (repository *Store) Session(ctx context.Context, sessionID int) (dispatchdo
 	if err != nil {
 		return dispatchdomain.BidSession{}, fmt.Errorf("map bid session: %w", err)
 	}
+	if session.Status != "accepted" {
+		return session, nil
+	}
 	ride, err := repository.queries.GetRideByBidSessionID(
 		ctx,
 		pgtype.Int4{Int32: dbSessionID, Valid: true},
