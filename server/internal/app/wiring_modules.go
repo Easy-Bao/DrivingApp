@@ -163,6 +163,12 @@ func buildApplicationModules(dependencies httpRouterDependencies) applicationMod
 	})
 
 	routingProvider := mapbox.NewRoutingProvider(config.MapboxAccessToken)
+	// Fare estimates go through the location service so they share its
+	// cache with the route the passenger app has just drawn.
+	locationService := placesapplication.NewService(
+		placesapplication.Dependencies{Provider: routingProvider},
+		placesapplication.WithCache(placesredis.NewCache(redisClient)),
+	).WithLogger(applicationLogger)
 	routeCalculator := rideapplication.RouteProviderFunc(
 		func(
 			ctx context.Context,
@@ -171,7 +177,7 @@ func buildApplicationModules(dependencies httpRouterDependencies) applicationMod
 			destinationLatitude float64,
 			destinationLongitude float64,
 		) (rideapplication.RouteMetrics, error) {
-			route, err := routingProvider.Route(
+			route, err := locationService.Route(
 				ctx,
 				placesdomain.Coordinates{Latitude: originLatitude, Longitude: originLongitude},
 				placesdomain.Coordinates{Latitude: destinationLatitude, Longitude: destinationLongitude},
@@ -311,10 +317,6 @@ func buildApplicationModules(dependencies httpRouterDependencies) applicationMod
 		Verifier:   verifier,
 		Authorizer: adminAuthorizer,
 	})
-	locationService := placesapplication.NewService(
-		placesapplication.Dependencies{Provider: routingProvider},
-		placesapplication.WithCache(placesredis.NewCache(redisClient)),
-	).WithLogger(applicationLogger)
 	passengerRideContextQuery := rideapplication.NewQueryService(
 		rideapplication.QueryDependencies{
 			RecentDestinations: rideapplication.NewRidesReader(ridesService),

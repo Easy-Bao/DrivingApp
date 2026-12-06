@@ -73,9 +73,19 @@ func (record matrixCacheRecord) matrix() *domain.Matrix {
 	return &domain.Matrix{DistancesKm: record.DistancesKm, DurationsMin: record.DurationsMin}
 }
 
+type routeCacheRecord struct {
+	Preference  string      `json:"preference"`
+	Profile     string      `json:"profile"`
+	DistanceKm  float64     `json:"distance_km"`
+	DurationMin float64     `json:"duration_min"`
+	Polyline    [][]float64 `json:"polyline,omitempty"`
+}
+
 const (
 	_defaultPlaceCacheTTL  = time.Hour
 	_defaultMatrixCacheTTL = 5 * time.Minute
+	// Routes follow live traffic, so they are shared only briefly.
+	_defaultRouteCacheTTL = 2 * time.Minute
 )
 
 type Cache struct {
@@ -182,4 +192,34 @@ func (cache *Cache) set(ctx context.Context, key string, value any, ttl time.Dur
 		return errors.New("location cache is not configured")
 	}
 	return platformcache.SetJSON(ctx, cache.client, "location:"+key, value, ttl)
+}
+
+func (cache *Cache) GetRoute(ctx context.Context, key string) (*domain.Route, error) {
+	record, err := getLocationCache[*routeCacheRecord](ctx, cache, key)
+	if err != nil {
+		return nil, err
+	}
+	if record == nil {
+		return nil, locationports.ErrCacheMiss
+	}
+	return &domain.Route{
+		Preference:  record.Preference,
+		Profile:     record.Profile,
+		DistanceKm:  record.DistanceKm,
+		DurationMin: record.DurationMin,
+		Polyline:    record.Polyline,
+	}, nil
+}
+
+func (cache *Cache) SetRoute(ctx context.Context, key string, route *domain.Route) error {
+	if route == nil {
+		return nil
+	}
+	return cache.set(ctx, key, routeCacheRecord{
+		Preference:  route.Preference,
+		Profile:     route.Profile,
+		DistanceKm:  route.DistanceKm,
+		DurationMin: route.DurationMin,
+		Polyline:    route.Polyline,
+	}, _defaultRouteCacheTTL)
 }

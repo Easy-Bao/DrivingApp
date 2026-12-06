@@ -16,6 +16,8 @@ type Cache interface {
 	SetPlace(ctx context.Context, key string, place *domain.Place) error
 	GetMatrix(ctx context.Context, key string) (*domain.Matrix, error)
 	SetMatrix(ctx context.Context, key string, matrix *domain.Matrix) error
+	GetRoute(ctx context.Context, key string) (*domain.Route, error)
+	SetRoute(ctx context.Context, key string, route *domain.Route) error
 }
 
 type Provider interface {

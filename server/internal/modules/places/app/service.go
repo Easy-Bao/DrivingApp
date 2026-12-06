@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/Easy-Bao/DrivingApp/server/internal/modules/places/domain"
+	"golang.org/x/sync/singleflight"
 )
 
 var (
@@ -32,6 +33,9 @@ type Service struct {
 	provider Provider
 	cache    Cache
 	logger   *slog.Logger
+	// flights lets concurrent cache misses for one key share a single
+	// provider call instead of each paying for it.
+	flights singleflight.Group
 }
 
 type Option func(*Service)
@@ -89,11 +93,16 @@ func (service *Service) Search(
 	if places, ok := service.cachedPlaces(ctx, key); ok {
 		return clonePlaces(places), nil
 	}
-	places, err := service.provider.Search(ctx, query, origin)
+	places, err := shared(ctx, service, key, func(callCtx context.Context) ([]domain.Place, error) {
+		places, err := service.provider.Search(callCtx, query, origin)
+		if err == nil {
+			service.storePlaces(callCtx, key, clonePlaces(places))
+		}
+		return places, err
+	})
 	if err != nil {
 		return nil, fmt.Errorf("search locations: %w", err)
 	}
-	service.storePlaces(ctx, key, clonePlaces(places))
 	return clonePlaces(places), nil
 }
 
@@ -121,11 +130,16 @@ func (service *Service) Nearby(
 			return clonePlaces(places), nil
 		}
 	}
-	places, err := service.provider.Nearby(ctx, origin, page)
+	places, err := shared(ctx, service, key, func(callCtx context.Context) ([]domain.Place, error) {
+		places, err := service.provider.Nearby(callCtx, origin, page)
+		if err == nil {
+			service.storePlaces(callCtx, key, clonePlaces(places))
+		}
+		return places, err
+	})
 	if err != nil {
 		return nil, fmt.Errorf("load nearby locations: %w", err)
 	}
-	service.storePlaces(ctx, key, clonePlaces(places))
 	return clonePlaces(places), nil
 }
 
@@ -143,12 +157,15 @@ func (service *Service) ReverseGeocode(
 	if place, ok := service.cachedPlace(ctx, key); ok {
 		return clonePlace(place), nil
 	}
-	result, err := service.provider.ReverseGeocode(ctx, coordinates)
+	result, err := shared(ctx, service, key, func(callCtx context.Context) (*domain.Place, error) {
+		result, err := service.provider.ReverseGeocode(callCtx, coordinates)
+		if err == nil && result != nil {
+			service.storePlace(callCtx, key, clonePlace(result))
+		}
+		return result, err
+	})
 	if err != nil {
 		return nil, fmt.Errorf("reverse geocode location: %w", err)
-	}
-	if result != nil {
-		service.storePlace(ctx, key, clonePlace(result))
 	}
 	return clonePlace(result), nil
 }
@@ -169,16 +186,21 @@ func (service *Service) Route(
 	if err != nil {
 		return nil, fmt.Errorf("%w: %w", ErrInvalidRouteOptions, err)
 	}
-	result, err := service.provider.Route(
-		ctx,
-		origin,
-		destination,
-		normalizedOptions,
-	)
+	key := routeCacheKey(origin, destination, normalizedOptions)
+	if route, ok := service.cachedRoute(ctx, key); ok {
+		return routeBetween(route, origin, destination), nil
+	}
+	result, err := shared(ctx, service, key, func(callCtx context.Context) (*domain.Route, error) {
+		route, err := service.provider.Route(callCtx, origin, destination, normalizedOptions)
+		if err == nil && route != nil {
+			service.storeRoute(callCtx, key, cloneRoute(route))
+		}
+		return route, err
+	})
 	if err != nil {
 		return nil, fmt.Errorf("calculate location route: %w", err)
 	}
-	return cloneRoute(result), nil
+	return routeBetween(result, origin, destination), nil
 }
 
 func (service *Service) Matrix(
@@ -203,11 +225,16 @@ func (service *Service) Matrix(
 	if matrix, ok := service.cachedMatrix(ctx, key); ok {
 		return cloneMatrix(matrix), nil
 	}
-	result, err := service.provider.Matrix(ctx, origin, slices.Clone(destinations))
+	result, err := shared(ctx, service, key, func(callCtx context.Context) (*domain.Matrix, error) {
+		matrix, err := service.provider.Matrix(callCtx, origin, slices.Clone(destinations))
+		if err == nil {
+			service.storeMatrix(callCtx, key, cloneMatrix(matrix))
+		}
+		return matrix, err
+	})
 	if err != nil {
 		return nil, fmt.Errorf("calculate location matrix: %w", err)
 	}
-	service.storeMatrix(ctx, key, cloneMatrix(result))
 	return cloneMatrix(result), nil
 }
 
@@ -319,6 +346,52 @@ func (service *Service) storeMatrix(ctx context.Context, key string, matrix *dom
 	}
 }
 
+func (service *Service) cachedRoute(ctx context.Context, key string) (*domain.Route, bool) {
+	if service.cache == nil {
+		return nil, false
+	}
+	route, err := service.cache.GetRoute(ctx, key)
+	if err != nil {
+		service.logCacheReadFailure(ctx, err)
+		return nil, false
+	}
+	return route, true
+}
+
+func (service *Service) storeRoute(ctx context.Context, key string, route *domain.Route) {
+	if service.cache == nil {
+		return
+	}
+	if err := service.cache.SetRoute(ctx, key, route); err != nil {
+		service.logCacheWriteFailure(ctx, err)
+	}
+}
+
+// shared runs load once for concurrent callers of the same key. The call is
+// detached from the first caller so its cancellation does not fail the
+// others; the provider bounds each request with its own timeout.
+func shared[T any](
+	ctx context.Context,
+	service *Service,
+	key string,
+	load func(context.Context) (T, error),
+) (T, error) {
+	results := service.flights.DoChan(key, func() (any, error) {
+		return load(context.WithoutCancel(ctx))
+	})
+	select {
+	case result := <-results:
+		if result.Err != nil {
+			var zero T
+			return zero, result.Err
+		}
+		return result.Val.(T), nil
+	case <-ctx.Done():
+		var zero T
+		return zero, ctx.Err()
+	}
+}
+
 func (service *Service) logCacheReadFailure(ctx context.Context, err error) {
 	if !errors.Is(err, ErrCacheMiss) {
 		service.log().DebugContext(ctx, "load location cache entry failed", "error", err, "operation", "get")
@@ -334,6 +407,37 @@ func (service *Service) log() *slog.Logger {
 		return service.logger
 	}
 	return slog.Default()
+}
+
+// routeCacheKey rounds to about ten metres, like the other location keys, so
+// GPS jitter between requests for the same trip still shares a route.
+func routeCacheKey(origin, destination domain.Coordinates, options domain.RouteOptions) string {
+	var builder strings.Builder
+	fmt.Fprintf(
+		&builder,
+		"route:%s:%s:%.4f:%.4f:%.4f:%.4f",
+		options.Profile,
+		options.Preference,
+		origin.Latitude,
+		origin.Longitude,
+		destination.Latitude,
+		destination.Longitude,
+	)
+	for _, point := range options.ExcludePoints {
+		fmt.Fprintf(&builder, ":x%.4f:%.4f", point.Latitude, point.Longitude)
+	}
+	return builder.String()
+}
+
+// routeBetween returns a copy of a shared route labelled with the caller's
+// own endpoints.
+func routeBetween(route *domain.Route, origin, destination domain.Coordinates) *domain.Route {
+	cloned := cloneRoute(route)
+	if cloned != nil {
+		cloned.Origin = origin
+		cloned.Destination = destination
+	}
+	return cloned
 }
 
 func matrixCacheKey(origin domain.Coordinates, destinations []domain.Coordinates) string {
