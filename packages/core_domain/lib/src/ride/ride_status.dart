@@ -17,6 +17,11 @@ enum RideStatus(final String value) {
     if (normalized == 'in_progress') {
       return RideStatus.inTransit;
     }
+    // The server marks a freshly matched ride as assigned and treats it like
+    // accepted everywhere else.
+    if (normalized == 'assigned') {
+      return RideStatus.accepted;
+    }
     return RideStatus.values.firstWhere(
       (element) => element.value.toLowerCase() == normalized,
       orElse: () => RideStatus.unknown,

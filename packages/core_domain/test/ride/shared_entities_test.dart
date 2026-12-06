@@ -6,6 +6,7 @@ void main() {
     test('normalizes aliases and flags terminal states', () {
       expect(RideStatus.fromString('canceled'), RideStatus.cancelled);
       expect(RideStatus.fromString('IN_PROGRESS'), RideStatus.inTransit);
+      expect(RideStatus.fromString('assigned'), RideStatus.accepted);
       expect(RideStatus.completed.isTerminal, isTrue);
       expect(RideStatus.cancelled.isTerminal, isTrue);
       expect(RideStatus.inTransit.isTerminal, isFalse);
