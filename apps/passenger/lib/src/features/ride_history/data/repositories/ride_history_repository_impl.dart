@@ -74,32 +74,37 @@ final class RideHistoryRepositoryImpl({required this._remoteDataSource})
     String passengerId, {
     int limit = 25,
   }) async {
+    final summaryFuture = _fetchSummaryOrNull(passengerId);
     try {
-      final pageFuture = _remoteDataSource.fetchRideHistory(
+      final rawPage = await _remoteDataSource.fetchRideHistory(
         passengerId,
         limit: limit,
         cursor: '',
       );
-      final summaryFuture = _remoteDataSource.fetchSummary(passengerId);
-      final (rawPage, summary) = await (pageFuture, summaryFuture).wait;
+      final summary = await summaryFuture;
       return Ok(
         RideHistoryOverview(
           rides: _mapPage(rawPage),
-          weeklyFareAmount: SafeParse.toInt(summary['this_week_fare_amount']),
-          weeklyRideCount: SafeParse.toInt(
-            summary['this_week_completed_rides'],
-          ),
-        ),
-      );
-    } on ParallelWaitError<Object?, (AsyncError?, AsyncError?)> catch (error) {
-      final (pageError, summaryError) = error.errors;
-      return Err(
-        _mapExceptionToFailure(
-          pageError?.error ?? summaryError?.error ?? error,
+          weeklyFareAmount: summary == null
+              ? null
+              : SafeParse.toInt(summary['this_week_fare_amount']),
+          weeklyRideCount: summary == null
+              ? null
+              : SafeParse.toInt(summary['this_week_completed_rides']),
         ),
       );
     } catch (error) {
       return Err(_mapExceptionToFailure(error));
+    }
+  }
+
+  // The weekly summary is secondary: when it fails the rides still load and
+  // the summary is worked out from them instead.
+  Future<Map<String, dynamic>?> _fetchSummaryOrNull(String passengerId) async {
+    try {
+      return await _remoteDataSource.fetchSummary(passengerId);
+    } catch (_) {
+      return null;
     }
   }
 

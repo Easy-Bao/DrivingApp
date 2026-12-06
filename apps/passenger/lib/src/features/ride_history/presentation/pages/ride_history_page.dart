@@ -123,7 +123,6 @@ class _RideHistoryPageState extends State<RideHistoryPage> {
                       RideHistoryError(
                         :final message,
                         :final failureKind,
-                        :final retryAutomatically,
                       ) =>
                         RideHistoryMessageView(
                           headerTitle: widget.title,
@@ -139,10 +138,8 @@ class _RideHistoryPageState extends State<RideHistoryPage> {
                           icon: failureKind == RideHistoryFailureKind.connection
                               ? LucideIcons.wifi_off
                               : LucideIcons.circle_alert,
-                          actionLabel: retryAutomatically ? null : 'Retry',
-                          onAction: retryAutomatically
-                              ? null
-                              : () => unawaited(_loadRideHistory()),
+                          actionLabel: 'Retry',
+                          onAction: () => unawaited(_loadRideHistory()),
                           showBackButton: widget.showBackButton,
                           showSubtitle: widget.showHeaderSubtitle,
                         ),
@@ -194,7 +191,9 @@ class _RideHistoryPageState extends State<RideHistoryPage> {
                           isLoadingMore: isLoadingMore,
                           loadMoreError: loadMoreError,
                           onLoadMore: _loadMoreRideHistory,
-                          weeklyFare: weeklyFareAmount / 100,
+                          weeklyFare: weeklyFareAmount == null
+                              ? null
+                              : weeklyFareAmount / 100,
                           weeklyRideCount: weeklyRideCount,
                           filter: filter,
                           isFiltering: isFiltering,

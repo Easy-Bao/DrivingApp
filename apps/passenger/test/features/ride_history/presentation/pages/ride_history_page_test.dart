@@ -90,7 +90,7 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('Unable to load activity'), findsOneWidget);
-      expect(find.text('Retry'), findsNothing);
+      expect(find.text('Retry'), findsOneWidget);
       expect(repository.overviewCalls, 1);
 
       await tester.pump(const Duration(seconds: 15));

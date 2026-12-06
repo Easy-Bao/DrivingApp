@@ -7,6 +7,8 @@ class const RideHistoryOverview({
   required this.weeklyRideCount,
 }) {
   final OffsetPage<RideHistory> rides;
-  final int weeklyFareAmount;
-  final int weeklyRideCount;
+
+  /// Null when the weekly summary could not be loaded; the rides still show.
+  final int? weeklyFareAmount;
+  final int? weeklyRideCount;
 }

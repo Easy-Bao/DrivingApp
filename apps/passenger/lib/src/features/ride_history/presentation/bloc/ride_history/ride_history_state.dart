@@ -39,8 +39,8 @@ final class const RideHistoryLoaded({
   final String? nextCursor;
   final bool isLoadingMore;
   final String? loadMoreError;
-  final int weeklyFareAmount;
-  final int weeklyRideCount;
+  final int? weeklyFareAmount;
+  final int? weeklyRideCount;
   final RideHistoryFilter filter;
   final bool isFiltering;
 

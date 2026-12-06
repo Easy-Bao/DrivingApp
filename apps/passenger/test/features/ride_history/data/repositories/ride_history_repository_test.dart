@@ -183,6 +183,56 @@ void main() {
     });
   });
 
+  test('keeps the loaded rides when the weekly summary fails', () async {
+    when(
+      () => remoteDataSource.fetchRideHistory(
+        'passenger-1',
+        limit: 25,
+        offset: 0,
+        cursor: '',
+      ),
+    ).thenAnswer(
+      (_) async => const OffsetPage<Map<String, dynamic>>(
+        items: [
+          <String, dynamic>{
+            'id': 4,
+            'pickup_name': 'Pickup, City',
+            'dropoff_name': 'Destination, City',
+            'completed_at': '2026-12-01T09:30:00Z',
+            'fare_amount': 1500,
+            'status': 'completed',
+          },
+        ],
+        hasMore: false,
+        nextOffset: null,
+      ),
+    );
+    when(() => remoteDataSource.fetchSummary('passenger-1')).thenAnswer(
+      (_) => Future<Map<String, dynamic>>.error(
+        DioException(
+          requestOptions: RequestOptions(
+            path: '/api/v1/passengers/passenger-1/activity-summary',
+          ),
+          type: DioExceptionType.badResponse,
+          response: Response<Object?>(
+            requestOptions: RequestOptions(
+              path: '/api/v1/passengers/passenger-1/activity-summary',
+            ),
+            statusCode: 500,
+          ),
+        ),
+      ),
+    );
+
+    final result = await repository.fetchRideHistoryOverview('passenger-1');
+
+    result.fold((_) => fail('Expected the rides to load.'), (overview) {
+      expect(overview.rides.items, hasLength(1));
+      expect(overview.weeklyFareAmount, isNull);
+      expect(overview.weeklyRideCount, isNull);
+    });
+  });
+
   test('handles concurrent failures in fetchRideHistoryOverview without unhandled errors', () async {
     when(
       () => remoteDataSource.fetchRideHistory(
