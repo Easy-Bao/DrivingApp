@@ -82,12 +82,15 @@ func (security *RouteSecurity) Authenticated(
 	authenticate func(http.Handler) http.Handler,
 	guards ...func(http.Handler) http.Handler,
 ) []func(http.Handler) http.Handler {
-	chain := make([]func(http.Handler) http.Handler, 0, len(guards)+3)
+	chain := make([]func(http.Handler) http.Handler, 0, len(guards)+4)
 	chain = append(chain, security.preAuthMiddleware(policy))
 	if authenticate != nil {
 		chain = append(chain, authenticate)
 	}
 	chain = append(chain, guards...)
+	if security != nil && security.limiter != nil {
+		chain = append(chain, security.limiter.AccountLimitFor(policy))
+	}
 	if policy == RouteDocumentUpload {
 		chain = append(chain, ExtendUploadDeadline)
 	}
@@ -101,7 +104,7 @@ func (security *RouteSecurity) preAuthMiddleware(policy RoutePolicy) func(http.H
 	return func(next http.Handler) http.Handler {
 		handler := next
 		if security != nil && security.limiter != nil {
-			handler = security.limiter.MiddlewareFor(policy)(handler)
+			handler = security.limiter.AddressCeilingFor(policy)(handler)
 		}
 		jsonLimit := _defaultJSONBodyLimit
 		uploadLimit := _defaultUploadBodyLimit

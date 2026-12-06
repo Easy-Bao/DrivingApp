@@ -22,12 +22,11 @@ func NewTrackingRouter(dependencies TrackingDependencies) *TrackingRouter {
 }
 
 func (router *TrackingRouter) RegisterRoutes(mux chi.Router) {
+	driverOnly := middleware.RequireRole(security.RoleDriver)
+	passengerOnly := middleware.RequireRole(security.RolePassenger)
 	mux.With(
-		router.routeSecurity.Middleware(middleware.RouteTelemetry),
-		middleware.RequireAuth(router.auth),
+		router.routeSecurity.Authenticated(middleware.RouteTelemetry, middleware.RequireAuth(router.auth))...,
 	).Group(func(protected chi.Router) {
-		driverOnly := middleware.RequireRole(security.RoleDriver)
-		passengerOnly := middleware.RequireRole(security.RolePassenger)
 		protected.With(driverOnly).Get(api.V1Prefix+"/telemetry/location/{driverID}", router.handler.GetDriverLocation)
 		protected.With(passengerOnly).Get(
 			api.V1Prefix+"/telemetry/rides/{rideID}/driver",
@@ -35,11 +34,15 @@ func (router *TrackingRouter) RegisterRoutes(mux chi.Router) {
 		)
 		protected.With(driverOnly).Post(api.V1Prefix+"/telemetry/location", router.handler.UpdateDriverLocation)
 		protected.With(driverOnly).Delete(api.V1Prefix+"/telemetry/location", router.handler.DeleteDriverLocation)
-		protected.With(passengerOnly).Get(api.V1Prefix+"/telemetry/location/nearby", router.handler.NearbyDrivers)
 		protected.With(passengerOnly).Post(
 			api.V1Prefix+"/telemetry/passenger/{rideID}",
 			router.handler.UpdatePassengerLocation,
 		)
 		protected.With(driverOnly).Get(api.V1Prefix+"/telemetry/passenger/{rideID}", router.handler.GetPassengerLocation)
 	})
+	// Nearby positions are a lookup, not a live stream; the telemetry
+	// allowance would let one account map every online driver every second.
+	mux.With(
+		router.routeSecurity.Authenticated(middleware.RouteRead, middleware.RequireAuth(router.auth), passengerOnly)...,
+	).Get(api.V1Prefix+"/telemetry/location/nearby", router.handler.NearbyDrivers)
 }

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	redisclient "github.com/redis/go-redis/v9"
+	"slices"
 	"sync"
 	"time"
 )
@@ -21,7 +22,7 @@ var _ CounterStore = (*CacheCounterStore)(nil)
 
 var _atomicIncrementScript = redisclient.NewScript(`
 local count = redis.call('INCR', KEYS[1])
-if count == 1 then
+if count == 1 or redis.call('PTTL', KEYS[1]) < 0 then
   redis.call('PEXPIRE', KEYS[1], ARGV[1])
 end
 return count
@@ -124,19 +125,19 @@ func (store *MemoryCounterStore) Increment(ctx context.Context, key string, wind
 			if target >= capacity {
 				target = capacity - 1
 			}
-			for len(store.entries) > target {
-				var oldestKey string
-				var oldestExpires time.Time
-				for entryKey, item := range store.entries {
-					if oldestKey == "" || item.expires.Before(oldestExpires) {
-						oldestKey = entryKey
-						oldestExpires = item.expires
-					}
-				}
-				if oldestKey == "" {
-					break
-				}
-				delete(store.entries, oldestKey)
+			type candidate struct {
+				key     string
+				expires time.Time
+			}
+			candidates := make([]candidate, 0, len(store.entries))
+			for entryKey, item := range store.entries {
+				candidates = append(candidates, candidate{key: entryKey, expires: item.expires})
+			}
+			slices.SortFunc(candidates, func(left, right candidate) int {
+				return left.expires.Compare(right.expires)
+			})
+			for _, oldest := range candidates[:max(0, len(candidates)-target)] {
+				delete(store.entries, oldest.key)
 			}
 		}
 		entry = memoryCounter{expires: now.Add(window)}

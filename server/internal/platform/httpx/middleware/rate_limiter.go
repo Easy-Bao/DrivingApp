@@ -78,7 +78,64 @@ func (limiter *RateLimiter) MiddlewareFor(routePolicy RoutePolicy) func(http.Han
 	}
 }
 
+// Carrier-grade NAT and shared Wi-Fi put many riders behind one address, so
+// signed-in routes apply only this coarse per-address ceiling before
+// authentication and enforce the real limit per account afterwards.
+const _addressCeilingMultiplier = 10
+
+// AddressCeilingFor bounds unauthenticated floods on a signed-in route.
+func (limiter *RateLimiter) AddressCeilingFor(routePolicy RoutePolicy) func(http.Handler) http.Handler {
+	return limiter.keyedMiddlewareFor(routePolicy, "address-", _addressCeilingMultiplier, func(request *http.Request) string {
+		return RateLimitClientKey(ClientIPFromRequest(request))
+	})
+}
+
+// AccountLimitFor must run after authentication; it falls back to the client
+// address when the request carries no principal.
+func (limiter *RateLimiter) AccountLimitFor(routePolicy RoutePolicy) func(http.Handler) http.Handler {
+	return limiter.keyedMiddlewareFor(routePolicy, "", 1, func(request *http.Request) string {
+		if principal, ok := PrincipalFromRequest(request); ok {
+			return "account:" + strconv.Itoa(principal.UserID)
+		}
+		return RateLimitClientKey(ClientIPFromRequest(request))
+	})
+}
+
+func (limiter *RateLimiter) keyedMiddlewareFor(
+	routePolicy RoutePolicy,
+	scopePrefix string,
+	multiplier int64,
+	subject func(*http.Request) string,
+) func(http.Handler) http.Handler {
+	return func(next http.Handler) http.Handler {
+		if routePolicy == RouteDefault {
+			read := limiter.keyedPolicyMiddleware(RouteRead, scopePrefix, multiplier, subject, next)
+			command := limiter.keyedPolicyMiddleware(RouteCommand, scopePrefix, multiplier, subject, next)
+			return http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+				if isStateChangingMethod(request.Method) {
+					command.ServeHTTP(writer, request)
+					return
+				}
+				read.ServeHTTP(writer, request)
+			})
+		}
+		return limiter.keyedPolicyMiddleware(routePolicy, scopePrefix, multiplier, subject, next)
+	}
+}
+
 func (limiter *RateLimiter) policyMiddleware(routePolicy RoutePolicy, next http.Handler) http.Handler {
+	return limiter.keyedPolicyMiddleware(routePolicy, "", 1, func(request *http.Request) string {
+		return RateLimitClientKey(ClientIPFromRequest(request))
+	}, next)
+}
+
+func (limiter *RateLimiter) keyedPolicyMiddleware(
+	routePolicy RoutePolicy,
+	scopePrefix string,
+	multiplier int64,
+	subject func(*http.Request) string,
+	next http.Handler,
+) http.Handler {
 	return http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
 		if limiter == nil || limiter.store == nil {
 			next.ServeHTTP(writer, request)
@@ -94,7 +151,9 @@ func (limiter *RateLimiter) policyMiddleware(routePolicy RoutePolicy, next http.
 			next.ServeHTTP(writer, request)
 			return
 		}
-		remaining, allowed := limiter.take(writer, request, policy, RateLimitClientKey(ClientIPFromRequest(request)))
+		policy.scope = scopePrefix + policy.scope
+		policy.limit *= multiplier
+		remaining, allowed := limiter.take(writer, request, policy, subject(request))
 		if !allowed {
 			return
 		}

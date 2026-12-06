@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -360,5 +361,51 @@ func TestGuestBudgetFailsClosedWhenTheCounterIsUnavailable(t *testing.T) {
 
 	if recorder.Code == http.StatusNoContent {
 		t.Fatal("guest request was served without a working counter")
+	}
+}
+
+func TestAuthenticatedRoutesLimitEachAccountBehindASharedAddress(t *testing.T) {
+	limiter := NewRateLimiter(RateLimiterDependencies{
+		Store:  NewMemoryCounterStore(),
+		Config: RateLimitConfig{Telemetry: 2},
+	})
+	security := NewRouteSecurity(RouteSecurityDependencies{RateLimiter: limiter})
+	authenticateAs := func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+			userID, _ := strconv.Atoi(request.Header.Get("X-Test-User"))
+			ctx := context.WithValue(request.Context(), _principalKey, Principal{UserID: userID, Role: "driver"})
+			next.ServeHTTP(writer, request.WithContext(ctx))
+		})
+	}
+	handler := applyMiddlewareChain(
+		security.Authenticated(RouteTelemetry, authenticateAs),
+		http.HandlerFunc(func(writer http.ResponseWriter, _ *http.Request) {
+			writer.WriteHeader(http.StatusNoContent)
+		}),
+	)
+	send := func(userID int) int {
+		request := httptest.NewRequest(http.MethodPost, "/api/v1/telemetry/location", strings.NewReader(`{}`))
+		request.RemoteAddr = "198.51.100.7:4000"
+		request.Header.Set("X-Test-User", strconv.Itoa(userID))
+		response := httptest.NewRecorder()
+		handler.ServeHTTP(response, request)
+		return response.Code
+	}
+
+	for userID := 1; userID <= 9; userID++ {
+		for attempt := range 2 {
+			if code := send(userID); code != http.StatusNoContent {
+				t.Fatalf("account %d attempt %d status = %d, want 204", userID, attempt+1, code)
+			}
+		}
+	}
+	if code := send(1); code != http.StatusTooManyRequests {
+		t.Fatalf("account over its own limit status = %d, want 429", code)
+	}
+	if code := send(10); code != http.StatusNoContent {
+		t.Fatalf("fresh account under the address ceiling status = %d, want 204", code)
+	}
+	if code := send(11); code != http.StatusTooManyRequests {
+		t.Fatalf("shared address over its ceiling status = %d, want 429", code)
 	}
 }
