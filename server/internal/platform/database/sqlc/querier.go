@@ -42,6 +42,8 @@ type Querier interface {
 	CreateUser(ctx context.Context, arg CreateUserParams) (User, error)
 	CreateWalletLedger(ctx context.Context, arg CreateWalletLedgerParams) (int64, error)
 	DeclineTargetedBidSession(ctx context.Context, arg DeclineTargetedBidSessionParams) (DeclineTargetedBidSessionRow, error)
+	// Each branch walks its own index, and SKIP LOCKED lets several API
+	// instances prune at once without waiting on each other's batches.
 	DeleteExpiredRefreshSessions(ctx context.Context, arg DeleteExpiredRefreshSessionsParams) (int64, error)
 	DeleteNotification(ctx context.Context, arg DeleteNotificationParams) (int64, error)
 	DeletePendingDriverDocumentsOfType(ctx context.Context, arg DeletePendingDriverDocumentsOfTypeParams) ([]string, error)

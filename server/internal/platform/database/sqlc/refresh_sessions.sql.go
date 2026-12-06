@@ -50,25 +50,36 @@ func (q *Queries) CreateRotatedRefreshSession(ctx context.Context, arg CreateRot
 }
 
 const deleteExpiredRefreshSessions = `-- name: DeleteExpiredRefreshSessions :execrows
-DELETE FROM refresh_sessions
-WHERE id IN (
+WITH expired AS (
     SELECT id
     FROM refresh_sessions
     WHERE expires_at <= $1::timestamptz
-       OR (revoked_at IS NOT NULL AND revoked_at <= $2::timestamptz)
-    ORDER BY id
-    LIMIT $3::int
+    ORDER BY expires_at
+    LIMIT $2::int
+    FOR UPDATE SKIP LOCKED
+), revoked AS (
+    SELECT id
+    FROM refresh_sessions
+    WHERE revoked_at IS NOT NULL
+      AND revoked_at <= $3::timestamptz
+    ORDER BY revoked_at
+    LIMIT $2::int
+    FOR UPDATE SKIP LOCKED
 )
+DELETE FROM refresh_sessions
+WHERE id IN (SELECT id FROM expired UNION SELECT id FROM revoked)
 `
 
 type DeleteExpiredRefreshSessionsParams struct {
 	Now           pgtype.Timestamptz `db:"now"`
-	RevokedBefore pgtype.Timestamptz `db:"revoked_before"`
 	Limit         int32              `db:"limit"`
+	RevokedBefore pgtype.Timestamptz `db:"revoked_before"`
 }
 
+// Each branch walks its own index, and SKIP LOCKED lets several API
+// instances prune at once without waiting on each other's batches.
 func (q *Queries) DeleteExpiredRefreshSessions(ctx context.Context, arg DeleteExpiredRefreshSessionsParams) (int64, error) {
-	result, err := q.db.Exec(ctx, deleteExpiredRefreshSessions, arg.Now, arg.RevokedBefore, arg.Limit)
+	result, err := q.db.Exec(ctx, deleteExpiredRefreshSessions, arg.Now, arg.Limit, arg.RevokedBefore)
 	if err != nil {
 		return 0, err
 	}

@@ -69,12 +69,23 @@ WHERE user_id = $1
   AND (revoked_at IS NULL OR rotation_grace_until IS NOT NULL);
 
 -- name: DeleteExpiredRefreshSessions :execrows
-DELETE FROM refresh_sessions
-WHERE id IN (
+-- Each branch walks its own index, and SKIP LOCKED lets several API
+-- instances prune at once without waiting on each other's batches.
+WITH expired AS (
     SELECT id
     FROM refresh_sessions
     WHERE expires_at <= sqlc.arg('now')::timestamptz
-       OR (revoked_at IS NOT NULL AND revoked_at <= sqlc.arg('revoked_before')::timestamptz)
-    ORDER BY id
+    ORDER BY expires_at
     LIMIT sqlc.arg('limit')::int
-);
+    FOR UPDATE SKIP LOCKED
+), revoked AS (
+    SELECT id
+    FROM refresh_sessions
+    WHERE revoked_at IS NOT NULL
+      AND revoked_at <= sqlc.arg('revoked_before')::timestamptz
+    ORDER BY revoked_at
+    LIMIT sqlc.arg('limit')::int
+    FOR UPDATE SKIP LOCKED
+)
+DELETE FROM refresh_sessions
+WHERE id IN (SELECT id FROM expired UNION SELECT id FROM revoked);

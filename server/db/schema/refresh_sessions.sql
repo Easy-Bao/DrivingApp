@@ -18,5 +18,9 @@ CREATE INDEX refreshsession_user_id_expires_at
 CREATE INDEX refreshsession_expires_at_revoked_at
     ON refresh_sessions (expires_at, revoked_at);
 
+CREATE INDEX refresh_sessions_revoked_at_idx
+    ON refresh_sessions (revoked_at)
+    WHERE revoked_at IS NOT NULL;
+
 CREATE INDEX refreshsession_family_id
     ON refresh_sessions (family_id);
