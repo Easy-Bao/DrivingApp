@@ -140,20 +140,20 @@ class _InboxPageState extends State<InboxPage>
   }
 
   Widget _wrapFilterTransition(Widget child) {
-    return AnimatedBuilder(
-      animation: _filterTransitionCurve,
-      builder: (context, animatedChild) {
-        final progress = _filterTransitionCurve.value;
-        final dx = _filterSlideDirection * 14 * (1 - progress);
-        return Opacity(
-          opacity: progress.clamp(0.0, 1.0),
-          child: Transform.translate(
+    return FadeTransition(
+      opacity: _filterTransitionCurve,
+      child: AnimatedBuilder(
+        animation: _filterTransitionCurve,
+        builder: (context, animatedChild) {
+          final dx =
+              _filterSlideDirection * 14 * (1 - _filterTransitionCurve.value);
+          return Transform.translate(
             offset: Offset(dx, 0),
             child: animatedChild,
-          ),
-        );
-      },
-      child: child,
+          );
+        },
+        child: child,
+      ),
     );
   }
 

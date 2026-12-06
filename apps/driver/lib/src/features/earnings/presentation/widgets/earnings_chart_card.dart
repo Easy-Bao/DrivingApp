@@ -23,12 +23,14 @@ class const EarningsChartCard({
           height: 190,
           child: LayoutBuilder(
             builder: (context, constraints) => Skeleton.shade(
-              child: BarChart(
-                _barChartData(context, constraints.maxWidth, days),
-                duration: isLoading || MediaQuery.disableAnimationsOf(context)
-                    ? Duration.zero
-                    : const Duration(milliseconds: 220),
-                curve: Curves.easeOutCubic,
+              child: RepaintBoundary(
+                child: BarChart(
+                  _barChartData(context, constraints.maxWidth, days),
+                  duration: isLoading || MediaQuery.disableAnimationsOf(context)
+                      ? Duration.zero
+                      : const Duration(milliseconds: 220),
+                  curve: Curves.easeOutCubic,
+                ),
               ),
             ),
           ),

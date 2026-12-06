@@ -14,6 +14,23 @@ void main() {
     expect(find.text('Search Robinsons'), findsOneWidget);
   });
 
+  testWidgets('paints the rotating hint on its own layer', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(home: Scaffold(body: HomeDestinationSearchHint())),
+    );
+
+    expect(
+      find.ancestor(
+        of: find.text('Search Robinsons'),
+        matching: find.descendant(
+          of: find.byType(HomeDestinationSearchHint),
+          matching: find.byType(RepaintBoundary),
+        ),
+      ),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('uses the dark theme secondary foreground for contrast', (
     tester,
   ) async {

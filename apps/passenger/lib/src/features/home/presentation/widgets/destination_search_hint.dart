@@ -277,71 +277,77 @@ class _HomeDestinationSearchHintState extends State<HomeDestinationSearchHint>
 
     return Semantics(
       label: 'Search for a destination',
+      // The rotating hint repaints every frame of its transition, so it
+      // paints on its own layer instead of repainting the home screen.
       child: ExcludeSemantics(
-        child: SizedBox(
-          height: viewportHeight,
-          child: ClipRect(
-            child: AnimatedBuilder(
-              animation: _transitionController,
-              builder: (context, _) {
-                if (!_transitionController.isAnimating || _isRotationPaused) {
-                  return _buildLabel(_currentLabel, textStyle);
-                }
+        child: RepaintBoundary(
+          child: SizedBox(
+            height: viewportHeight,
+            child: ClipRect(
+              child: AnimatedBuilder(
+                animation: _transitionController,
+                builder: (context, _) {
+                  if (!_transitionController.isAnimating || _isRotationPaused) {
+                    return _buildLabel(_currentLabel, textStyle);
+                  }
 
-                final raw = _transitionController.value;
-                final outgoingSlide = Curves.easeInOutCubic.transform(raw);
-                final outgoingOpacity =
-                    (1.0 - _outgoingFadeInterval.transform(raw)).clamp(
-                      0.0,
-                      1.0,
-                    );
-                final outgoingScale =
-                    1.0 - 0.04 * Curves.easeOutCubic.transform(raw);
+                  final raw = _transitionController.value;
+                  final outgoingSlide = Curves.easeInOutCubic.transform(raw);
+                  final outgoingOpacity =
+                      (1.0 - _outgoingFadeInterval.transform(raw)).clamp(
+                        0.0,
+                        1.0,
+                      );
+                  final outgoingScale =
+                      1.0 - 0.04 * Curves.easeOutCubic.transform(raw);
 
-                final incomingProgress = _incomingSlideInterval.transform(raw);
-                final incomingSlide = incomingProgress - 1.0;
-                final incomingOpacity = _incomingFadeInterval
-                    .transform(raw)
-                    .clamp(0.0, 1.0);
-                final incomingScale = 0.96 + 0.04 * incomingProgress;
+                  final incomingProgress = _incomingSlideInterval.transform(
+                    raw,
+                  );
+                  final incomingSlide = incomingProgress - 1.0;
+                  final incomingOpacity = _incomingFadeInterval
+                      .transform(raw)
+                      .clamp(0.0, 1.0);
+                  final incomingScale = 0.96 + 0.04 * incomingProgress;
 
-                return ShaderMask(
-                  key: const ValueKey('search-hint-edge-mask'),
-                  blendMode: BlendMode.dstIn,
-                  shaderCallback: (bounds) => const LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [
-                      Colors.transparent,
-                      Colors.black,
-                      Colors.black,
-                      Colors.transparent,
-                    ],
-                    stops: [0.0, 0.16, 0.84, 1.0],
-                  ).createShader(bounds),
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      _buildMovingLabel(
-                        label: _currentLabel,
-                        offsetY: outgoingSlide * travelDistance,
-                        opacity: outgoingOpacity,
-                        scale: outgoingScale,
-                        style: textStyle,
-                        fallbackColor: fallbackColor,
-                      ),
-                      _buildMovingLabel(
-                        label: _nextLabel,
-                        offsetY: incomingSlide * travelDistance,
-                        opacity: incomingOpacity,
-                        scale: incomingScale,
-                        style: textStyle,
-                        fallbackColor: fallbackColor,
-                      ),
-                    ],
-                  ),
-                );
-              },
+                  return ShaderMask(
+                    key: const ValueKey('search-hint-edge-mask'),
+                    blendMode: BlendMode.dstIn,
+                    shaderCallback: (bounds) => const LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        Colors.transparent,
+                        Colors.black,
+                        Colors.black,
+                        Colors.transparent,
+                      ],
+                      stops: [0.0, 0.16, 0.84, 1.0],
+                    ).createShader(bounds),
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        _buildMovingLabel(
+                          label: _currentLabel,
+                          offsetY: outgoingSlide * travelDistance,
+                          opacity: outgoingOpacity,
+                          scale: outgoingScale,
+                          style: textStyle,
+                          fallbackColor: fallbackColor,
+                        ),
+                        _buildMovingLabel(
+                          label: _nextLabel,
+                          offsetY: incomingSlide * travelDistance,
+                          opacity: incomingOpacity,
+                          scale: incomingScale,
+                          style: textStyle,
+                          fallbackColor: fallbackColor,
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              ),
             ),
           ),
         ),
