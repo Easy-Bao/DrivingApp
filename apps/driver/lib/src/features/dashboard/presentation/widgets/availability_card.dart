@@ -142,21 +142,23 @@ class _StatusPill extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
+          // The dot pulses for as long as the driver is online, so it fades
+          // its own layer without repainting the card.
           ExcludeSemantics(
-            child: AnimatedBuilder(
-              animation: pulse,
-              builder: (context, child) => Opacity(
-                opacity: isOnline ? 0.55 + pulse.value * 0.45 : 1,
-                child: child,
-              ),
-              child: Container(
-                width: 7,
-                height: 7,
-                decoration: BoxDecoration(
-                  color: isOnline
-                      ? context.semanticColors.onSuccess
-                      : context.semanticColors.offline,
-                  shape: BoxShape.circle,
+            child: RepaintBoundary(
+              child: FadeTransition(
+                opacity: isOnline
+                    ? pulse.drive(Tween<double>(begin: 0.55, end: 1))
+                    : kAlwaysCompleteAnimation,
+                child: Container(
+                  width: 7,
+                  height: 7,
+                  decoration: BoxDecoration(
+                    color: isOnline
+                        ? context.semanticColors.onSuccess
+                        : context.semanticColors.offline,
+                    shape: BoxShape.circle,
+                  ),
                 ),
               ),
             ),

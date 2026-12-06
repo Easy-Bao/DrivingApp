@@ -233,86 +233,98 @@ class _TripHistoryPageState extends State<TripHistoryPage>
         state.hasMore ||
         state.isLoadingMore ||
         (state.loadMoreError != null && !isNetworkUnavailable);
+    // One list item per date header and per trip, so a busy day builds only
+    // the rows on screen.
+    final rows = <_TripHistoryListRow>[
+      for (final entry in grouped.entries) ...[
+        _TripHistoryListRow.header(entry.key),
+        for (var index = 0; index < entry.value.length; index++)
+          _TripHistoryListRow.trip(
+            entry.value[index],
+            isLastInDay: index == entry.value.length - 1,
+          ),
+      ],
+    ];
 
-    return AnimatedBuilder(
-      animation: _filterTransitionCurve,
-      builder: (context, child) {
-        final progress = _filterTransitionCurve.value;
-        final dx = _slideDirection * 12 * (1 - progress);
-        return Opacity(
-          opacity: progress.clamp(0.0, 1.0),
-          child: Transform.translate(offset: Offset(dx, 0), child: child),
-        );
-      },
-      child: grouped.filteredTrips.isEmpty && !hasLoadMoreItem
-          ? TripHistoryMessageState(
-              horizontalPadding: horizontalPadding,
-              title: state.isFiltered
-                  ? 'No trips match these filters'
-                  : 'No trips yet',
-              message: state.isFiltered
-                  ? 'Try another status or search.'
-                  : 'Completed and canceled trips will appear here.',
-              icon: state.isFiltered ? LucideIcons.funnel : LucideIcons.history,
-              actionLabel: state.isFiltered ? 'Clear filters' : null,
-              onAction: state.isFiltered ? _clearFilters : null,
-              onRefresh: () =>
-                  BlocProvider.of<TripHistoryCubit>(context).load(),
-            )
-          : RefreshIndicator(
-              color: context.colorScheme.onSurface,
-              onRefresh: () =>
-                  BlocProvider.of<TripHistoryCubit>(context).load(),
-              child: NotificationListener<ScrollNotification>(
-                onNotification: (notification) =>
-                    _onScroll(notification, state),
-                child: ListView.builder(
-                  padding: EdgeInsets.fromLTRB(
-                    horizontalPadding,
-                    AppSpacing.sm,
-                    horizontalPadding,
-                    AppSpacing.xxxl,
-                  ),
-                  physics: const AlwaysScrollableScrollPhysics(
-                    parent: ClampingScrollPhysics(),
-                  ),
-                  itemCount:
-                      grouped.entries.length +
-                      (hasRefreshError ? 1 : 0) +
-                      (hasLoadMoreItem ? 1 : 0),
-                  itemBuilder: (context, groupIndex) {
-                    if (hasRefreshError && groupIndex == 0) {
-                      return Padding(
-                        padding: const EdgeInsets.only(
-                          top: AppSpacing.md,
-                          bottom: AppSpacing.xs,
-                        ),
-                        child: AppErrorBanner(
-                          message: errorMessage,
-                          onRetry: () =>
-                              BlocProvider.of<TripHistoryCubit>(context).load(),
-                          onDismiss: () =>
+    return FadeTransition(
+      opacity: _filterTransitionCurve,
+      child: AnimatedBuilder(
+        animation: _filterTransitionCurve,
+        builder: (context, child) {
+          final progress = _filterTransitionCurve.value;
+          final dx = _slideDirection * 12 * (1 - progress);
+          return Transform.translate(offset: Offset(dx, 0), child: child);
+        },
+        child: grouped.filteredTrips.isEmpty && !hasLoadMoreItem
+            ? TripHistoryMessageState(
+                horizontalPadding: horizontalPadding,
+                title: state.isFiltered
+                    ? 'No trips match these filters'
+                    : 'No trips yet',
+                message: state.isFiltered
+                    ? 'Try another status or search.'
+                    : 'Completed and canceled trips will appear here.',
+                icon: state.isFiltered
+                    ? LucideIcons.funnel
+                    : LucideIcons.history,
+                actionLabel: state.isFiltered ? 'Clear filters' : null,
+                onAction: state.isFiltered ? _clearFilters : null,
+                onRefresh: () =>
+                    BlocProvider.of<TripHistoryCubit>(context).load(),
+              )
+            : RefreshIndicator(
+                color: context.colorScheme.onSurface,
+                onRefresh: () =>
+                    BlocProvider.of<TripHistoryCubit>(context).load(),
+                child: NotificationListener<ScrollNotification>(
+                  onNotification: (notification) =>
+                      _onScroll(notification, state),
+                  child: ListView.builder(
+                    padding: EdgeInsets.fromLTRB(
+                      horizontalPadding,
+                      AppSpacing.sm,
+                      horizontalPadding,
+                      AppSpacing.xxxl,
+                    ),
+                    physics: const AlwaysScrollableScrollPhysics(
+                      parent: ClampingScrollPhysics(),
+                    ),
+                    itemCount:
+                        rows.length +
+                        (hasRefreshError ? 1 : 0) +
+                        (hasLoadMoreItem ? 1 : 0),
+                    itemBuilder: (context, groupIndex) {
+                      if (hasRefreshError && groupIndex == 0) {
+                        return Padding(
+                          padding: const EdgeInsets.only(
+                            top: AppSpacing.md,
+                            bottom: AppSpacing.xs,
+                          ),
+                          child: AppErrorBanner(
+                            message: errorMessage,
+                            onRetry: () =>
+                                BlocProvider.of<TripHistoryCubit>(context)
+                                    .load(),
+                            onDismiss: () =>
+                                BlocProvider.of<TripHistoryCubit>(context)
+                                    .dismissError(),
+                          ),
+                        );
+                      }
+                      final contentIndex =
+                          groupIndex - (hasRefreshError ? 1 : 0);
+                      if (hasLoadMoreItem && contentIndex == rows.length) {
+                        return TripHistoryLoadMoreFooter(
+                          state: state,
+                          onLoadMore: () =>
                               BlocProvider.of<TripHistoryCubit>(context)
-                                  .dismissError(),
-                        ),
-                      );
-                    }
-                    final contentIndex = groupIndex - (hasRefreshError ? 1 : 0);
-                    if (hasLoadMoreItem &&
-                        contentIndex == grouped.entries.length) {
-                      return TripHistoryLoadMoreFooter(
-                        state: state,
-                        onLoadMore: () =>
-                            BlocProvider.of<TripHistoryCubit>(context)
-                                .loadMore(),
-                      );
-                    }
-                    final entry = grouped.entries[contentIndex];
-                    final trips = entry.value;
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Padding(
+                                  .loadMore(),
+                        );
+                      }
+                      final row = rows[contentIndex];
+                      final trip = row.trip;
+                      if (trip == null) {
+                        return Padding(
                           padding: const EdgeInsets.only(
                             top: AppSpacing.xl,
                             bottom: AppSpacing.sm,
@@ -320,7 +332,7 @@ class _TripHistoryPageState extends State<TripHistoryPage>
                           child: Semantics(
                             header: true,
                             child: Text(
-                              entry.key.toUpperCase(),
+                              row.dateLabel.toUpperCase(),
                               style: context.textStyles.labelSmall?.copyWith(
                                 fontWeight: FontWeight.w500,
                                 color: context.colorScheme.onSurfaceVariant,
@@ -328,26 +340,43 @@ class _TripHistoryPageState extends State<TripHistoryPage>
                               ),
                             ),
                           ),
-                        ),
-                        for (var index = 0; index < trips.length; index++) ...[
-                          TripHistoryRow(
-                            trip: trips[index],
-                            onTap: () => _openTrip(trips[index]),
+                        );
+                      }
+                      final tripRow = TripHistoryRow(
+                        trip: trip,
+                        onTap: () => _openTrip(trip),
+                      );
+                      if (row.isLastInDay) return tripRow;
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          tripRow,
+                          Divider(
+                            height: 1,
+                            thickness: 1,
+                            color: context.colorScheme.outlineVariant
+                                .withValues(alpha: 0.7),
                           ),
-                          if (index != trips.length - 1)
-                            Divider(
-                              height: 1,
-                              thickness: 1,
-                              color: context.colorScheme.outlineVariant
-                                  .withValues(alpha: 0.7),
-                            ),
                         ],
-                      ],
-                    );
-                  },
+                      );
+                    },
+                  ),
                 ),
               ),
-            ),
+      ),
     );
   }
+}
+
+final class _TripHistoryListRow {
+  const _TripHistoryListRow.header(this.dateLabel)
+    : trip = null,
+      isLastInDay = false;
+
+  const _TripHistoryListRow.trip(this.trip, {required this.isLastInDay})
+    : dateLabel = '';
+
+  final String dateLabel;
+  final Map<String, dynamic>? trip;
+  final bool isLastInDay;
 }

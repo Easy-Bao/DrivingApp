@@ -313,4 +313,42 @@ void main() {
     expect(find.text('Airport Terminal 3'), findsOneWidget);
     expect(cubit.state.query, 'airport');
   });
+
+  testWidgets('builds only the visible trips of a busy day', (tester) async {
+    final cubit =
+        TripHistoryCubit(
+          repository: _MockRideHistoryRepository(),
+          sessionService: _MockSessionService(),
+        )..emit(
+          TripHistoryState(
+            trips: [
+              for (var id = 1; id <= 60; id++)
+                {
+                  'id': id,
+                  'status': 'completed',
+                  'created_at': '2026-08-19T10:00:00Z',
+                  'pickup_name': 'Pickup $id',
+                  'dropoff_name': 'Dropoff $id',
+                  'fare_amount': 2000,
+                  'distance_km': 1.2,
+                },
+            ],
+          ),
+        );
+    addTearDown(cubit.close);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.main,
+        home: BlocProvider.value(value: cubit, child: const TripHistoryPage()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final builtRows = tester
+        .widgetList(find.byType(TripHistoryRow, skipOffstage: false))
+        .length;
+    expect(builtRows, greaterThan(0));
+    expect(builtRows, lessThan(30));
+  });
 }
