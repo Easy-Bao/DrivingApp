@@ -14,8 +14,8 @@ void main() {
     expect(scheme.primary, const Color(0xFF090D16));
     expect(scheme.onSurface, const Color(0xFF090D16));
     expect(scheme.secondary, const Color(0xFF1E293B));
-    expect(scheme.onSurfaceVariant, const Color(0xFF64748B));
-    expect(scheme.error, const Color(0xFFD64545));
+    expect(scheme.onSurfaceVariant, const Color(0xFF5A697D));
+    expect(scheme.error, const Color(0xFFC42F2F));
     expect(semantic, AppSemanticColors.defaults);
     expect(_contrast(scheme.onSurface, scheme.surface), greaterThan(4.5));
     expect(

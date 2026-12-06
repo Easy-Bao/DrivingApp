@@ -26,7 +26,7 @@ abstract final class AppPalette {
   static const gray300 = Color(0xFFCBD5E1);
   static const gray400 = Color(0xFF94A3B8);
   static const gray500 = Color(0xFF78889B);
-  static const gray600 = Color(0xFF64748B);
+  static const gray600 = Color(0xFF5A697D);
   static const gray800 = Color(0xFF1E293B);
   static const gray900 = Color(0xFF0F172A);
   static const gray950 = Color(0xFF020617);
