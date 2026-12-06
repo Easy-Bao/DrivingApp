@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"strings"
 	"time"
@@ -53,9 +54,14 @@ func NewObjectStore(ctx context.Context, pool *pgxpool.Pool, config Config) (*Ob
 		return nil, err
 	}
 
+	transport, err := objectStoreTransport(config.Secure)
+	if err != nil {
+		return nil, err
+	}
 	client, err := miniosdk.New(config.Endpoint, &miniosdk.Options{
-		Creds:  credentials.NewStaticV4(config.AccessKey, config.SecretKey, ""),
-		Secure: config.Secure,
+		Creds:     credentials.NewStaticV4(config.AccessKey, config.SecretKey, ""),
+		Secure:    config.Secure,
+		Transport: transport,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("create MinIO client: %w", err)
@@ -70,6 +76,19 @@ func NewObjectStore(ctx context.Context, pool *pgxpool.Pool, config Config) (*Ob
 		return nil, err
 	}
 	return store, nil
+}
+
+// The SDK waits half a minute to connect and a minute for response headers;
+// a stalled object store would hold request goroutines that long.
+func objectStoreTransport(secure bool) (*http.Transport, error) {
+	transport, err := miniosdk.DefaultTransport(secure)
+	if err != nil {
+		return nil, fmt.Errorf("create MinIO transport: %w", err)
+	}
+	transport.DialContext = (&net.Dialer{Timeout: 3 * time.Second, KeepAlive: 30 * time.Second}).DialContext
+	transport.TLSHandshakeTimeout = 5 * time.Second
+	transport.ResponseHeaderTimeout = 10 * time.Second
+	return transport, nil
 }
 
 func (store *ObjectStore) Store(ctx context.Context, content []byte) (string, error) {
@@ -410,11 +429,9 @@ func (store *ObjectStore) readMinIO(ctx context.Context, key string, expectedSiz
 	}
 	defer object.Close()
 
-	info, err := object.Stat()
-	if err != nil {
-		return nil, fmt.Errorf("stat MinIO object: %w", err)
-	}
-	if info.Size <= 0 || info.Size > MaxObjectBytes || info.Size != expectedSize {
+	// Reading exactly the recorded size and then probing for one more byte
+	// checks the length without a separate metadata request.
+	if expectedSize <= 0 || expectedSize > MaxObjectBytes {
 		return nil, errors.New("MinIO object has an invalid size")
 	}
 	content := make([]byte, expectedSize)

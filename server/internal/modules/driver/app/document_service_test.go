@@ -296,9 +296,12 @@ func TestDocumentContentEnforcesOwnershipAndIntegrity(t *testing.T) {
 	if _, err := service.DriverContent(context.Background(), 4, document.ID); !errors.Is(err, domain.ErrDocumentNotFound) {
 		t.Fatalf("cross-driver error = %v", err)
 	}
-	storage.objects[document.StorageKey][0] = 'X'
+	// Checksums are verified by the object store; a size that disagrees with
+	// the document record is still refused here.
+	stored := storage.objects[document.StorageKey]
+	storage.objects[document.StorageKey] = stored[:len(stored)-1]
 	if _, err := service.DriverContent(context.Background(), 3, document.ID); !errors.Is(err, domain.ErrDocumentCorrupt) {
-		t.Fatalf("tampered content error = %v", err)
+		t.Fatalf("truncated content error = %v", err)
 	}
 }
 

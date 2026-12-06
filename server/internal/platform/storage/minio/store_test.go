@@ -1,9 +1,18 @@
 package minio
 
 import (
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"net/http"
+	"net/http/httptest"
+	"strconv"
+	"strings"
 	"testing"
+	"time"
+
+	miniosdk "github.com/minio/minio-go/v7"
+	"github.com/minio/minio-go/v7/pkg/credentials"
 )
 
 func TestNewObjectStoreRejectsNilPool(t *testing.T) {
@@ -75,5 +84,60 @@ func TestValidateContentEnforcesSizeChecksumAndDetectedType(t *testing.T) {
 				t.Fatal("validateContent() accepted invalid content")
 			}
 		})
+	}
+}
+
+func TestReadMinIOFetchesTheObjectInOneRequestAndChecksItsLength(t *testing.T) {
+	var methods []string
+	body := []byte("stored object")
+	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+		methods = append(methods, request.Method)
+		writer.Header().Set("Content-Length", strconv.Itoa(len(body)))
+		writer.Header().Set("Last-Modified", time.Now().UTC().Format(http.TimeFormat))
+		writer.Header().Set("ETag", `"etag"`)
+		_, _ = writer.Write(body)
+	}))
+	t.Cleanup(server.Close)
+	transport, err := objectStoreTransport(false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	client, err := miniosdk.New(strings.TrimPrefix(server.URL, "http://"), &miniosdk.Options{
+		Creds:     credentials.NewStaticV4("access", "secret", ""),
+		Region:    "us-east-1",
+		Transport: transport,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	store := &ObjectStore{client: client, config: Config{Bucket: "private"}}
+
+	content, err := store.readMinIO(context.Background(), "minio/v1/key", int64(len(body)))
+	if err != nil || string(content) != string(body) {
+		t.Fatalf("readMinIO() = %q, %v", content, err)
+	}
+	if len(methods) != 1 || methods[0] != http.MethodGet {
+		t.Fatalf("requests = %v, want a single GET", methods)
+	}
+	for _, expected := range []int64{int64(len(body)) - 1, int64(len(body)) + 1} {
+		if _, err := store.readMinIO(context.Background(), "minio/v1/key", expected); err == nil {
+			t.Fatalf("readMinIO() with recorded size %d accepted a %d byte object", expected, len(body))
+		}
+	}
+}
+
+func TestObjectStoreTransportBoundsConnectionWaits(t *testing.T) {
+	transport, err := objectStoreTransport(true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if transport.ResponseHeaderTimeout <= 0 || transport.ResponseHeaderTimeout > 10*time.Second {
+		t.Fatalf("response header timeout = %v", transport.ResponseHeaderTimeout)
+	}
+	if transport.TLSHandshakeTimeout <= 0 || transport.TLSHandshakeTimeout > 5*time.Second {
+		t.Fatalf("TLS handshake timeout = %v", transport.TLSHandshakeTimeout)
+	}
+	if transport.TLSClientConfig == nil || !transport.DisableCompression {
+		t.Fatal("transport lost the SDK defaults for TLS and compression")
 	}
 }
