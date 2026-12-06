@@ -88,13 +88,13 @@ func (service *Service) Relay(ctx context.Context, message domain.Message) error
 	if message.ID == "" {
 		message.ID = event.NewID()
 	}
-	if message.CreatedAt == "" {
-		message.CreatedAt = time.Now().UTC().Format(time.RFC3339Nano)
-	} else if parsed, err := time.Parse(time.RFC3339Nano, message.CreatedAt); err != nil {
-		message.CreatedAt = time.Now().UTC().Format(time.RFC3339Nano)
-	} else {
-		message.CreatedAt = parsed.UTC().Format(time.RFC3339Nano)
+	createdAt, err := time.Parse(time.RFC3339Nano, message.CreatedAt)
+	if message.CreatedAt == "" || err != nil {
+		createdAt = time.Now()
 	}
+	// The database keeps microseconds; cached copies and read receipts must
+	// carry the same instant or the newest message never reads as seen.
+	message.CreatedAt = createdAt.UTC().Truncate(time.Microsecond).Format(time.RFC3339Nano)
 	passengerID, driverID, err := service.history.AppendWithParticipants(ctx, message)
 	if err != nil {
 		return fmt.Errorf("append chat message: %w", err)

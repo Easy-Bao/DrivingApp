@@ -13,6 +13,7 @@ import (
 
 type durableStub struct {
 	beforeSnapshot   func()
+	snapshotCalls    int
 	rooms            map[string]chatpostgres.LegacyRoomSnapshot
 	messages         map[string][]domain.Message
 	imported         []chatpostgres.LegacyRoomSnapshot
@@ -102,6 +103,7 @@ func (d *durableStub) MarkRead(_ context.Context, roomID, userID, through string
 }
 
 func (d *durableStub) RoomSnapshot(_ context.Context, roomID string) (chatpostgres.LegacyRoomSnapshot, []domain.Message, bool, error) {
+	d.snapshotCalls++
 	room, ok := d.rooms[roomID]
 	if !ok {
 		return chatpostgres.LegacyRoomSnapshot{}, nil, false, nil
@@ -169,22 +171,6 @@ func (c *cacheStub) MessagesIfCached(_ context.Context, roomID string) ([]domain
 		return nil, false, nil
 	}
 	return room.Messages, true, nil
-}
-
-func (c *cacheStub) FindMessage(_ context.Context, roomID, messageID string) (domain.Message, bool, error) {
-	if c.cacheErr != nil {
-		return domain.Message{}, false, c.cacheErr
-	}
-	room, ok := c.rooms[roomID]
-	if !ok {
-		return domain.Message{}, false, nil
-	}
-	for _, msg := range room.Messages {
-		if msg.ID == messageID {
-			return msg, true, nil
-		}
-	}
-	return domain.Message{}, false, nil
 }
 
 func (c *cacheStub) Resolve(_ context.Context, roomID string) error {
@@ -386,5 +372,26 @@ func TestHybridStoreDropsTheCachedRoomWhenACacheWriteFails(t *testing.T) {
 	locked, err := store.IsLocked(ctx, "ride-1")
 	if err != nil || !locked {
 		t.Fatalf("IsLocked() = (%v, %v), want locked from the database", locked, err)
+	}
+}
+
+func TestHybridStoreChecksMembershipWithoutLoadingHistory(t *testing.T) {
+	durable := newDurableStub()
+	cache := newCacheStub()
+	store, err := NewStore(durable, cache)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := context.Background()
+	if err := store.CreateRoom(ctx, "ride-1", "7", "8"); err != nil {
+		t.Fatal(err)
+	}
+	delete(cache.rooms, "ride-1")
+	member, err := store.IsMember(ctx, "ride-1", "8")
+	if err != nil || !member {
+		t.Fatalf("IsMember() = (%v, %v), want driver membership", member, err)
+	}
+	if durable.snapshotCalls != 0 {
+		t.Fatalf("membership check loaded %d history snapshots, want none", durable.snapshotCalls)
 	}
 }

@@ -214,6 +214,23 @@ func TestChatRelayPersistsBeforeBroadcasting(t *testing.T) {
 	}
 }
 
+func TestChatRelayStoresTimesAtDatabasePrecision(t *testing.T) {
+	history := &chatHistory{}
+	service := newChatService(history)
+	err := service.Relay(context.Background(), domain.Message{
+		RoomID:    "ride-1",
+		SenderID:  "7",
+		Body:      "hello",
+		CreatedAt: "2026-10-23T00:00:00.123456789+08:00",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := history.messages[0].CreatedAt; got != "2026-10-22T16:00:00.123456Z" {
+		t.Fatalf("stored created_at = %q, want UTC microseconds", got)
+	}
+}
+
 func TestChatRelayPublishesPassengerScopedNotification(t *testing.T) {
 	history := &chatHistory{passengerID: "passenger-1", driverID: "driver-1"}
 	events := &chatEventPublisher{}

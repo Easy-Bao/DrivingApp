@@ -23,7 +23,6 @@ type cacheRoomStore interface {
 	CreateRoom(ctx context.Context, roomID, passengerID, driverID string) error
 	AppendWithParticipants(ctx context.Context, message domain.Message) (passengerID, driverID string, err error)
 	MessagesIfCached(ctx context.Context, roomID string) ([]domain.Message, bool, error)
-	FindMessage(ctx context.Context, roomID, messageID string) (domain.Message, bool, error)
 	Resolve(ctx context.Context, roomID string) error
 	RoomParticipantsIfCached(ctx context.Context, roomID string) (passengerID, driverID string, hit bool, err error)
 	IsLockedIfCached(ctx context.Context, roomID string) (locked bool, hit bool, err error)
@@ -136,18 +135,11 @@ func (store *Store) Messages(ctx context.Context, roomID string) ([]domain.Messa
 	return messages, nil
 }
 
+// FindMessage reads one row by key; scanning the cached list would decode up
+// to a full room of messages for every read receipt and picture download.
 func (store *Store) FindMessage(ctx context.Context, roomID, messageID string) (domain.Message, bool, error) {
 	if err := store.validate(); err != nil {
 		return domain.Message{}, false, err
-	}
-	if store.cache != nil {
-		message, found, err := store.cache.FindMessage(ctx, roomID, messageID)
-		if err == nil && found {
-			return message, true, nil
-		}
-		if err != nil {
-			store.log().WarnContext(ctx, "find cached chat message failed; falling back to postgresql", "error", err, "room_id", roomID)
-		}
 	}
 	return store.durable.FindMessage(ctx, roomID, messageID)
 }
@@ -181,18 +173,7 @@ func (store *Store) RoomParticipants(ctx context.Context, roomID string) (string
 			store.log().WarnContext(ctx, "read cached chat participants failed; falling back to postgresql", "error", err, "room_id", roomID)
 		}
 	}
-	token, canWarm := store.warmToken(ctx, roomID)
-	snapshot, messages, found, err := store.durable.RoomSnapshot(ctx, roomID)
-	if err != nil {
-		return "", "", err
-	}
-	if !found {
-		return "", "", nil
-	}
-	if canWarm {
-		store.warmSnapshotBestEffort(ctx, snapshot, messages, token)
-	}
-	return snapshot.PassengerID, snapshot.DriverID, nil
+	return store.durable.RoomParticipants(ctx, roomID)
 }
 
 func (store *Store) IsMember(ctx context.Context, roomID, userID string) (bool, error) {
