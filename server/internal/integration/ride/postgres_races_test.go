@@ -16,6 +16,8 @@ import (
 	dispatchpostgres "github.com/Easy-Bao/DrivingApp/server/internal/modules/dispatch/adapter/postgres"
 	dispatchapp "github.com/Easy-Bao/DrivingApp/server/internal/modules/dispatch/app"
 	dispatchdomain "github.com/Easy-Bao/DrivingApp/server/internal/modules/dispatch/domain"
+	reviewpostgres "github.com/Easy-Bao/DrivingApp/server/internal/modules/review/adapter/postgres"
+	reviewdomain "github.com/Easy-Bao/DrivingApp/server/internal/modules/review/domain"
 	ridepostgres "github.com/Easy-Bao/DrivingApp/server/internal/modules/ride/adapter/postgres"
 	ridelifecycle "github.com/Easy-Bao/DrivingApp/server/internal/modules/ride/app"
 	"github.com/Easy-Bao/DrivingApp/server/internal/modules/ride/domain"
@@ -1158,5 +1160,60 @@ func TestDriverCapacityMigrationPreservesBookingsAndGuardsRollback(t *testing.T)
 	assertRowCount(t, ctx, fixture.pool, `SELECT count(*) FROM rides WHERE id = $1 AND status = 'accepted'`, first, 1)
 	if err := migrate("up"); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestConcurrentDriverReviewsKeepTheProfileRatingExact(t *testing.T) {
+	fixture := newPostgresRideFixture(t)
+	ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
+	defer cancel()
+	reviews, err := reviewpostgres.NewReviewRepository(fixture.pool)
+	if err != nil {
+		t.Fatalf("create review persistence adapter: %v", err)
+	}
+	for iteration := range 10 {
+		driverID := 3000 + iteration*20
+		fixture.seedDriver(t, ctx, driverID)
+		type submission struct{ rideID, passengerID int }
+		submissions := make([]submission, 0, 8)
+		for index := range 8 {
+			passengerID := driverID + index + 1
+			fixture.seedPassenger(t, ctx, passengerID)
+			rideID := fixture.createRide(t, ctx, passengerID, driverID, "completed", 2000)
+			submissions = append(submissions, submission{rideID, passengerID})
+		}
+		start := make(chan struct{})
+		failures := make(chan error, len(submissions))
+		var workers sync.WaitGroup
+		for index, item := range submissions {
+			workers.Go(func() {
+				<-start
+				_, err := reviews.CreateReview(ctx, reviewdomain.Review{
+					RideID:      item.rideID,
+					DriverID:    driverID,
+					PassengerID: item.passengerID,
+					Rating:      float64(1 + index%5),
+				})
+				if err != nil {
+					failures <- err
+				}
+			})
+		}
+		close(start)
+		workers.Wait()
+		close(failures)
+		for err := range failures {
+			t.Fatalf("iteration %d: create review: %v", iteration, err)
+		}
+		var stored, average float64
+		if err := fixture.pool.QueryRow(ctx, `
+SELECT profile.rating, (SELECT AVG(rating) FROM reviews WHERE driver_id = $1)
+FROM driver_profiles AS profile
+WHERE profile.user_id = $1`, driverID).Scan(&stored, &average); err != nil {
+			t.Fatalf("read driver rating: %v", err)
+		}
+		if stored != average {
+			t.Fatalf("iteration %d: stored rating = %v, want review average %v", iteration, stored, average)
+		}
 	}
 }

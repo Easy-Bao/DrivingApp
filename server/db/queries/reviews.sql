@@ -70,6 +70,15 @@ VALUES (
 ON CONFLICT (ride_id) WHERE ride_id IS NOT NULL DO NOTHING
 RETURNING id, ride_id, driver_id, passenger_id, passenger_name, rating, comment, created_at;
 
+-- name: LockDriverProfileForRating :exec
+-- Concurrent reviews must recompute the average one at a time; the refresh
+-- statement that follows takes a new snapshot that includes every review
+-- committed while this lock was awaited.
+SELECT user_id
+FROM driver_profiles
+WHERE user_id = $1
+FOR UPDATE;
+
 -- name: RefreshDriverProfileRating :exec
 UPDATE driver_profiles
 SET rating = COALESCE(

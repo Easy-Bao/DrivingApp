@@ -108,6 +108,10 @@ type Querier interface {
 	LockDriverDocumentUploads(ctx context.Context, driverID int32) error
 	LockDriverProfileByUserID(ctx context.Context, userID int32) (DriverProfile, error)
 	LockDriverProfileForOnlineStatus(ctx context.Context, arg LockDriverProfileForOnlineStatusParams) (DriverProfile, error)
+	// Concurrent reviews must recompute the average one at a time; the refresh
+	// statement that follows takes a new snapshot that includes every review
+	// committed while this lock was awaited.
+	LockDriverProfileForRating(ctx context.Context, userID int32) error
 	LockOnlineDriverProfileForBidding(ctx context.Context, arg LockOnlineDriverProfileForBiddingParams) (LockOnlineDriverProfileForBiddingRow, error)
 	LockPassengerProfileByUserID(ctx context.Context, userID int32) (PassengerProfile, error)
 	LockPendingBidOfferForAcceptance(ctx context.Context, arg LockPendingBidOfferForAcceptanceParams) (BidOffer, error)

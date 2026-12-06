@@ -195,6 +195,9 @@ func (repository *ReviewRepository) CreateReview(
 	if err != nil {
 		return domain.Review{}, fmt.Errorf("create driver review: %w", err)
 	}
+	if err := txQueries.LockDriverProfileForRating(ctx, driverID); err != nil {
+		return domain.Review{}, fmt.Errorf("lock driver profile rating: %w", err)
+	}
 	if err := txQueries.RefreshDriverProfileRating(ctx, driverID); err != nil {
 		return domain.Review{}, fmt.Errorf("refresh driver profile rating: %w", err)
 	}

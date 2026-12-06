@@ -308,6 +308,21 @@ func (q *Queries) ListDriverReviews(ctx context.Context, arg ListDriverReviewsPa
 	return items, nil
 }
 
+const lockDriverProfileForRating = `-- name: LockDriverProfileForRating :exec
+SELECT user_id
+FROM driver_profiles
+WHERE user_id = $1
+FOR UPDATE
+`
+
+// Concurrent reviews must recompute the average one at a time; the refresh
+// statement that follows takes a new snapshot that includes every review
+// committed while this lock was awaited.
+func (q *Queries) LockDriverProfileForRating(ctx context.Context, userID int32) error {
+	_, err := q.db.Exec(ctx, lockDriverProfileForRating, userID)
+	return err
+}
+
 const refreshDriverProfileRating = `-- name: RefreshDriverProfileRating :exec
 UPDATE driver_profiles
 SET rating = COALESCE(
