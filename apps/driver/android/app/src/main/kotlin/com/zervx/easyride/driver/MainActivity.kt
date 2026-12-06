@@ -1,9 +1,11 @@
 package com.zervx.easyride.driver
 
+import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.media.AudioManager
 import android.media.ToneGenerator
 import android.net.Uri
@@ -26,6 +28,8 @@ private const val LAST_SEEN_INSTALL_TIME = "last_seen_install_time"
 private const val TELEMETRY_NOTIFICATION_CHANNEL_ID = "easyride_driver_location"
 private const val DRIVER_ALERT_CHANNEL = "easyride/driver_alerts"
 private const val PLAY_INCOMING_RIDE_ALERT = "playIncomingRideAlert"
+private const val REQUEST_NOTIFICATION_PERMISSION = "requestNotificationPermission"
+private const val NOTIFICATION_PERMISSION_REQUEST_CODE = 4107
 private const val DRIVER_BATTERY_CHANNEL = "easyride/driver_battery"
 private const val IS_IGNORING_BATTERY_OPTIMIZATIONS =
     "isIgnoringBatteryOptimizations"
@@ -65,6 +69,8 @@ class MainActivity : FlutterActivity() {
                     playIncomingRideAlert()
                     result.success(null)
                 }
+                REQUEST_NOTIFICATION_PERMISSION ->
+                    result.success(requestNotificationPermission())
                 else -> result.notImplemented()
             }
         }
@@ -109,6 +115,24 @@ class MainActivity : FlutterActivity() {
     private fun releaseIncomingRideTone() {
         incomingRideTone?.release()
         incomingRideTone = null
+    }
+
+    // Android 13 and later hide every notification of an app that has not
+    // been granted this permission, including the online service notice.
+    // Returns whether it is granted now; when it is not, the system prompt
+    // is shown and the answer applies from then on.
+    private fun requestNotificationPermission(): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return true
+        if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) ==
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            return true
+        }
+        requestPermissions(
+            arrayOf(Manifest.permission.POST_NOTIFICATIONS),
+            NOTIFICATION_PERMISSION_REQUEST_CODE,
+        )
+        return false
     }
 
     private fun isIgnoringBatteryOptimizations(): Boolean {

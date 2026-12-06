@@ -5,6 +5,7 @@ import 'dart:ui';
 import 'package:driver/src/core/session/session_store.dart';
 import 'package:driver/src/core/telemetry/background_telemetry_session.dart';
 import 'package:driver/src/core/telemetry/battery_optimization.dart';
+import 'package:driver/src/core/telemetry/notification_permission.dart';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter_background_service/flutter_background_service.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -94,6 +95,9 @@ class BackgroundTelemetry({
     await initialize();
     await _waitForResumedActivity();
     await _ensureLocationAccess();
+    // Without it the online notice and its ride request updates stay hidden
+    // on Android 13 and later; sharing location does not depend on it.
+    await NotificationPermission.request();
     final batteryOptimizationWarning =
         await BatteryOptimization.isOptimizationEnabled();
     var serviceWasStarted = false;
