@@ -7,12 +7,7 @@ WHERE dp.user_id = $1
 LIMIT 1;
 
 -- name: GetDriverProfileByUserIDFull :one
-SELECT id, user_id, name, vehicle_type, plate_number,
-    COALESCE(
-        (SELECT AVG(rating) FROM reviews WHERE driver_id = driver_profiles.user_id),
-        driver_profiles.rating
-    )::double precision AS rating,
-    is_online,
+SELECT id, user_id, name, vehicle_type, plate_number, rating, is_online,
     online_last_seen_at, created_at, updated_at
 FROM driver_profiles
 WHERE user_id = $1
@@ -79,11 +74,7 @@ WHERE driver_profiles.id = $1
   AND driver_profiles.user_id = $2
 RETURNING driver_profiles.id, driver_profiles.user_id, driver_profiles.name,
     driver_profiles.vehicle_type, driver_profiles.plate_number,
-    COALESCE(
-        (SELECT AVG(rating) FROM reviews WHERE driver_id = driver_profiles.user_id),
-        driver_profiles.rating
-    )::double precision AS rating,
-    driver_profiles.is_online,
+    driver_profiles.rating, driver_profiles.is_online,
     driver_profiles.online_last_seen_at, driver_profiles.created_at,
     driver_profiles.updated_at;
 

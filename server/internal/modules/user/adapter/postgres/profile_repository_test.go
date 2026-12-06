@@ -35,7 +35,7 @@ func TestProfileMappingsPreserveAccountContactDetails(t *testing.T) {
 		Phone: "+639000000000",
 		Email: "user@example.com",
 	}
-	driver := driverProfileFromFullRow(account, databasepostgres.GetDriverProfileByUserIDFullRow{
+	driver := driverProfileFromModel(account, databasepostgres.DriverProfile{
 		ID:          17,
 		UserID:      11,
 		Name:        "Driver",

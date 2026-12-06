@@ -91,7 +91,7 @@ func (repository *ProfileRepository) Get(ctx context.Context, userID int) (domai
 			}
 			return domain.Profile{}, fmt.Errorf("find driver profile: %w", driverErr)
 		}
-		return driverProfileFromFullRow(account, driverProfile), nil
+		return driverProfileFromModel(account, driverProfile), nil
 	case "passenger":
 		passengerProfile, passengerErr := repository.queries.GetPassengerProfileByUserIDFull(ctx, dbUserID)
 		if passengerErr != nil {
@@ -223,7 +223,7 @@ func (repository *ProfileRepository) Save(ctx context.Context, profile domain.Pr
 			}
 			return domain.Profile{}, fmt.Errorf("update driver profile: %w", updateErr)
 		}
-		updated = driverProfileFromUpdateRow(account, driverProfile)
+		updated = driverProfileFromModel(account, driverProfile)
 	case "passenger":
 		if _, lockErr := transactionQueries.LockPassengerProfileByUserID(ctx, dbUserID); lockErr != nil {
 			if errors.Is(lockErr, pgx.ErrNoRows) {
@@ -342,7 +342,7 @@ func (repository *ProfileRepository) Patch(
 			}
 			return domain.Profile{}, fmt.Errorf("update driver profile: %w", updateErr)
 		}
-		updated = driverProfileFromUpdateRow(updatedAccount, driverProfile)
+		updated = driverProfileFromModel(updatedAccount, driverProfile)
 	case "passenger":
 		currentPassenger, lockErr := transactionQueries.LockPassengerProfileByUserID(ctx, dbUserID)
 		if lockErr != nil {

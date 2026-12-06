@@ -37,21 +37,7 @@ func driverProfileFromRow(
 	}
 }
 
-func driverProfileFromFullRow(account databasepostgres.User, profile databasepostgres.GetDriverProfileByUserIDFullRow) domain.Profile {
-	return driverProfileFromRow(
-		account,
-		profile.ID,
-		profile.UserID,
-		profile.Name,
-		profile.VehicleType,
-		profile.PlateNumber,
-		profile.Rating,
-		profile.IsOnline,
-		profile.OnlineLastSeenAt,
-	)
-}
-
-func driverProfileFromUpdateRow(account databasepostgres.User, profile databasepostgres.UpdateDriverProfileRow) domain.Profile {
+func driverProfileFromModel(account databasepostgres.User, profile databasepostgres.DriverProfile) domain.Profile {
 	return driverProfileFromRow(
 		account,
 		profile.ID,

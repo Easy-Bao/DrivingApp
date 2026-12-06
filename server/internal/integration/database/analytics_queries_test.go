@@ -71,9 +71,9 @@ INSERT INTO users (id, account_status, is_verified) VALUES
 INSERT INTO driver_profiles (
     id, user_id, name, vehicle_type, plate_number, rating, is_online, online_last_seen_at
 ) VALUES
-    (1, 11, 'Reviewed driver', 'sedan', 'ABC-111', 0, true, $1),
+    (1, 11, 'Reviewed driver', 'sedan', 'ABC-111', 4.5, true, $1),
     (2, 12, 'Unreviewed driver', 'suv', 'ABC-222', 3.25, true, $1),
-    (3, 13, 'Limited driver', 'sedan', 'ABC-333', 0, true, $1),
+    (3, 13, 'Limited driver', 'sedan', 'ABC-333', 5, true, $1),
     (4, 14, 'Suspended driver', 'suv', 'ABC-444', 5, true, $1);`, lastSeen); err != nil {
 		t.Fatalf("seed analytics driver profiles: %v", err)
 	}
@@ -163,10 +163,10 @@ INSERT INTO reviews (id, driver_id, rating) VALUES
 		t.Fatalf("online driver count = %d, want 2", len(onlineDrivers))
 	}
 	if onlineDrivers[0].ID != 1 || onlineDrivers[0].UserID != 11 || onlineDrivers[0].Rating != 4.5 || onlineDrivers[0].OnboardPassengerCount != 1 {
-		t.Fatalf("first online driver = %+v, want profile 1 with review average 4.5 and 1 onboard ride", onlineDrivers[0])
+		t.Fatalf("first online driver = %+v, want profile 1 with stored rating 4.5 and 1 onboard ride", onlineDrivers[0])
 	}
 	if onlineDrivers[1].ID != 2 || onlineDrivers[1].UserID != 12 || onlineDrivers[1].Rating != 3.25 || onlineDrivers[1].OnboardPassengerCount != 1 {
-		t.Fatalf("second online driver = %+v, want profile 2 with fallback rating 3.25 and 1 onboard ride", onlineDrivers[1])
+		t.Fatalf("second online driver = %+v, want profile 2 with stored rating 3.25 and 1 onboard ride", onlineDrivers[1])
 	}
 
 	publicSummaries, err := queries.ListPublicDriverSummaries(ctx, databasepostgres.ListPublicDriverSummariesParams{
@@ -180,7 +180,7 @@ INSERT INTO reviews (id, driver_id, rating) VALUES
 		t.Fatalf("public driver summary count = %d, want 2", len(publicSummaries))
 	}
 	if publicSummaries[0].ID != 11 || publicSummaries[0].Rating != 4.5 || publicSummaries[1].ID != 12 || publicSummaries[1].Rating != 3.25 {
-		t.Fatalf("public driver summaries = %+v, want review average and stored-rating fallback in profile order", publicSummaries)
+		t.Fatalf("public driver summaries = %+v, want stored ratings in profile order", publicSummaries)
 	}
 
 }

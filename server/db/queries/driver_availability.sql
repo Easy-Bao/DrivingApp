@@ -19,11 +19,6 @@ WITH eligible_profiles AS (
       AND profile.user_id = ANY(sqlc.arg('driver_ids')::int[])
     ORDER BY profile.id
     LIMIT sqlc.arg('limit')::int
-), review_ratings AS (
-    SELECT review.driver_id, AVG(review.rating) AS rating
-    FROM reviews AS review
-    JOIN eligible_profiles AS profile ON profile.user_id = review.driver_id
-    GROUP BY review.driver_id
 ), onboard_counts AS (
     SELECT
         ride.driver_id,
@@ -39,10 +34,9 @@ SELECT
     profile.name,
     profile.vehicle_type,
     profile.plate_number,
-    COALESCE(review_ratings.rating, profile.rating)::double precision AS rating,
+    profile.rating,
     COALESCE(onboard_counts.onboard_passenger_count, 0)::bigint AS onboard_passenger_count
 FROM eligible_profiles AS profile
-LEFT JOIN review_ratings ON review_ratings.driver_id = profile.user_id
 LEFT JOIN onboard_counts ON onboard_counts.driver_id = profile.user_id
 ORDER BY profile.id;
 
@@ -65,19 +59,13 @@ WITH eligible_profiles AS (
       AND profile.online_last_seen_at >= sqlc.arg('online_cutoff')::timestamptz
     ORDER BY profile.id
     LIMIT sqlc.arg('limit')::int
-), review_ratings AS (
-    SELECT review.driver_id, AVG(review.rating) AS rating
-    FROM reviews AS review
-    JOIN eligible_profiles AS profile ON profile.user_id = review.driver_id
-    GROUP BY review.driver_id
 )
 SELECT
     profile.user_id AS id,
     profile.name,
     profile.vehicle_type,
-    COALESCE(review_ratings.rating, profile.rating)::double precision AS rating
+    profile.rating
 FROM eligible_profiles AS profile
-LEFT JOIN review_ratings ON review_ratings.driver_id = profile.user_id
 ORDER BY profile.id;
 
 -- name: GetDriverRealtimeAccess :one
