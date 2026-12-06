@@ -323,21 +323,20 @@ class ChatCubit({required this._chatRepository, this.currentUserId})
     final others = state.messages.where((message) => message.id != pendingId);
     switch (result) {
       case Err(:final failure):
-        final echoed = others.length != state.messages.length - 1;
         emit(
           state.copyWith(
             isSendingImage: false,
             messages: _mergeMessages(const [], [
               ...others,
-              if (!echoed)
-                pending.copyWith(
-                  deliveryStatus: ChatMessageDeliveryStatus.failed,
-                ),
+              pending.copyWith(
+                deliveryStatus: ChatMessageDeliveryStatus.failed,
+              ),
             ]),
           ),
         );
         if (failure is ChatRoomLockedFailure) _handleChatFailure(failure);
       case Ok(:final value):
+        _images.remove(pendingId);
         _cacheImage(value.id, bytes);
         emit(
           state.copyWith(
@@ -509,12 +508,12 @@ class ChatCubit({required this._chatRepository, this.currentUserId})
     final remaining = [...current];
     final delivered = <ChatMessage>[];
     for (final message in incoming) {
-      final index = message.isFromPeer
+      final index = message.isFromPeer || message.hasImage
           ? -1
           : remaining.indexWhere(
               (pending) =>
                   !pending.isFromPeer &&
-                  pending.hasImage == message.hasImage &&
+                  !pending.hasImage &&
                   (pending.deliveryStatus ==
                           ChatMessageDeliveryStatus.sending ||
                       pending.deliveryStatus ==

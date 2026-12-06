@@ -332,14 +332,15 @@ void main() {
   });
 
   test(
-    'a sent picture shows at once and later loads come from memory',
+    'reconciles a pending picture only with its own upload response',
     () async {
       registerFallbackValue(Uint8List(0));
       final repository = MockChatRepository();
+      final events = StreamController<Result<ChatEvent, Failure>>();
+      addTearDown(events.close);
       when(() => repository.connectionStateStream)
           .thenAnswer((_) => const Stream.empty());
-      when(() => repository.chatEventsStream)
-          .thenAnswer((_) => const Stream.empty());
+      when(() => repository.chatEventsStream).thenAnswer((_) => events.stream);
       when(
         () => repository.establishChatConnection(
           roomId: 'ride-1',
@@ -376,21 +377,29 @@ void main() {
       expect(pending.deliveryStatus, ChatMessageDeliveryStatus.sending);
       expect(cubit.loadImage(pending.id), same(bytes));
 
-      upload.complete(
-        Ok(
-          ChatMessage(
-            id: 'server-picture',
-            imageKey: 'private',
-            text: '',
-            senderId: '7',
-            isFromPeer: false,
-            createdAt: DateTime.now(),
-          ),
-        ),
+      ChatMessage picture(String id, DateTime createdAt) => ChatMessage(
+        id: id,
+        imageKey: 'private',
+        text: '',
+        senderId: '7',
+        isFromPeer: false,
+        createdAt: createdAt,
       );
+      final older = picture('older-picture', DateTime.utc(2026));
+      final confirmed = picture('server-picture', DateTime.now());
+      events.add(Ok(ChatHistoryReceived([older])));
+      await Future<void>.delayed(Duration.zero);
+      expect(cubit.state.messages, containsAll([older, pending]));
+
+      events.add(Ok(ChatMessageReceived(confirmed)));
+      await Future<void>.delayed(Duration.zero);
+      upload.complete(Ok(confirmed));
       await sending;
-      final delivered = cubit.state.messages.single;
-      expect(delivered.id, 'server-picture');
+      expect(cubit.state.messages.map((message) => message.id), [
+        older.id,
+        confirmed.id,
+      ]);
+      final delivered = cubit.state.messages.last;
       expect(delivered.displayKey, pending.displayKey);
       expect(cubit.loadImage('server-picture'), same(bytes));
 
