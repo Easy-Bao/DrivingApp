@@ -526,3 +526,91 @@ func TestMemoryIdempotencyStoreEnforcesSingleItemCapacity(t *testing.T) {
 		t.Fatalf("store entries = %d, want 1", count)
 	}
 }
+
+func TestIdempotencyRefusesKeyReuseOnAnotherRoute(t *testing.T) {
+	var calls atomic.Int32
+	handler := newTestIdempotency(NewMemoryIdempotencyStore()).Middleware(
+		http.HandlerFunc(func(writer http.ResponseWriter, _ *http.Request) {
+			calls.Add(1)
+			writer.WriteHeader(http.StatusCreated)
+		}),
+	)
+	for index, target := range []string{"/api/v1/bids", "/api/v1/rides/1/cancel"} {
+		request := httptest.NewRequest(http.MethodPost, target, strings.NewReader(`{}`))
+		request.Header.Set("Authorization", "Bearer same")
+		request.Header.Set("Idempotency-Key", "shared-key-1")
+		response := httptest.NewRecorder()
+		handler.ServeHTTP(response, request)
+		want := http.StatusCreated
+		if index == 1 {
+			want = http.StatusConflict
+		}
+		if response.Code != want {
+			t.Fatalf("request to %s status = %d, want %d", target, response.Code, want)
+		}
+	}
+	if calls.Load() != 1 {
+		t.Fatalf("handler calls = %d, want 1", calls.Load())
+	}
+}
+
+type unstorableResultStore struct {
+	*MemoryIdempotencyStore
+}
+
+func (store unstorableResultStore) Set(ctx context.Context, key string, value []byte, expiration time.Duration) error {
+	if strings.HasSuffix(key, ":result") {
+		return errors.New("result write failed")
+	}
+	return store.MemoryIdempotencyStore.Set(ctx, key, value, expiration)
+}
+
+func TestIdempotencyHoldsTheLockWhenTheResultCannotBeStored(t *testing.T) {
+	var calls atomic.Int32
+	handler := newTestIdempotency(unstorableResultStore{NewMemoryIdempotencyStore()}).Middleware(
+		http.HandlerFunc(func(writer http.ResponseWriter, _ *http.Request) {
+			calls.Add(1)
+			writer.WriteHeader(http.StatusCreated)
+		}),
+	)
+	codes := make([]int, 0, 2)
+	for range 2 {
+		request := httptest.NewRequest(http.MethodPost, "/api/v1/bids", strings.NewReader(`{}`))
+		request.Header.Set("Idempotency-Key", "unstored-key")
+		response := httptest.NewRecorder()
+		handler.ServeHTTP(response, request)
+		codes = append(codes, response.Code)
+	}
+	if calls.Load() != 1 || codes[1] != http.StatusConflict {
+		t.Fatalf("calls = %d, statuses = %v; want one run and a conflict on retry", calls.Load(), codes)
+	}
+}
+
+func TestIdempotentRecordsStoreRawBodiesAndReadLegacyRecords(t *testing.T) {
+	body := []byte("{\"line\":\"one\ntwo\"}")
+	record, err := encodeIdempotentResponse(idempotentResponse{
+		Fingerprint: "print",
+		Status:      http.StatusCreated,
+		Headers:     map[string][]string{"Content-Type": {"application/json"}},
+		Body:        body,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.HasSuffix(record, body) {
+		t.Fatalf("record does not end with the raw body: %q", record)
+	}
+	decoded, err := decodeIdempotentResponse(record)
+	if err != nil || decoded.Status != http.StatusCreated || !bytes.Equal(decoded.Body, body) ||
+		decoded.Headers["Content-Type"][0] != "application/json" {
+		t.Fatalf("decoded record = %+v, %v", decoded, err)
+	}
+	legacy, err := json.Marshal(idempotentResponse{Fingerprint: "print", Status: http.StatusOK, Body: body})
+	if err != nil {
+		t.Fatal(err)
+	}
+	decoded, err = decodeIdempotentResponse(legacy)
+	if err != nil || decoded.Status != http.StatusOK || !bytes.Equal(decoded.Body, body) {
+		t.Fatalf("decoded legacy record = %+v, %v", decoded, err)
+	}
+}

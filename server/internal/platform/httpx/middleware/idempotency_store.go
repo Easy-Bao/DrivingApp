@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	redisclient "github.com/redis/go-redis/v9"
+	"slices"
 	"sync"
 	"time"
 )
@@ -151,19 +152,19 @@ func (store *MemoryIdempotencyStore) evictLocked(now time.Time) {
 		if target >= capacity {
 			target = capacity - 1
 		}
-		for len(store.entries) > target {
-			var oldestKey string
-			var oldestExpires time.Time
-			for k, v := range store.entries {
-				if oldestKey == "" || v.expires.Before(oldestExpires) {
-					oldestKey = k
-					oldestExpires = v.expires
-				}
-			}
-			if oldestKey == "" {
-				break
-			}
-			delete(store.entries, oldestKey)
+		type candidate struct {
+			key     string
+			expires time.Time
+		}
+		candidates := make([]candidate, 0, len(store.entries))
+		for key, entry := range store.entries {
+			candidates = append(candidates, candidate{key: key, expires: entry.expires})
+		}
+		slices.SortFunc(candidates, func(left, right candidate) int {
+			return left.expires.Compare(right.expires)
+		})
+		for _, oldest := range candidates[:len(candidates)-target] {
+			delete(store.entries, oldest.key)
 		}
 	}
 }

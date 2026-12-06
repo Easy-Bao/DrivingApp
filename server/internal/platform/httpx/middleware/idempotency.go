@@ -25,6 +25,18 @@ type Idempotency struct {
 
 const _maxIdempotencyBodyBytes int64 = 10 << 20
 
+// Replayed responses live in the shared cache, so larger results are served
+// once and not stored.
+const _maxIdempotentResponseBytes = 1 << 20
+
+// The lock only needs to outlive one request; the HTTP server stops writing
+// after fifteen seconds.
+const _defaultIdempotencyLockTimeout = 20 * time.Second
+
+// Stored records are a JSON header line followed by the raw response body,
+// avoiding the base64 expansion of a JSON byte field.
+var _idempotentRecordPrefix = []byte("idempotency-record-v2\n")
+
 const _defaultIdempotencyExpiration = 10 * time.Minute
 
 type IdempotencyOption func(*Idempotency)
@@ -48,7 +60,7 @@ func NewIdempotency(
 	idempotency := &Idempotency{
 		store:       dependencies.Store,
 		expiration:  _defaultIdempotencyExpiration,
-		lockTimeout: time.Minute,
+		lockTimeout: _defaultIdempotencyLockTimeout,
 		logger:      slog.Default(),
 	}
 	for _, option := range options {
@@ -102,7 +114,9 @@ func (idempotency *Idempotency) Middleware(next http.Handler) http.Handler {
 		}
 		request.Body = io.NopCloser(bytes.NewReader(body))
 		fingerprint := requestFingerprint(request, body)
-		baseKey := "idempotency:" + requestTargetScope(request) + ":" + authorizationScope(request) + ":" + idempotencyKey
+		// The key is scoped to the caller only: reusing it on another route
+		// must reach the fingerprint check and be refused, not run again.
+		baseKey := "idempotency:" + authorizationScope(request) + ":" + idempotencyKey
 		resultKey := baseKey + ":result"
 		lockKey := baseKey + ":lock"
 
@@ -134,7 +148,12 @@ func (idempotency *Idempotency) Middleware(next http.Handler) http.Handler {
 			writeSecurityError(writer, http.StatusConflict, "request with this idempotency key is already in progress")
 			return
 		}
-		defer idempotency.releaseLock(request, lockKey, lockToken)
+		keepLock := false
+		defer func() {
+			if !keepLock {
+				idempotency.releaseLock(request, lockKey, lockToken)
+			}
+		}()
 
 		// Re-check under the lock in case a concurrent request stored the result before acquisition.
 		cached, err = idempotency.store.Get(request.Context(), resultKey)
@@ -150,33 +169,36 @@ func (idempotency *Idempotency) Middleware(next http.Handler) http.Handler {
 		capture := &idempotentResponseWriter{ResponseWriter: writer}
 		next.ServeHTTP(capture, request)
 		if !capture.uncacheable && capture.status >= http.StatusOK && capture.status < http.StatusMultipleChoices {
-			record, marshalErr := json.Marshal(idempotentResponse{
+			record, encodeErr := encodeIdempotentResponse(idempotentResponse{
 				Fingerprint: fingerprint,
 				Status:      capture.status,
 				Headers:     cloneHeaders(capture.Header()),
 				Body:        capture.body.Bytes(),
 			})
-			if marshalErr != nil {
-				idempotency.log().ErrorContext(request.Context(), "encode idempotency response failed", "error", marshalErr)
-			} else {
-				resultContext, cancel := context.WithTimeout(context.WithoutCancel(request.Context()), time.Second)
-				setErr := idempotency.store.Set(
-					resultContext,
-					resultKey,
-					record,
-					idempotency.expiration,
+			if encodeErr != nil {
+				idempotency.log().ErrorContext(request.Context(), "encode idempotency response failed", "error", encodeErr)
+				return
+			}
+			resultContext, cancel := context.WithTimeout(context.WithoutCancel(request.Context()), time.Second)
+			setErr := idempotency.store.Set(
+				resultContext,
+				resultKey,
+				record,
+				idempotency.expiration,
+			)
+			cancel()
+			if setErr != nil {
+				// The command already ran. Holding the lock until it expires
+				// turns a quick retry into a conflict instead of a second run.
+				keepLock = true
+				idempotency.log().WarnContext(
+					request.Context(),
+					"store idempotency response failed",
+					"error",
+					setErr,
+					"key_hash",
+					hashIdempotencyKey(idempotencyKey),
 				)
-				cancel()
-				if setErr != nil {
-					idempotency.log().WarnContext(
-						request.Context(),
-						"store idempotency response failed",
-						"error",
-						setErr,
-						"key_hash",
-						hashIdempotencyKey(idempotencyKey),
-					)
-				}
 			}
 		}
 	})
@@ -215,7 +237,42 @@ type idempotentResponse struct {
 	Fingerprint string              `json:"fingerprint"`
 	Status      int                 `json:"status"`
 	Headers     map[string][]string `json:"headers"`
-	Body        []byte              `json:"body"`
+	Body        []byte              `json:"body,omitempty"`
+}
+
+func encodeIdempotentResponse(response idempotentResponse) ([]byte, error) {
+	header, err := json.Marshal(idempotentResponse{
+		Fingerprint: response.Fingerprint,
+		Status:      response.Status,
+		Headers:     response.Headers,
+	})
+	if err != nil {
+		return nil, err
+	}
+	record := make([]byte, 0, len(_idempotentRecordPrefix)+len(header)+1+len(response.Body))
+	record = append(record, _idempotentRecordPrefix...)
+	record = append(record, header...)
+	record = append(record, '\n')
+	return append(record, response.Body...), nil
+}
+
+func decodeIdempotentResponse(encoded []byte) (idempotentResponse, error) {
+	var response idempotentResponse
+	rest, ok := bytes.CutPrefix(encoded, _idempotentRecordPrefix)
+	if !ok {
+		// Records written before the raw body format expire within minutes.
+		err := json.Unmarshal(encoded, &response)
+		return response, err
+	}
+	header, body, found := bytes.Cut(rest, []byte{'\n'})
+	if !found {
+		return response, errors.New("idempotency record has no header terminator")
+	}
+	if err := json.Unmarshal(header, &response); err != nil {
+		return response, err
+	}
+	response.Body = body
+	return response, nil
 }
 
 type idempotentResponseWriter struct {
@@ -238,7 +295,7 @@ func (writer *idempotentResponseWriter) Write(body []byte) (int, error) {
 		writer.WriteHeader(http.StatusOK)
 	}
 	if !writer.uncacheable {
-		if int64(writer.body.Len()+len(body)) > _maxIdempotencyBodyBytes {
+		if writer.body.Len()+len(body) > _maxIdempotentResponseBytes {
 			writer.uncacheable = true
 			writer.body = bytes.Buffer{}
 		} else {
@@ -261,8 +318,8 @@ func (writer *idempotentResponseWriter) Flush() {
 }
 
 func replayIdempotentResponse(writer http.ResponseWriter, encoded []byte, fingerprint string) {
-	var response idempotentResponse
-	if err := json.Unmarshal(encoded, &response); err != nil {
+	response, err := decodeIdempotentResponse(encoded)
+	if err != nil {
 		slog.Debug("decode cached idempotency response failed", "error", err)
 		writeSecurityError(writer, http.StatusConflict, "idempotency key was used with a different request")
 		return
@@ -288,11 +345,6 @@ func authorizationScope(request *http.Request) string {
 		return hex.EncodeToString(hash[:])
 	}
 	hash := sha256.Sum256([]byte(strings.TrimSpace(request.Header.Get("Authorization"))))
-	return hex.EncodeToString(hash[:])
-}
-
-func requestTargetScope(request *http.Request) string {
-	hash := sha256.Sum256([]byte(request.Method + "\n" + request.URL.RequestURI()))
 	return hex.EncodeToString(hash[:])
 }
 
