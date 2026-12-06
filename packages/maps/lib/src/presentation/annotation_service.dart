@@ -2,6 +2,7 @@ import 'dart:developer' as dev;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:foundation/foundation.dart';
 import 'package:mapbox_maps_flutter/mapbox_maps_flutter.dart' as mapbox;
 import 'package:maps/src/presentation/camera_service.dart';
@@ -29,6 +30,29 @@ class MapAnnotationService._() {
   static final Expando<String> _markerImageKeyByManager = Expando(
     'MapAnnotationService.markerImageKeyByManager',
   );
+  // The marker each manager shows, kept so a move does not have to read it
+  // back over the platform channel; Android re-encodes the image as PNG for
+  // every read.
+  static final Expando<mapbox.PointAnnotation> _markerByManager = Expando(
+    'MapAnnotationService.markerByManager',
+  );
+  static final Expando<mapbox.Cancelable> _tapSubscriptionByManager = Expando(
+    'MapAnnotationService.tapSubscriptionByManager',
+  );
+
+  // Android keeps a marker's current image when an update carries none, so
+  // the bytes are sent only when the image changes. iOS rebuilds the marker
+  // from each update and needs the image every time.
+  static bool get _keepsImageWithoutBytes =>
+      defaultTargetPlatform == TargetPlatform.android;
+
+  static void _rememberMarker(
+    mapbox.PointAnnotationManager manager,
+    mapbox.PointAnnotation marker,
+  ) {
+    if (_keepsImageWithoutBytes) marker.image = null;
+    _markerByManager[manager] = marker;
+  }
 
   static void _registerOwner(
     mapbox.BaseAnnotationManager manager,
@@ -65,13 +89,15 @@ class MapAnnotationService._() {
         color: color,
         bearing: bearing ?? 0,
       );
-      await traceTimelineStage(
+      final marker = await traceTimelineStage(
         'maps.marker.platform_create',
         () => annotationManager.create(options),
       );
+      _rememberMarker(annotationManager, marker);
       _markerImageKeyByManager[annotationManager] = imageKey;
       if (onTap != null) {
-        annotationManager.tapEvents(onTap: (_) => onTap());
+        _tapSubscriptionByManager[annotationManager] = annotationManager
+            .tapEvents(onTap: (_) => onTap());
       }
       return annotationManager;
     } catch (_) {
@@ -98,10 +124,13 @@ class MapAnnotationService._() {
       label: label,
     );
 
-    final annotations = await traceTimelineStage(
-      'maps.marker.read_annotations',
-      annotationManager.getAnnotations,
-    );
+    final remembered = _markerByManager[annotationManager];
+    final annotations = remembered != null
+        ? [remembered]
+        : await traceTimelineStage(
+            'maps.marker.read_annotations',
+            annotationManager.getAnnotations,
+          );
     if (_animationGenerationByManager[annotationManager] != generation) {
       return;
     }
@@ -117,10 +146,11 @@ class MapAnnotationService._() {
       if (_animationGenerationByManager[annotationManager] != generation) {
         return;
       }
-      await traceTimelineStage(
+      final marker = await traceTimelineStage(
         'maps.marker.platform_create',
         () => annotationManager.create(options),
       );
+      _rememberMarker(annotationManager, marker);
       _markerImageKeyByManager[annotationManager] = imageKey;
       return;
     }
@@ -142,6 +172,18 @@ class MapAnnotationService._() {
               ));
     final imageChanged =
         _markerImageKeyByManager[annotationManager] != imageKey;
+    final iconSize = label == null ? TripMapMarkerStyle.pinIconSize : 1.0;
+    final sortKey = isOrigin ? 10.0 : 20.0;
+    final unchanged =
+        remembered != null &&
+        !imageChanged &&
+        (startLatitude - latitude).abs() < 0.000001 &&
+        (startLongitude - longitude).abs() < 0.000001 &&
+        (startBearing - targetBearing).abs() < 0.01 &&
+        annotation.iconSize == iconSize &&
+        annotation.symbolSortKey == sortKey;
+    if (unchanged) return;
+    if (_keepsImageWithoutBytes && !imageChanged) annotation.image = null;
     if (imageChanged) {
       final markerColor =
           color ?? TripMapMarkerStyle.colorFor(isOrigin: isOrigin);
@@ -155,9 +197,9 @@ class MapAnnotationService._() {
       _markerImageKeyByManager[annotationManager] = imageKey;
     }
     annotation.iconAnchor = mapbox.IconAnchor.BOTTOM;
-    annotation.iconSize = label == null ? TripMapMarkerStyle.pinIconSize : 1.0;
+    annotation.iconSize = iconSize;
     annotation.iconRotate = targetBearing;
-    annotation.symbolSortKey = isOrigin ? 10 : 20;
+    annotation.symbolSortKey = sortKey;
     if (animate) {
       await traceTimelineStage(
         'maps.marker.animate_8_updates',
@@ -179,6 +221,9 @@ class MapAnnotationService._() {
         'maps.marker.platform_update',
         () => annotationManager.update(annotation),
       );
+    }
+    if (_animationGenerationByManager[annotationManager] == generation) {
+      _rememberMarker(annotationManager, annotation);
     }
     if (annotations.length > 1 &&
         _animationGenerationByManager[annotationManager] == generation) {
@@ -221,6 +266,8 @@ class MapAnnotationService._() {
         progress,
       );
       await annotationManager.update(annotation);
+      // A new image only needs to reach the map once.
+      if (_keepsImageWithoutBytes) annotation.image = null;
       if (frame < frameCount) {
         await Future<void>.delayed(const Duration(milliseconds: 50));
         if (_animationGenerationByManager[annotationManager] != generation) {
@@ -316,6 +363,9 @@ class MapAnnotationService._() {
       _animationGenerationByManager[manager] =
           (_animationGenerationByManager[manager] ?? 0) + 1;
       _markerImageKeyByManager[manager] = null;
+      _markerByManager[manager] = null;
+      _tapSubscriptionByManager[manager]?.cancel();
+      _tapSubscriptionByManager[manager] = null;
     }
     final owner = _annotationManagerOwners[manager];
     _annotationManagerOwners[manager] = null;

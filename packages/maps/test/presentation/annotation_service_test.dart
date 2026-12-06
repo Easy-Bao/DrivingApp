@@ -177,6 +177,43 @@ void main() {
       expect(annotationsB.point.updatedAnnotations, hasLength(1));
       expect(annotationsB.point.updatedAnnotations.single.image, isNotNull);
     });
+
+    test(
+      'moves a marker without reading it back or resending its image',
+      () async {
+        final annotations = _TestAnnotations();
+        final controller = AppMapController(
+          mapbox.MapboxMap(_TestMap(annotations)),
+        );
+        final manager = await MapAnnotationService.addMarker(
+          controller,
+          7.8,
+          123.4,
+          isOrigin: true,
+        );
+
+        await MapAnnotationService.replaceMarker(
+          manager,
+          7.81,
+          123.41,
+          isOrigin: false,
+          animate: true,
+        );
+        final moves = annotations.point.updatedAnnotations;
+        expect(moves, hasLength(8));
+        expect(moves.first.image, isNotNull);
+        expect(moves.skip(1).map((move) => move.image), everyElement(isNull));
+
+        await MapAnnotationService.replaceMarker(
+          manager,
+          7.81,
+          123.41,
+          isOrigin: false,
+        );
+        expect(moves, hasLength(8));
+        expect(annotations.point.readCalls, 0);
+      },
+    );
   });
 }
 
@@ -278,12 +315,24 @@ class _TestPoint implements PointAnnotationManagerPlatformInterface {
   }
 
   @override
-  Future<List<PointAnnotation>> getAnnotations() async =>
-      List<PointAnnotation>.from(_annotations);
+  Future<List<PointAnnotation>> getAnnotations() async {
+    readCalls++;
+    return List<PointAnnotation>.from(_annotations);
+  }
+
+  int readCalls = 0;
 
   @override
   Future<void> update(PointAnnotation annotation) async {
-    updatedAnnotations.add(annotation);
+    // The platform channel copies the annotation when it is sent.
+    updatedAnnotations.add(
+      PointAnnotation(
+        id: annotation.id,
+        geometry: annotation.geometry,
+        image: annotation.image,
+        iconRotate: annotation.iconRotate,
+      ),
+    );
   }
 
   @override
