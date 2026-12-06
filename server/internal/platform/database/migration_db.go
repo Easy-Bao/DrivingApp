@@ -8,8 +8,15 @@ import (
 	"strings"
 	"time"
 
-	_ "github.com/jackc/pgx/v5/stdlib"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/stdlib"
 )
+
+// A migration waiting on a busy table holds its place in the lock queue and
+// blocks every request behind it. Failing after a few seconds lets the deploy
+// be retried at a quieter moment instead; append lock_timeout to the database
+// URL to choose another limit.
+const _defaultMigrationLockTimeout = "5s"
 
 func OpenPostgresMigrationDatabase(databaseURL string) (*sql.DB, error) {
 	return OpenPostgresMigrationDatabaseWithContext(
@@ -37,10 +44,11 @@ func OpenPostgresMigrationDatabaseWithContext(
 		return nil, fmt.Errorf("postgresql migration ping timeout must be positive")
 	}
 
-	sqlDatabase, err := sql.Open("pgx", NormalizePostgresURL(strings.TrimSpace(databaseURL)))
+	connectionConfig, err := migrationConnectionConfig(databaseURL)
 	if err != nil {
-		return nil, fmt.Errorf("open postgresql migration database: %w", err)
+		return nil, err
 	}
+	sqlDatabase := stdlib.OpenDB(*connectionConfig)
 	sqlDatabase.SetMaxOpenConns(1)
 	sqlDatabase.SetMaxIdleConns(1)
 
@@ -58,4 +66,15 @@ func OpenPostgresMigrationDatabaseWithContext(
 	}
 
 	return sqlDatabase, nil
+}
+
+func migrationConnectionConfig(databaseURL string) (*pgx.ConnConfig, error) {
+	config, err := pgx.ParseConfig(NormalizePostgresURL(strings.TrimSpace(databaseURL)))
+	if err != nil {
+		return nil, fmt.Errorf("parse postgresql migration database url: %w", err)
+	}
+	if _, configured := config.RuntimeParams["lock_timeout"]; !configured {
+		config.RuntimeParams["lock_timeout"] = _defaultMigrationLockTimeout
+	}
+	return config, nil
 }

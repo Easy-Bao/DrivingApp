@@ -53,3 +53,20 @@ func TestOpenPostgresMigrationDatabaseRejectsInvalidInputBeforeConnecting(t *tes
 		})
 	}
 }
+
+func TestMigrationConnectionsBoundLockWaits(t *testing.T) {
+	config, err := migrationConnectionConfig("postgres://user@db.example:5432/driveapp")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := config.RuntimeParams["lock_timeout"]; got != _defaultMigrationLockTimeout {
+		t.Fatalf("lock_timeout = %q, want %q", got, _defaultMigrationLockTimeout)
+	}
+	config, err = migrationConnectionConfig("postgres://user@db.example:5432/driveapp?lock_timeout=30s")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := config.RuntimeParams["lock_timeout"]; got != "30s" {
+		t.Fatalf("configured lock_timeout = %q, want 30s", got)
+	}
+}
