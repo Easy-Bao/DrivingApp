@@ -176,4 +176,81 @@ void main() {
       }
     },
   );
+
+  group('bounded refresh', () {
+    // A 5 by 8 block of one-degree tiles.
+    const wideViewport = MapViewportBounds(
+      minLatitude: 10.5,
+      minLongitude: 20.5,
+      maxLatitude: 14.5,
+      maxLongitude: 27.5,
+    );
+
+    test('loads at most four tiles at a time', () async {
+      var inFlight = 0;
+      var peak = 0;
+      final coordinator = DemandHeatmapViewportCoordinator<int>(
+        tileSizeDegrees: 1,
+        loadTile: (bounds) async {
+          inFlight++;
+          peak = inFlight > peak ? inFlight : peak;
+          await Future<void>.delayed(Duration.zero);
+          inFlight--;
+          return [bounds.minLatitude.toInt()];
+        },
+      );
+
+      final items = await coordinator.refresh(wideViewport);
+
+      expect(items, hasLength(40));
+      expect(peak, 4);
+    });
+
+    test('keeps the tiles that loaded when one tile fails', () async {
+      final coordinator = DemandHeatmapViewportCoordinator<String>(
+        tileSizeDegrees: 1,
+        loadTile: (bounds) async {
+          if (bounds.minLatitude == 12 && bounds.minLongitude == 23) {
+            throw StateError('tile unavailable');
+          }
+          return ['ok'];
+        },
+      );
+
+      final items = await coordinator.refresh(wideViewport);
+
+      expect(items, hasLength(39));
+    });
+
+    test('throws when every tile fails and nothing can be shown', () async {
+      final coordinator = DemandHeatmapViewportCoordinator<String>(
+        tileSizeDegrees: 1,
+        loadTile: (_) async => throw StateError('offline'),
+      );
+
+      await expectLater(coordinator.refresh(wideViewport), throwsStateError);
+    });
+
+    test('loads a tile again once it is older than its time limit', () async {
+      var now = DateTime(2026, 12, 7, 8);
+      var requests = 0;
+      final coordinator = DemandHeatmapViewportCoordinator<int>(
+        tileSizeDegrees: 1,
+        clock: () => now,
+        loadTile: (_) async => [++requests],
+      );
+      const viewport = MapViewportBounds(
+        minLatitude: 7.1,
+        minLongitude: 123.1,
+        maxLatitude: 7.9,
+        maxLongitude: 123.9,
+      );
+
+      expect(await coordinator.refresh(viewport), [1]);
+      now = now.add(const Duration(seconds: 89));
+      expect(await coordinator.refresh(viewport), [1]);
+      now = now.add(const Duration(seconds: 2));
+      expect(await coordinator.refresh(viewport), [2]);
+    });
+  });
 }

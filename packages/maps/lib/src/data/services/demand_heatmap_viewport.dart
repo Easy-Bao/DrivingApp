@@ -36,21 +36,38 @@ final class DemandHeatmapViewportCoordinator<T> {
     this.tileSizeDegrees = 0.05,
     this.maxLoadedTiles = defaultMaxLoadedTiles,
     this.maxTilesPerRefresh = defaultMaxTilesPerRefresh,
+    this.maxConcurrentLoads = defaultMaxConcurrentLoads,
+    this.tileTtl = defaultTileTtl,
+    this.clock = DateTime.now,
   }) : assert(tileSizeDegrees > 0),
        assert(maxLoadedTiles > 0),
-       assert(maxTilesPerRefresh > 0);
+       assert(maxTilesPerRefresh > 0),
+       assert(maxConcurrentLoads > 0);
 
   static const int defaultMaxLoadedTiles = 128;
   static const int defaultMaxTilesPerRefresh = 64;
+  static const int defaultMaxConcurrentLoads = 4;
+  static const Duration defaultTileTtl = Duration(seconds: 90);
 
   final DemandHeatmapTileLoader<T> loadTile;
   final double tileSizeDegrees;
   final int maxLoadedTiles;
   final int maxTilesPerRefresh;
-  final Map<_HeatmapTile, List<T>> _loadedTiles = {};
+  final int maxConcurrentLoads;
+
+  /// How long a loaded tile is shown before it is fetched again, since
+  /// demand changes through a shift.
+  final Duration tileTtl;
+  final DateTime Function() clock;
+  final Map<_HeatmapTile, _LoadedTile<T>> _loadedTiles = {};
   final Map<_HeatmapTile, Future<List<T>>> _inFlightTiles = {};
   int _generation = 0;
 
+  /// Loads the tiles covering [viewport] and returns their items.
+  ///
+  /// Tiles load a few at a time. A tile that fails is left out and tried
+  /// again on the next refresh; the refresh throws only when every tile it
+  /// needed failed and there is nothing to show.
   Future<List<T>> refresh(MapViewportBounds viewport) async {
     if (!viewport.isValid) {
       throw ArgumentError.value(viewport, 'viewport', 'bounds are invalid');
@@ -60,8 +77,39 @@ final class DemandHeatmapViewportCoordinator<T> {
     for (final tile in visibleTiles) {
       _touchTile(tile);
     }
-    await Future.wait(visibleTiles.map(_loadIfNeeded));
-    return [for (final tile in visibleTiles) ...?_loadedTiles[tile]];
+    final pending = [
+      for (final tile in visibleTiles)
+        if (!_isFresh(tile)) tile,
+    ];
+    Object? firstError;
+    StackTrace? firstStackTrace;
+    var failures = 0;
+    var next = 0;
+    Future<void> worker() async {
+      while (next < pending.length) {
+        final tile = pending[next++];
+        try {
+          await _load(tile);
+        } catch (error, stackTrace) {
+          failures++;
+          firstError ??= error;
+          firstStackTrace ??= stackTrace;
+        }
+      }
+    }
+
+    await Future.wait([
+      for (var i = 0; i < math.min(maxConcurrentLoads, pending.length); i++)
+        worker(),
+    ]);
+    final items = [
+      for (final tile in visibleTiles) ...?_loadedTiles[tile]?.items,
+    ];
+    final error = firstError;
+    if (error != null && failures == pending.length && items.isEmpty) {
+      Error.throwWithStackTrace(error, firstStackTrace!);
+    }
+    return items;
   }
 
   void clear() {
@@ -70,11 +118,12 @@ final class DemandHeatmapViewportCoordinator<T> {
     _inFlightTiles.clear();
   }
 
-  Future<void> _loadIfNeeded(_HeatmapTile tile) async {
-    if (_loadedTiles.containsKey(tile)) {
-      _touchTile(tile);
-      return;
-    }
+  bool _isFresh(_HeatmapTile tile) {
+    final loaded = _loadedTiles[tile];
+    return loaded != null && clock().difference(loaded.loadedAt) < tileTtl;
+  }
+
+  Future<void> _load(_HeatmapTile tile) async {
     final existingRequest = _inFlightTiles[tile];
     if (existingRequest != null) {
       await existingRequest;
@@ -89,6 +138,10 @@ final class DemandHeatmapViewportCoordinator<T> {
       if (requestGeneration == _generation) {
         _insertLoadedTile(tile, items);
       }
+    } catch (_) {
+      // Expired data is not shown in place of a tile that cannot reload.
+      if (requestGeneration == _generation) _loadedTiles.remove(tile);
+      rethrow;
     } finally {
       if (identical(_inFlightTiles[tile], request)) {
         final _ = _inFlightTiles.remove(tile);
@@ -105,7 +158,7 @@ final class DemandHeatmapViewportCoordinator<T> {
 
   void _insertLoadedTile(_HeatmapTile tile, List<T> items) {
     _loadedTiles.remove(tile);
-    _loadedTiles[tile] = items;
+    _loadedTiles[tile] = _LoadedTile(items, clock());
     while (_loadedTiles.length > maxLoadedTiles) {
       _loadedTiles.remove(_loadedTiles.keys.first);
     }
@@ -159,6 +212,11 @@ final class DemandHeatmapViewportCoordinator<T> {
   }
 
   int _tileIndex(double coordinate) => (coordinate / tileSizeDegrees).floor();
+}
+
+class const _LoadedTile<T>(this.items, this.loadedAt) {
+  final List<T> items;
+  final DateTime loadedAt;
 }
 
 class const _HeatmapTile(this.latitudeIndex, this.longitudeIndex)
