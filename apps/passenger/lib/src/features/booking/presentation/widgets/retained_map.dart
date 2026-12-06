@@ -1,12 +1,44 @@
 import 'package:material_ui/material_ui.dart';
 
+// Each native map view holds tens of megabytes of GPU and native memory, so
+// at most one stays parked offstage, and none is kept while another map is
+// on screen, after a memory warning, or while the app is in the background.
 abstract base class RetainedMap<T extends Object> extends ChangeNotifier {
+  RetainedMap() {
+    _live.add(this);
+    _MemoryWatcher.ensureStarted();
+  }
+
+  static final Set<RetainedMap<Object>> _live = {};
+
   final _key = GlobalKey();
   State? _presenter;
   T? _parked;
   bool _disposed = false;
 
   bool get isPresenting => _presenter != null;
+
+  bool get isParked => _parked != null;
+
+  /// Drops every parked map view so its native resources are freed.
+  static void releaseAllParked() {
+    for (final retention in _live.toList()) {
+      retention.releaseParked();
+    }
+  }
+
+  /// Drops this parked map view; the next visit builds a new one.
+  void releaseParked() {
+    if (_disposed || _parked == null) return;
+    _parked = null;
+    notifyListeners();
+  }
+
+  void _releaseOthers() {
+    for (final retention in _live.toList()) {
+      if (!identical(retention, this)) retention.releaseParked();
+    }
+  }
 
   @protected
   Widget buildView(T config);
@@ -15,6 +47,7 @@ abstract base class RetainedMap<T extends Object> extends ChangeNotifier {
 
   void _present(State presenter) {
     if (_disposed || isPresenting) return;
+    _releaseOthers();
     _presenter = presenter;
     _parked = null;
     notifyListeners();
@@ -22,6 +55,7 @@ abstract base class RetainedMap<T extends Object> extends ChangeNotifier {
 
   void _release(State presenter, {T? parkAs}) {
     if (_disposed || _presenter != presenter) return;
+    if (parkAs != null) _releaseOthers();
     _presenter = null;
     _parked = parkAs;
     notifyListeners();
@@ -30,7 +64,30 @@ abstract base class RetainedMap<T extends Object> extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    _live.remove(this);
     super.dispose();
+  }
+}
+
+final class _MemoryWatcher with WidgetsBindingObserver {
+  static _MemoryWatcher? _instance;
+
+  static void ensureStarted() {
+    if (_instance != null) return;
+    final watcher = _MemoryWatcher();
+    WidgetsBinding.instance.addObserver(watcher);
+    _instance = watcher;
+  }
+
+  @override
+  void didHaveMemoryPressure() => RetainedMap.releaseAllParked();
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.hidden) {
+      RetainedMap.releaseAllParked();
+    }
   }
 }
 

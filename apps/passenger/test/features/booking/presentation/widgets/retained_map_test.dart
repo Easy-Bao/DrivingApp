@@ -72,4 +72,57 @@ void main() {
     expect(find.text('second'), findsOneWidget);
     expect(tester.state(find.byType(_CountingView)), same(firstState));
   });
+
+  testWidgets('keeps only one map parked and frees it on a memory warning', (
+    tester,
+  ) async {
+    final first = _CountingRetention();
+    final second = _CountingRetention();
+    addTearDown(first.dispose);
+    addTearDown(second.dispose);
+    final navigatorKey = GlobalKey<NavigatorState>();
+
+    await tester.pumpWidget(
+      MaterialApp(
+        navigatorKey: navigatorKey,
+        home: RetainedMapParking(
+          retention: first,
+          child: RetainedMapParking(
+            retention: second,
+            child: const Scaffold(body: Text('Home')),
+          ),
+        ),
+      ),
+    );
+
+    Future<void> visit(_CountingRetention retention, String label) async {
+      navigatorKey.currentState!.push(
+        MaterialPageRoute<void>(
+          builder: (_) => Scaffold(
+            body: RetainedMapPresenter<String>(
+              retention: retention,
+              config: label,
+              parkedConfig: '$label parked',
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      navigatorKey.currentState!.pop();
+      await tester.pumpAndSettle();
+    }
+
+    await visit(first, 'first');
+    expect(first.isParked, isTrue);
+
+    await visit(second, 'second');
+    expect(second.isParked, isTrue);
+    expect(first.isParked, isFalse);
+    expect(find.byType(_CountingView, skipOffstage: false), findsOneWidget);
+
+    tester.binding.handleMemoryPressure();
+    await tester.pump();
+    expect(second.isParked, isFalse);
+    expect(find.byType(_CountingView, skipOffstage: false), findsNothing);
+  });
 }
