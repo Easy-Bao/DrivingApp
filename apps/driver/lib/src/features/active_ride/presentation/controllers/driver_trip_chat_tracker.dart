@@ -19,8 +19,7 @@ final class DriverTripChatTracker {
   final ValueNotifier<int> unreadCount = ValueNotifier<int>(0);
   ChatRepository? _chatRepository;
   String? _driverId;
-  int _viewedPassengerMessagesCount = 0;
-  bool _isInitialCountFetched = false;
+  int _refreshVersion = 0;
   bool _disposed = false;
 
   Future<String> resolveDriverId() async {
@@ -39,49 +38,26 @@ final class DriverTripChatTracker {
     _chatRepository ??= _chatRepositoryFactory.create(currentUserId: driverId);
   }
 
-  void markCurrentUnreadViewed() {
-    _viewedPassengerMessagesCount += unreadCount.value;
-    _isInitialCountFetched = true;
-    unreadCount.value = 0;
-  }
-
-  Future<void> refreshUnreadCount(
-    String? rideId, {
-    bool markAllViewed = false,
-  }) async {
+  Future<void> refreshUnreadCount(String? rideId) async {
     if (_disposed || !_lifecycleCoordinator.isForeground) return;
+    final refreshVersion = ++_refreshVersion;
+    if (rideId == null || rideId.isEmpty) {
+      unreadCount.value = 0;
+      return;
+    }
     try {
-      if (rideId == null || rideId.isEmpty) return;
       final driverIdentifier = await resolveDriverId();
       if (_disposed || driverIdentifier.isEmpty) return;
       final chatRepository = _chatRepository;
       if (chatRepository == null) return;
 
       final result = await chatRepository.fetchRoomMessages(rideId);
-      if (_disposed) return;
+      if (_disposed || refreshVersion != _refreshVersion) return;
       if (result case Ok(value: final messages)) {
-        var passengerMessages = 0;
-        for (final message in messages) {
-          if (message.senderId != driverIdentifier) {
-            passengerMessages++;
-          }
-        }
-        if (markAllViewed) {
-          _viewedPassengerMessagesCount = passengerMessages;
-          _isInitialCountFetched = true;
-          unreadCount.value = 0;
-          return;
-        }
-        if (!_isInitialCountFetched) {
-          _viewedPassengerMessagesCount = 0;
-          _isInitialCountFetched = true;
-        }
-        final nextUnread = (passengerMessages - _viewedPassengerMessagesCount)
-            .clamp(0, passengerMessages)
-            .toInt();
-        if (nextUnread != unreadCount.value) {
-          unreadCount.value = nextUnread;
-        }
+        unreadCount.value = messages.where((message) {
+          return message.senderId != driverIdentifier &&
+              message.deliveryStatus != ChatMessageDeliveryStatus.seen;
+        }).length;
       }
     } catch (_) {}
   }

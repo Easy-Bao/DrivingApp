@@ -577,7 +577,6 @@ class _DriverTripPageState extends State<DriverTripPage> {
     final driverId = await _chatTracker.resolveDriverId();
     final rideId = _rideCubit.activeRideId;
     if (!mounted || driverId.isEmpty || rideId == null) return;
-    _chatTracker.markCurrentUnreadViewed();
     await context.pushNamed(
       ChatRoutes.chat,
       extra: {
@@ -588,10 +587,7 @@ class _DriverTripPageState extends State<DriverTripPage> {
       },
     );
     if (mounted) {
-      await _chatTracker.refreshUnreadCount(
-        _rideCubit.activeRideId,
-        markAllViewed: true,
-      );
+      await _chatTracker.refreshUnreadCount(_rideCubit.activeRideId);
     }
   }
 
