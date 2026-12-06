@@ -177,3 +177,49 @@ func TestRunExecutesPeriodicBidSweeperAndStopsBeforeClose(t *testing.T) {
 		t.Fatalf("expected redis_close last after bid sweeper drained, got %v", recorded)
 	}
 }
+
+func TestRunSweepsExpiredDriverLocationsInTheBackground(t *testing.T) {
+	listener, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatalf("listen failed: %v", err)
+	}
+	addr := listener.Addr().String()
+	_ = listener.Close()
+
+	subscriber := newTestSubscriber(nil)
+	var mu sync.Mutex
+	var events []string
+	swept := make(chan struct{})
+	var sweptOnce sync.Once
+	app := &Application{
+		server: &http.Server{
+			Addr:    addr,
+			Handler: http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusOK) }),
+		},
+		eventSubscriber:     subscriber,
+		redisClient:         backgroundTestRedisClient{mu: &mu, events: &events},
+		sweepDriverInterval: 10 * time.Millisecond,
+		sweepDriverLocations: func(context.Context) (int64, error) {
+			sweptOnce.Do(func() { close(swept) })
+			return 1, nil
+		},
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	runDone := make(chan error, 1)
+	go func() { runDone <- app.Run(ctx) }()
+	subscriber.signalReady()
+	select {
+	case <-swept:
+	case <-time.After(3 * time.Second):
+		t.Fatal("timed out waiting for the driver location sweep")
+	}
+	cancel()
+	select {
+	case err := <-runDone:
+		if err != nil {
+			t.Fatalf("Run() error = %v, want nil", err)
+		}
+	case <-time.After(3 * time.Second):
+		t.Fatal("Run() did not stop after cancellation")
+	}
+}

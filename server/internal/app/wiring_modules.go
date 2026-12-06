@@ -47,6 +47,7 @@ type applicationModules struct {
 	ridesRouter               *ridehttp.Router
 	dispatchRouter            *dispatchhttp.Router
 	dispatchService           *dispatchapplication.Service
+	sweepDriverLocations      func(context.Context) (int64, error)
 	reviewRouter              *reviewhttp.Router
 	adminRouter               *adminhttp.Router
 	locationService           *placesapplication.Service
@@ -353,6 +354,7 @@ func buildApplicationModules(dependencies httpRouterDependencies) applicationMod
 		ridesRouter:               ridesRouter,
 		dispatchRouter:            dispatchRouter,
 		dispatchService:           dispatchService,
+		sweepDriverLocations:      driverLocationStore.SweepExpired,
 		reviewRouter:              reviewRouter,
 		adminRouter:               adminRouter,
 		locationService:           locationService,

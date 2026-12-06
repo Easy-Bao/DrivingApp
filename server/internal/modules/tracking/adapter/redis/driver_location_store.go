@@ -204,16 +204,13 @@ type nearbyLookupTimings struct {
 	logger               *slog.Logger
 	enabled              bool
 	totalStartedAt       time.Time
-	cleanupDuration      time.Duration
 	geoSearchDuration    time.Duration
 	payloadFetchDuration time.Duration
 	decodeDuration       time.Duration
 	staleCleanupDuration time.Duration
-	expiredCount         int
 	candidateCount       int
 	validCount           int
 	staleCount           int
-	cleanupSucceeded     bool
 	outcome              string
 }
 
@@ -249,16 +246,13 @@ func (timings *nearbyLookupTimings) log() {
 	timings.logger.LogAttrs(timings.ctx, slog.LevelDebug, "nearby driver lookup stage timings",
 		slog.String("outcome", timings.outcome),
 		slog.Int64("total_us", timings.measure(timings.totalStartedAt).Microseconds()),
-		slog.Int64("expiry_cleanup_us", timings.cleanupDuration.Microseconds()),
 		slog.Int64("geo_search_us", timings.geoSearchDuration.Microseconds()),
 		slog.Int64("payload_fetch_us", timings.payloadFetchDuration.Microseconds()),
 		slog.Int64("decode_us", timings.decodeDuration.Microseconds()),
 		slog.Int64("stale_member_cleanup_us", timings.staleCleanupDuration.Microseconds()),
-		slog.Int("expired_count", timings.expiredCount),
 		slog.Int("candidate_count", timings.candidateCount),
 		slog.Int("valid_count", timings.validCount),
 		slog.Int("stale_count", timings.staleCount),
-		slog.Bool("expiry_cleanup_succeeded", timings.cleanupSucceeded),
 	)
 }
 
@@ -274,17 +268,6 @@ func (repository *DriverLocationStore) Nearby(
 	logger := repository.log()
 	timings := newNearbyLookupTimings(ctx, logger)
 	defer timings.log()
-
-	// GEO members do not support individual TTLs. Sweep the companion expiry
-	// index before searching so expired payloads cannot consume result slots.
-	cleanupStartedAt := timings.start()
-	var cleanupErr error
-	timings.expiredCount, cleanupErr = repository.cleanupExpiredDriversBounded(ctx)
-	timings.cleanupDuration = timings.measure(cleanupStartedAt)
-	timings.cleanupSucceeded = cleanupErr == nil
-	if cleanupErr != nil {
-		logger.WarnContext(ctx, "clean up expired driver locations failed", "error", cleanupErr)
-	}
 
 	// GeoSearchLocation expects a nested RESP3 response, but Redis/Valkey returns
 	// a flat member list when coordinates are omitted; keep GeoSearch.

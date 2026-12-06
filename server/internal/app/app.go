@@ -32,6 +32,7 @@ import (
 const (
 	_defaultPruneRefreshInterval = 15 * time.Minute
 	_defaultSweepBidInterval     = 10 * time.Second
+	_defaultSweepDriverInterval  = 5 * time.Second
 	_defaultBackgroundTimeout    = 10 * time.Second
 )
 
@@ -47,6 +48,8 @@ type Application struct {
 	pruneRefreshInterval time.Duration
 	expireBidSessions    func(context.Context) (int64, error)
 	expireBidInterval    time.Duration
+	sweepDriverLocations func(context.Context) (int64, error)
+	sweepDriverInterval  time.Duration
 	logger               *slog.Logger
 }
 
@@ -234,6 +237,8 @@ func New(ctx context.Context, config Config) (*Application, error) {
 		pruneRefreshInterval: _defaultPruneRefreshInterval,
 		expireBidSessions:    modules.dispatchService.ExpireElapsedSessions,
 		expireBidInterval:    _defaultSweepBidInterval,
+		sweepDriverLocations: modules.sweepDriverLocations,
+		sweepDriverInterval:  _defaultSweepDriverInterval,
 		logger:               applicationLogger,
 	}
 	closePostgresPool = false
@@ -316,12 +321,22 @@ func (application *Application) Run(ctx context.Context) error {
 		_defaultBackgroundTimeout,
 		application.expireBidSessions,
 	)
+	sweepDriversDone := startPeriodicTask(
+		monitorContext,
+		applicationLogger,
+		"sweep expired driver locations",
+		application.sweepDriverInterval,
+		_defaultSweepDriverInterval,
+		_defaultBackgroundTimeout,
+		application.sweepDriverLocations,
+	)
 	defer func() {
 		stopMonitoring()
 		<-monitorDone
 		<-migrationDone
 		<-pruneDone
 		<-sweepBidsDone
+		<-sweepDriversDone
 	}()
 
 	serverErrors := make(chan error, 1)
