@@ -61,27 +61,33 @@ class SearchDestinationBar extends StatelessWidget {
                         ),
                         child: Row(
                           children: [
-                            GestureDetector(
-                              key: const ValueKey('search-destination-back'),
-                              onTap: onBackTap,
-                              child: SizedBox(
-                                width: AppSize.minimumTouchTarget,
-                                height: AppSize.minimumTouchTarget,
-                                child: Center(
-                                  child: AnimatedSwitcher(
-                                    duration: const Duration(milliseconds: 200),
-                                    transitionBuilder: (child, animation) =>
-                                        ScaleTransition(
-                                          scale: animation,
-                                          child: child,
-                                        ),
-                                    child: Icon(
-                                      t > 0.4
-                                          ? LucideIcons.arrow_left
-                                          : LucideIcons.search,
-                                      key: ValueKey(t > 0.4),
-                                      color: colors.onSurface,
-                                      size: 20,
+                            Semantics(
+                              button: true,
+                              label: 'Back',
+                              child: GestureDetector(
+                                key: const ValueKey('search-destination-back'),
+                                onTap: onBackTap,
+                                child: SizedBox(
+                                  width: AppSize.minimumTouchTarget,
+                                  height: AppSize.minimumTouchTarget,
+                                  child: Center(
+                                    child: AnimatedSwitcher(
+                                      duration: const Duration(
+                                        milliseconds: 200,
+                                      ),
+                                      transitionBuilder: (child, animation) =>
+                                          ScaleTransition(
+                                            scale: animation,
+                                            child: child,
+                                          ),
+                                      child: Icon(
+                                        t > 0.4
+                                            ? LucideIcons.arrow_left
+                                            : LucideIcons.search,
+                                        key: ValueKey(t > 0.4),
+                                        color: colors.onSurface,
+                                        size: 20,
+                                      ),
                                     ),
                                   ),
                                 ),
@@ -118,16 +124,20 @@ class SearchDestinationBar extends StatelessWidget {
                               ),
                             ),
                             if (searchController.text.isNotEmpty)
-                              GestureDetector(
-                                onTap: onClearSearch,
-                                child: SizedBox(
-                                  width: AppSize.minimumTouchTarget,
-                                  height: AppSize.minimumTouchTarget,
-                                  child: Center(
-                                    child: Icon(
-                                      LucideIcons.x,
-                                      size: 18,
-                                      color: colors.onSurfaceVariant,
+                              Semantics(
+                                button: true,
+                                label: 'Clear search',
+                                child: GestureDetector(
+                                  onTap: onClearSearch,
+                                  child: SizedBox(
+                                    width: AppSize.minimumTouchTarget,
+                                    height: AppSize.minimumTouchTarget,
+                                    child: Center(
+                                      child: Icon(
+                                        LucideIcons.x,
+                                        size: 18,
+                                        color: colors.onSurfaceVariant,
+                                      ),
                                     ),
                                   ),
                                 ),
@@ -137,31 +147,35 @@ class SearchDestinationBar extends StatelessWidget {
                                 opacity: mapPinFadeAnimation,
                                 child: Transform.scale(
                                   scale: ((t - 0.4) / 0.6).clamp(0.0, 1.0),
-                                  child: GestureDetector(
-                                    key: const ValueKey(
-                                      'search-destination-map-pin',
-                                    ),
-                                    onTap: onOpenMapPin,
-                                    child: Material(
-                                      color: colors.surface.withValues(
-                                        alpha: 0,
+                                  child: Semantics(
+                                    button: true,
+                                    label: 'Pick on map',
+                                    child: GestureDetector(
+                                      key: const ValueKey(
+                                        'search-destination-map-pin',
                                       ),
-                                      child: SizedBox(
-                                        width: AppSize.minimumTouchTarget,
-                                        height: AppSize.minimumTouchTarget,
-                                        child: Center(
-                                          child: Container(
-                                            width: 36,
-                                            height: 36,
-                                            decoration: BoxDecoration(
-                                              color: colors
-                                                  .surfaceContainerHighest,
-                                              shape: BoxShape.circle,
-                                            ),
-                                            child: Icon(
-                                              LucideIcons.map_pin,
-                                              color: colors.onSurface,
-                                              size: 18,
+                                      onTap: onOpenMapPin,
+                                      child: Material(
+                                        color: colors.surface.withValues(
+                                          alpha: 0,
+                                        ),
+                                        child: SizedBox(
+                                          width: AppSize.minimumTouchTarget,
+                                          height: AppSize.minimumTouchTarget,
+                                          child: Center(
+                                            child: Container(
+                                              width: 36,
+                                              height: 36,
+                                              decoration: BoxDecoration(
+                                                color: colors
+                                                    .surfaceContainerHighest,
+                                                shape: BoxShape.circle,
+                                              ),
+                                              child: Icon(
+                                                LucideIcons.map_pin,
+                                                color: colors.onSurface,
+                                                size: 18,
+                                              ),
                                             ),
                                           ),
                                         ),
@@ -197,41 +211,45 @@ class SearchDestinationBar extends StatelessWidget {
                     opacity: collapsedControlsFadeAnimation,
                     child: Transform.scale(
                       scale: (1.0 - t * 0.5).clamp(0.0, 1.0),
-                      child: GestureDetector(
-                        key: const ValueKey('search-destination-map-pin'),
-                        onTap: onOpenMapPin,
-                        child: SizedBox(
-                          width: AppSize.minimumTouchTarget,
-                          height: AppSize.minimumTouchTarget,
-                          child: Hero(
-                            tag: BookingRoutes.mapPinHeroTag,
-                            child: FittedBox(
-                              child: Material(
-                                color: colors.surface.withValues(alpha: 0),
-                                child: Container(
-                                  width: AppSize.minimumTouchTarget,
-                                  height: AppSize.minimumTouchTarget,
-                                  decoration: BoxDecoration(
-                                    color: colors.surface,
-                                    shape: BoxShape.circle,
-                                    border: Border.all(
-                                      color: colors.outlineVariant,
-                                    ),
-                                    boxShadow: [
-                                      BoxShadow(
-                                        color: colors.onSurface.withValues(
-                                          alpha: 0.08,
-                                        ),
-                                        blurRadius: 15,
-                                        offset: const Offset(0, 4),
+                      child: Semantics(
+                        button: true,
+                        label: 'Pick on map',
+                        child: GestureDetector(
+                          key: const ValueKey('search-destination-map-pin'),
+                          onTap: onOpenMapPin,
+                          child: SizedBox(
+                            width: AppSize.minimumTouchTarget,
+                            height: AppSize.minimumTouchTarget,
+                            child: Hero(
+                              tag: BookingRoutes.mapPinHeroTag,
+                              child: FittedBox(
+                                child: Material(
+                                  color: colors.surface.withValues(alpha: 0),
+                                  child: Container(
+                                    width: AppSize.minimumTouchTarget,
+                                    height: AppSize.minimumTouchTarget,
+                                    decoration: BoxDecoration(
+                                      color: colors.surface,
+                                      shape: BoxShape.circle,
+                                      border: Border.all(
+                                        color: colors.outlineVariant,
                                       ),
-                                    ],
-                                  ),
-                                  child: Center(
-                                    child: Icon(
-                                      LucideIcons.map_pin,
-                                      color: colors.onSurface,
-                                      size: 20,
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: colors.onSurface.withValues(
+                                            alpha: 0.08,
+                                          ),
+                                          blurRadius: 15,
+                                          offset: const Offset(0, 4),
+                                        ),
+                                      ],
+                                    ),
+                                    child: Center(
+                                      child: Icon(
+                                        LucideIcons.map_pin,
+                                        color: colors.onSurface,
+                                        size: 20,
+                                      ),
                                     ),
                                   ),
                                 ),

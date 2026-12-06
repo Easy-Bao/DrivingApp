@@ -122,6 +122,14 @@ class _RideConfirmationSliderState extends State<RideConfirmationSlider> {
                         : null,
                     hint: widget.hint,
                     enabled: canInteract,
+                    // A screen reader double tap confirms at once instead of
+                    // stepping the slider across nine increments.
+                    onTap: canInteract
+                        ? () {
+                            widget.onProgressChanged(1);
+                            widget.onConfirmed();
+                          }
+                        : null,
                     onIncrease: canInteract
                         ? () {
                             final nextProgress = (progress + 0.1)

@@ -66,4 +66,41 @@ void main() {
     expect(completionCount, 1);
     semantics.dispose();
   });
+
+  testWidgets('a screen reader double tap confirms in one action', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    var progress = 0.0;
+    var completionCount = 0;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Padding(
+            padding: const EdgeInsets.all(16),
+            child: StatefulBuilder(
+              builder: (context, setState) => RideConfirmationSlider(
+                label: 'Slide to complete trip',
+                releaseLabel: 'Release to complete',
+                processingLabel: 'Completing trip…',
+                hint: 'Swipe right to complete the trip.',
+                isProcessing: false,
+                progress: progress,
+                onProgressChanged: (value) => setState(() => progress = value),
+                onConfirmed: () => completionCount++,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    tester.semantics.tap(find.semantics.byLabel('Slide to complete trip'));
+    await tester.pump();
+
+    expect(completionCount, 1);
+    expect(progress, 1);
+    semantics.dispose();
+  });
 }
