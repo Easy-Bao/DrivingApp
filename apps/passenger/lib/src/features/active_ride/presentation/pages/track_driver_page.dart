@@ -94,6 +94,11 @@ class _TrackDriverPageState extends State<TrackDriverPage> {
     )..start();
     _listenToRealtime();
     unawaited(_loadDriverContact());
+    // Trip status must not wait on the map: without a map token or after a
+    // native map failure the passenger still needs status and completion.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _startTracking();
+    });
   }
 
   Future<void> _loadDriverContact() async {
@@ -173,7 +178,6 @@ class _TrackDriverPageState extends State<TrackDriverPage> {
 
   void _onMapCreated(AppMapController controller) {
     _mapController.onMapCreated(controller);
-    _startTracking();
   }
 
   void _startTracking() {

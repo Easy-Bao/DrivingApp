@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:foundation/foundation.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:passenger/src/core/session/session_store.dart';
+import 'package:passenger/src/core/telemetry/background_telemetry.dart';
 import 'package:passenger/src/features/active_ride/active_ride.dart';
 import 'package:passenger/src/features/active_ride/domain/repositories/track_repository.dart';
 import 'package:passenger/src/features/active_ride/presentation/bloc/track_driver_cubit.dart';
@@ -13,6 +14,8 @@ import 'package:passenger/src/features/active_ride/presentation/bloc/track_drive
 class MockTrackRepo extends Mock implements TrackRepository {}
 
 class MockSecureSessionService extends Mock implements SessionStore {}
+
+class MockBackgroundTelemetry extends Mock implements BackgroundTelemetry {}
 
 TrackDriverCubit _makeCubit(TrackRepository repo, SessionStore session) =>
     TrackDriverCubit(
@@ -463,6 +466,65 @@ void main() {
 
       verify(() => repo.getRideStatusUpdate('ride-1')).called(1);
     });
+
+    test(
+      'restarts background location sharing for a trip in progress',
+      () async {
+        final lifecycleCoordinator = AppLifecycleCoordinator();
+        final telemetry = MockBackgroundTelemetry();
+        when(telemetry.start).thenAnswer((_) async {});
+        when(telemetry.stop).thenAnswer((_) async {});
+        final cubit = TrackDriverCubit(
+          repository: repo,
+          sessionService: session,
+          lifecycleCoordinator: lifecycleCoordinator,
+          backgroundTelemetryService: telemetry,
+        );
+        addTearDown(() async {
+          await cubit.close();
+          await lifecycleCoordinator.dispose();
+        });
+        when(() => repo.getRideStatusUpdate('ride-1')).thenAnswer(
+          (_) async => const Ok(
+            RideUpdate(
+              status: RideStatus.accepted,
+              driverId: 'drv-1',
+              driverName: 'Driver',
+              vehiclePlate: 'ABC-123',
+              vehicleType: 'Sedan',
+            ),
+          ),
+        );
+        when(() => repo.fetchDriverLocation('ride-1')).thenAnswer(
+          (_) async =>
+              const Ok(DriverLocation(latitude: 7.828, longitude: 123.434)),
+        );
+        when(
+          () => repo.getDriverRoute(
+            startLat: any(named: 'startLat'),
+            startLng: any(named: 'startLng'),
+            endLat: any(named: 'endLat'),
+            endLng: any(named: 'endLng'),
+          ),
+        ).thenAnswer((_) async => null);
+        when(() => session.readActiveRideId())
+            .thenAnswer((_) async => 'ride-1');
+
+        await cubit.startTracking(
+          startLat: 7.828,
+          startLng: 123.434,
+          endLat: 7.830,
+          endLng: 123.436,
+          rideId: 'ride-1',
+          driverId: 'drv-1',
+          driverName: 'Driver',
+          vehiclePlate: 'ABC-123',
+          vehicleType: 'Sedan',
+        );
+
+        verify(telemetry.start).called(1);
+      },
+    );
 
     test('ignores a stale synchronization after a newer trip starts', () async {
       final firstStatusStarted = Completer<void>();

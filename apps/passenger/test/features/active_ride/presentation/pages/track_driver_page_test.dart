@@ -47,7 +47,60 @@ final class _MapPlatform extends MapboxMapsFlutterPlatform {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
+// Tracking starts after the first frame whether or not a map appears; these
+// chat tests keep it pending so it does not reach the unstubbed repository.
+void _holdTracking(_Session session) {
+  when(() => session.saveActiveRideId(any()))
+      .thenAnswer((_) => Completer<void>().future);
+}
+
 void main() {
+  testWidgets('starts trip tracking without waiting for the map', (
+    tester,
+  ) async {
+    MapboxMapsFlutterPlatform.instance = _MapPlatform();
+    final session = _Session();
+    _holdTracking(session);
+    when(() => session.readPassengerId()).thenAnswer((_) async => '7');
+    when(() => session.readChatReadAt('ride-1'))
+        .thenAnswer((_) => Completer<DateTime?>().future);
+    final lifecycle = AppLifecycleCoordinator();
+    final cubit = TrackDriverCubit(
+      repository: _Repository(),
+      sessionService: session,
+      lifecycleCoordinator: lifecycle,
+    );
+    addTearDown(cubit.close);
+    addTearDown(lifecycle.dispose);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: BlocProvider.value(
+          value: cubit,
+          child: TrackDriverPage(
+            ride: const RideSnapshot(
+              id: 'ride-1',
+              status: 'accepted',
+              pickupName: 'Pickup',
+              dropoffName: 'Dropoff',
+              pickupLatitude: 14.6,
+              pickupLongitude: 120.9,
+            ),
+            trackRepository: _Repository(),
+            chatRepositoryFactory: _ChatFactory(),
+            sessionService: session,
+            lifecycleCoordinator: lifecycle,
+            onRideTerminated: () {},
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    verify(() => session.saveActiveRideId('ride-1')).called(1);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets(
     'leaving during chat initialization cannot create a leaked repository',
     (tester) async {
@@ -56,6 +109,7 @@ void main() {
       final factory = _ChatFactory();
       final readAt = Completer<DateTime?>();
       when(() => session.readPassengerId()).thenAnswer((_) async => '7');
+      _holdTracking(session);
       when(() => session.readChatReadAt('ride-1'))
           .thenAnswer((_) => readAt.future);
       final lifecycle = AppLifecycleCoordinator();
@@ -109,6 +163,7 @@ void main() {
       DateTime? savedReadAt;
 
       when(() => session.readPassengerId()).thenAnswer((_) async => '7');
+      _holdTracking(session);
       when(() => session.readChatReadAt('ride-1'))
           .thenAnswer((_) async => savedReadAt);
       when(() => session.saveChatReadAt('ride-1', any()))

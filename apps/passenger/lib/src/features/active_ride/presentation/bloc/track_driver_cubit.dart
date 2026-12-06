@@ -115,6 +115,10 @@ class TrackDriverCubit extends Cubit<TrackDriverState> {
     if (!syncSession.isCompleted &&
         _isCurrentTrackingOperation(trackingGeneration)) {
       _startTrackingTask(syncSession);
+      // A cold start stops the previous background service, and a trip
+      // restored after launch never passes through offer acceptance, so the
+      // tracker restarts it for any trip that is still in progress.
+      unawaited(_startBackgroundTelemetry());
     }
   }
 
@@ -361,6 +365,16 @@ class TrackDriverCubit extends Cubit<TrackDriverState> {
         !_isCancellingTrip &&
         !_isEmergencyStopping &&
         generation == _trackingGeneration;
+  }
+
+  Future<void> _startBackgroundTelemetry() async {
+    final service = backgroundTelemetryService;
+    if (service == null) return;
+    try {
+      await service.start();
+    } catch (error) {
+      dev.log('Unable to start passenger background telemetry: $error');
+    }
   }
 
   Future<void> _stopBackgroundTelemetry() async {

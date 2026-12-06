@@ -10,6 +10,7 @@ import 'package:passenger/src/core/session/session_store.dart';
 import 'package:passenger/src/features/active_ride/domain/repositories/track_repository.dart';
 import 'package:passenger/src/features/active_ride/presentation/pages/track_driver_page.dart';
 import 'package:passenger/src/features/home/home_routes.dart';
+import 'package:passenger/src/features/ride_history/ride_history_routes.dart';
 
 class TrackDriverPageLoader extends StatefulWidget {
   const TrackDriverPageLoader({
@@ -79,10 +80,7 @@ class _TrackDriverPageLoaderState extends State<TrackDriverPageLoader> {
         if (mounted) {
           if (snapshot.isTerminal) {
             unawaited(widget.sessionService.saveActiveRideId(''));
-            setState(() {
-              _errorMessage = null;
-              _isLoading = false;
-            });
+            _leaveEndedRide(snapshot);
           } else {
             setState(() {
               _ride = snapshot;
@@ -93,6 +91,21 @@ class _TrackDriverPageLoaderState extends State<TrackDriverPageLoader> {
         }
       },
     );
+  }
+
+  // A trip that ended while the app was closed goes to its receipt and
+  // rating, or home when it was canceled, rather than an error.
+  void _leaveEndedRide(RideSnapshot snapshot) {
+    widget.onRideTerminated();
+    if (RideStatus.fromString(snapshot.status) == RideStatus.completed) {
+      context.pushReplacementNamed(
+        RideHistoryRoutes.tripCompletion,
+        extra: snapshot,
+      );
+      return;
+    }
+    AppSnackBar.show(context, 'This trip has ended.');
+    context.goNamed(HomeRoutes.home);
   }
 
   @override
