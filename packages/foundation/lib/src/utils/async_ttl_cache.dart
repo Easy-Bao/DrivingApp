@@ -61,6 +61,11 @@ class AsyncTtlCache<K, V>({
       _values.remove(key);
       return null;
     }
+    // Map iteration follows insertion order, so moving a hit to the end
+    // keeps the least recently used entry first.
+    _values
+      ..remove(key)
+      ..[key] = entry;
     return entry;
   }
 
@@ -70,18 +75,7 @@ class AsyncTtlCache<K, V>({
     _values.remove(key);
     _values[key] = _AsyncTtlCacheEntry(value: value, createdAt: now);
     while (_values.length > maxEntries) {
-      K? oldestKey;
-      DateTime? oldestCreatedAt;
-      for (final entry in _values.entries) {
-        final currentOldest = oldestCreatedAt;
-        if (currentOldest == null ||
-            entry.value.createdAt.isBefore(currentOldest)) {
-          oldestKey = entry.key;
-          oldestCreatedAt = entry.value.createdAt;
-        }
-      }
-      if (oldestKey == null) return;
-      _values.remove(oldestKey);
+      _values.remove(_values.keys.first);
     }
   }
 }

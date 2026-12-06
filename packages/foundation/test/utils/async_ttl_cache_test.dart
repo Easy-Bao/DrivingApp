@@ -126,4 +126,22 @@ void main() {
     expect(reloadedFirst, isTrue);
     expect(value, 10);
   });
+
+  test('keeps recently read entries when evicting', () async {
+    var now = DateTime(2026, 8, 28, 12);
+    final cache = AsyncTtlCache<String, int>(
+      ttl: const Duration(minutes: 5),
+      maxEntries: 2,
+      clock: () => now,
+    );
+
+    await cache.getOrLoad('first', () async => 1);
+    now = now.add(const Duration(seconds: 1));
+    await cache.getOrLoad('second', () async => 2);
+    expect(await cache.getOrLoad('first', () async => 10), 1);
+    await cache.getOrLoad('third', () async => 3);
+
+    expect(await cache.getOrLoad('first', () async => 10), 1);
+    expect(await cache.getOrLoad('second', () async => 20), 20);
+  });
 }
