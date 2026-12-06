@@ -1,3 +1,4 @@
+import 'package:core_domain/core_domain.dart';
 import 'package:equatable/equatable.dart';
 
 class ProfileState extends Equatable {
@@ -9,7 +10,7 @@ class ProfileState extends Equatable {
     this.gender = '',
     this.avatarPath = '',
     this.avatarUrl = '',
-    this.avatarData = '',
+    this.avatar,
     this.isLoading = false,
     this.isSaving = false,
     this.errorMessage,
@@ -22,7 +23,7 @@ class ProfileState extends Equatable {
   final String gender;
   final String avatarPath;
   final String avatarUrl;
-  final String avatarData;
+  final AvatarImage? avatar;
   final bool isLoading;
   final bool isSaving;
   final String? errorMessage;
@@ -39,7 +40,7 @@ class ProfileState extends Equatable {
     String? gender,
     String? avatarPath,
     String? avatarUrl,
-    String? avatarData,
+    AvatarImage? avatar,
     bool? isLoading,
     bool? isSaving,
     String? errorMessage,
@@ -55,7 +56,7 @@ class ProfileState extends Equatable {
       gender: gender ?? this.gender,
       avatarPath: avatarPath ?? this.avatarPath,
       avatarUrl: avatarUrl ?? this.avatarUrl,
-      avatarData: avatarData ?? this.avatarData,
+      avatar: avatar ?? this.avatar,
       isLoading: isLoading ?? this.isLoading,
       isSaving: isSaving ?? this.isSaving,
       errorMessage: clearError ? null : errorMessage ?? this.errorMessage,
@@ -74,7 +75,7 @@ class ProfileState extends Equatable {
     gender,
     avatarPath,
     avatarUrl,
-    avatarData,
+    avatar,
     isLoading,
     isSaving,
     errorMessage,

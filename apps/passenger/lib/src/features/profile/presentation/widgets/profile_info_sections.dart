@@ -1,3 +1,4 @@
+import 'package:core_domain/core_domain.dart';
 import 'package:design_system/design_system.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:material_ui/material_ui.dart';
@@ -8,13 +9,13 @@ class ProfileInfoHero extends StatelessWidget {
     super.key,
     required this.initials,
     required this.avatarPath,
-    required this.avatarData,
+    required this.avatar,
     required this.onPickPhoto,
   });
 
   final String initials;
   final String avatarPath;
-  final String avatarData;
+  final AvatarImage? avatar;
   final VoidCallback onPickPhoto;
 
   @override
@@ -24,7 +25,7 @@ class ProfileInfoHero extends StatelessWidget {
         key: const ValueKey<String>('passenger-profile-avatar'),
         initials: initials,
         imagePath: avatarPath,
-        imageData: avatarData,
+        image: avatar,
         size: 96,
         onCameraTap: onPickPhoto,
       ),

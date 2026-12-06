@@ -70,8 +70,8 @@ void main() {
     result.fold((failure) => fail('profile save failed: ${failure.message}'), (
       profile,
     ) {
-      expect(profile.avatarPath, avatarFile.path);
-      expect(profile.avatarData, isNotEmpty);
+      expect(profile.avatarPath, isEmpty);
+      expect(profile.avatar?.bytes, avatarBytes);
       expect(profile.avatarUrl, '/api/v1/passengers/42/avatar');
     });
     verify(
@@ -94,6 +94,45 @@ void main() {
       'address': '',
       'gender': 'Female',
     });
+  });
+
+  test('shows the downloaded photo over a stale picked file path', () async {
+    final remoteDataSource = MockProfileRemoteDataSource();
+    final sessionService = MockSecureSessionService();
+    when(() => sessionService.readPassengerId()).thenAnswer((_) async => '42');
+    when(() => sessionService.readProfile('42')).thenAnswer(
+      (_) async => {'name': 'Passenger', 'avatar_path': '/tmp/old-pick.png'},
+    );
+    when(() => remoteDataSource.fetchProfile('42')).thenAnswer(
+      (_) async => const {
+        'id': 1,
+        'user_id': 42,
+        'name': 'Passenger',
+        'avatar_url': '/api/v1/passengers/42/avatar',
+      },
+    );
+    when(() => remoteDataSource.fetchProfileAvatar('42'))
+        .thenAnswer((_) async => const <int>[5, 6, 7]);
+
+    final repository = ProfileRepositoryImpl(
+      remoteDataSource: remoteDataSource,
+      sessionService: sessionService,
+    );
+    final result = await repository.refreshProfile();
+
+    result.fold(
+      (failure) => fail('profile refresh failed: ${failure.message}'),
+      (profile) {
+        expect(profile.avatarPath, isEmpty);
+        expect(profile.avatar?.bytes, const <int>[5, 6, 7]);
+      },
+    );
+    final saved =
+        verify(() => sessionService.saveProfile('42', captureAny()))
+                .captured
+                .single
+            as Map<String, dynamic>;
+    expect(saved.containsKey('avatar_path'), isFalse);
   });
 
   test(
@@ -176,7 +215,7 @@ void main() {
 
     final firstResult = await repository.refreshProfile();
     expect(firstResult.isOk, isTrue);
-    expect((await repository.getCachedProfile()).avatarData, isNotEmpty);
+    expect((await repository.getCachedProfile()).avatar, isNotNull);
 
     activePassengerId = '99';
     final secondResult = await repository.refreshProfile();
@@ -185,14 +224,14 @@ void main() {
         fail('Expected second profile refresh to succeed: ${failure.message}');
       case Ok(:final value):
         expect(value.name, 'Passenger B');
-        expect(value.avatarData, isEmpty);
+        expect(value.avatar, isNull);
     }
-    expect((await repository.getCachedProfile()).avatarData, isEmpty);
+    expect((await repository.getCachedProfile()).avatar, isNull);
 
     activePassengerId = '42';
     await repository.refreshProfile();
-    expect((await repository.getCachedProfile()).avatarData, isNotEmpty);
+    expect((await repository.getCachedProfile()).avatar, isNotNull);
     repository.clearCachedProfile();
-    expect((await repository.getCachedProfile()).avatarData, isEmpty);
+    expect((await repository.getCachedProfile()).avatar, isNull);
   });
 }

@@ -1,13 +1,20 @@
+import 'dart:convert';
+
+import 'package:core_domain/core_domain.dart';
 import 'package:design_system/design_system.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:passenger/src/features/profile/presentation/widgets/profile_photo_viewer.dart';
 
 void main() {
-  const validPngBase64 =
-      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+  final validPng = AvatarImage(
+    base64Decode(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+    ),
+    version: 1,
+  );
 
-  Widget buildHost({required String imagePath, required String imageData}) {
+  Widget buildHost({required String imagePath, required AvatarImage? image}) {
     return MaterialApp(
       theme: AppTheme.main,
       home: Builder(
@@ -18,7 +25,7 @@ void main() {
               onPressed: () => showProfilePhotoViewer(
                 context,
                 imagePath: imagePath,
-                imageData: imageData,
+                image: image,
               ),
               child: const Text('Open'),
             ),
@@ -35,9 +42,7 @@ void main() {
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
 
-      await tester.pumpWidget(
-        buildHost(imagePath: '', imageData: validPngBase64),
-      );
+      await tester.pumpWidget(buildHost(imagePath: '', image: validPng));
       await tester.tap(find.byKey(const ValueKey<String>('open-photo-viewer')));
       await tester.pumpAndSettle();
 
@@ -97,7 +102,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           theme: AppTheme.main,
-          home: const ProfilePhotoViewer(imagePath: '', imageData: ''),
+          home: const ProfilePhotoViewer(imagePath: '', image: null),
         ),
       );
 

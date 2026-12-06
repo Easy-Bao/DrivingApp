@@ -1,14 +1,19 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:core_domain/core_domain.dart';
 import 'package:design_system/design_system.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:passenger/src/features/profile/presentation/widgets/profile_avatar.dart';
 
 void main() {
-  const validPngBase64 =
-      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+  final photo = AvatarImage(
+    base64Decode(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+    ),
+    version: 1,
+  );
 
   Uint8List? extractMemoryImageBytes(WidgetTester tester) {
     final image = tester.widget<Image>(find.byType(Image));
@@ -21,45 +26,26 @@ void main() {
     return null;
   }
 
-  testWidgets(
-    'ProfileAvatar reuses cached decoded bytes across parent rebuilds',
-    (tester) async {
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.main,
-          home: const Scaffold(
-            body: ProfileAvatar(initials: 'JD', imageData: validPngBase64),
-          ),
-        ),
-      );
-
-      final firstBytes = extractMemoryImageBytes(tester);
-      expect(firstBytes, isNotNull);
-      expect(firstBytes, base64Decode(validPngBase64));
-
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.main,
-          home: const Scaffold(
-            body: ProfileAvatar(initials: 'JX', imageData: validPngBase64),
-          ),
-        ),
-      );
-
-      final secondBytes = extractMemoryImageBytes(tester);
-      expect(identical(firstBytes, secondBytes), isTrue);
-    },
-  );
-
-  testWidgets('ProfileAvatar falls back to initials for malformed base64', (
+  testWidgets('ProfileAvatar draws the photo bytes it is given', (
     tester,
   ) async {
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.main,
-        home: const Scaffold(
-          body: ProfileAvatar(initials: 'AB', imageData: '%%%not-base64%%%'),
+        home: Scaffold(
+          body: ProfileAvatar(initials: 'JD', image: photo),
         ),
+      ),
+    );
+
+    expect(identical(extractMemoryImageBytes(tester), photo.bytes), isTrue);
+  });
+
+  testWidgets('ProfileAvatar shows initials without a photo', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.main,
+        home: const Scaffold(body: ProfileAvatar(initials: 'AB')),
       ),
     );
 

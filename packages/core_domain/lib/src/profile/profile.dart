@@ -1,4 +1,5 @@
 import 'package:core_domain/src/internal/json_parsing.dart';
+import 'package:core_domain/src/profile/avatar_image.dart';
 import 'package:equatable/equatable.dart';
 
 class const Profile({
@@ -12,7 +13,7 @@ class const Profile({
   this.gender = '',
   this.avatarPath = '',
   this.avatarUrl = '',
-  this.avatarData = '',
+  this.avatar,
   this.vehicleType = '',
   this.plateNumber = '',
   this.rating,
@@ -28,7 +29,7 @@ class const Profile({
   final String gender;
   final String avatarPath;
   final String avatarUrl;
-  final String avatarData;
+  final AvatarImage? avatar;
   final String vehicleType;
   final String plateNumber;
   final double? rating;
@@ -66,8 +67,6 @@ class const Profile({
       avatarPath:
           _readString(payload, const ['avatar_path', 'avatarPath']) ?? '',
       avatarUrl: _readString(payload, const ['avatar_url', 'avatarUrl']) ?? '',
-      avatarData:
-          _readString(payload, const ['avatar_data', 'avatarData']) ?? '',
       vehicleType:
           _readString(payload, const ['vehicle_type', 'vehicleType']) ?? '',
       plateNumber:
@@ -123,7 +122,7 @@ class const Profile({
     gender,
     avatarPath,
     avatarUrl,
-    avatarData,
+    avatar,
     vehicleType,
     plateNumber,
     rating,

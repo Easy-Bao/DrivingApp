@@ -1,11 +1,11 @@
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:core_domain/core_domain.dart';
 import 'package:design_system/design_system.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:passenger/src/features/profile/presentation/bloc/profile_cubit.dart';
-import 'package:passenger/src/features/profile/presentation/widgets/profile_avatar.dart';
 
 class ProfileTabAvatar extends StatelessWidget {
   const ProfileTabAvatar({
@@ -21,12 +21,12 @@ class ProfileTabAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BlocSelector<ProfileCubit, ProfileState, (String, String)>(
+    return BlocSelector<ProfileCubit, ProfileState, (String, AvatarImage?)>(
       bloc: profileCubit,
-      selector: (state) => (state.avatarPath.trim(), state.avatarData),
+      selector: (state) => (state.avatarPath.trim(), state.avatar),
       builder: (context, avatar) {
-        final (path, data) = avatar;
-        final bytes = ProfileAvatar.decodeImageData(data);
+        final (path, image) = avatar;
+        final bytes = image?.bytes;
         final fallback = Icon(
           fallbackIcon,
           size: AppSize.navigationIcon,

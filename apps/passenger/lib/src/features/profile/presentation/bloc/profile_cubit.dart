@@ -39,7 +39,7 @@ class ProfileCubit extends Cubit<ProfileState> {
           gender: cached.gender,
           avatarPath: cached.avatarPath,
           avatarUrl: cached.avatarUrl,
-          avatarData: cached.avatarData,
+          avatar: cached.avatar,
           isLoading: refreshRemote,
         ),
       );
@@ -67,7 +67,7 @@ class ProfileCubit extends Cubit<ProfileState> {
               gender: value.gender,
               avatarPath: value.avatarPath,
               avatarUrl: value.avatarUrl,
-              avatarData: value.avatarData,
+              avatar: value.avatar,
               isLoading: false,
             ),
           );
@@ -132,9 +132,9 @@ class ProfileCubit extends Cubit<ProfileState> {
             email: value.email,
             address: value.address,
             gender: value.gender.isEmpty ? gender : value.gender,
-            avatarPath: avatarPath,
+            avatarPath: value.avatarPath,
             avatarUrl: value.avatarUrl,
-            avatarData: value.avatarData,
+            avatar: value.avatar,
             isSaving: false,
           ),
         );

@@ -1,7 +1,9 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:bloc_test/bloc_test.dart';
+import 'package:core_domain/core_domain.dart';
 import 'package:design_system/design_system.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -552,15 +554,19 @@ void main() {
   testWidgets(
     'offers View profile picture for a saved avatar and opens the full-screen viewer',
     (tester) async {
-      const validPngBase64 =
-          'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+      final validPng = AvatarImage(
+        base64Decode(
+          'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+        ),
+        version: 1,
+      );
       when(() => profileCubit.state).thenReturn(
-        const ProfileState(
+        ProfileState(
           name: 'Test Passenger',
           phone: '+639170000001',
           email: 'passenger@example.com',
           gender: 'Female',
-          avatarData: validPngBase64,
+          avatar: validPng,
         ),
       );
 

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:developer' as developer;
 import 'dart:io';
 
+import 'package:core_domain/core_domain.dart';
 import 'package:design_system/design_system.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show PlatformException;
@@ -15,7 +16,6 @@ import 'package:passenger/src/features/auth/presentation/bloc/session/session_bl
 import 'package:passenger/src/features/profile/domain/repositories/profile_repository.dart';
 import 'package:passenger/src/features/profile/presentation/bloc/profile_cubit.dart';
 import 'package:passenger/src/features/profile/presentation/profile_display.dart';
-import 'package:passenger/src/features/profile/presentation/widgets/profile_avatar.dart';
 import 'package:passenger/src/features/profile/presentation/widgets/profile_info_sections.dart';
 import 'package:passenger/src/features/profile/presentation/widgets/profile_photo_viewer.dart';
 
@@ -40,7 +40,7 @@ class _ProfileInfoPageState extends State<ProfileInfoPage> {
 
   String _gender = 'Prefer not to say';
   String _avatarPath = '';
-  String _avatarData = '';
+  AvatarImage? _avatar;
   String _savedAddress = '';
   String _phone = '';
   String _email = '';
@@ -84,7 +84,7 @@ class _ProfileInfoPageState extends State<ProfileInfoPage> {
     _email = email;
     _gender = _normalizeGender(profile.gender);
     _avatarPath = profile.avatarPath;
-    _avatarData = profile.avatarData;
+    _avatar = profile.avatar;
     _savedAddress = profile.address;
     _initialName = name;
     _initialGender = _gender;
@@ -165,9 +165,7 @@ class _ProfileInfoPageState extends State<ProfileInfoPage> {
     AppSnackBar.show(context, 'Profile updated.');
   }
 
-  bool get _hasProfilePhoto =>
-      _avatarPath.trim().isNotEmpty ||
-      ProfileAvatar.decodeImageData(_avatarData) != null;
+  bool get _hasProfilePhoto => _avatarPath.trim().isNotEmpty || _avatar != null;
 
   Future<void> _openPhotoActions() async {
     if (_isPickingPhoto || _isSaving) return;
@@ -180,7 +178,7 @@ class _ProfileInfoPageState extends State<ProfileInfoPage> {
         await showProfilePhotoViewer(
           context,
           imagePath: _avatarPath,
-          imageData: _avatarData,
+          image: _avatar,
         );
         return;
       }
@@ -321,7 +319,7 @@ class _ProfileInfoPageState extends State<ProfileInfoPage> {
             previous.gender != current.gender ||
             previous.avatarPath != current.avatarPath ||
             previous.avatarUrl != current.avatarUrl ||
-            previous.avatarData != current.avatarData,
+            previous.avatar != current.avatar,
         listener: (_, state) {
           if (!_isDirty && !_isSaving) {
             _applyProfile(state);
@@ -428,7 +426,7 @@ class _ProfileInfoPageState extends State<ProfileInfoPage> {
                             ProfileInfoHero(
                               initials: profileInitials(_displayedName),
                               avatarPath: _avatarPath,
-                              avatarData: _avatarData,
+                              avatar: _avatar,
                               onPickPhoto: () => unawaited(_openPhotoActions()),
                             ),
                             const SizedBox(height: AppSpacing.xxxl),

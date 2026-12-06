@@ -3,16 +3,16 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' show ImageFilter;
 
+import 'package:core_domain/core_domain.dart';
 import 'package:design_system/design_system.dart';
 import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:passenger/src/features/profile/presentation/widgets/profile_avatar.dart';
 
 Future<void> showProfilePhotoViewer(
   BuildContext context, {
   required String imagePath,
-  required String imageData,
+  required AvatarImage? image,
 }) {
   final reduceMotion = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
   return Navigator.of(context, rootNavigator: true).push<void>(
@@ -27,7 +27,7 @@ Future<void> showProfilePhotoViewer(
           : const Duration(milliseconds: 180),
       pageBuilder: (_, animation, _) => FadeTransition(
         opacity: animation,
-        child: ProfilePhotoViewer(imagePath: imagePath, imageData: imageData),
+        child: ProfilePhotoViewer(imagePath: imagePath, image: image),
       ),
     ),
   );
@@ -37,7 +37,7 @@ class ProfilePhotoViewer extends StatelessWidget {
   const ProfilePhotoViewer({
     super.key,
     required this.imagePath,
-    required this.imageData,
+    required this.image,
   });
 
   static const double _maxCircleDiameter = 420;
@@ -46,11 +46,11 @@ class ProfilePhotoViewer extends StatelessWidget {
   static const double _backdropScrimAlpha = 0.42;
 
   final String imagePath;
-  final String imageData;
+  final AvatarImage? image;
 
   @override
   Widget build(BuildContext context) {
-    final decodedBytes = ProfileAvatar.decodeImageData(imageData);
+    final decodedBytes = image?.bytes;
     final trimmedPath = imagePath.trim();
 
     Widget buildPhoto() {

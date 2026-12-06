@@ -243,7 +243,7 @@ class _AccountProfileCard extends StatelessWidget {
           ProfileAvatar(
             initials: profileInitials(resolvedName),
             imagePath: state.avatarPath,
-            imageData: state.avatarData,
+            image: state.avatar,
             size: 60,
           ),
           const SizedBox(width: AppSpacing.lg),

@@ -1,88 +1,42 @@
-import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
 
+import 'package:core_domain/core_domain.dart';
 import 'package:design_system/design_system.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:material_ui/material_ui.dart';
 
-class ProfileAvatar extends StatefulWidget {
+class ProfileAvatar extends StatelessWidget {
   const ProfileAvatar({
     super.key,
     required this.initials,
     this.imagePath,
-    this.imageData,
+    this.image,
     this.size = 72,
     this.onCameraTap,
   });
 
   final String initials;
   final String? imagePath;
-  final String? imageData;
+  final AvatarImage? image;
   final double size;
   final VoidCallback? onCameraTap;
-
-  static final Map<String, Uint8List> _decodedCache = <String, Uint8List>{};
-  static const int _maxCacheEntries = 4;
-
-  static Uint8List? decodeImageData(String? raw) {
-    final value = raw?.trim() ?? '';
-    if (value.isEmpty) return null;
-    final cached = _decodedCache.remove(value);
-    if (cached != null) {
-      _decodedCache[value] = cached;
-      return cached;
-    }
-    try {
-      final bytes = base64Decode(value);
-      if (bytes.isEmpty) return null;
-      if (_decodedCache.length >= _maxCacheEntries) {
-        _decodedCache.remove(_decodedCache.keys.first);
-      }
-      _decodedCache[value] = bytes;
-      return bytes;
-    } on FormatException {
-      return null;
-    }
-  }
-
-  @override
-  State<ProfileAvatar> createState() => _ProfileAvatarState();
-}
-
-class _ProfileAvatarState extends State<ProfileAvatar> {
-  Uint8List? _decodedBytes;
-
-  @override
-  void initState() {
-    super.initState();
-    _decodedBytes = ProfileAvatar.decodeImageData(widget.imageData);
-  }
-
-  @override
-  void didUpdateWidget(covariant ProfileAvatar oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (widget.imageData != oldWidget.imageData) {
-      _decodedBytes = ProfileAvatar.decodeImageData(widget.imageData);
-    }
-  }
 
   @override
   Widget build(BuildContext context) {
     final colorScheme = context.colorScheme;
-    final cameraButtonSize = widget.size * 0.34 < AppSize.minimumTouchTarget
+    final cameraButtonSize = size * 0.34 < AppSize.minimumTouchTarget
         ? AppSize.minimumTouchTarget
-        : widget.size * 0.34;
-    final cameraIconSize = widget.size * 0.16 < 16 ? 16.0 : widget.size * 0.16;
-    final cacheWidth = (widget.size * MediaQuery.devicePixelRatioOf(context))
+        : size * 0.34;
+    final cameraIconSize = size * 0.16 < 16 ? 16.0 : size * 0.16;
+    final cacheWidth = (size * MediaQuery.devicePixelRatioOf(context))
         .round()
         .clamp(1, 1024);
-    final imagePath = widget.imagePath;
+    final path = imagePath;
 
-    final avatar = imagePath == null || imagePath.isEmpty
+    final avatar = path == null || path.isEmpty
         ? _buildFallbackImage(context, cacheWidth: cacheWidth)
         : Image.file(
-            File(imagePath),
+            File(path),
             fit: BoxFit.cover,
             cacheWidth: cacheWidth,
             errorBuilder: (_, _, _) =>
@@ -99,10 +53,10 @@ class _ProfileAvatarState extends State<ProfileAvatar> {
       child: ClipOval(child: SizedBox.expand(child: avatar)),
     );
 
-    final onCameraTap = widget.onCameraTap;
+    final onCameraTap = this.onCameraTap;
     return SizedBox(
-      width: widget.size,
-      height: widget.size,
+      width: size,
+      height: size,
       child: Stack(
         clipBehavior: Clip.none,
         children: [
@@ -187,7 +141,7 @@ class _ProfileAvatarState extends State<ProfileAvatar> {
   }
 
   Widget _buildFallbackImage(BuildContext context, {required int cacheWidth}) {
-    final bytes = _decodedBytes;
+    final bytes = image?.bytes;
     if (bytes == null || bytes.isEmpty) {
       return _buildInitials(context);
     }
@@ -204,10 +158,10 @@ class _ProfileAvatarState extends State<ProfileAvatar> {
       color: context.colorScheme.primaryContainer,
       child: Center(
         child: Text(
-          widget.initials,
+          initials,
           style: context.textStyles.titleLarge?.copyWith(
             color: context.colorScheme.onPrimaryContainer,
-            fontSize: widget.size * 0.28,
+            fontSize: size * 0.28,
             fontWeight: FontWeight.w600,
             letterSpacing: -0.2,
           ),

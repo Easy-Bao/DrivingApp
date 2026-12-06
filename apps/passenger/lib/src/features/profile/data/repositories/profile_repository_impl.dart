@@ -1,5 +1,5 @@
-import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:core_domain/core_domain.dart';
 import 'package:dio/dio.dart';
@@ -18,12 +18,13 @@ final class ProfileRepositoryImpl implements ProfileRepository {
 
   final ProfileRemoteDataSource remoteDataSource;
   final SessionStore sessionService;
-  String _avatarData = '';
+  AvatarImage? _avatar;
   String? _avatarOwnerId;
+  int _avatarVersion = 0;
 
   @override
   void clearCachedProfile() {
-    _avatarData = '';
+    _avatar = null;
     _avatarOwnerId = null;
   }
 
@@ -42,43 +43,49 @@ final class ProfileRepositoryImpl implements ProfileRepository {
       email: SafeParse.toStringValue(cached['email']),
       address: SafeParse.toStringValue(cached['address']),
       gender: SafeParse.toStringValue(cached['gender']),
-      avatarPath: SafeParse.toStringValue(cached['avatar_path']),
-      avatarData: _avatarOwnerId == passengerId ? _avatarData : '',
+      avatar: _avatarOwnerId == passengerId ? _avatar : null,
     );
   }
 
-  Future<String?> _fetchAvatarData(String passengerId) async {
+  // Returns the downloaded photo, an empty record when there is none, or null
+  // when the download failed and the current photo should stay.
+  Future<({AvatarImage? avatar})?> _fetchAvatar(String passengerId) async {
     try {
       final bytes = await remoteDataSource.fetchProfileAvatar(passengerId);
-      return bytes.isEmpty ? '' : base64Encode(bytes);
+      return (avatar: bytes.isEmpty ? null : _newAvatar(bytes));
     } catch (_) {
       return null;
     }
   }
+
+  AvatarImage _newAvatar(List<int> bytes) => AvatarImage(
+    bytes is Uint8List ? bytes : Uint8List.fromList(bytes),
+    version: ++_avatarVersion,
+  );
 
   @override
   Future<Result<Profile, Failure>> refreshProfile() async {
     try {
       final passengerId = await _passengerId();
       if (_avatarOwnerId != passengerId) {
-        _avatarData = '';
+        _avatar = null;
         _avatarOwnerId = passengerId;
       }
       final cached = await _readProfile(passengerId);
       final earlyAvatar = cached.avatarUrl.isEmpty
           ? null
-          : _fetchAvatarData(passengerId);
+          : _fetchAvatar(passengerId);
       final remote = Profile.fromJson(
         await remoteDataSource.fetchProfile(passengerId),
       );
-      var avatarData = _avatarData;
+      var avatar = _avatar;
       if (remote.avatarUrl.isEmpty) {
-        avatarData = '';
+        avatar = null;
       } else {
-        avatarData =
-            await (earlyAvatar ?? _fetchAvatarData(passengerId)) ?? avatarData;
+        final fetched = await (earlyAvatar ?? _fetchAvatar(passengerId));
+        if (fetched != null) avatar = fetched.avatar;
       }
-      _avatarData = avatarData;
+      _avatar = avatar;
       _avatarOwnerId = passengerId;
       final remoteName = remote.name.trim();
       final cachedName = cached.name.trim();
@@ -96,9 +103,8 @@ final class ProfileRepositoryImpl implements ProfileRepository {
         email: remote.email.isEmpty ? cached.email : remote.email,
         address: remote.address.isEmpty ? cached.address : remote.address,
         gender: remote.gender.isEmpty ? cached.gender : remote.gender,
-        avatarPath: cached.avatarPath,
         avatarUrl: remote.avatarUrl,
-        avatarData: avatarData,
+        avatar: avatar,
       );
       await _cache(passengerId, profile);
       return Ok(profile);
@@ -121,14 +127,13 @@ final class ProfileRepositoryImpl implements ProfileRepository {
     try {
       final passengerId = await _passengerId();
       if (_avatarOwnerId != passengerId) {
-        _avatarData = '';
+        _avatar = null;
         _avatarOwnerId = passengerId;
       }
       final cached = await _readProfile(passengerId);
       final normalizedAvatarPath = avatarPath.trim();
-      var avatarData = _avatarData;
-      if (normalizedAvatarPath.isNotEmpty &&
-          normalizedAvatarPath != cached.avatarPath) {
+      var avatar = _avatar;
+      if (normalizedAvatarPath.isNotEmpty) {
         final bytes = await File(normalizedAvatarPath).readAsBytes();
         if (bytes.isEmpty || bytes.length > ProfileRepository.maxAvatarBytes) {
           return const Err(
@@ -140,7 +145,7 @@ final class ProfileRepositoryImpl implements ProfileRepository {
           bytes: bytes,
           fileName: _avatarFileName(normalizedAvatarPath),
         );
-        avatarData = base64Encode(bytes);
+        avatar = _newAvatar(bytes);
       }
       final response = await remoteDataSource.updateProfile(
         passengerId: passengerId,
@@ -151,15 +156,15 @@ final class ProfileRepositoryImpl implements ProfileRepository {
         },
       );
       final remote = Profile.fromJson(response);
-      if (normalizedAvatarPath == cached.avatarPath &&
-          remote.avatarUrl.isNotEmpty) {
-        if (avatarData.isEmpty) {
-          avatarData = await _fetchAvatarData(passengerId) ?? avatarData;
+      if (normalizedAvatarPath.isEmpty && remote.avatarUrl.isNotEmpty) {
+        if (avatar == null) {
+          final fetched = await _fetchAvatar(passengerId);
+          if (fetched != null) avatar = fetched.avatar;
         }
       } else if (remote.avatarUrl.isEmpty) {
-        avatarData = '';
+        avatar = null;
       }
-      _avatarData = avatarData;
+      _avatar = avatar;
       _avatarOwnerId = passengerId;
       final profile = Profile(
         id: remote.id,
@@ -170,9 +175,8 @@ final class ProfileRepositoryImpl implements ProfileRepository {
         email: remote.email.isEmpty ? cached.email : remote.email,
         address: remote.address.isEmpty ? address.trim() : remote.address,
         gender: remote.gender.isEmpty ? gender.trim() : remote.gender,
-        avatarPath: normalizedAvatarPath,
         avatarUrl: remote.avatarUrl,
-        avatarData: avatarData,
+        avatar: avatar,
       );
       await _cache(passengerId, profile);
       return Ok(profile);
@@ -197,7 +201,6 @@ final class ProfileRepositoryImpl implements ProfileRepository {
       'email': profile.email,
       'address': profile.address,
       'gender': profile.gender,
-      'avatar_path': profile.avatarPath,
     });
   }
 
