@@ -150,3 +150,73 @@ func TestCachedHistoryFiniteTTLsAndReadWatermarks(t *testing.T) {
 		t.Fatalf("closed append: %v", err)
 	}
 }
+
+func TestWarmRoomRejectsStaleSnapshots(t *testing.T) {
+	binary, err := exec.LookPath("redis-server")
+	if err != nil {
+		t.Skip("redis-server is required")
+	}
+	socket := filepath.Join(t.TempDir(), "redis.sock")
+	process := exec.Command(binary, "--port", "0", "--unixsocket", socket, "--save", "", "--appendonly", "no")
+	if err := process.Start(); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = process.Process.Kill(); _ = process.Wait() })
+	client := redisclient.NewClient(&redisclient.Options{Network: "unix", Addr: socket})
+	t.Cleanup(func() { _ = client.Close() })
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	for client.Ping(ctx).Err() != nil {
+		if ctx.Err() != nil {
+			t.Fatal(ctx.Err())
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	store := NewHistoryStore(client)
+	message := func(id string) domain.Message {
+		return domain.Message{ID: id, RoomID: "ride", SenderID: "7", Body: id, CreatedAt: "2026-10-23T00:00:00Z"}
+	}
+	room := func(token string, messages ...domain.Message) StoredRoomState {
+		return StoredRoomState{RoomID: "ride", PassengerID: "7", DriverID: "8", Messages: messages, Generation: token}
+	}
+
+	if err := store.Resolve(ctx, "ride"); err != nil {
+		t.Fatal(err)
+	}
+	if exists := client.Exists(ctx, roomKey("ride")).Val(); exists != 0 {
+		t.Fatal("resolving an uncached room created a partial cache entry")
+	}
+	stale, err := store.WarmToken(ctx, "ride")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := store.Invalidate(ctx, "ride"); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.WarmRoom(ctx, room(stale, message("m1"))); err != nil {
+		t.Fatal(err)
+	}
+	if _, hit, err := store.MessagesIfCached(ctx, "ride"); err != nil || hit {
+		t.Fatalf("stale warm cached the room: hit=%v err=%v", hit, err)
+	}
+	current, err := store.WarmToken(ctx, "ride")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := store.WarmRoom(ctx, room(current, message("m1"), message("m2"))); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := store.AppendWithParticipants(ctx, message("m2")); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.WarmRoom(ctx, room(current, message("m1"))); err != nil {
+		t.Fatal(err)
+	}
+	messages, hit, err := store.MessagesIfCached(ctx, "ride")
+	if err != nil || !hit || len(messages) != 2 || messages[0].ID != "m1" || messages[1].ID != "m2" {
+		t.Fatalf("cached messages = %#v hit=%v err=%v, want m1 and m2 once", messages, hit, err)
+	}
+	if ttl := client.TTL(ctx, generationKey("ride")).Val(); ttl <= 0 {
+		t.Fatalf("generation key ttl = %v, want a finite ttl", ttl)
+	}
+}

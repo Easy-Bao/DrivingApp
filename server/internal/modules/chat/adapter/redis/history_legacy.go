@@ -141,6 +141,8 @@ func marshalCanonicalMessage(message domain.Message) ([]byte, error) {
 
 func decodeStoredMessages(roomID string, fields map[string]string, items []string) []domain.Message {
 	result := make([]domain.Message, 0, len(items))
+	// A warm that already holds a message can race the writer that appends it.
+	seenIDs := make(map[string]struct{}, len(items))
 	for _, item := range items {
 		var value storedMessage
 		if json.Unmarshal([]byte(item), &value) != nil {
@@ -161,6 +163,10 @@ func decodeStoredMessages(roomID string, fields map[string]string, items []strin
 		if value.ID == "" {
 			value.ID = fmt.Sprintf("legacy-%x", sha256.Sum256([]byte(senderID+"\n"+createdAt+"\n"+body)))
 		}
+		if _, duplicate := seenIDs[value.ID]; duplicate {
+			continue
+		}
+		seenIDs[value.ID] = struct{}{}
 		peerID := fields["passenger_id"]
 		if senderID == peerID {
 			peerID = fields["driver_id"]

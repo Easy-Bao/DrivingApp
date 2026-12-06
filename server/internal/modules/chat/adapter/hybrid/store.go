@@ -28,7 +28,9 @@ type cacheRoomStore interface {
 	RoomParticipantsIfCached(ctx context.Context, roomID string) (passengerID, driverID string, hit bool, err error)
 	IsLockedIfCached(ctx context.Context, roomID string) (locked bool, hit bool, err error)
 	MarkRead(ctx context.Context, roomID, userID, through string) error
+	WarmToken(ctx context.Context, roomID string) (string, error)
 	WarmRoom(ctx context.Context, state chatredis.StoredRoomState) error
+	Invalidate(ctx context.Context, roomID string) error
 	SnapshotLegacyPersistedRooms(ctx context.Context) ([]chatredis.StoredRoomState, []string, error)
 	ExpireKeys(ctx context.Context, keys []string) error
 }
@@ -98,11 +100,10 @@ func (store *Store) AppendWithParticipants(ctx context.Context, message domain.M
 	}
 	if store.cache != nil {
 		if _, _, cacheErr := store.cache.AppendWithParticipants(ctx, message); cacheErr != nil {
-			if errors.Is(cacheErr, domain.ErrRoomUnavailable) {
-				store.warmRoomBestEffort(ctx, message.RoomID)
-			} else {
+			if !errors.Is(cacheErr, domain.ErrRoomUnavailable) {
 				store.log().WarnContext(ctx, "update redis chat cache after append failed", "error", cacheErr, "room_id", message.RoomID)
 			}
+			store.invalidateBestEffort(ctx, message.RoomID)
 		}
 	}
 	return passengerID, driverID, nil
@@ -121,6 +122,7 @@ func (store *Store) Messages(ctx context.Context, roomID string) ([]domain.Messa
 			store.log().WarnContext(ctx, "read redis chat messages failed; falling back to postgresql", "error", err, "room_id", roomID)
 		}
 	}
+	token, canWarm := store.warmToken(ctx, roomID)
 	snapshot, messages, found, err := store.durable.RoomSnapshot(ctx, roomID)
 	if err != nil {
 		return nil, err
@@ -128,7 +130,9 @@ func (store *Store) Messages(ctx context.Context, roomID string) ([]domain.Messa
 	if !found {
 		return []domain.Message{}, nil
 	}
-	store.warmSnapshotBestEffort(ctx, snapshot, messages)
+	if canWarm {
+		store.warmSnapshotBestEffort(ctx, snapshot, messages, token)
+	}
 	return messages, nil
 }
 
@@ -158,6 +162,7 @@ func (store *Store) Resolve(ctx context.Context, roomID string) error {
 	if store.cache != nil {
 		if err := store.cache.Resolve(ctx, roomID); err != nil {
 			store.log().WarnContext(ctx, "lock redis chat cache room failed", "error", err, "room_id", roomID)
+			store.invalidateBestEffort(ctx, roomID)
 		}
 	}
 	return nil
@@ -176,6 +181,7 @@ func (store *Store) RoomParticipants(ctx context.Context, roomID string) (string
 			store.log().WarnContext(ctx, "read cached chat participants failed; falling back to postgresql", "error", err, "room_id", roomID)
 		}
 	}
+	token, canWarm := store.warmToken(ctx, roomID)
 	snapshot, messages, found, err := store.durable.RoomSnapshot(ctx, roomID)
 	if err != nil {
 		return "", "", err
@@ -183,7 +189,9 @@ func (store *Store) RoomParticipants(ctx context.Context, roomID string) (string
 	if !found {
 		return "", "", nil
 	}
-	store.warmSnapshotBestEffort(ctx, snapshot, messages)
+	if canWarm {
+		store.warmSnapshotBestEffort(ctx, snapshot, messages, token)
+	}
 	return snapshot.PassengerID, snapshot.DriverID, nil
 }
 
@@ -227,6 +235,7 @@ func (store *Store) MarkRead(ctx context.Context, roomID, userID, through string
 	if store.cache != nil {
 		if err := store.cache.MarkRead(ctx, roomID, userID, through); err != nil {
 			store.log().WarnContext(ctx, "update redis chat read watermark failed", "error", err, "room_id", roomID)
+			store.invalidateBestEffort(ctx, roomID)
 		}
 	}
 	return nil
@@ -262,25 +271,26 @@ func (store *Store) MigrateLegacyRedisRooms(ctx context.Context) error {
 	return nil
 }
 
-func (store *Store) warmRoomBestEffort(ctx context.Context, roomID string) {
+// warmToken reports whether a database snapshot taken after this call may
+// be written to the cache.
+func (store *Store) warmToken(ctx context.Context, roomID string) (string, bool) {
 	if store.cache == nil {
-		return
+		return "", false
 	}
-	snapshot, messages, found, err := store.durable.RoomSnapshot(ctx, roomID)
-	if err != nil || !found {
-		return
+	token, err := store.cache.WarmToken(ctx, roomID)
+	if err != nil {
+		store.log().WarnContext(ctx, "read redis chat cache generation failed", "error", err, "room_id", roomID)
+		return "", false
 	}
-	store.warmSnapshotBestEffort(ctx, snapshot, messages)
+	return token, true
 }
 
 func (store *Store) warmSnapshotBestEffort(
 	ctx context.Context,
 	snapshot chatpostgres.LegacyRoomSnapshot,
 	messages []domain.Message,
+	token string,
 ) {
-	if store.cache == nil {
-		return
-	}
 	if err := store.cache.WarmRoom(ctx, chatredis.StoredRoomState{
 		RoomID:               snapshot.RoomID,
 		PassengerID:          snapshot.PassengerID,
@@ -290,8 +300,17 @@ func (store *Store) warmSnapshotBestEffort(
 		PassengerReadThrough: snapshot.PassengerReadThrough,
 		DriverReadThrough:    snapshot.DriverReadThrough,
 		Messages:             messages,
+		Generation:           token,
 	}); err != nil {
 		store.log().WarnContext(ctx, "warm redis chat cache failed", "error", err, "room_id", snapshot.RoomID)
+	}
+}
+
+// invalidateBestEffort runs after the database write has committed, so a
+// cache that missed that write is dropped rather than left serving it stale.
+func (store *Store) invalidateBestEffort(ctx context.Context, roomID string) {
+	if err := store.cache.Invalidate(ctx, roomID); err != nil {
+		store.log().WarnContext(ctx, "invalidate redis chat cache failed", "error", err, "room_id", roomID)
 	}
 }
 

@@ -3,6 +3,7 @@ package hybrid
 import (
 	"context"
 	"errors"
+	"fmt"
 	"testing"
 
 	chatpostgres "github.com/Easy-Bao/DrivingApp/server/internal/modules/chat/adapter/postgres"
@@ -11,6 +12,7 @@ import (
 )
 
 type durableStub struct {
+	beforeSnapshot   func()
 	rooms            map[string]chatpostgres.LegacyRoomSnapshot
 	messages         map[string][]domain.Message
 	imported         []chatpostgres.LegacyRoomSnapshot
@@ -104,7 +106,12 @@ func (d *durableStub) RoomSnapshot(_ context.Context, roomID string) (chatpostgr
 	if !ok {
 		return chatpostgres.LegacyRoomSnapshot{}, nil, false, nil
 	}
-	return room, d.messages[roomID], true, nil
+	messages := append([]domain.Message(nil), d.messages[roomID]...)
+	if hook := d.beforeSnapshot; hook != nil {
+		d.beforeSnapshot = nil
+		hook()
+	}
+	return room, messages, true, nil
 }
 
 func (d *durableStub) ImportRoomState(_ context.Context, snapshot chatpostgres.LegacyRoomSnapshot) error {
@@ -117,6 +124,7 @@ func (d *durableStub) ImportRoomState(_ context.Context, snapshot chatpostgres.L
 
 type cacheStub struct {
 	rooms           map[string]chatredis.StoredRoomState
+	generations     map[string]int
 	warmed          []string
 	legacySnapshots []chatredis.StoredRoomState
 	legacyKeys      []string
@@ -125,7 +133,10 @@ type cacheStub struct {
 }
 
 func newCacheStub() *cacheStub {
-	return &cacheStub{rooms: make(map[string]chatredis.StoredRoomState)}
+	return &cacheStub{
+		rooms:       make(map[string]chatredis.StoredRoomState),
+		generations: make(map[string]int),
+	}
 }
 
 func (c *cacheStub) CreateRoom(_ context.Context, roomID, passengerID, driverID string) error {
@@ -215,9 +226,25 @@ func (c *cacheStub) MarkRead(_ context.Context, roomID, userID, through string) 
 	return nil
 }
 
+func (c *cacheStub) WarmToken(_ context.Context, roomID string) (string, error) {
+	if c.cacheErr != nil {
+		return "", c.cacheErr
+	}
+	return fmt.Sprint(c.generations[roomID]), nil
+}
+
+func (c *cacheStub) Invalidate(_ context.Context, roomID string) error {
+	delete(c.rooms, roomID)
+	c.generations[roomID]++
+	return nil
+}
+
 func (c *cacheStub) WarmRoom(_ context.Context, state chatredis.StoredRoomState) error {
 	if c.cacheErr != nil {
 		return c.cacheErr
+	}
+	if _, cached := c.rooms[state.RoomID]; cached || state.Generation != fmt.Sprint(c.generations[state.RoomID]) {
+		return nil
 	}
 	c.rooms[state.RoomID] = state
 	c.warmed = append(c.warmed, state.RoomID)
@@ -296,5 +323,68 @@ func TestHybridStoreMigratesLegacyRoomsBeforeExpiringKeys(t *testing.T) {
 	}
 	if len(durable.imported) != 1 || len(cache.expiredKeys) != 2 {
 		t.Fatalf("imported=%d expiredKeys=%v", len(durable.imported), cache.expiredKeys)
+	}
+}
+
+func TestHybridStoreDoesNotWarmASnapshotThatMissedAConcurrentAppend(t *testing.T) {
+	durable := newDurableStub()
+	cache := newCacheStub()
+	store, err := NewStore(durable, cache)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := context.Background()
+	if err := store.CreateRoom(ctx, "ride-1", "7", "8"); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.Append(ctx, domain.Message{ID: "m1", RoomID: "ride-1", SenderID: "7", Body: "first"}); err != nil {
+		t.Fatal(err)
+	}
+	delete(cache.rooms, "ride-1")
+	durable.beforeSnapshot = func() {
+		if err := store.Append(ctx, domain.Message{ID: "m2", RoomID: "ride-1", SenderID: "8", Body: "second"}); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	stale, err := store.Messages(ctx, "ride-1")
+	if err != nil || len(stale) != 1 {
+		t.Fatalf("Messages() during append = (%#v, %v), want the one committed message", stale, err)
+	}
+	if _, cached := cache.rooms["ride-1"]; cached {
+		t.Fatal("stale snapshot was written to the cache after a concurrent append")
+	}
+	fresh, err := store.Messages(ctx, "ride-1")
+	if err != nil || len(fresh) != 2 || fresh[1].ID != "m2" {
+		t.Fatalf("Messages() after append = (%#v, %v), want both messages", fresh, err)
+	}
+	cached, _, _ := cache.MessagesIfCached(ctx, "ride-1")
+	if len(cached) != 2 {
+		t.Fatalf("cached messages = %#v, want both messages", cached)
+	}
+}
+
+func TestHybridStoreDropsTheCachedRoomWhenACacheWriteFails(t *testing.T) {
+	durable := newDurableStub()
+	cache := newCacheStub()
+	store, err := NewStore(durable, cache)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := context.Background()
+	if err := store.CreateRoom(ctx, "ride-1", "7", "8"); err != nil {
+		t.Fatal(err)
+	}
+	cache.cacheErr = errors.New("redis timeout")
+	if err := store.Resolve(ctx, "ride-1"); err != nil {
+		t.Fatal(err)
+	}
+	cache.cacheErr = nil
+	if _, cached := cache.rooms["ride-1"]; cached {
+		t.Fatal("room stayed cached after its lock failed to reach the cache")
+	}
+	locked, err := store.IsLocked(ctx, "ride-1")
+	if err != nil || !locked {
+		t.Fatalf("IsLocked() = (%v, %v), want locked from the database", locked, err)
 	}
 }

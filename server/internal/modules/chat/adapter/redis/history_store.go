@@ -17,6 +17,7 @@ const (
 	_defaultMaxMessages     = 1000
 	_roomKeyPrefix          = "chat:room:"
 	_messagesKeySuffix      = ":messages"
+	_generationKeySuffix    = ":generation"
 )
 
 var (
@@ -61,6 +62,52 @@ end
 return {'1', passenger, driver}
 `)
 
+	_resolveRoomScript = redis.NewScript(`
+if redis.call('EXISTS', KEYS[1]) == 0 then
+	return 0
+end
+redis.call('HSET', KEYS[1], 'locked', '1')
+local ttl = tonumber(ARGV[1])
+redis.call('EXPIRE', KEYS[1], ttl)
+redis.call('EXPIRE', KEYS[2], ttl)
+return 1
+`)
+
+	// A reader fills the cache only when no room is cached yet and no writer
+	// has bumped the generation since the reader took its token, so a stale
+	// database snapshot can never replace messages a writer already recorded.
+	_warmRoomScript = redis.NewScript(`
+if redis.call('EXISTS', KEYS[1]) == 1 then
+	return 0
+end
+local current = redis.call('GET', KEYS[3]) or ''
+if current ~= ARGV[1] then
+	return 0
+end
+local ttl = tonumber(ARGV[2])
+local field_count = tonumber(ARGV[3])
+local fields = {}
+for index = 4, 3 + field_count * 2 do
+	fields[#fields + 1] = ARGV[index]
+end
+redis.call('HSET', KEYS[1], unpack(fields))
+redis.call('EXPIRE', KEYS[1], ttl)
+redis.call('DEL', KEYS[2])
+local first_message = 4 + field_count * 2
+if #ARGV >= first_message then
+	redis.call('RPUSH', KEYS[2], unpack(ARGV, first_message))
+	redis.call('EXPIRE', KEYS[2], ttl)
+end
+return 1
+`)
+
+	_invalidateRoomScript = redis.NewScript(`
+redis.call('DEL', KEYS[1], KEYS[2])
+redis.call('INCR', KEYS[3])
+redis.call('EXPIRE', KEYS[3], tonumber(ARGV[1]))
+return 1
+`)
+
 	// Fixed-width UTC timestamps compare chronologically.
 	_markReadScript = redis.NewScript(`
 if redis.call('EXISTS', KEYS[1]) == 0 then
@@ -87,6 +134,8 @@ type StoredRoomState struct {
 	PassengerReadThrough string
 	DriverReadThrough    string
 	Messages             []domain.Message
+	// Generation is the WarmToken read before the database snapshot.
+	Generation string
 }
 
 type storedMessage struct {
@@ -271,14 +320,12 @@ func (repository *HistoryStore) Resolve(ctx context.Context, roomID string) erro
 	if err := repository.validate(); err != nil {
 		return err
 	}
-	ttl := repository.resolvedDuration()
-	_, err := repository.client.TxPipelined(ctx, func(pipe redis.Pipeliner) error {
-		pipe.HSet(ctx, roomKey(roomID), "locked", "1")
-		pipe.Expire(ctx, roomKey(roomID), ttl)
-		pipe.Expire(ctx, messagesKey(roomID), ttl)
-		return nil
-	})
-	if err != nil {
+	if err := _resolveRoomScript.Run(
+		ctx,
+		repository.client,
+		[]string{roomKey(roomID), messagesKey(roomID)},
+		ttlSeconds(repository.resolvedDuration()),
+	).Err(); err != nil {
 		return fmt.Errorf("resolve chat room: %w", err)
 	}
 	return nil
@@ -398,20 +445,52 @@ func (repository *HistoryStore) WarmRoom(ctx context.Context, state StoredRoomSt
 		fields["read:"+state.DriverID] = state.DriverReadThrough
 	}
 
-	rKey := roomKey(state.RoomID)
-	mKey := messagesKey(state.RoomID)
-	_, err := repository.client.TxPipelined(ctx, func(pipe redis.Pipeliner) error {
-		pipe.HSet(ctx, rKey, fields)
-		pipe.Expire(ctx, rKey, ttl)
-		if len(encodedMessages) > 0 {
-			pipe.Del(ctx, mKey)
-			pipe.RPush(ctx, mKey, encodedMessages...)
-			pipe.Expire(ctx, mKey, ttl)
-		}
-		return nil
-	})
-	if err != nil {
+	arguments := make([]any, 0, 3+len(fields)*2+len(encodedMessages))
+	arguments = append(arguments, state.Generation, ttlSeconds(ttl), len(fields))
+	for name, value := range fields {
+		arguments = append(arguments, name, value)
+	}
+	arguments = append(arguments, encodedMessages...)
+	if err := _warmRoomScript.Run(
+		ctx,
+		repository.client,
+		[]string{roomKey(state.RoomID), messagesKey(state.RoomID), generationKey(state.RoomID)},
+		arguments...,
+	).Err(); err != nil {
 		return fmt.Errorf("warm chat cache: %w", err)
+	}
+	return nil
+}
+
+// WarmToken returns the room's cache generation. Read it before loading the
+// database snapshot that will be passed to WarmRoom.
+func (repository *HistoryStore) WarmToken(ctx context.Context, roomID string) (string, error) {
+	if err := repository.validate(); err != nil {
+		return "", err
+	}
+	value, err := repository.client.Get(ctx, generationKey(roomID)).Result()
+	if errors.Is(err, redis.Nil) {
+		return "", nil
+	}
+	if err != nil {
+		return "", fmt.Errorf("read chat cache generation: %w", err)
+	}
+	return value, nil
+}
+
+// Invalidate drops the cached room and cancels in-flight warms, so the next
+// read rebuilds the room from the database.
+func (repository *HistoryStore) Invalidate(ctx context.Context, roomID string) error {
+	if err := repository.validate(); err != nil {
+		return err
+	}
+	if err := _invalidateRoomScript.Run(
+		ctx,
+		repository.client,
+		[]string{roomKey(roomID), messagesKey(roomID), generationKey(roomID)},
+		ttlSeconds(repository.activeDuration()),
+	).Err(); err != nil {
+		return fmt.Errorf("invalidate chat cache: %w", err)
 	}
 	return nil
 }
@@ -454,6 +533,9 @@ func hashString(value any) string {
 
 func roomKey(roomID string) string     { return _roomKeyPrefix + roomID }
 func messagesKey(roomID string) string { return _roomKeyPrefix + roomID + _messagesKeySuffix }
+func generationKey(roomID string) string {
+	return _roomKeyPrefix + roomID + _generationKeySuffix
+}
 
 func (repository *HistoryStore) validate() error {
 	if repository == nil || repository.client == nil {
