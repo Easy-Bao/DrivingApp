@@ -1,9 +1,12 @@
 package app
 
 import (
+	"bytes"
 	"encoding/json"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/go-chi/chi/v5"
@@ -42,15 +45,43 @@ func TestWriteReadinessResponse(t *testing.T) {
 	}
 }
 
-func TestHealthzReportsUnavailableWithoutDependencies(t *testing.T) {
+func TestLivenessStaysUpWhileReadinessNamesMissingDependencies(t *testing.T) {
+	var logs bytes.Buffer
 	router := chi.NewRouter()
-	registerHealthRoutes(router, nil, nil)
+	registerHealthRoutesWithSubscriber(
+		router,
+		nil,
+		nil,
+		disconnectedSubscriber{},
+		slog.New(slog.NewJSONHandler(&logs, nil)),
+	)
 
-	request := httptest.NewRequest(http.MethodGet, "/healthz", nil)
+	for _, path := range []string{"/health", "/healthz"} {
+		response := httptest.NewRecorder()
+		router.ServeHTTP(response, httptest.NewRequest(http.MethodGet, path, nil))
+		if response.Code != http.StatusOK {
+			t.Fatalf("%s status = %d, want %d", path, response.Code, http.StatusOK)
+		}
+	}
+	if logs.Len() != 0 {
+		t.Fatalf("liveness logged dependency checks: %s", logs.String())
+	}
+
 	response := httptest.NewRecorder()
-	router.ServeHTTP(response, request)
-
+	router.ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/readyz", nil))
 	if response.Code != http.StatusServiceUnavailable {
-		t.Fatalf("healthz status = %d, want %d", response.Code, http.StatusServiceUnavailable)
+		t.Fatalf("readyz status = %d, want %d", response.Code, http.StatusServiceUnavailable)
+	}
+	for _, dependency := range []string{"postgres", "redis", "realtime_subscriber"} {
+		if !strings.Contains(logs.String(), dependency) {
+			t.Fatalf("readiness log %s does not name %s", logs.String(), dependency)
+		}
+	}
+	if strings.Contains(response.Body.String(), "redis") {
+		t.Fatalf("readiness response exposed dependency names: %s", response.Body.String())
 	}
 }
+
+type disconnectedSubscriber struct{}
+
+func (disconnectedSubscriber) Connected() bool { return false }

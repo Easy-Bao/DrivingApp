@@ -64,3 +64,33 @@ func assertPostgresPoolMetric(t *testing.T, fields map[string]any, name string, 
 		t.Fatalf("%s = %v, want %d", name, fields[name], want)
 	}
 }
+
+func TestRecordPostgresPoolStatsWarnsOnlyWhenRequestsWaited(t *testing.T) {
+	for name, values := range map[string]struct {
+		current postgresPoolSnapshot
+		want    string
+	}{
+		"idle interval": {current: postgresPoolSnapshot{acquireCount: 3}, want: "DEBUG"},
+		"waited for a connection": {
+			current: postgresPoolSnapshot{acquireCount: 3, emptyAcquireCount: 1},
+			want:    "WARN",
+		},
+		"gave up waiting": {
+			current: postgresPoolSnapshot{acquireCount: 3, canceledAcquireCount: 1},
+			want:    "WARN",
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			var output bytes.Buffer
+			logger := slog.New(slog.NewJSONHandler(&output, &slog.HandlerOptions{Level: slog.LevelDebug}))
+			recordPostgresPoolStats(context.Background(), logger, postgresPoolSnapshot{}, values.current)
+			var fields map[string]any
+			if err := json.Unmarshal(output.Bytes(), &fields); err != nil {
+				t.Fatal(err)
+			}
+			if fields["level"] != values.want {
+				t.Fatalf("level = %v, want %s", fields["level"], values.want)
+			}
+		})
+	}
+}

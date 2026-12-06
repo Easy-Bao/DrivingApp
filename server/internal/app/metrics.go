@@ -81,7 +81,15 @@ func recordPostgresPoolStats(
 		averageAcquireDuration = acquireDuration / time.Duration(acquireCount)
 	}
 
-	logger.LogAttrs(ctx, slog.LevelDebug, "postgres pool interval stats",
+	// Requests that had to wait for a free connection mean the pool is too
+	// small for the load, which production logs must show.
+	level := slog.LevelDebug
+	waited := current.emptyAcquireCount > previous.emptyAcquireCount ||
+		current.canceledAcquireCount > previous.canceledAcquireCount
+	if waited {
+		level = slog.LevelWarn
+	}
+	logger.LogAttrs(ctx, level, "postgres pool interval stats",
 		slog.Int64("acquire_count", acquireCount),
 		slog.Int64("acquire_duration_us", acquireDuration.Microseconds()),
 		slog.Int64("average_acquire_duration_us", averageAcquireDuration.Microseconds()),

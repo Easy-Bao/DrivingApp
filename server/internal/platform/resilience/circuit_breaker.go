@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"sync"
 	"time"
 )
@@ -44,11 +45,16 @@ const (
 )
 
 type CircuitBreakerConfig struct {
+	// Name identifies the protected dependency in transition logs.
+	Name             string
 	FailureThreshold int
 	ResetAfter       time.Duration
+	Logger           *slog.Logger
 }
 
 type CircuitBreaker struct {
+	name             string
+	logger           *slog.Logger
 	mu               sync.Mutex
 	failureThreshold int
 	resetAfter       time.Duration
@@ -65,7 +71,12 @@ func NewCircuitBreaker(config CircuitBreakerConfig) *CircuitBreaker {
 	if config.ResetAfter <= 0 {
 		config.ResetAfter = _defaultResetAfter
 	}
+	if config.Logger == nil {
+		config.Logger = slog.Default()
+	}
 	return &CircuitBreaker{
+		name:             config.Name,
+		logger:           config.Logger,
 		failureThreshold: config.FailureThreshold,
 		resetAfter:       config.ResetAfter,
 		state:            stateClosed,
@@ -134,6 +145,12 @@ func (breaker *CircuitBreaker) allow(now time.Time) (uint64, bool, bool) {
 }
 
 func (breaker *CircuitBreaker) recordFailure(generation uint64, isProbe bool, now time.Time) {
+	var opened bool
+	defer func() {
+		if opened {
+			breaker.logger.Warn("circuit opened", "dependency", breaker.name, "retry_after", breaker.resetAfter)
+		}
+	}()
 	breaker.mu.Lock()
 	defer breaker.mu.Unlock()
 	if generation != breaker.generation {
@@ -144,6 +161,7 @@ func (breaker *CircuitBreaker) recordFailure(generation uint64, isProbe bool, no
 		breaker.openedAt = now
 		breaker.failures = breaker.failureThreshold
 		breaker.generation++
+		opened = true
 		return
 	}
 	if breaker.state != stateClosed {
@@ -154,10 +172,17 @@ func (breaker *CircuitBreaker) recordFailure(generation uint64, isProbe bool, no
 		breaker.state = stateOpen
 		breaker.openedAt = now
 		breaker.generation++
+		opened = true
 	}
 }
 
 func (breaker *CircuitBreaker) recordSuccess(generation uint64, isProbe bool) {
+	var closed bool
+	defer func() {
+		if closed {
+			breaker.logger.Info("circuit closed", "dependency", breaker.name)
+		}
+	}()
 	breaker.mu.Lock()
 	defer breaker.mu.Unlock()
 	if generation != breaker.generation {
@@ -168,6 +193,7 @@ func (breaker *CircuitBreaker) recordSuccess(generation uint64, isProbe bool) {
 		breaker.failures = 0
 		breaker.openedAt = time.Time{}
 		breaker.generation++
+		closed = true
 		return
 	}
 	if breaker.state == stateClosed {

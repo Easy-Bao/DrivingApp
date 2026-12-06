@@ -81,6 +81,7 @@ func registerApplicationRoutes(
 		dependencies.redisClient,
 		dependencies.postgresPool,
 		modules.eventSubscriber,
+		dependencies.applicationLogger,
 		routeSecurity,
 	)
 

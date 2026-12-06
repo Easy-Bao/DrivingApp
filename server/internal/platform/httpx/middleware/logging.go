@@ -92,6 +92,11 @@ func (writer *statusWriter) Hijack() (net.Conn, *bufio.ReadWriter, error) {
 	connection, buffered, err := http.NewResponseController(writer.ResponseWriter).Hijack()
 	if err == nil {
 		writer.hijacked = true
+		// The upgrade response is written to the taken-over connection, so
+		// record it here rather than logging the default 200 when it closes.
+		if writer.status == 0 {
+			writer.status = http.StatusSwitchingProtocols
+		}
 	}
 	return connection, buffered, err
 }

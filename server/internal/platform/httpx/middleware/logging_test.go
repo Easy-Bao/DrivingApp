@@ -60,3 +60,45 @@ func TestLoggingRecordsPayloadSizesAndCancellationWithoutBodies(t *testing.T) {
 		t.Fatal("request or response body was included in the request log")
 	}
 }
+
+func TestLoggingRecordsSwitchingProtocolsForTakenOverConnections(t *testing.T) {
+	var output bytes.Buffer
+	logged := make(chan struct{})
+	logger := slog.New(slog.NewJSONHandler(&output, nil))
+	logging := Logging(logger)(http.HandlerFunc(func(writer http.ResponseWriter, _ *http.Request) {
+		connection, buffered, err := http.NewResponseController(writer).Hijack()
+		if err != nil {
+			t.Errorf("Hijack() error = %v", err)
+			return
+		}
+		defer connection.Close()
+		_, _ = buffered.WriteString("HTTP/1.1 101 Switching Protocols\r\nConnection: Upgrade\r\nUpgrade: websocket\r\n\r\n")
+		_ = buffered.Flush()
+	}))
+	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+		defer close(logged)
+		logging.ServeHTTP(writer, request)
+	}))
+	defer server.Close()
+
+	request, err := http.NewRequest(http.MethodGet, server.URL+"/ws", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	request.Header.Set("Connection", "Upgrade")
+	request.Header.Set("Upgrade", "websocket")
+	response, err := http.DefaultClient.Do(request)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = response.Body.Close()
+	<-logged
+
+	var entry map[string]any
+	if err := json.Unmarshal(output.Bytes(), &entry); err != nil {
+		t.Fatal(err)
+	}
+	if status := entry["status"]; status != float64(http.StatusSwitchingProtocols) {
+		t.Fatalf("logged status = %v, want %d", status, http.StatusSwitchingProtocols)
+	}
+}

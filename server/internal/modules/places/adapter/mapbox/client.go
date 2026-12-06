@@ -81,6 +81,7 @@ func NewRoutingProvider(token string) *RoutingProvider {
 		token:  token,
 		client: &http.Client{Transport: transport, Timeout: _mapboxRequestTimeout},
 		breaker: resilience.NewCircuitBreaker(resilience.CircuitBreakerConfig{
+			Name:             "mapbox",
 			FailureThreshold: 5,
 			ResetAfter:       30 * time.Second,
 		}),

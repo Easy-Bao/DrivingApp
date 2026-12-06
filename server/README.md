@@ -308,8 +308,12 @@ only needed when testing verification emails. The build context excludes
 dotenv files; Compose still uses them to configure the running services.
 
 The health command should return an object whose service is `api`.
-The readiness command is `http://127.0.0.1:<GATEWAY_PORT>/readyz` and returns `503`
-until PostgreSQL and Redis are available. Compose gates API startup on the
+`/health` and `/healthz` report only that the process is serving, so use them
+for liveness probes. The readiness command is
+`http://127.0.0.1:<GATEWAY_PORT>/readyz` and returns `503` until PostgreSQL,
+Redis and the realtime subscriber are available; the API logs which of them
+failed. The Compose health check runs `/app/healthcheck`, which asks the
+readiness endpoint from inside the container. Compose gates API startup on the
 successful migration checkpoint before the readiness endpoint is exposed.
 API requests should use `http://127.0.0.1:<GATEWAY_PORT>/api/v1/...`.
 

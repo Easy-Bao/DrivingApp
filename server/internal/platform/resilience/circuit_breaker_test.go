@@ -1,8 +1,11 @@
 package resilience
 
 import (
+	"bytes"
 	"context"
 	"errors"
+	"log/slog"
+	"strings"
 	"testing"
 	"testing/synctest"
 	"time"
@@ -206,4 +209,31 @@ func TestCircuitBreakerDoesNotTripOnNonTripError(t *testing.T) {
 	if err := breaker.Do(context.Background(), func(context.Context) error { return nil }); err != nil {
 		t.Fatalf("NonTripError unexpectedly opened circuit: %v", err)
 	}
+}
+
+func TestCircuitBreakerLogsOpeningAndRecovery(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		var output bytes.Buffer
+		breaker := NewCircuitBreaker(CircuitBreakerConfig{
+			Name:             "mapbox",
+			FailureThreshold: 1,
+			ResetAfter:       time.Millisecond,
+			Logger:           slog.New(slog.NewJSONHandler(&output, nil)),
+		})
+		_ = breaker.Do(context.Background(), func(context.Context) error { return errors.New("down") })
+		if !strings.Contains(output.String(), `"msg":"circuit opened"`) || !strings.Contains(output.String(), `"dependency":"mapbox"`) {
+			t.Fatalf("open transition log = %s", output.String())
+		}
+		time.Sleep(2 * time.Millisecond)
+		synctest.Wait()
+		if err := breaker.Do(context.Background(), func(context.Context) error { return nil }); err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(output.String(), `"msg":"circuit closed"`) {
+			t.Fatalf("recovery log = %s", output.String())
+		}
+		if count := strings.Count(output.String(), "\n"); count != 2 {
+			t.Fatalf("logged %d lines, want one per transition", count)
+		}
+	})
 }

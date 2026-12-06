@@ -2,7 +2,10 @@ package app
 
 import (
 	"context"
+	"errors"
+	"log/slog"
 	"net/http"
+	"sync"
 	"time"
 
 	"github.com/Easy-Bao/DrivingApp/server/internal/platform/httpx/middleware"
@@ -29,7 +32,7 @@ func registerHealthRoutes(
 	postgresPool *pgxpool.Pool,
 	routeSecurity ...*middleware.RouteSecurity,
 ) {
-	registerHealthRoutesWithSubscriber(router, redisClient, postgresPool, nil, routeSecurity...)
+	registerHealthRoutesWithSubscriber(router, redisClient, postgresPool, nil, nil, routeSecurity...)
 }
 
 func registerHealthRoutesWithSubscriber(
@@ -37,38 +40,97 @@ func registerHealthRoutesWithSubscriber(
 	redisClient *redisclient.Client,
 	postgresPool *pgxpool.Pool,
 	subscriber subscriberReadinessChecker,
+	logger *slog.Logger,
 	routeSecurity ...*middleware.RouteSecurity,
 ) {
 	var security *middleware.RouteSecurity
 	if len(routeSecurity) > 0 {
 		security = routeSecurity[0]
 	}
+	if logger == nil {
+		logger = slog.Default()
+	}
 	health := security.Middleware(middleware.RouteHealth)
-	router.With(health).Get("/health", func(writer http.ResponseWriter, _ *http.Request) {
+	// Liveness answers from the process alone: a database or cache blip must
+	// not make an orchestrator restart an otherwise healthy server.
+	liveness := func(writer http.ResponseWriter, _ *http.Request) {
 		response.JSON(writer, http.StatusOK, map[string]string{
 			"status":  "ok",
 			"service": _serviceName,
 		})
-	})
-	readinessHandler := func(writer http.ResponseWriter, request *http.Request) {
-		checkContext, cancel := context.WithTimeout(request.Context(), 2*time.Second)
+	}
+	checks := readinessChecks(postgresPool, redisClient, subscriber)
+	readiness := func(writer http.ResponseWriter, request *http.Request) {
+		checkContext, cancel := context.WithTimeout(request.Context(), _readinessTimeout)
 		defer cancel()
-		if postgresPool == nil || postgresPool.Ping(checkContext) != nil {
-			writeReadinessResponse(writer, http.StatusServiceUnavailable, _readinessNotReady)
-			return
-		}
-		if redisClient == nil || redisClient.Ping(checkContext).Err() != nil {
-			writeReadinessResponse(writer, http.StatusServiceUnavailable, _readinessNotReady)
-			return
-		}
-		if subscriber != nil && !subscriber.Connected() {
+		failed := failedReadinessChecks(checkContext, checks)
+		if len(failed) > 0 {
+			logger.WarnContext(request.Context(), "api is not ready", "dependencies", failed)
 			writeReadinessResponse(writer, http.StatusServiceUnavailable, _readinessNotReady)
 			return
 		}
 		writeReadinessResponse(writer, http.StatusOK, _readinessReady)
 	}
-	router.With(health).Get("/healthz", readinessHandler)
-	router.With(health).Get("/readyz", readinessHandler)
+	router.With(health).Get("/health", liveness)
+	router.With(health).Get("/healthz", liveness)
+	router.With(health).Get("/readyz", readiness)
+}
+
+const _readinessTimeout = 2 * time.Second
+
+type readinessCheck struct {
+	name  string
+	check func(context.Context) error
+}
+
+func readinessChecks(
+	postgresPool *pgxpool.Pool,
+	redisClient *redisclient.Client,
+	subscriber subscriberReadinessChecker,
+) []readinessCheck {
+	checks := []readinessCheck{
+		{name: "postgres", check: func(ctx context.Context) error {
+			if postgresPool == nil {
+				return errors.New("not configured")
+			}
+			return postgresPool.Ping(ctx)
+		}},
+		{name: "redis", check: func(ctx context.Context) error {
+			if redisClient == nil {
+				return errors.New("not configured")
+			}
+			return redisClient.Ping(ctx).Err()
+		}},
+	}
+	if subscriber != nil {
+		checks = append(checks, readinessCheck{name: "realtime_subscriber", check: func(context.Context) error {
+			if !subscriber.Connected() {
+				return errors.New("disconnected")
+			}
+			return nil
+		}})
+	}
+	return checks
+}
+
+// failedReadinessChecks runs every check at once so one slow dependency
+// cannot use up the time budget of the others.
+func failedReadinessChecks(ctx context.Context, checks []readinessCheck) []string {
+	failures := make([]bool, len(checks))
+	var group sync.WaitGroup
+	for index, check := range checks {
+		group.Go(func() {
+			failures[index] = check.check(ctx) != nil
+		})
+	}
+	group.Wait()
+	var failed []string
+	for index, failure := range failures {
+		if failure {
+			failed = append(failed, checks[index].name)
+		}
+	}
+	return failed
 }
 
 func writeReadinessResponse(writer http.ResponseWriter, status int, state readinessState) {

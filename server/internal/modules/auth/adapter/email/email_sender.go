@@ -77,6 +77,7 @@ func newMailGateway(config Config) *MailGateway {
 		config:  config,
 		deliver: deliverWithGoMail,
 		breaker: resilience.NewCircuitBreaker(resilience.CircuitBreakerConfig{
+			Name:             "mail",
 			FailureThreshold: 3,
 			ResetAfter:       30 * time.Second,
 		}),
