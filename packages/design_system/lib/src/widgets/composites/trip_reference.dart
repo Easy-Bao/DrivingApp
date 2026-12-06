@@ -82,11 +82,13 @@ class _TripReferenceState extends State<TripReference> {
           children: [
             if (widget.expanded) ...[
               Expanded(
-                child: Text(
-                  widget.label,
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: colors.onSurfaceVariant,
-                    fontSize: fontSize,
+                child: ExcludeSemantics(
+                  child: Text(
+                    widget.label,
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: colors.onSurfaceVariant,
+                      fontSize: fontSize,
+                    ),
                   ),
                 ),
               ),
@@ -94,21 +96,23 @@ class _TripReferenceState extends State<TripReference> {
             ],
             Flexible(
               fit: widget.expanded ? FlexFit.tight : FlexFit.loose,
-              child: SelectableText(
-                widget.expanded
-                    ? normalizedId
-                    : '${widget.label} - $normalizedId',
-                textAlign: widget.expanded ? TextAlign.end : TextAlign.start,
-                style:
-                    (widget.compact
-                            ? context.textStyles.bodySmall
-                            : context.textStyles.bodyMedium)
-                        ?.copyWith(
-                          color: colors.onSurface,
-                          fontSize: fontSize,
-                          fontWeight: FontWeight.w600,
-                          fontFeatures: const [FontFeature.tabularFigures()],
-                        ),
+              child: ExcludeSemantics(
+                child: SelectableText(
+                  widget.expanded
+                      ? normalizedId
+                      : '${widget.label} - $normalizedId',
+                  textAlign: widget.expanded ? TextAlign.end : TextAlign.start,
+                  style:
+                      (widget.compact
+                              ? context.textStyles.bodySmall
+                              : context.textStyles.bodyMedium)
+                          ?.copyWith(
+                            color: colors.onSurface,
+                            fontSize: fontSize,
+                            fontWeight: FontWeight.w600,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
+                ),
               ),
             ),
             Semantics(

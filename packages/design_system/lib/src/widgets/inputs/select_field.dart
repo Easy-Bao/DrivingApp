@@ -296,11 +296,13 @@ class _AppSelectOptionTile<T> extends StatelessWidget {
               child: Row(
                 children: [
                   Expanded(
-                    child: Text(
-                      option.label,
-                      style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                        color: foreground,
-                        fontWeight: selected ? FontWeight.w500 : null,
+                    child: ExcludeSemantics(
+                      child: Text(
+                        option.label,
+                        style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                          color: foreground,
+                          fontWeight: selected ? FontWeight.w500 : null,
+                        ),
                       ),
                     ),
                   ),

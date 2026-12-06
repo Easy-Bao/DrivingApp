@@ -149,14 +149,16 @@ class _AppNetworkStatusBanner extends StatelessWidget {
               ),
               child: SizedBox(
                 width: double.infinity,
-                child: Text(
-                  message,
-                  textAlign: TextAlign.center,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: context.textStyles.labelMedium?.copyWith(
-                    color: foregroundColor,
-                    fontWeight: FontWeight.w500,
+                child: ExcludeSemantics(
+                  child: Text(
+                    message,
+                    textAlign: TextAlign.center,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: context.textStyles.labelMedium?.copyWith(
+                      color: foregroundColor,
+                      fontWeight: FontWeight.w500,
+                    ),
                   ),
                 ),
               ),

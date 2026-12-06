@@ -38,10 +38,12 @@ class const AppErrorBanner({
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             Expanded(
-              child: Text(
-                message,
-                style: Theme.of(context).textTheme.bodySmall
-                    ?.copyWith(color: scheme.onErrorContainer),
+              child: ExcludeSemantics(
+                child: Text(
+                  message,
+                  style: Theme.of(context).textTheme.bodySmall
+                      ?.copyWith(color: scheme.onErrorContainer),
+                ),
               ),
             ),
             const SizedBox(width: AppSpacing.sm),

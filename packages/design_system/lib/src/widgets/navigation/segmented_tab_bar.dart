@@ -160,7 +160,9 @@ class const _AppSegmentedTabItem({
                 duration: animationDuration,
                 curve: Curves.easeOutCubic,
                 style: labelStyle,
-                child: Text(label, maxLines: 1, overflow: TextOverflow.fade),
+                child: ExcludeSemantics(
+                  child: Text(label, maxLines: 1, overflow: TextOverflow.fade),
+                ),
               ),
             ),
           ),
