@@ -13,6 +13,7 @@ import 'package:foundation/foundation.dart';
 import 'package:go_router_modular/go_router_modular.dart';
 import 'package:maps/maps.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:skeletonizer/skeletonizer.dart';
 
 class const App({super.key}) extends StatefulWidget {
   @override
@@ -120,12 +121,19 @@ class _AppState extends State<App> with WidgetsBindingObserver {
         builder: (context, child) {
           final content = LocationAccessOverlayScope(
             enabled: _showLocationOverlay,
-            child: child ?? const SizedBox.shrink(),
+            child: SkeletonizerConfig(
+              // Match loading placeholders to the app theme rather than the
+              // device brightness.
+              data: SkeletonizerConfigData(
+                brightness: Theme.of(context).brightness,
+              ),
+              child: child ?? const SizedBox.shrink(),
+            ),
           );
           final networkAvailability = _networkAvailability;
           // Keep legacy Material Theme/Localizations available to dependencies
-          // (such as go_router 17, go_transitions, and skeletonizer) until they
-          // adopt package:material_ui.
+          // (go_router 17, which go_router_modular still requires, and
+          // go_transitions) until they adopt package:material_ui.
           // ignore: deprecated_member_use
           return MaterialUiCompatibilityBridge(
             child: networkAvailability == null
