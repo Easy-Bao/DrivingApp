@@ -178,6 +178,25 @@ func (store *HistoryStore) MessagesBefore(ctx context.Context, roomID, beforeID 
 	return result, nil
 }
 
+func (store *HistoryStore) UnreadSummary(ctx context.Context, roomID, readerID string, after time.Time) (domain.UnreadSummary, error) {
+	if err := store.validate(); err != nil {
+		return domain.UnreadSummary{}, err
+	}
+	row, err := store.queries.GetChatUnreadSummary(ctx, databasepostgres.GetChatUnreadSummaryParams{
+		ReaderID: readerID,
+		After:    pgtype.Timestamptz{Time: after.UTC(), Valid: !after.IsZero()},
+		RoomID:   roomID,
+	})
+	if err != nil {
+		return domain.UnreadSummary{}, fmt.Errorf("count unread chat messages: %w", err)
+	}
+	summary := domain.UnreadSummary{Count: int(row.UnreadCount)}
+	if row.LatestPeerMessageAt.Valid {
+		summary.LatestPeerMessageAt = row.LatestPeerMessageAt.Time.UTC().Format(time.RFC3339Nano)
+	}
+	return summary, nil
+}
+
 func (store *HistoryStore) RoomSnapshot(ctx context.Context, roomID string) (LegacyRoomSnapshot, []domain.Message, bool, error) {
 	if err := store.validate(); err != nil {
 		return LegacyRoomSnapshot{}, nil, false, err

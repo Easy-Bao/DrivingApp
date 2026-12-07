@@ -373,6 +373,48 @@ func (service *Service) MessagePageForUser(ctx context.Context, roomID, userID, 
 	return MessagePage{Messages: slices.Clone(messages), HasMore: hasMore}, nil
 }
 
+// UnreadSummaryForUser counts the other participant's messages the user has
+// not read; after, when set, also hides messages up to that time.
+func (service *Service) UnreadSummaryForUser(ctx context.Context, roomID, userID string, after time.Time) (domain.UnreadSummary, error) {
+	allowed, err := service.CanReadRoom(ctx, roomID, userID)
+	if err != nil {
+		return domain.UnreadSummary{}, err
+	}
+	if !allowed {
+		return domain.UnreadSummary{}, domain.ErrForbidden
+	}
+	if counter, ok := service.history.(UnreadCounter); ok {
+		summary, err := counter.UnreadSummary(ctx, roomID, userID, after)
+		if err != nil {
+			return domain.UnreadSummary{}, fmt.Errorf("count unread chat messages: %w", err)
+		}
+		return summary, nil
+	}
+	messages, err := service.history.Messages(ctx, roomID)
+	if err != nil {
+		return domain.UnreadSummary{}, fmt.Errorf("load chat messages: %w", err)
+	}
+	var summary domain.UnreadSummary
+	var latest time.Time
+	for _, message := range messages {
+		if message.SenderID == userID {
+			continue
+		}
+		createdAt, err := time.Parse(time.RFC3339Nano, message.CreatedAt)
+		if err != nil {
+			continue
+		}
+		if createdAt.After(latest) {
+			latest = createdAt
+			summary.LatestPeerMessageAt = createdAt.UTC().Format(time.RFC3339Nano)
+		}
+		if !message.Seen && createdAt.After(after) {
+			summary.Count++
+		}
+	}
+	return summary, nil
+}
+
 func (service *Service) messagesBefore(ctx context.Context, roomID, beforeID string, limit int) ([]domain.Message, error) {
 	if pager, ok := service.history.(MessagePager); ok {
 		return pager.MessagesBefore(ctx, roomID, beforeID, limit)

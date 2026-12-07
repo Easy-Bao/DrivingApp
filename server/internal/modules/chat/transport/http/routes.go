@@ -26,6 +26,7 @@ func (router *Router) RegisterRoutes(mux chi.Router) {
 	mux.With(router.routeSecurity.Authenticated(middleware.RouteDocumentUpload, authenticate)...).Post(api.V1Prefix+"/chat/rooms/{roomID}/images", router.handler.SendImage)
 	mux.With(router.routeSecurity.Authenticated(middleware.RouteRead, authenticate)...).Get(api.V1Prefix+"/chat/rooms/{roomID}/messages/{messageID}/image", router.handler.Image)
 	mux.With(router.routeSecurity.Authenticated(middleware.RouteCommand, authenticate)...).Post(api.V1Prefix+"/chat/rooms/{roomID}/read", router.handler.MarkRead)
+	mux.With(router.routeSecurity.Authenticated(middleware.RouteRead, authenticate)...).Get(api.V1Prefix+"/chat/rooms/{roomID}/unread", router.handler.Unread)
 	mux.With(router.routeSecurity.Authenticated(middleware.RouteCommand, authenticate)...).Post(
 		api.V1Prefix+"/chat/rooms",
 		router.handler.CreateRoom,

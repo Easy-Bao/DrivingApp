@@ -78,6 +78,13 @@ type MessagePager interface {
 	MessagesBefore(ctx context.Context, roomID, beforeID string, limit int) ([]domain.Message, error)
 }
 
+// UnreadCounter is implemented by stores that can count unread messages
+// without loading their bodies. Only messages created after both the reader's
+// receipt and after count; a zero after adds no bound.
+type UnreadCounter interface {
+	UnreadSummary(ctx context.Context, roomID, readerID string, after time.Time) (domain.UnreadSummary, error)
+}
+
 type EventPublisher interface {
 	Publish(ctx context.Context, envelope event.Envelope) error
 }

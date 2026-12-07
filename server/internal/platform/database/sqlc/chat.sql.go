@@ -62,6 +62,45 @@ func (q *Queries) GetChatRoom(ctx context.Context, roomID string) (ChatRoom, err
 	return i, err
 }
 
+const getChatUnreadSummary = `-- name: GetChatUnreadSummary :one
+SELECT
+    count(*) FILTER (
+        WHERE message.created_at > GREATEST(
+            COALESCE(
+                CASE
+                    WHEN room.passenger_id = $1::text THEN room.passenger_read_through
+                    ELSE room.driver_read_through
+                END,
+                '-infinity'::timestamptz
+            ),
+            $2::timestamptz
+        )
+    )::int AS unread_count,
+    max(message.created_at)::timestamptz AS latest_peer_message_at
+FROM chat_rooms AS room
+JOIN chat_messages AS message ON message.room_id = room.room_id
+WHERE room.room_id = $3::text
+  AND message.sender_id <> $1::text
+`
+
+type GetChatUnreadSummaryParams struct {
+	ReaderID string             `db:"reader_id"`
+	After    pgtype.Timestamptz `db:"after"`
+	RoomID   string             `db:"room_id"`
+}
+
+type GetChatUnreadSummaryRow struct {
+	UnreadCount         int32              `db:"unread_count"`
+	LatestPeerMessageAt pgtype.Timestamptz `db:"latest_peer_message_at"`
+}
+
+func (q *Queries) GetChatUnreadSummary(ctx context.Context, arg GetChatUnreadSummaryParams) (GetChatUnreadSummaryRow, error) {
+	row := q.db.QueryRow(ctx, getChatUnreadSummary, arg.ReaderID, arg.After, arg.RoomID)
+	var i GetChatUnreadSummaryRow
+	err := row.Scan(&i.UnreadCount, &i.LatestPeerMessageAt)
+	return i, err
+}
+
 const insertChatMessage = `-- name: InsertChatMessage :exec
 INSERT INTO chat_messages (id, room_id, sender_id, body, image_key, created_at, client_message_id)
 VALUES ($1, $2, $3, $4, $5, $6, $7)

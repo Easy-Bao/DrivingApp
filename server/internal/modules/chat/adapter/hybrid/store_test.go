@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"slices"
 	"testing"
+	"time"
 
 	chatpostgres "github.com/Easy-Bao/DrivingApp/server/internal/modules/chat/adapter/postgres"
 	chatredis "github.com/Easy-Bao/DrivingApp/server/internal/modules/chat/adapter/redis"
@@ -22,6 +23,7 @@ type durableStub struct {
 	appendErr        error
 	findMessageCalls int
 	pageCalls        int
+	unreadCalls      int
 }
 
 func newDurableStub() *durableStub {
@@ -70,6 +72,11 @@ func (d *durableStub) MessagesBefore(_ context.Context, roomID, beforeID string,
 		return []domain.Message{}, nil
 	}
 	return messages[max(0, end-limit):end], nil
+}
+
+func (d *durableStub) UnreadSummary(context.Context, string, string, time.Time) (domain.UnreadSummary, error) {
+	d.unreadCalls++
+	return domain.UnreadSummary{Count: 2}, nil
 }
 
 func (d *durableStub) FindMessage(_ context.Context, roomID, messageID string) (domain.Message, bool, error) {
@@ -432,5 +439,17 @@ func TestHybridStoreServesTheNewestPageFromCacheAndOlderPagesFromPostgres(t *tes
 	older, err := store.MessagesBefore(ctx, "ride-1", "m2", 2)
 	if err != nil || len(older) != 1 || older[0].ID != "m1" || durable.pageCalls != 1 {
 		t.Fatalf("older page = %#v, %v, database pages %d", older, err, durable.pageCalls)
+	}
+}
+
+func TestHybridStoreCountsUnreadInPostgres(t *testing.T) {
+	durable := newDurableStub()
+	store, err := NewStore(durable, newCacheStub())
+	if err != nil {
+		t.Fatal(err)
+	}
+	summary, err := store.UnreadSummary(context.Background(), "ride-1", "7", time.Time{})
+	if err != nil || summary.Count != 2 || durable.unreadCalls != 1 {
+		t.Fatalf("UnreadSummary() = %#v, %v, database calls %d", summary, err, durable.unreadCalls)
 	}
 }

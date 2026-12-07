@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 	"strings"
+	"time"
 
 	chatpostgres "github.com/Easy-Bao/DrivingApp/server/internal/modules/chat/adapter/postgres"
 	chatredis "github.com/Easy-Bao/DrivingApp/server/internal/modules/chat/adapter/redis"
@@ -16,6 +17,7 @@ import (
 type durableRoomStore interface {
 	chatapp.RoomStore
 	chatapp.MessagePager
+	chatapp.UnreadCounter
 	RoomSnapshot(ctx context.Context, roomID string) (chatpostgres.LegacyRoomSnapshot, []domain.Message, bool, error)
 	ImportRoomState(ctx context.Context, snapshot chatpostgres.LegacyRoomSnapshot) error
 }
@@ -150,6 +152,15 @@ func (store *Store) MessagesBefore(ctx context.Context, roomID, beforeID string,
 		return nil, err
 	}
 	return messages[max(0, len(messages)-max(0, limit)):], nil
+}
+
+// UnreadSummary counts in the database, which answers from the room index
+// without decoding a cached room of messages.
+func (store *Store) UnreadSummary(ctx context.Context, roomID, readerID string, after time.Time) (domain.UnreadSummary, error) {
+	if err := store.validate(); err != nil {
+		return domain.UnreadSummary{}, err
+	}
+	return store.durable.UnreadSummary(ctx, roomID, readerID, after)
 }
 
 // FindMessage reads one row by key; scanning the cached list would decode up

@@ -780,3 +780,26 @@ func TestChatMessagePageRejectsBadRequestsAndOutsiders(t *testing.T) {
 		t.Fatalf("unknown cursor = %#v, %v", page, err)
 	}
 }
+
+func TestChatUnreadSummaryCountsOnlyTheOtherSidesUnreadMessages(t *testing.T) {
+	history := &chatHistory{passengerID: "7", driverID: "8", messages: []domain.Message{
+		{ID: "m1", RoomID: "ride-1", SenderID: "8", Body: "read", Seen: true, CreatedAt: "2026-12-07T01:00:00Z"},
+		{ID: "m2", RoomID: "ride-1", SenderID: "8", Body: "early", CreatedAt: "2026-12-07T01:01:00Z"},
+		{ID: "m3", RoomID: "ride-1", SenderID: "7", Body: "mine", CreatedAt: "2026-12-07T01:02:00Z"},
+		{ID: "m4", RoomID: "ride-1", SenderID: "8", Body: "late", CreatedAt: "2026-12-07T01:03:00Z"},
+	}}
+	service := newChatService(history)
+
+	summary, err := service.UnreadSummaryForUser(context.Background(), "ride-1", "7", time.Time{})
+	if err != nil || summary.Count != 2 || summary.LatestPeerMessageAt != "2026-12-07T01:03:00Z" {
+		t.Fatalf("summary = %#v, %v", summary, err)
+	}
+	after := time.Date(2026, 12, 7, 1, 2, 0, 0, time.UTC)
+	summary, err = service.UnreadSummaryForUser(context.Background(), "ride-1", "7", after)
+	if err != nil || summary.Count != 1 {
+		t.Fatalf("summary after %s = %#v, %v", after, summary, err)
+	}
+	if _, err := service.UnreadSummaryForUser(context.Background(), "ride-1", "outsider", time.Time{}); !errors.Is(err, domain.ErrForbidden) {
+		t.Fatalf("outsider error = %v, want %v", err, domain.ErrForbidden)
+	}
+}

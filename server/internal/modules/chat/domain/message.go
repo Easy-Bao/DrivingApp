@@ -29,6 +29,13 @@ type Message struct {
 	CreatedAt       string
 }
 
+// UnreadSummary counts messages from the other participant that the reader
+// has not read, and when the other participant last wrote.
+type UnreadSummary struct {
+	Count               int
+	LatestPeerMessageAt string
+}
+
 func ImagePath(roomID, messageID string) string {
 	return "/api/v1/chat/rooms/" + url.PathEscape(roomID) + "/messages/" + url.PathEscape(messageID) + "/image"
 }

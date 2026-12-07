@@ -60,6 +60,7 @@ type Querier interface {
 	GetBidSessionByID(ctx context.Context, id int32) (BidSession, error)
 	GetChatMessageByRoomAndID(ctx context.Context, arg GetChatMessageByRoomAndIDParams) (ChatMessage, error)
 	GetChatRoom(ctx context.Context, roomID string) (ChatRoom, error)
+	GetChatUnreadSummary(ctx context.Context, arg GetChatUnreadSummaryParams) (GetChatUnreadSummaryRow, error)
 	GetDriverDocumentByID(ctx context.Context, id int32) (DriverDocument, error)
 	GetDriverOnlinePresence(ctx context.Context, userID int32) (GetDriverOnlinePresenceRow, error)
 	GetDriverProfileByUserID(ctx context.Context, userID int32) (GetDriverProfileByUserIDRow, error)

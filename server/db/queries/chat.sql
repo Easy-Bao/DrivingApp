@@ -109,3 +109,23 @@ FROM (
     LIMIT sqlc.arg('limit')::int
 ) AS page
 ORDER BY created_at ASC, id ASC;
+
+-- name: GetChatUnreadSummary :one
+SELECT
+    count(*) FILTER (
+        WHERE message.created_at > GREATEST(
+            COALESCE(
+                CASE
+                    WHEN room.passenger_id = sqlc.arg('reader_id')::text THEN room.passenger_read_through
+                    ELSE room.driver_read_through
+                END,
+                '-infinity'::timestamptz
+            ),
+            sqlc.narg('after')::timestamptz
+        )
+    )::int AS unread_count,
+    max(message.created_at)::timestamptz AS latest_peer_message_at
+FROM chat_rooms AS room
+JOIN chat_messages AS message ON message.room_id = room.room_id
+WHERE room.room_id = sqlc.arg('room_id')::text
+  AND message.sender_id <> sqlc.arg('reader_id')::text;

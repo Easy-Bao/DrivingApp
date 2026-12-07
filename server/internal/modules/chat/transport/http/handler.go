@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"time"
 
 	application "github.com/Easy-Bao/DrivingApp/server/internal/modules/chat/app"
 	"github.com/Easy-Bao/DrivingApp/server/internal/modules/chat/domain"
@@ -109,6 +110,33 @@ func (handler *Handler) messagePage(writer http.ResponseWriter, request *http.Re
 		"has_more":    page.HasMore,
 		"next_before": nextBefore,
 	})
+}
+
+// Unread lets trip screens badge the chat without downloading message bodies.
+func (handler *Handler) Unread(writer http.ResponseWriter, request *http.Request) {
+	identity, ok := handler.authorize(writer, request)
+	if !ok {
+		return
+	}
+	var after time.Time
+	if raw := strings.TrimSpace(request.URL.Query().Get("after")); raw != "" {
+		parsed, err := time.Parse(time.RFC3339Nano, raw)
+		if err != nil {
+			response.Error(writer, http.StatusBadRequest, "after must be an RFC 3339 time")
+			return
+		}
+		after = parsed
+	}
+	summary, err := handler.service.UnreadSummaryForUser(request.Context(), chi.URLParam(request, "roomID"), identity, after)
+	if err != nil {
+		response.Error(writer, chatErrorStatus(err), "could not count unread chat messages")
+		return
+	}
+	body := map[string]any{"unread_count": summary.Count}
+	if summary.LatestPeerMessageAt != "" {
+		body["latest_peer_message_at"] = summary.LatestPeerMessageAt
+	}
+	response.JSON(writer, http.StatusOK, body)
 }
 
 func (handler *Handler) Resolve(writer http.ResponseWriter, request *http.Request) {
