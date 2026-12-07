@@ -241,20 +241,29 @@ void main() {
         const AppTransitionPage<void>.none(child: Text('None page')),
       ];
 
+      const innerNavigatorKey = ValueKey<String>('transition-route-navigator');
+
       for (final page in pages) {
         final label = (page.child as Text).data!;
         await tester.pumpWidget(
           MaterialApp(
-            home: Navigator(pages: [page], onDidRemovePage: (_) {}),
+            home: Navigator(
+              key: innerNavigatorKey,
+              pages: [page],
+              onDidRemovePage: (_) {},
+            ),
           ),
         );
         await tester.pumpAndSettle();
 
-        final semantics = tester
+        final innerRouteSemantics = tester
             .widgetList<Semantics>(
-              find.ancestor(
-                of: find.text(label),
-                matching: find.byType(Semantics),
+              find.descendant(
+                of: find.byKey(innerNavigatorKey),
+                matching: find.ancestor(
+                  of: find.text(label),
+                  matching: find.byType(Semantics),
+                ),
               ),
             )
             .where(
@@ -263,10 +272,11 @@ void main() {
                   widget.explicitChildNodes,
             );
         expect(
-          semantics,
-          isNotEmpty,
+          innerRouteSemantics,
+          hasLength(1),
           reason: 'Expected route-scoped Semantics for ${page.transitionKind}',
         );
+        expect(innerRouteSemantics.single.child, same(page.child));
       }
     },
   );
