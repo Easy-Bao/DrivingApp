@@ -166,10 +166,14 @@ class SavedPlaceLocationPreviewCard extends StatelessWidget {
                   color: colorScheme.surfaceContainerHighest,
                 ),
                 child: isLocationPinned && !isLoadingLocation
-                    ? GestureDetector(
-                        behavior: HitTestBehavior.opaque,
-                        onTap: onAdjustPin,
-                        child: mapContent,
+                    ? Semantics(
+                        button: true,
+                        label: 'Adjust pin on map',
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: onAdjustPin,
+                          child: mapContent,
+                        ),
                       )
                     : mapContent,
               ),
@@ -188,10 +192,11 @@ class SavedPlaceLocationPreviewCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   AnimatedContainer(
-                    duration: MediaQuery.disableAnimationsOf(context)
-                        ? Duration.zero
-                        : const Duration(milliseconds: 180),
-                    curve: Curves.easeOutCubic,
+                    duration: AppMotion.resolveDuration(
+                      context,
+                      AppMotion.fast,
+                    ),
+                    curve: AppMotion.easeOut,
                     width: 40,
                     height: 40,
                     decoration: BoxDecoration(
@@ -496,14 +501,13 @@ class _QuickLabelChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = context.colorScheme;
-    final duration = MediaQuery.disableAnimationsOf(context)
-        ? Duration.zero
-        : const Duration(milliseconds: 160);
+    final duration = AppMotion.resolveDuration(context, AppMotion.fast);
 
     return Semantics(
       button: true,
       selected: isSelected,
       label: preset.label,
+      excludeSemantics: true,
       child: Material(
         type: MaterialType.transparency,
         child: InkWell(
@@ -518,8 +522,10 @@ class _QuickLabelChip extends StatelessWidget {
           borderRadius: BorderRadius.circular(AppRadius.pill),
           child: AnimatedContainer(
             duration: duration,
-            curve: Curves.easeOutCubic,
-            constraints: const BoxConstraints(minHeight: 38),
+            curve: AppMotion.easeOut,
+            constraints: const BoxConstraints(
+              minHeight: AppSize.minimumTouchTarget,
+            ),
             padding: const EdgeInsets.symmetric(
               horizontal: AppSpacing.md,
               vertical: AppSpacing.sm,
@@ -623,7 +629,7 @@ class SavedPlaceIconPicker extends StatelessWidget {
                         borderRadius: BorderRadius.circular(AppRadius.md),
                         child: AnimatedContainer(
                           duration: animationDuration,
-                          curve: Curves.easeOutCubic,
+                          curve: AppMotion.easeOut,
                           constraints: const BoxConstraints(minHeight: 72),
                           padding: const EdgeInsets.symmetric(
                             horizontal: AppSpacing.xs,
@@ -651,7 +657,7 @@ class SavedPlaceIconPicker extends StatelessWidget {
                             children: [
                               AnimatedContainer(
                                 duration: animationDuration,
-                                curve: Curves.easeOutCubic,
+                                curve: AppMotion.easeOut,
                                 width: 34,
                                 height: 34,
                                 decoration: BoxDecoration(

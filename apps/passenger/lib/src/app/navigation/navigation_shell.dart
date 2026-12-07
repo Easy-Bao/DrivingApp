@@ -45,7 +45,6 @@ class TabBranchContainer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => AppTabBranchContainer(
-    key: key,
     currentIndex: navigationShell.currentIndex,
     onBranchChanged: (index) => navigationShell.goBranch(index),
     onNavigationSettled: onNavigationSettled,
@@ -360,7 +359,7 @@ class _ShellLayoutState extends State<ShellLayout> {
     );
   }
 
-  Widget _buildBottomBar(
+  Widget? _buildBottomBar(
     BuildContext context, {
     required bool isAuthenticated,
     required bool isWide,
@@ -373,7 +372,7 @@ class _ShellLayoutState extends State<ShellLayout> {
         onHelp: () => unawaited(_openGuestHelp(context)),
       );
     }
-    if (isWide) return const SizedBox.shrink();
+    if (isWide) return null;
 
     final bottomPadding = MediaQuery.paddingOf(context).bottom;
     final visible =
@@ -388,10 +387,13 @@ class _ShellLayoutState extends State<ShellLayout> {
         child: AnimatedSlide(
           key: const ValueKey('passenger-tab-bar-visibility'),
           offset: visible ? Offset.zero : const Offset(0, 1),
-          duration: MediaQuery.disableAnimationsOf(context)
-              ? Duration.zero
-              : Duration(milliseconds: visible ? 120 : 180),
-          curve: Curves.easeOutCubic,
+          duration: AppMotion.resolveDuration(
+            context,
+            visible
+                ? const Duration(milliseconds: 120)
+                : const Duration(milliseconds: 180),
+          ),
+          curve: AppMotion.easeOut,
           child: Padding(
             padding: EdgeInsets.only(bottom: bottomPadding + 10),
             child: FractionallySizedBox(

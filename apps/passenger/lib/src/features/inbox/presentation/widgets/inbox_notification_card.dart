@@ -49,9 +49,10 @@ class InboxNotificationCard extends StatelessWidget {
       InboxNotificationCategory.general => LucideIcons.bell,
     };
 
-    final animationDuration = MediaQuery.disableAnimationsOf(context)
-        ? Duration.zero
-        : const Duration(milliseconds: 180);
+    final animationDuration = AppMotion.resolveDuration(
+      context,
+      AppMotion.fast,
+    );
 
     final semanticPrefix = isUnread ? 'Unread. ' : '';
     final semanticHint = isOpenableChat
@@ -137,15 +138,12 @@ class InboxNotificationCard extends StatelessWidget {
               splashColor: Colors.transparent,
               highlightColor: Colors.transparent,
               hoverColor: Colors.transparent,
-              overlayColor: WidgetStateProperty.resolveWith((states) {
-                if (states.contains(WidgetState.focused)) {
-                  return colorScheme.primary.withValues(alpha: 0.12);
-                }
-                return Colors.transparent;
-              }),
+              overlayColor: AppQuietInteraction.focusOverlay(
+                colorScheme.primary,
+              ),
               child: Padding(
-                padding: EdgeInsets.symmetric(
-                  horizontal: isUnread ? AppSpacing.md : AppSpacing.xs,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.md,
                   vertical: 15,
                 ),
                 child: Row(
@@ -154,7 +152,9 @@ class InboxNotificationCard extends StatelessWidget {
                     Padding(
                       padding: const EdgeInsets.only(top: 1),
                       child: ExcludeSemantics(
-                        child: Container(
+                        child: AnimatedContainer(
+                          duration: animationDuration,
+                          curve: AppMotion.easeOut,
                           width: 38,
                           height: 38,
                           decoration: BoxDecoration(
@@ -235,7 +235,7 @@ class InboxNotificationCard extends StatelessWidget {
                           ),
                           AnimatedSize(
                             duration: animationDuration,
-                            curve: Curves.easeOutCubic,
+                            curve: AppMotion.easeOut,
                             alignment: Alignment.topLeft,
                             child: isExpanded && !isOpenableChat
                                 ? Padding(
@@ -272,43 +272,31 @@ class InboxNotificationCard extends StatelessWidget {
                                               ),
                                               onPressed: onDelete,
                                               style:
-                                                  TextButton.styleFrom(
+                                                  AppQuietInteraction.textButtonStyle(
+                                                    colorScheme,
                                                     foregroundColor:
                                                         colorScheme.error,
-                                                    enableFeedback: false,
-                                                    splashFactory:
-                                                        NoSplash.splashFactory,
-                                                    minimumSize: const Size(
-                                                      AppSize
-                                                          .minimumTouchTarget,
-                                                      AppSize
-                                                          .minimumTouchTarget,
-                                                    ),
                                                     padding:
                                                         const EdgeInsets.symmetric(
                                                           horizontal:
                                                               AppSpacing.sm,
                                                         ),
+                                                  ).copyWith(
+                                                    minimumSize:
+                                                        const WidgetStatePropertyAll(
+                                                          Size(
+                                                            AppSize
+                                                                .minimumTouchTarget,
+                                                            AppSize
+                                                                .minimumTouchTarget,
+                                                          ),
+                                                        ),
                                                     tapTargetSize:
                                                         MaterialTapTargetSize
                                                             .shrinkWrap,
-                                                  ).copyWith(
                                                     overlayColor:
-                                                        WidgetStateProperty.resolveWith(
-                                                          (states) {
-                                                            if (states.contains(
-                                                              WidgetState
-                                                                  .focused,
-                                                            )) {
-                                                              return colorScheme
-                                                                  .error
-                                                                  .withValues(
-                                                                    alpha: 0.12,
-                                                                  );
-                                                            }
-                                                            return Colors
-                                                                .transparent;
-                                                          },
+                                                        AppQuietInteraction.focusOverlay(
+                                                          colorScheme.error,
                                                         ),
                                                   ),
                                               icon: const Icon(
@@ -335,7 +323,7 @@ class InboxNotificationCard extends StatelessWidget {
             Divider(
               height: 1,
               thickness: 1,
-              indent: isUnread ? 64 : 56,
+              indent: 64,
               color: colorScheme.outlineVariant.withValues(alpha: 0.65),
             ),
         ],

@@ -228,19 +228,20 @@ class ProfileInfoSaveBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = context.colorScheme;
-    final animationDuration = MediaQuery.disableAnimationsOf(context)
-        ? Duration.zero
-        : const Duration(milliseconds: 200);
+    final animationDuration = AppMotion.resolveDuration(
+      context,
+      AppMotion.medium,
+    );
     final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
 
     return TweenAnimationBuilder<double>(
       tween: Tween<double>(begin: 0, end: 1),
       duration: animationDuration,
-      curve: Curves.easeOutCubic,
+      curve: AppMotion.easeOut,
       builder: (context, progress, child) => Opacity(
         opacity: progress.clamp(0.0, 1.0),
         child: Transform.translate(
-          offset: Offset(0, 12 * (1 - progress)),
+          offset: Offset(0, 10 * (1 - progress)),
           child: child,
         ),
       ),
@@ -260,64 +261,22 @@ class ProfileInfoSaveBar extends StatelessWidget {
               final discardButton = OutlinedButton(
                 key: const ValueKey<String>('passenger-profile-discard'),
                 onPressed: isSaving ? null : onDiscard,
-                style:
-                    OutlinedButton.styleFrom(
-                      backgroundColor: colorScheme.surfaceContainerLowest,
-                      foregroundColor: colorScheme.onSurface,
-                      side: BorderSide(color: colorScheme.outlineVariant),
-                      elevation: 0,
-                      enableFeedback: false,
-                      splashFactory: NoSplash.splashFactory,
-                      minimumSize: const Size.fromHeight(AppSize.controlHeight),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(AppRadius.lg),
-                      ),
-                      textStyle: context.textStyles.labelLarge?.copyWith(
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ).copyWith(
-                      overlayColor: WidgetStateProperty.resolveWith((states) {
-                        if (states.contains(WidgetState.focused)) {
-                          return colorScheme.primary.withValues(alpha: 0.12);
-                        }
-                        return Colors.transparent;
-                      }),
-                    ),
+                style: AppQuietInteraction.outlinedButtonStyle(context),
                 child: const Text('Discard'),
               );
 
               final saveButton = FilledButton(
                 key: const ValueKey<String>('passenger-profile-save'),
                 onPressed: isSaving ? null : onSave,
-                style:
-                    FilledButton.styleFrom(
-                      backgroundColor: colorScheme.primary,
-                      foregroundColor: colorScheme.onPrimary,
-                      elevation: 0,
-                      enableFeedback: false,
-                      splashFactory: NoSplash.splashFactory,
-                      minimumSize: const Size.fromHeight(AppSize.controlHeight),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(AppRadius.lg),
-                      ),
-                      textStyle: context.textStyles.labelLarge?.copyWith(
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ).copyWith(
-                      overlayColor: WidgetStateProperty.resolveWith((states) {
-                        if (states.contains(WidgetState.focused)) {
-                          return colorScheme.onPrimary.withValues(alpha: 0.16);
-                        }
-                        return Colors.transparent;
-                      }),
-                    ),
+                style: AppQuietInteraction.filledButtonStyle(context),
                 child: isSaving
                     ? SizedBox(
                         width: 20,
                         height: 20,
                         child: CircularProgressIndicator(
                           strokeWidth: 2,
-                          color: colorScheme.onPrimary,
+                          color: colorScheme.onSurfaceVariant,
+                          semanticsLabel: 'Saving profile changes',
                         ),
                       )
                     : const Text('Save changes'),

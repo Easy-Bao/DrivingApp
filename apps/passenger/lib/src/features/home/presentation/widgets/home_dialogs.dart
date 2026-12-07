@@ -122,8 +122,19 @@ Future<void> showSavedPlaceChipOptionsSheet(
 }) {
   return showModalBottomSheet<void>(
     context: context,
+    useRootNavigator: true,
+    useSafeArea: true,
     showDragHandle: false,
     backgroundColor: Colors.transparent,
+    sheetAnimationStyle: AnimationStyle(
+      duration: AppMotion.resolveDuration(context, AppMotion.sheet),
+      reverseDuration: AppMotion.resolveDuration(
+        context,
+        AppMotion.routeReverse,
+      ),
+      curve: AppMotion.drawer,
+      reverseCurve: AppMotion.drawerReverse,
+    ),
     builder: (sheetContext) {
       final colors = sheetContext.colorScheme;
       return AppBottomSheetContainer(
@@ -138,14 +149,17 @@ Future<void> showSavedPlaceChipOptionsSheet(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             const SizedBox(height: AppSpacing.xs),
-            Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.center,
-              style: sheetContext.textStyles.titleMedium?.copyWith(
-                fontWeight: FontWeight.w600,
-                color: colors.onSurface,
+            Semantics(
+              header: true,
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: sheetContext.textStyles.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w600,
+                  color: colors.onSurface,
+                ),
               ),
             ),
             const SizedBox(height: AppSpacing.lg),
@@ -156,11 +170,7 @@ Future<void> showSavedPlaceChipOptionsSheet(
             InkWell(
               enableFeedback: false,
               splashFactory: NoSplash.splashFactory,
-              overlayColor: WidgetStateProperty.resolveWith(
-                (states) => states.contains(WidgetState.focused)
-                    ? colors.error.withValues(alpha: 0.12)
-                    : Colors.transparent,
-              ),
+              overlayColor: AppQuietInteraction.focusOverlay(colors.error),
               borderRadius: BorderRadius.circular(AppRadius.md),
               onTap: () async {
                 Navigator.of(sheetContext).pop();
@@ -175,10 +185,19 @@ Future<void> showSavedPlaceChipOptionsSheet(
                   child: Row(
                     children: [
                       ExcludeSemantics(
-                        child: Icon(
-                          LucideIcons.trash_2,
-                          color: colors.error,
-                          size: 18,
+                        child: Container(
+                          width: 34,
+                          height: 34,
+                          decoration: BoxDecoration(
+                            color: colors.errorContainer.withValues(alpha: 0.6),
+                            shape: BoxShape.circle,
+                          ),
+                          alignment: Alignment.center,
+                          child: Icon(
+                            LucideIcons.trash_2,
+                            color: colors.error,
+                            size: 16,
+                          ),
                         ),
                       ),
                       const SizedBox(width: AppSpacing.md),

@@ -239,13 +239,16 @@ class _DriverProfileDetailsSheetState extends State<DriverProfileDetailsSheet> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    widget.driverName,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: context.textStyles.titleLarge?.copyWith(
-                      fontWeight: FontWeight.w600,
-                      color: colors.onSurface,
+                  Semantics(
+                    header: true,
+                    child: Text(
+                      widget.driverName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.textStyles.titleLarge?.copyWith(
+                        fontWeight: FontWeight.w600,
+                        color: colors.onSurface,
+                      ),
                     ),
                   ),
                   if (vehicleSummary.isNotEmpty) ...[
@@ -254,7 +257,7 @@ class _DriverProfileDetailsSheetState extends State<DriverProfileDetailsSheet> {
                       vehicleSummary,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: context.textStyles.bodySmall?.copyWith(
+                      style: context.textStyles.bodySmall?.tabular.copyWith(
                         color: colors.onSurfaceVariant,
                       ),
                     ),
@@ -290,11 +293,14 @@ class _DriverProfileDetailsSheetState extends State<DriverProfileDetailsSheet> {
         const SizedBox(height: AppSpacing.md),
         Divider(height: 1, color: hairline),
         const SizedBox(height: AppSpacing.lg),
-        Text(
-          'Reviews',
-          style: context.textStyles.titleSmall?.copyWith(
-            fontWeight: FontWeight.w500,
-            color: colors.onSurface,
+        Semantics(
+          header: true,
+          child: Text(
+            'Reviews',
+            style: context.textStyles.titleSmall?.copyWith(
+              fontWeight: FontWeight.w500,
+              color: colors.onSurface,
+            ),
           ),
         ),
         const SizedBox(height: AppSpacing.sm),
@@ -344,11 +350,35 @@ class _DriverProfileDetailsSheetState extends State<DriverProfileDetailsSheet> {
         );
       }
       return Center(
-        child: Text(
-          'No reviews yet.',
-          style: context.textStyles.bodySmall?.copyWith(
-            color: colors.onSurfaceVariant,
-          ),
+        key: const ValueKey<String>('driver-profile-reviews-empty'),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ExcludeSemantics(
+              child: Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: colors.surfaceContainerLowest,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: colors.outlineVariant),
+                ),
+                alignment: Alignment.center,
+                child: Icon(
+                  LucideIcons.message_square,
+                  size: 18,
+                  color: colors.onSurfaceVariant,
+                ),
+              ),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            Text(
+              'No reviews yet.',
+              style: context.textStyles.bodySmall?.copyWith(
+                color: colors.onSurfaceVariant,
+              ),
+            ),
+          ],
         ),
       );
     }
@@ -438,38 +468,42 @@ class _DriverProfileDetailsSheetState extends State<DriverProfileDetailsSheet> {
             ],
           ),
           const SizedBox(height: 4),
-          Row(
-            children: [
-              ...List.generate(5, (starIndex) {
-                final ratingValue = reviewItem.rating;
-                if (ratingValue >= starIndex + 1) {
+          Semantics(
+            label: '${reviewItem.rating.toStringAsFixed(1)} out of 5 stars',
+            excludeSemantics: true,
+            child: Row(
+              children: [
+                ...List.generate(5, (starIndex) {
+                  final ratingValue = reviewItem.rating;
+                  if (ratingValue >= starIndex + 1) {
+                    return Icon(
+                      Icons.star_rounded,
+                      color: context.semanticColors.rating,
+                      size: 14,
+                    );
+                  } else if (ratingValue >= starIndex + 0.5) {
+                    return Icon(
+                      Icons.star_half_rounded,
+                      color: context.semanticColors.rating,
+                      size: 14,
+                    );
+                  }
                   return Icon(
                     Icons.star_rounded,
-                    color: context.semanticColors.rating,
+                    color: colors.outlineVariant,
                     size: 14,
                   );
-                } else if (ratingValue >= starIndex + 0.5) {
-                  return Icon(
-                    Icons.star_half_rounded,
-                    color: context.semanticColors.rating,
-                    size: 14,
-                  );
-                }
-                return Icon(
-                  Icons.star_rounded,
-                  color: colors.outlineVariant,
-                  size: 14,
-                );
-              }),
-              const SizedBox(width: 6),
-              Text(
-                reviewItem.rating.toStringAsFixed(1),
-                style: context.textStyles.labelSmall?.tabular.copyWith(
-                  fontWeight: FontWeight.w500,
-                  color: colors.onSurfaceVariant,
+                }),
+                const SizedBox(width: 6),
+                Text(
+                  reviewItem.rating.toStringAsFixed(1),
+                  style: context.textStyles.labelSmall?.tabular.copyWith(
+                    fontWeight: FontWeight.w500,
+                    color: colors.onSurfaceVariant,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
           const SizedBox(height: 6),
           Text(

@@ -52,10 +52,9 @@ class ShellStatusBanner extends StatelessWidget {
         key: inkWellKey,
         enableFeedback: false,
         splashFactory: NoSplash.splashFactory,
-        overlayColor: WidgetStateProperty.resolveWith(
-          (states) => states.contains(WidgetState.focused)
-              ? colors.primary.withValues(alpha: 0.08)
-              : Colors.transparent,
+        overlayColor: AppQuietInteraction.focusOverlay(
+          colors.primary,
+          alpha: 0.08,
         ),
         onTap: actionCallback,
         child: Padding(
@@ -204,7 +203,7 @@ class _ShellBannerActionButton extends StatelessWidget {
             vertical: AppSpacing.sm,
           ),
           minimumSize: const Size(AppSize.minimumTouchTarget, 36),
-          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          tapTargetSize: MaterialTapTargetSize.padded,
           textStyle: context.textStyles.labelSmall?.copyWith(
             fontWeight: FontWeight.w500,
           ),
@@ -212,10 +211,9 @@ class _ShellBannerActionButton extends StatelessWidget {
             borderRadius: BorderRadius.circular(AppRadius.pill),
           ),
         ).copyWith(
-          overlayColor: WidgetStateProperty.resolveWith(
-            (states) => states.contains(WidgetState.focused)
-                ? colors.onPrimary.withValues(alpha: 0.16)
-                : Colors.transparent,
+          overlayColor: AppQuietInteraction.focusOverlay(
+            colors.onPrimary,
+            alpha: 0.16,
           ),
         );
 
@@ -246,19 +244,10 @@ class _ShellBannerDismissButton extends StatelessWidget {
         minWidth: AppSize.minimumTouchTarget,
         minHeight: AppSize.minimumTouchTarget,
       ),
-      style:
-          IconButton.styleFrom(
-            foregroundColor: colors.onSurfaceVariant,
-            enableFeedback: false,
-            splashFactory: NoSplash.splashFactory,
-            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-          ).copyWith(
-            overlayColor: WidgetStateProperty.resolveWith(
-              (states) => states.contains(WidgetState.focused)
-                  ? colors.primary.withValues(alpha: 0.12)
-                  : Colors.transparent,
-            ),
-          ),
+      style: AppQuietInteraction.iconButtonStyle(
+        colors,
+        foregroundColor: colors.onSurfaceVariant,
+      ).copyWith(tapTargetSize: MaterialTapTargetSize.shrinkWrap),
       icon: const Icon(LucideIcons.x, size: 16),
     );
   }

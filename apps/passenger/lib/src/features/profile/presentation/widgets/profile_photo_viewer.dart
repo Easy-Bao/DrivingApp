@@ -14,15 +14,28 @@ Future<void> showProfilePhotoViewer(
   required String imagePath,
   required AvatarImage? image,
 }) {
-  final reduceMotion = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+  final reduceMotion = AppMotion.reduceMotion(context);
   return showGeneralDialog<void>(
     context: context,
     barrierColor: Colors.transparent,
-    transitionDuration: reduceMotion
-        ? Duration.zero
-        : const Duration(milliseconds: 200),
+    transitionDuration: AppMotion.resolveDuration(context, AppMotion.medium),
     pageBuilder: (_, _, _) =>
         ProfilePhotoViewer(imagePath: imagePath, image: image),
+    transitionBuilder: (context, animation, _, child) {
+      if (reduceMotion) return child;
+      final curved = CurvedAnimation(
+        parent: animation,
+        curve: AppMotion.easeOut,
+        reverseCurve: AppMotion.easeOutReverse,
+      );
+      return FadeTransition(
+        opacity: curved,
+        child: ScaleTransition(
+          scale: Tween<double>(begin: 0.95, end: 1.0).animate(curved),
+          child: child,
+        ),
+      );
+    },
   );
 }
 
@@ -43,6 +56,10 @@ class ProfilePhotoViewer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colorScheme;
+    final scrimColor = colors.scrim;
+    const foregroundColor = AppPalette.white;
+    final mutedForeground = foregroundColor.withValues(alpha: 0.7);
     final decodedBytes = image?.bytes;
     final trimmedPath = imagePath.trim();
 
@@ -78,9 +95,7 @@ class ProfilePhotoViewer extends StatelessWidget {
                       sigmaY: _backdropBlurSigma,
                     ),
                     child: ColoredBox(
-                      color: Colors.black.withValues(
-                        alpha: _backdropScrimAlpha,
-                      ),
+                      color: scrimColor.withValues(alpha: _backdropScrimAlpha),
                     ),
                   ),
                 ),
@@ -120,15 +135,16 @@ class ProfilePhotoViewer extends StatelessWidget {
                             dimension: circleDiameter,
                             child: DecoratedBox(
                               position: DecorationPosition.foreground,
-                              decoration: const BoxDecoration(
+                              decoration: BoxDecoration(
                                 shape: BoxShape.circle,
-                                border: Border.fromBorderSide(
-                                  BorderSide(color: Colors.white70, width: 2),
+                                border: Border.all(
+                                  color: mutedForeground,
+                                  width: 2,
                                 ),
                               ),
                               child: ClipOval(
                                 child: ColoredBox(
-                                  color: Colors.black.withValues(alpha: 0.35),
+                                  color: scrimColor.withValues(alpha: 0.35),
                                   child: SizedBox.expand(child: buildPhoto()),
                                 ),
                               ),
@@ -161,24 +177,34 @@ class ProfilePhotoViewer extends StatelessWidget {
                         tooltip: MaterialLocalizations.of(context)
                             .closeButtonTooltip,
                         onPressed: () => Navigator.of(context).maybePop(),
-                        style: IconButton.styleFrom(
-                          backgroundColor: Colors.black.withValues(alpha: 0.36),
-                          foregroundColor: Colors.white,
-                          minimumSize: const Size.square(
-                            AppSize.minimumTouchTarget,
-                          ),
-                        ),
+                        style:
+                            AppQuietInteraction.iconButtonStyle(
+                              colors,
+                              foregroundColor: foregroundColor,
+                              shape: const CircleBorder(),
+                            ).copyWith(
+                              backgroundColor: WidgetStatePropertyAll(
+                                scrimColor.withValues(alpha: 0.36),
+                              ),
+                              overlayColor: AppQuietInteraction.focusOverlay(
+                                foregroundColor,
+                                alpha: 0.16,
+                              ),
+                            ),
                         icon: const Icon(LucideIcons.x, size: 20),
                       ),
                       const SizedBox(width: AppSpacing.sm),
                       Expanded(
-                        child: Text(
-                          'Profile picture',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: context.textStyles.titleMedium?.copyWith(
-                            color: Colors.white,
-                            fontWeight: FontWeight.w500,
+                        child: Semantics(
+                          header: true,
+                          child: Text(
+                            'Profile picture',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: context.textStyles.titleMedium?.copyWith(
+                              color: foregroundColor,
+                              fontWeight: FontWeight.w500,
+                            ),
                           ),
                         ),
                       ),
@@ -206,19 +232,26 @@ class ProfilePhotoViewer extends StatelessWidget {
   }
 
   Widget _buildUnavailableState(BuildContext context) {
+    final mutedForeground = AppPalette.white.withValues(alpha: 0.7);
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.xxl),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(LucideIcons.image_off, size: 32, color: Colors.white70),
+            ExcludeSemantics(
+              child: Icon(
+                LucideIcons.image_off,
+                size: 32,
+                color: mutedForeground,
+              ),
+            ),
             const SizedBox(height: AppSpacing.md),
             Text(
               'Profile picture unavailable',
               textAlign: TextAlign.center,
               style: context.textStyles.bodyMedium?.copyWith(
-                color: Colors.white70,
+                color: mutedForeground,
               ),
             ),
           ],

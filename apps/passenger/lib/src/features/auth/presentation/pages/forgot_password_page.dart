@@ -83,8 +83,9 @@ class _ForgotPasswordPageContentState
                     width: 20,
                     height: 20,
                     child: CircularProgressIndicator(
-                      color: context.colorScheme.onPrimary,
+                      color: context.colorScheme.onSurfaceVariant,
                       strokeWidth: 2,
+                      semanticsLabel: 'Sending verification code',
                     ),
                   )
                 : const Text('Send code'),
@@ -111,13 +112,20 @@ class _ForgotPasswordPageContentState
                 errorText: _emailError,
               ),
             ),
-            if (state is ForgotPasswordFailure) ...[
-              const SizedBox(height: AppSpacing.md),
-              AppErrorBanner(
-                message: state.errorMessage,
-                onRetry: () => _submitResetLink(context),
-              ),
-            ],
+            AnimatedSize(
+              duration: AppMotion.resolveDuration(context, AppMotion.fast),
+              curve: AppMotion.easeOut,
+              alignment: Alignment.topCenter,
+              child: state is ForgotPasswordFailure
+                  ? Padding(
+                      padding: const EdgeInsets.only(top: AppSpacing.md),
+                      child: AppErrorBanner(
+                        message: state.errorMessage,
+                        onRetry: () => _submitResetLink(context),
+                      ),
+                    )
+                  : const SizedBox.shrink(),
+            ),
           ],
         );
       },

@@ -66,24 +66,20 @@ class const GuestActionBar({
                   key: const ValueKey<String>('guest-action-bar-help'),
                   onPressed: onHelp,
                   style:
-                      TextButton.styleFrom(
+                      AppQuietInteraction.textButtonStyle(
+                        colors,
                         foregroundColor: colors.onSurfaceVariant,
                         padding: const EdgeInsets.symmetric(
                           horizontal: AppSpacing.md,
                         ),
-                        minimumSize: const Size(
-                          AppSize.minimumTouchTarget,
-                          AppSize.minimumTouchTarget,
+                      ).copyWith(
+                        minimumSize: const WidgetStatePropertyAll(
+                          Size(
+                            AppSize.minimumTouchTarget,
+                            AppSize.minimumTouchTarget,
+                          ),
                         ),
                         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        enableFeedback: false,
-                        splashFactory: NoSplash.splashFactory,
-                      ).copyWith(
-                        overlayColor: WidgetStateProperty.resolveWith(
-                          (states) => states.contains(WidgetState.focused)
-                              ? colors.primary.withValues(alpha: 0.12)
-                              : Colors.transparent,
-                        ),
                       ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
@@ -124,38 +120,28 @@ class const GuestActionBar({
     required bool primary,
   }) {
     final colors = context.colorScheme;
+    final style = primary
+        ? AppQuietInteraction.filledButtonStyle(context)
+        : AppQuietInteraction.filledButtonStyle(context).copyWith(
+            backgroundColor: WidgetStatePropertyAll(
+              colors.surfaceContainerLowest,
+            ),
+            foregroundColor: WidgetStatePropertyAll(colors.onSurface),
+            side: WidgetStatePropertyAll(
+              BorderSide(color: colors.outlineVariant),
+            ),
+            overlayColor: AppQuietInteraction.focusOverlay(colors.primary),
+          );
     return FilledButton(
       onPressed: onPressed,
-      style:
-          FilledButton.styleFrom(
-            minimumSize: const Size.fromHeight(AppSize.minimumTouchTarget),
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.lg,
-              vertical: AppSpacing.md,
-            ),
-            elevation: 0,
-            enableFeedback: false,
-            splashFactory: NoSplash.splashFactory,
-            backgroundColor: primary
-                ? colors.primary
-                : colors.surfaceContainerLowest,
-            foregroundColor: primary ? colors.onPrimary : colors.onSurface,
-            side: primary ? null : BorderSide(color: colors.outlineVariant),
-            textStyle: context.textStyles.labelLarge?.copyWith(
-              fontWeight: FontWeight.w500,
-            ),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(AppRadius.lg),
-            ),
-          ).copyWith(
-            overlayColor: WidgetStateProperty.resolveWith(
-              (states) => states.contains(WidgetState.focused)
-                  ? (primary ? colors.onPrimary : colors.primary).withValues(
-                      alpha: primary ? 0.16 : 0.12,
-                    )
-                  : Colors.transparent,
-            ),
+      style: style.copyWith(
+        padding: const WidgetStatePropertyAll(
+          EdgeInsets.symmetric(
+            horizontal: AppSpacing.lg,
+            vertical: AppSpacing.md,
           ),
+        ),
+      ),
       child: Text(label),
     );
   }

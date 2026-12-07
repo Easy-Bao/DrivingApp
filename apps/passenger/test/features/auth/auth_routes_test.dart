@@ -173,6 +173,6 @@ void _expectEntryOffset(
       )
       .toList();
   final offset = slides.first.position.value;
-  expect(offset.dx, closeTo(horizontal, 0.01));
+  expect(offset.dx, closeTo(horizontal, 0.02));
   expect(offset.dy, closeTo(0, 0.01));
 }

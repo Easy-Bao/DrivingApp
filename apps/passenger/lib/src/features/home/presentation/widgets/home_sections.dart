@@ -90,51 +90,59 @@ class HomeSearchBar extends StatelessWidget {
           button: true,
           label: 'Search for a destination',
           hint: 'Opens destination search',
-          child: Hero(
-            tag: BookingRoutes.searchBarHeroTag,
-            createRectTween: (begin, end) => RectTween(begin: begin, end: end),
-            child: Material(
-              color: colors.surfaceContainerLowest,
-              shape: RoundedRectangleBorder(
-                borderRadius: radius,
-                side: BorderSide(color: colors.outlineVariant),
-              ),
-              clipBehavior: Clip.antiAlias,
-              child: InkWell(
-                borderRadius: radius,
-                enableFeedback: false,
-                splashFactory: NoSplash.splashFactory,
-                overlayColor: WidgetStateProperty.resolveWith(
-                  (states) => states.contains(WidgetState.focused)
-                      ? colors.primary.withValues(alpha: 0.08)
-                      : Colors.transparent,
+          excludeSemantics: true,
+          child: HeroMode(
+            enabled: !AppMotion.reduceMotion(context),
+            child: Hero(
+              tag: BookingRoutes.searchBarHeroTag,
+              createRectTween: (begin, end) =>
+                  RectTween(begin: begin, end: end),
+              child: Material(
+                color: colors.surfaceContainerLowest,
+                shape: RoundedRectangleBorder(
+                  borderRadius: radius,
+                  side: BorderSide(color: colors.outlineVariant),
                 ),
-                onTap: onTap,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.lg,
-                    vertical: 15,
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  borderRadius: radius,
+                  enableFeedback: false,
+                  splashFactory: NoSplash.splashFactory,
+                  overlayColor: AppQuietInteraction.focusOverlay(
+                    colors.primary,
+                    alpha: 0.08,
                   ),
-                  child: Row(
-                    children: [
-                      Icon(
-                        LucideIcons.search,
-                        color: colors.onSurface,
-                        size: 19,
-                      ),
-                      const SizedBox(width: AppSpacing.md),
-                      Expanded(
-                        child: HomeDestinationSearchHint(
-                          suggestions: suggestions,
+                  onTap: onTap,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.lg,
+                      vertical: 15,
+                    ),
+                    child: Row(
+                      children: [
+                        ExcludeSemantics(
+                          child: Icon(
+                            LucideIcons.search,
+                            color: colors.onSurface,
+                            size: 19,
+                          ),
                         ),
-                      ),
-                      const SizedBox(width: AppSpacing.sm),
-                      Icon(
-                        LucideIcons.arrow_right,
-                        color: colors.onSurfaceVariant,
-                        size: 16,
-                      ),
-                    ],
+                        const SizedBox(width: AppSpacing.md),
+                        Expanded(
+                          child: HomeDestinationSearchHint(
+                            suggestions: suggestions,
+                          ),
+                        ),
+                        const SizedBox(width: AppSpacing.sm),
+                        ExcludeSemantics(
+                          child: Icon(
+                            LucideIcons.arrow_right,
+                            color: colors.onSurfaceVariant,
+                            size: 16,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -177,11 +185,13 @@ class HomeSavedPlacesSection extends StatelessWidget {
                 children: [
                   for (var index = 0; index < placeholderCount; index++)
                     const Padding(
-                      padding: EdgeInsets.only(right: 8),
+                      padding: EdgeInsets.only(right: AppSpacing.sm),
                       child: Bone.button(
                         width: 90,
-                        height: 38,
-                        borderRadius: BorderRadius.all(Radius.circular(20)),
+                        height: AppSize.minimumTouchTarget,
+                        borderRadius: BorderRadius.all(
+                          Radius.circular(AppRadius.pill),
+                        ),
                       ),
                     ),
                 ],

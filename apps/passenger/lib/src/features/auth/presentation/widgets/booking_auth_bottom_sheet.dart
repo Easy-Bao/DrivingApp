@@ -23,6 +23,15 @@ Future<BookingAuthAction?> showBookingAuthBottomSheet(
     showDragHandle: false,
     barrierColor: context.colorScheme.onSurface.withValues(alpha: 0.54),
     useSafeArea: true,
+    sheetAnimationStyle: AnimationStyle(
+      duration: AppMotion.resolveDuration(context, AppMotion.sheet),
+      reverseDuration: AppMotion.resolveDuration(
+        context,
+        AppMotion.routeReverse,
+      ),
+      curve: AppMotion.drawer,
+      reverseCurve: AppMotion.drawerReverse,
+    ),
     builder: (_) => BookingAuthBottomSheet(title: title, message: message),
   );
 }
@@ -49,27 +58,36 @@ class const BookingAuthBottomSheet({
           mainAxisSize: MainAxisSize.min,
           children: [
             const SizedBox(height: AppSpacing.md),
-            Container(
-              width: 56,
-              height: 56,
-              decoration: BoxDecoration(
-                color: colors.surfaceContainerLowest,
-                shape: BoxShape.circle,
-                border: Border.all(color: colors.outlineVariant),
+            ExcludeSemantics(
+              child: Container(
+                width: 56,
+                height: 56,
+                decoration: BoxDecoration(
+                  color: colors.surfaceContainerLowest,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: colors.outlineVariant),
+                ),
+                alignment: Alignment.center,
+                child: Icon(
+                  LucideIcons.lock,
+                  size: 22,
+                  color: colors.onSurface,
+                ),
               ),
-              alignment: Alignment.center,
-              child: Icon(LucideIcons.lock, size: 22, color: colors.onSurface),
             ),
             const SizedBox(height: AppSpacing.lg),
-            Text(
-              title,
-              style: context.textStyles.titleLarge?.copyWith(
-                fontSize: 18,
-                color: colors.onSurface,
-                fontWeight: FontWeight.w600,
-                letterSpacing: -0.2,
+            Semantics(
+              header: true,
+              child: Text(
+                title,
+                style: context.textStyles.titleLarge?.copyWith(
+                  fontSize: 18,
+                  color: colors.onSurface,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: -0.2,
+                ),
+                textAlign: TextAlign.center,
               ),
-              textAlign: TextAlign.center,
             ),
             const SizedBox(height: AppSpacing.sm),
             ConstrainedBox(
@@ -89,27 +107,7 @@ class const BookingAuthBottomSheet({
               child: FilledButton(
                 onPressed: () =>
                     Navigator.of(context).pop(BookingAuthAction.signIn),
-                style:
-                    FilledButton.styleFrom(
-                      backgroundColor: colors.primary,
-                      foregroundColor: colors.onPrimary,
-                      elevation: 0,
-                      enableFeedback: false,
-                      splashFactory: NoSplash.splashFactory,
-                      minimumSize: const Size.fromHeight(AppSize.controlHeight),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(AppRadius.lg),
-                      ),
-                      textStyle: context.textStyles.labelLarge?.copyWith(
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ).copyWith(
-                      overlayColor: WidgetStateProperty.resolveWith(
-                        (states) => states.contains(WidgetState.focused)
-                            ? colors.onPrimary.withValues(alpha: 0.16)
-                            : Colors.transparent,
-                      ),
-                    ),
+                style: AppQuietInteraction.filledButtonStyle(context),
                 child: const Text('Sign in'),
               ),
             ),
@@ -119,27 +117,7 @@ class const BookingAuthBottomSheet({
               child: OutlinedButton(
                 onPressed: () =>
                     Navigator.of(context).pop(BookingAuthAction.signUp),
-                style:
-                    OutlinedButton.styleFrom(
-                      backgroundColor: colors.surfaceContainerLowest,
-                      foregroundColor: colors.onSurface,
-                      side: BorderSide(color: colors.outlineVariant),
-                      enableFeedback: false,
-                      splashFactory: NoSplash.splashFactory,
-                      minimumSize: const Size.fromHeight(AppSize.controlHeight),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(AppRadius.lg),
-                      ),
-                      textStyle: context.textStyles.labelLarge?.copyWith(
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ).copyWith(
-                      overlayColor: WidgetStateProperty.resolveWith(
-                        (states) => states.contains(WidgetState.focused)
-                            ? colors.primary.withValues(alpha: 0.12)
-                            : Colors.transparent,
-                      ),
-                    ),
+                style: AppQuietInteraction.outlinedButtonStyle(context),
                 child: const Text('Create account'),
               ),
             ),
