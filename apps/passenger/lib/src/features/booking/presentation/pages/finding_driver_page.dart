@@ -346,7 +346,7 @@ class _FindingDriverPageContentState() extends State<FindingDriverPageContent> {
             AddMapMarkerEvent(
               lat: driver.lat,
               lng: driver.lng,
-              color: AppPalette.obsidian,
+              color: context.colorScheme.onSurface,
             ),
         ],
       ),
@@ -707,7 +707,7 @@ class _FindingDriverPageContentState() extends State<FindingDriverPageContent> {
               AddMapMarkerEvent(
                 lat: driver.lat,
                 lng: driver.lng,
-                color: AppPalette.obsidian,
+                color: context.colorScheme.onSurface,
                 onTap: () => _previewDriver(driver),
               ),
           ],
@@ -959,8 +959,16 @@ class _FindingDriverPageContentState() extends State<FindingDriverPageContent> {
                       constraints: BoxConstraints(
                         maxWidth: isWideScreen ? 600.0 : double.infinity,
                       ),
-                      child: BlocBuilder<BookingBloc, BookingState>(
-                        builder: _buildBottomSheet,
+                      child: AnimatedSize(
+                        duration: AppMotion.resolveDuration(
+                          context,
+                          AppMotion.medium,
+                        ),
+                        curve: AppMotion.easeOut,
+                        alignment: Alignment.bottomCenter,
+                        child: BlocBuilder<BookingBloc, BookingState>(
+                          builder: _buildBottomSheet,
+                        ),
                       ),
                     ),
                   ),
@@ -1002,18 +1010,20 @@ class const _DriverMatchedTransitionSheet({this.driverName})
         child: Row(
           children: [
             ExcludeSemantics(
-              child: Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: semanticColors.successContainer,
-                  shape: BoxShape.circle,
-                ),
-                alignment: Alignment.center,
-                child: Icon(
-                  LucideIcons.check,
-                  size: 22,
-                  color: semanticColors.onSuccessContainer,
+              child: AppEntranceTransition(
+                child: Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: semanticColors.successContainer,
+                    shape: BoxShape.circle,
+                  ),
+                  alignment: Alignment.center,
+                  child: Icon(
+                    LucideIcons.check,
+                    size: 22,
+                    color: semanticColors.onSuccessContainer,
+                  ),
                 ),
               ),
             ),

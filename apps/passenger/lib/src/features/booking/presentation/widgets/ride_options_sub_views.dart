@@ -399,18 +399,10 @@ class RideFareStatusCard extends StatelessWidget {
               alignment: Alignment.centerRight,
               child: TextButton(
                 onPressed: onRetryFare,
-                style:
-                    TextButton.styleFrom(
-                      foregroundColor: colors.onSurface,
-                      enableFeedback: false,
-                      splashFactory: NoSplash.splashFactory,
-                    ).copyWith(
-                      overlayColor: WidgetStateProperty.resolveWith(
-                        (states) => states.contains(WidgetState.focused)
-                            ? colors.primary.withValues(alpha: 0.12)
-                            : Colors.transparent,
-                      ),
-                    ),
+                style: AppQuietInteraction.textButtonStyle(
+                  colors,
+                  foregroundColor: colors.onSurface,
+                ),
                 child: const Text('Try again'),
               ),
             ),

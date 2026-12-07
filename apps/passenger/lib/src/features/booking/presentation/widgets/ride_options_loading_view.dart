@@ -145,22 +145,22 @@ class RideOptionsLoadingView extends StatelessWidget {
       children: [
         Expanded(
           child: Bone.button(
-            height: 48,
-            borderRadius: BorderRadius.all(Radius.circular(14)),
+            height: AppSize.minimumTouchTarget,
+            borderRadius: BorderRadius.all(Radius.circular(AppRadius.md)),
           ),
         ),
         SizedBox(width: 10),
         Expanded(
           child: Bone.button(
-            height: 48,
-            borderRadius: BorderRadius.all(Radius.circular(14)),
+            height: AppSize.minimumTouchTarget,
+            borderRadius: BorderRadius.all(Radius.circular(AppRadius.md)),
           ),
         ),
         SizedBox(width: 10),
         Expanded(
           child: Bone.button(
-            height: 48,
-            borderRadius: BorderRadius.all(Radius.circular(14)),
+            height: AppSize.minimumTouchTarget,
+            borderRadius: BorderRadius.all(Radius.circular(AppRadius.md)),
           ),
         ),
       ],

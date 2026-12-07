@@ -103,43 +103,34 @@ class const MapPinBottomSheet({
                   ),
                 ),
               ),
-              if (subAddress.isNotEmpty) ...[
-                const SizedBox(height: 2),
-                Text(
-                  subAddress,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: textStyles.bodySmall?.copyWith(
-                    color: colors.onSurfaceVariant,
-                  ),
-                ),
-              ],
+              AnimatedSize(
+                duration: AppMotion.resolveDuration(context, AppMotion.fast),
+                curve: AppMotion.easeOut,
+                alignment: Alignment.topLeft,
+                child: subAddress.isNotEmpty
+                    ? Padding(
+                        padding: const EdgeInsets.only(top: 2),
+                        child: Text(
+                          subAddress,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: textStyles.bodySmall?.tabular.copyWith(
+                            color: colors.onSurfaceVariant,
+                          ),
+                        ),
+                      )
+                    : const SizedBox.shrink(),
+              ),
               const SizedBox(height: AppSpacing.lg),
               FilledButton(
                 key: const ValueKey<String>('map-pin-confirm'),
                 onPressed: isBusy ? null : onConfirm,
-                style: FilledButton.styleFrom(
-                  minimumSize: const Size.fromHeight(AppSize.controlHeight),
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  backgroundColor: colors.primary,
-                  foregroundColor: colors.onPrimary,
-                  disabledBackgroundColor: colors.primary.withValues(
-                    alpha: 0.45,
-                  ),
-                  disabledForegroundColor: colors.onPrimary.withValues(
-                    alpha: 0.7,
-                  ),
-                  enableFeedback: false,
-                  splashFactory: NoSplash.splashFactory,
-                ),
+                style: AppQuietInteraction.filledButtonStyle(context)
+                    .copyWith(tapTargetSize: MaterialTapTargetSize.shrinkWrap),
                 child: Text(
                   confirmationLabel,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: textStyles.labelLarge?.copyWith(
-                    color: colors.onPrimary,
-                    fontWeight: FontWeight.w500,
-                  ),
                 ),
               ),
             ],
@@ -160,33 +151,40 @@ class const _LocateButton({required this.isLocating, required this.onPressed})
     final colors = context.colorScheme;
     return Tooltip(
       message: 'Use my current location',
-      child: Material(
-        key: const ValueKey<String>('map-pin-locate'),
-        color: colors.surface,
-        shape: CircleBorder(side: BorderSide(color: colors.outlineVariant)),
-        elevation: 2,
-        shadowColor: AppPalette.keyShadow,
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: isLocating ? null : onPressed,
-          enableFeedback: false,
-          splashFactory: NoSplash.splashFactory,
-          child: SizedBox.square(
-            dimension: AppSize.minimumTouchTarget,
-            child: Center(
-              child: isLocating
-                  ? SizedBox.square(
-                      dimension: 18,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
+      excludeFromSemantics: true,
+      child: Semantics(
+        button: true,
+        label: 'Use my current location',
+        excludeSemantics: true,
+        child: Material(
+          key: const ValueKey<String>('map-pin-locate'),
+          color: colors.surface,
+          shape: CircleBorder(side: BorderSide(color: colors.outlineVariant)),
+          elevation: 2,
+          shadowColor: AppPalette.keyShadow,
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: isLocating ? null : onPressed,
+            enableFeedback: false,
+            splashFactory: NoSplash.splashFactory,
+            overlayColor: AppQuietInteraction.focusOverlay(colors.primary),
+            child: SizedBox.square(
+              dimension: AppSize.minimumTouchTarget,
+              child: Center(
+                child: isLocating
+                    ? SizedBox.square(
+                        dimension: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: colors.onSurface,
+                        ),
+                      )
+                    : Icon(
+                        LucideIcons.locate_fixed,
+                        size: 20,
                         color: colors.onSurface,
                       ),
-                    )
-                  : Icon(
-                      LucideIcons.locate_fixed,
-                      size: 20,
-                      color: colors.onSurface,
-                    ),
+              ),
             ),
           ),
         ),

@@ -43,10 +43,9 @@ class ActiveRideCard extends StatelessWidget {
           key: ValueKey<String>('active-ride-${ride.id}'),
           enableFeedback: false,
           splashFactory: NoSplash.splashFactory,
-          overlayColor: WidgetStateProperty.resolveWith(
-            (states) => states.contains(WidgetState.focused)
-                ? colors.primary.withValues(alpha: 0.08)
-                : Colors.transparent,
+          overlayColor: AppQuietInteraction.focusOverlay(
+            colors.primary,
+            alpha: 0.08,
           ),
           onTap: onTap,
           child: Padding(
@@ -56,19 +55,21 @@ class ActiveRideCard extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    Container(
-                      width: 38,
-                      height: 38,
-                      decoration: BoxDecoration(
-                        color: colors.surfaceContainerLowest,
-                        shape: BoxShape.circle,
-                        border: Border.all(color: colors.outlineVariant),
-                      ),
-                      alignment: Alignment.center,
-                      child: Icon(
-                        LucideIcons.navigation,
-                        size: 16,
-                        color: colors.onSurface,
+                    ExcludeSemantics(
+                      child: Container(
+                        width: 38,
+                        height: 38,
+                        decoration: BoxDecoration(
+                          color: colors.surfaceContainerLowest,
+                          shape: BoxShape.circle,
+                          border: Border.all(color: colors.outlineVariant),
+                        ),
+                        alignment: Alignment.center,
+                        child: Icon(
+                          LucideIcons.navigation,
+                          size: 16,
+                          color: colors.onSurface,
+                        ),
                       ),
                     ),
                     const SizedBox(width: AppSpacing.md),
@@ -91,10 +92,12 @@ class ActiveRideCard extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: AppSpacing.xs),
-                    Icon(
-                      LucideIcons.chevron_right,
-                      color: colors.onSurfaceVariant,
-                      size: 16,
+                    ExcludeSemantics(
+                      child: Icon(
+                        LucideIcons.chevron_right,
+                        color: colors.onSurfaceVariant,
+                        size: 16,
+                      ),
                     ),
                   ],
                 ),
@@ -161,10 +164,9 @@ class PastRideCard extends StatelessWidget {
           borderRadius: BorderRadius.circular(AppRadius.md),
           enableFeedback: false,
           splashFactory: NoSplash.splashFactory,
-          overlayColor: WidgetStateProperty.resolveWith(
-            (states) => states.contains(WidgetState.focused)
-                ? colors.primary.withValues(alpha: 0.08)
-                : Colors.transparent,
+          overlayColor: AppQuietInteraction.focusOverlay(
+            colors.primary,
+            alpha: 0.08,
           ),
           onTap: onTap,
           child: ConstrainedBox(
@@ -173,23 +175,25 @@ class PastRideCard extends StatelessWidget {
               padding: const EdgeInsets.symmetric(vertical: 14),
               child: Row(
                 children: [
-                  Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color: colors.surfaceContainerLowest,
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: isCancelled
-                            ? colors.error.withValues(alpha: 0.35)
-                            : colors.outlineVariant,
+                  ExcludeSemantics(
+                    child: Container(
+                      width: 40,
+                      height: 40,
+                      decoration: BoxDecoration(
+                        color: colors.surfaceContainerLowest,
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: isCancelled
+                              ? colors.error.withValues(alpha: 0.35)
+                              : colors.outlineVariant,
+                        ),
                       ),
-                    ),
-                    alignment: Alignment.center,
-                    child: Icon(
-                      isCancelled ? LucideIcons.x : LucideIcons.check,
-                      color: statusColor,
-                      size: 16,
+                      alignment: Alignment.center,
+                      child: Icon(
+                        isCancelled ? LucideIcons.x : LucideIcons.check,
+                        color: statusColor,
+                        size: 16,
+                      ),
                     ),
                   ),
                   const SizedBox(width: 14),

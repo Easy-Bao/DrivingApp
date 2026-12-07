@@ -483,8 +483,8 @@ class _TrackDriverPageState extends State<TrackDriverPage> {
                   bottom: false,
                   child: Padding(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 8,
+                      horizontal: AppSpacing.lg,
+                      vertical: AppSpacing.sm,
                     ),
                     child: Align(
                       alignment: Alignment.centerLeft,

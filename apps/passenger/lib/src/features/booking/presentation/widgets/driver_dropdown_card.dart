@@ -45,6 +45,7 @@ class _DriverDropdownCardState()
   late final AnimationController _dropdownAnimationController;
   late final Animation<Offset> _slideAnimation;
   late final Animation<double> _fadeAnimation;
+  bool _hasStartedEntrance = false;
 
   @override
   void initState() {
@@ -55,20 +56,31 @@ class _DriverDropdownCardState()
     );
 
     _slideAnimation =
-        Tween<Offset>(begin: const Offset(0, -0.3), end: Offset.zero).animate(
+        Tween<Offset>(begin: const Offset(0, -0.18), end: Offset.zero).animate(
           CurvedAnimation(
             parent: _dropdownAnimationController,
-            curve: Curves.easeOutCubic,
+            curve: AppMotion.easeOut,
           ),
         );
 
     _fadeAnimation = CurvedAnimation(
       parent: _dropdownAnimationController,
-      curve: Curves.easeOutCubic,
+      curve: AppMotion.easeOut,
     );
 
-    unawaited(_dropdownAnimationController.forward());
     _requestDriverReviews();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_hasStartedEntrance) return;
+    _hasStartedEntrance = true;
+    if (AppMotion.reduceMotion(context)) {
+      _dropdownAnimationController.value = 1;
+    } else {
+      unawaited(_dropdownAnimationController.forward());
+    }
   }
 
   @override
@@ -124,7 +136,7 @@ class _DriverDropdownCardState()
 
   Widget _buildReviewCountLabel() {
     final bloc = _bookingBloc;
-    final labelStyle = context.textStyles.labelSmall?.copyWith(
+    final labelStyle = context.textStyles.labelSmall?.tabular.copyWith(
       fontWeight: FontWeight.w500,
       color: context.colorScheme.onSurfaceVariant,
     );
@@ -229,27 +241,31 @@ class _DriverDropdownCardState()
             ],
           ),
           const SizedBox(height: 3),
-          Row(
-            children: [
-              ...List.generate(5, (index) {
-                final filled = rating >= index + 1;
-                return Icon(
-                  filled ? Icons.star_rounded : Icons.star_border_rounded,
-                  size: 12,
-                  color: filled
-                      ? context.semanticColors.rating
-                      : colors.outlineVariant,
-                );
-              }),
-              const SizedBox(width: 4),
-              Text(
-                rating.toStringAsFixed(1),
-                style: context.textStyles.labelSmall?.tabular.copyWith(
-                  fontWeight: FontWeight.w500,
-                  color: colors.onSurfaceVariant,
+          Semantics(
+            label: '${rating.toStringAsFixed(1)} out of 5 stars',
+            excludeSemantics: true,
+            child: Row(
+              children: [
+                ...List.generate(5, (index) {
+                  final filled = rating >= index + 1;
+                  return Icon(
+                    filled ? Icons.star_rounded : Icons.star_border_rounded,
+                    size: 12,
+                    color: filled
+                        ? context.semanticColors.rating
+                        : colors.outlineVariant,
+                  );
+                }),
+                const SizedBox(width: 4),
+                Text(
+                  rating.toStringAsFixed(1),
+                  style: context.textStyles.labelSmall?.tabular.copyWith(
+                    fontWeight: FontWeight.w500,
+                    color: colors.onSurfaceVariant,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
           const SizedBox(height: 3),
           Text(
@@ -305,30 +321,38 @@ class _DriverDropdownCardState()
               child: Padding(
                 padding: const EdgeInsets.all(AppSpacing.lg),
                 child: AnimatedSize(
-                  duration: MediaQuery.disableAnimationsOf(context)
-                      ? Duration.zero
-                      : const Duration(milliseconds: 160),
-                  curve: Curves.easeOutCubic,
+                  duration: AppMotion.resolveDuration(context, AppMotion.fast),
+                  curve: AppMotion.easeOut,
                   alignment: Alignment.topCenter,
                   child: AnimatedSwitcher(
-                    duration: MediaQuery.disableAnimationsOf(context)
-                        ? Duration.zero
-                        : const Duration(milliseconds: 160),
-                    switchInCurve: Curves.easeOutCubic,
-                    switchOutCurve: Curves.easeInCubic,
+                    duration: AppMotion.resolveDuration(
+                      context,
+                      AppMotion.fast,
+                    ),
+                    switchInCurve: AppMotion.easeOut,
+                    switchOutCurve: AppMotion.easeOutReverse,
                     layoutBuilder: (currentChild, _) => ClipRect(
                       child: currentChild ?? const SizedBox.shrink(),
                     ),
-                    transitionBuilder: (child, animation) => FadeTransition(
-                      opacity: animation,
-                      child: SlideTransition(
-                        position: Tween<Offset>(
-                          begin: const Offset(0.12, 0),
-                          end: Offset.zero,
-                        ).animate(animation),
-                        child: child,
-                      ),
-                    ),
+                    transitionBuilder: (child, animation) {
+                      final reduceMotion = AppMotion.reduceMotion(context);
+                      final isProfile =
+                          child.key ==
+                          ValueKey('driver-profile-${widget.driver.id}');
+                      final beginOffset = reduceMotion
+                          ? Offset.zero
+                          : Offset(isProfile ? 0.08 : -0.08, 0);
+                      return FadeTransition(
+                        opacity: animation,
+                        child: SlideTransition(
+                          position: Tween<Offset>(
+                            begin: beginOffset,
+                            end: Offset.zero,
+                          ).animate(animation),
+                          child: child,
+                        ),
+                      );
+                    },
                     child: widget.isProfileVisible
                         ? DriverProfileDetailsSheet(
                             key: ValueKey('driver-profile-${widget.driver.id}'),

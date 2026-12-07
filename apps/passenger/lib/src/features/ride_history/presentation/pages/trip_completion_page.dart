@@ -154,18 +154,10 @@ class _TripCompletionPageState extends State<TripCompletionPage> {
               leading: IconButton(
                 tooltip: 'Close',
                 onPressed: busy ? null : _leave,
-                style:
-                    IconButton.styleFrom(
-                      foregroundColor: colors.onSurface,
-                      enableFeedback: false,
-                      splashFactory: NoSplash.splashFactory,
-                    ).copyWith(
-                      overlayColor: WidgetStateProperty.resolveWith(
-                        (states) => states.contains(WidgetState.focused)
-                            ? colors.primary.withValues(alpha: 0.12)
-                            : Colors.transparent,
-                      ),
-                    ),
+                style: AppQuietInteraction.iconButtonStyle(
+                  colors,
+                  foregroundColor: colors.onSurface,
+                ),
                 icon: const Icon(LucideIcons.x, size: 20),
               ),
               title: Text(
@@ -194,27 +186,31 @@ class _TripCompletionPageState extends State<TripCompletionPage> {
                       children: [
                         Center(
                           child: ExcludeSemantics(
-                            child: Container(
-                              width: 64,
-                              height: 64,
-                              decoration: BoxDecoration(
-                                color: widget.returnToReceipt
-                                    ? colors.surfaceContainerLowest
-                                    : context.semanticColors.successContainer,
-                                shape: BoxShape.circle,
-                                border: widget.returnToReceipt
-                                    ? Border.all(color: colors.outlineVariant)
-                                    : null,
-                              ),
-                              alignment: Alignment.center,
-                              child: Icon(
-                                widget.returnToReceipt
-                                    ? LucideIcons.star
-                                    : LucideIcons.check,
-                                size: 28,
-                                color: widget.returnToReceipt
-                                    ? context.semanticColors.rating
-                                    : context.semanticColors.onSuccessContainer,
+                            child: AppEntranceTransition(
+                              child: Container(
+                                width: 64,
+                                height: 64,
+                                decoration: BoxDecoration(
+                                  color: widget.returnToReceipt
+                                      ? colors.surfaceContainerLowest
+                                      : context.semanticColors.successContainer,
+                                  shape: BoxShape.circle,
+                                  border: widget.returnToReceipt
+                                      ? Border.all(color: colors.outlineVariant)
+                                      : null,
+                                ),
+                                alignment: Alignment.center,
+                                child: Icon(
+                                  widget.returnToReceipt
+                                      ? LucideIcons.star
+                                      : LucideIcons.check,
+                                  size: 28,
+                                  color: widget.returnToReceipt
+                                      ? context.semanticColors.rating
+                                      : context
+                                            .semanticColors
+                                            .onSuccessContainer,
+                                ),
                               ),
                             ),
                           ),
@@ -243,43 +239,56 @@ class _TripCompletionPageState extends State<TripCompletionPage> {
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
                               for (var star = 1; star <= 5; star++)
-                                IconButton(
-                                  tooltip: '$star star${star == 1 ? '' : 's'}',
-                                  style:
-                                      IconButton.styleFrom(
-                                        enableFeedback: false,
-                                        splashFactory: NoSplash.splashFactory,
-                                      ).copyWith(
-                                        overlayColor:
-                                            WidgetStateProperty.resolveWith(
-                                              (states) =>
-                                                  states.contains(
-                                                    WidgetState.focused,
-                                                  )
-                                                  ? colors.primary.withValues(
-                                                      alpha: 0.12,
-                                                    )
-                                                  : Colors.transparent,
+                                Builder(
+                                  builder: (context) {
+                                    final activeRating =
+                                        review?.rating.round() ?? _rating;
+                                    final isSelected = star <= activeRating;
+                                    return Semantics(
+                                      selected: isSelected,
+                                      child: IconButton(
+                                        tooltip:
+                                            '$star star${star == 1 ? '' : 's'}',
+                                        style:
+                                            AppQuietInteraction.iconButtonStyle(
+                                              colors,
                                             ),
+                                        onPressed:
+                                            reviewReady &&
+                                                !busy &&
+                                                review == null
+                                            ? () {
+                                                unawaited(
+                                                  HapticFeedback.selectionClick(),
+                                                );
+                                                setState(() {
+                                                  _rating = star;
+                                                  _localRatingError = null;
+                                                });
+                                              }
+                                            : null,
+                                        icon: AnimatedScale(
+                                          scale: star == activeRating
+                                              ? 1.08
+                                              : 1.0,
+                                          duration: AppMotion.resolveDuration(
+                                            context,
+                                            AppMotion.fast,
+                                          ),
+                                          curve: AppMotion.easeOut,
+                                          child: Icon(
+                                            isSelected
+                                                ? Icons.star_rounded
+                                                : Icons.star_outline_rounded,
+                                            size: 34,
+                                            color: isSelected
+                                                ? context.semanticColors.rating
+                                                : colors.outlineVariant,
+                                          ),
+                                        ),
                                       ),
-                                  onPressed:
-                                      reviewReady && !busy && review == null
-                                      ? () => setState(() {
-                                          _rating = star;
-                                          _localRatingError = null;
-                                        })
-                                      : null,
-                                  icon: Icon(
-                                    star <= (review?.rating.round() ?? _rating)
-                                        ? Icons.star_rounded
-                                        : Icons.star_outline_rounded,
-                                    size: 34,
-                                    color:
-                                        star <=
-                                            (review?.rating.round() ?? _rating)
-                                        ? context.semanticColors.rating
-                                        : colors.outlineVariant,
-                                  ),
+                                    );
+                                  },
                                 ),
                             ],
                           ),
@@ -308,24 +317,10 @@ class _TripCompletionPageState extends State<TripCompletionPage> {
                                 ride.id,
                                 refresh: true,
                               ),
-                              style:
-                                  TextButton.styleFrom(
-                                    foregroundColor: colors.onSurface,
-                                    enableFeedback: false,
-                                    splashFactory: NoSplash.splashFactory,
-                                  ).copyWith(
-                                    overlayColor:
-                                        WidgetStateProperty.resolveWith(
-                                          (states) =>
-                                              states.contains(
-                                                WidgetState.focused,
-                                              )
-                                              ? colors.primary.withValues(
-                                                  alpha: 0.12,
-                                                )
-                                              : Colors.transparent,
-                                        ),
-                                  ),
+                              style: AppQuietInteraction.textButtonStyle(
+                                colors,
+                                foregroundColor: colors.onSurface,
+                              ),
                               child: const Text('Try again'),
                             ),
                           ] else if (review != null) ...[
@@ -339,41 +334,54 @@ class _TripCompletionPageState extends State<TripCompletionPage> {
                             ),
                           ] else if (_rating > 0) ...[
                             const SizedBox(height: AppSpacing.lg),
-                            TextField(
-                              controller: _commentController,
-                              enabled: !busy,
-                              minLines: 2,
-                              maxLines: 4,
-                              maxLength: 500,
-                              textCapitalization: TextCapitalization.sentences,
-                              decoration: InputDecoration(
-                                labelText: 'Comment (optional)',
-                                hintText: _rating <= 3
-                                    ? 'What could have been better?'
-                                    : 'What went well?',
-                                filled: true,
-                                fillColor: colors.surfaceContainerLowest,
-                                border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(
-                                    AppRadius.md,
+                            AppEntranceTransition(
+                              duration: AppMotion.medium,
+                              beginScale: AppMotion.enterScale,
+                              alignment: Alignment.topCenter,
+                              child: TextField(
+                                controller: _commentController,
+                                enabled: !busy,
+                                minLines: 2,
+                                maxLines: 4,
+                                maxLength: 500,
+                                textCapitalization:
+                                    TextCapitalization.sentences,
+                                decoration: InputDecoration(
+                                  labelText: 'Comment (optional)',
+                                  hintText: _rating <= 3
+                                      ? 'What could have been better?'
+                                      : 'What went well?',
+                                  counterStyle: context
+                                      .textStyles
+                                      .labelSmall
+                                      ?.tabular
+                                      .copyWith(color: colors.onSurfaceVariant),
+                                  filled: true,
+                                  fillColor: colors.surfaceContainerLowest,
+                                  border: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(
+                                      AppRadius.md,
+                                    ),
+                                    borderSide: BorderSide(
+                                      color: colors.outlineVariant,
+                                    ),
                                   ),
-                                  borderSide: BorderSide(
-                                    color: colors.outlineVariant,
+                                  enabledBorder: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(
+                                      AppRadius.md,
+                                    ),
+                                    borderSide: BorderSide(
+                                      color: colors.outlineVariant,
+                                    ),
                                   ),
-                                ),
-                                enabledBorder: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(
-                                    AppRadius.md,
+                                  focusedBorder: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(
+                                      AppRadius.md,
+                                    ),
+                                    borderSide: BorderSide(
+                                      color: colors.primary,
+                                    ),
                                   ),
-                                  borderSide: BorderSide(
-                                    color: colors.outlineVariant,
-                                  ),
-                                ),
-                                focusedBorder: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(
-                                    AppRadius.md,
-                                  ),
-                                  borderSide: BorderSide(color: colors.primary),
                                 ),
                               ),
                             ),
@@ -485,25 +493,21 @@ class _TripCompletionPageState extends State<TripCompletionPage> {
                                           ).push<void>(context),
                                         ),
                                   style:
-                                      TextButton.styleFrom(
+                                      AppQuietInteraction.textButtonStyle(
+                                        colors,
                                         foregroundColor: colors.onSurface,
-                                        enableFeedback: false,
-                                        splashFactory: NoSplash.splashFactory,
-                                        minimumSize: const Size(
-                                          double.infinity,
-                                          AppSize.minimumTouchTarget,
-                                        ),
                                       ).copyWith(
+                                        minimumSize:
+                                            const WidgetStatePropertyAll(
+                                              Size(
+                                                double.infinity,
+                                                AppSize.minimumTouchTarget,
+                                              ),
+                                            ),
                                         overlayColor:
-                                            WidgetStateProperty.resolveWith(
-                                              (states) =>
-                                                  states.contains(
-                                                    WidgetState.focused,
-                                                  )
-                                                  ? colors.primary.withValues(
-                                                      alpha: 0.08,
-                                                    )
-                                                  : Colors.transparent,
+                                            AppQuietInteraction.focusOverlay(
+                                              colors.primary,
+                                              alpha: 0.08,
                                             ),
                                       ),
                                   child: const Text('View receipt'),
@@ -527,43 +531,34 @@ class _TripCompletionPageState extends State<TripCompletionPage> {
                   horizontalPadding,
                   AppSpacing.lg,
                 ),
-                child: FilledButton(
-                  onPressed:
-                      busy || (_rating > 0 && review == null && !reviewReady)
-                      ? null
-                      : _done,
-                  style:
-                      FilledButton.styleFrom(
-                        backgroundColor: colors.primary,
-                        foregroundColor: colors.onPrimary,
-                        elevation: 0,
-                        enableFeedback: false,
-                        splashFactory: NoSplash.splashFactory,
-                        minimumSize: const Size.fromHeight(
-                          AppSize.controlHeight,
-                        ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(AppRadius.lg),
-                        ),
-                        textStyle: context.textStyles.labelLarge?.copyWith(
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ).copyWith(
-                        overlayColor: WidgetStateProperty.resolveWith(
-                          (states) => states.contains(WidgetState.focused)
-                              ? colors.onPrimary.withValues(alpha: 0.16)
-                              : Colors.transparent,
-                        ),
+                child: Center(
+                  heightFactor: 1,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      maxWidth: AppLayout.pageMaxWidth,
+                    ),
+                    child: SizedBox(
+                      width: double.infinity,
+                      child: FilledButton(
+                        onPressed:
+                            busy ||
+                                (_rating > 0 && review == null && !reviewReady)
+                            ? null
+                            : _done,
+                        style: AppQuietInteraction.filledButtonStyle(context),
+                        child: busy
+                            ? SizedBox.square(
+                                dimension: 20,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: colors.onSurfaceVariant,
+                                  semanticsLabel: 'Submitting feedback',
+                                ),
+                              )
+                            : const Text('Done'),
                       ),
-                  child: busy
-                      ? SizedBox.square(
-                          dimension: 20,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: colors.onPrimary,
-                          ),
-                        )
-                      : const Text('Done'),
+                    ),
+                  ),
                 ),
               ),
             ),

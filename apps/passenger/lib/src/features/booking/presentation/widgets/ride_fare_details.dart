@@ -59,7 +59,7 @@ class RideFareDetails extends StatelessWidget {
           Expanded(
             child: Text(
               label,
-              style: context.textStyles.bodyMedium?.copyWith(
+              style: context.textStyles.bodyMedium?.tabular.copyWith(
                 color: emphasize ? colors.onSurface : colors.onSurfaceVariant,
                 fontWeight: emphasize ? FontWeight.w500 : FontWeight.w400,
               ),

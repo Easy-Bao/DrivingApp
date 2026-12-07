@@ -899,7 +899,12 @@ void main() {
           .first;
       expect(
         searchPageFade.opacity.value,
-        closeTo(Curves.easeOutCubic.transform(0.5), 0.05),
+        closeTo(
+          AppMotion.easeOut.transform(
+            150 / AppTransitions.fadeDuration.inMilliseconds,
+          ),
+          0.05,
+        ),
       );
 
       final midFlightShuttle = find.descendant(

@@ -60,13 +60,17 @@ class const FindingDriverStatusSheet({
             const SizedBox(height: AppSpacing.xs),
             TextButton(
               onPressed: isCanceling ? null : onCancelPressed,
-              style: AppQuietInteraction.actionTextButtonStyle(context),
+              style: AppQuietInteraction.actionTextButtonStyle(
+                context,
+                foregroundColor: colors.error,
+              ),
               child: isCanceling
                   ? SizedBox.square(
                       dimension: 18,
                       child: CircularProgressIndicator(
                         strokeWidth: 2,
-                        color: colors.onSurface,
+                        color: colors.error,
+                        semanticsLabel: 'Canceling search',
                       ),
                     )
                   : const Text('Cancel search'),

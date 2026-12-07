@@ -238,7 +238,15 @@ class _RideHistoryListViewState extends State<RideHistoryListView> {
             ),
           if (!widget.isFiltering &&
               (_filteredRides.isNotEmpty || showLoadMore))
-            const SliverToBoxAdapter(child: SizedBox(height: 112)),
+            SliverToBoxAdapter(
+              child: SizedBox(
+                height: widget.showBackButton
+                    ? MediaQuery.paddingOf(context).bottom + AppSpacing.xxl
+                    : AppFloatingTabBar.height +
+                          MediaQuery.paddingOf(context).bottom +
+                          AppSpacing.xxl,
+              ),
+            ),
         ],
       ),
     );
@@ -275,19 +283,17 @@ class _RideHistoryListViewState extends State<RideHistoryListView> {
         TextButton.icon(
           onPressed: widget.onLoadMore,
           style:
-              TextButton.styleFrom(
+              AppQuietInteraction.textButtonStyle(
+                colors,
                 foregroundColor: colors.onSurface,
-                enableFeedback: false,
-                splashFactory: NoSplash.splashFactory,
-                minimumSize: const Size(0, AppSize.minimumTouchTarget),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(AppRadius.md),
-                ),
               ).copyWith(
-                overlayColor: WidgetStateProperty.resolveWith(
-                  (states) => states.contains(WidgetState.focused)
-                      ? colors.primary.withValues(alpha: 0.12)
-                      : Colors.transparent,
+                minimumSize: const WidgetStatePropertyAll(
+                  Size(0, AppSize.minimumTouchTarget),
+                ),
+                shape: WidgetStatePropertyAll(
+                  RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(AppRadius.md),
+                  ),
                 ),
               ),
           icon: const Icon(LucideIcons.chevron_down, size: 16),

@@ -85,9 +85,7 @@ class RideHistoryFilters extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colorScheme;
     final selectedIndex = _tabs.indexOf(selectedFilter);
-    final duration = MediaQuery.disableAnimationsOf(context)
-        ? Duration.zero
-        : const Duration(milliseconds: 220);
+    final duration = AppMotion.resolveDuration(context, AppMotion.medium);
 
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -118,7 +116,7 @@ class RideHistoryFilters extends StatelessWidget {
             child: IgnorePointer(
               child: AnimatedAlign(
                 duration: duration,
-                curve: Curves.easeOutCubic,
+                curve: AppMotion.easeOut,
                 alignment: Alignment(_indicatorAlignmentX(selectedIndex), 1),
                 child: FractionallySizedBox(
                   widthFactor: 1 / _tabs.length,
@@ -143,7 +141,7 @@ class RideHistorySectionLabel extends StatelessWidget {
       header: true,
       child: Text(
         label,
-        style: context.textStyles.labelMedium?.copyWith(
+        style: context.textStyles.labelMedium?.tabular.copyWith(
           color: context.colorScheme.onSurfaceVariant,
           fontWeight: FontWeight.w500,
           letterSpacing: 0.25,
@@ -174,19 +172,21 @@ class RideHistoryFilteredEmpty extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Container(
-              width: 48,
-              height: 48,
-              decoration: BoxDecoration(
-                color: colors.surfaceContainerLowest,
-                shape: BoxShape.circle,
-                border: Border.all(color: colors.outlineVariant),
-              ),
-              alignment: Alignment.center,
-              child: Icon(
-                LucideIcons.route,
-                size: 20,
-                color: colors.onSurfaceVariant,
+            ExcludeSemantics(
+              child: Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  color: colors.surfaceContainerLowest,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: colors.outlineVariant),
+                ),
+                alignment: Alignment.center,
+                child: Icon(
+                  LucideIcons.route,
+                  size: 20,
+                  color: colors.onSurfaceVariant,
+                ),
               ),
             ),
             const SizedBox(height: AppSpacing.md),
@@ -277,9 +277,7 @@ class _RideHistoryFilterTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colorScheme;
-    final duration = MediaQuery.disableAnimationsOf(context)
-        ? Duration.zero
-        : const Duration(milliseconds: 180);
+    final duration = AppMotion.resolveDuration(context, AppMotion.medium);
 
     return Semantics(
       button: true,
@@ -291,10 +289,9 @@ class _RideHistoryFilterTab extends StatelessWidget {
           onTap: onTap,
           enableFeedback: false,
           splashFactory: NoSplash.splashFactory,
-          overlayColor: WidgetStateProperty.resolveWith(
-            (states) => states.contains(WidgetState.focused)
-                ? colors.primary.withValues(alpha: 0.08)
-                : Colors.transparent,
+          overlayColor: AppQuietInteraction.focusOverlay(
+            colors.primary,
+            alpha: 0.08,
           ),
           child: ConstrainedBox(
             constraints: const BoxConstraints(
@@ -308,7 +305,7 @@ class _RideHistoryFilterTab extends StatelessWidget {
                 ),
                 child: AnimatedDefaultTextStyle(
                   duration: duration,
-                  curve: Curves.easeOutCubic,
+                  curve: AppMotion.easeOut,
                   style:
                       (context.textStyles.labelLarge ??
                               DefaultTextStyle.of(context).style)

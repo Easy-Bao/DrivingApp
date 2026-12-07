@@ -36,13 +36,16 @@ class _TripCancellationDialogState extends State<TripCancellationDialog> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              'Cancel ride?',
-              style: context.textStyles.titleLarge?.copyWith(
-                fontSize: 18,
-                fontWeight: FontWeight.w600,
-                letterSpacing: -0.2,
-                color: colors.onSurface,
+            Semantics(
+              header: true,
+              child: Text(
+                'Cancel ride?',
+                style: context.textStyles.titleLarge?.copyWith(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: -0.2,
+                  color: colors.onSurface,
+                ),
               ),
             ),
             const SizedBox(height: AppSpacing.xs),
@@ -141,6 +144,15 @@ Future<String?> showTripCancellationSheet(BuildContext context) {
     useSafeArea: true,
     backgroundColor: Colors.transparent,
     elevation: 0,
+    sheetAnimationStyle: AnimationStyle(
+      duration: AppMotion.resolveDuration(context, AppMotion.sheet),
+      reverseDuration: AppMotion.resolveDuration(
+        context,
+        AppMotion.routeReverse,
+      ),
+      curve: AppMotion.drawer,
+      reverseCurve: AppMotion.drawerReverse,
+    ),
     builder: (_) => const TripCancellationDialog(),
   );
 }

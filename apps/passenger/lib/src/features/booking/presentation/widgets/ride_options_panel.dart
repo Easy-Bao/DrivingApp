@@ -126,45 +126,50 @@ class _RideOptionsPanelState extends State<RideOptionsPanel> {
   }) {
     final colors = context.colorScheme;
     final radius = BorderRadius.circular(AppRadius.md);
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        key: key,
-        onTap: onTap,
-        borderRadius: radius,
-        enableFeedback: false,
-        splashFactory: NoSplash.splashFactory,
-        overlayColor: WidgetStateProperty.resolveWith(
-          (states) => states.contains(WidgetState.focused)
-              ? colors.primary.withValues(alpha: 0.08)
-              : Colors.transparent,
-        ),
-        child: Container(
-          constraints: const BoxConstraints(
-            minHeight: AppSize.minimumTouchTarget,
+    return Semantics(
+      button: true,
+      selected: isActive,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          key: key,
+          onTap: onTap,
+          borderRadius: radius,
+          enableFeedback: false,
+          splashFactory: NoSplash.splashFactory,
+          overlayColor: AppQuietInteraction.focusOverlay(
+            colors.primary,
+            alpha: 0.08,
           ),
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.md,
-            vertical: AppSpacing.sm,
-          ),
-          decoration: BoxDecoration(
-            color: isActive
-                ? colors.primary.withValues(alpha: 0.05)
-                : colors.surfaceContainerLowest,
-            borderRadius: radius,
-            border: Border.all(
-              color: isActive ? colors.primary : colors.outlineVariant,
+          child: AnimatedContainer(
+            duration: AppMotion.resolveDuration(context, AppMotion.fast),
+            curve: AppMotion.easeOut,
+            constraints: const BoxConstraints(
+              minHeight: AppSize.minimumTouchTarget,
             ),
-          ),
-          alignment: Alignment.center,
-          child: Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            textAlign: TextAlign.center,
-            style: context.textStyles.labelMedium?.tabular.copyWith(
-              fontWeight: FontWeight.w500,
-              color: colors.onSurface,
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.md,
+              vertical: AppSpacing.sm,
+            ),
+            decoration: BoxDecoration(
+              color: isActive
+                  ? colors.primary.withValues(alpha: 0.05)
+                  : colors.surfaceContainerLowest,
+              borderRadius: radius,
+              border: Border.all(
+                color: isActive ? colors.primary : colors.outlineVariant,
+              ),
+            ),
+            alignment: Alignment.center,
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              style: context.textStyles.labelMedium?.tabular.copyWith(
+                fontWeight: FontWeight.w500,
+                color: colors.onSurface,
+              ),
             ),
           ),
         ),
@@ -255,44 +260,53 @@ class _RideOptionsPanelState extends State<RideOptionsPanel> {
                   ],
                 ),
               ),
-              Material(
-                type: MaterialType.transparency,
-                child: InkWell(
-                  key: const ValueKey('fare-summary'),
-                  onTap: _hasValidFare
-                      ? () => _showView(_RideOptionsView.fareDetails)
-                      : null,
-                  borderRadius: BorderRadius.circular(AppRadius.sm),
-                  enableFeedback: false,
-                  splashFactory: NoSplash.splashFactory,
-                  overlayColor: WidgetStateProperty.resolveWith(
-                    (states) => states.contains(WidgetState.focused)
-                        ? colors.primary.withValues(alpha: 0.08)
-                        : Colors.transparent,
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.sm,
-                      vertical: 14,
+              Semantics(
+                button: true,
+                label: 'Fare details',
+                excludeSemantics: true,
+                child: Material(
+                  type: MaterialType.transparency,
+                  child: InkWell(
+                    key: const ValueKey('fare-summary'),
+                    onTap: _hasValidFare
+                        ? () => _showView(_RideOptionsView.fareDetails)
+                        : null,
+                    borderRadius: BorderRadius.circular(AppRadius.sm),
+                    enableFeedback: false,
+                    splashFactory: NoSplash.splashFactory,
+                    overlayColor: AppQuietInteraction.focusOverlay(
+                      colors.primary,
+                      alpha: 0.08,
                     ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          'Fare details',
-                          style: context.textStyles.labelLarge?.copyWith(
-                            fontWeight: FontWeight.w500,
-                            color: colors.onSurface,
-                            decoration: TextDecoration.underline,
-                          ),
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(
+                        minHeight: AppSize.minimumTouchTarget,
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.sm,
+                          vertical: AppSpacing.md,
                         ),
-                        const SizedBox(width: AppSpacing.xs),
-                        Icon(
-                          LucideIcons.chevron_up,
-                          size: 15,
-                          color: colors.onSurface,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              'Fare details',
+                              style: context.textStyles.labelLarge?.copyWith(
+                                fontWeight: FontWeight.w500,
+                                color: colors.onSurface,
+                                decoration: TextDecoration.underline,
+                              ),
+                            ),
+                            const SizedBox(width: AppSpacing.xs),
+                            Icon(
+                              LucideIcons.chevron_up,
+                              size: 15,
+                              color: colors.onSurface,
+                            ),
+                          ],
                         ),
-                      ],
+                      ),
                     ),
                   ),
                 ),
@@ -440,10 +454,9 @@ class _RideOptionsPanelState extends State<RideOptionsPanel> {
       return const RideOptionsLoadingView(showPrimaryAction: true);
     }
 
-    final reduceMotion = MediaQuery.disableAnimationsOf(context);
-    final duration = reduceMotion
-        ? Duration.zero
-        : const Duration(milliseconds: 240);
+    final reduceMotion = AppMotion.reduceMotion(context);
+    final duration = AppMotion.resolveDuration(context, AppMotion.medium);
+    final reverseDuration = AppMotion.resolveDuration(context, AppMotion.fast);
     final screenHeight = MediaQuery.sizeOf(context).height;
     final maxScrollHeight =
         (screenHeight -
@@ -500,15 +513,13 @@ class _RideOptionsPanelState extends State<RideOptionsPanel> {
                 Flexible(
                   child: AnimatedSize(
                     duration: duration,
-                    curve: Curves.easeInOutCubic,
+                    curve: AppMotion.easeOut,
                     alignment: Alignment.topCenter,
                     child: AnimatedSwitcher(
                       duration: duration,
-                      reverseDuration: reduceMotion
-                          ? Duration.zero
-                          : const Duration(milliseconds: 160),
-                      switchInCurve: Curves.easeOutCubic,
-                      switchOutCurve: Curves.easeInCubic,
+                      reverseDuration: reverseDuration,
+                      switchInCurve: AppMotion.easeOut,
+                      switchOutCurve: AppMotion.easeOutReverse,
                       layoutBuilder: (currentChild, previousChildren) {
                         return Stack(
                           alignment: Alignment.topCenter,

@@ -396,33 +396,28 @@ class _RideDetailsPageState extends State<RideDetailsPage> {
                               }
                             },
                             style:
-                                TextButton.styleFrom(
+                                AppQuietInteraction.textButtonStyle(
+                                  colors,
                                   foregroundColor: colors.onSurface,
                                   padding: const EdgeInsets.symmetric(
                                     horizontal: AppSpacing.md,
                                   ),
-                                  minimumSize: const Size(
-                                    0,
-                                    AppSize.minimumTouchTarget,
-                                  ),
-                                  side: BorderSide(
-                                    color: colors.outlineVariant,
-                                  ),
-                                  backgroundColor:
-                                      colors.surfaceContainerLowest,
-                                  enableFeedback: false,
-                                  splashFactory: NoSplash.splashFactory,
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(
-                                      AppRadius.md,
-                                    ),
-                                  ),
                                 ).copyWith(
-                                  overlayColor: WidgetStateProperty.resolveWith(
-                                    (states) =>
-                                        states.contains(WidgetState.focused)
-                                        ? colors.primary.withValues(alpha: 0.12)
-                                        : Colors.transparent,
+                                  minimumSize: const WidgetStatePropertyAll(
+                                    Size(0, AppSize.minimumTouchTarget),
+                                  ),
+                                  side: WidgetStatePropertyAll(
+                                    BorderSide(color: colors.outlineVariant),
+                                  ),
+                                  backgroundColor: WidgetStatePropertyAll(
+                                    colors.surfaceContainerLowest,
+                                  ),
+                                  shape: WidgetStatePropertyAll(
+                                    RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(
+                                        AppRadius.md,
+                                      ),
+                                    ),
                                   ),
                                 ),
                             icon: Icon(
@@ -449,11 +444,7 @@ class _RideDetailsPageState extends State<RideDetailsPage> {
                       FilledButton(
                         key: const ValueKey<String>('passenger-book-again'),
                         onPressed: () => unawaited(_bookAgain(ride)),
-                        style: FilledButton.styleFrom(
-                          minimumSize: const Size.fromHeight(
-                            AppSize.controlHeight,
-                          ),
-                        ),
+                        style: AppQuietInteraction.filledButtonStyle(context),
                         child: const Text('Book again'),
                       ),
                     ],
@@ -470,13 +461,20 @@ class _RideDetailsPageState extends State<RideDetailsPage> {
                           ? Semantics(
                               container: true,
                               liveRegion: true,
-                              child: Padding(
+                              child: Container(
                                 key: const ValueKey(
                                   'passenger-safety-issue-reported',
                                 ),
                                 padding: const EdgeInsets.symmetric(
-                                  horizontal: AppSpacing.xs,
+                                  horizontal: AppSpacing.md,
                                   vertical: AppSpacing.sm,
+                                ),
+                                decoration: BoxDecoration(
+                                  color:
+                                      context.semanticColors.successContainer,
+                                  borderRadius: BorderRadius.circular(
+                                    AppRadius.pill,
+                                  ),
                                 ),
                                 child: Text(
                                   'Issue reported',
@@ -517,34 +515,23 @@ class _RideDetailsPageState extends State<RideDetailsPage> {
                                       }
                                     },
                               style:
-                                  TextButton.styleFrom(
+                                  AppQuietInteraction.textButtonStyle(
+                                    colors,
                                     foregroundColor: colors.onSurfaceVariant,
                                     padding: const EdgeInsets.symmetric(
                                       horizontal: AppSpacing.xs,
                                     ),
-                                    minimumSize: const Size(
-                                      0,
-                                      AppSize.minimumTouchTarget,
+                                  ).copyWith(
+                                    minimumSize: const WidgetStatePropertyAll(
+                                      Size(0, AppSize.minimumTouchTarget),
                                     ),
-                                    enableFeedback: false,
-                                    splashFactory: NoSplash.splashFactory,
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(
-                                        AppRadius.md,
+                                    shape: WidgetStatePropertyAll(
+                                      RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(
+                                          AppRadius.md,
+                                        ),
                                       ),
                                     ),
-                                  ).copyWith(
-                                    overlayColor:
-                                        WidgetStateProperty.resolveWith(
-                                          (states) =>
-                                              states.contains(
-                                                WidgetState.focused,
-                                              )
-                                              ? colors.primary.withValues(
-                                                  alpha: 0.12,
-                                                )
-                                              : Colors.transparent,
-                                        ),
                                   ),
                               icon: const Icon(LucideIcons.flag, size: 16),
                               label: const Text('Report an issue'),

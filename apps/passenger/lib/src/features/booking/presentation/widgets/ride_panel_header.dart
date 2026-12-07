@@ -32,18 +32,16 @@ class RidePanelHeader extends StatelessWidget {
           ),
           padding: EdgeInsets.zero,
           style:
-              IconButton.styleFrom(
-                backgroundColor: colors.surfaceContainerLowest,
+              AppQuietInteraction.iconButtonStyle(
+                colors,
                 foregroundColor: colors.onSurface,
-                side: BorderSide(color: colors.outlineVariant),
                 shape: const CircleBorder(),
-                enableFeedback: false,
-                splashFactory: NoSplash.splashFactory,
               ).copyWith(
-                overlayColor: WidgetStateProperty.resolveWith(
-                  (states) => states.contains(WidgetState.focused)
-                      ? colors.primary.withValues(alpha: 0.12)
-                      : Colors.transparent,
+                backgroundColor: WidgetStatePropertyAll(
+                  colors.surfaceContainerLowest,
+                ),
+                side: WidgetStatePropertyAll(
+                  BorderSide(color: colors.outlineVariant),
                 ),
               ),
           icon: Icon(
@@ -57,18 +55,21 @@ class RidePanelHeader extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                title,
-                style: context.textStyles.titleLarge?.copyWith(
-                  color: colors.onSurface,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: -0.3,
+              Semantics(
+                header: true,
+                child: Text(
+                  title,
+                  style: context.textStyles.titleLarge?.copyWith(
+                    color: colors.onSurface,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: -0.3,
+                  ),
                 ),
               ),
               const SizedBox(height: 2),
               Text(
                 details,
-                style: context.textStyles.bodySmall?.copyWith(
+                style: context.textStyles.bodySmall?.tabular.copyWith(
                   color: colors.onSurfaceVariant,
                   height: 1.4,
                 ),
