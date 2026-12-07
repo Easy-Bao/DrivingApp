@@ -243,4 +243,55 @@ void main() {
       addTearDown(() => tester.binding.setSurfaceSize(null));
     },
   );
+
+  testWidgets('preserves caller-local Theme and SafeArea in root dialog', (
+    tester,
+  ) async {
+    const localPrimary = Color(0xFF123456);
+    final localTheme = AppTheme.main.copyWith(
+      colorScheme: AppTheme.main.colorScheme.copyWith(primary: localPrimary),
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.main,
+        home: Theme(
+          data: localTheme,
+          child: Scaffold(
+            body: Builder(
+              builder: (context) => ElevatedButton(
+                onPressed: () {
+                  unawaited(
+                    showAppConfirmDialog(
+                      context,
+                      title: 'Confirm action',
+                      message: 'Keep going?',
+                      confirmLabel: 'Continue',
+                      useRootNavigator: true,
+                    ),
+                  );
+                },
+                child: const Text('Open'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Open'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.ancestor(
+        of: find.byType(AppConfirmDialog),
+        matching: find.byType(SafeArea),
+      ),
+      findsOneWidget,
+    );
+    final confirmButton = tester.widget<FilledButton>(
+      find.byType(FilledButton),
+    );
+    expect(confirmButton.style?.backgroundColor?.resolve({}), localPrimary);
+  });
 }

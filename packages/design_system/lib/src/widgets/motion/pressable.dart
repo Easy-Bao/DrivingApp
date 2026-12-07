@@ -26,7 +26,8 @@ class AppPressable extends StatefulWidget {
 class _AppPressableState extends State<AppPressable>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
-  late final Animation<double> _scale;
+  late final CurvedAnimation _curve;
+  late Animation<double> _scale;
   bool _reduceMotion = false;
 
   @override
@@ -37,20 +38,22 @@ class _AppPressableState extends State<AppPressable>
       duration: AppMotion.press,
       reverseDuration: const Duration(milliseconds: 110),
     );
-    _scale = Tween<double>(begin: 1.0, end: widget.pressedScale).animate(
-      CurvedAnimation(
-        parent: _controller,
-        curve: AppMotion.easeOut,
-        reverseCurve: AppMotion.easeOutReverse,
-      ),
+    _curve = CurvedAnimation(
+      parent: _controller,
+      curve: AppMotion.easeOut,
+      reverseCurve: AppMotion.easeOutReverse,
     );
+    _scale = Tween<double>(
+      begin: 1.0,
+      end: widget.pressedScale,
+    ).animate(_curve);
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     _reduceMotion = AppMotion.reduceMotion(context);
-    if (_reduceMotion && _controller.value != 0) {
+    if (_reduceMotion && (_controller.value != 0 || _controller.isAnimating)) {
       _controller.value = 0;
     }
   }
@@ -58,13 +61,25 @@ class _AppPressableState extends State<AppPressable>
   @override
   void didUpdateWidget(covariant AppPressable oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (!widget.enabled && _controller.value != 0) {
-      unawaited(_controller.reverse());
+    if (oldWidget.pressedScale != widget.pressedScale) {
+      _scale = Tween<double>(
+        begin: 1.0,
+        end: widget.pressedScale,
+      ).animate(_curve);
+    }
+    if (!widget.enabled &&
+        (_controller.value != 0 || _controller.isAnimating)) {
+      if (_reduceMotion) {
+        _controller.value = 0;
+      } else {
+        unawaited(_controller.reverse());
+      }
     }
   }
 
   @override
   void dispose() {
+    _curve.dispose();
     _controller.dispose();
     super.dispose();
   }
@@ -85,12 +100,12 @@ class _AppPressableState extends State<AppPressable>
 
   @override
   Widget build(BuildContext context) {
-    if (!widget.enabled || _reduceMotion) return widget.child;
+    final isActive = widget.enabled && !_reduceMotion;
     return Listener(
       behavior: HitTestBehavior.translucent,
-      onPointerDown: (_) => _pressDown(),
-      onPointerUp: (_) => _release(),
-      onPointerCancel: (_) => _release(),
+      onPointerDown: isActive ? (_) => _pressDown() : null,
+      onPointerUp: isActive ? (_) => _release() : null,
+      onPointerCancel: isActive ? (_) => _release() : null,
       child: ScaleTransition(
         scale: _scale,
         alignment: widget.alignment,
@@ -124,7 +139,7 @@ class _AppEntranceTransitionState extends State<AppEntranceTransition>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
   late final CurvedAnimation _curve;
-  late final Animation<double> _scale;
+  late Animation<double> _scale;
   bool _initialized = false;
 
   @override
@@ -146,8 +161,22 @@ class _AppEntranceTransitionState extends State<AppEntranceTransition>
       } else {
         unawaited(_controller.forward());
       }
-    } else if (reduceMotion && _controller.isAnimating) {
+    } else if (reduceMotion && _controller.value != 1.0) {
       _controller.value = 1.0;
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant AppEntranceTransition oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.duration != widget.duration) {
+      _controller.duration = widget.duration;
+    }
+    if (oldWidget.beginScale != widget.beginScale) {
+      _scale = Tween<double>(
+        begin: widget.beginScale,
+        end: 1.0,
+      ).animate(_curve);
     }
   }
 
@@ -160,7 +189,6 @@ class _AppEntranceTransitionState extends State<AppEntranceTransition>
 
   @override
   Widget build(BuildContext context) {
-    if (AppMotion.reduceMotion(context)) return widget.child;
     return FadeTransition(
       opacity: _curve,
       child: ScaleTransition(

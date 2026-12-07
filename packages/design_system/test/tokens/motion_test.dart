@@ -117,28 +117,100 @@ void main() {
       expect(pressedTransition.scale.value, closeTo(1.0, 1e-6));
     });
 
-    testWidgets('skips scale transition under reduced motion', (tester) async {
+    testWidgets('holds resting scale under reduced motion', (tester) async {
       await tester.pumpWidget(
         const MaterialApp(
           home: MediaQuery(
             data: MediaQueryData(disableAnimations: true),
             child: Scaffold(
               body: Center(
-                child: AppPressable(child: SizedBox(width: 120, height: 48)),
+                child: AppPressable(
+                  child: ColoredBox(
+                    color: Colors.transparent,
+                    child: SizedBox(width: 120, height: 48),
+                  ),
+                ),
               ),
             ),
           ),
         ),
       );
 
-      expect(
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.byType(AppPressable)),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 80));
+
+      final transition = tester.widget<ScaleTransition>(
         find.descendant(
           of: find.byType(AppPressable),
           matching: find.byType(ScaleTransition),
         ),
-        findsNothing,
       );
+      expect(transition.scale.value, closeTo(1.0, 1e-6));
+
+      await gesture.up();
+      await tester.pumpAndSettle();
     });
+
+    testWidgets(
+      'preserves child state when enabled or reduced motion toggles',
+      (tester) async {
+        var initCount = 0;
+
+        Widget buildHarness({
+          required bool enabled,
+          required bool disableAnimations,
+        }) {
+          return MaterialApp(
+            home: MediaQuery(
+              data: MediaQueryData(disableAnimations: disableAnimations),
+              child: Scaffold(
+                body: Center(
+                  child: AppPressable(
+                    enabled: enabled,
+                    child: _StatefulProbe(onInit: () => initCount++),
+                  ),
+                ),
+              ),
+            ),
+          );
+        }
+
+        await tester.pumpWidget(
+          buildHarness(enabled: true, disableAnimations: false),
+        );
+        expect(initCount, 1);
+
+        final gesture = await tester.startGesture(
+          tester.getCenter(find.byType(AppPressable)),
+        );
+        await tester.pump(const Duration(milliseconds: 60));
+
+        await tester.pumpWidget(
+          buildHarness(enabled: false, disableAnimations: false),
+        );
+        await tester.pumpAndSettle();
+        expect(initCount, 1);
+
+        final transition = tester.widget<ScaleTransition>(
+          find.descendant(
+            of: find.byType(AppPressable),
+            matching: find.byType(ScaleTransition),
+          ),
+        );
+        expect(transition.scale.value, closeTo(1.0, 1e-6));
+
+        await tester.pumpWidget(
+          buildHarness(enabled: true, disableAnimations: true),
+        );
+        await tester.pumpAndSettle();
+        expect(initCount, 1);
+
+        await gesture.up();
+      },
+    );
   });
 
   group('AppEntranceTransition', () {
@@ -163,33 +235,66 @@ void main() {
       expect(scale.scale.value, closeTo(1.0, 1e-6));
     });
 
-    testWidgets('renders child directly when reduced motion is enabled', (
-      tester,
-    ) async {
-      await tester.pumpWidget(
-        const MaterialApp(
-          home: MediaQuery(
-            data: MediaQueryData(disableAnimations: true),
-            child: Scaffold(body: AppEntranceTransition(child: Text('Done'))),
-          ),
-        ),
-      );
+    testWidgets(
+      'starts at resting opacity and scale under reduced motion and preserves child state',
+      (tester) async {
+        var initCount = 0;
 
-      expect(
-        find.descendant(
-          of: find.byType(AppEntranceTransition),
-          matching: find.byType(ScaleTransition),
-        ),
-        findsNothing,
-      );
-      expect(
-        find.descendant(
-          of: find.byType(AppEntranceTransition),
-          matching: find.byType(FadeTransition),
-        ),
-        findsNothing,
-      );
-      expect(find.text('Done'), findsOneWidget);
-    });
+        Widget buildHarness({required bool disableAnimations}) {
+          return MaterialApp(
+            home: MediaQuery(
+              data: MediaQueryData(disableAnimations: disableAnimations),
+              child: Scaffold(
+                body: AppEntranceTransition(
+                  child: _StatefulProbe(onInit: () => initCount++),
+                ),
+              ),
+            ),
+          );
+        }
+
+        await tester.pumpWidget(buildHarness(disableAnimations: true));
+
+        final scale = tester.widget<ScaleTransition>(
+          find.descendant(
+            of: find.byType(AppEntranceTransition),
+            matching: find.byType(ScaleTransition),
+          ),
+        );
+        final fade = tester.widget<FadeTransition>(
+          find.descendant(
+            of: find.byType(AppEntranceTransition),
+            matching: find.byType(FadeTransition),
+          ),
+        );
+        expect(scale.scale.value, closeTo(1.0, 1e-6));
+        expect(fade.opacity.value, closeTo(1.0, 1e-6));
+        expect(initCount, 1);
+
+        await tester.pumpWidget(buildHarness(disableAnimations: false));
+        await tester.pumpAndSettle();
+        expect(initCount, 1);
+      },
+    );
   });
+}
+
+class _StatefulProbe extends StatefulWidget {
+  const _StatefulProbe({required this.onInit});
+
+  final VoidCallback onInit;
+
+  @override
+  State<_StatefulProbe> createState() => _StatefulProbeState();
+}
+
+class _StatefulProbeState extends State<_StatefulProbe> {
+  @override
+  void initState() {
+    super.initState();
+    widget.onInit();
+  }
+
+  @override
+  Widget build(BuildContext context) => const SizedBox(width: 120, height: 48);
 }

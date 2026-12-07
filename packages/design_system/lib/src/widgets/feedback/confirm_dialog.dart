@@ -24,6 +24,10 @@ Future<bool> showAppConfirmDialog(
   bool useRootNavigator = true,
 }) async {
   final reduceMotion = AppMotion.reduceMotion(context);
+  final themes = InheritedTheme.capture(
+    from: context,
+    to: Navigator.of(context, rootNavigator: useRootNavigator).context,
+  );
   final result = await showGeneralDialog<bool>(
     context: context,
     barrierDismissible: barrierDismissible,
@@ -31,21 +35,25 @@ Future<bool> showAppConfirmDialog(
     barrierColor: context.colorScheme.scrim,
     useRootNavigator: useRootNavigator,
     transitionDuration: reduceMotion ? Duration.zero : AppMotion.medium,
-    pageBuilder: (dialogContext, _, _) => AppConfirmDialog(
-      title: title,
-      message: message,
-      confirmLabel: confirmLabel,
-      cancelLabel: cancelLabel,
-      confirmButtonKey: confirmButtonKey,
-      cancelButtonKey: cancelButtonKey,
-      icon: icon,
-      tone: tone,
-      isDestructive: isDestructive,
-      canPop: barrierDismissible,
-      onConfirm: () => Navigator.of(dialogContext).pop(true),
-      onCancel: cancelLabel != null
-          ? () => Navigator.of(dialogContext).pop(false)
-          : null,
+    pageBuilder: (dialogContext, _, _) => themes.wrap(
+      SafeArea(
+        child: AppConfirmDialog(
+          title: title,
+          message: message,
+          confirmLabel: confirmLabel,
+          cancelLabel: cancelLabel,
+          confirmButtonKey: confirmButtonKey,
+          cancelButtonKey: cancelButtonKey,
+          icon: icon,
+          tone: tone,
+          isDestructive: isDestructive,
+          canPop: barrierDismissible,
+          onConfirm: () => Navigator.of(dialogContext).pop(true),
+          onCancel: cancelLabel != null
+              ? () => Navigator.of(dialogContext).pop(false)
+              : null,
+        ),
+      ),
     ),
     transitionBuilder: (dialogContext, animation, _, child) {
       if (AppMotion.reduceMotion(dialogContext)) return child;
