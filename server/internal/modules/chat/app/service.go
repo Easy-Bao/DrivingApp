@@ -340,6 +340,57 @@ func (service *Service) Messages(ctx context.Context, roomID string) ([]domain.M
 	return slices.Clone(messages), nil
 }
 
+const MaxMessagePageSize = 100
+
+type MessagePage struct {
+	Messages []domain.Message
+	HasMore  bool
+}
+
+// MessagePageForUser returns up to limit messages older than beforeID, or the
+// newest ones when beforeID is empty, oldest first.
+func (service *Service) MessagePageForUser(ctx context.Context, roomID, userID, beforeID string, limit int) (MessagePage, error) {
+	invalidCursor := beforeID != "" && !validChatIdentifier(beforeID, _maxRoomIDBytes)
+	if limit <= 0 || limit > MaxMessagePageSize || invalidCursor {
+		return MessagePage{}, domain.ErrInvalidMessage
+	}
+	allowed, err := service.CanReadRoom(ctx, roomID, userID)
+	if err != nil {
+		return MessagePage{}, err
+	}
+	if !allowed {
+		return MessagePage{}, domain.ErrForbidden
+	}
+	// One extra message tells whether an older page exists.
+	messages, err := service.messagesBefore(ctx, roomID, beforeID, limit+1)
+	if err != nil {
+		return MessagePage{}, fmt.Errorf("load chat message page: %w", err)
+	}
+	hasMore := len(messages) > limit
+	if hasMore {
+		messages = messages[len(messages)-limit:]
+	}
+	return MessagePage{Messages: slices.Clone(messages), HasMore: hasMore}, nil
+}
+
+func (service *Service) messagesBefore(ctx context.Context, roomID, beforeID string, limit int) ([]domain.Message, error) {
+	if pager, ok := service.history.(MessagePager); ok {
+		return pager.MessagesBefore(ctx, roomID, beforeID, limit)
+	}
+	messages, err := service.history.Messages(ctx, roomID)
+	if err != nil {
+		return nil, err
+	}
+	end := len(messages)
+	if beforeID != "" {
+		end = slices.IndexFunc(messages, func(message domain.Message) bool { return message.ID == beforeID })
+		if end < 0 {
+			return []domain.Message{}, nil
+		}
+	}
+	return messages[max(0, end-limit):end], nil
+}
+
 func (service *Service) Resolve(ctx context.Context, roomID string) error {
 	if !validRoomID(roomID) {
 		return domain.ErrInvalidRoom

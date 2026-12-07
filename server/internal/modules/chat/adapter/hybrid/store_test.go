@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"testing"
 
 	chatpostgres "github.com/Easy-Bao/DrivingApp/server/internal/modules/chat/adapter/postgres"
@@ -20,6 +21,7 @@ type durableStub struct {
 	importErr        error
 	appendErr        error
 	findMessageCalls int
+	pageCalls        int
 }
 
 func newDurableStub() *durableStub {
@@ -58,6 +60,16 @@ func (d *durableStub) AppendWithParticipants(_ context.Context, message domain.M
 
 func (d *durableStub) Messages(_ context.Context, roomID string) ([]domain.Message, error) {
 	return d.messages[roomID], nil
+}
+
+func (d *durableStub) MessagesBefore(_ context.Context, roomID, beforeID string, limit int) ([]domain.Message, error) {
+	d.pageCalls++
+	messages := d.messages[roomID]
+	end := slices.IndexFunc(messages, func(message domain.Message) bool { return message.ID == beforeID })
+	if end < 0 {
+		return []domain.Message{}, nil
+	}
+	return messages[max(0, end-limit):end], nil
 }
 
 func (d *durableStub) FindMessage(_ context.Context, roomID, messageID string) (domain.Message, bool, error) {
@@ -393,5 +405,32 @@ func TestHybridStoreChecksMembershipWithoutLoadingHistory(t *testing.T) {
 	}
 	if durable.snapshotCalls != 0 {
 		t.Fatalf("membership check loaded %d history snapshots, want none", durable.snapshotCalls)
+	}
+}
+
+func TestHybridStoreServesTheNewestPageFromCacheAndOlderPagesFromPostgres(t *testing.T) {
+	durable := newDurableStub()
+	cache := newCacheStub()
+	store, err := NewStore(durable, cache)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := context.Background()
+	if err := store.CreateRoom(ctx, "ride-1", "7", "8"); err != nil {
+		t.Fatal(err)
+	}
+	for _, id := range []string{"m1", "m2", "m3"} {
+		if _, _, err := store.AppendWithParticipants(ctx, domain.Message{ID: id, RoomID: "ride-1", SenderID: "7", Body: id}); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	newest, err := store.MessagesBefore(ctx, "ride-1", "", 2)
+	if err != nil || len(newest) != 2 || newest[0].ID != "m2" || newest[1].ID != "m3" || durable.pageCalls != 0 {
+		t.Fatalf("newest page = %#v, %v, database pages %d", newest, err, durable.pageCalls)
+	}
+	older, err := store.MessagesBefore(ctx, "ride-1", "m2", 2)
+	if err != nil || len(older) != 1 || older[0].ID != "m1" || durable.pageCalls != 1 {
+		t.Fatalf("older page = %#v, %v, database pages %d", older, err, durable.pageCalls)
 	}
 }

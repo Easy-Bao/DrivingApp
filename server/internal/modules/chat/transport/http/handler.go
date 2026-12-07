@@ -5,6 +5,7 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
+	"strconv"
 	"strings"
 
 	application "github.com/Easy-Bao/DrivingApp/server/internal/modules/chat/app"
@@ -15,6 +16,8 @@ import (
 	"github.com/Easy-Bao/DrivingApp/server/internal/platform/security"
 	"github.com/go-chi/chi/v5"
 )
+
+const _defaultMessagePageSize = 50
 
 type Handler struct {
 	service  *application.Service
@@ -60,12 +63,52 @@ func (handler *Handler) Messages(writer http.ResponseWriter, request *http.Reque
 	if !ok {
 		return
 	}
+	query := request.URL.Query()
+	if query.Has("limit") || query.Has("before") {
+		handler.messagePage(writer, request, identity)
+		return
+	}
 	items, err := handler.service.MessagesForUser(request.Context(), chi.URLParam(request, "roomID"), identity)
 	if err != nil {
 		response.Error(writer, chatErrorStatus(err), "could not load chat messages")
 		return
 	}
 	response.JSON(writer, http.StatusOK, map[string]any{"messages": NewMessageResponses(items)})
+}
+
+// messagePage answers paged history requests; a request without limit or
+// before keeps the full-room response older app versions read.
+func (handler *Handler) messagePage(writer http.ResponseWriter, request *http.Request, identity string) {
+	query := request.URL.Query()
+	limit := _defaultMessagePageSize
+	if raw := query.Get("limit"); raw != "" {
+		parsed, err := strconv.Atoi(raw)
+		if err != nil || parsed <= 0 || parsed > application.MaxMessagePageSize {
+			response.Error(writer, http.StatusBadRequest, "limit must be between 1 and 100")
+			return
+		}
+		limit = parsed
+	}
+	page, err := handler.service.MessagePageForUser(
+		request.Context(),
+		chi.URLParam(request, "roomID"),
+		identity,
+		strings.TrimSpace(query.Get("before")),
+		limit,
+	)
+	if err != nil {
+		response.Error(writer, chatErrorStatus(err), "could not load chat messages")
+		return
+	}
+	nextBefore := ""
+	if page.HasMore && len(page.Messages) > 0 {
+		nextBefore = page.Messages[0].ID
+	}
+	response.JSON(writer, http.StatusOK, map[string]any{
+		"messages":    NewMessageResponses(page.Messages),
+		"has_more":    page.HasMore,
+		"next_before": nextBefore,
+	})
 }
 
 func (handler *Handler) Resolve(writer http.ResponseWriter, request *http.Request) {

@@ -15,6 +15,7 @@ import (
 
 type durableRoomStore interface {
 	chatapp.RoomStore
+	chatapp.MessagePager
 	RoomSnapshot(ctx context.Context, roomID string) (chatpostgres.LegacyRoomSnapshot, []domain.Message, bool, error)
 	ImportRoomState(ctx context.Context, snapshot chatpostgres.LegacyRoomSnapshot) error
 }
@@ -133,6 +134,22 @@ func (store *Store) Messages(ctx context.Context, roomID string) ([]domain.Messa
 		store.warmSnapshotBestEffort(ctx, snapshot, messages, token)
 	}
 	return messages, nil
+}
+
+// MessagesBefore serves the newest page from the cache like Messages and
+// older pages from the database, which keeps the full history.
+func (store *Store) MessagesBefore(ctx context.Context, roomID, beforeID string, limit int) ([]domain.Message, error) {
+	if err := store.validate(); err != nil {
+		return nil, err
+	}
+	if beforeID != "" {
+		return store.durable.MessagesBefore(ctx, roomID, beforeID, limit)
+	}
+	messages, err := store.Messages(ctx, roomID)
+	if err != nil {
+		return nil, err
+	}
+	return messages[max(0, len(messages)-max(0, limit)):], nil
 }
 
 // FindMessage reads one row by key; scanning the cached list would decode up

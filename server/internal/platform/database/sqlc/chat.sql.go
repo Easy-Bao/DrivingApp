@@ -91,6 +91,57 @@ func (q *Queries) InsertChatMessage(ctx context.Context, arg InsertChatMessagePa
 	return err
 }
 
+const listChatMessagesBefore = `-- name: ListChatMessagesBefore :many
+SELECT id, room_id, sender_id, body, image_key, created_at, client_message_id
+FROM (
+    SELECT message.id, message.room_id, message.sender_id, message.body,
+        message.image_key, message.created_at, message.client_message_id
+    FROM chat_messages AS message
+    JOIN chat_messages AS anchor
+        ON anchor.room_id = message.room_id
+       AND anchor.id = $1::text
+    WHERE message.room_id = $2::text
+      AND (message.created_at, message.id) < (anchor.created_at, anchor.id)
+    ORDER BY message.created_at DESC, message.id DESC
+    LIMIT $3::int
+) AS page
+ORDER BY created_at ASC, id ASC
+`
+
+type ListChatMessagesBeforeParams struct {
+	BeforeID string `db:"before_id"`
+	RoomID   string `db:"room_id"`
+	Limit    int32  `db:"limit"`
+}
+
+func (q *Queries) ListChatMessagesBefore(ctx context.Context, arg ListChatMessagesBeforeParams) ([]ChatMessage, error) {
+	rows, err := q.db.Query(ctx, listChatMessagesBefore, arg.BeforeID, arg.RoomID, arg.Limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ChatMessage{}
+	for rows.Next() {
+		var i ChatMessage
+		if err := rows.Scan(
+			&i.ID,
+			&i.RoomID,
+			&i.SenderID,
+			&i.Body,
+			&i.ImageKey,
+			&i.CreatedAt,
+			&i.ClientMessageID,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listChatMessagesByRoom = `-- name: ListChatMessagesByRoom :many
 SELECT id, room_id, sender_id, body, image_key, created_at, client_message_id
 FROM (

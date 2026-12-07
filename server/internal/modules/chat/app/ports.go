@@ -72,6 +72,12 @@ type RoomStore interface {
 	IsLocked(ctx context.Context, roomID string) (bool, error)
 }
 
+// MessagePager is implemented by stores that can read one page of history
+// without loading the whole room.
+type MessagePager interface {
+	MessagesBefore(ctx context.Context, roomID, beforeID string, limit int) ([]domain.Message, error)
+}
+
 type EventPublisher interface {
 	Publish(ctx context.Context, envelope event.Envelope) error
 }

@@ -93,3 +93,19 @@ SET passenger_read_through = CASE
     END,
     updated_at = CURRENT_TIMESTAMP
 WHERE room_id = sqlc.arg('room_id')::text;
+
+-- name: ListChatMessagesBefore :many
+SELECT id, room_id, sender_id, body, image_key, created_at, client_message_id
+FROM (
+    SELECT message.id, message.room_id, message.sender_id, message.body,
+        message.image_key, message.created_at, message.client_message_id
+    FROM chat_messages AS message
+    JOIN chat_messages AS anchor
+        ON anchor.room_id = message.room_id
+       AND anchor.id = sqlc.arg('before_id')::text
+    WHERE message.room_id = sqlc.arg('room_id')::text
+      AND (message.created_at, message.id) < (anchor.created_at, anchor.id)
+    ORDER BY message.created_at DESC, message.id DESC
+    LIMIT sqlc.arg('limit')::int
+) AS page
+ORDER BY created_at ASC, id ASC;

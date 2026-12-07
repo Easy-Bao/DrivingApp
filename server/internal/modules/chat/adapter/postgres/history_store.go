@@ -140,6 +140,44 @@ func (store *HistoryStore) Messages(ctx context.Context, roomID string) ([]domai
 	return result, nil
 }
 
+// MessagesBefore reads at most limit messages older than beforeID, oldest
+// first. An unknown beforeID yields no messages.
+func (store *HistoryStore) MessagesBefore(ctx context.Context, roomID, beforeID string, limit int) ([]domain.Message, error) {
+	if err := store.validate(); err != nil {
+		return nil, err
+	}
+	if limit <= 0 {
+		return []domain.Message{}, nil
+	}
+	if beforeID == "" {
+		messages, err := store.Messages(ctx, roomID)
+		if err != nil {
+			return nil, err
+		}
+		return messages[max(0, len(messages)-limit):], nil
+	}
+	room, err := store.queries.GetChatRoom(ctx, roomID)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return []domain.Message{}, nil
+		}
+		return nil, fmt.Errorf("load chat room metadata: %w", err)
+	}
+	rows, err := store.queries.ListChatMessagesBefore(ctx, databasepostgres.ListChatMessagesBeforeParams{
+		BeforeID: beforeID,
+		RoomID:   roomID,
+		Limit:    int32(min(limit, int(store.limit()))),
+	})
+	if err != nil {
+		return nil, fmt.Errorf("list older chat messages: %w", err)
+	}
+	result := make([]domain.Message, 0, len(rows))
+	for _, row := range rows {
+		result = append(result, mapPostgresMessage(row, room))
+	}
+	return result, nil
+}
+
 func (store *HistoryStore) RoomSnapshot(ctx context.Context, roomID string) (LegacyRoomSnapshot, []domain.Message, bool, error) {
 	if err := store.validate(); err != nil {
 		return LegacyRoomSnapshot{}, nil, false, err

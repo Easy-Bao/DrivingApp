@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"image"
 	"image/png"
 	"slices"
@@ -718,5 +719,64 @@ func TestResentPictureReturnsTheFirstUploadWithoutStoringAgain(t *testing.T) {
 	}
 	if pictures.storeCalls != 1 || pictures.deleted || len(history.messages) != 1 {
 		t.Fatalf("resent upload stored again: storeCalls=%d deleted=%v messages=%d", pictures.storeCalls, pictures.deleted, len(history.messages))
+	}
+}
+
+func TestChatMessagePagesWalkHistoryWithoutGapsOrRepeats(t *testing.T) {
+	history := &chatHistory{passengerID: "7", driverID: "8"}
+	for index := range 250 {
+		history.messages = append(history.messages, domain.Message{
+			ID: fmt.Sprintf("m%03d", index), RoomID: "ride-1", SenderID: "8", Body: "hi",
+		})
+	}
+	service := newChatService(history)
+
+	var seen []string
+	before := ""
+	for pages := 1; ; pages++ {
+		page, err := service.MessagePageForUser(context.Background(), "ride-1", "7", before, 50)
+		if err != nil {
+			t.Fatalf("page %d: %v", pages, err)
+		}
+		if len(page.Messages) != 50 {
+			t.Fatalf("page %d has %d messages, want 50", pages, len(page.Messages))
+		}
+		ids := make([]string, 0, len(page.Messages))
+		for _, message := range page.Messages {
+			ids = append(ids, message.ID)
+		}
+		seen = append(ids, seen...)
+		if !page.HasMore {
+			if pages != 5 {
+				t.Fatalf("history ended after %d pages, want 5", pages)
+			}
+			break
+		}
+		before = page.Messages[0].ID
+	}
+	if len(seen) != 250 || seen[0] != "m000" || seen[249] != "m249" {
+		t.Fatalf("walked %d messages from %s to %s", len(seen), seen[0], seen[len(seen)-1])
+	}
+	for index := 1; index < len(seen); index++ {
+		if seen[index-1] >= seen[index] {
+			t.Fatalf("history out of order or repeated at %d: %s then %s", index, seen[index-1], seen[index])
+		}
+	}
+}
+
+func TestChatMessagePageRejectsBadRequestsAndOutsiders(t *testing.T) {
+	history := &chatHistory{passengerID: "7", driverID: "8", messages: []domain.Message{{ID: "m1", RoomID: "ride-1", SenderID: "8", Body: "hi"}}}
+	service := newChatService(history)
+	for _, limit := range []int{0, application.MaxMessagePageSize + 1} {
+		if _, err := service.MessagePageForUser(context.Background(), "ride-1", "7", "", limit); !errors.Is(err, domain.ErrInvalidMessage) {
+			t.Fatalf("limit %d error = %v, want %v", limit, err, domain.ErrInvalidMessage)
+		}
+	}
+	if _, err := service.MessagePageForUser(context.Background(), "ride-1", "outsider", "", 10); !errors.Is(err, domain.ErrForbidden) {
+		t.Fatalf("outsider error = %v, want %v", err, domain.ErrForbidden)
+	}
+	page, err := service.MessagePageForUser(context.Background(), "ride-1", "7", "unknown", 10)
+	if err != nil || len(page.Messages) != 0 || page.HasMore {
+		t.Fatalf("unknown cursor = %#v, %v", page, err)
 	}
 }
