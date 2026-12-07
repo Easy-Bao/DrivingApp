@@ -3,6 +3,7 @@ import 'package:design_system/design_system.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:passenger/src/features/profile/presentation/widgets/profile_avatar.dart';
+import 'package:passenger/src/features/profile/profile_routes.dart';
 
 class ProfileInfoHero extends StatelessWidget {
   const ProfileInfoHero({
@@ -11,23 +12,37 @@ class ProfileInfoHero extends StatelessWidget {
     required this.avatarPath,
     required this.avatar,
     required this.onPickPhoto,
+    this.avatarKey,
+    this.hideAvatar = false,
   });
 
   final String initials;
   final String avatarPath;
   final AvatarImage? avatar;
   final VoidCallback onPickPhoto;
+  final Key? avatarKey;
+  final bool hideAvatar;
 
   @override
   Widget build(BuildContext context) {
     return Center(
-      child: ProfileAvatar(
-        key: const ValueKey<String>('passenger-profile-avatar'),
-        initials: initials,
-        imagePath: avatarPath,
-        image: avatar,
-        size: 96,
-        onCameraTap: onPickPhoto,
+      child: Visibility(
+        visible: !hideAvatar,
+        maintainSize: true,
+        maintainAnimation: true,
+        maintainState: true,
+        child: KeyedSubtree(
+          key: avatarKey,
+          child: ProfileAvatar(
+            key: const ValueKey<String>('passenger-profile-avatar'),
+            initials: initials,
+            imagePath: avatarPath,
+            image: avatar,
+            size: 96,
+            heroTag: ProfileRoutes.avatarHeroTag,
+            onCameraTap: onPickPhoto,
+          ),
+        ),
       ),
     );
   }
