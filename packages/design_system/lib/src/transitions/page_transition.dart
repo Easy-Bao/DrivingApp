@@ -1,22 +1,4 @@
-import 'package:go_transitions/go_transitions.dart';
 import 'package:material_ui/material_ui.dart';
-
-// ignore: prefer_const_constructors_in_immutables
-class CustomPageTransition extends GoTransition {
-  final bool fromRight;
-
-  CustomPageTransition({this.fromRight = true, super.settings, super.child})
-    : super(
-        builder: (route, context, animation, secondaryAnimation, child) =>
-            buildHorizontalPushTransition(
-              context,
-              animation,
-              secondaryAnimation,
-              child,
-              fromRight: fromRight,
-            ),
-      );
-}
 
 // The transition builder runs on every route rebuild. Keeping one curved
 // animation per parent prevents adding unremoved listeners on repeated builds.

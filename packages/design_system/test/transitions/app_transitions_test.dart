@@ -10,24 +10,25 @@ void main() {
       MaterialApp(
         home: Builder(
           builder: (context) {
-            final route = PageRouteBuilder<void>(
-              pageBuilder: (_, _, _) => const SizedBox.shrink(),
-            );
-            final animation = const AlwaysStoppedAnimation<double>(0);
-            final leftTransition = AppTransitions.push.toLeft.builder(
-              route,
-              context,
-              animation,
-              animation,
-              const SizedBox.expand(),
-            );
-            final rightTransition = AppTransitions.push.toRight.builder(
-              route,
-              context,
-              animation,
-              animation,
-              const SizedBox.expand(),
-            );
+            const animation = AlwaysStoppedAnimation<double>(0);
+            final leftTransition =
+                const AppTransitionPage<void>.push(child: SizedBox.expand())
+                    .buildTransition(
+                      context,
+                      animation,
+                      animation,
+                      const SizedBox.expand(),
+                    );
+            final rightTransition =
+                const AppTransitionPage<void>.push(
+                  fromRight: false,
+                  child: SizedBox.expand(),
+                ).buildTransition(
+                  context,
+                  animation,
+                  animation,
+                  const SizedBox.expand(),
+                );
 
             return Row(
               children: [

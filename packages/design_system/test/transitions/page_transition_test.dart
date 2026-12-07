@@ -5,10 +5,6 @@ import 'package:material_ui/material_ui.dart';
 const _transitionKey = ValueKey<String>('transition');
 
 void main() {
-  final route = PageRouteBuilder<void>(
-    pageBuilder: (_, _, _) => const SizedBox.shrink(),
-  );
-
   Widget host(
     Animation<double> animation, {
     bool disableAnimations = false,
@@ -20,8 +16,7 @@ void main() {
         child: Builder(
           builder: (context) => KeyedSubtree(
             key: _transitionKey,
-            child: AppTransitions.push.toLeft.builder(
-              route,
+            child: buildHorizontalPushTransition(
               context,
               animation,
               const AlwaysStoppedAnimation<double>(0),

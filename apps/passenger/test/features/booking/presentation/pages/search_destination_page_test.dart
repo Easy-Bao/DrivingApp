@@ -856,11 +856,8 @@ void main() {
           ),
           GoRoute(
             path: const SearchDestinationRoute().location,
-            pageBuilder: (context, state) => CustomTransitionPage<void>(
+            pageBuilder: (context, state) => AppTransitionPage<void>.fade(
               key: state.pageKey,
-              transitionDuration: AppTransitions.fadeDuration,
-              reverseTransitionDuration: AppTransitions.fadeDuration,
-              transitionsBuilder: AppTransitions.fade.transitionsBuilder,
               child: SearchDestinationPage(
                 mapRetention: state.extra as DestinationSearchMapRetention?,
               ),
@@ -900,7 +897,10 @@ void main() {
             ),
           )
           .first;
-      expect(searchPageFade.opacity.value, closeTo(0.5, 0.05));
+      expect(
+        searchPageFade.opacity.value,
+        closeTo(Curves.easeOutCubic.transform(0.5), 0.05),
+      );
 
       final midFlightShuttle = find.descendant(
         of: find.byType(Overlay),
@@ -997,11 +997,8 @@ void main() {
           ),
           GoRoute(
             path: '/search',
-            pageBuilder: (context, state) => CustomTransitionPage<void>(
+            pageBuilder: (context, state) => AppTransitionPage<void>.fade(
               key: state.pageKey,
-              transitionDuration: AppTransitions.fadeDuration,
-              reverseTransitionDuration: AppTransitions.fadeDuration,
-              transitionsBuilder: AppTransitions.fade.transitionsBuilder,
               child: const SearchDestinationPage(
                 autofocusSearch: true,
                 returnToMapPin: true,
