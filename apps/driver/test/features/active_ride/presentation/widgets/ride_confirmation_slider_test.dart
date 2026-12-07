@@ -103,4 +103,37 @@ void main() {
     expect(progress, 1);
     semantics.dispose();
   });
+
+  testWidgets('release label aligns strictly with confirmationThreshold', (
+    tester,
+  ) async {
+    Future<void> pumpAt(double value) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Padding(
+              padding: const EdgeInsets.all(16),
+              child: RideConfirmationSlider(
+                label: 'Slide to complete trip',
+                releaseLabel: 'Release to complete',
+                processingLabel: 'Completing trip…',
+                hint: 'Swipe right to complete the trip.',
+                isProcessing: false,
+                progress: value,
+                onProgressChanged: (_) {},
+                onConfirmed: () {},
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    await pumpAt(0.82);
+    expect(find.text('Slide to complete trip'), findsOneWidget);
+    expect(find.text('Release to complete'), findsNothing);
+
+    await pumpAt(RideConfirmationSlider.confirmationThreshold);
+    expect(find.text('Release to complete'), findsOneWidget);
+  });
 }

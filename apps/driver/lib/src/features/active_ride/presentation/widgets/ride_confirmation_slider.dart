@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:design_system/design_system.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -16,6 +19,8 @@ class const RideConfirmationSlider({
 }) extends StatefulWidget {
   static const double thumbSize = 52;
   static const double confirmationThreshold = 0.85;
+  static const double _flingVelocityThreshold = 500;
+  static const double _flingMinProgress = 0.65;
 
   final double progress;
   final String label;
@@ -31,14 +36,66 @@ class const RideConfirmationSlider({
   State<RideConfirmationSlider> createState() => _RideConfirmationSliderState();
 }
 
-class _RideConfirmationSliderState extends State<RideConfirmationSlider> {
+class _RideConfirmationSliderState extends State<RideConfirmationSlider>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _snapController;
+  Animation<double>? _snapAnimation;
   double? _dragProgress;
+  bool _crossedThreshold = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _snapController = AnimationController(
+      vsync: this,
+      duration: AppMotion.medium,
+    )..addListener(_handleSnapTick);
+  }
+
+  @override
+  void dispose() {
+    _snapController
+      ..removeListener(_handleSnapTick)
+      ..dispose();
+    super.dispose();
+  }
+
+  void _handleSnapTick() {
+    final animation = _snapAnimation;
+    if (animation == null || !mounted) return;
+    setState(() => _dragProgress = animation.value);
+    if (_snapController.isCompleted) {
+      final settled = animation.value;
+      _snapAnimation = null;
+      _dragProgress = null;
+      widget.onProgressChanged(settled);
+    }
+  }
+
+  void _animateTo(double from, double target) {
+    _snapController.stop();
+    if (AppMotion.reduceMotion(context) || (from - target).abs() < 0.001) {
+      setState(() => _dragProgress = null);
+      widget.onProgressChanged(target);
+      return;
+    }
+    _snapAnimation = Tween<double>(begin: from, end: target).animate(
+      CurvedAnimation(parent: _snapController, curve: AppMotion.easeOut),
+    );
+    _dragProgress = from;
+    unawaited(_snapController.forward(from: 0));
+  }
 
   @override
   Widget build(BuildContext context) {
     final progress = (_dragProgress ?? widget.progress)
         .clamp(0.0, 1.0)
         .toDouble();
+    final isPastThreshold =
+        progress >= RideConfirmationSlider.confirmationThreshold;
+    final labelOpacity = widget.isProcessing || isPastThreshold
+        ? 1.0
+        : (1.0 - progress * 0.65).clamp(0.35, 1.0);
 
     return SizedBox(
       width: double.infinity,
@@ -51,6 +108,7 @@ class _RideConfirmationSliderState extends State<RideConfirmationSlider> {
           final canInteract =
               widget.enabled && !widget.isProcessing && travel > 0;
           final colors = context.colorScheme;
+          const visualThumbSize = RideConfirmationSlider.thumbSize - 4;
           final fillWidth =
               RideConfirmationSlider.thumbSize + travel * progress;
 
@@ -85,21 +143,25 @@ class _RideConfirmationSliderState extends State<RideConfirmationSlider> {
                 Center(
                   child: Padding(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: RideConfirmationSlider.thumbSize + 8,
+                      horizontal:
+                          RideConfirmationSlider.thumbSize + AppSpacing.sm,
                     ),
                     child: ExcludeSemantics(
-                      child: Text(
-                        widget.isProcessing
-                            ? widget.processingLabel
-                            : progress > 0.8
-                            ? widget.releaseLabel
-                            : widget.label,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        textAlign: TextAlign.center,
-                        style: context.textStyles.labelLarge?.copyWith(
-                          fontWeight: FontWeight.w500,
-                          color: colors.onSurface,
+                      child: Opacity(
+                        opacity: labelOpacity,
+                        child: Text(
+                          widget.isProcessing
+                              ? widget.processingLabel
+                              : isPastThreshold
+                              ? widget.releaseLabel
+                              : widget.label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.center,
+                          style: context.textStyles.labelLarge?.copyWith(
+                            fontWeight: FontWeight.w500,
+                            color: colors.onSurface,
+                          ),
                         ),
                       ),
                     ),
@@ -108,6 +170,7 @@ class _RideConfirmationSliderState extends State<RideConfirmationSlider> {
                 Positioned(
                   left: travel * progress,
                   top: 0,
+                  bottom: 0,
                   child: Semantics(
                     slider: true,
                     label: widget.label,
@@ -149,7 +212,14 @@ class _RideConfirmationSliderState extends State<RideConfirmationSlider> {
                         : null,
                     child: GestureDetector(
                       onHorizontalDragStart: canInteract
-                          ? (_) => _dragProgress = progress
+                          ? (_) {
+                              _snapController.stop();
+                              _snapAnimation = null;
+                              _dragProgress = progress;
+                              _crossedThreshold =
+                                  progress >=
+                                  RideConfirmationSlider.confirmationThreshold;
+                            }
                           : null,
                       onHorizontalDragUpdate: canInteract
                           ? (details) {
@@ -158,51 +228,74 @@ class _RideConfirmationSliderState extends State<RideConfirmationSlider> {
                                           details.delta.dx / travel)
                                       .clamp(0.0, 1.0)
                                       .toDouble();
+                              final nowCrossed =
+                                  nextProgress >=
+                                  RideConfirmationSlider.confirmationThreshold;
+                              if (nowCrossed && !_crossedThreshold) {
+                                unawaited(HapticFeedback.mediumImpact());
+                              }
+                              _crossedThreshold = nowCrossed;
                               setState(() => _dragProgress = nextProgress);
                               widget.onProgressChanged(nextProgress);
                             }
                           : null,
                       onHorizontalDragEnd: canInteract
-                          ? (_) {
+                          ? (details) {
                               final finalProgress = _dragProgress ?? progress;
-                              setState(() => _dragProgress = null);
+                              final velocity = details.primaryVelocity ?? 0;
+                              final confirmedByVelocity =
+                                  velocity >=
+                                      RideConfirmationSlider
+                                          ._flingVelocityThreshold &&
+                                  finalProgress >=
+                                      RideConfirmationSlider._flingMinProgress;
+                              _crossedThreshold = false;
                               if (finalProgress >=
-                                  RideConfirmationSlider
-                                      .confirmationThreshold) {
+                                      RideConfirmationSlider
+                                          .confirmationThreshold ||
+                                  confirmedByVelocity) {
+                                setState(() => _dragProgress = null);
+                                widget.onProgressChanged(1.0);
                                 widget.onConfirmed();
                               } else {
-                                widget.onProgressChanged(0);
+                                _animateTo(finalProgress, 0.0);
                               }
                             }
                           : null,
                       onHorizontalDragCancel: canInteract
                           ? () {
-                              setState(() => _dragProgress = null);
-                              widget.onProgressChanged(0);
+                              final currentProgress = _dragProgress ?? progress;
+                              _crossedThreshold = false;
+                              _animateTo(currentProgress, 0.0);
                             }
                           : null,
-                      child: Container(
+                      child: SizedBox(
                         width: RideConfirmationSlider.thumbSize,
-                        height: RideConfirmationSlider.thumbSize,
-                        decoration: BoxDecoration(
-                          color: colors.primary,
-                          shape: BoxShape.circle,
-                        ),
                         child: Center(
-                          child: widget.isProcessing
-                              ? SizedBox(
-                                  width: 18,
-                                  height: 18,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    color: colors.onPrimary,
-                                  ),
-                                )
-                              : Icon(
-                                  LucideIcons.chevron_right,
-                                  color: colors.onPrimary,
-                                  size: 20,
-                                ),
+                          child: Container(
+                            width: visualThumbSize,
+                            height: visualThumbSize,
+                            decoration: BoxDecoration(
+                              color: colors.primary,
+                              shape: BoxShape.circle,
+                            ),
+                            child: Center(
+                              child: widget.isProcessing
+                                  ? SizedBox(
+                                      width: 18,
+                                      height: 18,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        color: colors.onPrimary,
+                                      ),
+                                    )
+                                  : Icon(
+                                      LucideIcons.chevron_right,
+                                      color: colors.onPrimary,
+                                      size: 20,
+                                    ),
+                            ),
+                          ),
                         ),
                       ),
                     ),

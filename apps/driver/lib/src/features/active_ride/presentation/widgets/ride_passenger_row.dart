@@ -21,21 +21,19 @@ class const RidePassengerRow({
     final colorScheme = context.colorScheme;
     final textStyles = context.textStyles;
     final actionStyle =
-        IconButton.styleFrom(
-          minimumSize: const Size.square(48),
-          backgroundColor: colorScheme.surfaceContainerLowest,
-          foregroundColor: colorScheme.onSurface,
-          side: BorderSide(color: colorScheme.outlineVariant),
+        AppQuietInteraction.iconButtonStyle(
+          colorScheme,
           shape: const CircleBorder(),
-          enableFeedback: false,
-          splashFactory: NoSplash.splashFactory,
         ).copyWith(
-          overlayColor: WidgetStateProperty.resolveWith((states) {
-            if (states.contains(WidgetState.focused)) {
-              return colorScheme.primary.withValues(alpha: 0.12);
-            }
-            return Colors.transparent;
-          }),
+          minimumSize: const WidgetStatePropertyAll(
+            Size.square(AppSize.minimumTouchTarget),
+          ),
+          backgroundColor: WidgetStatePropertyAll(
+            colorScheme.surfaceContainerLowest,
+          ),
+          side: WidgetStatePropertyAll(
+            BorderSide(color: colorScheme.outlineVariant),
+          ),
         );
 
     return Row(
@@ -92,7 +90,11 @@ class const RidePassengerRow({
         const SizedBox(width: AppSpacing.sm),
         Badge(
           isLabelVisible: unreadCount > 0,
-          label: Text('$unreadCount'),
+          label: Semantics(
+            label: '$unreadCount unread',
+            excludeSemantics: true,
+            child: Text('$unreadCount', style: textStyles.labelSmall?.tabular),
+          ),
           child: IconButton(
             tooltip: 'Chat with passenger',
             onPressed: onChat,

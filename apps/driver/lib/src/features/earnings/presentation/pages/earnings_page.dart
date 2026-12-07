@@ -118,14 +118,21 @@ class _EarningsPageState extends State<EarningsPage> {
   }) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      if (errorMessage != null) ...[
-        AppErrorBanner(
-          message: errorMessage,
-          onRetry: context.read<EarningsCubit>().load,
-          onDismiss: context.read<EarningsCubit>().dismissError,
-        ),
-        const SizedBox(height: AppSpacing.lg),
-      ],
+      AnimatedSize(
+        duration: AppMotion.resolveDuration(context, AppMotion.fast),
+        curve: AppMotion.easeOut,
+        alignment: Alignment.topCenter,
+        child: errorMessage != null
+            ? Padding(
+                padding: const EdgeInsets.only(bottom: AppSpacing.lg),
+                child: AppErrorBanner(
+                  message: errorMessage,
+                  onRetry: context.read<EarningsCubit>().load,
+                  onDismiss: context.read<EarningsCubit>().dismissError,
+                ),
+              )
+            : const SizedBox.shrink(),
+      ),
       EarningsSummaryHeader(summary: summary, selectedPeriod: _selectedPeriod),
       const SizedBox(height: AppSpacing.xl),
       EarningsPeriodBar(

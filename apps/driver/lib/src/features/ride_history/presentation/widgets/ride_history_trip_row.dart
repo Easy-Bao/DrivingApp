@@ -45,107 +45,107 @@ class const TripHistoryRow({super.key, required this.trip, required this.onTap})
         ? DistanceFormatter.fromKilometers(rawDistance)
         : '—';
 
-    return InkWell(
-      key: ValueKey<String>(
-        'driver-trip-row-${valueAsString(trip['id']) ?? tripTime}',
-      ),
-      borderRadius: BorderRadius.circular(AppRadius.md),
-      enableFeedback: false,
-      splashFactory: NoSplash.splashFactory,
-      splashColor: Colors.transparent,
-      highlightColor: Colors.transparent,
-      hoverColor: Colors.transparent,
-      overlayColor: WidgetStateProperty.resolveWith((states) {
-        if (states.contains(WidgetState.focused)) {
-          return colorScheme.primary.withValues(alpha: 0.12);
-        }
-        return Colors.transparent;
-      }),
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
+    return Semantics(
+      button: true,
+      child: AppPressable(
+        child: InkWell(
+          key: ValueKey<String>(
+            'driver-trip-row-${valueAsString(trip['id']) ?? tripTime}',
+          ),
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          enableFeedback: false,
+          splashFactory: NoSplash.splashFactory,
+          splashColor: Colors.transparent,
+          highlightColor: Colors.transparent,
+          hoverColor: Colors.transparent,
+          overlayColor: AppQuietInteraction.focusOverlay(colorScheme.primary),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(
-                  child: Text(
-                    tripTime,
-                    style: textStyles.labelMedium?.tabular.copyWith(
-                      fontWeight: FontWeight.w500,
-                      color: colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.sm),
                 Row(
-                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    ExcludeSemantics(
-                      child: Container(
-                        width: 6,
-                        height: 6,
-                        decoration: BoxDecoration(
-                          color: statusColor,
-                          shape: BoxShape.circle,
+                    Expanded(
+                      child: Text(
+                        tripTime,
+                        style: textStyles.labelMedium?.tabular.copyWith(
+                          fontWeight: FontWeight.w500,
+                          color: colorScheme.onSurfaceVariant,
                         ),
                       ),
                     ),
-                    const SizedBox(width: 6),
+                    const SizedBox(width: AppSpacing.sm),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        ExcludeSemantics(
+                          child: Container(
+                            width: 6,
+                            height: 6,
+                            decoration: BoxDecoration(
+                              color: statusColor,
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          statusLabel,
+                          style: textStyles.labelSmall?.copyWith(
+                            fontWeight: FontWeight.w500,
+                            color: statusColor,
+                            letterSpacing: 0.1,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+                if (valueAsString(trip['booking_reference'])
+                    case final String reference when reference.isNotEmpty) ...[
+                  const SizedBox(height: AppSpacing.xs),
+                  TripReference(id: reference, compact: true),
+                ],
+                const SizedBox(height: AppSpacing.md),
+                CompactRouteTimeline(pickup: fromName, dropoff: toName),
+                const SizedBox(height: AppSpacing.md),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        distance,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: textStyles.bodySmall?.tabular.copyWith(
+                          color: colorScheme.onSurfaceVariant,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
                     Text(
-                      statusLabel,
-                      style: textStyles.labelSmall?.copyWith(
-                        fontWeight: FontWeight.w500,
-                        color: statusColor,
-                        letterSpacing: 0.1,
+                      fareText,
+                      style: textStyles.titleSmall?.tabular.copyWith(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                        color: colorScheme.onSurface,
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.xs),
+                    ExcludeSemantics(
+                      child: Icon(
+                        LucideIcons.chevron_right,
+                        size: 16,
+                        color: colorScheme.onSurfaceVariant,
                       ),
                     ),
                   ],
                 ),
               ],
             ),
-            if (valueAsString(trip['booking_reference'])
-                case final String reference when reference.isNotEmpty) ...[
-              const SizedBox(height: AppSpacing.xs),
-              TripReference(id: reference, compact: true),
-            ],
-            const SizedBox(height: AppSpacing.md),
-            CompactRouteTimeline(pickup: fromName, dropoff: toName),
-            const SizedBox(height: AppSpacing.md),
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    distance,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: textStyles.bodySmall?.tabular.copyWith(
-                      color: colorScheme.onSurfaceVariant,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.sm),
-                Text(
-                  fareText,
-                  style: textStyles.titleSmall?.tabular.copyWith(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                    color: colorScheme.onSurface,
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.xs),
-                ExcludeSemantics(
-                  child: Icon(
-                    LucideIcons.chevron_right,
-                    size: 16,
-                    color: colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ],
-            ),
-          ],
+          ),
         ),
       ),
     );
@@ -189,11 +189,11 @@ class const TripHistoryLoadingSkeleton({
                   Bone.text(width: 72, fontSize: 12),
                 ],
               ),
-              SizedBox(height: 12),
+              SizedBox(height: AppSpacing.md),
               Bone.text(width: 190, fontSize: 14),
-              SizedBox(height: 8),
+              SizedBox(height: AppSpacing.sm),
               Bone.text(width: 150, fontSize: 14),
-              SizedBox(height: 12),
+              SizedBox(height: AppSpacing.md),
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
@@ -293,19 +293,7 @@ class const TripHistoryMessageState({
             Center(
               child: TextButton(
                 onPressed: onAction,
-                style:
-                    TextButton.styleFrom(
-                      foregroundColor: colorScheme.onSurface,
-                      enableFeedback: false,
-                      splashFactory: NoSplash.splashFactory,
-                    ).copyWith(
-                      overlayColor: WidgetStateProperty.resolveWith((states) {
-                        if (states.contains(WidgetState.focused)) {
-                          return colorScheme.primary.withValues(alpha: 0.12);
-                        }
-                        return Colors.transparent;
-                      }),
-                    ),
+                style: AppQuietInteraction.textButtonStyle(colorScheme),
                 child: Text(label),
               ),
             ),
@@ -360,19 +348,7 @@ class const TripHistoryLoadMoreFooter({
           ],
           TextButton.icon(
             onPressed: onLoadMore,
-            style:
-                TextButton.styleFrom(
-                  foregroundColor: colorScheme.onSurface,
-                  enableFeedback: false,
-                  splashFactory: NoSplash.splashFactory,
-                ).copyWith(
-                  overlayColor: WidgetStateProperty.resolveWith((states) {
-                    if (states.contains(WidgetState.focused)) {
-                      return colorScheme.primary.withValues(alpha: 0.12);
-                    }
-                    return Colors.transparent;
-                  }),
-                ),
+            style: AppQuietInteraction.textButtonStyle(colorScheme),
             icon: const Icon(LucideIcons.chevron_down, size: 16),
             label: Text(loadMoreError == null ? 'Load more trips' : 'Retry'),
           ),

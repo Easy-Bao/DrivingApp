@@ -233,26 +233,27 @@ class _TripDetailPageState extends State<TripDetailPage> {
                           ? null
                           : _contactPassenger,
                       style:
-                          IconButton.styleFrom(
-                            backgroundColor: colorScheme.surfaceContainerLowest,
-                            foregroundColor: colorScheme.onSurface,
-                            side: BorderSide(color: colorScheme.outlineVariant),
+                          AppQuietInteraction.iconButtonStyle(
+                            colorScheme,
                             shape: const CircleBorder(),
-                            enableFeedback: false,
-                            splashFactory: NoSplash.splashFactory,
                           ).copyWith(
-                            overlayColor: WidgetStateProperty.resolveWith((
-                              states,
-                            ) {
-                              if (states.contains(WidgetState.focused)) {
-                                return colorScheme.primary.withValues(
-                                  alpha: 0.12,
-                                );
-                              }
-                              return Colors.transparent;
-                            }),
+                            backgroundColor: WidgetStatePropertyAll(
+                              colorScheme.surfaceContainerLowest,
+                            ),
+                            side: WidgetStatePropertyAll(
+                              BorderSide(color: colorScheme.outlineVariant),
+                            ),
                           ),
-                      icon: const Icon(LucideIcons.message_circle, size: 18),
+                      icon: _isContactingPassenger
+                          ? SizedBox.square(
+                              dimension: 18,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: colorScheme.primary,
+                                semanticsLabel: 'Opening chat',
+                              ),
+                            )
+                          : const Icon(LucideIcons.message_circle, size: 18),
                     ),
                 ],
               ),
@@ -331,7 +332,7 @@ class _TripDetailPageState extends State<TripDetailPage> {
                         child: Text(
                           value,
                           textAlign: TextAlign.end,
-                          style: textStyles.bodyMedium?.copyWith(
+                          style: textStyles.bodyMedium?.tabular.copyWith(
                             fontWeight: FontWeight.w500,
                             color: colorScheme.onSurface,
                           ),
@@ -535,20 +536,15 @@ class _TripDetailLoaderState extends State<TripDetailLoader> {
       onBack: () => context.pop(),
       child: Center(
         child: error == null
-            ? const CircularProgressIndicator(strokeWidth: 2)
-            : Padding(
-                padding: const EdgeInsets.all(AppLayout.pagePaddingWide),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(error, textAlign: TextAlign.center),
-                    const SizedBox(height: AppSpacing.md),
-                    OutlinedButton(
-                      onPressed: () => unawaited(_load()),
-                      child: const Text('Try again'),
-                    ),
-                  ],
-                ),
+            ? const CircularProgressIndicator(
+                strokeWidth: 2,
+                semanticsLabel: 'Loading trip details',
+              )
+            : AppRetryErrorView(
+                title: 'Couldn’t load trip',
+                message: error,
+                actionLabel: 'Try again',
+                onRetry: () => unawaited(_load()),
               ),
       ),
     );

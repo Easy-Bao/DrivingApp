@@ -18,7 +18,7 @@ class const TripHistoryPage({super.key}) extends StatefulWidget {
 
 class _TripHistoryPageState extends State<TripHistoryPage>
     with SingleTickerProviderStateMixin {
-  static const Duration _transitionDuration = Duration(milliseconds: 220);
+  static const Duration _transitionDuration = AppMotion.medium;
   static const Duration _searchDelay = Duration(milliseconds: 350);
   static const double _loadMoreThreshold = 200;
 
@@ -27,6 +27,7 @@ class _TripHistoryPageState extends State<TripHistoryPage>
   final TextEditingController _searchController = TextEditingController();
   Timer? _searchTimer;
   double _slideDirection = 0;
+  bool _pendingFilterEntrance = false;
 
   List<Map<String, dynamic>>? _cachedTrips;
   DriverTripHistoryFilter? _cachedFilter;
@@ -42,7 +43,7 @@ class _TripHistoryPageState extends State<TripHistoryPage>
     );
     _filterTransitionCurve = CurvedAnimation(
       parent: _filterTransitionController,
-      curve: Curves.easeOutCubic,
+      curve: AppMotion.easeOut,
     );
   }
 
@@ -60,13 +61,22 @@ class _TripHistoryPageState extends State<TripHistoryPage>
   void _selectFilter(DriverTripHistoryFilter next) {
     final current = _cubit.state.filter;
     if (next == current) return;
-    setState(() => _slideDirection = next.index > current.index ? 1.0 : -1.0);
-    if (MediaQuery.disableAnimationsOf(context)) {
-      _filterTransitionController.value = 1;
-    } else {
-      unawaited(_filterTransitionController.forward(from: 0));
-    }
+    setState(() {
+      _slideDirection = next.index > current.index ? 1.0 : -1.0;
+      _pendingFilterEntrance = true;
+    });
     unawaited(_cubit.setFilter(next));
+  }
+
+  void _triggerFilterEntrance() {
+    if (!_pendingFilterEntrance) return;
+    _pendingFilterEntrance = false;
+    if (AppMotion.reduceMotion(context)) {
+      _filterTransitionController.value = 1;
+      return;
+    }
+    final start = _filterTransitionController.isAnimating ? 0.35 : 0.0;
+    unawaited(_filterTransitionController.forward(from: start));
   }
 
   void _onSearchChanged(String text) {
@@ -172,7 +182,11 @@ class _TripHistoryPageState extends State<TripHistoryPage>
                       ),
                     ),
                     Expanded(
-                      child: BlocBuilder<TripHistoryCubit, TripHistoryState>(
+                      child: BlocConsumer<TripHistoryCubit, TripHistoryState>(
+                        listenWhen: (previous, current) =>
+                            _pendingFilterEntrance &&
+                            (!current.isLoading || current.trips.isNotEmpty),
+                        listener: (_, _) => _triggerFilterEntrance(),
                         builder: (context, state) => _buildBody(
                           context,
                           state,
@@ -244,13 +258,15 @@ class _TripHistoryPageState extends State<TripHistoryPage>
       ],
     ];
 
+    final reduceMotion = AppMotion.reduceMotion(context);
     return FadeTransition(
       opacity: _filterTransitionCurve,
       child: AnimatedBuilder(
         animation: _filterTransitionCurve,
         builder: (context, child) {
+          if (reduceMotion) return child!;
           final progress = _filterTransitionCurve.value;
-          final dx = _slideDirection * 12 * (1 - progress);
+          final dx = _slideDirection * 10 * (1 - progress);
           return Transform.translate(offset: Offset(dx, 0), child: child);
         },
         child: grouped.filteredTrips.isEmpty && !hasLoadMoreItem

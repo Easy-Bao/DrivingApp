@@ -289,47 +289,45 @@ class const EarningsRecentList({
               TextButton(
                 key: const ValueKey<String>('driver-earnings-toggle-recent'),
                 onPressed: onToggleShowAll,
-                style:
-                    TextButton.styleFrom(
-                      foregroundColor: colorScheme.onSurface,
-                      enableFeedback: false,
-                      splashFactory: NoSplash.splashFactory,
-                    ).copyWith(
-                      overlayColor: WidgetStateProperty.resolveWith((states) {
-                        if (states.contains(WidgetState.focused)) {
-                          return colorScheme.primary.withValues(alpha: 0.12);
-                        }
-                        return Colors.transparent;
-                      }),
-                    ),
+                style: AppQuietInteraction.textButtonStyle(colorScheme),
                 child: Text(showAll ? 'Show less' : 'See all'),
               ),
           ],
         ),
         const SizedBox(height: AppSpacing.sm),
-        if (visible.isEmpty)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
-            child: Text(
-              'No completed rides this period.',
-              style: textStyles.bodyMedium?.copyWith(
-                color: colorScheme.onSurfaceVariant,
-              ),
-            ),
+        AnimatedSize(
+          duration: AppMotion.resolveDuration(context, AppMotion.medium),
+          curve: AppMotion.easeOut,
+          alignment: Alignment.topCenter,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (visible.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+                  child: Text(
+                    'No completed rides this period.',
+                    style: textStyles.bodyMedium?.copyWith(
+                      color: colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+              for (var index = 0; index < visible.length; index++) ...[
+                _EarningsRecentRow(
+                  day: visible[index],
+                  selectedPeriod: selectedPeriod,
+                ),
+                if (index != visible.length - 1)
+                  Divider(
+                    height: 1,
+                    thickness: 1,
+                    indent: 52,
+                    color: colorScheme.outlineVariant.withValues(alpha: 0.65),
+                  ),
+              ],
+            ],
           ),
-        for (var index = 0; index < visible.length; index++) ...[
-          _EarningsRecentRow(
-            day: visible[index],
-            selectedPeriod: selectedPeriod,
-          ),
-          if (index != visible.length - 1)
-            Divider(
-              height: 1,
-              thickness: 1,
-              indent: 52,
-              color: colorScheme.outlineVariant.withValues(alpha: 0.65),
-            ),
-        ],
+        ),
       ],
     );
   }
@@ -396,7 +394,7 @@ class const _EarningsRecentRow({
                   children: [
                     Text(
                       dateTitle,
-                      style: textStyles.titleSmall?.copyWith(
+                      style: textStyles.titleSmall?.tabular.copyWith(
                         fontSize: 15,
                         fontWeight: FontWeight.w500,
                         color: colorScheme.onSurface,
