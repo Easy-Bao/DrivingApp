@@ -151,7 +151,9 @@ class ChatCubit({
     }
   }
 
-  Future<void> _loadHistory(String roomId) async {
+  /// A [quiet] load keeps the connection banner as it is when it fails, unless
+  /// the trip chat has closed.
+  Future<void> _loadHistory(String roomId, {bool quiet = false}) async {
     if (isClosed) return;
     emit(state.copyWith(isLoadingHistory: true));
     final result = await _chatRepository.fetchMessagePageResult(roomId);
@@ -159,7 +161,9 @@ class ChatCubit({
     switch (result) {
       case Err(:final failure):
         emit(state.copyWith(isLoadingHistory: false));
-        _handleChatFailure(failure);
+        if (!quiet || failure is ChatRoomLockedFailure) {
+          _handleChatFailure(failure);
+        }
       case Ok(:final value):
         emit(
           state.copyWith(
@@ -170,7 +174,7 @@ class ChatCubit({
             hasOlderMessages: _olderPagesLoaded
                 ? state.hasOlderMessages
                 : value.hasMore,
-            errorMessage: null,
+            errorMessage: quiet ? state.errorMessage : null,
             isAccessDenied: false,
           ),
         );
@@ -588,6 +592,12 @@ class ChatCubit({
                 : state.errorMessage,
           ),
         );
+        // Each failed attempt is spaced by the transport's backoff, so this
+        // fetches replies at that pace on networks that block the socket.
+        final roomId = _roomId;
+        if (roomId != null && state.isRoomOpen && !state.isRoomLocked) {
+          unawaited(_loadHistory(roomId, quiet: true));
+        }
     }
   }
 

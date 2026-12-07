@@ -790,4 +790,66 @@ void main() {
       await cubit.close();
     },
   );
+
+  test(
+    'fetches replies at each failed reconnect while the room is open',
+    () async {
+      final repository = MockChatRepository();
+      final connection = StreamController<ChatConnectionState>.broadcast();
+      addTearDown(connection.close);
+      final reply = ChatMessage(
+        id: 'reply-1',
+        text: 'Coming down',
+        senderId: '8',
+        isFromPeer: true,
+        createdAt: DateTime.utc(2026),
+      );
+      var pages = 0;
+      when(() => repository.fetchPeer('ride-1'))
+          .thenAnswer((_) async => const Err(NetworkFailure('Unavailable')));
+      when(() => repository.initializeChatRoom(roomId: 'ride-1'))
+          .thenAnswer((_) async => const Ok(null));
+      when(() => repository.connectionStateStream)
+          .thenAnswer((_) => connection.stream);
+      when(() => repository.chatEventsStream)
+          .thenAnswer((_) => const Stream.empty());
+      when(
+        () => repository.establishChatConnection(
+          roomId: 'ride-1',
+          chatUri: any(named: 'chatUri'),
+          token: any(named: 'token'),
+        ),
+      ).thenAnswer((_) async => const Err(NetworkFailure('Upgrade refused')));
+      when(() => repository.fetchMessagePage('ride-1')).thenAnswer((_) async {
+        pages++;
+        return pages == 1
+            ? const Err(NetworkFailure('Offline'))
+            : Ok(ChatMessagePage(messages: [reply]));
+      });
+      when(() => repository.terminateChatConnection())
+          .thenAnswer((_) async => const Ok(null));
+      when(() => repository.dispose()).thenAnswer((_) async {});
+      final cubit = ChatCubit(chatRepository: repository, currentUserId: '7');
+
+      await cubit.initializeChatRoom(roomId: 'ride-1');
+      await cubit.connectToChatRoom(
+        roomId: 'ride-1',
+        chatUri: Uri.parse('wss://example.test/chat'),
+      );
+      final banner = cubit.state.errorMessage;
+      expect(banner, isNotNull);
+
+      connection.add(const ChatDisconnected());
+      await Future<void>.delayed(Duration.zero);
+      expect(cubit.state.messages, isEmpty);
+      expect(cubit.state.errorMessage, banner);
+
+      connection.add(const ChatDisconnected());
+      await Future<void>.delayed(Duration.zero);
+      expect(cubit.state.messages, [reply]);
+      expect(cubit.state.errorMessage, banner);
+
+      await cubit.close();
+    },
+  );
 }
