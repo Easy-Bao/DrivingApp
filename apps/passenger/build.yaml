@@ -1,0 +1,16 @@
+targets:
+  $default:
+    builders:
+      go_router_builder:
+        generate_for:
+          - lib/src/app/navigation/shell_routes.dart
+          - lib/src/features/*/*_routes.dart
+        options:
+          duplicate_route_paths: error
+      source_gen:combining_builder:
+        generate_for:
+          - lib/src/app/navigation/shell_routes.dart
+          - lib/src/features/*/*_routes.dart
+        options:
+          ignore_for_file:
+            - unnecessary_cast

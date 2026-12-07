@@ -890,7 +890,13 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 150));
 
-      expect(find.byType(SlideTransition), findsNothing);
+      expect(
+        find.ancestor(
+          of: find.byType(SearchDestinationPage),
+          matching: find.byType(SlideTransition),
+        ),
+        findsNothing,
+      );
       final searchPageFade = tester
           .widgetList<FadeTransition>(
             find.ancestor(
@@ -928,7 +934,13 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 150));
 
-      expect(find.byType(SlideTransition), findsNothing);
+      expect(
+        find.ancestor(
+          of: find.byType(SearchDestinationPage),
+          matching: find.byType(SlideTransition),
+        ),
+        findsNothing,
+      );
       expect(tester.takeException(), isNull);
 
       await tester.pumpAndSettle();

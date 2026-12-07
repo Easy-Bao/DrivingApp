@@ -3,8 +3,7 @@ import 'dart:async';
 import 'package:design_system/design_system.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:foundation/foundation.dart';
-import 'package:go_router/go_router.dart' show GoRouter;
-import 'package:go_router_modular/go_router_modular.dart';
+import 'package:go_router/go_router.dart';
 import 'package:maps/maps.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:passenger/src/app/dependencies.dart';
@@ -16,10 +15,10 @@ import 'package:passenger/src/features/booking/presentation/bloc/booking_draft/b
 import 'package:skeletonizer/skeletonizer.dart';
 
 class App extends StatefulWidget {
-  const App({super.key, required this.dependencies, this.router});
+  const App({super.key, required this.dependencies, required this.router});
 
   final AppDependencies dependencies;
-  final GoRouter? router;
+  final GoRouter router;
 
   @override
   State<App> createState() => _AppState();
@@ -88,15 +87,9 @@ class _AppState extends State<App> with WidgetsBindingObserver {
                 ),
               ),
             );
-            // Keep legacy Material Theme/Localizations available to dependencies
-            // (go_router 17, which go_router_modular still requires, and
-            // go_transitions) until they adopt package:material_ui.
-            // ignore: deprecated_member_use
-            return MaterialUiCompatibilityBridge(
-              child: AppNetworkStatusHost(
-                coordinator: dependencies.networkAvailability,
-                child: content,
-              ),
+            return AppNetworkStatusHost(
+              coordinator: dependencies.networkAvailability,
+              child: content,
             );
           },
         ),
@@ -127,7 +120,7 @@ class _AppState extends State<App> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     final dependencies = widget.dependencies;
-    _router = widget.router ?? Modular.routerConfig;
+    _router = widget.router;
     _showLocationOverlay = _isPassengerRoute;
     _router.routerDelegate.addListener(_onRouteChanged);
     _sessionBloc = dependencies.sessionBloc..add(const SessionStarted());

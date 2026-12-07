@@ -1,13 +1,14 @@
 import 'dart:async';
 
 import 'package:design_system/design_system.dart';
+import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
-import 'package:go_router_modular/go_router_modular.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:passenger/src/features/auth/auth_module.dart';
+import 'package:passenger/src/app/dependencies.dart';
 import 'package:passenger/src/features/auth/auth_routes.dart';
 import 'package:passenger/src/features/home/home_routes.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   test('root redirect only handles the exact app root', () {
@@ -19,65 +20,88 @@ void main() {
     expect(authRootRedirect(Uri.parse(AuthRoutes.signupPath)), isNull);
   });
 
-  test('auth form routes enter from the right like driver transition', () {
-    final routes = AuthModule().routes.whereType<ChildRoute>();
-    final signInRoute = routes.singleWhere(
-      (route) => route.name == AuthRoutes.signin,
-    );
-    final signUpRoute = routes.singleWhere(
-      (route) => route.name == AuthRoutes.signup,
-    );
-    final forgotPasswordRoute = routes.singleWhere(
-      (route) => route.name == AuthRoutes.forgotPassword,
-    );
-
-    final signInTransition = signInRoute.transition! as CustomPageTransition;
-    final signUpTransition = signUpRoute.transition! as CustomPageTransition;
-    final forgotPasswordTransition =
-        forgotPasswordRoute.transition! as CustomPageTransition;
-
-    expect(signInTransition.fromRight, isTrue);
-    expect(signUpTransition.fromRight, isTrue);
-    expect(forgotPasswordTransition.fromRight, isTrue);
-  });
-
-  testWidgets('auth routes render their configured entry direction', (
+  testWidgets('auth form routes enter from the right like driver transition', (
     tester,
   ) async {
-    final routes = AuthModule().routes.whereType<ChildRoute>();
-    final signInTransition = routes
-        .singleWhere((route) => route.name == AuthRoutes.signin)
-        .transition!;
-    final signUpTransition = routes
-        .singleWhere((route) => route.name == AuthRoutes.signup)
-        .transition!;
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    final preferences = await SharedPreferences.getInstance();
+    final dependencies = AppDependencies(preferences: preferences, dio: Dio());
+    addTearDown(() async {
+      await dependencies.bookingDraftCubit.close();
+      await dependencies.lifecycleCoordinator.dispose();
+      await dependencies.networkAvailability.dispose();
+    });
+
+    late AppTransitionPage<void> signInPage;
+    late AppTransitionPage<void> signUpPage;
+    late AppTransitionPage<void> forgotPasswordPage;
+
     final router = GoRouter(
       initialLocation: AuthRoutes.signinPath,
       routes: [
         GoRoute(
           path: AuthRoutes.signinPath,
-          pageBuilder: (context, state) => signInTransition.build(
-            builder: (_, _) => const KeyedSubtree(
-              key: ValueKey<String>('sign-in-page'),
-              child: Text('Sign in'),
-            ),
-          )(context, state),
+          name: AuthRoutes.signin,
+          pageBuilder: (context, state) {
+            signInPage = const SignInRoute().buildPage(
+              context,
+              state,
+            ) as AppTransitionPage<void>;
+            return AppTransitionPage<void>.push(
+              key: state.pageKey,
+              child: const KeyedSubtree(
+                key: ValueKey<String>('sign-in-page'),
+                child: Text('Sign in'),
+              ),
+            );
+          },
         ),
         GoRoute(
           path: AuthRoutes.signupPath,
-          pageBuilder: (context, state) => signUpTransition.build(
-            builder: (_, _) => const KeyedSubtree(
-              key: ValueKey<String>('sign-up-page'),
-              child: Text('Sign up'),
-            ),
-          )(context, state),
+          name: AuthRoutes.signup,
+          pageBuilder: (context, state) {
+            signUpPage = const SignUpRoute().buildPage(
+              context,
+              state,
+            ) as AppTransitionPage<void>;
+            return AppTransitionPage<void>.push(
+              key: state.pageKey,
+              child: const KeyedSubtree(
+                key: ValueKey<String>('sign-up-page'),
+                child: Text('Sign up'),
+              ),
+            );
+          },
+        ),
+        GoRoute(
+          path: AuthRoutes.forgotPasswordPath,
+          name: AuthRoutes.forgotPassword,
+          pageBuilder: (context, state) {
+            forgotPasswordPage = const ForgotPasswordRoute().buildPage(
+              context,
+              state,
+            ) as AppTransitionPage<void>;
+            return AppTransitionPage<void>.push(
+              key: state.pageKey,
+              child: const Text('Forgot password'),
+            );
+          },
         ),
       ],
     );
     addTearDown(router.dispose);
 
-    await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+    await tester.pumpWidget(
+      AppDependenciesScope(
+        dependencies: dependencies,
+        child: MaterialApp.router(routerConfig: router),
+      ),
+    );
     await tester.pumpAndSettle();
+
+    expect(signInPage.transitionKind, AppPageTransitionKind.push);
+    expect(signInPage.fromRight, isTrue);
+    expect(signInPage.transitionDuration, AppTransitions.pushDuration);
 
     unawaited(router.push(AuthRoutes.signupPath));
     await tester.pump();
@@ -88,7 +112,14 @@ void main() {
       const ValueKey<String>('sign-up-page'),
       horizontal: 1,
     );
+    expect(signUpPage.transitionKind, AppPageTransitionKind.push);
+    expect(signUpPage.fromRight, isTrue);
     await tester.pumpAndSettle();
+
+    unawaited(router.push(AuthRoutes.forgotPasswordPath));
+    await tester.pumpAndSettle();
+    expect(forgotPasswordPage.transitionKind, AppPageTransitionKind.push);
+    expect(forgotPasswordPage.fromRight, isTrue);
 
     unawaited(router.push(AuthRoutes.signinPath));
     await tester.pump();

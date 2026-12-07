@@ -1393,11 +1393,14 @@ GoRouter _createRouter(
       GoRoute(
         name: BookingRoutes.findingDriver,
         path: '/finding-driver-test',
-        builder: (_, state) {
+        pageBuilder: (_, state) {
           onFindingDriverOpened?.call(
             Map<String, dynamic>.from(state.extra! as Map),
           );
-          return const Scaffold(body: Text('Finding Driver Screen'));
+          return AppTransitionPage<void>.modal(
+            key: state.pageKey,
+            child: const Scaffold(body: Text('Finding Driver Screen')),
+          );
         },
       ),
       GoRoute(
