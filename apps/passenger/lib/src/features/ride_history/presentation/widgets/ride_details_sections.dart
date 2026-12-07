@@ -56,20 +56,22 @@ class RideDetailsDriverSection extends StatelessWidget {
         const SizedBox(height: AppSpacing.md),
         Row(
           children: [
-            Container(
-              width: 44,
-              height: 44,
-              decoration: BoxDecoration(
-                color: colors.surfaceContainerLowest,
-                shape: BoxShape.circle,
-                border: Border.all(color: colors.outlineVariant),
-              ),
-              alignment: Alignment.center,
-              child: Text(
-                _driverInitials(driverName),
-                style: context.textStyles.titleSmall?.copyWith(
-                  color: colors.onSurface,
-                  fontWeight: FontWeight.w500,
+            ExcludeSemantics(
+              child: Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: colors.surfaceContainerLowest,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: colors.outlineVariant),
+                ),
+                alignment: Alignment.center,
+                child: Text(
+                  _driverInitials(driverName),
+                  style: context.textStyles.titleSmall?.copyWith(
+                    color: colors.onSurface,
+                    fontWeight: FontWeight.w500,
+                  ),
                 ),
               ),
             ),
@@ -88,7 +90,7 @@ class RideDetailsDriverSection extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     vehicleSummary,
-                    style: context.textStyles.bodySmall?.copyWith(
+                    style: context.textStyles.bodySmall?.tabular.copyWith(
                       color: colors.onSurfaceVariant,
                     ),
                   ),
@@ -157,18 +159,16 @@ class _RideDetailsContactButton extends StatelessWidget {
         height: AppSize.minimumTouchTarget,
       ),
       style:
-          IconButton.styleFrom(
-            backgroundColor: colors.surfaceContainerLowest,
+          AppQuietInteraction.iconButtonStyle(
+            colors,
             foregroundColor: colors.onSurface,
-            side: BorderSide(color: colors.outlineVariant),
             shape: const CircleBorder(),
-            enableFeedback: false,
-            splashFactory: NoSplash.splashFactory,
           ).copyWith(
-            overlayColor: WidgetStateProperty.resolveWith(
-              (states) => states.contains(WidgetState.focused)
-                  ? colors.primary.withValues(alpha: 0.12)
-                  : Colors.transparent,
+            backgroundColor: WidgetStatePropertyAll(
+              colors.surfaceContainerLowest,
+            ),
+            side: WidgetStatePropertyAll(
+              BorderSide(color: colors.outlineVariant),
             ),
           ),
       icon: Icon(icon, size: 18),

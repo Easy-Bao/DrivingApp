@@ -164,13 +164,20 @@ class _SignupPageContentState extends State<_SignupPageContent> {
             ),
           ),
           children: [
-            if (_submissionError != null) ...[
-              AppErrorBanner(
-                message: _submissionError!,
-                onRetry: () => _submitRegistration(context),
-              ),
-              const SizedBox(height: AppSpacing.lg),
-            ],
+            AnimatedSize(
+              duration: AppMotion.resolveDuration(context, AppMotion.fast),
+              curve: AppMotion.easeOut,
+              alignment: Alignment.topCenter,
+              child: _submissionError != null
+                  ? Padding(
+                      padding: const EdgeInsets.only(bottom: AppSpacing.lg),
+                      child: AppErrorBanner(
+                        message: _submissionError!,
+                        onRetry: () => _submitRegistration(context),
+                      ),
+                    )
+                  : const SizedBox.shrink(),
+            ),
             AutofillGroup(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -202,6 +209,7 @@ class _SignupPageContentState extends State<_SignupPageContent> {
                     focusNode: _phoneFocus,
                     enabled: !isLoading,
                     keyboardType: TextInputType.phone,
+                    style: context.textStyles.bodyLarge?.tabular,
                     textInputAction: TextInputAction.next,
                     autofillHints: const [
                       AutofillHints.telephoneNumberNational,
@@ -288,8 +296,9 @@ class _SignupPageContentState extends State<_SignupPageContent> {
                       width: 20,
                       height: 20,
                       child: CircularProgressIndicator(
-                        color: context.colorScheme.onPrimary,
+                        color: context.colorScheme.onSurfaceVariant,
                         strokeWidth: 2,
+                        semanticsLabel: 'Creating account',
                       ),
                     )
                   : const Text('Create account'),

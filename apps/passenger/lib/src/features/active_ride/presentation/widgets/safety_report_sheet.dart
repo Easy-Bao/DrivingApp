@@ -82,20 +82,22 @@ class const _ReportTripSummary({
             if (displayName.isNotEmpty) ...[
               Row(
                 children: [
-                  Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color: colors.surfaceContainerLowest,
-                      shape: BoxShape.circle,
-                      border: Border.all(color: colors.outlineVariant),
-                    ),
-                    alignment: Alignment.center,
-                    child: Text(
-                      initials,
-                      style: context.textStyles.labelLarge?.copyWith(
-                        color: colors.onSurface,
-                        fontWeight: FontWeight.w500,
+                  ExcludeSemantics(
+                    child: Container(
+                      width: 40,
+                      height: 40,
+                      decoration: BoxDecoration(
+                        color: colors.surfaceContainerLowest,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: colors.outlineVariant),
+                      ),
+                      alignment: Alignment.center,
+                      child: Text(
+                        initials,
+                        style: context.textStyles.labelLarge?.copyWith(
+                          color: colors.onSurface,
+                          fontWeight: FontWeight.w500,
+                        ),
                       ),
                     ),
                   ),
@@ -114,9 +116,8 @@ class const _ReportTripSummary({
                         if (vehicleLabel.isNotEmpty)
                           Text(
                             vehicleLabel,
-                            style: context.textStyles.bodySmall?.copyWith(
-                              color: colors.onSurfaceVariant,
-                            ),
+                            style: context.textStyles.bodySmall?.tabular
+                                .copyWith(color: colors.onSurfaceVariant),
                           ),
                       ],
                     ),

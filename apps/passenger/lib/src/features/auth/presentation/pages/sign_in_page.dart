@@ -128,13 +128,20 @@ class _SigninPageContentState extends State<_SigninPageContent> {
             ),
           ),
           children: [
-            if (state is SignInFailure) ...[
-              AppErrorBanner(
-                message: state.errorMessage,
-                onRetry: () => _submitSignIn(context),
-              ),
-              const SizedBox(height: AppSpacing.lg),
-            ],
+            AnimatedSize(
+              duration: AppMotion.resolveDuration(context, AppMotion.fast),
+              curve: AppMotion.easeOut,
+              alignment: Alignment.topCenter,
+              child: state is SignInFailure
+                  ? Padding(
+                      padding: const EdgeInsets.only(bottom: AppSpacing.lg),
+                      child: AppErrorBanner(
+                        message: state.errorMessage,
+                        onRetry: () => _submitSignIn(context),
+                      ),
+                    )
+                  : const SizedBox.shrink(),
+            ),
             AutofillGroup(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -215,8 +222,9 @@ class _SigninPageContentState extends State<_SigninPageContent> {
                       width: 20,
                       height: 20,
                       child: CircularProgressIndicator(
-                        color: context.colorScheme.onPrimary,
+                        color: context.colorScheme.onSurfaceVariant,
                         strokeWidth: 2,
+                        semanticsLabel: 'Signing in',
                       ),
                     )
                   : const Text('Sign in'),
@@ -256,10 +264,12 @@ class _SigninPageContentState extends State<_SigninPageContent> {
         style:
             TextButton.styleFrom(
               padding: EdgeInsets.zero,
-              minimumSize: const Size(0, 48),
+              minimumSize: const Size(0, AppSize.minimumTouchTarget),
               splashFactory: NoSplash.splashFactory,
             ).copyWith(
-              overlayColor: const WidgetStatePropertyAll(Colors.transparent),
+              overlayColor: AppQuietInteraction.focusOverlay(
+                context.colorScheme.primary,
+              ),
             ),
         child: Row(
           mainAxisSize: MainAxisSize.min,

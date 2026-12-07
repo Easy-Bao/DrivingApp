@@ -1,4 +1,7 @@
+import 'package:design_system/src/theme/quiet_button_style.dart';
 import 'package:design_system/src/theme/theme_context.dart';
+import 'package:design_system/src/tokens/radius.dart';
+import 'package:design_system/src/tokens/size.dart';
 import 'package:design_system/src/tokens/spacing.dart';
 import 'package:design_system/src/widgets/feedback/network_status_scope.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
@@ -32,7 +35,7 @@ class const AppErrorBanner({
         ),
         decoration: BoxDecoration(
           color: scheme.errorContainer,
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(AppRadius.lg),
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.center,
@@ -50,7 +53,7 @@ class const AppErrorBanner({
             TextButton(
               onPressed: onRetry,
               style: TextButton.styleFrom(
-                minimumSize: const Size(48, 48),
+                minimumSize: const Size.square(AppSize.minimumTouchTarget),
                 padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
                 foregroundColor: scheme.onErrorContainer,
                 enableFeedback: false,
@@ -66,6 +69,11 @@ class const AppErrorBanner({
               IconButton(
                 onPressed: onDismiss,
                 tooltip: 'Dismiss',
+                style: AppQuietInteraction.iconButtonStyle(
+                  scheme,
+                  foregroundColor: scheme.onErrorContainer,
+                  overlayBaseColor: scheme.onErrorContainer,
+                ),
                 icon: Icon(
                   LucideIcons.x,
                   size: 18,

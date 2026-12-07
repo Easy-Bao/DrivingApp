@@ -16,7 +16,7 @@ class const PersonalDetailsPage({super.key, this.onBack})
     return AppSecondaryPage(
       title: 'Personal details',
       onBack: onBack ?? () => context.pop(),
-      maxWidth: 560,
+      maxWidth: AppLayout.pageMaxWidth,
       child: BlocBuilder<AccountCubit, AccountState>(
         builder: (context, state) {
           final account = state.account;
@@ -44,25 +44,39 @@ class const PersonalDetailsPage({super.key, this.onBack})
                   horizontalPadding,
                   AppSpacing.xl,
                   horizontalPadding,
-                  48,
+                  AppSpacing.xxxl,
                 ),
                 children: [
                   _PersonalDetailsHeader(account: account),
                   const SizedBox(height: AppSpacing.xxxl),
-                  if (state.isLoading) ...[
-                    const LinearProgressIndicator(minHeight: 2),
-                    const SizedBox(height: AppSpacing.lg),
-                  ],
-                  if (state.errorMessage case final errorMessage?) ...[
-                    AppErrorBanner(
-                      message: errorMessage,
-                      onRetry: () =>
-                          BlocProvider.of<AccountCubit>(context).load(),
-                      onDismiss: () =>
-                          BlocProvider.of<AccountCubit>(context).dismissError(),
+                  AnimatedSize(
+                    duration: AppMotion.resolveDuration(
+                      context,
+                      AppMotion.fast,
                     ),
-                    const SizedBox(height: AppSpacing.lg),
-                  ],
+                    curve: AppMotion.easeOut,
+                    alignment: Alignment.topCenter,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (state.isLoading) ...[
+                          const LinearProgressIndicator(minHeight: 2),
+                          const SizedBox(height: AppSpacing.lg),
+                        ],
+                        if (state.errorMessage case final errorMessage?) ...[
+                          AppErrorBanner(
+                            message: errorMessage,
+                            onRetry: () =>
+                                BlocProvider.of<AccountCubit>(context).load(),
+                            onDismiss: () =>
+                                BlocProvider.of<AccountCubit>(context)
+                                    .dismissError(),
+                          ),
+                          const SizedBox(height: AppSpacing.lg),
+                        ],
+                      ],
+                    ),
+                  ),
                   hairline,
                   _ContactDetailRow(
                     icon: LucideIcons.user_round,
@@ -142,7 +156,10 @@ class const _PersonalDetailsHeader({required this.account})
     final trimmed = name.trim();
     if (trimmed.isEmpty) return 'D';
     final parts = trimmed.split(RegExp(r'\s+'));
-    return parts.take(2).map((part) => part[0]).join().toUpperCase();
+    if (parts.length >= 2) {
+      return '${parts.first[0]}${parts.last[0]}'.toUpperCase();
+    }
+    return parts.first[0].toUpperCase();
   }
 
   @override
@@ -214,59 +231,62 @@ class const _ContactDetailRow({
                   : colorScheme.onSurface,
             );
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.only(top: 2),
-            child: ExcludeSemantics(
-              child: Icon(
-                icon,
-                size: 18,
-                color: isVerifiedLocked
-                    ? colorScheme.onSurfaceVariant.withValues(alpha: 0.72)
-                    : colorScheme.onSurfaceVariant,
+    return Semantics(
+      readOnly: isVerifiedLocked,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(top: 2),
+              child: ExcludeSemantics(
+                child: Icon(
+                  icon,
+                  size: 18,
+                  color: isVerifiedLocked
+                      ? colorScheme.onSurfaceVariant.withValues(alpha: 0.72)
+                      : colorScheme.onSurfaceVariant,
+                ),
               ),
             ),
-          ),
-          const SizedBox(width: AppSpacing.lg),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Flexible(
-                      child: Text(
-                        label,
-                        style: textStyles.labelMedium?.copyWith(
-                          color: colorScheme.onSurfaceVariant,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    ),
-                    if (isVerifiedLocked) ...[
-                      const SizedBox(width: 6),
-                      ExcludeSemantics(
-                        child: Icon(
-                          LucideIcons.lock,
-                          size: 11,
-                          color: colorScheme.onSurfaceVariant.withValues(
-                            alpha: 0.72,
+            const SizedBox(width: AppSpacing.lg),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          label,
+                          style: textStyles.labelMedium?.copyWith(
+                            color: colorScheme.onSurfaceVariant,
+                            fontWeight: FontWeight.w500,
                           ),
                         ),
                       ),
+                      if (isVerifiedLocked) ...[
+                        const SizedBox(width: AppSpacing.xs),
+                        ExcludeSemantics(
+                          child: Icon(
+                            LucideIcons.lock,
+                            size: 11,
+                            color: colorScheme.onSurfaceVariant.withValues(
+                              alpha: 0.72,
+                            ),
+                          ),
+                        ),
+                      ],
                     ],
-                  ],
-                ),
-                const SizedBox(height: AppSpacing.xs),
-                Text(isEmpty ? 'Not provided' : value, style: baseValueStyle),
-              ],
+                  ),
+                  const SizedBox(height: AppSpacing.xs),
+                  Text(isEmpty ? 'Not provided' : value, style: baseValueStyle),
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

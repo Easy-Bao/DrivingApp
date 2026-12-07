@@ -2,6 +2,7 @@ import 'package:design_system/src/theme/theme_context.dart';
 import 'package:design_system/src/tokens/radius.dart';
 import 'package:design_system/src/tokens/size.dart';
 import 'package:design_system/src/tokens/spacing.dart';
+import 'package:design_system/src/widgets/motion/pressable.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -68,15 +69,17 @@ class const AppCompletionView({
         children: [
           Center(
             child: ExcludeSemantics(
-              child: Container(
-                width: 64,
-                height: 64,
-                decoration: BoxDecoration(
-                  color: containerColor,
-                  shape: BoxShape.circle,
+              child: AppEntranceTransition(
+                child: Container(
+                  width: 64,
+                  height: 64,
+                  decoration: BoxDecoration(
+                    color: containerColor,
+                    shape: BoxShape.circle,
+                  ),
+                  alignment: Alignment.center,
+                  child: Icon(icon ?? defaultIcon, size: 30, color: iconColor),
                 ),
-                alignment: Alignment.center,
-                child: Icon(icon ?? defaultIcon, size: 30, color: iconColor),
               ),
             ),
           ),

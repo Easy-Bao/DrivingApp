@@ -14,8 +14,6 @@ class const ChatComposer({
   required this.onCameraPressed,
   required this.onGalleryPressed,
 }) extends StatelessWidget {
-  static const _motion = Duration(milliseconds: 200);
-
   final TextEditingController controller;
   final bool canSendMessage;
   final bool isConnected;
@@ -29,8 +27,7 @@ class const ChatComposer({
   @override
   Widget build(BuildContext context) {
     final colors = context.colorScheme;
-    final reduceMotion = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
-    final motion = reduceMotion ? Duration.zero : _motion;
+    final motion = AppMotion.resolveDuration(context, AppMotion.fast);
 
     return SafeArea(
       top: false,
@@ -59,13 +56,11 @@ class const ChatComposer({
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   Expanded(
-                    child: AnimatedContainer(
-                      duration: motion,
-                      curve: Curves.easeOutCubic,
+                    child: Container(
                       constraints: const BoxConstraints(minHeight: 44),
                       decoration: BoxDecoration(
                         color: colors.surfaceContainerHigh,
-                        borderRadius: BorderRadius.circular(22),
+                        borderRadius: BorderRadius.circular(AppRadius.xl),
                       ),
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.end,
@@ -73,7 +68,7 @@ class const ChatComposer({
                           Expanded(child: _field(context)),
                           AnimatedSize(
                             duration: motion,
-                            curve: Curves.easeOutCubic,
+                            curve: AppMotion.easeOut,
                             alignment: Alignment.centerRight,
                             child: hasText
                                 ? const SizedBox(width: AppSpacing.md)
@@ -86,7 +81,7 @@ class const ChatComposer({
                   const SizedBox(width: AppSpacing.sm),
                   _SendButton(
                     enabled: canSend,
-                    emphasized: hasText,
+                    emphasized: canSend,
                     duration: motion,
                     onPressed: onSend,
                   ),
@@ -175,36 +170,39 @@ class const _SendButton({
   Widget build(BuildContext context) {
     final colors = context.colorScheme;
     final foreground = emphasized ? colors.onPrimary : colors.onSurfaceVariant;
-    return AnimatedScale(
-      scale: emphasized ? 1 : 0.86,
-      duration: duration,
-      curve: Curves.easeOutBack,
-      child: AnimatedContainer(
+    return AppPressable(
+      enabled: enabled,
+      child: AnimatedScale(
+        scale: emphasized ? 1.0 : AppMotion.enterScale,
         duration: duration,
-        curve: Curves.easeOutCubic,
-        width: AppSize.minimumTouchTarget,
-        height: AppSize.minimumTouchTarget,
-        decoration: BoxDecoration(
-          color: emphasized ? colors.primary : colors.surfaceContainerHigh,
-          shape: BoxShape.circle,
-        ),
-        child: IconButton(
-          tooltip: 'Send message',
-          onPressed: enabled ? onPressed : null,
-          style: AppQuietInteraction.iconButtonStyle(
-            colors,
-            foregroundColor: foreground,
-            overlayBaseColor: colors.onPrimary,
-            focusAlpha: 0.16,
+        curve: AppMotion.easeOut,
+        child: AnimatedContainer(
+          duration: duration,
+          curve: AppMotion.easeOut,
+          width: AppSize.minimumTouchTarget,
+          height: AppSize.minimumTouchTarget,
+          decoration: BoxDecoration(
+            color: emphasized ? colors.primary : colors.surfaceContainerHigh,
+            shape: BoxShape.circle,
           ),
-          icon: AnimatedRotation(
-            turns: emphasized ? 0 : -0.125,
-            duration: duration,
-            curve: Curves.easeOutCubic,
-            child: Icon(
-              LucideIcons.send_horizontal,
-              size: 18,
-              color: foreground,
+          child: IconButton(
+            tooltip: 'Send message',
+            onPressed: enabled ? onPressed : null,
+            style: AppQuietInteraction.iconButtonStyle(
+              colors,
+              foregroundColor: foreground,
+              overlayBaseColor: colors.onPrimary,
+              focusAlpha: 0.16,
+            ),
+            icon: AnimatedRotation(
+              turns: emphasized ? 0 : -0.125,
+              duration: duration,
+              curve: AppMotion.easeOut,
+              child: Icon(
+                LucideIcons.send_horizontal,
+                size: 18,
+                color: foreground,
+              ),
             ),
           ),
         ),
@@ -226,6 +224,7 @@ class const ChatEndedFooter({super.key, this.reasonMessage})
       container: true,
       liveRegion: true,
       child: SafeArea(
+        top: false,
         child: Container(
           width: double.infinity,
           padding: const EdgeInsets.symmetric(

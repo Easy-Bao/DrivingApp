@@ -65,9 +65,35 @@ class const PerformancePage({super.key, this.onBack, this.onRefresh})
                   horizontalPadding,
                   AppSpacing.md,
                   horizontalPadding,
-                  48,
+                  AppSpacing.xxxl,
                 ),
                 children: [
+                  if (stats != null)
+                    AnimatedSize(
+                      duration: AppMotion.resolveDuration(
+                        context,
+                        AppMotion.fast,
+                      ),
+                      curve: AppMotion.easeOut,
+                      alignment: Alignment.topCenter,
+                      child: state.errorMessage != null
+                          ? Padding(
+                              padding: const EdgeInsets.only(
+                                bottom: AppSpacing.lg,
+                              ),
+                              child: AppErrorBanner(
+                                message: state.errorMessage!,
+                                onRetry: () => unawaited(
+                                  BlocProvider.of<PerformanceCubit>(context)
+                                      .load(),
+                                ),
+                                onDismiss: () =>
+                                    BlocProvider.of<PerformanceCubit>(context)
+                                        .dismissError(),
+                              ),
+                            )
+                          : const SizedBox.shrink(),
+                    ),
                   if (stats != null)
                     ..._buildStatsSections(stats, hairline)
                   else if (state.isLoading)
@@ -100,19 +126,6 @@ class const PerformancePage({super.key, this.onBack, this.onRefresh})
                     )
                   else
                     _buildEmptyState(context),
-                  if (stats != null)
-                    if (state.errorMessage case final errorMessage?) ...[
-                      const SizedBox(height: AppSpacing.xl),
-                      AppErrorBanner(
-                        message: errorMessage,
-                        onRetry: () => unawaited(
-                          BlocProvider.of<PerformanceCubit>(context).load(),
-                        ),
-                        onDismiss: () =>
-                            BlocProvider.of<PerformanceCubit>(context)
-                                .dismissError(),
-                      ),
-                    ],
                 ],
               );
             },

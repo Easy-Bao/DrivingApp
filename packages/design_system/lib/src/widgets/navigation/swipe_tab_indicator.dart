@@ -1,3 +1,4 @@
+import 'package:design_system/src/tokens/radius.dart';
 import 'package:material_ui/material_ui.dart';
 
 class const SwipeActiveTabIndicator({
@@ -5,7 +6,7 @@ class const SwipeActiveTabIndicator({
   required this.pagePosition,
   required this.itemCount,
   required this.color,
-  this.borderRadius = const BorderRadius.all(Radius.circular(25)),
+  this.borderRadius = const BorderRadius.all(Radius.circular(AppRadius.pill)),
   this.horizontalInset = defaultHorizontalInset,
   this.verticalInset = defaultVerticalInset,
   this.capsuleKeyPrefix,

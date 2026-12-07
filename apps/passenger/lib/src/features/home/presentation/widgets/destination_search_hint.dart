@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math';
 
+import 'package:design_system/design_system.dart';
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:material_ui/material_ui.dart';
 
@@ -11,7 +12,7 @@ class const HomeDestinationSearchHint({
   this.randomize,
   this.random,
   this.changeInterval = const Duration(milliseconds: 3200),
-  this.transitionDuration = const Duration(milliseconds: 560),
+  this.transitionDuration = AppMotion.standard,
 }) extends StatefulWidget {
   static const searchExamples = <String>[
     'Search Robinsons',
@@ -40,17 +41,17 @@ class _HomeDestinationSearchHintState extends State<HomeDestinationSearchHint>
   static const Interval _outgoingFadeInterval = Interval(
     0.0,
     0.52,
-    curve: Curves.easeOutCubic,
+    curve: AppMotion.easeOut,
   );
   static const Interval _incomingSlideInterval = Interval(
     0.08,
     1.0,
-    curve: Curves.easeOutQuart,
+    curve: AppMotion.easeOut,
   );
   static const Interval _incomingFadeInterval = Interval(
     0.16,
     0.88,
-    curve: Curves.easeOutCubic,
+    curve: AppMotion.easeOut,
   );
 
   late final AnimationController _transitionController;
@@ -292,14 +293,13 @@ class _HomeDestinationSearchHintState extends State<HomeDestinationSearchHint>
                   }
 
                   final raw = _transitionController.value;
-                  final outgoingSlide = Curves.easeInOutCubic.transform(raw);
+                  final outgoingSlide = AppMotion.easeOut.transform(raw);
                   final outgoingOpacity =
                       (1.0 - _outgoingFadeInterval.transform(raw)).clamp(
                         0.0,
                         1.0,
                       );
-                  final outgoingScale =
-                      1.0 - 0.04 * Curves.easeOutCubic.transform(raw);
+                  final outgoingScale = 1.0 - 0.04 * outgoingSlide;
 
                   final incomingProgress = _incomingSlideInterval.transform(
                     raw,

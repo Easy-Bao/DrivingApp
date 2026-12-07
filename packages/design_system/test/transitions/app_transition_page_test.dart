@@ -106,10 +106,7 @@ void main() {
     final fade = tester.widget<FadeTransition>(
       find.descendant(of: scope, matching: find.byType(FadeTransition)),
     );
-    expect(
-      fade.opacity.value,
-      closeTo(Curves.easeOutCubic.transform(0.5), 1e-6),
-    );
+    expect(fade.opacity.value, closeTo(AppMotion.easeOut.transform(0.5), 1e-6));
   });
 
   testWidgets('modal transition slides up from the bottom edge', (

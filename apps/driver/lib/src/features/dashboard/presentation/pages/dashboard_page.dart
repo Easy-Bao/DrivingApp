@@ -28,7 +28,8 @@ import 'package:material_ui/material_ui.dart';
 bool shouldAnimateStatusPulse({
   required bool isOnline,
   required bool isForeground,
-}) => isOnline && isForeground;
+  bool disableAnimations = false,
+}) => isOnline && isForeground && !disableAnimations;
 
 class const DashboardPage({
   super.key,
@@ -137,6 +138,7 @@ class _DashboardPageState extends State<DashboardPage>
     final shouldPulse = shouldAnimateStatusPulse(
       isOnline: isOnline,
       isForeground: _isForeground,
+      disableAnimations: AppMotion.reduceMotion(context),
     );
     if (shouldPulse) {
       if (!_pulseAnimationController.isAnimating) {
@@ -145,6 +147,9 @@ class _DashboardPageState extends State<DashboardPage>
       return;
     }
     _pulseAnimationController.stop();
+    if (AppMotion.reduceMotion(context)) {
+      _pulseAnimationController.value = 1;
+    }
   }
 
   void _onLifecycleChanged(AppLifecycleStatus status) {
@@ -703,18 +708,16 @@ class _DashboardPageState extends State<DashboardPage>
     _isShowingRequest = true;
     var acceptedRequest = false;
     try {
+      final reduceMotion = AppMotion.reduceMotion(context);
       final result = await Navigator.of(context, rootNavigator: true)
           .push<bool>(
             PageRouteBuilder<bool>(
               fullscreenDialog: true,
               pageBuilder: (_, animation, secondaryAnimation) =>
                   IncomingRideRequestPage(cubit: cubit, sessionId: sessionId),
-              transitionsBuilder: (_, animation, secondaryAnimation, child) {
-                final curved = CurvedAnimation(
-                  parent: animation,
-                  curve: Curves.easeOutCubic,
-                  reverseCurve: Curves.easeInCubic,
-                );
+              transitionsBuilder: (routeContext, animation, _, child) {
+                if (AppMotion.reduceMotion(routeContext)) return child;
+                final curved = cachedSheetTransitionCurve(animation);
                 return SlideTransition(
                   position: Tween<Offset>(
                     begin: const Offset(0, 1),
@@ -723,8 +726,12 @@ class _DashboardPageState extends State<DashboardPage>
                   child: child,
                 );
               },
-              transitionDuration: AppTransitions.modalDuration,
-              reverseTransitionDuration: AppTransitions.modalDuration,
+              transitionDuration: reduceMotion
+                  ? Duration.zero
+                  : AppTransitions.modalDuration,
+              reverseTransitionDuration: reduceMotion
+                  ? Duration.zero
+                  : AppTransitions.modalReverseDuration,
             ),
           );
       acceptedRequest = result ?? false;

@@ -250,20 +250,40 @@ class _ProfileInfoPageState extends State<ProfileInfoPage> {
       showModalBottomSheet<_ProfilePhotoAction>(
         context: context,
         useRootNavigator: true,
-        showDragHandle: true,
+        useSafeArea: true,
+        showDragHandle: false,
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        sheetAnimationStyle: AnimationStyle(
+          duration: AppMotion.resolveDuration(context, AppMotion.sheet),
+          reverseDuration: AppMotion.resolveDuration(
+            context,
+            AppMotion.routeReverse,
+          ),
+          curve: AppMotion.drawer,
+          reverseCurve: AppMotion.drawerReverse,
+        ),
         builder: (sheetContext) {
           final colorScheme = sheetContext.colorScheme;
-          return SafeArea(
+          return AppBottomSheetContainer(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.sm,
+              AppSpacing.md,
+              AppSpacing.sm,
+              AppSpacing.md,
+            ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 if (_hasProfilePhoto)
                   ListTile(
                     key: const ValueKey<String>('passenger-photo-view'),
-                    leading: Icon(
-                      LucideIcons.eye,
-                      size: 20,
-                      color: colorScheme.onSurface,
+                    leading: ExcludeSemantics(
+                      child: Icon(
+                        LucideIcons.eye,
+                        size: 20,
+                        color: colorScheme.onSurface,
+                      ),
                     ),
                     title: const Text('View profile picture'),
                     onTap: () =>
@@ -272,10 +292,12 @@ class _ProfileInfoPageState extends State<ProfileInfoPage> {
                   ),
                 ListTile(
                   key: const ValueKey<String>('passenger-photo-take'),
-                  leading: Icon(
-                    LucideIcons.camera,
-                    size: 20,
-                    color: colorScheme.onSurface,
+                  leading: ExcludeSemantics(
+                    child: Icon(
+                      LucideIcons.camera,
+                      size: 20,
+                      color: colorScheme.onSurface,
+                    ),
                   ),
                   title: const Text('Take photo'),
                   onTap: () =>
@@ -284,17 +306,18 @@ class _ProfileInfoPageState extends State<ProfileInfoPage> {
                 ),
                 ListTile(
                   key: const ValueKey<String>('passenger-photo-library'),
-                  leading: Icon(
-                    LucideIcons.image,
-                    size: 20,
-                    color: colorScheme.onSurface,
+                  leading: ExcludeSemantics(
+                    child: Icon(
+                      LucideIcons.image,
+                      size: 20,
+                      color: colorScheme.onSurface,
+                    ),
                   ),
                   title: const Text('Choose from library'),
                   onTap: () =>
                       Navigator.of(sheetContext)
                           .pop(_ProfilePhotoAction.gallery),
                 ),
-                const SizedBox(height: AppSpacing.sm),
               ],
             ),
           );

@@ -1,6 +1,11 @@
 import 'dart:async';
 import 'dart:typed_data';
 
+import 'package:design_system/src/theme/theme_context.dart';
+import 'package:design_system/src/tokens/motion.dart';
+import 'package:design_system/src/tokens/palette.dart';
+import 'package:design_system/src/tokens/spacing.dart';
+import 'package:design_system/src/transitions/page_transition.dart';
 import 'package:material_ui/material_ui.dart';
 
 class ChatPicture extends StatefulWidget {
@@ -61,21 +66,25 @@ class _ChatPictureState extends State<ChatPicture> {
   }
 
   Future<void> _open(Uint8List bytes) {
-    final reduceMotion = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    final reduceMotion = AppMotion.reduceMotion(context);
     return Navigator.of(context).push<void>(
       PageRouteBuilder<void>(
         opaque: false,
-        barrierColor: Colors.black,
-        transitionDuration: reduceMotion
-            ? Duration.zero
-            : const Duration(milliseconds: 260),
+        barrierColor: AppPalette.gray950,
+        transitionDuration: reduceMotion ? Duration.zero : AppMotion.standard,
         reverseTransitionDuration: reduceMotion
             ? Duration.zero
-            : const Duration(milliseconds: 220),
-        pageBuilder: (_, animation, _) => FadeTransition(
-          opacity: animation,
-          child: _ChatPictureViewer(bytes: bytes, heroTag: widget.heroTag),
-        ),
+            : AppMotion.medium,
+        pageBuilder: (_, animation, _) {
+          if (reduceMotion) {
+            return _ChatPictureViewer(bytes: bytes, heroTag: widget.heroTag);
+          }
+          final curved = cachedRouteTransitionCurve(animation);
+          return FadeTransition(
+            opacity: curved,
+            child: _ChatPictureViewer(bytes: bytes, heroTag: widget.heroTag),
+          );
+        },
       ),
     );
   }
@@ -111,21 +120,29 @@ class _ChatPictureState extends State<ChatPicture> {
           if (wasSynchronouslyLoaded) return child;
           return AnimatedOpacity(
             opacity: frame == null ? 0 : 1,
-            duration: const Duration(milliseconds: 200),
-            curve: Curves.easeOut,
+            duration: AppMotion.resolveDuration(context, AppMotion.fast),
+            curve: AppMotion.easeOut,
             child: child,
           );
         },
-        errorBuilder: (_, _, _) => ColoredBox(
+        errorBuilder: (context, _, _) => ColoredBox(
           color: colors.surfaceContainerHighest,
-          child: const Center(child: Text('Picture unavailable')),
+          child: Center(
+            child: Text(
+              'Picture unavailable',
+              style: context.textStyles.labelMedium?.copyWith(
+                color: colors.onSurfaceVariant,
+              ),
+            ),
+          ),
         ),
       );
       final heroTag = widget.heroTag;
       if (heroTag != null) image = Hero(tag: heroTag, child: image);
       content = Semantics(
-        label: 'Picture. Tap to enlarge',
-        button: true,
+        label: widget.isSending ? 'Sending picture' : 'Picture. Tap to enlarge',
+        button: !widget.isSending,
+        enabled: !widget.isSending,
         child: GestureDetector(
           onTap: widget.isSending ? null : () => unawaited(_open(bytes)),
           child: image,
@@ -140,14 +157,15 @@ class _ChatPictureState extends State<ChatPicture> {
         children: [
           ColoredBox(color: colors.surfaceContainerHighest, child: content),
           if (widget.isSending)
-            const ColoredBox(
-              color: Color(0x47000000),
-              child: Center(
+            ColoredBox(
+              color: colors.scrim.withValues(alpha: 0.28),
+              child: const Center(
                 child: SizedBox.square(
                   dimension: 24,
                   child: CircularProgressIndicator(
                     strokeWidth: 2.5,
-                    color: Colors.white,
+                    color: AppPalette.white,
+                    semanticsLabel: 'Sending picture',
                   ),
                 ),
               ),
@@ -178,13 +196,13 @@ class _ChatPictureViewer extends StatelessWidget {
           ),
           SafeArea(
             child: Padding(
-              padding: const EdgeInsets.all(8),
+              padding: const EdgeInsets.all(AppSpacing.sm),
               child: IconButton(
                 tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
                 onPressed: () => Navigator.of(context).maybePop(),
                 style: IconButton.styleFrom(
-                  backgroundColor: Colors.black45,
-                  foregroundColor: Colors.white,
+                  backgroundColor: context.colorScheme.scrim,
+                  foregroundColor: AppPalette.white,
                 ),
                 icon: const Icon(Icons.close),
               ),

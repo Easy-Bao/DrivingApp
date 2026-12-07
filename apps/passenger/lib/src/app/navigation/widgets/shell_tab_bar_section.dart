@@ -134,9 +134,16 @@ class ShellTabBarSection extends StatelessWidget {
             : null);
 
     if (bannerOnly) {
-      return banner == null
-          ? const SizedBox.shrink()
-          : _WideStatusBanner(child: banner);
+      return Builder(
+        builder: (context) => AnimatedSize(
+          duration: AppMotion.resolveDuration(context, AppMotion.medium),
+          curve: AppMotion.easeOut,
+          alignment: Alignment.bottomCenter,
+          child: banner == null
+              ? const SizedBox.shrink()
+              : _WideStatusBanner(child: banner),
+        ),
+      );
     }
 
     return FloatingTabBar(

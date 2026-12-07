@@ -249,7 +249,7 @@ class const _RouteStop({
       children: [
         Text(
           label,
-          style: context.textStyles.labelSmall?.copyWith(
+          style: context.textStyles.labelSmall?.tabular.copyWith(
             color: colors.onSurfaceVariant,
           ),
         ),
@@ -341,17 +341,17 @@ class _SearchingDriverTitleState extends State<_SearchingDriverTitle> {
   static const Duration _dotInterval = Duration(milliseconds: 500);
 
   Timer? _dotTimer;
-  int _dotCount = 3;
+  int _dotCount = 1;
 
   void _syncTimer() {
     final shouldRun =
         widget.animate &&
-        !MediaQuery.disableAnimationsOf(context) &&
+        !AppMotion.reduceMotion(context) &&
         TickerMode.valuesOf(context).enabled;
     if (shouldRun) {
       _dotTimer ??= Timer.periodic(_dotInterval, (_) {
         if (!mounted) return;
-        setState(() => _dotCount = _dotCount <= 1 ? 3 : _dotCount - 1);
+        setState(() => _dotCount = (_dotCount % 3) + 1);
       });
       return;
     }

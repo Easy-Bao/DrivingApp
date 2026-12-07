@@ -99,7 +99,7 @@ void main() {
       );
       expect(
         fadeTransition.opacity.value,
-        closeTo(Curves.easeOutCubic.transform(0.5), 1e-6),
+        closeTo(AppMotion.easeOut.transform(0.5), 1e-6),
       );
     },
   );

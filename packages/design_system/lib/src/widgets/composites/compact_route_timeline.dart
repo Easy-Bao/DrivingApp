@@ -1,4 +1,6 @@
 import 'package:design_system/src/theme/theme_context.dart';
+import 'package:design_system/src/theme/typography.dart';
+import 'package:design_system/src/tokens/spacing.dart';
 import 'package:material_ui/material_ui.dart';
 
 class const CompactRouteTimeline({
@@ -73,7 +75,7 @@ class const _RouteStopRow({
           width: 20,
           child: Center(child: RouteStopMarker(isPickup: isPickup, size: 20)),
         ),
-        const SizedBox(width: 12),
+        const SizedBox(width: AppSpacing.md),
         Expanded(
           child: _RouteStopText(label: label, value: value),
         ),
@@ -154,10 +156,9 @@ class const _RouteStopText({required this.label, required this.value})
           value,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: theme.textTheme.bodyMedium?.copyWith(
+          style: theme.textTheme.bodyMedium?.tabular.copyWith(
             color: theme.colorScheme.onSurface,
             fontWeight: FontWeight.w500,
-            fontFeatures: const [FontFeature.tabularFigures()],
           ),
         ),
       ],

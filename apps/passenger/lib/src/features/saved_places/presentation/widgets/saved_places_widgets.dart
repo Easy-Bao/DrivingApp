@@ -26,8 +26,19 @@ Future<void> showSavedPlaceOptionsSheet(
 
   return showModalBottomSheet<void>(
     context: context,
+    useRootNavigator: true,
+    useSafeArea: true,
     showDragHandle: false,
     backgroundColor: Colors.transparent,
+    sheetAnimationStyle: AnimationStyle(
+      duration: AppMotion.resolveDuration(context, AppMotion.sheet),
+      reverseDuration: AppMotion.resolveDuration(
+        context,
+        AppMotion.routeReverse,
+      ),
+      curve: AppMotion.drawer,
+      reverseCurve: AppMotion.drawerReverse,
+    ),
     builder: (sheetContext) {
       return AppBottomSheetContainer(
         padding: const EdgeInsets.fromLTRB(
@@ -72,14 +83,17 @@ Future<void> showSavedPlaceOptionsSheet(
                       Row(
                         children: [
                           Flexible(
-                            child: Text(
-                              place.label,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: textStyles.titleMedium?.copyWith(
-                                fontWeight: FontWeight.w500,
-                                letterSpacing: -0.2,
-                                color: colorScheme.onSurface,
+                            child: Semantics(
+                              header: true,
+                              child: Text(
+                                place.label,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: textStyles.titleMedium?.copyWith(
+                                  fontWeight: FontWeight.w500,
+                                  letterSpacing: -0.2,
+                                  color: colorScheme.onSurface,
+                                ),
                               ),
                             ),
                           ),

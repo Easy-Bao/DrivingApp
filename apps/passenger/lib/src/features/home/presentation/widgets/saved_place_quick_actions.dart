@@ -41,16 +41,19 @@ class SavedPlaceQuickActions extends StatelessWidget {
               hint: onPlaceLongPress == null
                   ? 'Sets this as your destination'
                   : 'Sets this as your destination. Long press for options',
+              onTap: () => onPlaceTap(orderedPlaces[index]),
+              onLongPress: onPlaceLongPress == null
+                  ? null
+                  : () => onPlaceLongPress!(orderedPlaces[index]),
+              excludeSemantics: true,
               child: Material(
                 type: MaterialType.transparency,
                 child: InkWell(
                   borderRadius: BorderRadius.circular(AppRadius.pill),
                   enableFeedback: false,
                   splashFactory: NoSplash.splashFactory,
-                  overlayColor: WidgetStateProperty.resolveWith(
-                    (states) => states.contains(WidgetState.focused)
-                        ? context.colorScheme.primary.withValues(alpha: 0.12)
-                        : Colors.transparent,
+                  overlayColor: AppQuietInteraction.focusOverlay(
+                    context.colorScheme.primary,
                   ),
                   onTap: () => onPlaceTap(orderedPlaces[index]),
                   onLongPress: onPlaceLongPress == null
@@ -84,10 +87,8 @@ class _SavedPlaceChip extends StatelessWidget {
     final colors = context.colorScheme;
     final showActiveStyle = isActive && place.hasLocation;
     return AnimatedContainer(
-      duration: MediaQuery.disableAnimationsOf(context)
-          ? Duration.zero
-          : const Duration(milliseconds: 200),
-      curve: Curves.easeOutCubic,
+      duration: AppMotion.resolveDuration(context, AppMotion.fast),
+      curve: AppMotion.easeOut,
       constraints: const BoxConstraints(minHeight: AppSize.minimumTouchTarget),
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.lg,
@@ -137,17 +138,15 @@ class _AddPlaceChip extends StatelessWidget {
     return Semantics(
       button: true,
       label: 'Add saved place',
+      onTap: onTap,
+      excludeSemantics: true,
       child: Material(
         type: MaterialType.transparency,
         child: InkWell(
           borderRadius: BorderRadius.circular(AppRadius.pill),
           enableFeedback: false,
           splashFactory: NoSplash.splashFactory,
-          overlayColor: WidgetStateProperty.resolveWith(
-            (states) => states.contains(WidgetState.focused)
-                ? colors.primary.withValues(alpha: 0.12)
-                : Colors.transparent,
-          ),
+          overlayColor: AppQuietInteraction.focusOverlay(colors.primary),
           onTap: onTap,
           child: Container(
             constraints: const BoxConstraints(

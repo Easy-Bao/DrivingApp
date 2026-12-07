@@ -17,7 +17,6 @@ class const TabBranchContainer({
 
   @override
   Widget build(BuildContext context) => AppTabBranchContainer(
-    key: key,
     currentIndex: navigationShell.currentIndex,
     onBranchChanged: (index) => navigationShell.goBranch(index),
     onNavigationSettled: onNavigationSettled,
@@ -88,7 +87,7 @@ class _ShellLayoutState extends State<ShellLayout> {
               )
             : widget.navigationShell,
         bottomNavigationBar: isWide
-            ? const SizedBox.shrink()
+            ? null
             : DriverBottomNavigation(
                 selectedIndex: selectedIndex,
                 onDestinationSelected: _onItemTapped,

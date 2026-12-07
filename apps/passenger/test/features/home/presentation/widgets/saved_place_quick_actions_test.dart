@@ -155,4 +155,48 @@ void main() {
       lessThan(240),
     );
   });
+
+  testWidgets(
+    'exposes semantic tap and long-press actions on saved-place and add chips',
+    (tester) async {
+      final semantics = tester.ensureSemantics();
+      SavedPlace? tappedPlace;
+      SavedPlace? longPressedPlace;
+      var addTapped = 0;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.main,
+          home: Scaffold(
+            body: SavedPlaceQuickActions(
+              places: const [
+                SavedPlace(
+                  label: 'Home',
+                  iconName: 'house',
+                  isDefault: true,
+                  latitude: 14.6,
+                  longitude: 120.98,
+                ),
+              ],
+              onPlaceTap: (place) => tappedPlace = place,
+              onPlaceLongPress: (place) => longPressedPlace = place,
+              onAddPlace: () => addTapped++,
+            ),
+          ),
+        ),
+      );
+
+      final savedPlaceFinder = find.semantics.byLabel('Saved place Home');
+      tester.semantics.tap(savedPlaceFinder);
+      tester.semantics.longPress(savedPlaceFinder);
+      tester.semantics.tap(find.semantics.byLabel('Add saved place'));
+      await tester.pump();
+
+      expect(tappedPlace?.label, 'Home');
+      expect(longPressedPlace?.label, 'Home');
+      expect(addTapped, 1);
+
+      semantics.dispose();
+    },
+  );
 }

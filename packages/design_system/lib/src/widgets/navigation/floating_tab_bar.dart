@@ -1,4 +1,5 @@
 import 'package:design_system/src/theme/theme_context.dart';
+import 'package:design_system/src/tokens/motion.dart';
 import 'package:design_system/src/tokens/palette.dart';
 import 'package:design_system/src/tokens/radius.dart';
 import 'package:design_system/src/tokens/size.dart';
@@ -36,7 +37,7 @@ class AppFloatingTabBar extends StatelessWidget {
     this.bare = false,
   }) : assert(destinations.length > 0);
 
-  static const animationDuration = Duration(milliseconds: 280);
+  static const animationDuration = AppMotion.standard;
   static const height = AppSize.navigationBarHeight;
 
   final List<AppTabDestination> destinations;
@@ -78,7 +79,7 @@ class AppFloatingTabBar extends StatelessWidget {
           )
         : TweenAnimationBuilder<double>(
             duration: animationDuration,
-            curve: Curves.easeOutCubic,
+            curve: AppMotion.easeOut,
             tween: Tween<double>(end: activeIndex.toDouble()),
             builder: (context, position, _) => _buildContents(
               context,
@@ -277,7 +278,7 @@ class _AppFloatingTabItem extends StatelessWidget {
                       size: AppSize.navigationIcon,
                       color: targetColor,
                     ),
-                const SizedBox(height: AppSpacing.sm / 2),
+                const SizedBox(height: AppSpacing.xs),
                 Flexible(
                   child: Text(
                     destination.label,

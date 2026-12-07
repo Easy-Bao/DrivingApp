@@ -26,10 +26,10 @@ class const EarningsChartCard({
               child: RepaintBoundary(
                 child: BarChart(
                   _barChartData(context, constraints.maxWidth, days),
-                  duration: isLoading || MediaQuery.disableAnimationsOf(context)
+                  duration: isLoading
                       ? Duration.zero
-                      : const Duration(milliseconds: 220),
-                  curve: Curves.easeOutCubic,
+                      : AppMotion.resolveDuration(context, AppMotion.medium),
+                  curve: AppMotion.easeOut,
                 ),
               ),
             ),

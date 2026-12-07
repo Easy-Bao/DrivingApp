@@ -46,7 +46,12 @@ class const AppPageHeader({
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
-                    Expanded(child: Text(title, style: titleStyle)),
+                    Expanded(
+                      child: Semantics(
+                        header: true,
+                        child: Text(title, style: titleStyle),
+                      ),
+                    ),
                     if (trailing != null) ...[
                       const SizedBox(width: AppSpacing.sm),
                       trailing!,
@@ -54,7 +59,7 @@ class const AppPageHeader({
                   ],
                 ),
                 if (subtitle != null) ...[
-                  const SizedBox(height: AppSpacing.sm / 2),
+                  const SizedBox(height: AppSpacing.xs),
                   Text(
                     subtitle!,
                     style: context.textStyles.bodyMedium?.copyWith(

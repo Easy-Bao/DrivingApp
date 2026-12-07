@@ -21,7 +21,7 @@ class InboxFilterBar extends StatefulWidget {
 }
 
 class _InboxFilterBarState extends State<InboxFilterBar> {
-  static const Duration _animationDuration = Duration(milliseconds: 260);
+  static const Duration _animationDuration = AppMotion.medium;
 
   final GlobalKey _rowKey = GlobalKey();
   final Map<InboxFilter, GlobalKey> _tabKeys = <InboxFilter, GlobalKey>{
@@ -98,14 +98,12 @@ class _InboxFilterBarState extends State<InboxFilterBar> {
       if (!mounted) return;
       final tabContext = _tabKeys[widget.selectedFilter]?.currentContext;
       if (tabContext == null) return;
-      final duration = MediaQuery.disableAnimationsOf(context)
-          ? Duration.zero
-          : _animationDuration;
+      final duration = AppMotion.resolveDuration(context, _animationDuration);
       unawaited(
         Scrollable.ensureVisible(
           tabContext,
           duration: duration,
-          curve: Curves.easeOutCubic,
+          curve: AppMotion.easeOut,
           alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
         ),
       );
@@ -115,9 +113,10 @@ class _InboxFilterBarState extends State<InboxFilterBar> {
   @override
   Widget build(BuildContext context) {
     final colorScheme = context.colorScheme;
-    final animationDuration = MediaQuery.disableAnimationsOf(context)
-        ? Duration.zero
-        : _animationDuration;
+    final animationDuration = AppMotion.resolveDuration(
+      context,
+      _animationDuration,
+    );
     final hasMeasuredIndicator =
         _indicatorLeft != null && _indicatorWidth != null;
 
@@ -154,7 +153,7 @@ class _InboxFilterBarState extends State<InboxFilterBar> {
                     ),
                   ),
                   if (filter != InboxFilter.values.last)
-                    const SizedBox(width: AppSpacing.xl),
+                    const SizedBox(width: AppSpacing.md),
                 ],
               ],
             ),
@@ -162,7 +161,7 @@ class _InboxFilterBarState extends State<InboxFilterBar> {
               AnimatedPositioned(
                 key: const ValueKey<String>('inbox-filter-indicator'),
                 duration: animationDuration,
-                curve: Curves.easeOutCubic,
+                curve: AppMotion.easeOut,
                 left: _indicatorLeft!,
                 width: _indicatorWidth!,
                 bottom: 0,
@@ -237,17 +236,13 @@ class _InboxFilterTab extends StatelessWidget {
         splashColor: Colors.transparent,
         highlightColor: Colors.transparent,
         hoverColor: Colors.transparent,
-        overlayColor: WidgetStateProperty.resolveWith((states) {
-          if (states.contains(WidgetState.focused)) {
-            return colorScheme.primary.withValues(alpha: 0.12);
-          }
-          return Colors.transparent;
-        }),
+        overlayColor: AppQuietInteraction.focusOverlay(colorScheme.primary),
         borderRadius: const BorderRadius.vertical(
           top: Radius.circular(AppRadius.sm),
         ),
         child: ConstrainedBox(
           constraints: const BoxConstraints(
+            minWidth: AppSize.minimumTouchTarget,
             minHeight: AppSize.minimumTouchTarget,
           ),
           child: IntrinsicWidth(
@@ -256,17 +251,20 @@ class _InboxFilterTab extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.end,
               children: [
                 Padding(
-                  padding: const EdgeInsets.only(
-                    top: AppSpacing.sm,
-                    bottom: 10,
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.sm,
+                    AppSpacing.sm,
+                    AppSpacing.sm,
+                    10,
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
+                    mainAxisAlignment: MainAxisAlignment.center,
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
                       AnimatedDefaultTextStyle(
                         duration: animationDuration,
-                        curve: Curves.easeOutCubic,
+                        curve: AppMotion.easeOut,
                         style: labelStyle,
                         child: Text(_label),
                       ),
@@ -274,7 +272,7 @@ class _InboxFilterTab extends StatelessWidget {
                         const SizedBox(width: 6),
                         AnimatedDefaultTextStyle(
                           duration: animationDuration,
-                          curve: Curves.easeOutCubic,
+                          curve: AppMotion.easeOut,
                           style: countStyle,
                           child: Text(badgeCount > 99 ? '99+' : '$badgeCount'),
                         ),

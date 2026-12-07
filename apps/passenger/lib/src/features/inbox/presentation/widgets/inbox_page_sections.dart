@@ -11,21 +11,17 @@ ButtonStyle inboxQuietTextButtonStyle(
   AlignmentGeometry? alignment,
 }) {
   final colorScheme = context.colorScheme;
-  return TextButton.styleFrom(
+  return AppQuietInteraction.textButtonStyle(
+    colorScheme,
     foregroundColor: colorScheme.onSurface,
-    disabledForegroundColor: colorScheme.onSurfaceVariant.withValues(
-      alpha: 0.42,
-    ),
     padding: padding,
     alignment: alignment,
-    enableFeedback: false,
-    splashFactory: NoSplash.splashFactory,
   ).copyWith(
-    overlayColor: WidgetStateProperty.resolveWith((states) {
-      if (states.contains(WidgetState.focused)) {
-        return colorScheme.primary.withValues(alpha: 0.12);
+    foregroundColor: WidgetStateProperty.resolveWith((states) {
+      if (states.contains(WidgetState.disabled)) {
+        return colorScheme.onSurfaceVariant.withValues(alpha: 0.42);
       }
-      return Colors.transparent;
+      return colorScheme.onSurface;
     }),
   );
 }

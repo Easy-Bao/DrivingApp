@@ -92,30 +92,36 @@ class const DriverTripPanel({
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            AnimatedSwitcher(
-              duration: MediaQuery.disableAnimationsOf(context)
-                  ? Duration.zero
-                  : const Duration(milliseconds: 200),
-              child: waiting
-                  ? _TripMilestonePill(
-                      key: const ValueKey<String>('driver-milestone-arrived'),
-                      label: 'Arrived at pickup',
-                      backgroundColor: context.semanticColors.successContainer,
-                      foregroundColor:
-                          context.semanticColors.onSuccessContainer,
-                    )
-                  : inTransit
-                  ? _TripMilestonePill(
-                      key: const ValueKey<String>(
-                        'driver-milestone-in-transit',
+            AnimatedSize(
+              duration: AppMotion.resolveDuration(context, AppMotion.medium),
+              curve: AppMotion.easeOut,
+              alignment: Alignment.topLeft,
+              child: AnimatedSwitcher(
+                duration: AppMotion.resolveDuration(context, AppMotion.medium),
+                switchInCurve: AppMotion.easeOut,
+                switchOutCurve: AppMotion.easeOutReverse,
+                child: waiting
+                    ? _TripMilestonePill(
+                        key: const ValueKey<String>('driver-milestone-arrived'),
+                        label: 'Arrived at pickup',
+                        backgroundColor:
+                            context.semanticColors.successContainer,
+                        foregroundColor:
+                            context.semanticColors.onSuccessContainer,
+                      )
+                    : inTransit
+                    ? _TripMilestonePill(
+                        key: const ValueKey<String>(
+                          'driver-milestone-in-transit',
+                        ),
+                        label: 'Trip in progress',
+                        backgroundColor: context.semanticColors.infoContainer,
+                        foregroundColor: context.semanticColors.onInfoContainer,
+                      )
+                    : const SizedBox.shrink(
+                        key: ValueKey<String>('driver-milestone-en-route'),
                       ),
-                      label: 'Trip in progress',
-                      backgroundColor: context.semanticColors.infoContainer,
-                      foregroundColor: context.semanticColors.onInfoContainer,
-                    )
-                  : const SizedBox.shrink(
-                      key: ValueKey<String>('driver-milestone-en-route'),
-                    ),
+              ),
             ),
             Text(
               waiting
@@ -150,15 +156,37 @@ class const DriverTripPanel({
             ],
             if (!waiting && onNavigate != null) ...[
               const SizedBox(height: AppSpacing.md),
-              FilledButton.tonalIcon(
-                key: const ValueKey<String>('driver-navigate'),
-                style: FilledButton.styleFrom(
-                  minimumSize: const Size.fromHeight(48),
-                ),
-                onPressed: onNavigate,
-                icon: const Icon(LucideIcons.navigation, size: 18),
-                label: Text(
-                  inTransit ? 'Navigate to destination' : 'Navigate to pickup',
+              AppPressable(
+                child: FilledButton.tonalIcon(
+                  key: const ValueKey<String>('driver-navigate'),
+                  style:
+                      FilledButton.styleFrom(
+                        minimumSize: const Size.fromHeight(
+                          AppSize.controlHeight,
+                        ),
+                        backgroundColor: colorScheme.primaryContainer,
+                        foregroundColor: colorScheme.onPrimaryContainer,
+                        elevation: 0,
+                        enableFeedback: false,
+                        splashFactory: NoSplash.splashFactory,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(AppRadius.lg),
+                        ),
+                        textStyle: textStyles.labelLarge?.copyWith(
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ).copyWith(
+                        overlayColor: AppQuietInteraction.focusOverlay(
+                          colorScheme.primary,
+                        ),
+                      ),
+                  onPressed: onNavigate,
+                  icon: const Icon(LucideIcons.navigation, size: 18),
+                  label: Text(
+                    inTransit
+                        ? 'Navigate to destination'
+                        : 'Navigate to pickup',
+                  ),
                 ),
               ),
             ],
@@ -210,35 +238,16 @@ class const DriverTripPanel({
               const SizedBox(height: AppSpacing.md),
             ],
             if (waiting)
-              FilledButton(
-                key: const ValueKey<String>('driver-trip-start-button'),
-                onPressed: isAnyBusy ? null : onAdvance,
-                style:
-                    FilledButton.styleFrom(
-                      minimumSize: const Size.fromHeight(AppSize.controlHeight),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.lg,
-                        vertical: AppSpacing.md,
-                      ),
-                      backgroundColor: colorScheme.primary,
-                      foregroundColor: colorScheme.onPrimary,
-                      elevation: 0,
-                      enableFeedback: false,
-                      splashFactory: NoSplash.splashFactory,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(AppRadius.lg),
-                      ),
-                    ).copyWith(
-                      overlayColor: WidgetStateProperty.resolveWith((states) {
-                        if (states.contains(WidgetState.focused)) {
-                          return colorScheme.onPrimary.withValues(alpha: 0.16);
-                        }
-                        return Colors.transparent;
-                      }),
-                    ),
-                child: Text(
-                  isAdvancing ? 'Starting trip…' : 'Start trip',
-                  textAlign: TextAlign.center,
+              AppPressable(
+                enabled: !isAnyBusy,
+                child: FilledButton(
+                  key: const ValueKey<String>('driver-trip-start-button'),
+                  onPressed: isAnyBusy ? null : onAdvance,
+                  style: AppQuietInteraction.filledButtonStyle(context),
+                  child: Text(
+                    isAdvancing ? 'Starting trip…' : 'Start trip',
+                    textAlign: TextAlign.center,
+                  ),
                 ),
               )
             else if (progressListenable case final listenable?)
@@ -288,22 +297,14 @@ class const DriverTripPanel({
               const SizedBox(height: AppSpacing.sm),
               OutlinedButton(
                 style:
-                    OutlinedButton.styleFrom(
-                      backgroundColor: Colors.transparent,
+                    AppQuietInteraction.outlinedButtonStyle(
+                      context,
                       foregroundColor: colorScheme.onSurfaceVariant,
-                      side: BorderSide.none,
-                      enableFeedback: false,
-                      splashFactory: NoSplash.splashFactory,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(AppRadius.lg),
-                      ),
                     ).copyWith(
-                      overlayColor: WidgetStateProperty.resolveWith((states) {
-                        if (states.contains(WidgetState.focused)) {
-                          return colorScheme.primary.withValues(alpha: 0.12);
-                        }
-                        return Colors.transparent;
-                      }),
+                      backgroundColor: const WidgetStatePropertyAll(
+                        Colors.transparent,
+                      ),
+                      side: const WidgetStatePropertyAll(BorderSide.none),
                     ),
                 onPressed: isAnyBusy ? null : onCancel,
                 child: Text(isCanceling ? 'Canceling…' : 'Cancel ride'),
@@ -327,19 +328,7 @@ class const DriverTripPanel({
               if (onNoShow != null)
                 TextButton(
                   onPressed: isAnyBusy ? null : onNoShow,
-                  style:
-                      TextButton.styleFrom(
-                        foregroundColor: colorScheme.onSurface,
-                        enableFeedback: false,
-                        splashFactory: NoSplash.splashFactory,
-                      ).copyWith(
-                        overlayColor: WidgetStateProperty.resolveWith((states) {
-                          if (states.contains(WidgetState.focused)) {
-                            return colorScheme.primary.withValues(alpha: 0.12);
-                          }
-                          return Colors.transparent;
-                        }),
-                      ),
+                  style: AppQuietInteraction.textButtonStyle(colorScheme),
                   child: Text(
                     isMarkingNoShow
                         ? 'Recording no-show…'
@@ -442,9 +431,10 @@ class const _TripNotice({required this.message, this.onDismiss})
               IconButton(
                 tooltip: 'Dismiss',
                 onPressed: onDismiss,
-                style: IconButton.styleFrom(
-                  enableFeedback: false,
-                  splashFactory: NoSplash.splashFactory,
+                style: AppQuietInteraction.iconButtonStyle(
+                  colors,
+                  foregroundColor: colors.onErrorContainer,
+                  overlayBaseColor: colors.onErrorContainer,
                 ),
                 icon: Icon(
                   LucideIcons.x,

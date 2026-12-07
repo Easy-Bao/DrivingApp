@@ -1,3 +1,4 @@
+import 'package:design_system/src/tokens/motion.dart';
 import 'package:material_ui/material_ui.dart';
 
 // The transition builder runs on every route rebuild. Keeping one curved
@@ -6,11 +7,22 @@ final Expando<CurvedAnimation> _routeTransitionCurves = Expando(
   'design_system.route_transition_curves',
 );
 
+final Expando<CurvedAnimation> _sheetTransitionCurves = Expando(
+  'design_system.sheet_transition_curves',
+);
+
 Animation<double> cachedRouteTransitionCurve(Animation<double> parent) =>
     _routeTransitionCurves[parent] ??= CurvedAnimation(
       parent: parent,
-      curve: Curves.easeOutCubic,
-      reverseCurve: Curves.easeInCubic,
+      curve: AppMotion.easeOut,
+      reverseCurve: AppMotion.easeOutReverse,
+    );
+
+Animation<double> cachedSheetTransitionCurve(Animation<double> parent) =>
+    _sheetTransitionCurves[parent] ??= CurvedAnimation(
+      parent: parent,
+      curve: AppMotion.drawer,
+      reverseCurve: AppMotion.drawerReverse,
     );
 
 Widget buildHorizontalPushTransition(

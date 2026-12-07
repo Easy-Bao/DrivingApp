@@ -20,14 +20,22 @@ class const AppHelpSupportPage({
   @override
   Widget build(BuildContext context) {
     final colorScheme = context.colorScheme;
-    final textTheme = Theme.of(context).textTheme;
+    final textTheme = context.textStyles;
     final email = supportEmail?.trim() ?? '';
     final onEmailSupport = this.onEmailSupport;
+    final expansionStyle = AppMotion.reduceMotion(context)
+        ? AnimationStyle.noAnimation
+        : const AnimationStyle(
+            duration: AppMotion.medium,
+            reverseDuration: AppMotion.fast,
+            curve: AppMotion.easeOut,
+            reverseCurve: AppMotion.easeOutReverse,
+          );
 
     return AppSecondaryPage(
       title: 'Help and support',
       onBack: onBack,
-      maxWidth: 600,
+      maxWidth: AppLayout.pageMaxWidth,
       child: LayoutBuilder(
         builder: (context, constraints) {
           final horizontalPadding = constraints.maxWidth < 360
@@ -39,7 +47,7 @@ class const AppHelpSupportPage({
               horizontalPadding,
               AppSpacing.md,
               horizontalPadding,
-              48,
+              AppSpacing.xxxl,
             ),
             children: [
               Text(
@@ -51,32 +59,29 @@ class const AppHelpSupportPage({
               ),
               const SizedBox(height: AppSpacing.lg),
               for (final topic in topics)
-                Theme(
-                  data: Theme.of(context)
-                      .copyWith(dividerColor: Colors.transparent),
-                  child: ExpansionTile(
-                    tilePadding: EdgeInsets.zero,
-                    childrenPadding: const EdgeInsets.only(
-                      bottom: AppSpacing.md,
+                ExpansionTile(
+                  shape: const Border(),
+                  collapsedShape: const Border(),
+                  expansionAnimationStyle: expansionStyle,
+                  tilePadding: EdgeInsets.zero,
+                  childrenPadding: const EdgeInsets.only(bottom: AppSpacing.md),
+                  expandedCrossAxisAlignment: CrossAxisAlignment.start,
+                  title: Text(
+                    topic.question,
+                    style: textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w500,
+                      color: colorScheme.onSurface,
                     ),
-                    expandedCrossAxisAlignment: CrossAxisAlignment.start,
-                    title: Text(
-                      topic.question,
-                      style: textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w500,
-                        color: colorScheme.onSurface,
-                      ),
-                    ),
-                    children: [
-                      Text(
-                        topic.answer,
-                        style: textTheme.bodyMedium?.copyWith(
-                          color: colorScheme.onSurfaceVariant,
-                          height: 1.5,
-                        ),
-                      ),
-                    ],
                   ),
+                  children: [
+                    Text(
+                      topic.answer,
+                      style: textTheme.bodyMedium?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                        height: 1.5,
+                      ),
+                    ),
+                  ],
                 ),
               const SizedBox(height: AppSpacing.xxl),
               Semantics(

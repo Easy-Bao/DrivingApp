@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:design_system/src/theme/theme_context.dart';
+import 'package:design_system/src/tokens/motion.dart';
 import 'package:design_system/src/tokens/spacing.dart';
 import 'package:flutter/services.dart';
 import 'package:foundation/foundation.dart';
@@ -83,10 +84,14 @@ class _AppNetworkStatusHostState extends State<AppNetworkStatusHost> {
       isUnavailable: _status.isConnectionUnavailable,
       child: Column(
         children: [
-          if (showBanner)
-            _AppNetworkStatusBanner(status: _status)
-          else
-            const SizedBox.shrink(),
+          AnimatedSize(
+            duration: AppMotion.resolveDuration(context, AppMotion.medium),
+            curve: AppMotion.easeOut,
+            alignment: Alignment.topCenter,
+            child: showBanner
+                ? _AppNetworkStatusBanner(status: _status)
+                : const SizedBox.shrink(),
+          ),
           Expanded(
             child: MediaQuery.removePadding(
               context: context,

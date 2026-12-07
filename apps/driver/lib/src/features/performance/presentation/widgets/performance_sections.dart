@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:design_system/design_system.dart';
 import 'package:driver/src/features/performance/domain/entities/performance_stats.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
@@ -421,8 +423,44 @@ class const PerformanceRatingDistribution({super.key, required this.stats})
 }
 
 class _PerformanceRatingDistributionState
-    extends State<PerformanceRatingDistribution> {
+    extends State<PerformanceRatingDistribution>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _expandController;
+  late final CurvedAnimation _expandCurve;
   bool _isExpanded = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _expandController = AnimationController(
+      vsync: this,
+      duration: AppMotion.medium,
+      reverseDuration: AppMotion.fast,
+    );
+    _expandCurve = CurvedAnimation(
+      parent: _expandController,
+      curve: AppMotion.easeOut,
+      reverseCurve: AppMotion.easeOutReverse,
+    );
+  }
+
+  @override
+  void dispose() {
+    _expandCurve.dispose();
+    _expandController.dispose();
+    super.dispose();
+  }
+
+  void _toggleExpanded() {
+    setState(() => _isExpanded = !_isExpanded);
+    if (AppMotion.reduceMotion(context)) {
+      _expandController.value = _isExpanded ? 1.0 : 0.0;
+    } else if (_isExpanded) {
+      unawaited(_expandController.forward());
+    } else {
+      unawaited(_expandController.reverse());
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -433,9 +471,10 @@ class _PerformanceRatingDistributionState
     final total = distribution.fold<int>(0, (sum, count) => sum + count);
     final colorScheme = context.colorScheme;
     final textStyles = context.textStyles;
-    final animationDuration = MediaQuery.disableAnimationsOf(context)
-        ? Duration.zero
-        : const Duration(milliseconds: 200);
+    final animationDuration = AppMotion.resolveDuration(
+      context,
+      AppMotion.medium,
+    );
 
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -454,18 +493,15 @@ class _PerformanceRatingDistributionState
             label: 'Rating breakdown',
             child: InkWell(
               key: const ValueKey<String>('driver-performance-rating-toggle'),
-              onTap: () => setState(() => _isExpanded = !_isExpanded),
+              onTap: _toggleExpanded,
               enableFeedback: false,
               splashFactory: NoSplash.splashFactory,
               splashColor: Colors.transparent,
               highlightColor: Colors.transparent,
               hoverColor: Colors.transparent,
-              overlayColor: WidgetStateProperty.resolveWith((states) {
-                if (states.contains(WidgetState.focused)) {
-                  return colorScheme.primary.withValues(alpha: 0.12);
-                }
-                return Colors.transparent;
-              }),
+              overlayColor: AppQuietInteraction.focusOverlay(
+                colorScheme.primary,
+              ),
               child: ConstrainedBox(
                 constraints: const BoxConstraints(
                   minHeight: AppSize.minimumTouchTarget + 8,
@@ -489,7 +525,7 @@ class _PerformanceRatingDistributionState
                         child: AnimatedRotation(
                           turns: _isExpanded ? 0.5 : 0.0,
                           duration: animationDuration,
-                          curve: Curves.easeOutCubic,
+                          curve: AppMotion.easeOut,
                           child: Icon(
                             LucideIcons.chevron_down,
                             size: 17,
@@ -503,36 +539,38 @@ class _PerformanceRatingDistributionState
               ),
             ),
           ),
-          AnimatedSize(
-            duration: animationDuration,
-            curve: Curves.easeOutCubic,
-            alignment: Alignment.topLeft,
-            child: _isExpanded
-                ? Padding(
-                    padding: const EdgeInsets.only(bottom: AppSpacing.lg),
-                    child: Column(
-                      children: [
-                        for (
-                          var index = distribution.length - 1;
-                          index >= 0;
-                          index--
-                        )
-                          Padding(
-                            padding: EdgeInsets.only(
-                              bottom: index == 0 ? 0 : AppSpacing.sm + 2,
-                            ),
-                            child: _RatingDistributionRow(
-                              stars: index + 1,
-                              count: distribution[index],
-                              fraction: total == 0
-                                  ? 0
-                                  : distribution[index] / total,
-                            ),
-                          ),
-                      ],
+          AnimatedBuilder(
+            animation: _expandCurve,
+            builder: (context, child) {
+              if (_expandCurve.value == 0 && !_isExpanded) {
+                return const SizedBox.shrink();
+              }
+              return ClipRect(
+                child: Align(
+                  alignment: Alignment.topLeft,
+                  heightFactor: _expandCurve.value,
+                  child: FadeTransition(opacity: _expandCurve, child: child),
+                ),
+              );
+            },
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: AppSpacing.lg),
+              child: Column(
+                children: [
+                  for (var index = distribution.length - 1; index >= 0; index--)
+                    Padding(
+                      padding: EdgeInsets.only(
+                        bottom: index == 0 ? 0 : AppSpacing.sm + 2,
+                      ),
+                      child: _RatingDistributionRow(
+                        stars: index + 1,
+                        count: distribution[index],
+                        fraction: total == 0 ? 0 : distribution[index] / total,
+                      ),
                     ),
-                  )
-                : const SizedBox.shrink(),
+                ],
+              ),
+            ),
           ),
         ],
       ),
@@ -555,51 +593,55 @@ class const _RatingDistributionRow({
     final textScaler = MediaQuery.textScalerOf(context);
     final labelWidth = textScaler.scale(48).clamp(48.0, 96.0);
     final countWidth = textScaler.scale(32).clamp(32.0, 72.0);
-    return Row(
-      children: [
-        ConstrainedBox(
-          constraints: BoxConstraints(minWidth: labelWidth),
-          child: Text(
-            '$stars star',
-            maxLines: 1,
-            softWrap: false,
-            style: context.textStyles.labelMedium?.tabular.copyWith(
-              color: colorScheme.onSurfaceVariant,
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-        ),
-        const SizedBox(width: AppSpacing.sm),
-        Expanded(
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(AppRadius.pill),
-            child: LinearProgressIndicator(
-              value: fraction,
-              minHeight: 6,
-              backgroundColor: colorScheme.outlineVariant.withValues(
-                alpha: 0.45,
-              ),
-              valueColor: AlwaysStoppedAnimation<Color>(
-                context.semanticColors.rating,
+    return Semantics(
+      label: '$stars star: $count ratings',
+      excludeSemantics: true,
+      child: Row(
+        children: [
+          ConstrainedBox(
+            constraints: BoxConstraints(minWidth: labelWidth),
+            child: Text(
+              '$stars star',
+              maxLines: 1,
+              softWrap: false,
+              style: context.textStyles.labelMedium?.tabular.copyWith(
+                color: colorScheme.onSurfaceVariant,
+                fontWeight: FontWeight.w500,
               ),
             ),
           ),
-        ),
-        const SizedBox(width: AppSpacing.md),
-        ConstrainedBox(
-          constraints: BoxConstraints(minWidth: countWidth),
-          child: Text(
-            '$count',
-            maxLines: 1,
-            softWrap: false,
-            textAlign: TextAlign.end,
-            style: context.textStyles.labelMedium?.tabular.copyWith(
-              color: colorScheme.onSurface,
-              fontWeight: FontWeight.w500,
+          const SizedBox(width: AppSpacing.sm),
+          Expanded(
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(AppRadius.pill),
+              child: LinearProgressIndicator(
+                value: fraction,
+                minHeight: 6,
+                backgroundColor: colorScheme.outlineVariant.withValues(
+                  alpha: 0.45,
+                ),
+                valueColor: AlwaysStoppedAnimation<Color>(
+                  context.semanticColors.rating,
+                ),
+              ),
             ),
           ),
-        ),
-      ],
+          const SizedBox(width: AppSpacing.md),
+          ConstrainedBox(
+            constraints: BoxConstraints(minWidth: countWidth),
+            child: Text(
+              '$count',
+              maxLines: 1,
+              softWrap: false,
+              textAlign: TextAlign.end,
+              style: context.textStyles.labelMedium?.tabular.copyWith(
+                color: colorScheme.onSurface,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

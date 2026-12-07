@@ -1,5 +1,6 @@
 import 'package:chat/chat.dart';
 import 'package:design_system/design_system.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:passenger/src/app/dependencies.dart';
@@ -84,20 +85,57 @@ String? _asNonEmptyString(String? value) {
 class const _ChatUnavailablePage() extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
+    final colors = context.colorScheme;
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(
           tooltip: MaterialLocalizations.of(context).backButtonTooltip,
           onPressed: () => context.popOrGoRoute(const HomeRoute()),
+          style: AppQuietInteraction.iconButtonStyle(
+            colors,
+            foregroundColor: colors.onSurface,
+          ),
           icon: const Icon(Icons.arrow_back),
         ),
       ),
-      body: const Center(
-        child: Padding(
-          padding: EdgeInsets.all(AppSpacing.xxl),
-          child: Text(
-            'This conversation is unavailable. Return to the trip and try again.',
-            textAlign: TextAlign.center,
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 320),
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpacing.xxl),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  ExcludeSemantics(
+                    child: Container(
+                      width: 52,
+                      height: 52,
+                      decoration: BoxDecoration(
+                        color: colors.surfaceContainerLowest,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: colors.outlineVariant),
+                      ),
+                      alignment: Alignment.center,
+                      child: Icon(
+                        LucideIcons.message_circle_off,
+                        size: 22,
+                        color: colors.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.lg),
+                  Text(
+                    'This conversation is unavailable. Return to the trip and try again.',
+                    textAlign: TextAlign.center,
+                    style: context.textStyles.bodyMedium?.copyWith(
+                      color: colors.onSurfaceVariant,
+                      height: 1.45,
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
         ),
       ),

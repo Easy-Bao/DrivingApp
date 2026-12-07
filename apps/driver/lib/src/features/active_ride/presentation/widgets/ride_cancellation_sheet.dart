@@ -95,13 +95,16 @@ class _RideCancellationSheetState extends State<RideCancellationSheet> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                'Cancel ride?',
-                style: textStyles.titleLarge?.copyWith(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: -0.2,
-                  color: colors.onSurface,
+              Semantics(
+                header: true,
+                child: Text(
+                  'Cancel ride?',
+                  style: textStyles.titleLarge?.copyWith(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: -0.2,
+                    color: colors.onSurface,
+                  ),
                 ),
               ),
               const SizedBox(height: AppSpacing.xs),
@@ -138,38 +141,48 @@ class _RideCancellationSheetState extends State<RideCancellationSheet> {
                         });
                       },
               ),
-              if (isOther) ...[
-                const SizedBox(height: AppSpacing.md),
-                TextField(
-                  key: const ValueKey('driver-cancellation-details'),
-                  enabled: !_isSubmitting,
-                  maxLength: 500,
-                  maxLines: 3,
-                  onChanged: (value) {
-                    _details = value;
-                    if (_validationMessage != null) {
-                      setState(() => _validationMessage = null);
-                    }
-                  },
-                  decoration: const InputDecoration(
-                    labelText: 'What happened?',
-                    hintText: 'Add enough detail for a later review.',
-                  ),
+              AnimatedSize(
+                duration: AppMotion.resolveDuration(context, AppMotion.fast),
+                curve: AppMotion.easeOut,
+                alignment: Alignment.topCenter,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (isOther) ...[
+                      const SizedBox(height: AppSpacing.md),
+                      TextField(
+                        key: const ValueKey('driver-cancellation-details'),
+                        enabled: !_isSubmitting,
+                        maxLength: 500,
+                        maxLines: 3,
+                        onChanged: (value) {
+                          _details = value;
+                          if (_validationMessage != null) {
+                            setState(() => _validationMessage = null);
+                          }
+                        },
+                        decoration: const InputDecoration(
+                          labelText: 'What happened?',
+                          hintText: 'Add enough detail for a later review.',
+                        ),
+                      ),
+                    ],
+                    if (_validationMessage != null) ...[
+                      const SizedBox(height: AppSpacing.xs),
+                      Semantics(
+                        liveRegion: true,
+                        child: Text(
+                          _validationMessage!,
+                          style: textStyles.bodySmall?.copyWith(
+                            color: colors.error,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
-              ],
-              if (_validationMessage != null) ...[
-                const SizedBox(height: AppSpacing.xs),
-                Semantics(
-                  liveRegion: true,
-                  child: Text(
-                    _validationMessage!,
-                    style: textStyles.bodySmall?.copyWith(
-                      color: colors.error,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                ),
-              ],
+              ),
               const SizedBox(height: AppSpacing.md),
               Container(
                 width: double.infinity,
@@ -211,33 +224,11 @@ class _RideCancellationSheetState extends State<RideCancellationSheet> {
                   fontWeight: FontWeight.w500,
                 ),
                 secondary: OutlinedButton(
-                  style:
-                      OutlinedButton.styleFrom(
-                        minimumSize: const Size.fromHeight(
-                          AppSize.controlHeight,
+                  style: AppQuietInteraction.outlinedButtonStyle(context)
+                      .copyWith(
+                        backgroundColor: const WidgetStatePropertyAll(
+                          Colors.transparent,
                         ),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: AppSpacing.lg,
-                          vertical: AppSpacing.md,
-                        ),
-                        backgroundColor: Colors.transparent,
-                        foregroundColor: colors.onSurface,
-                        side: BorderSide(color: colors.outlineVariant),
-                        enableFeedback: false,
-                        splashFactory: NoSplash.splashFactory,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(AppRadius.lg),
-                        ),
-                        textStyle: textStyles.labelLarge?.copyWith(
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ).copyWith(
-                        overlayColor: WidgetStateProperty.resolveWith((states) {
-                          if (states.contains(WidgetState.focused)) {
-                            return colors.primary.withValues(alpha: 0.12);
-                          }
-                          return Colors.transparent;
-                        }),
                       ),
                   onPressed: _isSubmitting
                       ? null
@@ -246,36 +237,22 @@ class _RideCancellationSheetState extends State<RideCancellationSheet> {
                 ),
                 primary: FilledButton(
                   key: const ValueKey('confirm-driver-cancel-ride-button'),
-                  style:
-                      FilledButton.styleFrom(
-                        minimumSize: const Size.fromHeight(
-                          AppSize.controlHeight,
+                  style: AppQuietInteraction.filledButtonStyle(context)
+                      .copyWith(
+                        backgroundColor: WidgetStateProperty.resolveWith(
+                          (states) => states.contains(WidgetState.disabled)
+                              ? colors.surfaceContainerHighest
+                              : colors.error,
                         ),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: AppSpacing.lg,
-                          vertical: AppSpacing.md,
+                        foregroundColor: WidgetStateProperty.resolveWith(
+                          (states) => states.contains(WidgetState.disabled)
+                              ? colors.onSurfaceVariant.withValues(alpha: 0.38)
+                              : colors.onError,
                         ),
-                        backgroundColor: colors.error,
-                        foregroundColor: colors.onError,
-                        disabledBackgroundColor: colors.surfaceContainerHighest,
-                        disabledForegroundColor: colors.onSurfaceVariant
-                            .withValues(alpha: 0.38),
-                        elevation: 0,
-                        enableFeedback: false,
-                        splashFactory: NoSplash.splashFactory,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(AppRadius.lg),
+                        overlayColor: AppQuietInteraction.focusOverlay(
+                          colors.onError,
+                          alpha: 0.16,
                         ),
-                        textStyle: textStyles.labelLarge?.copyWith(
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ).copyWith(
-                        overlayColor: WidgetStateProperty.resolveWith((states) {
-                          if (states.contains(WidgetState.focused)) {
-                            return colors.onError.withValues(alpha: 0.16);
-                          }
-                          return Colors.transparent;
-                        }),
                       ),
                   onPressed: _selectedReason == null || _isSubmitting
                       ? null

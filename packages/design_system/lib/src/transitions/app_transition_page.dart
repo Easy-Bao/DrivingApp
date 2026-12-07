@@ -16,7 +16,7 @@ class AppTransitionPage<T> extends Page<T> {
     required this.child,
   }) : transitionKind = AppPageTransitionKind.push,
        reverseTransitionDuration =
-           reverseTransitionDuration ?? transitionDuration;
+           reverseTransitionDuration ?? AppTransitions.pushReverseDuration;
 
   const AppTransitionPage.fade({
     super.key,
@@ -29,7 +29,7 @@ class AppTransitionPage<T> extends Page<T> {
   }) : transitionKind = AppPageTransitionKind.fade,
        fromRight = true,
        reverseTransitionDuration =
-           reverseTransitionDuration ?? transitionDuration;
+           reverseTransitionDuration ?? AppTransitions.fadeReverseDuration;
 
   const AppTransitionPage.modal({
     super.key,
@@ -42,7 +42,7 @@ class AppTransitionPage<T> extends Page<T> {
   }) : transitionKind = AppPageTransitionKind.modal,
        fromRight = true,
        reverseTransitionDuration =
-           reverseTransitionDuration ?? transitionDuration;
+           reverseTransitionDuration ?? AppTransitions.modalReverseDuration;
 
   const AppTransitionPage.none({
     super.key,
@@ -90,7 +90,7 @@ class AppTransitionPage<T> extends Page<T> {
         final slide = Tween<Offset>(
           begin: const Offset(0.0, 1.0),
           end: Offset.zero,
-        ).animate(cachedRouteTransitionCurve(animation));
+        ).animate(cachedSheetTransitionCurve(animation));
         return SlideTransition(position: slide, child: child);
       case AppPageTransitionKind.none:
         return child;

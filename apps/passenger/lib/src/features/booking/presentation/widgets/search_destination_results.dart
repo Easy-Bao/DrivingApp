@@ -71,18 +71,20 @@ class const SearchDestinationResults({
             horizontal: 8,
             vertical: 4,
           ),
-          leading: Container(
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(
-              color: context.colorScheme.surfaceContainerHighest,
-              shape: BoxShape.circle,
-            ),
-            child: Center(
-              child: Icon(
-                _determinePlaceIcon(place.name),
-                color: context.colorScheme.onSurface,
-                size: 20,
+          leading: ExcludeSemantics(
+            child: Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                color: context.colorScheme.surfaceContainerHighest,
+                shape: BoxShape.circle,
+              ),
+              child: Center(
+                child: Icon(
+                  _determinePlaceIcon(place.name),
+                  color: context.colorScheme.onSurface,
+                  size: 20,
+                ),
               ),
             ),
           ),
@@ -100,14 +102,16 @@ class const SearchDestinationResults({
               drivingDistances,
               drivingDistanceRequests,
             ),
-            style: context.textStyles.bodySmall?.copyWith(
+            style: context.textStyles.bodySmall?.tabular.copyWith(
               color: context.colorScheme.onSurfaceVariant,
             ),
           ),
-          trailing: Icon(
-            LucideIcons.map_pin,
-            size: 18,
-            color: context.colorScheme.onSurface,
+          trailing: ExcludeSemantics(
+            child: Icon(
+              LucideIcons.map_pin,
+              size: 18,
+              color: context.colorScheme.onSurface,
+            ),
           ),
           onTap: () => onPlaceSelected(place),
         );

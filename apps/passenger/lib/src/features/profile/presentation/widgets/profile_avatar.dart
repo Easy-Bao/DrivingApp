@@ -74,12 +74,9 @@ class ProfileAvatar extends StatelessWidget {
                   splashColor: Colors.transparent,
                   highlightColor: Colors.transparent,
                   hoverColor: Colors.transparent,
-                  overlayColor: WidgetStateProperty.resolveWith((states) {
-                    if (states.contains(WidgetState.focused)) {
-                      return colorScheme.primary.withValues(alpha: 0.12);
-                    }
-                    return Colors.transparent;
-                  }),
+                  overlayColor: AppQuietInteraction.focusOverlay(
+                    colorScheme.primary,
+                  ),
                   child: avatarCircle,
                 ),
               ),
@@ -90,44 +87,46 @@ class ProfileAvatar extends StatelessWidget {
             Positioned(
               right: -4,
               bottom: -4,
-              child: Semantics(
-                button: true,
-                label: 'Change profile photo',
-                child: InkWell(
-                  key: const ValueKey<String>('passenger-profile-camera'),
-                  onTap: onCameraTap,
-                  enableFeedback: false,
-                  splashFactory: NoSplash.splashFactory,
-                  splashColor: Colors.transparent,
-                  highlightColor: Colors.transparent,
-                  hoverColor: Colors.transparent,
-                  overlayColor: WidgetStateProperty.resolveWith((states) {
-                    if (states.contains(WidgetState.focused)) {
-                      return colorScheme.primary.withValues(alpha: 0.16);
-                    }
-                    return Colors.transparent;
-                  }),
-                  customBorder: const CircleBorder(),
-                  child: SizedBox(
-                    width: cameraButtonSize,
-                    height: cameraButtonSize,
-                    child: Center(
-                      child: Container(
-                        width: 32,
-                        height: 32,
-                        decoration: BoxDecoration(
-                          color: colorScheme.primary,
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: context.canvasColor,
-                            width: 2.5,
+              child: Tooltip(
+                message: 'Change profile photo',
+                excludeFromSemantics: true,
+                child: Semantics(
+                  button: true,
+                  label: 'Change profile photo',
+                  child: InkWell(
+                    key: const ValueKey<String>('passenger-profile-camera'),
+                    onTap: onCameraTap,
+                    enableFeedback: false,
+                    splashFactory: NoSplash.splashFactory,
+                    splashColor: Colors.transparent,
+                    highlightColor: Colors.transparent,
+                    hoverColor: Colors.transparent,
+                    overlayColor: AppQuietInteraction.focusOverlay(
+                      colorScheme.primary,
+                      alpha: 0.16,
+                    ),
+                    customBorder: const CircleBorder(),
+                    child: SizedBox(
+                      width: cameraButtonSize,
+                      height: cameraButtonSize,
+                      child: Center(
+                        child: Container(
+                          width: 32,
+                          height: 32,
+                          decoration: BoxDecoration(
+                            color: colorScheme.primary,
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: context.canvasColor,
+                              width: 2.5,
+                            ),
                           ),
-                        ),
-                        alignment: Alignment.center,
-                        child: Icon(
-                          LucideIcons.camera,
-                          size: cameraIconSize,
-                          color: colorScheme.onPrimary,
+                          alignment: Alignment.center,
+                          child: Icon(
+                            LucideIcons.camera,
+                            size: cameraIconSize,
+                            color: colorScheme.onPrimary,
+                          ),
                         ),
                       ),
                     ),

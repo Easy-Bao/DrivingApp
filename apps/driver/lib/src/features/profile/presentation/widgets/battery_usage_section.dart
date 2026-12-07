@@ -49,20 +49,26 @@ class _BatteryUsageSectionState extends State<BatteryUsageSection>
 
   @override
   Widget build(BuildContext context) {
-    if (!_restricted) return const SizedBox.shrink();
-    return Padding(
-      padding: const EdgeInsets.only(top: AppSpacing.xxl),
-      child: AppSettingsSection(
-        label: 'Device',
-        children: [
-          AppSettingsNavigationTile(
-            icon: LucideIcons.battery_warning,
-            title: 'Battery use',
-            subtitle: 'Battery saver may delay ride requests',
-            onTap: () => unawaited(widget.openSettings()),
-          ),
-        ],
-      ),
+    return AnimatedSize(
+      duration: AppMotion.resolveDuration(context, AppMotion.medium),
+      curve: AppMotion.easeOut,
+      alignment: Alignment.topCenter,
+      child: _restricted
+          ? Padding(
+              padding: const EdgeInsets.only(top: AppSpacing.xxl),
+              child: AppSettingsSection(
+                label: 'Device',
+                children: [
+                  AppSettingsNavigationTile(
+                    icon: LucideIcons.battery_warning,
+                    title: 'Battery use',
+                    subtitle: 'Battery saver may delay ride requests',
+                    onTap: () => unawaited(widget.openSettings()),
+                  ),
+                ],
+              ),
+            )
+          : const SizedBox.shrink(),
     );
   }
 }

@@ -5,6 +5,7 @@ import 'package:design_system/src/theme/typography.dart';
 import 'package:design_system/src/tokens/palette.dart';
 import 'package:design_system/src/tokens/radius.dart';
 import 'package:design_system/src/tokens/size.dart';
+import 'package:design_system/src/tokens/spacing.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -96,7 +97,10 @@ class AppTheme._() {
         ),
         labelStyle: textTheme.labelLarge,
         secondaryLabelStyle: textTheme.labelLarge,
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.md,
+          vertical: AppSpacing.sm,
+        ),
       ),
       elevatedButtonTheme: AppComponentThemes.elevatedButton(colors, textTheme),
       navigationRailTheme: NavigationRailThemeData(
@@ -136,7 +140,7 @@ class AppTheme._() {
         subtitleTextStyle: textTheme.bodySmall?.copyWith(
           color: colors.onSurfaceVariant,
         ),
-        minVerticalPadding: 12,
+        minVerticalPadding: AppSpacing.md,
       ),
       tooltipTheme: TooltipThemeData(
         decoration: BoxDecoration(

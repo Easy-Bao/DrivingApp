@@ -20,19 +20,21 @@ class const RecentRideHistoryEmptyState({required this.isGuest, super.key})
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Container(
-                width: 52,
-                height: 52,
-                decoration: BoxDecoration(
-                  color: colors.surfaceContainerLowest,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: colors.outlineVariant),
-                ),
-                alignment: Alignment.center,
-                child: Icon(
-                  isGuest ? LucideIcons.compass : LucideIcons.clock,
-                  size: 21,
-                  color: colors.onSurfaceVariant,
+              ExcludeSemantics(
+                child: Container(
+                  width: 52,
+                  height: 52,
+                  decoration: BoxDecoration(
+                    color: colors.surfaceContainerLowest,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: colors.outlineVariant),
+                  ),
+                  alignment: Alignment.center,
+                  child: Icon(
+                    isGuest ? LucideIcons.compass : LucideIcons.clock,
+                    size: 21,
+                    color: colors.onSurfaceVariant,
+                  ),
                 ),
               ),
               const SizedBox(height: AppSpacing.lg),

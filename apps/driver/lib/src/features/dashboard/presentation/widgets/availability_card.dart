@@ -23,8 +23,8 @@ class AvailabilityCard extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: AppLayout.pagePadding),
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 250),
-        curve: Curves.easeInOut,
+        duration: AppMotion.resolveDuration(context, AppMotion.medium),
+        curve: AppMotion.easeOut,
         decoration: BoxDecoration(
           color: context.colorScheme.surface,
           borderRadius: BorderRadius.circular(AppRadius.lg),
@@ -79,36 +79,45 @@ class AvailabilityCard extends StatelessWidget {
               width: 64,
               height: AppSize.minimumTouchTarget,
               child: Center(
-                child: isToggling
-                    ? Semantics(
-                        label: 'Updating driver availability',
-                        child: SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: isOnline
-                                ? context.semanticColors.online
-                                : context.colorScheme.onSurfaceVariant,
+                child: AnimatedSwitcher(
+                  duration: AppMotion.resolveDuration(context, AppMotion.fast),
+                  switchInCurve: AppMotion.easeOut,
+                  switchOutCurve: AppMotion.easeOutReverse,
+                  child: isToggling
+                      ? Semantics(
+                          key: const ValueKey<bool>(true),
+                          label: 'Updating driver availability',
+                          child: SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: isOnline
+                                  ? context.semanticColors.online
+                                  : context.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                        )
+                      : MergeSemantics(
+                          key: const ValueKey<bool>(false),
+                          child: Semantics(
+                            label: 'Driver availability',
+                            child: Switch(
+                              value: isOnline,
+                              materialTapTargetSize:
+                                  MaterialTapTargetSize.padded,
+                              activeThumbColor:
+                                  context.semanticColors.onSuccess,
+                              activeTrackColor: context.semanticColors.online,
+                              inactiveThumbColor:
+                                  context.colorScheme.onSurfaceVariant,
+                              inactiveTrackColor:
+                                  context.colorScheme.surfaceContainerHighest,
+                              onChanged: blocksGoingOffline ? null : onChanged,
+                            ),
                           ),
                         ),
-                      )
-                    : MergeSemantics(
-                        child: Semantics(
-                          label: 'Driver availability',
-                          child: Switch(
-                            value: isOnline,
-                            materialTapTargetSize: MaterialTapTargetSize.padded,
-                            activeThumbColor: context.semanticColors.onSuccess,
-                            activeTrackColor: context.semanticColors.online,
-                            inactiveThumbColor:
-                                context.colorScheme.onSurfaceVariant,
-                            inactiveTrackColor:
-                                context.colorScheme.surfaceContainerHighest,
-                            onChanged: blocksGoingOffline ? null : onChanged,
-                          ),
-                        ),
-                      ),
+                ),
               ),
             ),
           ],
@@ -133,11 +142,20 @@ class _StatusPill extends StatelessWidget {
         ? context.semanticColors.onSuccess
         : context.colorScheme.onSurface;
 
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-      decoration: BoxDecoration(
-        color: statusColor,
-        borderRadius: BorderRadius.circular(AppRadius.pill),
+    return TweenAnimationBuilder<Color?>(
+      tween: ColorTween(begin: statusColor, end: statusColor),
+      duration: AppMotion.resolveDuration(context, AppMotion.fast),
+      curve: AppMotion.easeOut,
+      builder: (context, animatedColor, child) => Container(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.sm,
+          vertical: AppSpacing.xs,
+        ),
+        decoration: BoxDecoration(
+          color: animatedColor ?? statusColor,
+          borderRadius: BorderRadius.circular(AppRadius.pill),
+        ),
+        child: child,
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -147,7 +165,7 @@ class _StatusPill extends StatelessWidget {
           ExcludeSemantics(
             child: RepaintBoundary(
               child: FadeTransition(
-                opacity: isOnline
+                opacity: isOnline && !AppMotion.reduceMotion(context)
                     ? pulse.drive(Tween<double>(begin: 0.55, end: 1))
                     : kAlwaysCompleteAnimation,
                 child: Container(
@@ -163,7 +181,7 @@ class _StatusPill extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(width: 5),
+          const SizedBox(width: AppSpacing.xs),
           Text(
             isOnline ? 'ONLINE' : 'OFFLINE',
             style: context.textStyles.labelSmall?.copyWith(

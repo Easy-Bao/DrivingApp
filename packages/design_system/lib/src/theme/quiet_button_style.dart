@@ -84,6 +84,7 @@ class AppQuietInteraction._() {
     return OutlinedButton.styleFrom(
       backgroundColor: colors.surfaceContainerLowest,
       foregroundColor: foreground,
+      disabledForegroundColor: colors.onSurfaceVariant.withValues(alpha: 0.38),
       side: BorderSide(
         color: foregroundColor == null
             ? colors.outlineVariant

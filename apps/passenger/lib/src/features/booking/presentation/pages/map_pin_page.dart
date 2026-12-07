@@ -91,6 +91,7 @@ class _MapPinPageState()
 
   static const _idleGeocodeDelay = Duration(milliseconds: 200);
   late final AnimationController _pinAnimationController;
+  late final CurvedAnimation _pinLiftAnimation;
   double? _centerLat;
   double? _centerLng;
   MapPinMapConfig? _mapConfig;
@@ -104,8 +105,13 @@ class _MapPinPageState()
         widget.initialLongitude ?? LocationService.lastPosition?.longitude;
     _pinAnimationController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 180),
-      reverseDuration: const Duration(milliseconds: 220),
+      duration: AppMotion.fast,
+      reverseDuration: AppMotion.medium,
+    );
+    _pinLiftAnimation = CurvedAnimation(
+      parent: _pinAnimationController,
+      curve: AppMotion.easeOut,
+      reverseCurve: AppMotion.easeOutReverse,
     );
     _savedPlaceSearchController.addListener(_onSavedPlaceSearchChanged);
     _savedPlaceSearchFocusNode.addListener(_onSavedPlaceSearchFocusChanged);
@@ -127,8 +133,27 @@ class _MapPinPageState()
     _savedPlaceSearchFocusNode
       ..removeListener(_onSavedPlaceSearchFocusChanged)
       ..dispose();
+    _pinLiftAnimation.dispose();
     _pinAnimationController.dispose();
     super.dispose();
+  }
+
+  void _liftPin() {
+    if (!mounted) return;
+    if (AppMotion.reduceMotion(context)) {
+      _pinAnimationController.value = 0;
+      return;
+    }
+    unawaited(_pinAnimationController.forward());
+  }
+
+  void _settlePin() {
+    if (!mounted) return;
+    if (AppMotion.reduceMotion(context)) {
+      _pinAnimationController.value = 0;
+      return;
+    }
+    unawaited(_pinAnimationController.reverse());
   }
 
   void _onSavedPlaceSearchFocusChanged() {
@@ -326,7 +351,7 @@ class _MapPinPageState()
       setState(() => _showSavedPlaceResults = false);
     }
     _hasUserPannedMap = true;
-    unawaited(_pinAnimationController.forward());
+    _liftPin();
   }
 
   void _onMapIdle(AppMapController controller) {
@@ -352,7 +377,10 @@ class _MapPinPageState()
       (lat * 1e5).roundToDouble() / 1e5,
       (lng * 1e5).roundToDouble() / 1e5,
     );
-    if (point == _geocodedPoint && !_geocodeFailed) return;
+    if (point == _geocodedPoint && !_geocodeFailed) {
+      _settlePin();
+      return;
+    }
     _geocodedPoint = point;
     _geocodeFailed = false;
     final requestId = ++_geocodeRequestId;
@@ -393,7 +421,7 @@ class _MapPinPageState()
         _centerLng = lng;
         _isGeocoding = false;
       });
-      unawaited(_pinAnimationController.reverse());
+      _settlePin();
     }
   }
 
@@ -541,11 +569,9 @@ class _MapPinPageState()
           _buildMap(lat, lng),
           Center(
             child: AnimatedBuilder(
-              animation: _pinAnimationController,
+              animation: _pinLiftAnimation,
               builder: (context, child) {
-                final lift = Curves.easeOut.transform(
-                  _pinAnimationController.value,
-                );
+                final lift = _pinLiftAnimation.value;
                 return Transform.translate(
                   offset: Offset(
                     0,
@@ -556,9 +582,12 @@ class _MapPinPageState()
               },
               child: widget.flow == MapPinFlow.savedPlace
                   ? const MapSelectionMarker()
-                  : const Hero(
-                      tag: BookingRoutes.mapPinHeroTag,
-                      child: MapSelectionMarker(),
+                  : HeroMode(
+                      enabled: !AppMotion.reduceMotion(context),
+                      child: const Hero(
+                        tag: BookingRoutes.mapPinHeroTag,
+                        child: MapSelectionMarker(),
+                      ),
                     ),
             ),
           ),
@@ -597,7 +626,7 @@ class _MapPinPageState()
                       ),
                       Positioned(
                         left: 0,
-                        top: 3,
+                        top: 2,
                         child: AppMapBackButton(onPressed: _popOnce),
                       ),
                     ],
@@ -633,45 +662,54 @@ class _MapPinPageState()
       button: true,
       label: 'Search destination',
       hint: 'Opens destination search',
-      child: Hero(
-        tag: BookingRoutes.searchBarHeroTag,
-        createRectTween: (begin, end) => RectTween(begin: begin, end: end),
-        child: Material(
-          color: colors.surface.withValues(alpha: 0),
-          child: InkWell(
-            onTap: () => unawaited(_openDestinationSearch()),
-            borderRadius: BorderRadius.circular(AppRadius.pill),
-            child: Container(
-              height: 52,
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              decoration: BoxDecoration(
-                color: colors.surface,
-                border: Border.all(color: colors.outlineVariant),
-                borderRadius: BorderRadius.circular(AppRadius.pill),
+      child: HeroMode(
+        enabled: !AppMotion.reduceMotion(context),
+        child: Hero(
+          tag: BookingRoutes.searchBarHeroTag,
+          createRectTween: (begin, end) => RectTween(begin: begin, end: end),
+          child: Material(
+            color: colors.surface.withValues(alpha: 0),
+            child: InkWell(
+              onTap: () => unawaited(_openDestinationSearch()),
+              borderRadius: BorderRadius.circular(AppRadius.pill),
+              enableFeedback: false,
+              splashFactory: NoSplash.splashFactory,
+              overlayColor: AppQuietInteraction.focusOverlay(
+                colors.primary,
+                alpha: 0.08,
               ),
-              child: Row(
-                children: [
-                  SizedBox(
-                    width: AppSize.minimumTouchTarget,
-                    height: AppSize.minimumTouchTarget,
-                    child: Center(
-                      child: Icon(
-                        LucideIcons.search,
-                        color: colors.onSurface,
-                        size: 20,
+              child: Container(
+                height: 52,
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                decoration: BoxDecoration(
+                  color: colors.surface,
+                  border: Border.all(color: colors.outlineVariant),
+                  borderRadius: BorderRadius.circular(AppRadius.pill),
+                ),
+                child: Row(
+                  children: [
+                    SizedBox(
+                      width: AppSize.minimumTouchTarget,
+                      height: AppSize.minimumTouchTarget,
+                      child: Center(
+                        child: Icon(
+                          LucideIcons.search,
+                          color: colors.onSurface,
+                          size: 20,
+                        ),
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    'Search destination',
-                    style: context.textStyles.bodyLarge?.copyWith(
-                      color: colors.onSurfaceVariant,
-                      fontSize: 15,
-                      fontWeight: FontWeight.w400,
+                    const SizedBox(width: 8),
+                    Text(
+                      'Search destination',
+                      style: context.textStyles.bodyLarge?.copyWith(
+                        color: colors.onSurfaceVariant,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w400,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),

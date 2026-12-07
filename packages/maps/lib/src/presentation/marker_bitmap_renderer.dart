@@ -2,6 +2,7 @@ import 'dart:collection';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:design_system/design_system.dart';
 import 'package:foundation/foundation.dart';
 import 'package:maps/src/presentation/marker_style_and_motion.dart';
 import 'package:material_ui/material_ui.dart';
@@ -88,7 +89,8 @@ class MarkerBitmapRenderer._() {
         width: 250,
         fontSize: 18,
         fontWeight: FontWeight.w500,
-        color: TripMapMarkerStyle.labelForeground.withValues(alpha: 0.6),
+        color: AppPalette.gray600,
+        tabularFigures: true,
       );
     }
 
@@ -107,14 +109,19 @@ class MarkerBitmapRenderer._() {
     required double fontSize,
     required FontWeight fontWeight,
     required Color color,
+    bool tabularFigures = false,
   }) {
     final paragraphBuilder =
         ui.ParagraphBuilder(ui.ParagraphStyle(maxLines: 1, ellipsis: '…'))
           ..pushStyle(
             ui.TextStyle(
               color: color,
+              fontFamily: AppTypography.resolvedFontFamily,
               fontSize: fontSize,
               fontWeight: fontWeight,
+              fontFeatures: tabularFigures
+                  ? const [ui.FontFeature.tabularFigures()]
+                  : null,
             ),
           )
           ..addText(text);

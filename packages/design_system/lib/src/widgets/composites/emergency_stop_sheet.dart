@@ -59,13 +59,16 @@ class _AppEmergencyStopSheetState extends State<AppEmergencyStopSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              'End trip for safety?',
-              style: context.textStyles.titleLarge?.copyWith(
-                fontSize: 18,
-                fontWeight: FontWeight.w600,
-                letterSpacing: -0.2,
-                color: colors.onSurface,
+            Semantics(
+              header: true,
+              child: Text(
+                'End trip for safety?',
+                style: context.textStyles.titleLarge?.copyWith(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: -0.2,
+                  color: colors.onSurface,
+                ),
               ),
             ),
             const SizedBox(height: AppSpacing.xs),

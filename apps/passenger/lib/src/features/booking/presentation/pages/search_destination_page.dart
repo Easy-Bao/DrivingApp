@@ -89,11 +89,13 @@ class _SearchDestinationPageState()
     );
     _expandController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 350),
+      duration: AppMotion.standard,
+      reverseDuration: AppMotion.medium,
     );
     _expandAnimation = CurvedAnimation(
       parent: _expandController,
-      curve: Curves.fastOutSlowIn,
+      curve: AppMotion.easeOut,
+      reverseCurve: AppMotion.easeOutReverse,
     );
     _mapFadeAnimation = Tween<double>(
       begin: 1,
@@ -221,11 +223,21 @@ class _SearchDestinationPageState()
     }
   }
 
+  void _animateExpanded({required bool expanded}) {
+    if (mounted && AppMotion.reduceMotion(context)) {
+      _expandController.value = expanded ? 1 : 0;
+      return;
+    }
+    unawaited(
+      expanded ? _expandController.forward() : _expandController.reverse(),
+    );
+  }
+
   void _onFocusChanged() {
     if (_focusNode.hasFocus || _searchController.text.isNotEmpty) {
-      unawaited(_expandController.forward());
+      _animateExpanded(expanded: true);
     } else {
-      unawaited(_expandController.reverse());
+      _animateExpanded(expanded: false);
     }
     setState(() {});
   }
@@ -238,7 +250,7 @@ class _SearchDestinationPageState()
     if (_focusNode.hasFocus) {
       _focusNode.unfocus();
     } else if (_expandController.value > 0.5) {
-      unawaited(_expandController.reverse());
+      _animateExpanded(expanded: false);
     } else {
       _popOnce();
     }
@@ -289,13 +301,13 @@ class _SearchDestinationPageState()
     if (query.isEmpty) {
       _cubit.clearSearch();
       if (!_focusNode.hasFocus) {
-        unawaited(_expandController.reverse());
+        _animateExpanded(expanded: false);
       }
       setState(() {});
       return;
     }
 
-    unawaited(_expandController.forward());
+    _animateExpanded(expanded: true);
     final requestId = _cubit.startSearchPending();
     setState(() {});
     _debounce = Timer(
@@ -382,7 +394,7 @@ class _SearchDestinationPageState()
                 if (_focusNode.hasFocus) {
                   _focusNode.unfocus();
                 }
-                unawaited(_expandController.reverse());
+                _animateExpanded(expanded: false);
               },
               child: lat != null && lng != null
                   ? DestinationSearchMap(
@@ -434,43 +446,40 @@ class _SearchDestinationPageState()
                 ),
               ),
               Expanded(
-                child: FadeTransition(
-                  opacity: _resultsFadeAnimation,
-                  child: Material(
-                    color: context.colorScheme.surface.withValues(alpha: 0),
-                    child: SearchDestinationResults(
-                      places: displayList,
-                      hasQuery: hasQuery,
-                      isLoading: shouldShowLoading,
-                      isLoadingMoreNearby: state.isLoadingMoreNearby,
-                      bottomPadding: bottomPadding,
-                      scrollController: _scrollController,
-                      drivingDistances: state.drivingDistances,
-                      drivingDistanceRequests: state.drivingDistanceRequests,
-                      onPlaceSelected: _onPlaceSelected,
-                      errorMessage: hasQuery
-                          ? state.searchError
-                          : state.nearbyError,
-                      onRetry: () {
-                        MapProvider.clearLookupCaches();
-                        if (hasQuery) {
-                          final requestId = _cubit.startSearchPending();
-                          unawaited(
-                            _cubit.performSearch(
-                              _searchController.text,
-                              isAuthenticated: _isAuthenticated(),
-                              requestId: requestId,
-                            ),
-                          );
-                        } else if (_cubit.state.userLatitude == null ||
-                            _cubit.state.userLongitude == null) {
-                          unawaited(_initLocation());
-                        } else {
-                          _cubit.markNearbyRefreshing();
-                          unawaited(_cubit.loadNearbyPlaces());
-                        }
-                      },
-                    ),
+                child: Material(
+                  color: context.colorScheme.surface.withValues(alpha: 0),
+                  child: SearchDestinationResults(
+                    places: displayList,
+                    hasQuery: hasQuery,
+                    isLoading: shouldShowLoading,
+                    isLoadingMoreNearby: state.isLoadingMoreNearby,
+                    bottomPadding: bottomPadding,
+                    scrollController: _scrollController,
+                    drivingDistances: state.drivingDistances,
+                    drivingDistanceRequests: state.drivingDistanceRequests,
+                    onPlaceSelected: _onPlaceSelected,
+                    errorMessage: hasQuery
+                        ? state.searchError
+                        : state.nearbyError,
+                    onRetry: () {
+                      MapProvider.clearLookupCaches();
+                      if (hasQuery) {
+                        final requestId = _cubit.startSearchPending();
+                        unawaited(
+                          _cubit.performSearch(
+                            _searchController.text,
+                            isAuthenticated: _isAuthenticated(),
+                            requestId: requestId,
+                          ),
+                        );
+                      } else if (_cubit.state.userLatitude == null ||
+                          _cubit.state.userLongitude == null) {
+                        unawaited(_initLocation());
+                      } else {
+                        _cubit.markNearbyRefreshing();
+                        unawaited(_cubit.loadNearbyPlaces());
+                      }
+                    },
                   ),
                 ),
               ),
@@ -537,7 +546,13 @@ class _SearchDestinationPageState()
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     SizedBox(height: t * (topPadding + 62.0)),
-                                    if (t > 0.2) Expanded(child: resultsChild!),
+                                    if (t > 0.05)
+                                      Expanded(
+                                        child: FadeTransition(
+                                          opacity: _resultsFadeAnimation,
+                                          child: resultsChild!,
+                                        ),
+                                      ),
                                   ],
                                 ),
                               ),

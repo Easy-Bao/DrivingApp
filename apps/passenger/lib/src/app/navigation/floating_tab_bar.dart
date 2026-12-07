@@ -137,17 +137,18 @@ class const _InboxTabIcon({required this.color, required this.inboxCubit})
                   child: Container(
                     constraints: const BoxConstraints(minWidth: 16),
                     height: 16,
-                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.xs,
+                    ),
                     decoration: BoxDecoration(
                       color: context.colorScheme.error,
-                      shape: BoxShape.circle,
+                      borderRadius: BorderRadius.circular(AppRadius.pill),
                     ),
                     alignment: Alignment.center,
                     child: Text(
                       unreadCount > 99 ? '99+' : '$unreadCount',
-                      style: context.textStyles.labelSmall?.copyWith(
+                      style: context.textStyles.labelSmall?.tabular.copyWith(
                         color: context.colorScheme.onError,
-                        fontSize: 11,
                         fontWeight: FontWeight.w600,
                       ),
                     ),

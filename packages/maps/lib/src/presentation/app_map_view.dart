@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:design_system/design_system.dart';
 import 'package:mapbox_maps_flutter/mapbox_maps_flutter.dart' as mapbox;
 import 'package:maps/src/presentation/camera_service.dart';
 import 'package:material_ui/material_ui.dart' hide Route;
@@ -286,31 +287,59 @@ class _AppMapViewState extends State<AppMapView> {
         map,
         if (!_mapVisible)
           ColoredBox(
-            color: Theme.of(context).colorScheme.surfaceContainerHighest,
+            color: context.colorScheme.surfaceContainerHighest,
             child: Center(
               child: Semantics(
                 liveRegion: true,
                 child: Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (_mapLoadFailed) ...[
-                        const Text(
-                          'The map couldn’t load. Please try again.',
-                          textAlign: TextAlign.center,
-                        ),
-                        const SizedBox(height: 12),
-                        FilledButton(
-                          onPressed: () => setState(_resetMap),
-                          child: const Text('Retry'),
-                        ),
-                      ] else ...[
-                        const CircularProgressIndicator(),
-                        const SizedBox(height: 12),
-                        const Text('Loading map…'),
-                      ],
-                    ],
+                  padding: const EdgeInsets.all(AppSpacing.xxl),
+                  child: AnimatedSwitcher(
+                    duration: AppMotion.resolveDuration(
+                      context,
+                      AppMotion.fast,
+                    ),
+                    switchInCurve: AppMotion.easeOut,
+                    switchOutCurve: AppMotion.easeOutReverse,
+                    child: _mapLoadFailed
+                        ? Column(
+                            key: const ValueKey<bool>(true),
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                'The map couldn’t load. Please try again.',
+                                textAlign: TextAlign.center,
+                                style: context.textStyles.bodyMedium?.copyWith(
+                                  color: context.colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                              const SizedBox(height: AppSpacing.md),
+                              FilledButton(
+                                onPressed: () => setState(_resetMap),
+                                child: const Text('Retry'),
+                              ),
+                            ],
+                          )
+                        : Column(
+                            key: const ValueKey<bool>(false),
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const ExcludeSemantics(
+                                child: SizedBox.square(
+                                  dimension: 24,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: AppSpacing.md),
+                              Text(
+                                'Loading map…',
+                                style: context.textStyles.bodyMedium?.copyWith(
+                                  color: context.colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ],
+                          ),
                   ),
                 ),
               ),

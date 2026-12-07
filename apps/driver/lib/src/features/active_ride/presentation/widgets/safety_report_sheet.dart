@@ -41,36 +41,45 @@ class _SafetyReportButtonState extends State<SafetyReportButton> {
 
   @override
   Widget build(BuildContext context) {
-    if (_hasReported) {
-      final semanticColors = context.semanticColors;
-      return Semantics(
-        container: true,
-        liveRegion: true,
-        child: Padding(
-          key: const ValueKey('driver-safety-issue-reported'),
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.md,
-            vertical: AppSpacing.sm,
-          ),
-          child: Text(
-            'Issue reported',
-            style: context.textStyles.labelLarge?.copyWith(
-              color: semanticColors.onSuccessContainer,
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-        ),
-      );
-    }
-
+    final semanticColors = context.semanticColors;
     final canReport = widget.rideId != null && widget.rideId!.isNotEmpty;
-    return Tooltip(
-      message: 'Report a safety issue',
-      child: TextButton.icon(
-        onPressed: canReport ? _openReportSheet : null,
-        icon: const Icon(LucideIcons.flag_triangle_right),
-        label: const Text('Report an issue'),
-      ),
+    return AnimatedSwitcher(
+      duration: AppMotion.resolveDuration(context, AppMotion.fast),
+      switchInCurve: AppMotion.easeOut,
+      switchOutCurve: AppMotion.easeOutReverse,
+      child: _hasReported
+          ? Semantics(
+              key: const ValueKey<bool>(true),
+              container: true,
+              liveRegion: true,
+              child: Container(
+                key: const ValueKey('driver-safety-issue-reported'),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.md,
+                  vertical: AppSpacing.sm,
+                ),
+                decoration: BoxDecoration(
+                  color: semanticColors.successContainer,
+                  borderRadius: BorderRadius.circular(AppRadius.pill),
+                ),
+                child: Text(
+                  'Issue reported',
+                  style: context.textStyles.labelLarge?.copyWith(
+                    color: semanticColors.onSuccessContainer,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ),
+            )
+          : Tooltip(
+              key: const ValueKey<bool>(false),
+              message: 'Report a safety issue',
+              child: TextButton.icon(
+                onPressed: canReport ? _openReportSheet : null,
+                icon: const Icon(LucideIcons.flag_triangle_right),
+                label: const Text('Report an issue'),
+              ),
+            ),
     );
   }
 }

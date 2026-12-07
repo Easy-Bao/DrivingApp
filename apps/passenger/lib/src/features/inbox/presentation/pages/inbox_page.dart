@@ -26,7 +26,7 @@ class InboxPage extends StatefulWidget {
 
 class _InboxPageState extends State<InboxPage>
     with SingleTickerProviderStateMixin {
-  static const Duration _filterTransitionDuration = Duration(milliseconds: 240);
+  static const Duration _filterTransitionDuration = AppMotion.medium;
 
   late final InboxCubit _inboxCubit;
   late final AnimationController _filterTransitionController;
@@ -57,7 +57,7 @@ class _InboxPageState extends State<InboxPage>
     );
     _filterTransitionCurve = CurvedAnimation(
       parent: _filterTransitionController,
-      curve: Curves.easeOutCubic,
+      curve: AppMotion.easeOut,
     );
     unawaited(_initializeInbox());
   }
@@ -139,13 +139,15 @@ class _InboxPageState extends State<InboxPage>
   }
 
   Widget _wrapFilterTransition(Widget child) {
+    final reduceMotion = AppMotion.reduceMotion(context);
     return FadeTransition(
       opacity: _filterTransitionCurve,
       child: AnimatedBuilder(
         animation: _filterTransitionCurve,
         builder: (context, animatedChild) {
-          final dx =
-              _filterSlideDirection * 14 * (1 - _filterTransitionCurve.value);
+          final dx = reduceMotion
+              ? 0.0
+              : _filterSlideDirection * 14 * (1 - _filterTransitionCurve.value);
           return Transform.translate(
             offset: Offset(dx, 0),
             child: animatedChild,
@@ -447,10 +449,11 @@ class _InboxPageState extends State<InboxPage>
       _keptVisibleInUnreadFilter.clear();
       _keptVisibleRevision++;
     });
-    if (MediaQuery.disableAnimationsOf(context)) {
+    if (AppMotion.reduceMotion(context)) {
       _filterTransitionController.value = 1;
     } else {
-      unawaited(_filterTransitionController.forward(from: 0));
+      final start = _filterTransitionController.isAnimating ? 0.35 : 0.0;
+      unawaited(_filterTransitionController.forward(from: start));
     }
   }
 

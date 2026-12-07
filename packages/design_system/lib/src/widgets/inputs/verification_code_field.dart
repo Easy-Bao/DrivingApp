@@ -1,4 +1,6 @@
 import 'package:design_system/src/theme/theme_context.dart';
+import 'package:design_system/src/theme/typography.dart';
+import 'package:design_system/src/tokens/motion.dart';
 import 'package:design_system/src/tokens/radius.dart';
 import 'package:design_system/src/tokens/spacing.dart';
 import 'package:flutter/services.dart';
@@ -97,7 +99,12 @@ class _AppVerificationCodeFieldState extends State<AppVerificationCodeField> {
                         for (var index = 0; index < 6; index++) ...[
                           if (index > 0) const SizedBox(width: AppSpacing.sm),
                           Expanded(
-                            child: Container(
+                            child: AnimatedContainer(
+                              duration: AppMotion.resolveDuration(
+                                context,
+                                AppMotion.fast,
+                              ),
+                              curve: AppMotion.easeOut,
                               alignment: Alignment.center,
                               decoration: BoxDecoration(
                                 color: context.colorScheme.surface,
@@ -105,6 +112,14 @@ class _AppVerificationCodeFieldState extends State<AppVerificationCodeField> {
                                   AppRadius.sm,
                                 ),
                                 border: Border.all(
+                                  width:
+                                      errorText != null ||
+                                          (widget.focusNode.hasFocus &&
+                                              index ==
+                                                  widget.controller.text.length
+                                                      .clamp(0, 5))
+                                      ? 1.5
+                                      : 1.0,
                                   color: errorText != null
                                       ? context.colorScheme.error
                                       : widget.focusNode.hasFocus &&
@@ -121,7 +136,7 @@ class _AppVerificationCodeFieldState extends State<AppVerificationCodeField> {
                                   index < widget.controller.text.length
                                       ? widget.controller.text[index]
                                       : '',
-                                  style: context.textStyles.titleLarge,
+                                  style: context.textStyles.titleLarge?.tabular,
                                 ),
                               ),
                             ),
@@ -137,10 +152,13 @@ class _AppVerificationCodeFieldState extends State<AppVerificationCodeField> {
         ),
         if (errorText != null) ...[
           const SizedBox(height: AppSpacing.sm),
-          Text(
-            errorText,
-            style: context.textStyles.bodySmall?.copyWith(
-              color: context.colorScheme.error,
+          Semantics(
+            liveRegion: true,
+            child: Text(
+              errorText,
+              style: context.textStyles.bodySmall?.copyWith(
+                color: context.colorScheme.error,
+              ),
             ),
           ),
         ],

@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:design_system/src/theme/theme_context.dart';
+import 'package:design_system/src/theme/typography.dart';
+import 'package:design_system/src/tokens/motion.dart';
 import 'package:design_system/src/tokens/spacing.dart';
 import 'package:design_system/src/widgets/feedback/completion_view.dart';
 import 'package:design_system/src/widgets/inputs/verification_code_field.dart';
@@ -312,8 +314,11 @@ class _AppPasswordResetFlowState extends State<AppPasswordResetFlow> {
                   width: 20,
                   height: 20,
                   child: CircularProgressIndicator(
-                    color: context.colorScheme.onPrimary,
+                    color: context.colorScheme.primary,
                     strokeWidth: 2,
+                    semanticsLabel: _passwordStep
+                        ? 'Resetting password'
+                        : 'Verifying code',
                   ),
                 )
               : Text(_passwordStep ? 'Reset password' : 'Continue'),
@@ -352,6 +357,7 @@ class _AppPasswordResetFlowState extends State<AppPasswordResetFlow> {
                           : secondsRemaining == 0
                           ? 'Resend code'
                           : 'Resend in ${secondsRemaining ~/ 60}:${(secondsRemaining % 60).toString().padLeft(2, '0')}',
+                      style: context.textStyles.labelLarge?.tabular,
                     ),
                   ),
                 ),
@@ -496,38 +502,47 @@ class _AppPasswordResetFlowState extends State<AppPasswordResetFlow> {
         message,
         key: key,
         style: context.textStyles.bodySmall?.copyWith(
-          color: semanticColors.onSuccessContainer,
+          color: semanticColors.success,
           fontWeight: FontWeight.w500,
         ),
       ),
     );
   }
 
-  Widget _requirement(String label, bool met) => Semantics(
-    label: '$label, ${met ? 'met' : 'not met'}',
-    child: ExcludeSemantics(
-      child: Row(
-        children: [
-          Icon(
-            met ? LucideIcons.circle_check : LucideIcons.circle,
-            size: 18,
-            color: met
-                ? context.semanticColors.success
-                : context.colorScheme.onSurfaceVariant,
-          ),
-          const SizedBox(width: AppSpacing.sm),
-          Expanded(
-            child: Text(
-              label,
-              style: context.textStyles.bodySmall?.copyWith(
-                color: met
-                    ? context.semanticColors.success
-                    : context.colorScheme.onSurfaceVariant,
+  Widget _requirement(String label, bool met) {
+    final duration = AppMotion.resolveDuration(context, AppMotion.fast);
+    final color = met
+        ? context.semanticColors.success
+        : context.colorScheme.onSurfaceVariant;
+    return Semantics(
+      label: '$label, ${met ? 'met' : 'not met'}',
+      child: ExcludeSemantics(
+        child: Row(
+          children: [
+            AnimatedSwitcher(
+              duration: duration,
+              switchInCurve: AppMotion.easeOut,
+              switchOutCurve: AppMotion.easeOutReverse,
+              child: Icon(
+                met ? LucideIcons.circle_check : LucideIcons.circle,
+                key: ValueKey<bool>(met),
+                size: 18,
+                color: color,
               ),
             ),
-          ),
-        ],
+            const SizedBox(width: AppSpacing.sm),
+            Expanded(
+              child: AnimatedDefaultTextStyle(
+                duration: duration,
+                curve: AppMotion.easeOut,
+                style: (context.textStyles.bodySmall ?? const TextStyle())
+                    .copyWith(color: color),
+                child: Text(label),
+              ),
+            ),
+          ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 }

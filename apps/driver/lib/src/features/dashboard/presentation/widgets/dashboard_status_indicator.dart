@@ -54,45 +54,69 @@ class const DashboardStatusIndicator({
   Widget build(BuildContext context) {
     final colorScheme = context.colorScheme;
     final onlineColor = context.semanticColors.online;
+    final motion = AppMotion.resolveDuration(context, AppMotion.fast);
+    final animatePulse = isOnline && !AppMotion.reduceMotion(context);
 
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         ExcludeSemantics(
-          child: AnimatedBuilder(
-            animation: statusPulse,
-            builder: (context, child) {
-              final borderOpacity = isOnline
-                  ? 0.25 + statusPulse.value * 0.25
-                  : 1.0;
-              return Container(
-                width: 56,
-                height: 56,
-                decoration: BoxDecoration(
-                  color: isOnline
-                      ? onlineColor.withValues(alpha: 0.06)
-                      : colorScheme.surfaceContainerLowest,
-                  shape: BoxShape.circle,
-                  border: Border.all(
+          child: SizedBox.square(
+            dimension: 56,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                AnimatedContainer(
+                  duration: motion,
+                  curve: AppMotion.easeOut,
+                  decoration: BoxDecoration(
                     color: isOnline
-                        ? onlineColor.withValues(alpha: borderOpacity)
-                        : colorScheme.outlineVariant,
+                        ? onlineColor.withValues(alpha: 0.06)
+                        : colorScheme.surfaceContainerLowest,
+                    shape: BoxShape.circle,
+                    border: isOnline
+                        ? null
+                        : Border.all(color: colorScheme.outlineVariant),
                   ),
                 ),
-                alignment: Alignment.center,
-                child: child,
-              );
-            },
-            child: Icon(
-              isOnline ? LucideIcons.radio : LucideIcons.car_front,
-              size: 22,
-              color: isOnline ? onlineColor : colorScheme.onSurfaceVariant,
+                if (isOnline)
+                  RepaintBoundary(
+                    child: FadeTransition(
+                      opacity: animatePulse
+                          ? statusPulse.drive(
+                              Tween<double>(begin: 0.25, end: 0.5),
+                            )
+                          : const AlwaysStoppedAnimation<double>(0.4),
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          border: Border.all(color: onlineColor),
+                        ),
+                      ),
+                    ),
+                  ),
+                Center(
+                  child: AnimatedSwitcher(
+                    duration: motion,
+                    switchInCurve: AppMotion.easeOut,
+                    switchOutCurve: AppMotion.easeOutReverse,
+                    child: Icon(
+                      isOnline ? LucideIcons.radio : LucideIcons.car_front,
+                      key: ValueKey<bool>(isOnline),
+                      size: 22,
+                      color: isOnline
+                          ? onlineColor
+                          : colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
         ),
         const SizedBox(height: AppSpacing.lg),
         Text(
-          isOnline ? 'Ready for your next ride' : "You're offline",
+          isOnline ? 'Ready for your next ride' : 'You’re offline',
           textAlign: TextAlign.center,
           style: context.textStyles.titleMedium?.copyWith(
             fontWeight: FontWeight.w600,
@@ -100,7 +124,7 @@ class const DashboardStatusIndicator({
             color: colorScheme.onSurface,
           ),
         ),
-        const SizedBox(height: AppSpacing.xs + 2),
+        const SizedBox(height: AppSpacing.sm),
         ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 280),
           child: Text(

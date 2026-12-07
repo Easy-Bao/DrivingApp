@@ -5,6 +5,7 @@ import 'package:driver/src/features/notifications/domain/entities/driver_notific
 import 'package:driver/src/features/notifications/presentation/bloc/notifications_cubit.dart';
 import 'package:driver/src/features/notifications/presentation/bloc/notifications_state.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -20,73 +21,152 @@ class const NotificationsPage({super.key, this.now}) extends StatelessWidget {
       child: BlocBuilder<NotificationsCubit, NotificationsState>(
         builder: (context, state) {
           final clock = (now ?? DateTime.now)();
-          return RefreshIndicator(
-            color: context.colorScheme.onSurface,
-            onRefresh: cubit.load,
-            child: ListView(
-              physics: const AlwaysScrollableScrollPhysics(
-                parent: ClampingScrollPhysics(),
-              ),
-              padding: const EdgeInsets.fromLTRB(
-                AppLayout.pagePaddingWide,
-                AppSpacing.md,
-                AppLayout.pagePaddingWide,
-                48,
-              ),
-              children: [
-                if (state.errorMessage case final message?) ...[
-                  AppErrorBanner(
-                    message: message,
-                    onRetry: () => unawaited(cubit.load()),
-                    onDismiss: cubit.dismissError,
+          final colorScheme = context.colorScheme;
+          return LayoutBuilder(
+            builder: (context, constraints) {
+              final horizontalPadding = constraints.maxWidth < 360
+                  ? AppLayout.pagePadding
+                  : AppLayout.pagePaddingWide;
+              return RefreshIndicator(
+                color: colorScheme.onSurface,
+                onRefresh: cubit.load,
+                child: ListView(
+                  physics: const AlwaysScrollableScrollPhysics(
+                    parent: ClampingScrollPhysics(),
                   ),
-                  const SizedBox(height: AppSpacing.lg),
-                ],
-                if (state.hasUnread || state.hasMore)
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: TextButton(
-                      key: const ValueKey<String>(
-                        'driver-notifications-read-all',
+                  padding: EdgeInsets.fromLTRB(
+                    horizontalPadding,
+                    AppSpacing.md,
+                    horizontalPadding,
+                    AppSpacing.xxxl,
+                  ),
+                  children: [
+                    AnimatedSize(
+                      duration: AppMotion.resolveDuration(
+                        context,
+                        AppMotion.fast,
                       ),
-                      onPressed: () => unawaited(cubit.markAllRead()),
-                      child: const Text('Mark all read'),
+                      curve: AppMotion.easeOut,
+                      alignment: Alignment.topCenter,
+                      child: state.errorMessage != null
+                          ? Padding(
+                              padding: const EdgeInsets.only(
+                                bottom: AppSpacing.lg,
+                              ),
+                              child: AppErrorBanner(
+                                message: state.errorMessage!,
+                                onRetry: () => unawaited(cubit.load()),
+                                onDismiss: cubit.dismissError,
+                              ),
+                            )
+                          : const SizedBox.shrink(),
                     ),
-                  ),
-                if (state.isLoading && state.items.isEmpty)
-                  const LinearProgressIndicator(minHeight: 2)
-                else if (state.hasLoaded && state.items.isEmpty)
-                  Padding(
-                    padding: const EdgeInsets.only(top: AppSpacing.xxxl),
-                    child: Text(
-                      'No notifications yet.',
-                      textAlign: TextAlign.center,
-                      style: context.textStyles.bodyMedium?.copyWith(
-                        color: context.colorScheme.onSurfaceVariant,
+                    AnimatedSize(
+                      duration: AppMotion.resolveDuration(
+                        context,
+                        AppMotion.fast,
                       ),
+                      curve: AppMotion.easeOut,
+                      alignment: Alignment.topCenter,
+                      child: (state.hasUnread || state.hasMore)
+                          ? Align(
+                              alignment: Alignment.centerRight,
+                              child: TextButton(
+                                key: const ValueKey<String>(
+                                  'driver-notifications-read-all',
+                                ),
+                                style: AppQuietInteraction.textButtonStyle(
+                                  colorScheme,
+                                ),
+                                onPressed: () => unawaited(cubit.markAllRead()),
+                                child: const Text('Mark all read'),
+                              ),
+                            )
+                          : const SizedBox.shrink(),
                     ),
-                  ),
-                for (final item in state.items)
-                  _NotificationRow(
-                    notification: item,
-                    timeLabel: notificationTimeLabel(item.createdAt, clock),
-                    onTap: () => unawaited(cubit.markRead(item.id)),
-                  ),
-                if (state.hasMore)
-                  Padding(
-                    padding: const EdgeInsets.only(top: AppSpacing.lg),
-                    child: OutlinedButton(
-                      key: const ValueKey<String>('driver-notifications-more'),
-                      onPressed: state.isLoadingMore
-                          ? null
-                          : () => unawaited(cubit.loadMore()),
-                      child: Text(
-                        state.isLoadingMore ? 'Loading' : 'Show older',
+                    if (state.isLoading && state.items.isEmpty)
+                      const LinearProgressIndicator(minHeight: 2)
+                    else if (state.hasLoaded && state.items.isEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(top: AppSpacing.xxxl),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            ExcludeSemantics(
+                              child: Container(
+                                width: 52,
+                                height: 52,
+                                decoration: BoxDecoration(
+                                  color: colorScheme.surfaceContainerHighest,
+                                  shape: BoxShape.circle,
+                                ),
+                                alignment: Alignment.center,
+                                child: Icon(
+                                  LucideIcons.bell,
+                                  size: 22,
+                                  color: colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: AppSpacing.md),
+                            Text(
+                              'No notifications yet.',
+                              textAlign: TextAlign.center,
+                              style: context.textStyles.bodyMedium?.copyWith(
+                                color: colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                  ),
-              ],
-            ),
+                    for (var i = 0; i < state.items.length; i++) ...[
+                      _NotificationRow(
+                        notification: state.items[i],
+                        timeLabel: notificationTimeLabel(
+                          state.items[i].createdAt,
+                          clock,
+                        ),
+                        onTap: () =>
+                            unawaited(cubit.markRead(state.items[i].id)),
+                      ),
+                      if (i != state.items.length - 1)
+                        Divider(
+                          height: 1,
+                          thickness: 1,
+                          color: colorScheme.outlineVariant.withValues(
+                            alpha: 0.65,
+                          ),
+                        ),
+                    ],
+                    if (state.hasMore)
+                      Padding(
+                        padding: const EdgeInsets.only(top: AppSpacing.lg),
+                        child: OutlinedButton(
+                          key: const ValueKey<String>(
+                            'driver-notifications-more',
+                          ),
+                          style: AppQuietInteraction.outlinedButtonStyle(
+                            context,
+                          ),
+                          onPressed: state.isLoadingMore
+                              ? null
+                              : () => unawaited(cubit.loadMore()),
+                          child: state.isLoadingMore
+                              ? const SizedBox.square(
+                                  dimension: 18,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    semanticsLabel:
+                                        'Loading older notifications',
+                                  ),
+                                )
+                              : const Text('Show older'),
+                        ),
+                      ),
+                  ],
+                ),
+              );
+            },
           );
         },
       ),
@@ -136,59 +216,79 @@ class const _NotificationRow({
       button: unread,
       label: unread ? 'Unread' : null,
       child: InkWell(
-        onTap: onTap,
+        onTap: unread ? onTap : null,
+        enableFeedback: false,
+        splashFactory: NoSplash.splashFactory,
+        overlayColor: AppQuietInteraction.focusOverlay(colorScheme.primary),
         borderRadius: BorderRadius.circular(AppRadius.md),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Padding(
-                padding: const EdgeInsets.only(top: 6),
-                child: ExcludeSemantics(
-                  child: Container(
-                    width: 8,
-                    height: 8,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: unread ? colorScheme.primary : Colors.transparent,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(
+            minHeight: AppSize.minimumTouchTarget,
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.xs,
+              vertical: AppSpacing.md,
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: ExcludeSemantics(
+                    child: AnimatedOpacity(
+                      opacity: unread ? 1.0 : 0.0,
+                      duration: AppMotion.resolveDuration(
+                        context,
+                        AppMotion.fast,
+                      ),
+                      curve: AppMotion.easeOut,
+                      child: Container(
+                        width: 8,
+                        height: 8,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: colorScheme.primary,
+                        ),
+                      ),
                     ),
                   ),
                 ),
-              ),
-              const SizedBox(width: AppSpacing.md),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      notification.title,
-                      style: textStyles.titleSmall?.copyWith(
-                        fontWeight: unread ? FontWeight.w600 : FontWeight.w500,
-                        color: colorScheme.onSurface,
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        notification.title,
+                        style: textStyles.titleSmall?.copyWith(
+                          fontWeight: unread
+                              ? FontWeight.w600
+                              : FontWeight.w500,
+                          color: colorScheme.onSurface,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: AppSpacing.xs),
-                    Text(
-                      notification.body,
-                      style: textStyles.bodyMedium?.copyWith(
-                        color: colorScheme.onSurfaceVariant,
-                        height: 1.4,
-                      ),
-                    ),
-                    if (timeLabel.isNotEmpty) ...[
                       const SizedBox(height: AppSpacing.xs),
                       Text(
-                        timeLabel,
-                        style: textStyles.bodySmall?.copyWith(
+                        notification.body,
+                        style: textStyles.bodyMedium?.copyWith(
                           color: colorScheme.onSurfaceVariant,
                         ),
                       ),
+                      if (timeLabel.isNotEmpty) ...[
+                        const SizedBox(height: AppSpacing.xs),
+                        Text(
+                          timeLabel,
+                          style: textStyles.bodySmall?.tabular.copyWith(
+                            color: colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

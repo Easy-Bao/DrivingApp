@@ -58,7 +58,10 @@ class const TrackDriverPanel({
         : ride.displayDriverRating;
     final onTrip = isInTransit ?? ride.status == 'in_transit';
     final arrived = (hasArrived ?? ride.status == 'arrived') && !onTrip;
-    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final transitionDuration = AppMotion.resolveDuration(
+      context,
+      AppMotion.medium,
+    );
     final milestone = onTrip
         ? _PassengerTripMilestone(
             key: const ValueKey('passenger-milestone-in-transit'),
@@ -95,20 +98,25 @@ class const TrackDriverPanel({
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            AnimatedSwitcher(
-              duration: reduceMotion
-                  ? Duration.zero
-                  : const Duration(milliseconds: 220),
-              child: milestone == null
-                  ? const SizedBox.shrink()
-                  : Padding(
-                      key: milestone.key,
-                      padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                      child: Align(
-                        alignment: Alignment.centerLeft,
-                        child: milestone,
+            AnimatedSize(
+              duration: transitionDuration,
+              curve: AppMotion.easeOut,
+              alignment: Alignment.topLeft,
+              child: AnimatedSwitcher(
+                duration: transitionDuration,
+                switchInCurve: AppMotion.easeOut,
+                switchOutCurve: AppMotion.easeOutReverse,
+                child: milestone == null
+                    ? const SizedBox.shrink()
+                    : Padding(
+                        key: milestone.key,
+                        padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: milestone,
+                        ),
                       ),
-                    ),
+              ),
             ),
             Wrap(
               alignment: WrapAlignment.spaceBetween,
@@ -200,30 +208,34 @@ class const TrackDriverPanel({
                         vehicle,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: context.textStyles.bodySmall?.copyWith(
+                        style: context.textStyles.bodySmall?.tabular.copyWith(
                           color: colors.onSurfaceVariant,
                         ),
                       ),
                       if (rating != null && rating.trim().isNotEmpty) ...[
-                        const SizedBox(height: 4),
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              Icons.star_rounded,
-                              size: 16,
-                              color: context.semanticColors.rating,
-                            ),
-                            const SizedBox(width: 4),
-                            Text(
-                              rating,
-                              style: context.textStyles.labelSmall?.tabular
-                                  .copyWith(
-                                    color: colors.onSurface,
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                            ),
-                          ],
+                        const SizedBox(height: AppSpacing.xs),
+                        Semantics(
+                          label: '$rating out of 5 stars',
+                          excludeSemantics: true,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.star_rounded,
+                                size: 16,
+                                color: context.semanticColors.rating,
+                              ),
+                              const SizedBox(width: AppSpacing.xs),
+                              Text(
+                                rating,
+                                style: context.textStyles.labelSmall?.tabular
+                                    .copyWith(
+                                      color: colors.onSurface,
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                              ),
+                            ],
+                          ),
                         ),
                       ],
                     ],
@@ -237,7 +249,9 @@ class const TrackDriverPanel({
                       onPressed: onCall,
                       style:
                           IconButton.styleFrom(
-                            minimumSize: const Size.square(48),
+                            minimumSize: const Size.square(
+                              AppSize.minimumTouchTarget,
+                            ),
                             enableFeedback: false,
                             splashFactory: NoSplash.splashFactory,
                           ).copyWith(
@@ -251,13 +265,22 @@ class const TrackDriverPanel({
                   const SizedBox(width: AppSpacing.sm),
                   Badge(
                     isLabelVisible: unreadChatMessagesCount > 0,
-                    label: Text('$unreadChatMessagesCount'),
+                    label: Semantics(
+                      label: '$unreadChatMessagesCount unread',
+                      excludeSemantics: true,
+                      child: Text(
+                        '$unreadChatMessagesCount',
+                        style: context.textStyles.labelSmall?.tabular,
+                      ),
+                    ),
                     child: IconButton.filledTonal(
                       tooltip: 'Message driver',
                       onPressed: onChatDriverPressed,
                       style:
                           IconButton.styleFrom(
-                            minimumSize: const Size.square(48),
+                            minimumSize: const Size.square(
+                              AppSize.minimumTouchTarget,
+                            ),
                             enableFeedback: false,
                             splashFactory: NoSplash.splashFactory,
                           ).copyWith(

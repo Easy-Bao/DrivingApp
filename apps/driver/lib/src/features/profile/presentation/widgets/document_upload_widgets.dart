@@ -33,12 +33,7 @@ class const DocumentPhotoPreview({
           splashColor: Colors.transparent,
           highlightColor: Colors.transparent,
           hoverColor: Colors.transparent,
-          overlayColor: WidgetStateProperty.resolveWith((states) {
-            if (states.contains(WidgetState.focused)) {
-              return colorScheme.primary.withValues(alpha: 0.12);
-            }
-            return Colors.transparent;
-          }),
+          overlayColor: AppQuietInteraction.focusOverlay(colorScheme.primary),
           child: Container(
             key: const ValueKey('driver-document-empty-preview'),
             constraints: const BoxConstraints(minHeight: 184),
@@ -146,9 +141,10 @@ class const DocumentTypeSelector({
   @override
   Widget build(BuildContext context) {
     final colorScheme = context.colorScheme;
-    final animationDuration = MediaQuery.disableAnimationsOf(context)
-        ? Duration.zero
-        : const Duration(milliseconds: 200);
+    final animationDuration = AppMotion.resolveDuration(
+      context,
+      AppMotion.fast,
+    );
 
     return Container(
       padding: const EdgeInsets.all(AppSpacing.xs),
@@ -212,16 +208,11 @@ class const _DocumentTypeOption({
         splashColor: Colors.transparent,
         highlightColor: Colors.transparent,
         hoverColor: Colors.transparent,
-        overlayColor: WidgetStateProperty.resolveWith((states) {
-          if (states.contains(WidgetState.focused)) {
-            return colorScheme.primary.withValues(alpha: 0.12);
-          }
-          return Colors.transparent;
-        }),
+        overlayColor: AppQuietInteraction.focusOverlay(colorScheme.primary),
         borderRadius: BorderRadius.circular(AppRadius.md),
         child: AnimatedContainer(
           duration: duration,
-          curve: Curves.easeOutCubic,
+          curve: AppMotion.easeOut,
           constraints: const BoxConstraints(
             minHeight: AppSize.minimumTouchTarget,
           ),

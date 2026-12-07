@@ -124,8 +124,9 @@ class _VerifyOtpPageContentState extends State<_VerifyOtpPageContent> {
                     width: 20,
                     height: 20,
                     child: CircularProgressIndicator(
-                      color: context.colorScheme.onPrimary,
+                      color: context.colorScheme.onSurfaceVariant,
                       strokeWidth: 2,
+                      semanticsLabel: 'Verifying code',
                     ),
                   )
                 : const Text('Verify code'),
@@ -164,6 +165,9 @@ class _VerifyOtpPageContentState extends State<_VerifyOtpPageContent> {
                         : canResend
                         ? 'Resend code'
                         : 'Resend in ${seconds ~/ 60}:${(seconds % 60).toString().padLeft(2, '0')}',
+                    style: !canResend && state is! VerifyOtpResending
+                        ? context.textStyles.labelLarge?.tabular
+                        : null,
                   ),
                 ),
               ],

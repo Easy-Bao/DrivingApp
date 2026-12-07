@@ -807,8 +807,13 @@ class _DriverTripPageState extends State<DriverTripPage> {
                   Positioned.fill(
                     child:
                         _map ??
-                        const Center(
-                          child: Text('Map location is unavailable.'),
+                        Center(
+                          child: Text(
+                            'Map location is unavailable.',
+                            style: context.textStyles.bodyMedium?.copyWith(
+                              color: context.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
                         ),
                   ),
                   SafeArea(
@@ -827,23 +832,10 @@ class _DriverTripPageState extends State<DriverTripPage> {
                           key: const ValueKey<String>('driver-trip-back'),
                           tooltip: 'Back to dashboard',
                           onPressed: _isActing ? null : () => context.pop(),
-                          style:
-                              IconButton.styleFrom(
-                                foregroundColor: context.colorScheme.onSurface,
-                                shape: const CircleBorder(),
-                                enableFeedback: false,
-                                splashFactory: NoSplash.splashFactory,
-                              ).copyWith(
-                                overlayColor: WidgetStateProperty.resolveWith((
-                                  states,
-                                ) {
-                                  if (states.contains(WidgetState.focused)) {
-                                    return context.colorScheme.primary
-                                        .withValues(alpha: 0.12);
-                                  }
-                                  return Colors.transparent;
-                                }),
-                              ),
+                          style: AppQuietInteraction.iconButtonStyle(
+                            context.colorScheme,
+                            shape: const CircleBorder(),
+                          ),
                           icon: const Icon(LucideIcons.arrow_left, size: 20),
                         ),
                       ),
@@ -851,43 +843,67 @@ class _DriverTripPageState extends State<DriverTripPage> {
                   ),
                   ValueListenableBuilder<bool>(
                     valueListenable: _isFollowingRoute,
-                    builder: (context, following, _) => following
-                        ? const SizedBox.shrink()
-                        : Align(
-                            alignment: Alignment.topRight,
-                            child: SafeArea(
-                              child: Padding(
-                                padding: const EdgeInsets.all(AppSpacing.lg),
-                                child: Material(
-                                  color: context
-                                      .colorScheme
-                                      .surfaceContainerLowest,
-                                  shape: CircleBorder(
-                                    side: BorderSide(
-                                      color: context.colorScheme.outlineVariant,
-                                    ),
-                                  ),
-                                  elevation: 1,
-                                  shadowColor: context.colorScheme.shadow,
-                                  child: IconButton(
-                                    key: const ValueKey<String>(
-                                      'driver-trip-recenter',
-                                    ),
-                                    tooltip: 'Recenter map',
-                                    onPressed: _recenter,
-                                    style: AppQuietInteraction.iconButtonStyle(
-                                      context.colorScheme,
-                                      shape: const CircleBorder(),
-                                    ),
-                                    icon: const Icon(
-                                      LucideIcons.locate_fixed,
-                                      size: 20,
-                                    ),
+                    builder: (context, following, _) => Align(
+                      alignment: Alignment.topRight,
+                      child: SafeArea(
+                        child: Padding(
+                          padding: const EdgeInsets.all(AppSpacing.lg),
+                          child: AnimatedSwitcher(
+                            duration: AppMotion.resolveDuration(
+                              context,
+                              AppMotion.fast,
+                            ),
+                            switchInCurve: AppMotion.easeOut,
+                            switchOutCurve: AppMotion.easeOutReverse,
+                            transitionBuilder: (child, animation) =>
+                                FadeTransition(
+                                  opacity: animation,
+                                  child: ScaleTransition(
+                                    scale: Tween<double>(
+                                      begin: AppMotion.subtleScale,
+                                      end: 1.0,
+                                    ).animate(animation),
+                                    child: child,
                                   ),
                                 ),
-                              ),
-                            ),
+                            child: following
+                                ? const SizedBox.shrink(
+                                    key: ValueKey<bool>(true),
+                                  )
+                                : Material(
+                                    key: const ValueKey<bool>(false),
+                                    color: context
+                                        .colorScheme
+                                        .surfaceContainerLowest,
+                                    shape: CircleBorder(
+                                      side: BorderSide(
+                                        color:
+                                            context.colorScheme.outlineVariant,
+                                      ),
+                                    ),
+                                    elevation: 1,
+                                    shadowColor: context.colorScheme.shadow,
+                                    child: IconButton(
+                                      key: const ValueKey<String>(
+                                        'driver-trip-recenter',
+                                      ),
+                                      tooltip: 'Recenter map',
+                                      onPressed: _recenter,
+                                      style:
+                                          AppQuietInteraction.iconButtonStyle(
+                                            context.colorScheme,
+                                            shape: const CircleBorder(),
+                                          ),
+                                      icon: const Icon(
+                                        LucideIcons.locate_fixed,
+                                        size: 20,
+                                      ),
+                                    ),
+                                  ),
                           ),
+                        ),
+                      ),
+                    ),
                   ),
                   Align(
                     alignment: Alignment.bottomCenter,

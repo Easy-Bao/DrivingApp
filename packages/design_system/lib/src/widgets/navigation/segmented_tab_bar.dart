@@ -1,5 +1,6 @@
 import 'package:design_system/src/theme/quiet_button_style.dart';
 import 'package:design_system/src/theme/theme_context.dart';
+import 'package:design_system/src/tokens/motion.dart';
 import 'package:design_system/src/tokens/radius.dart';
 import 'package:design_system/src/tokens/size.dart';
 import 'package:design_system/src/tokens/spacing.dart';
@@ -23,7 +24,7 @@ class const AppSegmentedTabBar<T>({
   this.indicatorKey,
   this.itemKeyPrefix,
 }) extends StatelessWidget {
-  static const Duration _animationDuration = Duration(milliseconds: 240);
+  static const Duration _animationDuration = AppMotion.medium;
 
   final List<AppSegmentedTabOption<T>> options;
   final T selectedValue;
@@ -36,11 +37,10 @@ class const AppSegmentedTabBar<T>({
   @override
   Widget build(BuildContext context) {
     final colorScheme = context.colorScheme;
-    final disableAnimations =
-        MediaQuery.maybeDisableAnimationsOf(context) ?? false;
-    final animationDuration = disableAnimations
-        ? Duration.zero
-        : _animationDuration;
+    final animationDuration = AppMotion.resolveDuration(
+      context,
+      _animationDuration,
+    );
     final selectedIndex = options.indexWhere(
       (option) => option.value == selectedValue,
     );
@@ -89,7 +89,7 @@ class const AppSegmentedTabBar<T>({
                     : ValueKey<String>(indicatorKey!),
                 alignment: Alignment(alignmentX, 0),
                 duration: animationDuration,
-                curve: Curves.easeOutCubic,
+                curve: AppMotion.easeOut,
                 child: FractionallySizedBox(
                   widthFactor: 1 / options.length,
                   heightFactor: 1,
@@ -158,7 +158,7 @@ class const _AppSegmentedTabItem({
               padding: const EdgeInsets.only(top: AppSpacing.sm, bottom: 10),
               child: AnimatedDefaultTextStyle(
                 duration: animationDuration,
-                curve: Curves.easeOutCubic,
+                curve: AppMotion.easeOut,
                 style: labelStyle,
                 child: ExcludeSemantics(
                   child: Text(label, maxLines: 1, overflow: TextOverflow.fade),

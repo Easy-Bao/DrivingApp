@@ -43,6 +43,7 @@ class const ChatEmptyState({
         child: CircularProgressIndicator(
           strokeWidth: 2,
           color: colors.onSurface,
+          semanticsLabel: 'Loading messages',
         ),
       );
     }
@@ -66,10 +67,13 @@ class const ChatEmptyState({
                   ),
                 ),
                 const SizedBox(height: AppSpacing.lg),
-                OutlinedButton(
-                  onPressed: onRetry,
-                  style: AppQuietInteraction.outlinedButtonStyle(context),
-                  child: const Text('Try again', textAlign: TextAlign.center),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 320),
+                  child: OutlinedButton(
+                    onPressed: onRetry,
+                    style: AppQuietInteraction.outlinedButtonStyle(context),
+                    child: const Text('Try again', textAlign: TextAlign.center),
+                  ),
                 ),
               ],
             ),

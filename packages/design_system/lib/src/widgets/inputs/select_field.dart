@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:design_system/src/tokens/motion.dart';
 import 'package:design_system/src/tokens/radius.dart';
 import 'package:design_system/src/tokens/size.dart';
 import 'package:design_system/src/tokens/spacing.dart';
@@ -96,9 +97,10 @@ class _AppSelectFieldState<T> extends State<AppSelectField<T>> {
     final box = renderObject;
     final overlay = overlayRenderObject;
     final origin = box.localToGlobal(
-      Offset(0, box.size.height + 4),
+      Offset(0, box.size.height + AppSpacing.xs),
       ancestor: overlay,
     );
+    final colors = Theme.of(context).colorScheme;
     return showMenu<T>(
       context: context,
       position: RelativeRect.fromRect(
@@ -110,10 +112,19 @@ class _AppSelectFieldState<T> extends State<AppSelectField<T>> {
         maxWidth: box.size.width,
         maxHeight: 300,
       ),
-      color: Theme.of(context).colorScheme.surface,
+      popUpAnimationStyle: AppMotion.reduceMotion(context)
+          ? AnimationStyle.noAnimation
+          : const AnimationStyle(
+              duration: AppMotion.fast,
+              reverseDuration: AppMotion.press,
+              curve: AppMotion.easeOut,
+              reverseCurve: AppMotion.easeOutReverse,
+            ),
+      color: colors.surface,
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppRadius.md),
+        side: BorderSide(color: colors.outlineVariant),
       ),
       items: [
         for (final option in widget.options)
@@ -166,7 +177,12 @@ class _AppSelectFieldState<T> extends State<AppSelectField<T>> {
       enabled: enabled,
       suffixIcon:
           widget.decoration.suffixIcon ??
-          Icon(_isMenuOpen ? LucideIcons.chevron_up : LucideIcons.chevron_down),
+          AnimatedRotation(
+            turns: _isMenuOpen ? 0.5 : 0.0,
+            duration: AppMotion.resolveDuration(context, AppMotion.fast),
+            curve: AppMotion.easeOut,
+            child: const Icon(LucideIcons.chevron_down),
+          ),
     );
     final border = decoration.border;
     final borderRadius = border is OutlineInputBorder
@@ -241,10 +257,13 @@ class _AppSelectMenu<T> extends StatelessWidget {
           shrinkWrap: true,
           padding: EdgeInsets.zero,
           children: [
-            Text(
-              title,
-              style: Theme.of(context).textTheme.titleMedium
-                  ?.copyWith(fontWeight: FontWeight.w600),
+            Semantics(
+              header: true,
+              child: Text(
+                title,
+                style: Theme.of(context).textTheme.titleMedium
+                    ?.copyWith(fontWeight: FontWeight.w600),
+              ),
             ),
             const SizedBox(height: AppSpacing.md),
             for (final option in options) ...[

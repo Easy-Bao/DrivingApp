@@ -1,4 +1,5 @@
 import 'package:design_system/design_system.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:passenger/src/features/booking/presentation/widgets/map_pin_bottom_sheet.dart';
@@ -62,5 +63,28 @@ void main() {
     expect(find.byType(CircularProgressIndicator), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey<String>('map-pin-locate')));
     expect(result.taps, isEmpty);
+  });
+
+  testWidgets('exposes locate semantic tap only when not locating', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+
+    final idle = await pumpSheet(tester);
+    tester.semantics.tap(find.semantics.byLabel('Use my current location'));
+    await tester.pump();
+    expect(idle.taps, ['locate']);
+
+    final locating = await pumpSheet(tester, isLocatingCurrent: true);
+    expect(
+      tester
+          .getSemantics(find.bySemanticsLabel('Use my current location'))
+          .getSemanticsData()
+          .hasAction(SemanticsAction.tap),
+      isFalse,
+    );
+    expect(locating.taps, isEmpty);
+
+    semantics.dispose();
   });
 }

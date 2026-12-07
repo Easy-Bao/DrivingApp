@@ -132,6 +132,7 @@ class _SignUpFormState extends State<_SignUpForm> {
     Iterable<String>? autofillHints,
     TextCapitalization capitalization = TextCapitalization.none,
     bool obscure = false,
+    bool useTabular = false,
     Widget? suffix,
   }) {
     final isLast = field == _Field.values.last;
@@ -156,6 +157,7 @@ class _SignUpFormState extends State<_SignUpForm> {
             obscureText: obscure,
             autocorrect: false,
             enableSuggestions: !obscure,
+            style: useTabular ? context.textStyles.bodyLarge?.tabular : null,
             onSubmitted: isLast ? (_) => _submit() : null,
             onChanged: (_) {
               if (_errors[field] != null) {
@@ -185,12 +187,24 @@ class _SignUpFormState extends State<_SignUpForm> {
           title: 'Become a driver',
           description:
               'Create your account, then upload your documents for review.',
-          onBack: isLoading ? null : () => context.pop(),
+          onBack: () {
+            if (!isLoading) context.pop();
+          },
           children: [
-            if (state is SignUpFailure) ...[
-              AppErrorBanner(message: state.message, onRetry: _submit),
-              const SizedBox(height: AppSpacing.lg),
-            ],
+            AnimatedSize(
+              duration: AppMotion.resolveDuration(context, AppMotion.fast),
+              curve: AppMotion.easeOut,
+              alignment: Alignment.topCenter,
+              child: state is SignUpFailure
+                  ? Padding(
+                      padding: const EdgeInsets.only(bottom: AppSpacing.lg),
+                      child: AppErrorBanner(
+                        message: state.message,
+                        onRetry: _submit,
+                      ),
+                    )
+                  : const SizedBox.shrink(),
+            ),
             AutofillGroup(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -219,6 +233,7 @@ class _SignUpFormState extends State<_SignUpForm> {
                     enabled: !isLoading,
                     keyboardType: TextInputType.phone,
                     autofillHints: const [AutofillHints.telephoneNumber],
+                    useTabular: true,
                   ),
                   _field(
                     field: _Field.password,
@@ -257,6 +272,7 @@ class _SignUpFormState extends State<_SignUpForm> {
                     hint: 'ABC 1234',
                     enabled: !isLoading,
                     capitalization: TextCapitalization.characters,
+                    useTabular: true,
                   ),
                 ],
               ),
@@ -269,8 +285,9 @@ class _SignUpFormState extends State<_SignUpForm> {
                   ? SizedBox.square(
                       dimension: 20,
                       child: CircularProgressIndicator(
-                        color: context.colorScheme.onPrimary,
+                        color: context.colorScheme.primary,
                         strokeWidth: 2,
+                        semanticsLabel: 'Creating account',
                       ),
                     )
                   : const Text('Create account'),

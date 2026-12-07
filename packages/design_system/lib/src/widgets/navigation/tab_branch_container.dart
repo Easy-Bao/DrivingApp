@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:design_system/src/tokens/motion.dart';
 import 'package:material_ui/material_ui.dart';
 
 class const AppTabBranchContainer({
@@ -13,7 +14,7 @@ class const AppTabBranchContainer({
   required this.pageViewKey,
   this.allowUserNavigation = true,
 }) extends StatefulWidget {
-  static const pageAnimationDuration = Duration(milliseconds: 280);
+  static const pageAnimationDuration = AppMotion.standard;
 
   final int currentIndex;
   final List<Widget> children;
@@ -172,8 +173,9 @@ class _AppTabBranchContainerState extends State<AppTabBranchContainer> {
 
   void _animateToPage(int index) {
     if (!_pageController.hasClients) return;
-    if (_pageController.page?.round() == index) return;
-    if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) {
+    final currentPage = _pageController.page;
+    if (currentPage != null && (currentPage - index).abs() < 0.001) return;
+    if (AppMotion.reduceMotion(context)) {
       _pageController.jumpToPage(index);
       return;
     }
@@ -181,7 +183,7 @@ class _AppTabBranchContainerState extends State<AppTabBranchContainer> {
       _pageController.animateToPage(
         index,
         duration: AppTabBranchContainer.pageAnimationDuration,
-        curve: Curves.easeOutCubic,
+        curve: AppMotion.easeOut,
       ),
     );
   }

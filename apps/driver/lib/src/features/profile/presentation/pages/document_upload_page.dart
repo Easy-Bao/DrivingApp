@@ -243,7 +243,7 @@ class _DocumentUploadPageState extends State<DocumentUploadPage> {
             onBack: () {
               if (!state.isUploading) _handleBack();
             },
-            maxWidth: 560,
+            maxWidth: AppLayout.pageMaxWidth,
             child: _buildBody(context),
           ),
         ),
@@ -291,16 +291,34 @@ class _DocumentUploadPageState extends State<DocumentUploadPage> {
                       height: 1.45,
                     ),
                   ),
-                  if (state.summaryMessage case final summaryMessage?) ...[
-                    const SizedBox(height: AppSpacing.md),
-                    AppErrorBanner(
-                      message: summaryMessage,
-                      onRetry: () => unawaited(
-                        BlocProvider.of<DocumentUploadCubit>(context)
-                            .loadSummary(),
-                      ),
+                  AnimatedSize(
+                    duration: AppMotion.resolveDuration(
+                      context,
+                      AppMotion.fast,
                     ),
-                  ],
+                    curve: AppMotion.easeOut,
+                    alignment: Alignment.topCenter,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (state.isLoadingSummary) ...[
+                          const SizedBox(height: AppSpacing.md),
+                          const LinearProgressIndicator(minHeight: 2),
+                        ],
+                        if (state.summaryMessage
+                            case final summaryMessage?) ...[
+                          const SizedBox(height: AppSpacing.md),
+                          AppErrorBanner(
+                            message: summaryMessage,
+                            onRetry: () => unawaited(
+                              BlocProvider.of<DocumentUploadCubit>(context)
+                                  .loadSummary(),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
                   const SizedBox(height: AppSpacing.lg),
                   DocumentTypeSelector(
                     selected: _type,
@@ -314,55 +332,44 @@ class _DocumentUploadPageState extends State<DocumentUploadPage> {
                     isUploading: state.isUploading,
                     onChoosePhoto: _choosePhoto,
                   ),
-                  if (_draftError case final draftError?) ...[
-                    const SizedBox(height: AppSpacing.md),
-                    Semantics(
-                      liveRegion: true,
-                      child: Text(
-                        draftError,
-                        key: const ValueKey('driver-document-upload-error'),
-                        style: textStyles.bodySmall?.copyWith(
-                          color: colorScheme.error,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
+                  AnimatedSize(
+                    duration: AppMotion.resolveDuration(
+                      context,
+                      AppMotion.fast,
                     ),
-                  ],
+                    curve: AppMotion.easeOut,
+                    alignment: Alignment.topLeft,
+                    child: _draftError != null
+                        ? Padding(
+                            padding: const EdgeInsets.only(top: AppSpacing.md),
+                            child: Semantics(
+                              liveRegion: true,
+                              child: Text(
+                                _draftError!,
+                                key: const ValueKey(
+                                  'driver-document-upload-error',
+                                ),
+                                style: textStyles.bodySmall?.copyWith(
+                                  color: colorScheme.error,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ),
+                          )
+                        : const SizedBox.shrink(),
+                  ),
                   const SizedBox(height: AppSpacing.lg),
                   OutlinedButton(
                     key: const ValueKey('driver-document-choose-photo'),
                     onPressed: state.isUploading
                         ? null
                         : () => _choosePhoto(source: ImageSource.camera),
-                    style:
-                        OutlinedButton.styleFrom(
-                          minimumSize: const Size.fromHeight(
-                            AppSize.controlHeight,
-                          ),
+                    style: AppQuietInteraction.outlinedButtonStyle(context)
+                        .copyWith(
                           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: AppSpacing.lg,
-                            vertical: AppSpacing.sm,
+                          backgroundColor: const WidgetStatePropertyAll(
+                            Colors.transparent,
                           ),
-                          foregroundColor: colorScheme.onSurface,
-                          backgroundColor: Colors.transparent,
-                          side: BorderSide(color: colorScheme.outlineVariant),
-                          enableFeedback: false,
-                          splashFactory: NoSplash.splashFactory,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(AppRadius.lg),
-                          ),
-                        ).copyWith(
-                          overlayColor: WidgetStateProperty.resolveWith((
-                            states,
-                          ) {
-                            if (states.contains(WidgetState.focused)) {
-                              return colorScheme.primary.withValues(
-                                alpha: 0.12,
-                              );
-                            }
-                            return Colors.transparent;
-                          }),
                         ),
                     child: Text(
                       _draftBytes == null ? 'Take a photo' : 'Retake photo',
@@ -375,83 +382,34 @@ class _DocumentUploadPageState extends State<DocumentUploadPage> {
                     onPressed: state.isUploading
                         ? null
                         : () => _choosePhoto(source: ImageSource.gallery),
-                    style:
-                        OutlinedButton.styleFrom(
-                          minimumSize: const Size.fromHeight(
-                            AppSize.controlHeight,
-                          ),
+                    style: AppQuietInteraction.outlinedButtonStyle(context)
+                        .copyWith(
                           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: AppSpacing.lg,
-                            vertical: AppSpacing.sm,
+                          backgroundColor: const WidgetStatePropertyAll(
+                            Colors.transparent,
                           ),
-                          foregroundColor: colorScheme.onSurface,
-                          backgroundColor: Colors.transparent,
-                          side: BorderSide(color: colorScheme.outlineVariant),
-                          enableFeedback: false,
-                          splashFactory: NoSplash.splashFactory,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(AppRadius.lg),
-                          ),
-                        ).copyWith(
-                          overlayColor: WidgetStateProperty.resolveWith((
-                            states,
-                          ) {
-                            if (states.contains(WidgetState.focused)) {
-                              return colorScheme.primary.withValues(
-                                alpha: 0.12,
-                              );
-                            }
-                            return Colors.transparent;
-                          }),
                         ),
                     child: const Text(
                       'Choose from gallery',
                       textAlign: TextAlign.center,
                     ),
                   ),
-                  const SizedBox(height: AppSpacing.sm + 2),
+                  const SizedBox(height: AppSpacing.md),
                   FilledButton(
                     key: const ValueKey('driver-document-submit'),
                     onPressed: _draftBytes == null || state.isUploading
                         ? null
                         : _submit,
-                    style:
-                        FilledButton.styleFrom(
-                          minimumSize: const Size.fromHeight(
-                            AppSize.controlHeight,
-                          ),
-                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: AppSpacing.lg,
-                            vertical: AppSpacing.sm,
-                          ),
-                          backgroundColor: colorScheme.primary,
-                          foregroundColor: colorScheme.onPrimary,
-                          elevation: 0,
-                          enableFeedback: false,
-                          splashFactory: NoSplash.splashFactory,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(AppRadius.lg),
-                          ),
-                        ).copyWith(
-                          overlayColor: WidgetStateProperty.resolveWith((
-                            states,
-                          ) {
-                            if (states.contains(WidgetState.focused)) {
-                              return colorScheme.onPrimary.withValues(
-                                alpha: 0.16,
-                              );
-                            }
-                            return Colors.transparent;
-                          }),
-                        ),
+                    style: AppQuietInteraction.filledButtonStyle(
+                      context,
+                    ).copyWith(tapTargetSize: MaterialTapTargetSize.shrinkWrap),
                     child: state.isUploading
                         ? SizedBox.square(
                             dimension: 20,
                             child: CircularProgressIndicator(
                               strokeWidth: 2,
-                              color: colorScheme.onPrimary,
+                              color: colorScheme.primary,
+                              semanticsLabel: 'Uploading document',
                             ),
                           )
                         : const Text(

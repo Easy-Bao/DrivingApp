@@ -136,34 +136,49 @@ class _SigninPageContentState extends State<_SigninPageContent> {
             ),
           ),
           children: [
-            if (_showSessionExpiredNotice && state is! SignInFailure) ...[
-              Semantics(
-                liveRegion: true,
-                child: Container(
-                  key: const ValueKey<String>('driver-session-expired-notice'),
-                  padding: const EdgeInsets.all(AppSpacing.md),
-                  decoration: BoxDecoration(
-                    color: context.semanticColors.warningContainer,
-                    borderRadius: BorderRadius.circular(AppRadius.md),
-                  ),
-                  child: Text(
-                    'Your session expired. Sign in again to continue.',
-                    style: context.textStyles.bodySmall?.copyWith(
-                      color: context.semanticColors.onWarningContainer,
-                      fontWeight: FontWeight.w500,
+            AnimatedSize(
+              duration: AppMotion.resolveDuration(context, AppMotion.fast),
+              curve: AppMotion.easeOut,
+              alignment: Alignment.topCenter,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (_showSessionExpiredNotice && state is! SignInFailure) ...[
+                    Semantics(
+                      liveRegion: true,
+                      child: Container(
+                        key: const ValueKey<String>(
+                          'driver-session-expired-notice',
+                        ),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.lg,
+                          vertical: AppSpacing.md,
+                        ),
+                        decoration: BoxDecoration(
+                          color: context.semanticColors.warningContainer,
+                          borderRadius: BorderRadius.circular(AppRadius.lg),
+                        ),
+                        child: Text(
+                          'Your session expired. Sign in again to continue.',
+                          style: context.textStyles.bodySmall?.copyWith(
+                            color: context.semanticColors.onWarningContainer,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ),
                     ),
-                  ),
-                ),
+                    const SizedBox(height: AppSpacing.lg),
+                  ],
+                  if (state is SignInFailure) ...[
+                    AppErrorBanner(
+                      message: state.errorMessage,
+                      onRetry: () => _submitSignIn(context),
+                    ),
+                    const SizedBox(height: AppSpacing.lg),
+                  ],
+                ],
               ),
-              const SizedBox(height: AppSpacing.lg),
-            ],
-            if (state is SignInFailure) ...[
-              AppErrorBanner(
-                message: state.errorMessage,
-                onRetry: () => _submitSignIn(context),
-              ),
-              const SizedBox(height: AppSpacing.lg),
-            ],
+            ),
             AutofillGroup(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -254,8 +269,9 @@ class _SigninPageContentState extends State<_SigninPageContent> {
                       width: 20,
                       height: 20,
                       child: CircularProgressIndicator(
-                        color: context.colorScheme.onPrimary,
+                        color: context.colorScheme.primary,
                         strokeWidth: 2,
+                        semanticsLabel: 'Signing in',
                       ),
                     )
                   : const Text('Sign in'),

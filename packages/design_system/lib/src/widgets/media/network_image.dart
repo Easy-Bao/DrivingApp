@@ -1,4 +1,5 @@
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:design_system/src/tokens/motion.dart';
 import 'package:design_system/src/tokens/palette.dart';
 import 'package:design_system/src/tokens/radius.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
@@ -74,6 +75,10 @@ class const AppNetworkImage({
           memCacheWidth: memCacheWidth,
           memCacheHeight: memCacheHeight,
           fit: fit,
+          fadeInDuration: AppMotion.resolveDuration(context, AppMotion.fast),
+          fadeInCurve: AppMotion.easeOut,
+          fadeOutDuration: AppMotion.resolveDuration(context, AppMotion.fast),
+          fadeOutCurve: AppMotion.easeOut,
           placeholder: (context, _) => Container(
             width: width,
             height: height,

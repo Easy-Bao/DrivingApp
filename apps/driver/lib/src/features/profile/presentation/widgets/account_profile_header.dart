@@ -30,90 +30,89 @@ class const AccountProfileHeader({
     return Semantics(
       button: true,
       label: '$displayName. View personal details',
-      child: InkWell(
-        key: const ValueKey<String>('driver-profile-summary'),
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        enableFeedback: false,
-        splashFactory: NoSplash.splashFactory,
-        splashColor: Colors.transparent,
-        highlightColor: Colors.transparent,
-        hoverColor: Colors.transparent,
-        overlayColor: WidgetStateProperty.resolveWith((states) {
-          if (states.contains(WidgetState.focused)) {
-            return colorScheme.primary.withValues(alpha: 0.12);
-          }
-          return Colors.transparent;
-        }),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
-          child: Row(
-            children: [
-              ExcludeSemantics(
-                child: Container(
-                  key: const ValueKey<String>('driver-profile-avatar'),
-                  width: 56,
-                  height: 56,
-                  decoration: BoxDecoration(
-                    color: colorScheme.surfaceContainerLowest,
-                    shape: BoxShape.circle,
-                    border: Border.all(color: colorScheme.outlineVariant),
-                  ),
-                  alignment: Alignment.center,
-                  child: Text(
-                    _initials(displayName),
-                    style: textStyles.titleLarge?.copyWith(
-                      color: colorScheme.onSurface,
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: -0.3,
+      onTap: onTap,
+      excludeSemantics: true,
+      child: AppPressable(
+        child: InkWell(
+          key: const ValueKey<String>('driver-profile-summary'),
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          enableFeedback: false,
+          splashFactory: NoSplash.splashFactory,
+          splashColor: Colors.transparent,
+          highlightColor: Colors.transparent,
+          hoverColor: Colors.transparent,
+          overlayColor: AppQuietInteraction.focusOverlay(colorScheme.primary),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+            child: Row(
+              children: [
+                ExcludeSemantics(
+                  child: Container(
+                    key: const ValueKey<String>('driver-profile-avatar'),
+                    width: 56,
+                    height: 56,
+                    decoration: BoxDecoration(
+                      color: colorScheme.surfaceContainerLowest,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: colorScheme.outlineVariant),
                     ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: AppSpacing.lg),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      displayName,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: textStyles.headlineSmall?.copyWith(
+                    alignment: Alignment.center,
+                    child: Text(
+                      _initials(displayName),
+                      style: textStyles.titleLarge?.copyWith(
+                        color: colorScheme.onSurface,
                         fontWeight: FontWeight.w600,
                         letterSpacing: -0.3,
-                        color: colorScheme.onSurface,
                       ),
                     ),
-                    const SizedBox(height: AppSpacing.xs),
-                    Text(
-                      account.phone.isEmpty ? account.email : account.phone,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: textStyles.bodyMedium?.tabular.copyWith(
-                        color: colorScheme.onSurfaceVariant,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      'Personal details',
-                      style: textStyles.labelMedium?.copyWith(
-                        color: colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
-              ),
-              const SizedBox(width: AppSpacing.sm),
-              ExcludeSemantics(
-                child: Icon(
-                  LucideIcons.chevron_right,
-                  size: 17,
-                  color: colorScheme.onSurfaceVariant,
+                const SizedBox(width: AppSpacing.lg),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        displayName,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: textStyles.headlineSmall?.copyWith(
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: -0.3,
+                          color: colorScheme.onSurface,
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.xs),
+                      Text(
+                        account.phone.isEmpty ? account.email : account.phone,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: textStyles.bodyMedium?.tabular.copyWith(
+                          color: colorScheme.onSurfaceVariant,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        'Personal details',
+                        style: textStyles.labelMedium?.copyWith(
+                          color: colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-            ],
+                const SizedBox(width: AppSpacing.sm),
+                ExcludeSemantics(
+                  child: Icon(
+                    LucideIcons.chevron_right,
+                    size: 17,
+                    color: colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
