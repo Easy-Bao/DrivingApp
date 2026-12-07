@@ -966,6 +966,7 @@ class _FindingDriverPageContentState() extends State<FindingDriverPageContent> {
                         ),
                         curve: AppMotion.easeOut,
                         alignment: Alignment.bottomCenter,
+                        onEnd: _schedulePickupFocus,
                         child: BlocBuilder<BookingBloc, BookingState>(
                           builder: _buildBottomSheet,
                         ),

@@ -1,4 +1,5 @@
 import 'package:design_system/design_system.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -472,5 +473,27 @@ void main() {
     );
     expect(bookButton.style?.enableFeedback, isFalse);
     expect(bookButton.style?.splashFactory, NoSplash.splashFactory);
+  });
+
+  testWidgets('exposes Fare details semantic tap only when fare is valid', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+
+    await tester.pumpWidget(buildPanel(offeredFare: '5'));
+    expect(
+      tester
+          .getSemantics(find.bySemanticsLabel('Fare details'))
+          .getSemanticsData()
+          .hasAction(SemanticsAction.tap),
+      isFalse,
+    );
+
+    await tester.pumpWidget(buildPanel());
+    tester.semantics.tap(find.semantics.byLabel('Fare details'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('fare-details')), findsOneWidget);
+
+    semantics.dispose();
   });
 }

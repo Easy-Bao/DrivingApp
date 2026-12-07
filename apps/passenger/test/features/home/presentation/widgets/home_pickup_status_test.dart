@@ -53,4 +53,30 @@ void main() {
     await tester.tap(find.text('Try again'));
     expect(retries, 1);
   });
+
+  testWidgets('HomeSearchBar exposes semantic tap activation', (tester) async {
+    final semantics = tester.ensureSemantics();
+    final cubit = _MockHomeCubit();
+    when(() => cubit.state).thenReturn(const HomeState());
+    when(() => cubit.stream).thenAnswer((_) => const Stream.empty());
+    var tapped = 0;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.main,
+        home: Scaffold(
+          body: BlocProvider<HomeCubit>.value(
+            value: cubit,
+            child: HomeSearchBar(onTap: () => tapped++),
+          ),
+        ),
+      ),
+    );
+
+    tester.semantics.tap(find.semantics.byLabel('Search for a destination'));
+    await tester.pump();
+    expect(tapped, 1);
+
+    semantics.dispose();
+  });
 }

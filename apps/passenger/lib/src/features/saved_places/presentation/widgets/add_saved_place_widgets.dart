@@ -507,6 +507,7 @@ class _QuickLabelChip extends StatelessWidget {
       button: true,
       selected: isSelected,
       label: preset.label,
+      onTap: onTap,
       excludeSemantics: true,
       child: Material(
         type: MaterialType.transparency,

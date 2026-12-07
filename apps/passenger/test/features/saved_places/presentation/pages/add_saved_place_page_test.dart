@@ -319,4 +319,38 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets('quick-label preset chips expose semantic tap activation', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    const place = Place(
+      id: 'place-1',
+      name: 'Coffee Lab',
+      fullAddress: '123 Bonifacio High St, Taguig',
+      latitude: 14.5505,
+      longitude: 121.0509,
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.main,
+        home: AddCategoryPage(
+          initialPlace: place,
+          mapPreviewBuilder: (_) => const ColoredBox(color: Colors.transparent),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    tester.semantics.tap(find.semantics.byLabel('Work'));
+    await tester.pumpAndSettle();
+
+    final field = tester.widget<TextField>(
+      find.byKey(const ValueKey<String>('add-place-name-field')),
+    );
+    expect(field.controller?.text, 'Work');
+
+    semantics.dispose();
+  });
 }

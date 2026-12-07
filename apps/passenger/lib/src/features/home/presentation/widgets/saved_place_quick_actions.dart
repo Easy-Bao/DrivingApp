@@ -41,6 +41,10 @@ class SavedPlaceQuickActions extends StatelessWidget {
               hint: onPlaceLongPress == null
                   ? 'Sets this as your destination'
                   : 'Sets this as your destination. Long press for options',
+              onTap: () => onPlaceTap(orderedPlaces[index]),
+              onLongPress: onPlaceLongPress == null
+                  ? null
+                  : () => onPlaceLongPress!(orderedPlaces[index]),
               excludeSemantics: true,
               child: Material(
                 type: MaterialType.transparency,
@@ -134,6 +138,7 @@ class _AddPlaceChip extends StatelessWidget {
     return Semantics(
       button: true,
       label: 'Add saved place',
+      onTap: onTap,
       excludeSemantics: true,
       child: Material(
         type: MaterialType.transparency,

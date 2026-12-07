@@ -263,6 +263,9 @@ class _RideOptionsPanelState extends State<RideOptionsPanel> {
               Semantics(
                 button: true,
                 label: 'Fare details',
+                onTap: _hasValidFare
+                    ? () => _showView(_RideOptionsView.fareDetails)
+                    : null,
                 excludeSemantics: true,
                 child: Material(
                   type: MaterialType.transparency,

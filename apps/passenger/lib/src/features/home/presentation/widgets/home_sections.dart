@@ -90,6 +90,7 @@ class HomeSearchBar extends StatelessWidget {
           button: true,
           label: 'Search for a destination',
           hint: 'Opens destination search',
+          onTap: onTap,
           excludeSemantics: true,
           child: HeroMode(
             enabled: !AppMotion.reduceMotion(context),

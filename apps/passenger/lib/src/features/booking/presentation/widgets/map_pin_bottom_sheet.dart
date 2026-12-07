@@ -155,6 +155,7 @@ class const _LocateButton({required this.isLocating, required this.onPressed})
       child: Semantics(
         button: true,
         label: 'Use my current location',
+        onTap: isLocating ? null : onPressed,
         excludeSemantics: true,
         child: Material(
           key: const ValueKey<String>('map-pin-locate'),
