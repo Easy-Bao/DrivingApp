@@ -96,7 +96,7 @@ void main() {
       (invocation) =>
           submitted.add(invocation.positionalArguments.single as BookingEvent),
     );
-    Map<String, dynamic>? searchPayload;
+    FindingDriverRouteExtra? searchPayload;
     final router = GoRouter(
       routes: [
         GoRoute(
@@ -120,10 +120,9 @@ void main() {
           ),
         ),
         GoRoute(
-          path: '/search',
-          name: BookingRoutes.findingDriver,
+          path: const FindingDriverRoute().location,
           builder: (_, state) {
-            searchPayload = Map<String, dynamic>.from(state.extra! as Map);
+            searchPayload = state.extra! as FindingDriverRouteExtra;
             expect(submitted.whereType<StartOpenBookingEvent>(), isEmpty);
             return const Scaffold(body: Text('Driver search'));
           },
@@ -141,12 +140,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(submitted.whereType<StartOpenBookingEvent>(), isEmpty);
     expect(submitted.whereType<StartDirectBookingEvent>(), isEmpty);
-    expect(searchPayload!['fare'], closeTo(38.6, 0.001));
-    expect(searchPayload!['passengerNote'], 'Near the entrance');
-    expect(searchPayload!['pickupLat'], 37.4);
-    expect(searchPayload!['pickupLng'], -122.1);
-    expect(searchPayload!['distanceKm'], 1.234);
-    expect(searchPayload!['durationMinutes'], 321 / 60);
+    expect(searchPayload!.fare, closeTo(38.6, 0.001));
+    expect(searchPayload!.passengerNote, 'Near the entrance');
+    expect(searchPayload!.pickupLat, 37.4);
+    expect(searchPayload!.pickupLng, -122.1);
+    expect(searchPayload!.distanceKm, 1.234);
+    expect(searchPayload!.durationMinutes, 321 / 60);
     expect(find.text('Driver search'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
@@ -238,8 +237,7 @@ void main() {
             ),
           ),
           GoRoute(
-            path: '/search',
-            name: BookingRoutes.findingDriver,
+            path: const FindingDriverRoute().location,
             builder: (_, _) {
               findingOpened = true;
               return const Scaffold(body: Text('Driver search'));

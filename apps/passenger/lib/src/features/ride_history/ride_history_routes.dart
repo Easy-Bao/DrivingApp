@@ -68,31 +68,20 @@ final class TripCompletionRouteExtra {
 class RideDetailsRoute extends GoRouteData with $RideDetailsRoute {
   const RideDetailsRoute({this.$extra});
 
-  final Object? $extra;
+  final RideDetailsRouteExtra? $extra;
 
   @override
   Page<void> buildPage(BuildContext context, GoRouterState state) {
     final dependencies = context.dependencies;
-    final (ride, initialRide, showRatingAction) = switch ($extra) {
-      final RideDetailsRouteExtra data => (
-        data.ride,
-        data.initialRide,
-        data.showRatingAction,
-      ),
-      final RideHistory history => (history, null, true),
-      final RideSnapshot snapshot => (null, snapshot, true),
-      (ride: final RideSnapshot snapshot, showRatingAction: final bool show) =>
-        (null, snapshot, show),
-      _ => (null, null, true),
-    };
+    final data = $extra;
     return AppTransitionPage<void>.push(
       key: state.pageKey,
       name: state.name,
       child: RideDetailsPage(
-        ride: ride,
-        rideId: ride?.id ?? initialRide?.id,
-        initialRide: initialRide,
-        showRatingAction: showRatingAction,
+        ride: data?.ride,
+        rideId: data?.ride?.id ?? data?.initialRide?.id,
+        initialRide: data?.initialRide,
+        showRatingAction: data?.showRatingAction ?? true,
         trackRepository: dependencies.activeRide.trackRepository,
         sessionService: dependencies.sessionStore,
         profileRepository: dependencies.driverProfile.repository,
@@ -135,26 +124,18 @@ class PassengerRatingRoute extends GoRouteData with $PassengerRatingRoute {
 class TripCompletionRoute extends GoRouteData with $TripCompletionRoute {
   const TripCompletionRoute({this.$extra});
 
-  final Object? $extra;
+  final TripCompletionRouteExtra? $extra;
 
   @override
   Page<void> buildPage(BuildContext context, GoRouterState state) {
-    final (ride, returnToReceipt) = switch ($extra) {
-      final TripCompletionRouteExtra data => (data.ride, data.returnToReceipt),
-      final RideSnapshot snapshot => (snapshot, false),
-      (ride: final RideSnapshot snapshot, returnToReceipt: final bool back) => (
-        snapshot,
-        back,
-      ),
-      _ => (null, false),
-    };
-    final child = ride == null
+    final data = $extra;
+    final child = data == null
         ? const TripUnavailablePage()
         : TripCompletionPage(
-            ride: ride,
+            ride: data.ride,
             detailsCubit: context.dependencies.rideHistory
                 .createRideDetailsCubit(),
-            returnToReceipt: returnToReceipt,
+            returnToReceipt: data.returnToReceipt,
           );
     return AppTransitionPage<void>.modal(
       key: state.pageKey,

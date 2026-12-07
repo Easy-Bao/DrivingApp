@@ -368,11 +368,12 @@ class _RideSelectionPageState extends State<RideSelectionPage> {
       try {
         final action = await showBookingAuthBottomSheet(context);
         if (!mounted || action == null) return;
-        final authRoute = switch (action) {
-          BookingAuthAction.signIn => AuthRoutes.signin,
-          BookingAuthAction.signUp => AuthRoutes.signup,
-        };
-        unawaited(context.pushNamed(authRoute));
+        switch (action) {
+          case BookingAuthAction.signIn:
+            unawaited(const SignInRoute().push<void>(context));
+          case BookingAuthAction.signUp:
+            unawaited(const SignUpRoute().push<void>(context));
+        }
       } finally {
         _isStartingBooking = false;
       }
@@ -412,23 +413,22 @@ class _RideSelectionPageState extends State<RideSelectionPage> {
     BlocProvider.of<BookingDraftCubit>(context).clear();
     unawaited(HapticFeedback.lightImpact());
     try {
-      await context.pushNamed(
-        BookingRoutes.findingDriver,
-        extra: {
-          'fare': totalFare,
-          'baseFare': fare,
-          'tipAmount': _selectedTipAmount,
-          'destination': widget.destination,
-          'distance': _distanceLabel,
-          'duration': _durationLabel,
-          'distanceKm': distanceKm,
-          'durationMinutes': durationMinutes,
-          'pickupAddress': _pickupLabel,
-          'pickupLat': pickup.lat,
-          'pickupLng': pickup.lng,
-          'passengerNote': passengerNote,
-        },
-      );
+      await FindingDriverRoute(
+        $extra: FindingDriverRouteExtra(
+          fare: totalFare,
+          baseFare: fare,
+          tipAmount: _selectedTipAmount,
+          destination: widget.destination,
+          distance: _distanceLabel,
+          duration: _durationLabel,
+          distanceKm: distanceKm,
+          durationMinutes: durationMinutes,
+          pickupAddress: _pickupLabel,
+          pickupLat: pickup.lat,
+          pickupLng: pickup.lng,
+          passengerNote: passengerNote,
+        ),
+      ).push<void>(context);
     } finally {
       _isStartingBooking = false;
     }
@@ -441,7 +441,8 @@ class _RideSelectionPageState extends State<RideSelectionPage> {
       final rideId = state.rideId?.trim() ?? '';
       if (rideId.isNotEmpty) {
         unawaited(
-          context.pushNamed(ActiveRideRoutes.trackDriver, extra: rideId),
+          TrackDriverRoute($extra: TrackDriverRouteExtra.rideId(rideId))
+              .push<void>(context),
         );
         return;
       }
@@ -450,7 +451,8 @@ class _RideSelectionPageState extends State<RideSelectionPage> {
       final rideId = state.rideId.trim();
       if (rideId.isNotEmpty) {
         unawaited(
-          context.pushNamed(ActiveRideRoutes.trackDriver, extra: rideId),
+          TrackDriverRoute($extra: TrackDriverRouteExtra.rideId(rideId))
+              .push<void>(context),
         );
         return;
       }
@@ -459,27 +461,24 @@ class _RideSelectionPageState extends State<RideSelectionPage> {
     if (activeSearch != null) {
       final trip = activeSearch.trip;
       unawaited(
-        context.pushNamed(
-          BookingRoutes.findingDriver,
-          extra: {
-            'fare': trip.fare,
-            'destination': trip.destination,
-            'distance': trip.distance,
-            'duration': trip.duration,
-            if (activeSearch.distanceKm != null)
-              'distanceKm': activeSearch.distanceKm,
-            if (activeSearch.durationMinutes != null)
-              'durationMinutes': activeSearch.durationMinutes,
-            'pickupAddress': trip.pickupAddress,
-            'pickupLat': activeSearch.pickupLat,
-            'pickupLng': activeSearch.pickupLng,
-            'passengerNote': trip.passengerNote,
-          },
-        ),
+        FindingDriverRoute(
+          $extra: FindingDriverRouteExtra(
+            fare: trip.fare,
+            destination: trip.destination,
+            distance: trip.distance,
+            duration: trip.duration,
+            distanceKm: activeSearch.distanceKm,
+            durationMinutes: activeSearch.durationMinutes,
+            pickupAddress: trip.pickupAddress,
+            pickupLat: activeSearch.pickupLat,
+            pickupLng: activeSearch.pickupLng,
+            passengerNote: trip.passengerNote,
+          ),
+        ).push<void>(context),
       );
       return;
     }
-    context.goNamed(HomeRoutes.home);
+    const HomeRoute().go(context);
   }
 
   @override
@@ -571,7 +570,7 @@ class _RideSelectionPageState extends State<RideSelectionPage> {
               if (context.canPop()) {
                 context.pop();
               } else {
-                context.goNamed(HomeRoutes.home);
+                const HomeRoute().go(context);
               }
             },
             icon: const Icon(Icons.arrow_back),
@@ -674,7 +673,7 @@ class _RideSelectionPageState extends State<RideSelectionPage> {
                   vertical: 8,
                 ),
                 child: AppMapBackButton(
-                  onPressed: () => context.popOrGo(HomeRoutes.home),
+                  onPressed: () => context.popOrGoRoute(const HomeRoute()),
                 ),
               ),
             ),
@@ -706,7 +705,8 @@ class _RideSelectionPageState extends State<RideSelectionPage> {
                       selectedTipAmount: _selectedTipAmount,
                       onTipSelected: _onTipSelected,
                       totalFare: _totalFare,
-                      onPageBackPressed: () => context.popOrGo(HomeRoutes.home),
+                      onPageBackPressed: () =>
+                          context.popOrGoRoute(const HomeRoute()),
                       onBookPressed: () => unawaited(_handleBookPressed()),
                     ),
                   );

@@ -1,7 +1,5 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 
-// ignore_for_file: unnecessary_cast
-
 part of 'active_ride_routes.dart';
 
 // **************************************************************************
@@ -19,7 +17,7 @@ RouteBase get $trackDriverRoute => GoRouteData.$route(
 
 mixin $TrackDriverRoute on GoRouteData {
   static TrackDriverRoute _fromState(GoRouterState state) =>
-      TrackDriverRoute($extra: state.extra as Object?);
+      TrackDriverRoute($extra: state.extra as TrackDriverRouteExtra?);
 
   TrackDriverRoute get _self => this as TrackDriverRoute;
 

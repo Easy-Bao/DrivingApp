@@ -6,7 +6,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:foundation/foundation.dart';
 import 'package:geolocator/geolocator.dart';
-import 'package:go_router/go_router.dart';
 import 'package:maps/maps.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:passenger/src/core/session/session_store.dart';
@@ -281,14 +280,15 @@ class _TrackDriverPageState extends State<TrackDriverPage> {
         unawaited(HapticFeedback.mediumImpact());
         widget.realtimeClient?.setActiveTripResyncHandler(null);
         widget.onRideTerminated();
-        context.pushReplacementNamed(
-          RideHistoryRoutes.tripCompletion,
-          extra: widget.ride.copyWith(
-            status: 'completed',
-            driverId: driverId,
-            driverName: driverName,
+        TripCompletionRoute(
+          $extra: TripCompletionRouteExtra(
+            ride: widget.ride.copyWith(
+              status: 'completed',
+              driverId: driverId,
+              driverName: driverName,
+            ),
           ),
-        );
+        ).pushReplacement(context);
       case TrackDriverCanceled(:final canceledByPassenger, :final message):
         if (_hasHandledTerminalState) return;
         _hasHandledTerminalState = true;
@@ -301,14 +301,14 @@ class _TrackDriverPageState extends State<TrackDriverPage> {
                 : message.trim();
             AppSnackBar.show(context, notice, tone: AppSnackBarTone.warning);
           }
-          context.goNamed(HomeRoutes.home);
+          const HomeRoute().go(context);
         }
       case TrackDriverEmergencyStopped():
         if (_hasHandledTerminalState) return;
         _hasHandledTerminalState = true;
         widget.realtimeClient?.setActiveTripResyncHandler(null);
         widget.onRideTerminated();
-        if (mounted) context.goNamed(HomeRoutes.home);
+        if (mounted) const HomeRoute().go(context);
       case RideFailed(:final message):
         if (_hasHandledTerminalState) return;
         _hasHandledTerminalState = true;
@@ -319,7 +319,7 @@ class _TrackDriverPageState extends State<TrackDriverPage> {
               ? 'This trip is no longer active.'
               : message.trim();
           AppSnackBar.show(context, notice, tone: AppSnackBarTone.error);
-          context.goNamed(HomeRoutes.home);
+          const HomeRoute().go(context);
         }
       case Idle() || SearchingDriver():
         return;
@@ -334,15 +334,14 @@ class _TrackDriverPageState extends State<TrackDriverPage> {
         : widget.ride.displayDriverName;
     await _chatTracker.markMessagesRead();
     if (!mounted) return;
-    await context.pushNamed(
-      ChatRoutes.driverChat,
-      extra: {
-        'roomId': widget.ride.id,
-        'userId': passengerId,
-        'peerId': widget.ride.driverId ?? '',
-        'peerName': peerDriverName,
-      },
-    );
+    await DriverChatRoute(
+      $extra: DriverChatRouteExtra(
+        roomId: widget.ride.id,
+        userId: passengerId,
+        peerId: widget.ride.driverId ?? '',
+        peerName: peerDriverName,
+      ),
+    ).push<void>(context);
     if (!mounted) return;
     await _chatTracker.markMessagesRead();
     await _chatTracker.refreshUnreadCount();
@@ -371,7 +370,7 @@ class _TrackDriverPageState extends State<TrackDriverPage> {
 
   Future<void> _handleBackNavigation() async {
     if (!_trackDriverCubit.state.isTracking) {
-      if (mounted) context.goNamed(HomeRoutes.home);
+      if (mounted) const HomeRoute().go(context);
       return;
     }
 
@@ -394,7 +393,7 @@ class _TrackDriverPageState extends State<TrackDriverPage> {
       case ActiveTripExitAction.cancel:
         await _handleCancelTrip();
       case ActiveTripExitAction.minimize:
-        context.goNamed(HomeRoutes.home);
+        const HomeRoute().go(context);
     }
   }
 

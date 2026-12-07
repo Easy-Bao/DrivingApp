@@ -1,6 +1,5 @@
 import 'package:design_system/design_system.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:foundation/foundation.dart';
 import 'package:go_router/go_router.dart';
 import 'package:maps/maps.dart';
 import 'package:material_ui/material_ui.dart';
@@ -67,38 +66,21 @@ class SavedPlacesRoute extends GoRouteData with $SavedPlacesRoute {
 class AddCategoryRoute extends GoRouteData with $AddCategoryRoute {
   const AddCategoryRoute({this.$extra});
 
-  final Object? $extra;
+  final AddCategoryRouteExtra? $extra;
 
   @override
   Page<void> buildPage(BuildContext context, GoRouterState state) {
-    final AddCategoryRouteExtra resolved = switch ($extra) {
-      final AddCategoryRouteExtra data => data,
-      _ => _addCategoryExtraFromLegacy($extra),
-    };
+    final data = $extra ?? const AddCategoryRouteExtra();
     return AppTransitionPage<void>.push(
       key: state.pageKey,
       name: state.name,
       child: AddCategoryPage(
-        initialPlace: resolved.place,
-        initialLabel: resolved.initialLabel,
-        initialIconName: resolved.initialIconName,
-        isEditing: resolved.isEditing,
-        takenLabels: resolved.takenLabels,
+        initialPlace: data.place,
+        initialLabel: data.initialLabel,
+        initialIconName: data.initialIconName,
+        isEditing: data.isEditing,
+        takenLabels: data.takenLabels,
       ),
     );
   }
-}
-
-AddCategoryRouteExtra _addCategoryExtraFromLegacy(Object? value) {
-  final extra = SafeRouteExtra.asMap(value);
-  return AddCategoryRouteExtra(
-    place: extra['place'] as Place?,
-    initialLabel: extra['initialLabel'] as String?,
-    initialIconName: extra['initialIconName'] as String?,
-    isEditing: extra['isEditing'] as bool? ?? false,
-    takenLabels: switch (extra['takenLabels']) {
-      final Iterable<Object?> labels => labels.whereType<String>(),
-      _ => const <String>[],
-    },
-  );
 }

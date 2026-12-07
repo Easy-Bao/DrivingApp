@@ -1,7 +1,5 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 
-// ignore_for_file: unnecessary_cast
-
 part of 'booking_routes.dart';
 
 // **************************************************************************
@@ -207,7 +205,7 @@ mixin $RideSelectionRoute on GoRouteData {
           state.uri.queryParameters,
           double.tryParse,
         ),
-        $extra: state.extra as Object?,
+        $extra: state.extra as RideSelectionRouteExtra?,
       );
 
   RideSelectionRoute get _self => this as RideSelectionRoute;
@@ -256,7 +254,7 @@ RouteBase get $findingDriverRoute => GoRouteData.$route(
 
 mixin $FindingDriverRoute on GoRouteData {
   static FindingDriverRoute _fromState(GoRouterState state) =>
-      FindingDriverRoute($extra: state.extra as Object?);
+      FindingDriverRoute($extra: state.extra as FindingDriverRouteExtra?);
 
   FindingDriverRoute get _self => this as FindingDriverRoute;
 

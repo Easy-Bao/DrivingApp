@@ -1,7 +1,5 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 
-// ignore_for_file: unnecessary_cast
-
 part of 'chat_routes.dart';
 
 // **************************************************************************
@@ -19,7 +17,7 @@ RouteBase get $driverChatRoute => GoRouteData.$route(
 
 mixin $DriverChatRoute on GoRouteData {
   static DriverChatRoute _fromState(GoRouterState state) =>
-      DriverChatRoute($extra: state.extra as Object?);
+      DriverChatRoute($extra: state.extra as DriverChatRouteExtra?);
 
   DriverChatRoute get _self => this as DriverChatRoute;
 

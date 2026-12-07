@@ -11,6 +11,3 @@ targets:
         generate_for:
           - lib/src/app/navigation/shell_routes.dart
           - lib/src/features/*/*_routes.dart
-        options:
-          ignore_for_file:
-            - unnecessary_cast

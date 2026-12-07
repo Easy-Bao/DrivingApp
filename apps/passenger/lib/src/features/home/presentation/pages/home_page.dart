@@ -4,7 +4,6 @@ import 'dart:developer' as developer;
 import 'package:design_system/design_system.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:foundation/foundation.dart';
-import 'package:go_router/go_router.dart';
 import 'package:maps/maps.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:passenger/src/app/navigation/navigation_observer.dart';
@@ -217,10 +216,9 @@ class _HomePageState extends State<HomePage> {
                             child: HomeRecentActivitySection(
                               isAuthenticated: isAuthenticated,
                               onRideTap: (ride) => unawaited(
-                                context.pushNamed(
-                                  RideHistoryRoutes.rideDetails,
-                                  extra: ride,
-                                ),
+                                RideDetailsRoute(
+                                  $extra: RideDetailsRouteExtra.history(ride),
+                                ).push<void>(context),
                               ),
                               onRetry: _loadRecentRideHistory,
                             ),
@@ -295,7 +293,8 @@ class _HomePageState extends State<HomePage> {
             return;
           }
           unawaited(
-            context.pushNamed(ActiveRideRoutes.trackDriver, extra: snapshot),
+            TrackDriverRoute($extra: TrackDriverRouteExtra.snapshot(snapshot))
+                .push<void>(context),
           );
       }
     } catch (error, stackTrace) {
@@ -346,18 +345,16 @@ class _HomePageState extends State<HomePage> {
     try {
       if (!await ensureSavedPlaceAuthentication(context) || !mounted) return;
       final cubit = BlocProvider.of<SavedPlacesCubit>(context);
-      final selectedPlace = await context.pushNamed<Place>(
-        BookingRoutes.mapPin,
-        queryParameters: {'savedPlace': '1'},
+      final selectedPlace = await const MapPinRoute.savedPlace().push<Place>(
+        context,
       );
       if (selectedPlace == null || !mounted) return;
-      final newPlace = await context.pushNamed<SavedPlace>(
-        SavedPlacesRoutes.addCategory,
-        extra: {
-          'place': selectedPlace,
-          'takenLabels': [for (final place in cubit.state.places) place.label],
-        },
-      );
+      final newPlace = await AddCategoryRoute(
+        $extra: AddCategoryRouteExtra(
+          place: selectedPlace,
+          takenLabels: [for (final place in cubit.state.places) place.label],
+        ),
+      ).push<SavedPlace>(context);
       if (newPlace != null && mounted) {
         await cubit.addPlace(newPlace);
       }
@@ -416,10 +413,9 @@ class _HomePageState extends State<HomePage> {
     if (!mounted) return;
     if (activeRideId != null && activeRideId.trim().isNotEmpty) {
       unawaited(
-        context.pushNamed(
-          ActiveRideRoutes.trackDriver,
-          extra: activeRideId.trim(),
-        ),
+        TrackDriverRoute(
+          $extra: TrackDriverRouteExtra.rideId(activeRideId.trim()),
+        ).push<void>(context),
       );
       return;
     }
@@ -427,10 +423,9 @@ class _HomePageState extends State<HomePage> {
     final historyState = BlocProvider.of<RideHistoryBloc>(context).state;
     if (historyState is RideHistoryLoaded && historyState.upcoming.isNotEmpty) {
       unawaited(
-        context.pushNamed(
-          ActiveRideRoutes.trackDriver,
-          extra: historyState.upcoming.first.id,
-        ),
+        TrackDriverRoute(
+          $extra: TrackDriverRouteExtra.rideId(historyState.upcoming.first.id),
+        ).push<void>(context),
       );
     }
   }
@@ -477,7 +472,8 @@ class _HomePageState extends State<HomePage> {
             final trimmed = rideId?.trim() ?? '';
             if (trimmed.isNotEmpty) {
               unawaited(
-                context.pushNamed(ActiveRideRoutes.trackDriver, extra: trimmed),
+                TrackDriverRoute($extra: TrackDriverRouteExtra.rideId(trimmed))
+                    .push<void>(context),
               );
             } else {
               _resumeActiveRide();
@@ -497,23 +493,20 @@ class _HomePageState extends State<HomePage> {
   Future<void> _openActiveDriverSearch(ActiveDriverSearch activeSearch) async {
     if (!mounted) return;
     final trip = activeSearch.trip;
-    await context.pushNamed(
-      BookingRoutes.findingDriver,
-      extra: {
-        'fare': trip.fare,
-        'destination': trip.destination,
-        'distance': trip.distance,
-        'duration': trip.duration,
-        if (activeSearch.distanceKm != null)
-          'distanceKm': activeSearch.distanceKm,
-        if (activeSearch.durationMinutes != null)
-          'durationMinutes': activeSearch.durationMinutes,
-        'pickupAddress': trip.pickupAddress,
-        'pickupLat': activeSearch.pickupLat,
-        'pickupLng': activeSearch.pickupLng,
-        'passengerNote': trip.passengerNote,
-      },
-    );
+    await FindingDriverRoute(
+      $extra: FindingDriverRouteExtra(
+        fare: trip.fare,
+        destination: trip.destination,
+        distance: trip.distance,
+        duration: trip.duration,
+        distanceKm: activeSearch.distanceKm,
+        durationMinutes: activeSearch.durationMinutes,
+        pickupAddress: trip.pickupAddress,
+        pickupLat: activeSearch.pickupLat,
+        pickupLng: activeSearch.pickupLng,
+        passengerNote: trip.passengerNote,
+      ),
+    ).push<void>(context);
   }
 
   Future<void> _openDestinationFlow() async {
@@ -522,11 +515,10 @@ class _HomePageState extends State<HomePage> {
     _isNavigationInFlight = true;
     try {
       final address = BlocProvider.of<HomeCubit>(context).state.currentAddress;
-      await context.pushNamed(
-        BookingRoutes.searchDestination,
-        queryParameters: {'pickupAddress': address},
-        extra: _destinationMap,
-      );
+      await SearchDestinationRoute(
+        pickupAddress: address,
+        $extra: _destinationMap,
+      ).push<void>(context);
     } finally {
       _isNavigationInFlight = false;
     }
@@ -559,41 +551,34 @@ class _HomePageState extends State<HomePage> {
       final position = LocationService.lastPosition;
       _isNavigationInFlight = true;
       try {
-        await context.pushNamed(
-          BookingRoutes.rideSelection,
-          extra: syntheticPlace,
-          queryParameters: {
-            'pickupAddress': address,
-            if (position != null) ...{
-              'pickupLat': position.latitude.toString(),
-              'pickupLng': position.longitude.toString(),
-            },
-          },
-        );
+        await RideSelectionRoute(
+          pickupAddress: address,
+          pickupLat: position?.latitude,
+          pickupLng: position?.longitude,
+          $extra: RideSelectionRouteExtra(destination: syntheticPlace),
+        ).push<void>(context);
       } finally {
         _isNavigationInFlight = false;
       }
     } else {
       final cubit = BlocProvider.of<SavedPlacesCubit>(context);
-      final selectedPlace = await context.pushNamed(
-        BookingRoutes.mapPin,
-        queryParameters: {'savedPlace': '1'},
+      final selectedPlace = await const MapPinRoute.savedPlace().push<Place>(
+        context,
       );
-      if (selectedPlace == null || selectedPlace is! Place) return;
+      if (selectedPlace == null) return;
       if (!mounted) return;
-      final updatedPlace = await context.pushNamed<SavedPlace>(
-        SavedPlacesRoutes.addCategory,
-        extra: {
-          'place': selectedPlace,
-          'initialLabel': place.label,
-          'initialIconName': place.iconName,
-          'isEditing': true,
-          'takenLabels': [
+      final updatedPlace = await AddCategoryRoute(
+        $extra: AddCategoryRouteExtra(
+          place: selectedPlace,
+          initialLabel: place.label,
+          initialIconName: place.iconName,
+          isEditing: true,
+          takenLabels: [
             for (final other in cubit.state.places)
               if (other.id != place.id) other.label,
           ],
-        },
-      );
+        ),
+      ).push<SavedPlace>(context);
       if (updatedPlace != null && mounted) {
         final existingIndex = cubit.indexOfId(place.id);
         if (existingIndex >= 0) {

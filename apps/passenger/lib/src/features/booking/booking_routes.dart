@@ -1,6 +1,5 @@
 import 'package:design_system/design_system.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:foundation/foundation.dart';
 import 'package:go_router/go_router.dart';
 import 'package:maps/maps.dart';
 import 'package:material_ui/material_ui.dart';
@@ -153,19 +152,15 @@ class DestinationMapRoute extends GoRouteData with $DestinationMapRoute {
 
   @override
   Page<void> buildPage(BuildContext context, GoRouterState state) {
-    final data = RoutePayload.from(
-      extra: state.extra,
-      queryParameters: state.uri.queryParameters,
-    );
-    final latitude = lat ?? data.doubleValue('lat');
-    final longitude = lng ?? data.doubleValue('lng');
+    final latitude = lat;
+    final longitude = lng;
     final child = latitude == null || longitude == null
         ? const _BookingUnavailablePage(
             message: 'Location data is unavailable.',
           )
         : DestinationMapPage(
-            placeName: title ?? data.string('title') ?? 'Location',
-            placeSubtitle: subtitle ?? data.string('subtitle') ?? '',
+            placeName: title ?? 'Location',
+            placeSubtitle: subtitle ?? '',
             destinationLat: latitude,
             destinationLng: longitude,
           );
@@ -251,65 +246,35 @@ class RideSelectionRoute extends GoRouteData with $RideSelectionRoute {
   final String? destinationAddress;
   final double? destinationLat;
   final double? destinationLng;
-  final Object? $extra;
+  final RideSelectionRouteExtra? $extra;
 
   @override
   Page<void> buildPage(BuildContext context, GoRouterState state) {
     final dependencies = context.dependencies;
     final extra = $extra;
-    final Widget child;
-    if (extra is RideSelectionRouteExtra) {
-      child = BlocProvider<ProfileCubit>.value(
-        value: dependencies.profile.profileCubit,
-        child: BlocProvider<BookingBloc>.value(
-          value: dependencies.booking.bookingBloc,
-          child: RideSelectionPage(
-            destination: extra.destination,
-            distance: extra.distance,
-            duration: extra.duration,
-            distanceKm: extra.distanceKm,
-            initialTipAmount: extra.tipAmount,
-            initialNotes: extra.notes,
-            pickupLatitude: pickupLat,
-            pickupLongitude: pickupLng,
-            pickupAddress: pickupAddress,
-            fareRepository: dependencies.booking.fareRepository,
-          ),
-        ),
-      );
-    } else {
-      final data = RoutePayload.from(
-        extra: extra,
-        queryParameters: state.uri.queryParameters,
-      );
-      final destination = extra is Place
-          ? extra
-          : data.object<Place>('destination') ?? _destinationFromQuery();
-      if (destination == null) {
-        child = const _BookingUnavailablePage(
-          message: 'Trip route data is unavailable.',
-        );
-      } else {
-        child = BlocProvider<ProfileCubit>.value(
-          value: dependencies.profile.profileCubit,
-          child: BlocProvider<BookingBloc>.value(
-            value: dependencies.booking.bookingBloc,
-            child: RideSelectionPage(
-              destination: destination,
-              distance: data.string('distance'),
-              duration: data.string('duration'),
-              distanceKm: data.doubleValue('distanceKm'),
-              initialTipAmount: data.intValue('tipAmount') ?? 0,
-              initialNotes: data.string('notes') ?? '',
-              pickupLatitude: pickupLat ?? data.doubleValue('pickupLat'),
-              pickupLongitude: pickupLng ?? data.doubleValue('pickupLng'),
-              pickupAddress: pickupAddress ?? data.string('pickupAddress'),
-              fareRepository: dependencies.booking.fareRepository,
+    final destination = extra?.destination ?? _destinationFromQuery();
+    final child = destination == null
+        ? const _BookingUnavailablePage(
+            message: 'Trip route data is unavailable.',
+          )
+        : BlocProvider<ProfileCubit>.value(
+            value: dependencies.profile.profileCubit,
+            child: BlocProvider<BookingBloc>.value(
+              value: dependencies.booking.bookingBloc,
+              child: RideSelectionPage(
+                destination: destination,
+                distance: extra?.distance,
+                duration: extra?.duration,
+                distanceKm: extra?.distanceKm,
+                initialTipAmount: extra?.tipAmount ?? 0,
+                initialNotes: extra?.notes ?? '',
+                pickupLatitude: pickupLat,
+                pickupLongitude: pickupLng,
+                pickupAddress: pickupAddress,
+                fareRepository: dependencies.booking.fareRepository,
+              ),
             ),
-          ),
-        );
-      }
-    }
+          );
 
     return AppTransitionPage<void>.push(
       key: state.pageKey,
@@ -342,22 +307,14 @@ class RideSelectionRoute extends GoRouteData with $RideSelectionRoute {
 class FindingDriverRoute extends GoRouteData with $FindingDriverRoute {
   const FindingDriverRoute({this.$extra});
 
-  final Object? $extra;
+  final FindingDriverRouteExtra? $extra;
 
   @override
   Page<void> buildPage(BuildContext context, GoRouterState state) {
     final dependencies = context.dependencies;
-    final FindingDriverRouteExtra? resolved = switch ($extra) {
-      final FindingDriverRouteExtra extra => extra,
-      _ => _findingDriverExtraFromLegacy($extra),
-    };
-
+    final resolved = $extra;
     final Widget child;
-    if (resolved == null) {
-      child = const _BookingUnavailablePage(
-        message: 'Fare and trip data are unavailable.',
-      );
-    } else if (resolved.fare <= 0) {
+    if (resolved == null || resolved.fare <= 0) {
       child = const _BookingUnavailablePage(
         message: 'Fare and trip data are unavailable.',
       );
@@ -391,35 +348,6 @@ class FindingDriverRoute extends GoRouteData with $FindingDriverRoute {
       child: child,
     );
   }
-}
-
-FindingDriverRouteExtra? _findingDriverExtraFromLegacy(Object? extra) {
-  final data = RoutePayload.from(extra: extra);
-  final destination = data.object<Place>('destination');
-  final fare = data.doubleValue('fare');
-  final distance = data.string('distance');
-  final duration = data.string('duration');
-  if (destination == null ||
-      fare == null ||
-      fare <= 0 ||
-      distance == null ||
-      duration == null) {
-    return null;
-  }
-  return FindingDriverRouteExtra(
-    fare: fare,
-    baseFare: data.doubleValue('baseFare'),
-    tipAmount: data.intValue('tipAmount'),
-    destination: destination,
-    distance: distance,
-    duration: duration,
-    distanceKm: data.doubleValue('distanceKm'),
-    durationMinutes: data.doubleValue('durationMinutes'),
-    pickupLat: data.doubleValue('pickupLat'),
-    pickupLng: data.doubleValue('pickupLng'),
-    pickupAddress: data.string('pickupAddress'),
-    passengerNote: data.string('passengerNote') ?? '',
-  );
 }
 
 class _BookingUnavailablePage extends StatelessWidget {

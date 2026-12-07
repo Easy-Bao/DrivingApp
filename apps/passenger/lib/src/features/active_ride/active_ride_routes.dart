@@ -35,7 +35,7 @@ final class TrackDriverRouteExtra {
 class TrackDriverRoute extends GoRouteData with $TrackDriverRoute {
   const TrackDriverRoute({this.$extra});
 
-  final Object? $extra;
+  final TrackDriverRouteExtra? $extra;
 
   @override
   Page<void> buildPage(BuildContext context, GoRouterState state) {
@@ -44,16 +44,8 @@ class TrackDriverRoute extends GoRouteData with $TrackDriverRoute {
       dependencies.booking.bookingBloc.add(const ResetBookingEvent());
     }
 
-    final (ride, rideId) = switch ($extra) {
-      final TrackDriverRouteExtra data => (data.snapshot, data.rideId),
-      final RideSnapshot snapshot => (snapshot, null),
-      final Map<Object?, Object?> payload => (
-        RideSnapshot.fromJson(Map<String, dynamic>.from(payload)),
-        null,
-      ),
-      final String id => (null, id),
-      _ => (null, null),
-    };
+    final ride = $extra?.snapshot;
+    final rideId = $extra?.rideId;
 
     final child = ride == null
         ? TrackDriverPageLoader(

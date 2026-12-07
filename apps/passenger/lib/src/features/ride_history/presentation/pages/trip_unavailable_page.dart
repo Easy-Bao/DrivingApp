@@ -1,5 +1,4 @@
 import 'package:design_system/design_system.dart';
-import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:passenger/src/app/navigation/safe_navigation.dart';
 import 'package:passenger/src/features/home/home_routes.dart';
@@ -10,7 +9,7 @@ class const TripUnavailablePage({super.key}) extends StatelessWidget {
   Widget build(BuildContext context) {
     return AppSecondaryPage(
       title: 'Trip',
-      onBack: () => context.popOrGo(HomeRoutes.home),
+      onBack: () => context.popOrGoRoute(const HomeRoute()),
       child: Center(
         child: Padding(
           padding: const EdgeInsets.all(AppLayout.pagePaddingWide),
@@ -25,7 +24,7 @@ class const TripUnavailablePage({super.key}) extends StatelessWidget {
               const SizedBox(height: AppSpacing.lg),
               FilledButton(
                 key: const ValueKey<String>('trip-unavailable-activity'),
-                onPressed: () => context.goNamed(RideHistoryRoutes.rideHistory),
+                onPressed: () => const RideHistoryRoute().go(context),
                 child: const Text('Go to Activity'),
               ),
             ],

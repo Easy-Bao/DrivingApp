@@ -51,7 +51,7 @@ class _TripCompletionPageState extends State<TripCompletionPage> {
     if (widget.returnToReceipt) {
       context.pop(submittedReview);
     } else {
-      context.goNamed(HomeRoutes.home);
+      const HomeRoute().go(context);
     }
   }
 
@@ -452,12 +452,14 @@ class _TripCompletionPageState extends State<TripCompletionPage> {
                                 TextButton(
                                   onPressed: busy
                                       ? null
-                                      : () => context.pushNamed(
-                                          RideHistoryRoutes.rideDetails,
-                                          extra: (
-                                            ride: ride,
-                                            showRatingAction: false,
-                                          ),
+                                      : () => unawaited(
+                                          RideDetailsRoute(
+                                            $extra:
+                                                RideDetailsRouteExtra.snapshot(
+                                                  ride,
+                                                  showRatingAction: false,
+                                                ),
+                                          ).push<void>(context),
                                         ),
                                   style:
                                       TextButton.styleFrom(

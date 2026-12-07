@@ -98,14 +98,12 @@ class _TrackDriverPageLoaderState extends State<TrackDriverPageLoader> {
   void _leaveEndedRide(RideSnapshot snapshot) {
     widget.onRideTerminated();
     if (RideStatus.fromString(snapshot.status) == RideStatus.completed) {
-      context.pushReplacementNamed(
-        RideHistoryRoutes.tripCompletion,
-        extra: snapshot,
-      );
+      TripCompletionRoute($extra: TripCompletionRouteExtra(ride: snapshot))
+          .pushReplacement(context);
       return;
     }
     AppSnackBar.show(context, 'This trip has ended.');
-    context.goNamed(HomeRoutes.home);
+    const HomeRoute().go(context);
   }
 
   @override
@@ -119,7 +117,7 @@ class _TrackDriverPageLoaderState extends State<TrackDriverPageLoader> {
               if (context.canPop()) {
                 context.pop();
               } else {
-                context.goNamed(HomeRoutes.home);
+                const HomeRoute().go(context);
               }
             },
             icon: const Icon(Icons.arrow_back),
@@ -156,7 +154,7 @@ class _TrackDriverPageLoaderState extends State<TrackDriverPageLoader> {
               if (context.canPop()) {
                 context.pop();
               } else {
-                context.goNamed(HomeRoutes.home);
+                const HomeRoute().go(context);
               }
             },
             icon: const Icon(Icons.arrow_back),
@@ -173,7 +171,7 @@ class _TrackDriverPageLoaderState extends State<TrackDriverPageLoader> {
             unawaited(_restoreRide());
           },
           secondaryAction: TextButton(
-            onPressed: () => context.goNamed(HomeRoutes.home),
+            onPressed: () => const HomeRoute().go(context),
             child: const Text('Go to home'),
           ),
         ),

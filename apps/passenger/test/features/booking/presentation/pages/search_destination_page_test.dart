@@ -375,8 +375,7 @@ void main() {
           builder: (_, _) => const SearchDestinationPage(),
         ),
         GoRoute(
-          name: BookingRoutes.mapPin,
-          path: '/map-pin',
+          path: const MapPinRoute.pickup().location,
           builder: (_, _) => const Text('Map pin page'),
         ),
       ],
@@ -417,8 +416,7 @@ void main() {
           ),
         ),
         GoRoute(
-          name: BookingRoutes.mapPin,
-          path: '/map-pin',
+          path: const MapPinRoute.pickup().location,
           builder: (context, state) => Scaffold(
             body: Center(
               child: ElevatedButton(
@@ -488,8 +486,7 @@ void main() {
           builder: (_, _) => const SearchDestinationPage(),
         ),
         GoRoute(
-          name: BookingRoutes.rideSelection,
-          path: '/ride-selection',
+          path: const RideSelectionRoute().location,
           builder: (_, _) => const Text('Ride selection page'),
         ),
       ],
@@ -840,10 +837,9 @@ void main() {
                                 child: Builder(
                                   builder: (context) => HomeSearchBar(
                                     onTap: () => unawaited(
-                                      context.pushNamed(
-                                        BookingRoutes.searchDestination,
-                                        extra: mapRetention,
-                                      ),
+                                      SearchDestinationRoute(
+                                        $extra: mapRetention,
+                                      ).push<void>(context),
                                     ),
                                   ),
                                 ),
@@ -859,8 +855,7 @@ void main() {
             ],
           ),
           GoRoute(
-            path: '/search',
-            name: BookingRoutes.searchDestination,
+            path: const SearchDestinationRoute().location,
             pageBuilder: (context, state) => CustomTransitionPage<void>(
               key: state.pageKey,
               transitionDuration: AppTransitions.fadeDuration,

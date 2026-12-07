@@ -314,23 +314,15 @@ class _SearchDestinationPageState()
     if (!mounted || _isOpeningRideSelection) return;
     _isOpeningRideSelection = true;
     _clearSearchAfterSelection();
-    final queryParams = <String, String>{};
-    final pickupAddress = widget.pickupAddress;
-    if (pickupAddress != null) {
-      queryParams['pickupAddress'] = pickupAddress;
-    }
     final userLat = _cubit.state.userLatitude;
     final userLng = _cubit.state.userLongitude;
-    if (userLat != null && userLng != null) {
-      queryParams['pickupLat'] = userLat.toString();
-      queryParams['pickupLng'] = userLng.toString();
-    }
     try {
-      await context.pushNamed(
-        BookingRoutes.rideSelection,
-        extra: place,
-        queryParameters: queryParams,
-      );
+      await RideSelectionRoute(
+        pickupAddress: widget.pickupAddress,
+        pickupLat: userLat,
+        pickupLng: userLng,
+        $extra: RideSelectionRouteExtra(destination: place),
+      ).push<void>(context);
     } finally {
       _isOpeningRideSelection = false;
     }
@@ -351,11 +343,8 @@ class _SearchDestinationPageState()
     if (!mounted || _isOpeningMapPin) return;
     _isOpeningMapPin = true;
     try {
-      final result = await context.pushNamed(
-        BookingRoutes.mapPin,
-        queryParameters: const {'destination': '1'},
-      );
-      if (mounted && result is Place) {
+      final result = await const MapPinRoute.destination().push<Place>(context);
+      if (mounted && result != null) {
         unawaited(_onPlaceSelected(result));
       }
     } finally {

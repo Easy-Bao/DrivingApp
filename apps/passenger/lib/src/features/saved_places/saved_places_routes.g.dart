@@ -1,7 +1,5 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 
-// ignore_for_file: unnecessary_cast
-
 part of 'saved_places_routes.dart';
 
 // **************************************************************************
@@ -48,7 +46,7 @@ RouteBase get $addCategoryRoute => GoRouteData.$route(
 
 mixin $AddCategoryRoute on GoRouteData {
   static AddCategoryRoute _fromState(GoRouterState state) =>
-      AddCategoryRoute($extra: state.extra as Object?);
+      AddCategoryRoute($extra: state.extra as AddCategoryRouteExtra?);
 
   AddCategoryRoute get _self => this as AddCategoryRoute;
 

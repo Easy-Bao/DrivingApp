@@ -64,8 +64,7 @@ void main() {
       initialLocation: '/completed',
       routes: [
         GoRoute(
-          path: '/',
-          name: HomeRoutes.home,
+          path: const HomeRoute().location,
           builder: (_, _) => const Scaffold(body: Text('Home')),
         ),
         GoRoute(
@@ -74,10 +73,11 @@ void main() {
               TripCompletionPage(ride: _ride, detailsCubit: cubit),
         ),
         GoRoute(
-          path: '/receipt',
-          name: RideHistoryRoutes.rideDetails,
+          path: const RideDetailsRoute().location,
           builder: (context, state) {
-            expect(state.extra, (ride: _ride, showRatingAction: false));
+            final extra = state.extra! as RideDetailsRouteExtra;
+            expect(extra.initialRide, _ride);
+            expect(extra.showRatingAction, isFalse);
             return Scaffold(
               appBar: AppBar(title: const Text('Receipt')),
               body: TextButton(

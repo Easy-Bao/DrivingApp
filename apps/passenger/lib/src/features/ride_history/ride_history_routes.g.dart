@@ -1,7 +1,5 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 
-// ignore_for_file: unnecessary_cast
-
 part of 'ride_history_routes.dart';
 
 // **************************************************************************
@@ -23,7 +21,7 @@ RouteBase get $rideDetailsRoute => GoRouteData.$route(
 
 mixin $RideDetailsRoute on GoRouteData {
   static RideDetailsRoute _fromState(GoRouterState state) =>
-      RideDetailsRoute($extra: state.extra as Object?);
+      RideDetailsRoute($extra: state.extra as RideDetailsRouteExtra?);
 
   RideDetailsRoute get _self => this as RideDetailsRoute;
 
@@ -89,7 +87,7 @@ RouteBase get $tripCompletionRoute => GoRouteData.$route(
 
 mixin $TripCompletionRoute on GoRouteData {
   static TripCompletionRoute _fromState(GoRouterState state) =>
-      TripCompletionRoute($extra: state.extra as Object?);
+      TripCompletionRoute($extra: state.extra as TripCompletionRouteExtra?);
 
   TripCompletionRoute get _self => this as TripCompletionRoute;
 

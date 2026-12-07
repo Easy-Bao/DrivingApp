@@ -263,16 +263,11 @@ class _DestinationMapPageState() extends State<DestinationMapPage> {
                         );
                         _isOpeningRideSelection = true;
                         try {
-                          await context.pushNamed(
-                            BookingRoutes.rideSelection,
-                            extra: place,
-                            queryParameters: {
-                              if (origin != null) ...{
-                                'pickupLat': origin.lat.toString(),
-                                'pickupLng': origin.lng.toString(),
-                              },
-                            },
-                          );
+                          await RideSelectionRoute(
+                            pickupLat: origin?.lat,
+                            pickupLng: origin?.lng,
+                            $extra: RideSelectionRouteExtra(destination: place),
+                          ).push<void>(context);
                         } finally {
                           _isOpeningRideSelection = false;
                         }
