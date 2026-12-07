@@ -15,12 +15,15 @@ class ChatCubit({
   required this._chatRepository,
   this.currentUserId,
   math.Random? random,
+  this._sendAcknowledgementTimeout = const Duration(seconds: 12),
 }) extends Cubit<ChatState> {
   static const _peerTypingTimeout = Duration(seconds: 3);
   static const _imageCacheLimit = 24;
 
   final ChatRepository _chatRepository;
   final String? currentUserId;
+  final Duration _sendAcknowledgementTimeout;
+  final Map<String, Timer> _acknowledgementTimers = {};
   StreamSubscription<Result<ChatEvent, DomainFailure>>? _chatSubscription;
   StreamSubscription<ChatConnectionState>? _connectionStateSubscription;
   Timer? _peerTypingTimer;
@@ -282,7 +285,10 @@ class ChatCubit({
       clientMessageId: pendingMessage.clientMessageId,
     );
     return switch (result) {
-      Ok() => true,
+      Ok() => () {
+        _awaitAcknowledgement(pendingMessage.id);
+        return true;
+      }(),
       Err(:final failure) => () {
         if (!isClosed) {
           if (failure is ChatRoomLockedFailure) {
@@ -299,6 +305,26 @@ class ChatCubit({
         return false;
       }(),
     };
+  }
+
+  /// A write can vanish on a half-open socket or sit in the offline queue, so
+  /// a message the server has not echoed in time is offered for retry. A late
+  /// echo still delivers it, and a retry reuses the label so the server keeps
+  /// one copy.
+  void _awaitAcknowledgement(String pendingId) {
+    _acknowledgementTimers.remove(pendingId)?.cancel();
+    _acknowledgementTimers[pendingId] = Timer(_sendAcknowledgementTimeout, () {
+      _acknowledgementTimers.remove(pendingId);
+      if (isClosed) return;
+      final pending = state.messages
+          .where((message) => message.id == pendingId)
+          .firstOrNull;
+      if (pending?.deliveryStatus != ChatMessageDeliveryStatus.sending) return;
+      _replacePendingMessage(
+        pending!,
+        pending.copyWith(deliveryStatus: ChatMessageDeliveryStatus.failed),
+      );
+    });
   }
 
   Future<void> sendImage(Uint8List bytes) async {
@@ -536,6 +562,7 @@ class ChatCubit({
         continue;
       }
       final pending = remaining.removeAt(index);
+      _acknowledgementTimers.remove(pending.id)?.cancel();
       final pendingBytes = _images.remove(pending.id);
       if (pendingBytes != null) _cacheImage(message.id, pendingBytes);
       delivered.add(message.copyWith(localKey: pending.displayKey));
@@ -609,6 +636,10 @@ class ChatCubit({
   Future<void> close() async {
     _pendingRead = null;
     _peerTypingTimer?.cancel();
+    for (final timer in _acknowledgementTimers.values) {
+      timer.cancel();
+    }
+    _acknowledgementTimers.clear();
     await _chatSubscription?.cancel();
     await _connectionStateSubscription?.cancel();
     await _chatRepository.terminateChatConnectionResult();

@@ -519,4 +519,75 @@ void main() {
       await cubit.close();
     },
   );
+
+  test(
+    'an unacknowledged message fails, then a retry keeps its label',
+    () async {
+      final repository = MockChatRepository();
+      final events = StreamController<Result<ChatEvent, Failure>>();
+      addTearDown(events.close);
+      final labels = <String>[];
+      when(() => repository.connectionStateStream)
+          .thenAnswer((_) => const Stream.empty());
+      when(() => repository.chatEventsStream).thenAnswer((_) => events.stream);
+      when(
+        () => repository.establishChatConnection(
+          roomId: 'ride-1',
+          chatUri: any(named: 'chatUri'),
+          token: any(named: 'token'),
+        ),
+      ).thenAnswer((_) async => const Ok(null));
+      when(() => repository.fetchRoomMessages('ride-1'))
+          .thenAnswer((_) async => const Ok(<ChatMessage>[]));
+      when(
+        () => repository.sendChatMessage(
+          any(),
+          clientMessageId: any(named: 'clientMessageId'),
+        ),
+      ).thenAnswer((invocation) async {
+        labels.add(invocation.namedArguments[#clientMessageId] as String);
+        return const Ok(null);
+      });
+      when(() => repository.terminateChatConnection())
+          .thenAnswer((_) async => const Ok(null));
+      when(() => repository.dispose()).thenAnswer((_) async {});
+      final cubit = ChatCubit(
+        chatRepository: repository,
+        currentUserId: '7',
+        sendAcknowledgementTimeout: const Duration(milliseconds: 20),
+      );
+      await cubit.connectToChatRoom(
+        roomId: 'ride-1',
+        chatUri: Uri.parse('wss://example.test/chat'),
+      );
+
+      expect(await cubit.sendMessage('At the gate'), isTrue);
+      await Future<void>.delayed(const Duration(milliseconds: 40));
+      final failed = cubit.state.messages.single;
+      expect(failed.deliveryStatus, ChatMessageDeliveryStatus.failed);
+
+      expect(await cubit.retryMessage(failed), isTrue);
+      expect(labels, [failed.clientMessageId, failed.clientMessageId]);
+      events.add(
+        Ok(
+          ChatMessageReceived(
+            ChatMessage(
+              id: 'server-1',
+              clientMessageId: failed.clientMessageId,
+              text: 'At the gate',
+              senderId: '7',
+              isFromPeer: false,
+              createdAt: DateTime.now(),
+            ),
+          ),
+        ),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 40));
+      final delivered = cubit.state.messages.single;
+      expect(delivered.id, 'server-1');
+      expect(delivered.deliveryStatus, ChatMessageDeliveryStatus.sent);
+
+      await cubit.close();
+    },
+  );
 }
