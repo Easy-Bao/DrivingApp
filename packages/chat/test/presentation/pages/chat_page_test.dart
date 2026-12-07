@@ -43,8 +43,8 @@ void main() {
         token: null,
       ),
     ).thenAnswer((_) async => const Ok(null));
-    when(() => repository.fetchRoomMessages('ride-1'))
-        .thenAnswer((_) async => const Ok([]));
+    when(() => repository.fetchMessagePage('ride-1'))
+        .thenAnswer((_) async => const Ok(ChatMessagePage(messages: [])));
     when(() => repository.terminateChatConnection())
         .thenAnswer((_) async => const Ok(null));
     when(() => repository.dispose()).thenAnswer((_) async {});
@@ -291,24 +291,28 @@ void main() {
         ChatPeer(name: 'Alex Driver', plate: 'ABC 123', vehicle: 'Motorcycle'),
       ),
     );
-    when(() => repository.fetchRoomMessages('ride-1')).thenAnswer(
-      (_) async => Ok([
-        ChatMessage(
-          id: 'text',
-          text: 'Previous conversation',
-          senderId: '8',
-          isFromPeer: true,
-          createdAt: DateTime.utc(2026),
+    when(() => repository.fetchMessagePage('ride-1')).thenAnswer(
+      (_) async => Ok(
+        ChatMessagePage(
+          messages: [
+            ChatMessage(
+              id: 'text',
+              text: 'Previous conversation',
+              senderId: '8',
+              isFromPeer: true,
+              createdAt: DateTime.utc(2026),
+            ),
+            ChatMessage(
+              id: 'picture',
+              text: '',
+              imageKey: 'private-picture',
+              senderId: '8',
+              isFromPeer: true,
+              createdAt: DateTime.utc(2026, 1, 1, 0, 1),
+            ),
+          ],
         ),
-        ChatMessage(
-          id: 'picture',
-          text: '',
-          imageKey: 'private-picture',
-          senderId: '8',
-          isFromPeer: true,
-          createdAt: DateTime.utc(2026, 1, 1, 0, 1),
-        ),
-      ]),
+      ),
     );
     when(() => repository.fetchImage('ride-1', 'picture'))
         .thenAnswer((_) async => Ok(picture));
@@ -423,8 +427,8 @@ void main() {
         token: null,
       ),
     ).thenAnswer((_) async => const Ok(null));
-    when(() => repository.fetchRoomMessages('ride-1'))
-        .thenAnswer((_) async => const Ok([]));
+    when(() => repository.fetchMessagePage('ride-1'))
+        .thenAnswer((_) async => const Ok(ChatMessagePage(messages: [])));
     var sentLabel = '';
     when(
       () => repository.sendChatMessage(

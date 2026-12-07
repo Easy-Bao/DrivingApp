@@ -7,6 +7,7 @@ import 'package:chat/src/data/dto/chat_message_dto.dart';
 import 'package:chat/src/domain/entities/chat_connection_state.dart';
 import 'package:chat/src/domain/entities/chat_event.dart';
 import 'package:chat/src/domain/entities/chat_message.dart';
+import 'package:chat/src/domain/entities/chat_message_page.dart';
 import 'package:chat/src/domain/entities/chat_peer.dart';
 import 'package:chat/src/domain/failures/chat_failure.dart';
 import 'package:chat/src/domain/repositories/chat_repository.dart';
@@ -154,6 +155,43 @@ final class ChatRepositoryImpl({
       final dataMap = decodeObjectMap(response.data);
       final rawMessages = dataMap['messages'] ?? dataMap['data'] ?? const [];
       return Ok(_decodeMessages(rawMessages));
+    } catch (error) {
+      return Err(_mapChatFailure(error, 'Unable to load chat history.'));
+    }
+  }
+
+  @override
+  Future<Result<ChatMessagePage, Failure>> fetchMessagePage(
+    String roomId, {
+    String before = '',
+    int limit = ChatMessagePage.defaultSize,
+  }) async {
+    try {
+      final response = await httpClient.get<Object?>(
+        '/api/v1/chat/rooms/${Uri.encodeComponent(roomId)}/messages',
+        queryParameters: {
+          'limit': limit,
+          if (before.isNotEmpty) 'before': before,
+        },
+      );
+      if (response.statusCode != 200) {
+        if (_isClosedStatusCode(response.statusCode)) {
+          return const Err(ChatRoomLockedFailure());
+        }
+        return Err(
+          ServerFailure.withStatusCode(
+            'Unable to load chat history.',
+            response.statusCode ?? 500,
+          ),
+        );
+      }
+      final dataMap = decodeObjectMap(response.data);
+      return Ok(
+        ChatMessagePage(
+          messages: _decodeMessages(dataMap['messages'] ?? const []),
+          hasMore: dataMap['has_more'] == true,
+        ),
+      );
     } catch (error) {
       return Err(_mapChatFailure(error, 'Unable to load chat history.'));
     }

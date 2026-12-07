@@ -5,6 +5,7 @@ export 'src/data/repositories/chat_repository_impl.dart';
 export 'src/domain/entities/chat_connection_state.dart';
 export 'src/domain/entities/chat_event.dart';
 export 'src/domain/entities/chat_message.dart';
+export 'src/domain/entities/chat_message_page.dart';
 export 'src/domain/entities/chat_peer.dart';
 export 'src/domain/failures/chat_failure.dart';
 export 'src/domain/repositories/chat_repository.dart';

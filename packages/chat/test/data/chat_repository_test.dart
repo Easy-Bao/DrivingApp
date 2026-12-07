@@ -153,6 +153,45 @@ void main() {
     );
   }
 
+  test('reads one history page with its cursor and older flag', () async {
+    RequestOptions? capturedRequest;
+    final dio = Dio(BaseOptions(baseUrl: 'http://localhost'))
+      ..httpClientAdapter = _StubHttpClientAdapter((options) {
+        capturedRequest = options;
+        return ResponseBody.fromString(
+          jsonEncode({
+            'messages': [
+              {
+                'id': 'm1',
+                'text': 'Hi',
+                'sender_id': '8',
+                'created_at': '2026-10-23T00:00:00Z',
+              },
+            ],
+            'has_more': true,
+            'next_before': 'm1',
+          }),
+          200,
+          headers: {
+            Headers.contentTypeHeader: [Headers.jsonContentType],
+          },
+        );
+      });
+    final repository = ChatRepositoryImpl(
+      remoteDataSource: FakeChatRemoteDataSource(),
+      currentUserId: '7',
+      httpClient: dio,
+    );
+
+    final result = await repository.fetchMessagePage('303', before: 'm9');
+
+    expect(capturedRequest?.path, '/api/v1/chat/rooms/303/messages');
+    expect(capturedRequest?.queryParameters, {'limit': 50, 'before': 'm9'});
+    final page = result.fold((_) => fail('Expected a page.'), (page) => page);
+    expect(page.hasMore, isTrue);
+    expect(page.messages.single.id, 'm1');
+  });
+
   test('opens a chat room with only the authoritative ride id', () async {
     RequestOptions? capturedRequest;
     final dio = Dio(BaseOptions(baseUrl: 'http://localhost'))

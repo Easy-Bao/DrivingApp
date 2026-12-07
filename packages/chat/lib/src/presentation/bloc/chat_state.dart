@@ -7,6 +7,8 @@ class const ChatState({
   this.peer,
   this.isSendingImage = false,
   this.isLoadingHistory = false,
+  this.hasOlderMessages = false,
+  this.isLoadingOlderMessages = false,
   this.isConnecting = false,
   this.isConnected = false,
   this.isRoomLocked = false,
@@ -21,6 +23,8 @@ class const ChatState({
   final ChatPeer? peer;
   final bool isSendingImage;
   final bool isLoadingHistory;
+  final bool hasOlderMessages;
+  final bool isLoadingOlderMessages;
   final bool isConnecting;
   final bool isConnected;
   final bool isRoomLocked;
@@ -34,6 +38,8 @@ class const ChatState({
     ChatPeer? peer,
     bool? isSendingImage,
     bool? isLoadingHistory,
+    bool? hasOlderMessages,
+    bool? isLoadingOlderMessages,
     bool? isConnecting,
     bool? isConnected,
     bool? isRoomLocked,
@@ -47,6 +53,9 @@ class const ChatState({
       peer: peer ?? this.peer,
       isSendingImage: isSendingImage ?? this.isSendingImage,
       isLoadingHistory: isLoadingHistory ?? this.isLoadingHistory,
+      hasOlderMessages: hasOlderMessages ?? this.hasOlderMessages,
+      isLoadingOlderMessages:
+          isLoadingOlderMessages ?? this.isLoadingOlderMessages,
       isConnecting: isConnecting ?? this.isConnecting,
       isConnected: isConnected ?? this.isConnected,
       isRoomLocked: isRoomLocked ?? this.isRoomLocked,
@@ -65,6 +74,8 @@ class const ChatState({
     peer,
     isSendingImage,
     isLoadingHistory,
+    hasOlderMessages,
+    isLoadingOlderMessages,
     isConnecting,
     isConnected,
     isRoomLocked,

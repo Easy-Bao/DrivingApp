@@ -30,6 +30,7 @@ class ChatCubit({
   String? _roomId;
   bool _everConnected = false;
   bool _historyRequested = false;
+  bool _olderPagesLoaded = false;
   String? _lastReadId;
   bool _markingRead = false;
   ({String roomId, String messageId})? _pendingRead;
@@ -150,7 +151,7 @@ class ChatCubit({
   Future<void> _loadHistory(String roomId) async {
     if (isClosed) return;
     emit(state.copyWith(isLoadingHistory: true));
-    final result = await _chatRepository.fetchRoomMessagesResult(roomId);
+    final result = await _chatRepository.fetchMessagePageResult(roomId);
     if (isClosed) return;
     switch (result) {
       case Err(:final failure):
@@ -160,13 +161,56 @@ class ChatCubit({
         emit(
           state.copyWith(
             isLoadingHistory: false,
-            messages: _mergeIncomingMessages(state.messages, value),
+            messages: _mergeIncomingMessages(state.messages, value.messages),
+            // A reconnect reloads only the newest page; older pages already
+            // shown keep their own cursor.
+            hasOlderMessages: _olderPagesLoaded
+                ? state.hasOlderMessages
+                : value.hasMore,
             errorMessage: null,
             isAccessDenied: false,
           ),
         );
     }
   }
+
+  /// Loads the page before the oldest message on screen.
+  Future<void> loadOlderMessages() async {
+    final roomId = _roomId;
+    if (roomId == null ||
+        isClosed ||
+        !state.hasOlderMessages ||
+        state.isLoadingOlderMessages) {
+      return;
+    }
+    final oldest = state.messages
+        .where((message) => !_isLocal(message))
+        .firstOrNull;
+    if (oldest == null) return;
+    emit(state.copyWith(isLoadingOlderMessages: true));
+    final result = await _chatRepository.fetchMessagePageResult(
+      roomId,
+      before: oldest.id,
+    );
+    if (isClosed) return;
+    switch (result) {
+      case Err():
+        emit(state.copyWith(isLoadingOlderMessages: false));
+      case Ok(:final value):
+        _olderPagesLoaded = true;
+        emit(
+          state.copyWith(
+            isLoadingOlderMessages: false,
+            hasOlderMessages: value.hasMore,
+            messages: _mergeMessages(state.messages, value.messages),
+          ),
+        );
+    }
+  }
+
+  bool _isLocal(ChatMessage message) =>
+      message.id.startsWith('pending:') ||
+      message.id.startsWith('pending-image:');
 
   void _requestHistory(String roomId) {
     if (_historyRequested) return;

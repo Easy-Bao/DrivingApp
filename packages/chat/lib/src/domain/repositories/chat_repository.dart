@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:chat/src/domain/entities/chat_connection_state.dart';
 import 'package:chat/src/domain/entities/chat_event.dart';
 import 'package:chat/src/domain/entities/chat_message.dart';
+import 'package:chat/src/domain/entities/chat_message_page.dart';
 import 'package:chat/src/domain/entities/chat_peer.dart';
 import 'package:foundation/foundation.dart';
 
@@ -41,6 +42,13 @@ abstract interface class ChatRepository {
   Future<Result<void, Failure>> sendTypingStatus(bool isTyping);
 
   Future<Result<List<ChatMessage>, Failure>> fetchRoomMessages(String roomId);
+
+  /// Reads the newest messages, or those older than [before] when given.
+  Future<Result<ChatMessagePage, Failure>> fetchMessagePage(
+    String roomId, {
+    String before = '',
+    int limit = ChatMessagePage.defaultSize,
+  });
 
   Future<void> dispose();
 
@@ -105,6 +113,18 @@ extension ChatRepositoryResultApi on ChatRepository {
   ) {
     return captureResult(
       () => fetchRoomMessages(roomId),
+      message: 'Unable to load chat history right now.',
+    );
+  }
+
+  Future<Result<ChatMessagePage, DomainFailure>> fetchMessagePageResult(
+    String roomId, {
+    String before = '',
+  }) {
+    return captureResult(
+      () => before.isEmpty
+          ? fetchMessagePage(roomId)
+          : fetchMessagePage(roomId, before: before),
       message: 'Unable to load chat history right now.',
     );
   }

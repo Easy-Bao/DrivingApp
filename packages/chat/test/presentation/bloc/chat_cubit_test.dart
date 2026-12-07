@@ -32,8 +32,9 @@ void main() {
         token: any(named: 'token'),
       ),
     ).thenAnswer((_) async => const Ok(null));
-    when(() => repository.fetchRoomMessages('ride-1'))
-        .thenAnswer((_) async => Ok([peerMessage(1)]));
+    when(
+      () => repository.fetchMessagePage('ride-1'),
+    ).thenAnswer((_) async => Ok(ChatMessagePage(messages: [peerMessage(1)])));
     when(() => repository.markRead('ride-1', 'message-1'))
         .thenAnswer((_) => firstRead.future);
     when(() => repository.markRead('ride-1', 'message-3'))
@@ -91,8 +92,8 @@ void main() {
         isFromPeer: false,
         createdAt: DateTime.utc(2026),
       );
-      when(() => repository.fetchRoomMessages('ride-1'))
-          .thenAnswer((_) async => Ok([outgoing]));
+      when(() => repository.fetchMessagePage('ride-1'))
+          .thenAnswer((_) async => Ok(ChatMessagePage(messages: [outgoing])));
       when(() => repository.terminateChatConnection())
           .thenAnswer((_) async => const Ok(null));
       when(() => repository.dispose()).thenAnswer((_) async {});
@@ -173,8 +174,9 @@ void main() {
     ).thenAnswer((_) async => const Ok(null));
     when(() => repository.chatEventsStream)
         .thenAnswer((_) => const Stream.empty());
-    when(() => repository.fetchRoomMessages('ride-1'))
-        .thenAnswer((_) async => const Ok(<ChatMessage>[]));
+    when(() => repository.fetchMessagePage('ride-1')).thenAnswer(
+      (_) async => const Ok(ChatMessagePage(messages: <ChatMessage>[])),
+    );
     when(
       () => repository.sendChatMessage(
         'I have arrived',
@@ -230,8 +232,9 @@ void main() {
       isFromPeer: true,
       createdAt: DateTime.utc(2026),
     );
-    when(() => repository.fetchRoomMessages('ride-1'))
-        .thenAnswer((_) async => Ok([previousMessage]));
+    when(
+      () => repository.fetchMessagePage('ride-1'),
+    ).thenAnswer((_) async => Ok(ChatMessagePage(messages: [previousMessage])));
     when(() => repository.initializeChatRoom(roomId: 'ride-1'))
         .thenAnswer((_) async => const Err(ChatRoomLockedFailure()));
 
@@ -269,8 +272,9 @@ void main() {
           ),
         ),
       );
-      when(() => repository.fetchRoomMessages('ride-1'))
-          .thenAnswer((_) async => const Ok(<ChatMessage>[]));
+      when(() => repository.fetchMessagePage('ride-1')).thenAnswer(
+        (_) async => const Ok(ChatMessagePage(messages: <ChatMessage>[])),
+      );
       when(() => repository.terminateChatConnection())
           .thenAnswer((_) async => const Ok(null));
       when(() => repository.dispose()).thenAnswer((_) async {});
@@ -305,8 +309,9 @@ void main() {
         token: any(named: 'token'),
       ),
     ).thenAnswer((_) async => const Ok(null));
-    when(() => repository.fetchRoomMessages('ride-1'))
-        .thenAnswer((_) async => const Ok(<ChatMessage>[]));
+    when(() => repository.fetchMessagePage('ride-1')).thenAnswer(
+      (_) async => const Ok(ChatMessagePage(messages: <ChatMessage>[])),
+    );
     when(
       () => repository.sendChatMessage(
         any(),
@@ -366,8 +371,9 @@ void main() {
           token: any(named: 'token'),
         ),
       ).thenAnswer((_) async => const Ok(null));
-      when(() => repository.fetchRoomMessages('ride-1'))
-          .thenAnswer((_) async => const Ok(<ChatMessage>[]));
+      when(() => repository.fetchMessagePage('ride-1')).thenAnswer(
+        (_) async => const Ok(ChatMessagePage(messages: <ChatMessage>[])),
+      );
       final upload = Completer<Result<ChatMessage, Failure>>();
       when(
         () => repository.sendImage(
@@ -462,8 +468,9 @@ void main() {
           token: any(named: 'token'),
         ),
       ).thenAnswer((_) async => const Ok(null));
-      when(() => repository.fetchRoomMessages('ride-1'))
-          .thenAnswer((_) async => const Ok(<ChatMessage>[]));
+      when(() => repository.fetchMessagePage('ride-1')).thenAnswer(
+        (_) async => const Ok(ChatMessagePage(messages: <ChatMessage>[])),
+      );
       when(
         () => repository.sendChatMessage(
           any(),
@@ -537,8 +544,9 @@ void main() {
           token: any(named: 'token'),
         ),
       ).thenAnswer((_) async => const Ok(null));
-      when(() => repository.fetchRoomMessages('ride-1'))
-          .thenAnswer((_) async => const Ok(<ChatMessage>[]));
+      when(() => repository.fetchMessagePage('ride-1')).thenAnswer(
+        (_) async => const Ok(ChatMessagePage(messages: <ChatMessage>[])),
+      );
       when(
         () => repository.sendChatMessage(
           any(),
@@ -606,8 +614,9 @@ void main() {
         token: any(named: 'token'),
       ),
     ).thenAnswer((_) async => const Ok(null));
-    when(() => repository.fetchRoomMessages('ride-1'))
-        .thenAnswer((_) async => const Ok(<ChatMessage>[]));
+    when(() => repository.fetchMessagePage('ride-1')).thenAnswer(
+      (_) async => const Ok(ChatMessagePage(messages: <ChatMessage>[])),
+    );
     when(
       () => repository.sendImage(
         'ride-1',
@@ -660,6 +669,69 @@ void main() {
     expect(delivered.id, 'server-picture');
     expect(delivered.displayKey, failed.displayKey);
     expect(cubit.loadImage('server-picture'), same(bytes));
+
+    await cubit.close();
+  });
+
+  test('loads older pages before the oldest message on screen', () async {
+    final repository = MockChatRepository();
+    ChatMessage peerMessage(int number) => ChatMessage(
+      id: 'message-$number',
+      text: 'Hello $number',
+      senderId: '8',
+      isFromPeer: true,
+      createdAt: DateTime.utc(2026, 1, 1, 0, number),
+    );
+    when(() => repository.connectionStateStream)
+        .thenAnswer((_) => const Stream.empty());
+    when(() => repository.chatEventsStream)
+        .thenAnswer((_) => const Stream.empty());
+    when(
+      () => repository.establishChatConnection(
+        roomId: 'ride-1',
+        chatUri: any(named: 'chatUri'),
+        token: any(named: 'token'),
+      ),
+    ).thenAnswer((_) async => const Ok(null));
+    when(() => repository.fetchMessagePage('ride-1')).thenAnswer(
+      (_) async => Ok(
+        ChatMessagePage(
+          messages: [peerMessage(3), peerMessage(4)],
+          hasMore: true,
+        ),
+      ),
+    );
+    when(() => repository.fetchMessagePage('ride-1', before: 'message-3'))
+        .thenAnswer(
+          (_) async =>
+              Ok(ChatMessagePage(messages: [peerMessage(1), peerMessage(2)])),
+        );
+    when(() => repository.terminateChatConnection())
+        .thenAnswer((_) async => const Ok(null));
+    when(() => repository.dispose()).thenAnswer((_) async {});
+    final cubit = ChatCubit(chatRepository: repository, currentUserId: '7');
+    await cubit.connectToChatRoom(
+      roomId: 'ride-1',
+      chatUri: Uri.parse('wss://example.test/chat'),
+    );
+    await Future<void>.delayed(Duration.zero);
+    expect(cubit.state.hasOlderMessages, isTrue);
+
+    final loading = cubit.loadOlderMessages();
+    expect(cubit.state.isLoadingOlderMessages, isTrue);
+    await loading;
+
+    expect(cubit.state.messages.map((message) => message.id), [
+      'message-1',
+      'message-2',
+      'message-3',
+      'message-4',
+    ]);
+    expect(cubit.state.hasOlderMessages, isFalse);
+    expect(cubit.state.isLoadingOlderMessages, isFalse);
+    await cubit.loadOlderMessages();
+    verify(() => repository.fetchMessagePage('ride-1', before: 'message-3'))
+        .called(1);
 
     await cubit.close();
   });

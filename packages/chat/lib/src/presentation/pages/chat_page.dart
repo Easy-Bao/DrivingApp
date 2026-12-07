@@ -51,6 +51,7 @@ class const ChatPage({
 
 class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
   static const _maxImageBytes = 5 * 1024 * 1024;
+  static const _olderPageThreshold = 400.0;
 
   final TextEditingController _messageController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
@@ -67,7 +68,9 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _scrollController.addListener(_markVisibleMessagesRead);
+    _scrollController
+      ..addListener(_markVisibleMessagesRead)
+      ..addListener(_loadOlderNearTop);
 
     final currentRoomId = widget.roomId.trim();
     final currentUserId = widget.userId.trim();
@@ -103,7 +106,9 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    _scrollController.removeListener(_markVisibleMessagesRead);
+    _scrollController
+      ..removeListener(_markVisibleMessagesRead)
+      ..removeListener(_loadOlderNearTop);
     _typingStopTimer?.cancel();
     _isTyping = false;
     unawaited(_chatCubit.close());
@@ -178,6 +183,16 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
       return;
     }
     unawaited(_chatCubit.markVisibleMessagesRead());
+  }
+
+  /// The list is reversed, so the space after the viewport is older history.
+  void _loadOlderNearTop() {
+    if (!_scrollController.hasClients ||
+        _scrollController.position.extentAfter > _olderPageThreshold ||
+        !_chatCubit.state.hasOlderMessages) {
+      return;
+    }
+    unawaited(_chatCubit.loadOlderMessages());
   }
 
   Future<void> _pickImage(ImageSource source) async {
@@ -318,7 +333,10 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
       physics: const BouncingScrollPhysics(
         parent: AlwaysScrollableScrollPhysics(),
       ),
-      itemCount: messages.length + typingOffset,
+      itemCount:
+          messages.length +
+          typingOffset +
+          (state.isLoadingOlderMessages ? 1 : 0),
       findChildIndexCallback: (key) {
         if (key is! ValueKey<String>) return null;
         if (key.value == _typingRowKey) return 0;
@@ -333,6 +351,18 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
             key: const ValueKey<String>(_typingRowKey),
             isVisible: state.isPeerTyping,
             peerName: peerName,
+          );
+        }
+        if (index >= messages.length + typingOffset) {
+          return const Padding(
+            key: ValueKey<String>(_olderPageRowKey),
+            padding: EdgeInsets.symmetric(vertical: AppSpacing.md),
+            child: Center(
+              child: SizedBox.square(
+                dimension: 20,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              ),
+            ),
           );
         }
         final messageIndex = messageIndexFor(index);
@@ -361,6 +391,7 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
   }
 
   static const _typingRowKey = 'chat-typing';
+  static const _olderPageRowKey = 'chat-older-page';
 
   @override
   Widget build(BuildContext context) {
