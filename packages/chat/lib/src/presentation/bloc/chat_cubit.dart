@@ -53,7 +53,10 @@ class ChatCubit({
     );
     if (isClosed) return false;
     final initialized = switch (result) {
-      Ok() => true,
+      Ok() => () {
+        emit(state.copyWith(isRoomOpen: true));
+        return true;
+      }(),
       Err(:final failure) => () {
         _handleChatFailure(failure);
         return false;
@@ -282,7 +285,7 @@ class ChatCubit({
   }
 
   Future<bool> sendMessage(String text) async {
-    if (!state.isConnected || state.isRoomLocked || text.trim().isEmpty) {
+    if (!state.canSendMessage || text.trim().isEmpty) {
       return false;
     }
 
@@ -309,8 +312,7 @@ class ChatCubit({
   }
 
   Future<bool> retryMessage(ChatMessage failedMessage) async {
-    if (!state.isConnected ||
-        state.isRoomLocked ||
+    if (!state.canSendMessage ||
         failedMessage.isFromPeer ||
         failedMessage.deliveryStatus != ChatMessageDeliveryStatus.failed) {
       return false;
@@ -331,11 +333,20 @@ class ChatCubit({
   ) async {
     final result = await _chatRepository.sendChatMessageResult(
       rawText,
+      roomId: _roomId ?? '',
       clientMessageId: pendingMessage.clientMessageId,
     );
     return switch (result) {
-      Ok() => () {
-        _awaitAcknowledgement(pendingMessage.id);
+      Ok(:final value) => () {
+        if (value == null) {
+          _awaitAcknowledgement(pendingMessage.id);
+        } else if (!isClosed) {
+          emit(
+            state.copyWith(
+              messages: _mergeIncomingMessages(state.messages, [value]),
+            ),
+          );
+        }
         return true;
       }(),
       Err(:final failure) => () {
@@ -378,10 +389,7 @@ class ChatCubit({
 
   Future<void> sendImage(Uint8List bytes) async {
     final roomId = _roomId;
-    if (roomId == null ||
-        !state.isConnected ||
-        state.isRoomLocked ||
-        state.isSendingImage) {
+    if (roomId == null || !state.canSendMessage || state.isSendingImage) {
       return;
     }
     final clientMessageId = _newClientMessageId();

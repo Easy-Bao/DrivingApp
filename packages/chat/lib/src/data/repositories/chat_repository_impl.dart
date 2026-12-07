@@ -94,8 +94,9 @@ final class ChatRepositoryImpl({
   }
 
   @override
-  Future<Result<void, Failure>> sendChatMessage(
+  Future<Result<ChatMessage?, Failure>> sendChatMessage(
     String text, {
+    String roomId = '',
     String clientMessageId = '',
   }) async {
     final trimmed = text.trim();
@@ -107,6 +108,21 @@ final class ChatRepositoryImpl({
     }
 
     try {
+      // Some networks refuse the socket upgrade but allow plain requests.
+      if (!remoteDataSource.isConnected && roomId.isNotEmpty) {
+        final response = await httpClient.post<Object?>(
+          '/api/v1/chat/rooms/${Uri.encodeComponent(roomId)}/messages',
+          data: {
+            'text': trimmed,
+            if (clientMessageId.isNotEmpty)
+              'client_message_id': clientMessageId,
+          },
+        );
+        return Ok(
+          ChatMessageDto.fromJson(decodeObjectMap(response.data))
+              .toEntity(currentUserId: currentUserId),
+        );
+      }
       final payload = jsonEncode({
         'type': 'message',
         'text': trimmed,

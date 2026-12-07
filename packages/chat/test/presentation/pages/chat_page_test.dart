@@ -433,6 +433,7 @@ void main() {
     when(
       () => repository.sendChatMessage(
         any(),
+        roomId: any(named: 'roomId'),
         clientMessageId: any(named: 'clientMessageId'),
       ),
     ).thenAnswer((invocation) async {

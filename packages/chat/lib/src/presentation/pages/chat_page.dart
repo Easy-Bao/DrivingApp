@@ -409,7 +409,7 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
         builder: (context, state) {
           final messages = state.messages;
           _trackEnteringMessages(messages);
-          final canSendMessage = state.isConnected && !state.isRoomLocked;
+          final canSendMessage = state.canSendMessage;
           final peerName = state.peer?.name.isNotEmpty == true
               ? state.peer!.name
               : widget.peerName ?? widget.config.defaultPeerName;

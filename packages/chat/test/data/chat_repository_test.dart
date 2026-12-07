@@ -41,7 +41,9 @@ class FakeChatRemoteDataSource implements ChatRemoteDataSource {
   Stream<ChatConnectionState> get connectionStateStream => connectionStates;
 
   @override
-  bool get isConnected => true;
+  bool get isConnected => connected;
+
+  bool connected = true;
 
   @override
   Future<void> dispose() async {
@@ -230,6 +232,50 @@ void main() {
         latestPeerMessageAt: DateTime.utc(2026, 12, 7, 1, 3),
       ),
     );
+  });
+
+  test('posts text when the live socket is down', () async {
+    RequestOptions? capturedRequest;
+    final dio = Dio(BaseOptions(baseUrl: 'http://localhost'))
+      ..httpClientAdapter = _StubHttpClientAdapter((options) {
+        capturedRequest = options;
+        return ResponseBody.fromString(
+          jsonEncode({
+            'id': 'server-1',
+            'client_message_id': 'c-1',
+            'text': 'On my way',
+            'sender_id': '7',
+            'created_at': '2026-12-07T01:00:00Z',
+          }),
+          201,
+          headers: {
+            Headers.contentTypeHeader: [Headers.jsonContentType],
+          },
+        );
+      });
+    final remoteDataSource = FakeChatRemoteDataSource()..connected = false;
+    final repository = ChatRepositoryImpl(
+      remoteDataSource: remoteDataSource,
+      currentUserId: '7',
+      httpClient: dio,
+    );
+
+    final result = await repository.sendChatMessage(
+      ' On my way ',
+      roomId: '303',
+      clientMessageId: 'c-1',
+    );
+
+    expect(remoteDataSource.sent, isFalse);
+    expect(capturedRequest?.method, 'POST');
+    expect(capturedRequest?.path, '/api/v1/chat/rooms/303/messages');
+    expect(capturedRequest?.data, {
+      'text': 'On my way',
+      'client_message_id': 'c-1',
+    });
+    final stored = result.fold((_) => null, (message) => message);
+    expect(stored?.id, 'server-1');
+    expect(stored?.clientMessageId, 'c-1');
   });
 
   test('opens a chat room with only the authoritative ride id', () async {

@@ -139,6 +139,7 @@ void main() {
     when(
       () => repository.sendChatMessage(
         'I have arrived',
+        roomId: any(named: 'roomId'),
         clientMessageId: any(named: 'clientMessageId'),
       ),
     ).thenAnswer((_) async => const Ok(null));
@@ -153,6 +154,7 @@ void main() {
     verifyNever(
       () => repository.sendChatMessage(
         any(),
+        roomId: any(named: 'roomId'),
         clientMessageId: any(named: 'clientMessageId'),
       ),
     );
@@ -180,6 +182,7 @@ void main() {
     when(
       () => repository.sendChatMessage(
         'I have arrived',
+        roomId: any(named: 'roomId'),
         clientMessageId: any(named: 'clientMessageId'),
       ),
     ).thenAnswer((_) async {
@@ -315,6 +318,7 @@ void main() {
     when(
       () => repository.sendChatMessage(
         any(),
+        roomId: any(named: 'roomId'),
         clientMessageId: any(named: 'clientMessageId'),
       ),
     ).thenAnswer((_) async => const Ok(null));
@@ -474,6 +478,7 @@ void main() {
       when(
         () => repository.sendChatMessage(
           any(),
+          roomId: any(named: 'roomId'),
           clientMessageId: any(named: 'clientMessageId'),
         ),
       ).thenAnswer((_) async => const Ok(null));
@@ -550,6 +555,7 @@ void main() {
       when(
         () => repository.sendChatMessage(
           any(),
+          roomId: any(named: 'roomId'),
           clientMessageId: any(named: 'clientMessageId'),
         ),
       ).thenAnswer((invocation) async {
@@ -735,4 +741,53 @@ void main() {
 
     await cubit.close();
   });
+
+  test(
+    'sends over a plain request while the live connection is down',
+    () async {
+      final repository = MockChatRepository();
+      when(() => repository.fetchPeer('ride-1'))
+          .thenAnswer((_) async => const Err(NetworkFailure('Unavailable')));
+      when(() => repository.initializeChatRoom(roomId: 'ride-1'))
+          .thenAnswer((_) async => const Ok(null));
+      when(
+        () => repository.sendChatMessage(
+          'At the gate',
+          roomId: 'ride-1',
+          clientMessageId: any(named: 'clientMessageId'),
+        ),
+      ).thenAnswer(
+        (invocation) async => Ok(
+          ChatMessage(
+            id: 'server-1',
+            clientMessageId:
+                invocation.namedArguments[#clientMessageId] as String,
+            text: 'At the gate',
+            senderId: '7',
+            isFromPeer: false,
+            createdAt: DateTime.now(),
+          ),
+        ),
+      );
+      when(() => repository.terminateChatConnection())
+          .thenAnswer((_) async => const Ok(null));
+      when(() => repository.dispose()).thenAnswer((_) async {});
+      final cubit = ChatCubit(
+        chatRepository: repository,
+        currentUserId: '7',
+        sendAcknowledgementTimeout: const Duration(milliseconds: 20),
+      );
+
+      expect(await cubit.initializeChatRoom(roomId: 'ride-1'), isTrue);
+      expect(cubit.state.isConnected, isFalse);
+      expect(await cubit.sendMessage('At the gate'), isTrue);
+      await Future<void>.delayed(const Duration(milliseconds: 40));
+
+      final delivered = cubit.state.messages.single;
+      expect(delivered.id, 'server-1');
+      expect(delivered.deliveryStatus, ChatMessageDeliveryStatus.sent);
+
+      await cubit.close();
+    },
+  );
 }

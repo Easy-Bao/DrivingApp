@@ -16,6 +16,7 @@ class const ChatState({
   this.lockReasonMessage = 'Chat is closed for this trip.',
   this.errorMessage,
   this.isAccessDenied = false,
+  this.isRoomOpen = false,
 }) extends Equatable {
   static const Object _unset = Object();
 
@@ -33,6 +34,12 @@ class const ChatState({
   final String? errorMessage;
   final bool isAccessDenied;
 
+  /// The server opened this room for the user, so text and pictures can go
+  /// over plain requests while the live connection is down.
+  final bool isRoomOpen;
+
+  bool get canSendMessage => !isRoomLocked && (isConnected || isRoomOpen);
+
   ChatState copyWith({
     List<ChatMessage>? messages,
     ChatPeer? peer,
@@ -47,6 +54,7 @@ class const ChatState({
     String? lockReasonMessage,
     Object? errorMessage = _unset,
     bool? isAccessDenied,
+    bool? isRoomOpen,
   }) {
     return ChatState(
       messages: messages ?? this.messages,
@@ -62,6 +70,7 @@ class const ChatState({
       isPeerTyping: isPeerTyping ?? this.isPeerTyping,
       lockReasonMessage: lockReasonMessage ?? this.lockReasonMessage,
       isAccessDenied: isAccessDenied ?? this.isAccessDenied,
+      isRoomOpen: isRoomOpen ?? this.isRoomOpen,
       errorMessage: identical(errorMessage, _unset)
           ? this.errorMessage
           : errorMessage as String?,
@@ -83,5 +92,6 @@ class const ChatState({
     lockReasonMessage,
     errorMessage,
     isAccessDenied,
+    isRoomOpen,
   ];
 }

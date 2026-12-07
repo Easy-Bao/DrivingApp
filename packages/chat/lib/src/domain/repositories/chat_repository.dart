@@ -20,8 +20,12 @@ abstract interface class ChatRepository {
 
   Future<Result<void, Failure>> initializeChatRoom({required String roomId});
 
-  Future<Result<void, Failure>> sendChatMessage(
+  /// Sends over the live socket when it is open and returns null, since the
+  /// echo confirms it; otherwise posts to [roomId] and returns the stored
+  /// message.
+  Future<Result<ChatMessage?, Failure>> sendChatMessage(
     String text, {
+    String roomId = '',
     String clientMessageId = '',
   });
 
@@ -99,12 +103,17 @@ extension ChatRepositoryResultApi on ChatRepository {
     );
   }
 
-  Future<Result<void, DomainFailure>> sendChatMessageResult(
+  Future<Result<ChatMessage?, DomainFailure>> sendChatMessageResult(
     String text, {
+    String roomId = '',
     String clientMessageId = '',
   }) {
     return captureResult(
-      () => sendChatMessage(text, clientMessageId: clientMessageId),
+      () => sendChatMessage(
+        text,
+        roomId: roomId,
+        clientMessageId: clientMessageId,
+      ),
       message: 'Unable to send chat message right now.',
     );
   }
