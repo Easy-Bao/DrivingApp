@@ -152,8 +152,8 @@ class DestinationMapRoute extends GoRouteData with $DestinationMapRoute {
 
   @override
   Page<void> buildPage(BuildContext context, GoRouterState state) {
-    final latitude = lat;
-    final longitude = lng;
+    final latitude = _finiteOrNull(lat);
+    final longitude = _finiteOrNull(lng);
     final child = latitude == null || longitude == null
         ? const _BookingUnavailablePage(
             message: 'Location data is unavailable.',
@@ -235,6 +235,11 @@ class RideSelectionRoute extends GoRouteData with $RideSelectionRoute {
     @TypedQueryParameter(name: 'destinationAddress') this.destinationAddress,
     @TypedQueryParameter(name: 'destinationLat') this.destinationLat,
     @TypedQueryParameter(name: 'destinationLng') this.destinationLng,
+    @TypedQueryParameter(name: 'distance') this.distance,
+    @TypedQueryParameter(name: 'duration') this.duration,
+    @TypedQueryParameter(name: 'distanceKm') this.distanceKm,
+    @TypedQueryParameter(name: 'tipAmount') this.tipAmount,
+    @TypedQueryParameter(name: 'notes') this.notes,
     this.$extra,
   });
 
@@ -246,6 +251,11 @@ class RideSelectionRoute extends GoRouteData with $RideSelectionRoute {
   final String? destinationAddress;
   final double? destinationLat;
   final double? destinationLng;
+  final String? distance;
+  final String? duration;
+  final double? distanceKm;
+  final int? tipAmount;
+  final String? notes;
   final RideSelectionRouteExtra? $extra;
 
   @override
@@ -263,13 +273,15 @@ class RideSelectionRoute extends GoRouteData with $RideSelectionRoute {
               value: dependencies.booking.bookingBloc,
               child: RideSelectionPage(
                 destination: destination,
-                distance: extra?.distance,
-                duration: extra?.duration,
-                distanceKm: extra?.distanceKm,
-                initialTipAmount: extra?.tipAmount ?? 0,
-                initialNotes: extra?.notes ?? '',
-                pickupLatitude: pickupLat,
-                pickupLongitude: pickupLng,
+                distance: extra?.distance ?? distance,
+                duration: extra?.duration ?? duration,
+                distanceKm:
+                    _finiteOrNull(extra?.distanceKm) ??
+                    _finiteOrNull(distanceKm),
+                initialTipAmount: extra?.tipAmount ?? tipAmount ?? 0,
+                initialNotes: extra?.notes ?? notes ?? '',
+                pickupLatitude: _finiteOrNull(pickupLat),
+                pickupLongitude: _finiteOrNull(pickupLng),
                 pickupAddress: pickupAddress,
                 fareRepository: dependencies.booking.fareRepository,
               ),
@@ -285,8 +297,8 @@ class RideSelectionRoute extends GoRouteData with $RideSelectionRoute {
 
   Place? _destinationFromQuery() {
     final name = destinationName?.trim();
-    final latitude = destinationLat;
-    final longitude = destinationLng;
+    final latitude = _finiteOrNull(destinationLat);
+    final longitude = _finiteOrNull(destinationLng);
     if (name == null || name.isEmpty || latitude == null || longitude == null) {
       return null;
     }
@@ -314,7 +326,7 @@ class FindingDriverRoute extends GoRouteData with $FindingDriverRoute {
     final dependencies = context.dependencies;
     final resolved = $extra;
     final Widget child;
-    if (resolved == null || resolved.fare <= 0) {
+    if (resolved == null || !resolved.fare.isFinite || resolved.fare <= 0) {
       child = const _BookingUnavailablePage(
         message: 'Fare and trip data are unavailable.',
       );
@@ -349,6 +361,9 @@ class FindingDriverRoute extends GoRouteData with $FindingDriverRoute {
     );
   }
 }
+
+double? _finiteOrNull(double? value) =>
+    value != null && value.isFinite ? value : null;
 
 class _BookingUnavailablePage extends StatelessWidget {
   const _BookingUnavailablePage({required this.message});

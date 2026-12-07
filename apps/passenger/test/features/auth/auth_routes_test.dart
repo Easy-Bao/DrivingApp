@@ -47,8 +47,9 @@ void main() {
               context,
               state,
             ) as AppTransitionPage<void>;
-            return AppTransitionPage<void>.push(
-              key: state.pageKey,
+            return _pageWithProductionTransition(
+              state: state,
+              productionPage: signInPage,
               child: const KeyedSubtree(
                 key: ValueKey<String>('sign-in-page'),
                 child: Text('Sign in'),
@@ -64,8 +65,9 @@ void main() {
               context,
               state,
             ) as AppTransitionPage<void>;
-            return AppTransitionPage<void>.push(
-              key: state.pageKey,
+            return _pageWithProductionTransition(
+              state: state,
+              productionPage: signUpPage,
               child: const KeyedSubtree(
                 key: ValueKey<String>('sign-up-page'),
                 child: Text('Sign up'),
@@ -81,9 +83,13 @@ void main() {
               context,
               state,
             ) as AppTransitionPage<void>;
-            return AppTransitionPage<void>.push(
-              key: state.pageKey,
-              child: const Text('Forgot password'),
+            return _pageWithProductionTransition(
+              state: state,
+              productionPage: forgotPasswordPage,
+              child: const KeyedSubtree(
+                key: ValueKey<String>('forgot-password-page'),
+                child: Text('Forgot password'),
+              ),
             );
           },
         ),
@@ -117,9 +123,17 @@ void main() {
     await tester.pumpAndSettle();
 
     unawaited(router.push(AuthRoutes.forgotPasswordPath));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 1));
+    expect(find.text('Forgot password'), findsOneWidget);
+    _expectEntryOffset(
+      tester,
+      const ValueKey<String>('forgot-password-page'),
+      horizontal: 1,
+    );
     expect(forgotPasswordPage.transitionKind, AppPageTransitionKind.push);
     expect(forgotPasswordPage.fromRight, isTrue);
+    await tester.pumpAndSettle();
 
     unawaited(router.push(AuthRoutes.signinPath));
     await tester.pump();
@@ -132,6 +146,18 @@ void main() {
     );
   });
 }
+
+CustomTransitionPage<void> _pageWithProductionTransition({
+  required GoRouterState state,
+  required AppTransitionPage<void> productionPage,
+  required Widget child,
+}) => CustomTransitionPage<void>(
+  key: state.pageKey,
+  transitionDuration: productionPage.transitionDuration,
+  reverseTransitionDuration: productionPage.reverseTransitionDuration,
+  transitionsBuilder: productionPage.buildTransition,
+  child: child,
+);
 
 void _expectEntryOffset(
   WidgetTester tester,

@@ -1,5 +1,6 @@
 import 'package:core_domain/core_domain.dart';
 import 'package:design_system/design_system.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:foundation/foundation.dart';
 import 'package:go_router/go_router.dart';
@@ -294,4 +295,79 @@ void main() {
     expect(find.byType(SnackBar), findsNothing);
     expect(returnedReview?.rating, 5);
   });
+
+  testWidgets('keeps provider-owned cubit loaded across parent rebuilds', (
+    tester,
+  ) async {
+    final rebuildNotifier = ValueNotifier<int>(0);
+    addTearDown(rebuildNotifier.dispose);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.main,
+        home: BlocProvider<RideDetailsCubit>(
+          create: (_) => cubit,
+          child: ValueListenableBuilder<int>(
+            valueListenable: rebuildNotifier,
+            builder: (_, _, _) => const TripCompletionPage(ride: _ride),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    rebuildNotifier.value++;
+    await tester.pumpAndSettle();
+
+    expect(cubit.isClosed, isFalse);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    await tester.tap(find.byTooltip('4 stars'));
+    await tester.pump();
+    expect(find.text('Comment (optional)'), findsOneWidget);
+  });
+
+  testWidgets(
+    'replacing detailsCubit closes the old cubit and loads the new one',
+    (tester) async {
+      final track = _TrackRepository();
+      final session = _SessionStore();
+      when(() => track.fetchRide('ride-1'))
+          .thenAnswer((_) async => const Ok(_ride));
+      when(() => track.fetchCounterparty('ride-1'))
+          .thenAnswer((_) async => const Err(NetworkFailure('Unavailable')));
+      when(() => session.readPassengerId())
+          .thenAnswer((_) async => 'passenger-1');
+
+      final replacementCubit = RideDetailsCubit(
+        repository: track,
+        sessionService: session,
+        profileRepository: profile,
+      );
+      final activeCubit = ValueNotifier<RideDetailsCubit>(cubit);
+      addTearDown(activeCubit.dispose);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.main,
+          home: ValueListenableBuilder<RideDetailsCubit>(
+            valueListenable: activeCubit,
+            builder: (_, current, _) =>
+                TripCompletionPage(ride: _ride, detailsCubit: current),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      activeCubit.value = replacementCubit;
+      await tester.pumpAndSettle();
+
+      expect(cubit.isClosed, isTrue);
+      expect(replacementCubit.isClosed, isFalse);
+      expect(replacementCubit.state.hasLoadedReview, isTrue);
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+      await tester.tap(find.byTooltip('5 stars'));
+      await tester.pump();
+      expect(find.text('Comment (optional)'), findsOneWidget);
+    },
+  );
 }

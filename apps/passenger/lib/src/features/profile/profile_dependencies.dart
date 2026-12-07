@@ -25,7 +25,15 @@ final class ProfileDependencies {
       _profileCubit ??= ProfileCubit(repository: repository);
 
   void clearForSignOut() {
-    _repository?.clearCachedProfile();
-    _profileCubit?.reset();
+    try {
+      _repository?.clearCachedProfile();
+    } catch (_) {
+      // Keep profile cubit cleanup isolated from repository cache errors.
+    }
+    try {
+      _profileCubit?.reset();
+    } catch (_) {
+      // Keep sign-out cleanup resilient if profile cubit is already closed.
+    }
   }
 }

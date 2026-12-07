@@ -191,11 +191,25 @@ final class AppDependencies {
   );
 
   void clearUserStateForSignOut() {
-    booking.clearForSignOut();
-    profile.clearForSignOut();
-    final telemetry = _backgroundTelemetry;
+    _runCleanupStep(booking.clearForSignOut);
+    _runCleanupStep(profile.clearForSignOut);
+    final telemetry = _backgroundTelemetry ?? _backgroundTelemetryOverride;
     if (telemetry != null) {
-      unawaited(telemetry.stopRideTelemetry());
+      _runCleanupStep(() {
+        unawaited(
+          telemetry.stopRideTelemetry().catchError((Object _) {
+            // Keep sign-out cleanup non-fatal if stopping telemetry fails.
+          }),
+        );
+      });
+    }
+  }
+
+  static void _runCleanupStep(void Function() step) {
+    try {
+      step();
+    } catch (_) {
+      // Isolate sign-out cleanup steps so one failure does not skip the rest.
     }
   }
 

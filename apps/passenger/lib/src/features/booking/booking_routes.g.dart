@@ -205,6 +205,19 @@ mixin $RideSelectionRoute on GoRouteData {
           state.uri.queryParameters,
           double.tryParse,
         ),
+        distance: state.uri.queryParameters['distance'],
+        duration: state.uri.queryParameters['duration'],
+        distanceKm: _$convertMapValue(
+          'distanceKm',
+          state.uri.queryParameters,
+          double.tryParse,
+        ),
+        tipAmount: _$convertMapValue(
+          'tipAmount',
+          state.uri.queryParameters,
+          int.tryParse,
+        ),
+        notes: state.uri.queryParameters['notes'],
         $extra: state.extra as RideSelectionRouteExtra?,
       );
 
@@ -226,6 +239,11 @@ mixin $RideSelectionRoute on GoRouteData {
         'destinationLat': _self.destinationLat!.toString(),
       if (_self.destinationLng != null)
         'destinationLng': _self.destinationLng!.toString(),
+      if (_self.distance != null) 'distance': _self.distance,
+      if (_self.duration != null) 'duration': _self.duration,
+      if (_self.distanceKm != null) 'distanceKm': _self.distanceKm!.toString(),
+      if (_self.tipAmount != null) 'tipAmount': _self.tipAmount!.toString(),
+      if (_self.notes != null) 'notes': _self.notes,
     },
   );
 

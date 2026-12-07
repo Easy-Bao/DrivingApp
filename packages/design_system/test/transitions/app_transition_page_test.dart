@@ -230,4 +230,44 @@ void main() {
     expect(find.text('Fade'), findsOneWidget);
     expect(find.text('Modal'), findsOneWidget);
   });
+
+  testWidgets(
+    'wraps page content in route-scoped semantics for every transition kind',
+    (tester) async {
+      final pages = <AppTransitionPage<void>>[
+        const AppTransitionPage<void>.push(child: Text('Push page')),
+        const AppTransitionPage<void>.fade(child: Text('Fade page')),
+        const AppTransitionPage<void>.modal(child: Text('Modal page')),
+        const AppTransitionPage<void>.none(child: Text('None page')),
+      ];
+
+      for (final page in pages) {
+        final label = (page.child as Text).data!;
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Navigator(pages: [page], onDidRemovePage: (_) {}),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final semantics = tester
+            .widgetList<Semantics>(
+              find.ancestor(
+                of: find.text(label),
+                matching: find.byType(Semantics),
+              ),
+            )
+            .where(
+              (widget) =>
+                  widget.properties.scopesRoute == true &&
+                  widget.explicitChildNodes,
+            );
+        expect(
+          semantics,
+          isNotEmpty,
+          reason: 'Expected route-scoped Semantics for ${page.transitionKind}',
+        );
+      }
+    },
+  );
 }

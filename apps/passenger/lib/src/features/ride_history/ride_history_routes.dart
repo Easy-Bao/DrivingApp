@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:passenger/src/app/dependencies.dart';
 import 'package:passenger/src/app/navigation/app_routes.dart';
 import 'package:passenger/src/app/navigation/shell_routes.dart';
+import 'package:passenger/src/features/ride_history/presentation/bloc/ride_details/ride_details_cubit.dart';
 import 'package:passenger/src/features/ride_history/presentation/bloc/ride_history/ride_history_bloc.dart';
 import 'package:passenger/src/features/ride_history/presentation/pages/ride_details_page.dart';
 import 'package:passenger/src/features/ride_history/presentation/pages/ride_history_page.dart';
@@ -131,11 +132,13 @@ class TripCompletionRoute extends GoRouteData with $TripCompletionRoute {
     final data = $extra;
     final child = data == null
         ? const TripUnavailablePage()
-        : TripCompletionPage(
-            ride: data.ride,
-            detailsCubit: context.dependencies.rideHistory
-                .createRideDetailsCubit(),
-            returnToReceipt: data.returnToReceipt,
+        : BlocProvider<RideDetailsCubit>(
+            create: (_) =>
+                context.dependencies.rideHistory.createRideDetailsCubit(),
+            child: TripCompletionPage(
+              ride: data.ride,
+              returnToReceipt: data.returnToReceipt,
+            ),
           );
     return AppTransitionPage<void>.modal(
       key: state.pageKey,
