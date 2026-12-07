@@ -18,6 +18,7 @@ import 'package:passenger/src/features/booking/presentation/bloc/booking/booking
 import 'package:passenger/src/features/booking/presentation/bloc/booking_draft/booking_draft_cubit.dart';
 import 'package:passenger/src/features/profile/domain/repositories/profile_repository.dart';
 import 'package:passenger/src/features/profile/presentation/bloc/profile_cubit.dart';
+import 'package:skeletonizer/skeletonizer.dart';
 
 class App extends StatefulWidget {
   const App({super.key});
@@ -92,13 +93,20 @@ class _AppState extends State<App> with WidgetsBindingObserver {
             ],
             child: LocationAccessOverlayScope(
               enabled: _showLocationOverlay,
-              child: child ?? const SizedBox.shrink(),
+              child: SkeletonizerConfig(
+                // Match loading placeholders to the app theme rather than the
+                // device brightness.
+                data: SkeletonizerConfigData(
+                  brightness: Theme.of(context).brightness,
+                ),
+                child: child ?? const SizedBox.shrink(),
+              ),
             ),
           );
           final networkAvailability = _networkAvailability;
           // Keep legacy Material Theme/Localizations available to dependencies
-          // (such as go_router 17, go_transitions, and skeletonizer) until they
-          // adopt package:material_ui.
+          // (go_router 17, which go_router_modular still requires, and
+          // go_transitions) until they adopt package:material_ui.
           // ignore: deprecated_member_use
           return MaterialUiCompatibilityBridge(
             child: networkAvailability == null
