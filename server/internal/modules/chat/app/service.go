@@ -80,6 +80,36 @@ func (service *Service) Relay(ctx context.Context, message domain.Message) error
 	return err
 }
 
+// SendText stores a text message sent over HTTP, for networks that block the
+// websocket upgrade. A repeated client message ID returns the first copy.
+func (service *Service) SendText(ctx context.Context, roomID, userID, clientMessageID, text string) (domain.Message, error) {
+	allowed, err := service.CanAccessRoom(ctx, roomID, userID)
+	if err != nil {
+		return domain.Message{}, err
+	}
+	if !allowed {
+		locked, lockErr := service.roomLocked(ctx, roomID)
+		if lockErr == nil && locked {
+			return domain.Message{}, domain.ErrRoomLocked
+		}
+		return domain.Message{}, domain.ErrForbidden
+	}
+	return service.relay(ctx, domain.Message{
+		ClientMessageID: clientMessageID,
+		RoomID:          roomID,
+		SenderID:        userID,
+		Body:            strings.TrimSpace(text),
+		CreatedAt:       time.Now().UTC().Format(time.RFC3339Nano),
+	})
+}
+
+func (service *Service) roomLocked(ctx context.Context, roomID string) (bool, error) {
+	if !validRoomID(roomID) || service == nil || service.history == nil {
+		return false, domain.ErrRoomUnavailable
+	}
+	return service.history.IsLocked(ctx, roomID)
+}
+
 // relay returns the stored message, which is the earlier copy when the sender
 // repeats a client message ID.
 func (service *Service) relay(ctx context.Context, message domain.Message) (domain.Message, error) {

@@ -36,6 +36,10 @@ func (router *Router) RegisterRoutes(mux chi.Router) {
 		router.handler.Messages,
 	)
 	mux.With(router.routeSecurity.Authenticated(middleware.RouteCommand, authenticate)...).Post(
+		api.V1Prefix+"/chat/rooms/{roomID}/messages",
+		router.handler.SendMessage,
+	)
+	mux.With(router.routeSecurity.Authenticated(middleware.RouteCommand, authenticate)...).Post(
 		api.V1Prefix+"/chat/rooms/{roomID}/resolve",
 		router.handler.Resolve,
 	)

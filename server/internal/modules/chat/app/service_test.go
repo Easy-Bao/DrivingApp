@@ -803,3 +803,27 @@ func TestChatUnreadSummaryCountsOnlyTheOtherSidesUnreadMessages(t *testing.T) {
 		t.Fatalf("outsider error = %v, want %v", err, domain.ErrForbidden)
 	}
 }
+
+func TestChatSendTextOverHTTPStoresOnceAndHonoursRoomState(t *testing.T) {
+	history := &chatHistory{passengerID: "7", driverID: "8"}
+	service := newChatService(history)
+
+	first, err := service.SendText(context.Background(), "ride-1", "7", "c-1", "  Near the gate  ")
+	if err != nil || first.Body != "Near the gate" || first.ClientMessageID != "c-1" {
+		t.Fatalf("first send = %#v, %v", first, err)
+	}
+	again, err := service.SendText(context.Background(), "ride-1", "7", "c-1", "Near the gate")
+	if err != nil || again.ID != first.ID || len(history.messages) != 1 {
+		t.Fatalf("resend = %#v, %v, stored %d", again, err, len(history.messages))
+	}
+	if _, err := service.SendText(context.Background(), "ride-1", "7", "c-2", "   "); !errors.Is(err, domain.ErrInvalidMessage) {
+		t.Fatalf("blank text error = %v, want %v", err, domain.ErrInvalidMessage)
+	}
+	if _, err := service.SendText(context.Background(), "ride-1", "outsider", "c-3", "Hi"); !errors.Is(err, domain.ErrForbidden) {
+		t.Fatalf("outsider error = %v, want %v", err, domain.ErrForbidden)
+	}
+	history.locked = true
+	if _, err := service.SendText(context.Background(), "ride-1", "7", "c-4", "Hi"); !errors.Is(err, domain.ErrRoomLocked) {
+		t.Fatalf("closed room error = %v, want %v", err, domain.ErrRoomLocked)
+	}
+}

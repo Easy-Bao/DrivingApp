@@ -77,6 +77,34 @@ func (handler *Handler) Messages(writer http.ResponseWriter, request *http.Reque
 	response.JSON(writer, http.StatusOK, map[string]any{"messages": NewMessageResponses(items)})
 }
 
+// SendMessage accepts text over HTTP for networks that block websockets.
+func (handler *Handler) SendMessage(writer http.ResponseWriter, request *http.Request) {
+	identity, ok := handler.authorize(writer, request)
+	if !ok {
+		return
+	}
+	var input struct {
+		Text            string `json:"text"`
+		ClientMessageID string `json:"client_message_id"`
+	}
+	if sharedrequest.DecodeJSONV2(writer, request, &input, 16<<10) != nil {
+		response.Error(writer, http.StatusBadRequest, "invalid chat message")
+		return
+	}
+	message, err := handler.service.SendText(
+		request.Context(),
+		chi.URLParam(request, "roomID"),
+		identity,
+		strings.TrimSpace(input.ClientMessageID),
+		input.Text,
+	)
+	if err != nil {
+		response.Error(writer, chatErrorStatus(err), "could not send chat message")
+		return
+	}
+	response.JSON(writer, http.StatusCreated, NewMessageResponse(message))
+}
+
 // messagePage answers paged history requests; a request without limit or
 // before keeps the full-room response older app versions read.
 func (handler *Handler) messagePage(writer http.ResponseWriter, request *http.Request, identity string) {
