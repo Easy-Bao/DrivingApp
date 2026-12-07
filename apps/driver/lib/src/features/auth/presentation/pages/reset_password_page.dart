@@ -49,7 +49,7 @@ class _ResetPasswordContent extends StatelessWidget {
           isSubmitting: state is ResetPasswordLoading,
           isResending: state is ResetPasswordResending,
           isCompleted: state is ResetPasswordSuccess,
-          onCompletedAction: () => context.goNamed(AuthRoutes.signin),
+          onCompletedAction: () => const SignInRoute().go(context),
           errorMessage: switch (state) {
             ResetPasswordCodeVerificationFailure(:final errorMessage) ||
             ResetPasswordResendFailure(:final errorMessage) ||

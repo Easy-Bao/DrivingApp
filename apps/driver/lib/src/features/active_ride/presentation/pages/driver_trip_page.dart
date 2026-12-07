@@ -390,7 +390,7 @@ class _DriverTripPageState extends State<DriverTripPage> {
     if (context.canPop()) {
       context.pop();
     } else {
-      context.goNamed(DashboardRoutes.dashboard);
+      const DashboardRoute().go(context);
     }
   }
 
@@ -577,15 +577,14 @@ class _DriverTripPageState extends State<DriverTripPage> {
     final driverId = await _chatTracker.resolveDriverId();
     final rideId = _rideCubit.activeRideId;
     if (!mounted || driverId.isEmpty || rideId == null) return;
-    await context.pushNamed(
-      ChatRoutes.chat,
-      extra: {
-        'roomId': rideId,
-        'userId': driverId,
-        'peerId': _rideCubit.activePassengerId,
-        'peerName': _rideCubit.activePassengerName,
-      },
-    );
+    await DriverChatRoute(
+      $extra: DriverChatRouteExtra(
+        roomId: rideId,
+        userId: driverId,
+        peerId: _rideCubit.activePassengerId,
+        peerName: _rideCubit.activePassengerName,
+      ),
+    ).push<void>(context);
     if (mounted) {
       await _chatTracker.refreshUnreadCount(_rideCubit.activeRideId);
     }

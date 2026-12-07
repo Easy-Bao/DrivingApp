@@ -94,20 +94,15 @@ class ForgotPasswordRoute extends GoRouteData with $ForgotPasswordRoute {
 class ResetPasswordRoute extends GoRouteData with $ResetPasswordRoute {
   const ResetPasswordRoute({this.$extra});
 
-  final Object? $extra;
+  final ResetPasswordRouteExtra? $extra;
 
   @override
   Page<void> buildPage(BuildContext context, GoRouterState state) {
-    final email = switch ($extra) {
-      ResetPasswordRouteExtra(:final email) => email,
-      String value => value,
-      _ => '',
-    };
     return AppTransitionPage<void>.push(
       key: state.pageKey,
       name: state.name,
       child: ResetPasswordPage(
-        email: email,
+        email: $extra?.email ?? '',
         resetPasswordBloc: context.dependencies.auth.createResetPasswordBloc(),
       ),
     );

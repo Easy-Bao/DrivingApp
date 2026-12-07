@@ -119,8 +119,8 @@ class _SignUpFormState extends State<_SignUpForm> {
 
   void _onSuccess() {
     TextInput.finishAutofillContext();
-    context.goNamed(DashboardRoutes.dashboard);
-    unawaited(context.pushNamed(ProfileRoutes.documents));
+    const DashboardRoute().go(context);
+    unawaited(const DriverDocumentsRoute().push<void>(context));
   }
 
   Widget _field({

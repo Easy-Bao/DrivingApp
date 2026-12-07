@@ -65,10 +65,9 @@ class _ForgotPasswordPageContentState
     return BlocConsumer<ForgotPasswordBloc, ForgotPasswordState>(
       listener: (context, state) {
         if (state is ForgotPasswordSuccess) {
-          context.pushReplacementNamed(
-            AuthRoutes.resetPassword,
-            extra: _submittedEmail,
-          );
+          ResetPasswordRoute(
+            $extra: ResetPasswordRouteExtra(email: _submittedEmail),
+          ).pushReplacement(context);
         }
       },
       builder: (context, state) {

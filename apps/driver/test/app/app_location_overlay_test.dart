@@ -2,6 +2,7 @@ import 'package:driver/src/app/app.dart';
 import 'package:driver/src/app/dependencies.dart';
 import 'package:driver/src/core/session/session_store.dart';
 import 'package:driver/src/features/auth/auth_routes.dart';
+import 'package:driver/src/features/dashboard/dashboard_routes.dart';
 import 'package:driver/src/features/settings/settings_routes.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
@@ -60,11 +61,11 @@ void main() {
           builder: (context, state) => const SizedBox.shrink(),
         ),
         GoRoute(
-          path: '/driver/${SettingsRoutes.termsPath}',
+          path: SettingsRoutes.fullTermsPath,
           builder: (context, state) => const SizedBox.shrink(),
         ),
         GoRoute(
-          path: '/driver/dashboard',
+          path: DashboardRoutes.fullDashboardPath,
           builder: (context, state) => const SizedBox.shrink(),
         ),
       ],
@@ -81,17 +82,17 @@ void main() {
     await tester.pump();
     expect(overlayEnabled(), isFalse);
 
-    router.go('/driver/${SettingsRoutes.termsPath}');
+    router.go(const DriverTermsOfServiceRoute().location);
     await tester.pump();
     await tester.pump();
     expect(overlayEnabled(), isFalse);
 
-    router.go('/driver/dashboard');
+    router.go(const DashboardRoute().location);
     await tester.pump();
     await tester.pump();
     expect(overlayEnabled(), isTrue);
 
-    router.go(AuthRoutes.signinPath);
+    router.go(const SignInRoute().location);
     await tester.pump();
     await tester.pump();
     expect(overlayEnabled(), isFalse);

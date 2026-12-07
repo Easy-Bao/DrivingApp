@@ -7,7 +7,6 @@ import 'package:driver/src/app/navigation/shell_routes.dart';
 import 'package:driver/src/features/ride_history/presentation/pages/ride_details_page.dart';
 import 'package:driver/src/features/ride_history/presentation/pages/ride_history_page.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:foundation/foundation.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -60,21 +59,18 @@ class TripDetailRoute extends GoRouteData with $TripDetailRoute {
   const TripDetailRoute({required this.rideId, this.$extra});
 
   final String rideId;
-  final Object? $extra;
+  final TripDetailRouteExtra? $extra;
 
   @override
   Page<void> buildPage(BuildContext context, GoRouterState state) {
     final dependencies = context.dependencies;
-    final trip = switch ($extra) {
-      TripDetailRouteExtra(:final trip) => trip,
-      _ => SafeRouteExtra.asMap($extra),
-    };
+    final trip = $extra?.trip;
     Widget detail(Map<String, dynamic> trip) => TripDetailPage(
       trip: trip,
       sessionService: dependencies.sessionStore,
       rideRepository: dependencies.rideRepository,
     );
-    final Widget child = trip['id']?.toString() == rideId
+    final Widget child = trip != null && trip['id']?.toString() == rideId
         ? detail(trip)
         : TripDetailLoader(
             rideId: rideId,

@@ -144,9 +144,12 @@ void main() {
                   ),
                 ),
               GoRoute(
-                path: '/trip',
+                path: ActiveRideRoutes.fullTripPath,
                 name: ActiveRideRoutes.trip,
-                builder: (_, _) => const Scaffold(body: Text('Active trip')),
+                builder: (_, state) {
+                  expect(state.extra, isA<DriverTripRouteExtra>());
+                  return const Scaffold(body: Text('Active trip'));
+                },
               ),
             ],
           );
@@ -352,9 +355,12 @@ void main() {
             ),
           ),
           GoRoute(
-            path: '/trip',
+            path: ActiveRideRoutes.fullTripPath,
             name: ActiveRideRoutes.trip,
-            builder: (_, _) => const Scaffold(body: Text('Active trip')),
+            builder: (_, state) {
+              expect(state.extra, isA<DriverTripRouteExtra>());
+              return const Scaffold(body: Text('Active trip'));
+            },
           ),
         ],
       );
@@ -452,7 +458,7 @@ void main() {
             ),
           ),
           GoRoute(
-            path: '/trip',
+            path: ActiveRideRoutes.fullTripPath,
             name: ActiveRideRoutes.trip,
             builder: (_, _) => const Scaffold(body: Text('Trip route opened')),
           ),

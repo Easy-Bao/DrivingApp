@@ -67,10 +67,7 @@ void main() {
             AuthRoutes.signinPath) {
           return;
         }
-        router.goNamed(
-          AuthRoutes.signin,
-          queryParameters: const {'expired': '1'},
-        );
+        router.go(const SignInRoute(sessionExpired: true).location);
       },
     );
 
@@ -133,7 +130,7 @@ void main() {
     session
       ..sessionCleared = false
       ..activeRideId = 'ride-123';
-    router.go(DashboardRoutes.fullDashboardPath);
+    router.go(const DashboardRoute().location);
     await Future<void>.delayed(Duration.zero);
 
     final provider = dependencies.tokenProvider;

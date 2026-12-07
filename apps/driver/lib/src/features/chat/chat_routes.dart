@@ -3,7 +3,6 @@ import 'package:design_system/design_system.dart';
 import 'package:driver/src/app/dependencies.dart';
 import 'package:driver/src/app/navigation/app_routes.dart';
 import 'package:driver/src/core/config/env_config.dart';
-import 'package:foundation/foundation.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -38,33 +37,21 @@ final class DriverChatRouteExtra {
 class DriverChatRoute extends GoRouteData with $DriverChatRoute {
   const DriverChatRoute({this.$extra});
 
-  final Object? $extra;
+  final DriverChatRouteExtra? $extra;
 
   @override
   Page<void> buildPage(BuildContext context, GoRouterState state) {
-    final (roomId, userId, peerId, peerName) = switch ($extra) {
-      DriverChatRouteExtra(
-        :final roomId,
-        :final userId,
-        :final peerId,
-        :final peerName,
-      ) =>
-        (
-          _asNonEmptyString(roomId),
-          _asNonEmptyString(userId),
-          _asNonEmptyString(peerId),
-          _asNonEmptyString(peerName),
-        ),
-      _ => _parseLegacyExtra($extra),
-    };
+    final data = $extra;
+    final roomId = _asNonEmptyString(data?.roomId);
+    final userId = _asNonEmptyString(data?.userId);
 
     final Widget child = roomId == null || userId == null
         ? const _ChatUnavailablePage()
         : ChatPage(
             roomId: roomId,
             userId: userId,
-            peerId: peerId,
-            peerName: peerName,
+            peerId: _asNonEmptyString(data?.peerId),
+            peerName: _asNonEmptyString(data?.peerName),
             chatRepositoryFactory: context.dependencies.chat.repositoryFactory,
             chatUriBuilder: (id) => EnvConfig.webSocketBaseUri.replace(
               path: '/api/v1/chat/ws',
@@ -82,18 +69,8 @@ class DriverChatRoute extends GoRouteData with $DriverChatRoute {
   }
 }
 
-(String?, String?, String?, String?) _parseLegacyExtra(Object? value) {
-  final extra = SafeRouteExtra.asMap(value);
-  return (
-    _asNonEmptyString(extra['roomId']),
-    _asNonEmptyString(extra['userId']),
-    _asNonEmptyString(extra['peerId']),
-    _asNonEmptyString(extra['peerName']),
-  );
-}
-
-String? _asNonEmptyString(Object? value) {
-  if (value is! String) return null;
+String? _asNonEmptyString(String? value) {
+  if (value == null) return null;
   final text = value.trim();
   return text.isEmpty ? null : text;
 }

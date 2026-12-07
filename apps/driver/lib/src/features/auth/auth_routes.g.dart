@@ -1,7 +1,5 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 
-// ignore_for_file: unnecessary_cast
-
 part of 'auth_routes.dart';
 
 // **************************************************************************
@@ -120,7 +118,7 @@ RouteBase get $resetPasswordRoute => GoRouteData.$route(
 
 mixin $ResetPasswordRoute on GoRouteData {
   static ResetPasswordRoute _fromState(GoRouterState state) =>
-      ResetPasswordRoute($extra: state.extra as Object?);
+      ResetPasswordRoute($extra: state.extra as ResetPasswordRouteExtra?);
 
   ResetPasswordRoute get _self => this as ResetPasswordRoute;
 

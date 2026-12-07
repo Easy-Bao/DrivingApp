@@ -161,7 +161,7 @@ void main() {
             ),
           ),
           GoRoute(
-            path: '/signin',
+            path: AuthRoutes.signinPath,
             name: AuthRoutes.signin,
             builder: (_, _) => const Scaffold(body: Text('Driver Sign In')),
           ),

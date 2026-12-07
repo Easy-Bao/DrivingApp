@@ -90,15 +90,14 @@ class _TripDetailPageState extends State<TripDetailPage> {
 
     try {
       if (!mounted) return;
-      await context.pushNamed(
-        ChatRoutes.chat,
-        extra: {
-          'roomId': tripId,
-          'userId': driverId,
-          'peerId': passengerId,
-          'peerName': _passengerName,
-        },
-      );
+      await DriverChatRoute(
+        $extra: DriverChatRouteExtra(
+          roomId: tripId,
+          userId: driverId,
+          peerId: passengerId,
+          peerName: _passengerName,
+        ),
+      ).push<void>(context);
     } catch (_) {
       if (!mounted) return;
       _showChatFeedback('Chat is unavailable right now. Please try again.');

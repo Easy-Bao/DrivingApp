@@ -13,7 +13,6 @@ import 'package:driver/src/features/profile/profile_routes.dart';
 import 'package:driver/src/features/settings/settings_routes.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
-import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 class const AccountPage({super.key, required this.onLogout})
@@ -58,7 +57,9 @@ class _AccountPageState extends State<AccountPage> {
                         AccountProfileHeader(
                           account: state.account,
                           onTap: () => unawaited(
-                            context.pushNamed(ProfileRoutes.personalDetails),
+                            const DriverPersonalDetailsRoute().push<void>(
+                              context,
+                            ),
                           ),
                         ),
                         if (state.isLoading) ...[
@@ -100,15 +101,20 @@ class _AccountPageState extends State<AccountPage> {
                               icon: LucideIcons.file_check,
                               title: 'Documents',
                               subtitle: 'License, registration, insurance, ID',
-                              onTap: () =>
-                                  context.pushNamed(ProfileRoutes.documents),
+                              onTap: () => unawaited(
+                                const DriverDocumentsRoute().push<void>(
+                                  context,
+                                ),
+                              ),
                             ),
                             AppSettingsNavigationTile(
                               icon: LucideIcons.trending_up,
                               title: 'Performance',
                               subtitle: 'Ratings, trips, and earnings',
-                              onTap: () => context.pushNamed(
-                                PerformanceRoutes.performance,
+                              onTap: () => unawaited(
+                                const DriverPerformanceRoute().push<void>(
+                                  context,
+                                ),
                               ),
                             ),
                           ],
@@ -121,8 +127,10 @@ class _AccountPageState extends State<AccountPage> {
                               icon: LucideIcons.bell,
                               title: 'Notifications',
                               subtitle: 'Document reviews and account updates',
-                              onTap: () => context.pushNamed(
-                                NotificationsRoutes.notifications,
+                              onTap: () => unawaited(
+                                const DriverNotificationsRoute().push<void>(
+                                  context,
+                                ),
                               ),
                             ),
                           ],
@@ -136,16 +144,20 @@ class _AccountPageState extends State<AccountPage> {
                               icon: LucideIcons.lock,
                               title: 'Change password',
                               subtitle: 'Other devices will be signed out',
-                              onTap: () => context.pushNamed(
-                                SettingsRoutes.changePassword,
+                              onTap: () => unawaited(
+                                const DriverChangePasswordRoute().push<void>(
+                                  context,
+                                ),
                               ),
                             ),
                             AppSettingsNavigationTile(
                               icon: LucideIcons.user_x,
                               title: 'Delete account',
                               subtitle: 'Remove your account and details',
-                              onTap: () => context.pushNamed(
-                                SettingsRoutes.deleteAccount,
+                              onTap: () => unawaited(
+                                const DriverDeleteAccountRoute().push<void>(
+                                  context,
+                                ),
                               ),
                             ),
                           ],
@@ -158,22 +170,31 @@ class _AccountPageState extends State<AccountPage> {
                               icon: LucideIcons.life_buoy,
                               title: 'Help and support',
                               subtitle: 'Common questions and contact',
-                              onTap: () =>
-                                  context.pushNamed(SettingsRoutes.help),
+                              onTap: () => unawaited(
+                                const DriverHelpAndSupportRoute().push<void>(
+                                  context,
+                                ),
+                              ),
                             ),
                             AppSettingsNavigationTile(
                               icon: LucideIcons.file_text,
                               title: 'Terms of Service',
                               subtitle: 'Rules for using EasyRide',
-                              onTap: () =>
-                                  context.pushNamed(SettingsRoutes.terms),
+                              onTap: () => unawaited(
+                                const DriverTermsOfServiceRoute().push<void>(
+                                  context,
+                                ),
+                              ),
                             ),
                             AppSettingsNavigationTile(
                               icon: LucideIcons.shield,
                               title: 'Privacy Policy',
                               subtitle: 'What is collected and why',
-                              onTap: () =>
-                                  context.pushNamed(SettingsRoutes.privacy),
+                              onTap: () => unawaited(
+                                const DriverPrivacyPolicyRoute().push<void>(
+                                  context,
+                                ),
+                              ),
                             ),
                           ],
                         ),
@@ -193,8 +214,8 @@ class _AccountPageState extends State<AccountPage> {
 
   Future<void> _openVehicleInformation(BuildContext context) async {
     final accountCubit = BlocProvider.of<AccountCubit>(context);
-    final updated = await context.pushNamed<bool>(
-      ProfileRoutes.vehicleInformation,
+    final updated = await const DriverVehicleInformationRoute().push<bool>(
+      context,
     );
     if (!context.mounted) return;
     if (updated == true) return;
@@ -270,7 +291,7 @@ class _AccountPageState extends State<AccountPage> {
 
     try {
       await widget.onLogout();
-      if (context.mounted) context.goNamed(AuthRoutes.signin);
+      if (context.mounted) const SignInRoute().go(context);
     } catch (error) {
       debugPrint('Unable to log out driver: $error');
       if (!mounted) return;

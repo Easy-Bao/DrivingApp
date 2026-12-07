@@ -5,7 +5,6 @@ import 'package:driver/src/features/active_ride/presentation/bloc/live_map/live_
 import 'package:driver/src/features/active_ride/presentation/pages/driver_trip_page.dart';
 import 'package:driver/src/features/dashboard/dashboard_routes.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:foundation/foundation.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -36,34 +35,6 @@ final class DriverTripRouteExtra {
 
   bool get isValid =>
       distance.isFinite && distance >= 0 && fare.isFinite && fare >= 0;
-
-  static DriverTripRouteExtra? tryParse(Object? extra) {
-    if (extra is DriverTripRouteExtra) {
-      return extra.isValid ? extra : null;
-    }
-    final data = RoutePayload.from(extra: extra);
-    final pickup = data.string('pickup');
-    final dropoff = data.string('dropoff');
-    final distance = data.doubleValue('distance');
-    final fare = data.doubleValue('fare');
-    if (pickup == null ||
-        dropoff == null ||
-        distance == null ||
-        fare == null ||
-        !distance.isFinite ||
-        distance < 0 ||
-        !fare.isFinite ||
-        fare < 0) {
-      return null;
-    }
-    return DriverTripRouteExtra(
-      pickup: pickup,
-      dropoff: dropoff,
-      distance: distance,
-      fare: fare,
-      rideId: data.string('rideId'),
-    );
-  }
 }
 
 @TypedGoRoute<DriverTripRoute>(
@@ -73,13 +44,13 @@ final class DriverTripRouteExtra {
 class DriverTripRoute extends GoRouteData with $DriverTripRoute {
   const DriverTripRoute({this.$extra});
 
-  final Object? $extra;
+  final DriverTripRouteExtra? $extra;
 
   @override
   Page<void> buildPage(BuildContext context, GoRouterState state) {
-    final data = DriverTripRouteExtra.tryParse($extra);
+    final data = $extra;
     final Widget child;
-    if (data == null) {
+    if (data == null || !data.isValid) {
       child = const _TripUnavailablePage();
     } else {
       final dependencies = context.dependencies;
