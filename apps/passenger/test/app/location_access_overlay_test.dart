@@ -4,16 +4,17 @@ import 'package:bloc_test/bloc_test.dart';
 import 'package:design_system/design_system.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:foundation/foundation.dart';
-import 'package:go_router_modular/go_router_modular.dart';
+import 'package:go_router/go_router.dart';
 import 'package:maps/maps.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:passenger/src/app/app.dart';
+import 'package:passenger/src/app/dependencies.dart';
 import 'package:passenger/src/app/navigation/app_routes.dart';
 import 'package:passenger/src/features/auth/auth_routes.dart';
 import 'package:passenger/src/features/auth/presentation/bloc/session/session_bloc.dart';
 import 'package:passenger/src/features/booking/booking_routes.dart';
-import 'package:passenger/src/features/booking/presentation/bloc/booking_draft/booking_draft_cubit.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 const _searchPath =
     '${AppRoutes.passengerModulePath}${BookingRoutes.searchDestinationPath}';
@@ -24,42 +25,12 @@ class _MockSessionBloc extends MockBloc<SessionEvent, SessionState>
 class _MockLocationAccessRepository extends Mock
     implements LocationAccessRepository {}
 
-class _TestModule extends Module {
-  _TestModule(this.session, this.location, this.realtime);
-
-  final SessionBloc session;
-  final LocationAccessCubit location;
-  final RealtimeWebSocketClient realtime;
-
-  @override
-  void binds(Injector injector) {
-    injector
-      ..addSingleton<SessionBloc>((_) => session)
-      ..addSingleton<LocationAccessCubit>((_) => location)
-      ..addSingleton<RealtimeWebSocketClient>((_) => realtime)
-      ..addLazySingleton<AppLifecycleCoordinator>(
-        (_) => AppLifecycleCoordinator(),
-      )
-      ..addLazySingleton<BookingDraftCubit>((_) => BookingDraftCubit());
-  }
-
-  @override
-  List<ModularRoute> get routes => [
-    ChildRoute(
-      AuthRoutes.signinPath,
-      child: (_, _) => const Scaffold(body: Text('Sign in')),
-    ),
-    ChildRoute(
-      _searchPath,
-      child: (_, _) => const Scaffold(body: Text('Destination search')),
-    ),
-  ];
-}
-
 void main() {
   testWidgets('shows location recovery after entering destination search', (
     tester,
   ) async {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    final preferences = await SharedPreferences.getInstance();
     final session = _MockSessionBloc();
     when(() => session.state).thenReturn(const GuestSession());
     final repository = _MockLocationAccessRepository();
@@ -73,40 +44,58 @@ void main() {
       uri: Uri.parse('ws://localhost/realtime'),
       tokenProvider: () async => null,
     );
-    addTearDown(location.close);
-    addTearDown(realtime.dispose);
-
-    await Modular.configure(
-      appModule: _TestModule(session, location, realtime),
-      initialRoute: AuthRoutes.signinPath,
-      debugLogDiagnostics: false,
-      debugLogDiagnosticsGoRouter: false,
-      debugLogEventBus: false,
+    final dependencies = AppDependencies(
+      preferences: preferences,
+      sessionBloc: session,
+      locationAccessCubit: location,
+      realtimeClient: realtime,
     );
-    await tester.pumpWidget(const App());
+    final router = GoRouter(
+      initialLocation: AuthRoutes.signinPath,
+      routes: [
+        GoRoute(
+          path: AuthRoutes.signinPath,
+          builder: (_, _) => const Scaffold(body: Text('Sign in')),
+        ),
+        GoRoute(
+          path: _searchPath,
+          builder: (_, _) => const Scaffold(body: Text('Destination search')),
+        ),
+      ],
+    );
+    addTearDown(() async {
+      router.dispose();
+      await location.close();
+      await realtime.dispose();
+      await dependencies.bookingDraftCubit.close();
+      await dependencies.lifecycleCoordinator.dispose();
+      await dependencies.networkAvailability.dispose();
+    });
+
+    await tester.pumpWidget(App(dependencies: dependencies, router: router));
     await tester.pumpAndSettle();
 
     expect(find.text('Sign in'), findsOneWidget);
     expect(find.byType(LocationAccessOverlay), findsNothing);
     expect(location.state, isA<LocationAccessUnavailable>());
 
-    Modular.routerConfig.go(_searchPath);
+    router.go(_searchPath);
     await tester.pumpAndSettle();
 
     expect(find.text('Destination search'), findsOneWidget);
     expect(find.text('Location services are off'), findsOneWidget);
     expect(find.text('Open location settings'), findsOneWidget);
 
-    unawaited(Modular.routerConfig.push<void>(AuthRoutes.signinPath));
+    unawaited(router.push<void>(AuthRoutes.signinPath));
     await tester.pumpAndSettle();
     expect(find.text('Sign in'), findsOneWidget);
     expect(find.byType(LocationAccessOverlay), findsNothing);
 
-    Modular.routerConfig.pop();
+    router.pop();
     await tester.pumpAndSettle();
     expect(find.text('Location services are off'), findsOneWidget);
 
-    Modular.routerConfig.go(AuthRoutes.signinPath);
+    router.go(AuthRoutes.signinPath);
     await tester.pumpAndSettle();
 
     expect(find.text('Sign in'), findsOneWidget);

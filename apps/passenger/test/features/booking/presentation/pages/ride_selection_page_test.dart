@@ -6,7 +6,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:foundation/foundation.dart';
 import 'package:go_router/go_router.dart';
-import 'package:go_router_modular/testing.dart';
 import 'package:mapbox_maps_flutter_platform_interface/mapbox_maps_flutter_platform_interface_internal.dart';
 import 'package:maps/maps.dart' as maps;
 import 'package:material_ui/material_ui.dart';
@@ -85,14 +84,6 @@ void main() {
       ),
     ).thenAnswer((_) async => const Ok(fare));
     MapboxMapsFlutterPlatform.instance = _MapPlatform();
-    final scope = ModularTestScope.fresh().withInstance(
-      AppLifecycleCoordinator(),
-    );
-    scope.setUp();
-    addTearDown(() async {
-      await scope.get<AppLifecycleCoordinator>().dispose();
-      scope.tearDown();
-    });
     await maps.MapProvider.initialize(
       nativeService: maps.MapNativeService(
         placeServiceBaseUri: Uri.parse('http://test.local'),
@@ -217,14 +208,6 @@ void main() {
         ),
       ).thenAnswer((_) async => const Ok(fare));
       MapboxMapsFlutterPlatform.instance = _MapPlatform();
-      final scope = ModularTestScope.fresh().withInstance(
-        AppLifecycleCoordinator(),
-      );
-      scope.setUp();
-      addTearDown(() async {
-        await scope.get<AppLifecycleCoordinator>().dispose();
-        scope.tearDown();
-      });
       await maps.MapProvider.initialize(
         nativeService: maps.MapNativeService(
           placeServiceBaseUri: Uri.parse('http://test.local'),
@@ -310,14 +293,6 @@ void main() {
         () => profile.loadProfile(refreshRemote: any(named: 'refreshRemote')),
       ).thenAnswer((_) async {});
       MapboxMapsFlutterPlatform.instance = _MapPlatform();
-      final scope = ModularTestScope.fresh().withInstance(
-        AppLifecycleCoordinator(),
-      );
-      scope.setUp();
-      addTearDown(() async {
-        await scope.get<AppLifecycleCoordinator>().dispose();
-        scope.tearDown();
-      });
       await maps.MapProvider.initialize(
         nativeService: maps.MapNativeService(
           placeServiceBaseUri: Uri.parse('http://test.local'),

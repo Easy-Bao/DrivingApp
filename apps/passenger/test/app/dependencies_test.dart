@@ -1,22 +1,18 @@
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:foundation/foundation.dart';
-import 'package:go_router_modular/go_router_modular.dart';
 import 'package:maps/maps.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:passenger/src/app/dependencies.dart';
 import 'package:passenger/src/core/session/session_store.dart';
-import 'package:passenger/src/features/auth/auth_routes.dart';
 import 'package:passenger/src/features/auth/presentation/bloc/session/session_bloc.dart';
 import 'package:passenger/src/features/booking/presentation/bloc/booking_draft/booking_draft_cubit.dart';
-import 'package:passenger/src/features/home/home_routes.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _MockFlutterSecureStorage extends Mock implements FlutterSecureStorage {}
 
 void main() {
-  test('registers booking draft state at the application scope', () async {
+  test('composes app-scope and feature dependencies with deferred expiry', () async {
     TestWidgetsFlutterBinding.ensureInitialized();
     SharedPreferences.setMockInitialValues(<String, Object>{});
     final preferences = await SharedPreferences.getInstance();
@@ -26,34 +22,47 @@ void main() {
     final session = SessionStore(storage: storage);
     await dotenv.load(fileName: '.env', isOptional: true);
 
-    await Modular.configure(
-      appModule: AppDependencies(
-        preferences: preferences,
-        sessionService: session,
-      ),
-      initialRoute: HomeRoutes.fullHomePath,
-      debugLogDiagnostics: false,
-      debugLogDiagnosticsGoRouter: false,
-      debugLogEventBus: false,
+    final dependencies = AppDependencies(
+      preferences: preferences,
+      sessionStore: session,
     );
-    await Future<void>.delayed(Duration.zero);
 
-    expect(Modular.isRegistered<BookingDraftCubit>(), isTrue);
-    expect(Modular.isRegistered<SessionBloc>(), isTrue);
-    expect(Modular.isRegistered<LocationAccessRepository>(), isTrue);
-    expect(Modular.isRegistered<LocationAccessCubit>(), isTrue);
-    expect(Modular.get<BookingDraftCubit>(), isA<BookingDraftCubit>());
-
+    expect(dependencies.bookingDraftCubit, isA<BookingDraftCubit>());
+    expect(dependencies.sessionBloc, isA<SessionBloc>());
     expect(
-      Modular.routerConfig.namedLocation(AuthRoutes.signin),
-      AuthRoutes.signinPath,
+      dependencies.locationAccessRepository,
+      isA<LocationAccessRepository>(),
     );
+    expect(dependencies.locationAccessCubit, isA<LocationAccessCubit>());
 
-    final sessionStore = Modular.get<SessionStore>();
+    // Feature singletons return the same instance; factories create fresh ones.
+    expect(
+      identical(
+        dependencies.profile.profileCubit,
+        dependencies.profile.profileCubit,
+      ),
+      isTrue,
+    );
+    final firstSignIn = dependencies.auth.createSignInBloc();
+    final secondSignIn = dependencies.auth.createSignInBloc();
+    addTearDown(() async {
+      await firstSignIn.close();
+      await secondSignIn.close();
+      await dependencies.sessionBloc.close();
+      await dependencies.bookingDraftCubit.close();
+      await dependencies.locationAccessCubit.close();
+      await dependencies.profile.profileCubit.close();
+      await dependencies.realtimeClient.dispose();
+      await dependencies.lifecycleCoordinator.dispose();
+      await dependencies.networkAvailability.dispose();
+    });
+    expect(identical(firstSignIn, secondSignIn), isFalse);
+
+    final sessionStore = dependencies.sessionStore;
     await sessionStore.configurePersistence(rememberMe: false);
     await sessionStore.saveActiveRideId('ride-99');
 
-    final sessionBloc = Modular.get<SessionBloc>()
+    final sessionBloc = dependencies.sessionBloc
       ..add(
         const SessionAuthenticatedRequested(
           passengerId: '42',
@@ -63,7 +72,7 @@ void main() {
     await Future<void>.delayed(Duration.zero);
     expect(sessionBloc.state, isA<AuthenticatedSession>());
 
-    final provider = Modular.get<RefreshableTokenProvider>();
+    final provider = dependencies.tokenProvider;
     await provider.refreshAccessToken();
 
     expect(provider.isDeferredExpiryPending, isTrue);

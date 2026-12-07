@@ -1,7 +1,6 @@
 import 'dart:developer' as developer;
 
 import 'package:design_system/design_system.dart';
-import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:foundation/foundation.dart';
@@ -10,12 +9,23 @@ import 'package:maps/maps.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:passenger/src/app/app.dart';
 import 'package:passenger/src/app/dependencies.dart';
+import 'package:passenger/src/app/navigation/app_routes.dart';
 import 'package:passenger/src/app/navigation/navigation_observer.dart';
+import 'package:passenger/src/app/router.dart';
 import 'package:passenger/src/core/config/env_config.dart';
 import 'package:passenger/src/core/telemetry/background_telemetry.dart';
+import 'package:passenger/src/features/auth/auth_module.dart';
 import 'package:passenger/src/features/home/home_routes.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+class _ModularAppRoutes extends Module {
+  @override
+  List<ModularRoute> get routes => [
+    ModuleRoute(AppRoutes.authModulePath, module: AuthModule()),
+    ModuleRoute(AppRoutes.passengerModulePath, module: AppRouter()),
+  ];
+}
 
 Future<void> bootstrapApp() async {
   final startupTask = developer.TimelineTask()..start('passenger.startup');
@@ -60,10 +70,11 @@ Future<void> bootstrapApp() async {
             AppTransitions.configure();
 
             currentStage = 'configuring dependencies and router';
+            final dependencies = AppDependencies(preferences: preferences);
             await traceTimelineStage(
               'passenger.startup.configure_dependencies_and_router',
               () => Modular.configure(
-                appModule: AppDependencies(preferences: preferences),
+                appModule: _ModularAppRoutes(),
                 initialRoute: HomeRoutes.fullHomePath,
                 debugLogDiagnostics: kDebugMode,
                 debugLogDiagnosticsGoRouter: kDebugMode,
@@ -80,7 +91,7 @@ Future<void> bootstrapApp() async {
             final apiBaseUri = EnvConfig.apiBaseUri;
             final nativeService = MapNativeService(
               placeServiceBaseUri: apiBaseUri,
-              dio: Modular.get<Dio>(),
+              dio: dependencies.dio,
             );
             LocationService.nativeService = nativeService;
             final mapboxToken = EnvConfig.mapboxPublicToken;
@@ -100,7 +111,7 @@ Future<void> bootstrapApp() async {
             );
 
             captureFirstFrameTiming();
-            runApp(const App());
+            runApp(App(dependencies: dependencies));
           },
         ),
       );

@@ -1,22 +1,13 @@
 import 'package:design_system/design_system.dart';
-import 'package:foundation/foundation.dart';
 import 'package:go_router_modular/go_router_modular.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:passenger/src/core/session/session_store.dart';
+import 'package:passenger/src/app/dependencies.dart';
 import 'package:passenger/src/features/auth/auth_routes.dart';
-import 'package:passenger/src/features/auth/data/repositories/auth_repository_impl.dart';
-import 'package:passenger/src/features/auth/domain/repositories/auth_repository.dart';
-import 'package:passenger/src/features/auth/presentation/bloc/forgot_password/forgot_password_bloc.dart';
-import 'package:passenger/src/features/auth/presentation/bloc/reset_password_confirm/reset_password_confirm_bloc.dart';
-import 'package:passenger/src/features/auth/presentation/bloc/sign_in/sign_in_bloc.dart';
-import 'package:passenger/src/features/auth/presentation/bloc/sign_up/sign_up_bloc.dart';
-import 'package:passenger/src/features/auth/presentation/bloc/verify_otp/verify_otp_bloc.dart';
 import 'package:passenger/src/features/auth/presentation/pages/forgot_password_page.dart';
 import 'package:passenger/src/features/auth/presentation/pages/reset_password_confirm_page.dart';
 import 'package:passenger/src/features/auth/presentation/pages/sign_in_page.dart';
 import 'package:passenger/src/features/auth/presentation/pages/sign_up_page.dart';
 import 'package:passenger/src/features/auth/presentation/pages/verify_otp_page.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 class AuthModule extends Module {
   @override
@@ -31,7 +22,7 @@ class AuthModule extends Module {
       name: AuthRoutes.signin,
       AuthRoutes.signinPath,
       child: (context, GoRouterState state) =>
-          SignInPage(signInBloc: Modular.get<SignInBloc>()),
+          SignInPage(signInBloc: context.dependencies.auth.createSignInBloc()),
       transition: AppTransitions.push.toLeft,
       transitionDuration: AppTransitions.pushDuration,
     ),
@@ -39,7 +30,7 @@ class AuthModule extends Module {
       name: AuthRoutes.signup,
       AuthRoutes.signupPath,
       child: (context, GoRouterState state) =>
-          SignUpPage(signUpBloc: Modular.get<SignUpBloc>()),
+          SignUpPage(signUpBloc: context.dependencies.auth.createSignUpBloc()),
       transition: AppTransitions.push.toLeft,
       transitionDuration: AppTransitions.pushDuration,
     ),
@@ -47,7 +38,8 @@ class AuthModule extends Module {
       name: AuthRoutes.forgotPassword,
       AuthRoutes.forgotPasswordPath,
       child: (context, GoRouterState state) => ForgotPasswordPage(
-        forgotPasswordBloc: Modular.get<ForgotPasswordBloc>(),
+        forgotPasswordBloc: context.dependencies.auth
+            .createForgotPasswordBloc(),
       ),
       transition: AppTransitions.push.toLeft,
       transitionDuration: AppTransitions.pushDuration,
@@ -65,7 +57,7 @@ class AuthModule extends Module {
         return VerifyOtpPage(
           email: email,
           isForgotPassword: isForgotPassword,
-          verifyOtpBloc: Modular.get<VerifyOtpBloc>(),
+          verifyOtpBloc: context.dependencies.auth.createVerifyOtpBloc(),
         );
       },
       transition: AppTransitions.push.toLeft,
@@ -81,35 +73,12 @@ class AuthModule extends Module {
         return ResetPasswordConfirmPage(
           email: email,
           code: code,
-          resetPasswordConfirmBloc: Modular.get<ResetPasswordConfirmBloc>(),
+          resetPasswordConfirmBloc: context.dependencies.auth
+              .createResetPasswordConfirmBloc(),
         );
       },
       transition: AppTransitions.push.toLeft,
       transitionDuration: AppTransitions.pushDuration,
     ),
   ];
-
-  @override
-  void binds(Injector i) {
-    i
-      ..addLazySingleton<AuthRemoteDataSource>(
-        (i) => AuthRemoteDataSourceImpl(i.get()),
-      )
-      ..addLazySingleton<AuthRepository>(
-        (i) => AuthRepositoryImpl(
-          remoteDataSource: i.get<AuthRemoteDataSource>(),
-          secureSessionService: i.get<SessionStore>(),
-          preferences: i.get<SharedPreferences>(),
-        ),
-      );
-    i.add<SignInBloc>((i) => SignInBloc(i.get<AuthRepository>()));
-    i.add<SignUpBloc>((i) => SignUpBloc(i.get<AuthRepository>()));
-    i.add<VerifyOtpBloc>((i) => VerifyOtpBloc(i.get<AuthRepository>()));
-    i.add<ForgotPasswordBloc>(
-      (i) => ForgotPasswordBloc(i.get<AuthRepository>()),
-    );
-    i.add<ResetPasswordConfirmBloc>(
-      (i) => ResetPasswordConfirmBloc(i.get<AuthRepository>()),
-    );
-  }
 }

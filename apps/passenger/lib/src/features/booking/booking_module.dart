@@ -1,22 +1,11 @@
 import 'package:design_system/design_system.dart';
-import 'package:dio/dio.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:foundation/foundation.dart';
 import 'package:go_router_modular/go_router_modular.dart';
 import 'package:maps/maps.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:passenger/src/core/session/session_store.dart';
-import 'package:passenger/src/core/telemetry/background_telemetry.dart';
+import 'package:passenger/src/app/dependencies.dart';
 import 'package:passenger/src/features/booking/booking_routes.dart';
-import 'package:passenger/src/features/booking/data/datasources/booking_remote_data_source.dart';
-import 'package:passenger/src/features/booking/data/datasources/driver_discovery_remote_data_source.dart';
-import 'package:passenger/src/features/booking/data/datasources/fare_remote_data_source.dart';
-import 'package:passenger/src/features/booking/data/repositories/booking_repository_impl.dart';
-import 'package:passenger/src/features/booking/data/repositories/driver_repository_impl.dart';
-import 'package:passenger/src/features/booking/data/repositories/fare_repository_impl.dart';
-import 'package:passenger/src/features/booking/domain/repositories/booking_repository.dart';
-import 'package:passenger/src/features/booking/domain/repositories/driver_repository.dart';
-import 'package:passenger/src/features/booking/domain/repositories/fare_repository.dart';
 import 'package:passenger/src/features/booking/presentation/bloc/booking/booking_bloc.dart';
 import 'package:passenger/src/features/booking/presentation/bloc/live_map/live_map_bloc.dart';
 import 'package:passenger/src/features/booking/presentation/pages/destination_map_page.dart';
@@ -25,52 +14,10 @@ import 'package:passenger/src/features/booking/presentation/pages/map_pin_page.d
 import 'package:passenger/src/features/booking/presentation/pages/ride_selection_page.dart';
 import 'package:passenger/src/features/booking/presentation/pages/search_destination_page.dart';
 import 'package:passenger/src/features/booking/presentation/widgets/destination_search_map.dart';
-import 'package:passenger/src/features/booking/presentation/widgets/map_pin_map.dart';
-import 'package:passenger/src/features/driver_profile/domain/repositories/driver_profile_repository.dart';
 import 'package:passenger/src/features/home/home_routes.dart';
 import 'package:passenger/src/features/profile/presentation/bloc/profile_cubit.dart';
 
 class BookingModule._() {
-  static void binds(Injector i) {
-    i
-      ..addLazySingleton<MapPinMapRetention>((_) => MapPinMapRetention())
-      ..addLazySingleton<BookingRemoteDataSource>(
-        (i) => BookingRemoteDataSourceImpl(i.get<Dio>()),
-      )
-      ..addLazySingleton<DriverDiscoveryRemoteDataSource>(
-        (i) => DriverDiscoveryRemoteDataSourceImpl(i.get<Dio>()),
-      )
-      ..addLazySingleton<FareRemoteDataSource>(
-        (i) => FareRemoteDataSourceImpl(i.get<Dio>()),
-      )
-      ..addLazySingleton<DriverRepository>(
-        (i) => DriverRepositoryImpl(
-          discoveryDataSource: i.get<DriverDiscoveryRemoteDataSource>(),
-          locationRepository: i.get<LocationRepository>(),
-        ),
-      )
-      ..addLazySingleton<BookingRepository>(
-        (i) =>
-            BookingRepositoryImpl(dataSource: i.get<BookingRemoteDataSource>()),
-      )
-      ..addLazySingleton<FareRepository>(
-        (i) =>
-            FareRepositoryImpl(remoteDataSource: i.get<FareRemoteDataSource>()),
-      )
-      ..addLazySingleton<BookingBloc>(
-        (i) => BookingBloc(
-          driverRepository: i.get<DriverRepository>(),
-          bookingRepository: i.get<BookingRepository>(),
-          driverProfileRepository: i.get<DriverProfileRepository>(),
-          secureSessionService: i.get<SessionStore>(),
-          backgroundTelemetryService: i.get<BackgroundTelemetry>(),
-          realtimeClient: i.get<RealtimeWebSocketClient>(),
-          lifecycleCoordinator: i.get<AppLifecycleCoordinator>(),
-        ),
-      )
-      ..addFactory<LiveMapBloc>((_) => LiveMapBloc());
-  }
-
   static List<ModularRoute> routes = [
     ChildRoute(
       name: BookingRoutes.searchDestination,
@@ -79,7 +26,7 @@ class BookingModule._() {
         pickupAddress: state.uri.queryParameters['pickupAddress'],
         autofocusSearch: state.uri.queryParameters['focus'] == '1',
         returnToMapPin: state.uri.queryParameters['returnToMapPin'] == '1',
-        lifecycleCoordinator: Modular.get<AppLifecycleCoordinator>(),
+        lifecycleCoordinator: context.dependencies.lifecycleCoordinator,
         mapRetention: switch (state.extra) {
           final DestinationSearchMapRetention retention => retention,
           _ => null,
@@ -122,7 +69,7 @@ class BookingModule._() {
             : state.uri.queryParameters['destination'] == '1'
             ? MapPinFlow.destination
             : MapPinFlow.pickup,
-        mapRetention: Modular.get<MapPinMapRetention>(),
+        mapRetention: context.dependencies.booking.mapPinMapRetention,
       ),
       transition: AppTransitions.modal.toTop,
       transitionDuration: AppTransitions.modalDuration,
@@ -131,6 +78,7 @@ class BookingModule._() {
       name: BookingRoutes.rideSelection,
       BookingRoutes.rideSelectionPath,
       child: (context, GoRouterState state) {
+        final dependencies = context.dependencies;
         final extra = state.extra;
         final data = RoutePayload.from(
           extra: extra,
@@ -148,21 +96,20 @@ class BookingModule._() {
           );
         }
         return BlocProvider<ProfileCubit>.value(
-          value: Modular.get<ProfileCubit>(),
+          value: dependencies.profile.profileCubit,
           child: BlocProvider<BookingBloc>.value(
-            value: Modular.get<BookingBloc>(),
+            value: dependencies.booking.bookingBloc,
             child: RideSelectionPage(
               destination: destination,
               distance: distance,
               duration: duration,
               distanceKm: distanceKm,
-
               initialTipAmount: data.intValue('tipAmount') ?? 0,
               initialNotes: data.string('notes') ?? '',
               pickupLatitude: data.doubleValue('pickupLat'),
               pickupLongitude: data.doubleValue('pickupLng'),
               pickupAddress: data.string('pickupAddress'),
-              fareRepository: Modular.get<FareRepository>(),
+              fareRepository: dependencies.booking.fareRepository,
             ),
           ),
         );
@@ -174,6 +121,7 @@ class BookingModule._() {
       name: BookingRoutes.findingDriver,
       BookingRoutes.findingDriverPath,
       child: (context, GoRouterState state) {
+        final dependencies = context.dependencies;
         final data = RoutePayload.from(extra: state.extra);
         final destination = data.object<Place>('destination');
         if (destination == null) {
@@ -191,7 +139,7 @@ class BookingModule._() {
           );
         }
         return BlocProvider<LiveMapBloc>(
-          create: (_) => Modular.get<LiveMapBloc>(),
+          create: (_) => dependencies.booking.createLiveMapBloc(),
           child: FindingDriverPage(
             fare: fare,
             baseFare: baseFare,
@@ -205,10 +153,10 @@ class BookingModule._() {
             pickupLongitude: data.doubleValue('pickupLng'),
             pickupAddress: data.string('pickupAddress'),
             passengerNote: data.string('passengerNote') ?? '',
-            profileRepository: Modular.get<DriverProfileRepository>(),
-            driverRepository: Modular.get<DriverRepository>(),
-            lifecycleCoordinator: Modular.get<AppLifecycleCoordinator>(),
-            bookingBloc: Modular.get<BookingBloc>(),
+            profileRepository: dependencies.driverProfile.repository,
+            driverRepository: dependencies.booking.driverRepository,
+            lifecycleCoordinator: dependencies.lifecycleCoordinator,
+            bookingBloc: dependencies.booking.bookingBloc,
           ),
         );
       },

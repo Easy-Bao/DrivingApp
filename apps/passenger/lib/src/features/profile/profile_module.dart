@@ -1,12 +1,8 @@
 import 'package:design_system/design_system.dart';
-import 'package:dio/dio.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router_modular/go_router_modular.dart';
-import 'package:passenger/src/core/session/session_store.dart';
+import 'package:passenger/src/app/dependencies.dart';
 import 'package:passenger/src/features/auth/presentation/bloc/session/session_bloc.dart';
-import 'package:passenger/src/features/profile/data/datasources/profile_remote_data_source.dart';
-import 'package:passenger/src/features/profile/data/repositories/profile_repository_impl.dart';
-import 'package:passenger/src/features/profile/domain/repositories/profile_repository.dart';
 import 'package:passenger/src/features/profile/presentation/bloc/profile_cubit.dart';
 import 'package:passenger/src/features/profile/presentation/pages/account_page.dart';
 import 'package:passenger/src/features/profile/presentation/pages/profile_info_page.dart';
@@ -14,28 +10,12 @@ import 'package:passenger/src/features/profile/presentation/widgets/profile_sess
 import 'package:passenger/src/features/profile/profile_routes.dart';
 
 class ProfileModule._() {
-  static void binds(Injector i) {
-    i
-      ..addLazySingleton<ProfileRemoteDataSource>(
-        (i) => ProfileRemoteDataSourceImpl(i.get<Dio>()),
-      )
-      ..addLazySingleton<ProfileRepository>(
-        (i) => ProfileRepositoryImpl(
-          remoteDataSource: i.get<ProfileRemoteDataSource>(),
-          sessionService: i.get<SessionStore>(),
-        ),
-      )
-      ..addLazySingleton<ProfileCubit>(
-        (i) => ProfileCubit(repository: i.get<ProfileRepository>()),
-      );
-  }
-
   static List<ModularRoute> routes = [
     ChildRoute(
       name: ProfileRoutes.profileInfo,
       ProfileRoutes.profileInfoPath,
       child: (context, GoRouterState state) => BlocProvider<ProfileCubit>.value(
-        value: Modular.get<ProfileCubit>(),
+        value: context.dependencies.profile.profileCubit,
         child: const ProfileSessionLoader(child: ProfileInfoPage()),
       ),
       transition: AppTransitions.push.toLeft,
@@ -48,7 +28,7 @@ class ProfileModule._() {
       name: ProfileRoutes.account,
       ProfileRoutes.accountPath,
       child: (context, GoRouterState state) => BlocProvider<ProfileCubit>.value(
-        value: Modular.get<ProfileCubit>(),
+        value: context.dependencies.profile.profileCubit,
         child: AccountPage(
           onLogout: () =>
               BlocProvider.of<SessionBloc>(context)
