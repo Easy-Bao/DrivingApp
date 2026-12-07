@@ -59,6 +59,14 @@ class const IncomingRequestActionBar({
             duration: motion,
             switchInCurve: AppMotion.easeOut,
             switchOutCurve: AppMotion.easeOutReverse,
+            layoutBuilder: (currentChild, previousChildren) => Stack(
+              alignment: Alignment.center,
+              children: [
+                for (final child in previousChildren)
+                  IgnorePointer(child: child),
+                ?currentChild,
+              ],
+            ),
             child: awaitingAssignment
                 ? Column(
                     key: const ValueKey<bool>(true),

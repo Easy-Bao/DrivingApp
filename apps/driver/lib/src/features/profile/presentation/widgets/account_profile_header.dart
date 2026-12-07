@@ -30,6 +30,7 @@ class const AccountProfileHeader({
     return Semantics(
       button: true,
       label: '$displayName. View personal details',
+      onTap: onTap,
       excludeSemantics: true,
       child: AppPressable(
         child: InkWell(

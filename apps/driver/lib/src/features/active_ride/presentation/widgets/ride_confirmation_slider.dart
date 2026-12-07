@@ -72,6 +72,14 @@ class _RideConfirmationSliderState extends State<RideConfirmationSlider>
     }
   }
 
+  void _cancelSnapAnimation() {
+    _snapController.stop();
+    _snapAnimation = null;
+    if (_dragProgress != null) {
+      setState(() => _dragProgress = null);
+    }
+  }
+
   void _animateTo(double from, double target) {
     _snapController.stop();
     if (AppMotion.reduceMotion(context) || (from - target).abs() < 0.001) {
@@ -189,12 +197,14 @@ class _RideConfirmationSliderState extends State<RideConfirmationSlider>
                     // stepping the slider across nine increments.
                     onTap: canInteract
                         ? () {
+                            _cancelSnapAnimation();
                             widget.onProgressChanged(1);
                             widget.onConfirmed();
                           }
                         : null,
                     onIncrease: canInteract
                         ? () {
+                            _cancelSnapAnimation();
                             final nextProgress = (progress + 0.1)
                                 .clamp(0.0, 1.0)
                                 .toDouble();
@@ -206,9 +216,12 @@ class _RideConfirmationSliderState extends State<RideConfirmationSlider>
                           }
                         : null,
                     onDecrease: canInteract
-                        ? () => widget.onProgressChanged(
-                            (progress - 0.1).clamp(0.0, 1.0).toDouble(),
-                          )
+                        ? () {
+                            _cancelSnapAnimation();
+                            widget.onProgressChanged(
+                              (progress - 0.1).clamp(0.0, 1.0).toDouble(),
+                            );
+                          }
                         : null,
                     child: GestureDetector(
                       onHorizontalDragStart: canInteract

@@ -40,4 +40,34 @@ void main() {
     expect(find.text('+639170000001'), findsOneWidget);
     expect(find.text('bao@example.com'), findsNothing);
   });
+
+  testWidgets('exposes semantic tap activation for screen readers', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    var tapped = 0;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.main,
+        home: Scaffold(
+          body: AccountProfileHeader(
+            account: const AccountSnapshot(
+              name: 'Bao Driver',
+              email: 'bao@example.com',
+            ),
+            onTap: () => tapped++,
+          ),
+        ),
+      ),
+    );
+
+    tester.semantics.tap(
+      find.semantics.byLabel('Bao Driver. View personal details'),
+    );
+    await tester.pump();
+
+    expect(tapped, 1);
+    semantics.dispose();
+  });
 }

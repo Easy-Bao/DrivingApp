@@ -136,4 +136,52 @@ void main() {
     await pumpAt(RideConfirmationSlider.confirmationThreshold);
     expect(find.text('Release to complete'), findsOneWidget);
   });
+
+  testWidgets('semantic increase cancels an in-flight snap-back animation', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    var progress = 0.0;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Padding(
+            padding: const EdgeInsets.all(16),
+            child: StatefulBuilder(
+              builder: (context, setState) => RideConfirmationSlider(
+                label: 'Slide to complete trip',
+                releaseLabel: 'Release to complete',
+                processingLabel: 'Completing trip…',
+                hint: 'Swipe right to complete the trip.',
+                isProcessing: false,
+                progress: progress,
+                onProgressChanged: (value) => setState(() => progress = value),
+                onConfirmed: () {},
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    final thumb = find.byIcon(LucideIcons.chevron_right);
+    final slider = find.byKey(
+      const ValueKey<String>('ride-confirmation-slider'),
+    );
+    final travel =
+        tester.getSize(slider).width - RideConfirmationSlider.thumbSize;
+
+    final gesture = await tester.startGesture(tester.getCenter(thumb));
+    await gesture.moveBy(Offset(travel * 0.5, 0));
+    await tester.pump();
+    await gesture.up();
+    await tester.pump(const Duration(milliseconds: 50));
+
+    tester.semantics.increase(find.semantics.byLabel('Slide to complete trip'));
+    await tester.pumpAndSettle();
+
+    expect(progress, greaterThan(0.3));
+    semantics.dispose();
+  });
 }
