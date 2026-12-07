@@ -1,8 +1,11 @@
 import 'dart:async';
 
 import 'package:design_system/src/theme/theme_context.dart';
+import 'package:design_system/src/theme/typography.dart';
+import 'package:design_system/src/tokens/motion.dart';
 import 'package:design_system/src/tokens/radius.dart';
 import 'package:design_system/src/tokens/size.dart';
+import 'package:design_system/src/tokens/spacing.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:material_ui/material_ui.dart';
@@ -54,11 +57,9 @@ class _TripReferenceState extends State<TripReference> {
     final normalizedId = widget.id.trim();
     if (normalizedId.isEmpty) return const SizedBox.shrink();
 
-    final colors = Theme.of(context).colorScheme;
+    final colors = context.colorScheme;
     final semanticColors = context.semanticColors;
     final fontSize = widget.compact ? 12.0 : 14.0;
-    final disableAnimations =
-        MediaQuery.maybeDisableAnimationsOf(context) ?? false;
 
     return Semantics(
       container: true,
@@ -92,7 +93,7 @@ class _TripReferenceState extends State<TripReference> {
                   ),
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: AppSpacing.sm),
             ],
             Flexible(
               fit: widget.expanded ? FlexFit.tight : FlexFit.loose,
@@ -106,11 +107,11 @@ class _TripReferenceState extends State<TripReference> {
                       (widget.compact
                               ? context.textStyles.bodySmall
                               : context.textStyles.bodyMedium)
-                          ?.copyWith(
+                          ?.tabular
+                          .copyWith(
                             color: colors.onSurface,
                             fontSize: fontSize,
                             fontWeight: FontWeight.w600,
-                            fontFeatures: const [FontFeature.tabularFigures()],
                           ),
                 ),
               ),
@@ -127,9 +128,19 @@ class _TripReferenceState extends State<TripReference> {
                 ),
                 onPressed: () => unawaited(_copy(normalizedId)),
                 icon: AnimatedSwitcher(
-                  duration: disableAnimations
-                      ? Duration.zero
-                      : const Duration(milliseconds: 180),
+                  duration: AppMotion.resolveDuration(context, AppMotion.fast),
+                  switchInCurve: AppMotion.easeOut,
+                  switchOutCurve: AppMotion.easeOutReverse,
+                  transitionBuilder: (child, animation) => FadeTransition(
+                    opacity: animation,
+                    child: ScaleTransition(
+                      scale: Tween<double>(
+                        begin: AppMotion.subtleScale,
+                        end: 1.0,
+                      ).animate(animation),
+                      child: child,
+                    ),
+                  ),
                   child: _copied
                       ? Icon(
                           LucideIcons.check,

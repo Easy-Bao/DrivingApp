@@ -1,7 +1,9 @@
 import 'package:design_system/src/theme/theme_context.dart';
+import 'package:design_system/src/tokens/motion.dart';
 import 'package:design_system/src/tokens/radius.dart';
 import 'package:design_system/src/tokens/size.dart';
 import 'package:design_system/src/tokens/spacing.dart';
+import 'package:design_system/src/transitions/page_transition.dart';
 import 'package:design_system/src/widgets/layout/responsive_action_row.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -21,11 +23,15 @@ Future<bool> showAppConfirmDialog(
   bool barrierDismissible = true,
   bool useRootNavigator = true,
 }) async {
-  final result = await showDialog<bool>(
+  final reduceMotion = AppMotion.reduceMotion(context);
+  final result = await showGeneralDialog<bool>(
     context: context,
     barrierDismissible: barrierDismissible,
+    barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
+    barrierColor: context.colorScheme.scrim,
     useRootNavigator: useRootNavigator,
-    builder: (dialogContext) => AppConfirmDialog(
+    transitionDuration: reduceMotion ? Duration.zero : AppMotion.medium,
+    pageBuilder: (dialogContext, _, _) => AppConfirmDialog(
       title: title,
       message: message,
       confirmLabel: confirmLabel,
@@ -41,6 +47,20 @@ Future<bool> showAppConfirmDialog(
           ? () => Navigator.of(dialogContext).pop(false)
           : null,
     ),
+    transitionBuilder: (dialogContext, animation, _, child) {
+      if (AppMotion.reduceMotion(dialogContext)) return child;
+      final curved = cachedRouteTransitionCurve(animation);
+      return FadeTransition(
+        opacity: curved,
+        child: ScaleTransition(
+          scale: Tween<double>(
+            begin: AppMotion.enterScale,
+            end: 1.0,
+          ).animate(curved),
+          child: child,
+        ),
+      );
+    },
   );
   return result ?? false;
 }

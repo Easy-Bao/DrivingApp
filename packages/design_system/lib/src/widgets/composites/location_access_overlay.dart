@@ -1,5 +1,6 @@
 import 'package:design_system/src/theme/semantic_colors.dart';
 import 'package:design_system/src/theme/theme_context.dart';
+import 'package:design_system/src/tokens/motion.dart';
 import 'package:design_system/src/tokens/radius.dart';
 import 'package:design_system/src/tokens/size.dart';
 import 'package:design_system/src/tokens/spacing.dart';
@@ -32,8 +33,11 @@ class const LocationAccessOverlay({
   @override
   Widget build(BuildContext context) {
     final colorScheme = context.colorScheme;
-    final disableAnimations =
-        MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    final sheetDuration = AppMotion.resolveDuration(context, AppMotion.sheet);
+    final barrierDuration = AppMotion.resolveDuration(
+      context,
+      AppMotion.medium,
+    );
     return Semantics(
       scopesRoute: true,
       namesRoute: true,
@@ -42,9 +46,14 @@ class const LocationAccessOverlay({
       child: Stack(
         fit: StackFit.expand,
         children: [
-          ModalBarrier(
-            dismissible: false,
-            color: colorScheme.scrim.withValues(alpha: 0.36),
+          TweenAnimationBuilder<double>(
+            tween: Tween<double>(begin: 0, end: 1),
+            duration: barrierDuration,
+            curve: AppMotion.easeOut,
+            builder: (context, opacity, _) => ModalBarrier(
+              dismissible: false,
+              color: colorScheme.scrim.withValues(alpha: 0.4 * opacity),
+            ),
           ),
           Align(
             alignment: Alignment.bottomCenter,
@@ -52,23 +61,28 @@ class const LocationAccessOverlay({
               width: double.infinity,
               child: TweenAnimationBuilder<double>(
                 tween: Tween<double>(begin: 1, end: 0),
-                duration: disableAnimations
-                    ? Duration.zero
-                    : const Duration(milliseconds: 360),
-                curve: Curves.easeOutCubic,
-                builder: (context, slideProgress, child) => LayoutBuilder(
-                  builder: (context, constraints) => Transform.translate(
-                    offset: Offset(0, constraints.maxHeight * slideProgress),
-                    child: child,
+                duration: sheetDuration,
+                curve: AppMotion.drawer,
+                builder: (context, slideProgress, child) =>
+                    FractionalTranslation(
+                      translation: Offset(0, slideProgress),
+                      child: child,
+                    ),
+                child: AnimatedSize(
+                  duration: AppMotion.resolveDuration(
+                    context,
+                    AppMotion.medium,
                   ),
-                ),
-                child: _LocationAccessSheet(
-                  state: state,
-                  appName: appName,
-                  message: message,
-                  onOpenLocationSettings: onOpenLocationSettings,
-                  onOpenAppSettings: onOpenAppSettings,
-                  onTryAgain: onTryAgain,
+                  curve: AppMotion.easeOut,
+                  alignment: Alignment.bottomCenter,
+                  child: _LocationAccessSheet(
+                    state: state,
+                    appName: appName,
+                    message: message,
+                    onOpenLocationSettings: onOpenLocationSettings,
+                    onOpenAppSettings: onOpenAppSettings,
+                    onTryAgain: onTryAgain,
+                  ),
                 ),
               ),
             ),
@@ -136,7 +150,7 @@ class const _LocationAccessSheet({
                           height: AppSize.controlHeight,
                           decoration: BoxDecoration(
                             color: badgeBg,
-                            borderRadius: BorderRadius.circular(17),
+                            borderRadius: BorderRadius.circular(AppRadius.lg),
                           ),
                           alignment: Alignment.center,
                           child: state == LocationAccessOverlayState.checking
@@ -162,22 +176,24 @@ class const _LocationAccessSheet({
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(
-                                presentation.title,
-                                style: Theme.of(context).textTheme.titleLarge
-                                    ?.copyWith(
-                                      fontWeight: FontWeight.w600,
-                                      letterSpacing: -0.3,
-                                    ),
+                              Semantics(
+                                header: true,
+                                child: Text(
+                                  presentation.title,
+                                  style: context.textStyles.titleLarge
+                                      ?.copyWith(
+                                        fontWeight: FontWeight.w600,
+                                        letterSpacing: -0.3,
+                                      ),
+                                ),
                               ),
-                              const SizedBox(height: 4),
+                              const SizedBox(height: AppSpacing.xs),
                               Text(
                                 message ?? presentation.message,
-                                style: Theme.of(context).textTheme.bodyMedium
-                                    ?.copyWith(
-                                      color: colorScheme.onSurfaceVariant,
-                                      height: 1.35,
-                                    ),
+                                style: context.textStyles.bodyMedium?.copyWith(
+                                  color: colorScheme.onSurfaceVariant,
+                                  height: 1.35,
+                                ),
                               ),
                             ],
                           ),
@@ -235,7 +251,7 @@ class const _LocationAccessSheet({
                   ],
                   if (state == LocationAccessOverlayState.checking)
                     const Padding(
-                      padding: EdgeInsets.only(top: 16),
+                      padding: EdgeInsets.only(top: AppSpacing.lg),
                       child: LinearProgressIndicator(minHeight: 2),
                     ),
                 ],

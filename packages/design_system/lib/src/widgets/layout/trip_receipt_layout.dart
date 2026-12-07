@@ -1,5 +1,5 @@
+import 'package:design_system/src/theme/typography.dart';
 import 'package:design_system/src/tokens/layout.dart';
-import 'package:design_system/src/tokens/palette.dart';
 import 'package:design_system/src/tokens/spacing.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -22,18 +22,16 @@ class TripReceiptLayout extends StatelessWidget {
     final colors = theme.colorScheme;
     final neutralColors = colors.brightness == Brightness.light
         ? colors.copyWith(
-            surface: AppPalette.white,
+            surface: colors.surfaceContainerLowest,
             surfaceContainerHighest: colors.onSurface.withValues(alpha: 0.05),
-            onSurfaceVariant: colors.onSurface.withValues(alpha: 0.65),
+            onSurfaceVariant: colors.onSurfaceVariant,
             outlineVariant: colors.onSurface.withValues(alpha: 0.09),
           )
         : colors;
     return Theme(
       data: theme.copyWith(colorScheme: neutralColors),
       child: Scaffold(
-        backgroundColor: colors.brightness == Brightness.light
-            ? AppPalette.offWhite
-            : colors.surface,
+        backgroundColor: colors.surface,
         appBar: AppBar(
           backgroundColor: Colors.transparent,
           toolbarHeight: toolbarHeight,
@@ -48,7 +46,7 @@ class TripReceiptLayout extends StatelessWidget {
             dateLabel ?? 'Ride details',
             textAlign: TextAlign.center,
             maxLines: 2,
-            style: theme.textTheme.bodyMedium?.copyWith(
+            style: theme.textTheme.bodyMedium?.tabular.copyWith(
               color: neutralColors.onSurfaceVariant,
               fontWeight: FontWeight.w500,
               height: 1.25,

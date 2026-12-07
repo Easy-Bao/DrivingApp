@@ -144,6 +144,7 @@ class AppComponentThemes._() {
       suffixIconColor: colors.onSurfaceVariant,
       border: border(colors.outline),
       enabledBorder: border(colors.outline),
+      disabledBorder: border(colors.outlineVariant),
       focusedBorder: border(colors.primary, width: 1.5),
       errorBorder: border(colors.error),
       focusedErrorBorder: border(colors.error, width: 1.5),

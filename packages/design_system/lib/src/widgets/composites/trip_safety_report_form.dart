@@ -245,7 +245,6 @@ class _TripSafetyReportFormState extends State<TripSafetyReportForm> {
                         hintText:
                             'Describe what happened, including where and when.',
                         alignLabelWithHint: true,
-                        border: OutlineInputBorder(),
                       ),
                     ),
                   ],

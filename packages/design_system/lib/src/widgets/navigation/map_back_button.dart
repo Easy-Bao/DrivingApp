@@ -23,10 +23,11 @@ class const AppMapBackButton({
         tooltip ?? MaterialLocalizations.of(context).backButtonTooltip;
     return Tooltip(
       message: resolvedTooltip,
+      excludeFromSemantics: true,
       child: Material(
         color: colors.surfaceContainerLowest,
         elevation: 1,
-        shadowColor: colors.onSurface.withValues(alpha: 0.08),
+        shadowColor: colors.shadow,
         shape: CircleBorder(side: BorderSide(color: colors.outlineVariant)),
         clipBehavior: Clip.antiAlias,
         child: Semantics(

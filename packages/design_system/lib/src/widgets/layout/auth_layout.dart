@@ -34,7 +34,9 @@ class AppAuthLayout extends StatelessWidget {
     return Theme(
       data: theme.copyWith(
         inputDecorationTheme: theme.inputDecorationTheme.copyWith(
+          border: border(context.colorScheme.outlineVariant),
           enabledBorder: border(context.colorScheme.outlineVariant),
+          disabledBorder: border(context.colorScheme.outlineVariant),
           focusedBorder: border(context.colorScheme.primary, width: 1.5),
           errorBorder: border(context.colorScheme.error),
           focusedErrorBorder: border(context.colorScheme.error, width: 1.5),
@@ -83,10 +85,13 @@ class AppAuthLayout extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          Text(
-                            title,
-                            style: context.textStyles.headlineSmall?.copyWith(
-                              fontWeight: FontWeight.w600,
+                          Semantics(
+                            header: true,
+                            child: Text(
+                              title,
+                              style: context.textStyles.headlineSmall?.copyWith(
+                                fontWeight: FontWeight.w600,
+                              ),
                             ),
                           ),
                           const SizedBox(height: AppSpacing.sm),
