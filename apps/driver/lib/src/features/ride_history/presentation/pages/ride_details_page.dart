@@ -9,7 +9,7 @@ import 'package:driver/src/features/chat/chat_routes.dart';
 import 'package:driver/src/features/ride_history/domain/repositories/ride_history_repository.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:foundation/foundation.dart';
-import 'package:go_router_modular/go_router_modular.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 class const TripDetailPage({

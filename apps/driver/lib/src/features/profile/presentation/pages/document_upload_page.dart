@@ -7,7 +7,7 @@ import 'package:driver/src/features/profile/presentation/bloc/document_upload/do
 import 'package:driver/src/features/profile/presentation/widgets/document_upload_widgets.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:go_router_modular/go_router_modular.dart';
+import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 

@@ -22,7 +22,7 @@ import 'package:driver/src/features/dashboard/presentation/widgets/trip_recovery
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:foundation/foundation.dart';
 import 'package:geolocator/geolocator.dart';
-import 'package:go_router_modular/go_router_modular.dart';
+import 'package:go_router/go_router.dart';
 import 'package:maps/maps.dart';
 import 'package:material_ui/material_ui.dart';
 

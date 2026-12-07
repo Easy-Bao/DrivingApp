@@ -7,17 +7,15 @@ import 'package:driver/src/features/active_ride/presentation/bloc/ride_flow/ride
 import 'package:driver/src/features/settings/settings_routes.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:foundation/foundation.dart';
-// ignore: depend_on_referenced_packages
-import 'package:go_router/go_router.dart' show GoRouter;
-import 'package:go_router_modular/go_router_modular.dart';
+import 'package:go_router/go_router.dart';
 import 'package:maps/maps.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
-class const App({super.key, required this.dependencies, this.router})
+class const App({super.key, required this.dependencies, required this.router})
     extends StatefulWidget {
   final AppDependencies dependencies;
-  final GoRouter? router;
+  final GoRouter router;
 
   @override
   State<App> createState() => _AppState();
@@ -36,7 +34,7 @@ class _AppState extends State<App> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     final dependencies = widget.dependencies;
-    _router = widget.router ?? Modular.routerConfig;
+    _router = widget.router;
     _locationAccessCubit = dependencies.locationAccessCubit;
     _lifecycleCoordinator = dependencies.lifecycleCoordinator;
     _rideFlowCubit = RideFlowCubit(
@@ -133,15 +131,9 @@ class _AppState extends State<App> with WidgetsBindingObserver {
                 child: child ?? const SizedBox.shrink(),
               ),
             );
-            // Keep legacy Material Theme/Localizations available to dependencies
-            // (go_router 17, which go_router_modular still requires, and
-            // go_transitions) until they adopt package:material_ui.
-            // ignore: deprecated_member_use
-            return MaterialUiCompatibilityBridge(
-              child: AppNetworkStatusHost(
-                coordinator: dependencies.networkAvailability,
-                child: content,
-              ),
+            return AppNetworkStatusHost(
+              coordinator: dependencies.networkAvailability,
+              child: content,
             );
           },
         ),
