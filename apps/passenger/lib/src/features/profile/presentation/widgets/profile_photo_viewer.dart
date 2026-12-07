@@ -15,21 +15,14 @@ Future<void> showProfilePhotoViewer(
   required AvatarImage? image,
 }) {
   final reduceMotion = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
-  return Navigator.of(context, rootNavigator: true).push<void>(
-    PageRouteBuilder<void>(
-      opaque: false,
-      barrierColor: Colors.transparent,
-      transitionDuration: reduceMotion
-          ? Duration.zero
-          : const Duration(milliseconds: 220),
-      reverseTransitionDuration: reduceMotion
-          ? Duration.zero
-          : const Duration(milliseconds: 180),
-      pageBuilder: (_, animation, _) => FadeTransition(
-        opacity: animation,
-        child: ProfilePhotoViewer(imagePath: imagePath, image: image),
-      ),
-    ),
+  return showGeneralDialog<void>(
+    context: context,
+    barrierColor: Colors.transparent,
+    transitionDuration: reduceMotion
+        ? Duration.zero
+        : const Duration(milliseconds: 200),
+    pageBuilder: (_, _, _) =>
+        ProfilePhotoViewer(imagePath: imagePath, image: image),
   );
 }
 
@@ -126,27 +119,17 @@ class ProfilePhotoViewer extends StatelessWidget {
                             ),
                             dimension: circleDiameter,
                             child: DecoratedBox(
-                              decoration: BoxDecoration(
+                              position: DecorationPosition.foreground,
+                              decoration: const BoxDecoration(
                                 shape: BoxShape.circle,
-                                border: Border.all(
-                                  color: Colors.white.withValues(alpha: 0.28),
-                                  width: 2.5,
+                                border: Border.fromBorderSide(
+                                  BorderSide(color: Colors.white70, width: 2),
                                 ),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: Colors.black.withValues(alpha: 0.3),
-                                    blurRadius: 28,
-                                    offset: const Offset(0, 10),
-                                  ),
-                                ],
                               ),
-                              child: Padding(
-                                padding: const EdgeInsets.all(2.5),
-                                child: ClipOval(
-                                  child: ColoredBox(
-                                    color: Colors.black.withValues(alpha: 0.35),
-                                    child: SizedBox.expand(child: buildPhoto()),
-                                  ),
+                              child: ClipOval(
+                                child: ColoredBox(
+                                  color: Colors.black.withValues(alpha: 0.35),
+                                  child: SizedBox.expand(child: buildPhoto()),
                                 ),
                               ),
                             ),
