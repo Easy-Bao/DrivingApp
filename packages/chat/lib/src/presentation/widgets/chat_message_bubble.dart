@@ -43,7 +43,7 @@ class const ChatMessageBubble({
     final colors = context.colorScheme;
     final status = message.deliveryStatus;
     final isFailed = isOutgoing && status == ChatMessageDeliveryStatus.failed;
-    final canRetry = isFailed && onRetry != null && !message.hasImage;
+    final canRetry = isFailed && onRetry != null;
     final shape = _shape;
 
     Widget bubble = message.hasImage
@@ -74,7 +74,8 @@ class const ChatMessageBubble({
             ),
           );
     if (isFailed) bubble = Opacity(opacity: 0.6, child: bubble);
-    if (canRetry) {
+    // A failed picture still opens on tap, so its label carries the retry.
+    if (canRetry && !message.hasImage) {
       bubble = Semantics(
         button: true,
         label: 'Retry sending message',

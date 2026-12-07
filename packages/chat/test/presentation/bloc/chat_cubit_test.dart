@@ -590,4 +590,77 @@ void main() {
       await cubit.close();
     },
   );
+
+  test('retries a failed picture with its kept bytes and label', () async {
+    registerFallbackValue(Uint8List(0));
+    final repository = MockChatRepository();
+    final uploads = <({Uint8List bytes, String label})>[];
+    when(() => repository.connectionStateStream)
+        .thenAnswer((_) => const Stream.empty());
+    when(() => repository.chatEventsStream)
+        .thenAnswer((_) => const Stream.empty());
+    when(
+      () => repository.establishChatConnection(
+        roomId: 'ride-1',
+        chatUri: any(named: 'chatUri'),
+        token: any(named: 'token'),
+      ),
+    ).thenAnswer((_) async => const Ok(null));
+    when(() => repository.fetchRoomMessages('ride-1'))
+        .thenAnswer((_) async => const Ok(<ChatMessage>[]));
+    when(
+      () => repository.sendImage(
+        'ride-1',
+        any(),
+        clientMessageId: any(named: 'clientMessageId'),
+      ),
+    ).thenAnswer((invocation) async {
+      final label = invocation.namedArguments[#clientMessageId] as String;
+      uploads.add((
+        bytes: invocation.positionalArguments[1] as Uint8List,
+        label: label,
+      ));
+      if (uploads.length == 1) {
+        return const Err(NetworkFailure('Upload failed'));
+      }
+      return Ok(
+        ChatMessage(
+          id: 'server-picture',
+          clientMessageId: label,
+          imageKey: 'private',
+          text: '',
+          senderId: '7',
+          isFromPeer: false,
+          createdAt: DateTime.now(),
+        ),
+      );
+    });
+    when(() => repository.terminateChatConnection())
+        .thenAnswer((_) async => const Ok(null));
+    when(() => repository.dispose()).thenAnswer((_) async {});
+    final cubit = ChatCubit(chatRepository: repository, currentUserId: '7');
+    await cubit.connectToChatRoom(
+      roomId: 'ride-1',
+      chatUri: Uri.parse('wss://example.test/chat'),
+    );
+    await Future<void>.delayed(Duration.zero);
+
+    final bytes = Uint8List.fromList([1, 2, 3]);
+    await cubit.sendImage(bytes);
+    final failed = cubit.state.messages.single;
+    expect(failed.deliveryStatus, ChatMessageDeliveryStatus.failed);
+    expect(cubit.state.isSendingImage, isFalse);
+
+    expect(await cubit.retryMessage(failed), isTrue);
+
+    expect(uploads, hasLength(2));
+    expect(uploads.last.bytes, same(bytes));
+    expect(uploads.last.label, failed.clientMessageId);
+    final delivered = cubit.state.messages.single;
+    expect(delivered.id, 'server-picture');
+    expect(delivered.displayKey, failed.displayKey);
+    expect(cubit.loadImage('server-picture'), same(bytes));
+
+    await cubit.close();
+  });
 }

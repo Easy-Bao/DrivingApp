@@ -35,6 +35,10 @@ class ChatCubit({
   ({String roomId, String messageId})? _pendingRead;
   DateTime? _peerReadThrough;
   final Map<String, Uint8List> _images = {};
+
+  /// Bytes of pictures not yet on the server, kept out of the bounded cache so
+  /// a failed upload can always be sent again.
+  final Map<String, Uint8List> _unsentImages = {};
   final Map<String, Future<Uint8List>> _imageLoads = {};
   final math.Random _random = random ?? math.Random.secure();
 
@@ -264,10 +268,11 @@ class ChatCubit({
     if (!state.isConnected ||
         state.isRoomLocked ||
         failedMessage.isFromPeer ||
-        failedMessage.deliveryStatus != ChatMessageDeliveryStatus.failed ||
-        failedMessage.text.trim().isEmpty) {
+        failedMessage.deliveryStatus != ChatMessageDeliveryStatus.failed) {
       return false;
     }
+    if (failedMessage.hasImage) return _retryImage(failedMessage);
+    if (failedMessage.text.trim().isEmpty) return false;
 
     final retrying = failedMessage.copyWith(
       deliveryStatus: ChatMessageDeliveryStatus.sending,
@@ -337,7 +342,7 @@ class ChatCubit({
     }
     final clientMessageId = _newClientMessageId();
     final pendingId = 'pending-image:$clientMessageId';
-    _cacheImage(pendingId, bytes);
+    _unsentImages[pendingId] = bytes;
     final pending = ChatMessage(
       id: pendingId,
       localKey: pendingId,
@@ -356,13 +361,33 @@ class ChatCubit({
         messages: _mergeMessages(state.messages, [pending]),
       ),
     );
+    await _uploadPendingImage(roomId, pending, bytes);
+  }
+
+  Future<bool> _retryImage(ChatMessage failedMessage) async {
+    final roomId = _roomId;
+    final bytes = _unsentImages[failedMessage.id];
+    if (roomId == null || bytes == null || state.isSendingImage) return false;
+    final retrying = failedMessage.copyWith(
+      deliveryStatus: ChatMessageDeliveryStatus.sending,
+    );
+    _replacePendingMessage(failedMessage, retrying, clearError: true);
+    emit(state.copyWith(isSendingImage: true));
+    return _uploadPendingImage(roomId, retrying, bytes);
+  }
+
+  Future<bool> _uploadPendingImage(
+    String roomId,
+    ChatMessage pending,
+    Uint8List bytes,
+  ) async {
     final result = await _chatRepository.sendImage(
       roomId,
       bytes,
-      clientMessageId: clientMessageId,
+      clientMessageId: pending.clientMessageId,
     );
-    if (isClosed) return;
-    final others = state.messages.where((message) => message.id != pendingId);
+    if (isClosed) return false;
+    final others = state.messages.where((message) => message.id != pending.id);
     switch (result) {
       case Err(:final failure):
         emit(state.copyWith(isSendingImage: false));
@@ -372,21 +397,25 @@ class ChatCubit({
           pending.copyWith(deliveryStatus: ChatMessageDeliveryStatus.failed),
         );
         if (failure is ChatRoomLockedFailure) _handleChatFailure(failure);
+        return false;
       case Ok(:final value):
-        _images.remove(pendingId);
+        _unsentImages.remove(pending.id);
         _cacheImage(value.id, bytes);
         emit(
           state.copyWith(
             isSendingImage: false,
             messages: _mergeMessages(others.toList(), [
-              value.copyWith(localKey: pendingId),
+              value.copyWith(localKey: pending.displayKey),
             ]),
           ),
         );
+        return true;
     }
   }
 
   FutureOr<Uint8List> loadImage(String messageId) {
+    final unsent = _unsentImages[messageId];
+    if (unsent != null) return unsent;
     final cached = _images.remove(messageId);
     if (cached != null) {
       _images[messageId] = cached;
@@ -563,7 +592,8 @@ class ChatCubit({
       }
       final pending = remaining.removeAt(index);
       _acknowledgementTimers.remove(pending.id)?.cancel();
-      final pendingBytes = _images.remove(pending.id);
+      final pendingBytes =
+          _unsentImages.remove(pending.id) ?? _images.remove(pending.id);
       if (pendingBytes != null) _cacheImage(message.id, pendingBytes);
       delivered.add(message.copyWith(localKey: pending.displayKey));
     }
