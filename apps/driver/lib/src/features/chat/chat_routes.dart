@@ -3,6 +3,7 @@ import 'package:design_system/design_system.dart';
 import 'package:driver/src/app/dependencies.dart';
 import 'package:driver/src/app/navigation/app_routes.dart';
 import 'package:driver/src/core/config/env_config.dart';
+import 'package:driver/src/features/dashboard/dashboard_routes.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -58,7 +59,7 @@ class DriverChatRoute extends GoRouteData with $DriverChatRoute {
               queryParameters: {'roomId': id},
             ),
             config: ChatPageConfig.driver,
-            onBack: () => context.pop(),
+            onBack: () => _popOrDashboard(context),
           );
 
     return AppTransitionPage<void>.push(
@@ -75,6 +76,14 @@ String? _asNonEmptyString(String? value) {
   return text.isEmpty ? null : text;
 }
 
+void _popOrDashboard(BuildContext context) {
+  if (context.canPop()) {
+    context.pop();
+  } else {
+    const DashboardRoute().go(context);
+  }
+}
+
 class const _ChatUnavailablePage() extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
@@ -82,7 +91,7 @@ class const _ChatUnavailablePage() extends StatelessWidget {
       appBar: AppBar(
         leading: IconButton(
           tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-          onPressed: () => context.pop(),
+          onPressed: () => _popOrDashboard(context),
           icon: const Icon(Icons.arrow_back),
         ),
       ),
