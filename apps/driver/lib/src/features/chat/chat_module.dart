@@ -1,6 +1,6 @@
 import 'package:chat/chat.dart';
 import 'package:design_system/design_system.dart';
-import 'package:dio/dio.dart';
+import 'package:driver/src/app/dependencies.dart';
 import 'package:driver/src/core/config/env_config.dart';
 import 'package:driver/src/features/chat/chat_routes.dart';
 import 'package:foundation/foundation.dart';
@@ -8,19 +8,6 @@ import 'package:go_router_modular/go_router_modular.dart';
 import 'package:material_ui/material_ui.dart';
 
 class ChatModule._() {
-  static void binds(Injector i) {
-    i.addLazySingleton<ChatRepositoryFactory>(
-      (i) => DefaultChatRepositoryFactory(
-        httpClient: i.get<Dio>(),
-        tokenProvider: i.get<RefreshableTokenProvider>().getToken,
-        refreshTokenProvider: i
-            .get<RefreshableTokenProvider>()
-            .refreshAccessToken,
-        networkAvailability: i.get<NetworkAvailabilityCoordinator>(),
-      ),
-    );
-  }
-
   static List<ModularRoute> routes = [
     ChildRoute(
       name: ChatRoutes.chat,
@@ -37,7 +24,7 @@ class ChatModule._() {
           userId: userId,
           peerId: _asNonEmptyString(extra['peerId']),
           peerName: _asNonEmptyString(extra['peerName']),
-          chatRepositoryFactory: Modular.get<ChatRepositoryFactory>(),
+          chatRepositoryFactory: context.dependencies.chat.repositoryFactory,
           chatUriBuilder: (id) => EnvConfig.webSocketBaseUri.replace(
             path: '/api/v1/chat/ws',
             queryParameters: {'roomId': id},

@@ -1,9 +1,6 @@
-import 'package:chat/chat.dart';
 import 'package:design_system/design_system.dart';
-import 'package:driver/src/core/session/session_store.dart';
+import 'package:driver/src/app/dependencies.dart';
 import 'package:driver/src/features/active_ride/active_ride_routes.dart';
-import 'package:driver/src/features/active_ride/domain/repositories/ride_repository.dart';
-import 'package:driver/src/features/active_ride/domain/services/ride_completion_handler.dart';
 import 'package:driver/src/features/active_ride/presentation/bloc/live_map/live_map_bloc.dart';
 import 'package:driver/src/features/active_ride/presentation/pages/driver_trip_page.dart';
 import 'package:driver/src/features/dashboard/dashboard_routes.dart';
@@ -13,12 +10,6 @@ import 'package:go_router_modular/go_router_modular.dart';
 import 'package:material_ui/material_ui.dart';
 
 class ActiveRideModule._() {
-  static void binds(Injector i) {
-    i.addFactory<LiveMapBloc>(
-      (i) => LiveMapBloc(rideRepository: i.get<RideRepository>()),
-    );
-  }
-
   static List<ModularRoute> routes = [
     ChildRoute(
       name: ActiveRideRoutes.trip,
@@ -28,19 +19,21 @@ class ActiveRideModule._() {
           RoutePayload.from(extra: state.extra),
         );
         if (data == null) return const _TripUnavailablePage();
+        final dependencies = context.dependencies;
         return BlocProvider<LiveMapBloc>(
-          create: (_) => Modular.get<LiveMapBloc>(),
+          create: (_) => dependencies.activeRide.createLiveMapBloc(),
           child: DriverTripPage(
             rideId: data.rideId,
             pickup: data.pickup,
             dropoff: data.dropoff,
             distance: data.distance,
             fare: data.fare,
-            chatRepositoryFactory: Modular.get<ChatRepositoryFactory>(),
-            sessionService: Modular.get<SessionStore>(),
-            lifecycleCoordinator: Modular.get<AppLifecycleCoordinator>(),
-            rideCompletionHandler: Modular.get<RideCompletionHandler>(),
-            rideRepository: Modular.get<RideRepository>(),
+            chatRepositoryFactory: dependencies.chat.repositoryFactory,
+            sessionService: dependencies.sessionStore,
+            lifecycleCoordinator: dependencies.lifecycleCoordinator,
+            rideCompletionHandler: dependencies.rideCompletionHandler,
+            rideRepository: dependencies.rideRepository,
+            realtimeClient: dependencies.realtimeClient,
           ),
         );
       },

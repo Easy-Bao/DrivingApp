@@ -1,12 +1,14 @@
 import 'dart:developer' as developer;
 
 import 'package:design_system/design_system.dart';
-import 'package:dio/dio.dart';
 import 'package:driver/src/app/app.dart';
 import 'package:driver/src/app/dependencies.dart';
+import 'package:driver/src/app/navigation/app_routes.dart';
+import 'package:driver/src/app/router.dart';
 import 'package:driver/src/core/config/env_config.dart';
 import 'package:driver/src/core/session/session_store.dart';
 import 'package:driver/src/core/telemetry/background_telemetry.dart';
+import 'package:driver/src/features/auth/auth_module.dart';
 import 'package:driver/src/features/auth/auth_routes.dart';
 import 'package:driver/src/features/dashboard/dashboard_routes.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
@@ -17,6 +19,14 @@ import 'package:maps/maps.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+class _ModularAppRoutes extends Module {
+  @override
+  List<ModularRoute> get routes => [
+    ModuleRoute(AppRoutes.authModulePath, module: AuthModule()),
+    ModuleRoute(AppRoutes.driverModulePath, module: AppRouter()),
+  ];
+}
 
 Future<void> bootstrapApp() async {
   final startupTask = developer.TimelineTask()..start('driver.startup');
@@ -72,13 +82,25 @@ Future<void> bootstrapApp() async {
           },
           appRunner: () async {
             currentStage = 'configuring dependencies and router';
+            final dependencies = AppDependencies(
+              preferences: preferences,
+              sessionStore: sessionService,
+              onSessionExpiredRedirect: () {
+                final router = Modular.routerConfig;
+                if (router.routerDelegate.currentConfiguration.uri.path ==
+                    AuthRoutes.signinPath) {
+                  return;
+                }
+                router.goNamed(
+                  AuthRoutes.signin,
+                  queryParameters: const {'expired': '1'},
+                );
+              },
+            );
             await traceTimelineStage(
               'driver.startup.configure_dependencies_and_router',
               () => Modular.configure(
-                appModule: AppDependencies(
-                  preferences: preferences,
-                  sessionService: sessionService,
-                ),
+                appModule: _ModularAppRoutes(),
                 initialRoute: hasSession
                     ? DashboardRoutes.fullDashboardPath
                     : AuthRoutes.signinPath,
@@ -96,7 +118,7 @@ Future<void> bootstrapApp() async {
             final apiBaseUri = EnvConfig.apiBaseUri;
             final nativeService = MapNativeService(
               placeServiceBaseUri: apiBaseUri,
-              dio: Modular.get<Dio>(),
+              dio: dependencies.dio,
             );
             LocationService.nativeService = nativeService;
             final mapboxToken = EnvConfig.mapboxPublicToken;
@@ -116,7 +138,7 @@ Future<void> bootstrapApp() async {
             );
 
             captureFirstFrameTiming();
-            runApp(const App());
+            runApp(App(dependencies: dependencies));
           },
         ),
       );

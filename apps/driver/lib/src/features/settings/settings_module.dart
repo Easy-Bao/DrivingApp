@@ -1,28 +1,15 @@
 import 'package:design_system/design_system.dart';
-import 'package:dio/dio.dart';
+import 'package:driver/src/app/dependencies.dart';
 import 'package:driver/src/core/config/env_config.dart';
-import 'package:driver/src/core/session/session_store.dart';
 import 'package:driver/src/features/auth/auth_routes.dart';
-import 'package:driver/src/features/auth/domain/services/logout_coordinator.dart';
-import 'package:driver/src/features/settings/data/account_security_repository.dart';
 import 'package:driver/src/features/settings/presentation/driver_help_topics.dart';
 import 'package:driver/src/features/settings/settings_routes.dart';
-import 'package:foundation/foundation.dart';
 import 'package:go_router_modular/go_router_modular.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_pages/shared_pages.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class SettingsModule._() {
-  static void binds(Injector i) {
-    i.addLazySingleton<AccountSecurityRepository>(
-      (i) => AccountSecurityRepository(
-        client: AccountSecurityClient(i.get<Dio>()),
-        sessionStore: i.get<SessionStore>(),
-      ),
-    );
-  }
-
   static List<ModularRoute> routes = [
     _push(
       SettingsRoutes.terms,
@@ -51,32 +38,34 @@ class SettingsModule._() {
             launchUrl(Uri(scheme: 'mailto', path: email)),
       ),
     ),
-    _push(
-      SettingsRoutes.changePassword,
-      SettingsRoutes.changePasswordPath,
-      (context) => AppChangePasswordPage(
+    _push(SettingsRoutes.changePassword, SettingsRoutes.changePasswordPath, (
+      context,
+    ) {
+      final dependencies = context.dependencies;
+      return AppChangePasswordPage(
         onBack: () => context.pop(),
         onSubmit: (currentPassword, newPassword) =>
-            Modular.get<AccountSecurityRepository>().changePassword(
+            dependencies.settings.accountSecurityRepository.changePassword(
               currentPassword: currentPassword,
               newPassword: newPassword,
             ),
         onChanged: () => context.pop(),
-      ),
-    ),
-    _push(
-      SettingsRoutes.deleteAccount,
-      SettingsRoutes.deleteAccountPath,
-      (context) => AppDeleteAccountPage(
+      );
+    }),
+    _push(SettingsRoutes.deleteAccount, SettingsRoutes.deleteAccountPath, (
+      context,
+    ) {
+      final dependencies = context.dependencies;
+      return AppDeleteAccountPage(
         onBack: () => context.pop(),
-        onSubmit: (password) => Modular.get<AccountSecurityRepository>()
+        onSubmit: (password) => dependencies.settings.accountSecurityRepository
             .deleteAccount(password: password),
         onDeleted: () async {
-          await Modular.get<LogoutCoordinator>().logout();
+          await dependencies.logoutCoordinator.logout();
           if (context.mounted) context.goNamed(AuthRoutes.signin);
         },
-      ),
-    ),
+      );
+    }),
   ];
 
   static ChildRoute _push(

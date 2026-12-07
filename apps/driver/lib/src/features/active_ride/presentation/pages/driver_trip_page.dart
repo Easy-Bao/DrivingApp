@@ -37,6 +37,7 @@ class const DriverTripPage({
   required this.lifecycleCoordinator,
   required this.rideCompletionHandler,
   this.rideRepository,
+  this.realtimeClient,
 }) extends StatefulWidget {
   final String? rideId;
   final String pickup;
@@ -48,6 +49,7 @@ class const DriverTripPage({
   final AppLifecycleCoordinator lifecycleCoordinator;
   final RideCompletionHandler rideCompletionHandler;
   final RideRepository? rideRepository;
+  final RealtimeWebSocketClient? realtimeClient;
 
   @override
   State<DriverTripPage> createState() => _DriverTripPageState();
@@ -117,17 +119,15 @@ class _DriverTripPageState extends State<DriverTripPage> {
   }
 
   void _listenForChatMessages() {
-    try {
-      _chatEvents = Modular.get<RealtimeWebSocketClient>().events.listen((
-        event,
-      ) {
-        if (event is! ChatMessageCreatedEvent) return;
-        final rideId = _rideCubit.activeRideId;
-        if (rideId == null || event.envelope.scope.roomId != rideId) return;
-        _lastChatRefreshAt = DateTime.now();
-        unawaited(_chatTracker.refreshUnreadCount(rideId));
-      });
-    } catch (_) {}
+    final realtimeClient = widget.realtimeClient;
+    if (realtimeClient == null) return;
+    _chatEvents = realtimeClient.events.listen((event) {
+      if (event is! ChatMessageCreatedEvent) return;
+      final rideId = _rideCubit.activeRideId;
+      if (rideId == null || event.envelope.scope.roomId != rideId) return;
+      _lastChatRefreshAt = DateTime.now();
+      unawaited(_chatTracker.refreshUnreadCount(rideId));
+    });
   }
 
   void _ensureMap(RideState state) {

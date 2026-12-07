@@ -1,40 +1,24 @@
 import 'dart:async';
 
 import 'package:design_system/design_system.dart';
-import 'package:driver/src/core/session/session_store.dart';
 import 'package:driver/src/features/profile/domain/entities/account_snapshot.dart';
 import 'package:driver/src/features/profile/domain/repositories/profile_repository.dart';
 import 'package:driver/src/features/profile/presentation/bloc/account/account_cubit.dart';
 import 'package:driver/src/features/profile/presentation/pages/account_page.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:foundation/foundation.dart';
-import 'package:go_router_modular/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-
-class _MockSecureStorage extends Mock implements FlutterSecureStorage {}
 
 class _MockProfileRepository extends Mock implements ProfileRepository {}
 
 Future<void> _noopLogout() async {}
 
 void main() {
-  late ModularTestScope scope;
   late _MockProfileRepository repository;
 
-  setUp(() async {
-    SharedPreferences.setMockInitialValues({
-      'driver_name': 'Bao Driver',
-      'driver_phone': '+639170000001',
-      'driver_email': 'bao@example.com',
-      'vehicle_type': 'Motorcycle',
-      'plate_number': 'XYZ-123',
-      'rating': '4.8',
-    });
-    final preferences = await SharedPreferences.getInstance();
+  setUp(() {
     repository = _MockProfileRepository();
     when(() => repository.getCachedAccount()).thenAnswer(
       (_) async => const AccountSnapshot(
@@ -51,22 +35,6 @@ void main() {
         NetworkFailure('Account refresh is unavailable in this widget test.'),
       ),
     );
-    final storage = _MockSecureStorage();
-    when(
-      () => storage.read(
-        key: any(named: 'key'),
-        aOptions: any(named: 'aOptions'),
-      ),
-    ).thenAnswer((_) async => null);
-
-    scope = ModularTestScope.fresh()
-        .withInstance<SharedPreferences>(preferences)
-        .withInstance<SessionStore>(SessionStore(storage: storage));
-    scope.setUp();
-  });
-
-  tearDown(() {
-    scope.tearDown();
   });
 
   testWidgets('matches the passenger account layout with driver details', (

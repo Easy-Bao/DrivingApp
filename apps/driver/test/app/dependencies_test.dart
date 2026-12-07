@@ -1,13 +1,12 @@
 import 'package:driver/src/app/dependencies.dart';
-import 'package:driver/src/core/session/session_state_reset.dart';
 import 'package:driver/src/core/session/session_store.dart';
 import 'package:driver/src/core/telemetry/location_spool.dart';
 import 'package:driver/src/features/auth/auth_routes.dart';
 import 'package:driver/src/features/dashboard/dashboard_routes.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:foundation/foundation.dart';
-import 'package:go_router_modular/go_router_modular.dart';
+import 'package:go_router/go_router.dart';
 import 'package:maps/maps.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
@@ -43,22 +42,64 @@ void main() {
     final session = TestSessionStore();
     await dotenv.load(fileName: '.env', isOptional: true);
 
-    await Modular.configure(
-      appModule: AppDependencies(
-        preferences: preferences,
-        sessionService: session,
-      ),
-      initialRoute: DashboardRoutes.fullDashboardPath,
-      debugLogDiagnostics: false,
-      debugLogDiagnosticsGoRouter: false,
-      debugLogEventBus: false,
+    final router = GoRouter(
+      initialLocation: DashboardRoutes.fullDashboardPath,
+      routes: [
+        GoRoute(
+          name: AuthRoutes.signin,
+          path: AuthRoutes.signinPath,
+          builder: (context, state) => const SizedBox.shrink(),
+        ),
+        GoRoute(
+          name: DashboardRoutes.dashboard,
+          path: DashboardRoutes.fullDashboardPath,
+          builder: (context, state) => const SizedBox.shrink(),
+        ),
+      ],
     );
-    await Future<void>.delayed(Duration.zero);
+    addTearDown(router.dispose);
 
-    expect(Modular.isRegistered<LocationAccessRepository>(), isTrue);
-    expect(Modular.isRegistered<LocationAccessCubit>(), isTrue);
+    final dependencies = AppDependencies(
+      preferences: preferences,
+      sessionStore: session,
+      onSessionExpiredRedirect: () {
+        if (router.routerDelegate.currentConfiguration.uri.path ==
+            AuthRoutes.signinPath) {
+          return;
+        }
+        router.goNamed(
+          AuthRoutes.signin,
+          queryParameters: const {'expired': '1'},
+        );
+      },
+    );
 
-    final spool = Modular.get<LocationSpool>();
+    expect(
+      dependencies.locationAccessRepository,
+      isA<LocationAccessRepository>(),
+    );
+    expect(dependencies.locationAccessCubit, isA<LocationAccessCubit>());
+    expect(
+      identical(dependencies.auth.repository, dependencies.auth.repository),
+      isTrue,
+    );
+    expect(
+      identical(
+        dependencies.dashboard.dashboardCubit,
+        dependencies.dashboard.dashboardCubit,
+      ),
+      isTrue,
+    );
+
+    final signInA = dependencies.auth.createSignInBloc();
+    final signInB = dependencies.auth.createSignInBloc();
+    addTearDown(() async {
+      await signInA.close();
+      await signInB.close();
+    });
+    expect(identical(signInA, signInB), isFalse);
+
+    final spool = dependencies.locationSpool;
     await spool.enqueue(
       LocationPoint(
         latitude: 7.1,
@@ -68,9 +109,9 @@ void main() {
     );
 
     var sessionStateResets = 0;
-    Modular.get<SessionStateReset>().add(() => sessionStateResets++);
+    dependencies.sessionStateReset.add(() => sessionStateResets++);
 
-    await Modular.get<RefreshableTokenProvider>().refreshAccessToken();
+    await dependencies.tokenProvider.refreshAccessToken();
 
     expect(sessionStateResets, 1);
     final flushed = <LocationPoint>[];
@@ -81,26 +122,21 @@ void main() {
     expect(flushed, isEmpty);
     expect(session.sessionCleared, isTrue);
     expect(
-      Modular.routerConfig.routeInformationProvider.value.uri.path,
+      router.routeInformationProvider.value.uri.path,
       AuthRoutes.signinPath,
     );
     expect(
-      Modular
-          .routerConfig
-          .routeInformationProvider
-          .value
-          .uri
-          .queryParameters['expired'],
+      router.routeInformationProvider.value.uri.queryParameters['expired'],
       '1',
     );
 
     session
       ..sessionCleared = false
       ..activeRideId = 'ride-123';
-    Modular.routerConfig.go(DashboardRoutes.fullDashboardPath);
+    router.go(DashboardRoutes.fullDashboardPath);
     await Future<void>.delayed(Duration.zero);
 
-    final provider = Modular.get<RefreshableTokenProvider>();
+    final provider = dependencies.tokenProvider;
     await provider.refreshAccessToken();
 
     expect(provider.isDeferredExpiryPending, isTrue);
@@ -111,16 +147,11 @@ void main() {
     expect(provider.isDeferredExpiryPending, isFalse);
     expect(session.sessionCleared, isTrue);
     expect(
-      Modular.routerConfig.routeInformationProvider.value.uri.path,
+      router.routeInformationProvider.value.uri.path,
       AuthRoutes.signinPath,
     );
     expect(
-      Modular
-          .routerConfig
-          .routeInformationProvider
-          .value
-          .uri
-          .queryParameters['expired'],
+      router.routeInformationProvider.value.uri.queryParameters['expired'],
       '1',
     );
   });
