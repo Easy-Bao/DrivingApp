@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:design_system/design_system.dart';
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:passenger/src/features/auth/presentation/bloc/session/session_bloc.dart';
 import 'package:passenger/src/features/chat/chat_routes.dart';
@@ -505,14 +504,16 @@ class _InboxPageState extends State<InboxPage>
       return;
     }
     if (!mounted) return;
-    await context.pushNamed(
-      ChatRoutes.driverChat,
-      extra: {
-        'roomId': notification.roomId,
-        'userId': notification.userId,
-        'peerId': notification.peerId,
-        'peerName': notification.peerName ?? 'Driver',
-      },
-    );
+    final roomId = notification.roomId;
+    final userId = notification.userId;
+    if (roomId == null || userId == null) return;
+    await DriverChatRoute(
+      $extra: DriverChatRouteExtra(
+        roomId: roomId,
+        userId: userId,
+        peerId: notification.peerId,
+        peerName: notification.peerName ?? 'Driver',
+      ),
+    ).push<void>(context);
   }
 }

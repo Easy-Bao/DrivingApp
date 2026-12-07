@@ -368,8 +368,8 @@ class _ShellLayoutState extends State<ShellLayout> {
   }) {
     if (!isAuthenticated) {
       return GuestActionBar(
-        onSignUp: () => context.pushNamed(AuthRoutes.signup),
-        onSignIn: () => context.pushNamed(AuthRoutes.signin),
+        onSignUp: () => unawaited(const SignUpRoute().push<void>(context)),
+        onSignIn: () => unawaited(const SignInRoute().push<void>(context)),
         onHelp: () => unawaited(_openGuestHelp(context)),
       );
     }
@@ -441,9 +441,9 @@ class _ShellLayoutState extends State<ShellLayout> {
     if (!context.mounted || action == null) return;
     switch (action) {
       case GuestHelpAction.resetPassword:
-        unawaited(context.pushNamed(AuthRoutes.forgotPassword));
+        unawaited(const ForgotPasswordRoute().push<void>(context));
       case GuestHelpAction.termsOfService:
-        unawaited(context.pushNamed(SettingsRoutes.terms));
+        unawaited(const TermsOfServiceRoute().push<void>(context));
     }
   }
 
@@ -502,22 +502,18 @@ class _ShellLayoutState extends State<ShellLayout> {
       final pickupAddress = draft.pickupAddress;
       final position = LocationService.lastPosition;
       draftCubit.clear();
-      await context.pushNamed(
-        BookingRoutes.rideSelection,
-        extra: {
-          'destination': draft.destination,
-          'tipAmount': draft.tipAmount,
-          'notes': draft.notes,
-        },
-        queryParameters: {
-          if (pickupAddress != null && pickupAddress.isNotEmpty)
-            'pickupAddress': pickupAddress,
-          if (position != null) ...{
-            'pickupLat': position.latitude.toString(),
-            'pickupLng': position.longitude.toString(),
-          },
-        },
-      );
+      await RideSelectionRoute(
+        pickupAddress: pickupAddress != null && pickupAddress.isNotEmpty
+            ? pickupAddress
+            : null,
+        pickupLat: position?.latitude,
+        pickupLng: position?.longitude,
+        $extra: RideSelectionRouteExtra(
+          destination: draft.destination,
+          tipAmount: draft.tipAmount,
+          notes: draft.notes,
+        ),
+      ).push<void>(context);
     } finally {
       _isContinuingBookingDraft = false;
     }
@@ -564,22 +560,20 @@ class _ShellLayoutState extends State<ShellLayout> {
     if (!mounted) return;
     final trip = search.trip;
     unawaited(
-      context.pushNamed(
-        BookingRoutes.findingDriver,
-        extra: {
-          'fare': trip.fare,
-          'destination': trip.destination,
-          'distance': trip.distance,
-          'duration': trip.duration,
-          if (search.distanceKm != null) 'distanceKm': search.distanceKm,
-          if (search.durationMinutes != null)
-            'durationMinutes': search.durationMinutes,
-          'pickupAddress': trip.pickupAddress,
-          'pickupLat': search.pickupLat,
-          'pickupLng': search.pickupLng,
-          'passengerNote': trip.passengerNote,
-        },
-      ),
+      FindingDriverRoute(
+        $extra: FindingDriverRouteExtra(
+          fare: trip.fare,
+          destination: trip.destination,
+          distance: trip.distance,
+          duration: trip.duration,
+          distanceKm: search.distanceKm,
+          durationMinutes: search.durationMinutes,
+          pickupAddress: trip.pickupAddress,
+          pickupLat: search.pickupLat,
+          pickupLng: search.pickupLng,
+          passengerNote: trip.passengerNote,
+        ),
+      ).push<void>(context),
     );
   }
 
@@ -588,7 +582,8 @@ class _ShellLayoutState extends State<ShellLayout> {
     final trimmed = rideId?.trim() ?? '';
     if (trimmed.isNotEmpty) {
       unawaited(
-        context.pushNamed(ActiveRideRoutes.trackDriver, extra: trimmed),
+        TrackDriverRoute($extra: TrackDriverRouteExtra.rideId(trimmed))
+            .push<void>(context),
       );
       return;
     }
@@ -610,10 +605,9 @@ class _ShellLayoutState extends State<ShellLayout> {
     if (!mounted) return;
     if (activeRideId != null && activeRideId.trim().isNotEmpty) {
       unawaited(
-        context.pushNamed(
-          ActiveRideRoutes.trackDriver,
-          extra: activeRideId.trim(),
-        ),
+        TrackDriverRoute(
+          $extra: TrackDriverRouteExtra.rideId(activeRideId.trim()),
+        ).push<void>(context),
       );
     }
   }

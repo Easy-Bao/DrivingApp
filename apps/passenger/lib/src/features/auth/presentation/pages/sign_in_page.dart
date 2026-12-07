@@ -4,7 +4,6 @@ import 'package:design_system/design_system.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
-import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:passenger/src/features/auth/auth_routes.dart';
 import 'package:passenger/src/features/auth/presentation/bloc/session/session_bloc.dart';
@@ -92,24 +91,23 @@ class _SigninPageContentState extends State<_SigninPageContent> {
               passengerName: state.credentials.passengerName,
             ),
           );
-          context.goNamed(HomeRoutes.home);
+          const HomeRoute().go(context);
         } else if (state is SignInNeedsVerification) {
           unawaited(
-            context.pushNamed(
-              AuthRoutes.verifyOtp,
-              extra: {'email': state.email},
-            ),
+            VerifyOtpRoute($extra: VerifyOtpRouteExtra(email: state.email))
+                .push<void>(context),
           );
         }
       },
       builder: (context, state) {
         final isLoading = state is SignInLoading;
         return AppAuthLayout(
-          onBack: () => context.goNamed(HomeRoutes.home),
+          onBack: () => const HomeRoute().go(context),
           title: 'Sign in to EasyRide',
           description: 'Sign in to book and manage your rides.',
           footer: TextButton(
-            onPressed: () => context.pushNamed(SettingsRoutes.terms),
+            onPressed: () =>
+                unawaited(const TermsOfServiceRoute().push<void>(context)),
             child: Text.rich(
               TextSpan(
                 text: 'By signing in, you agree to the EasyRide ',
@@ -237,7 +235,7 @@ class _SigninPageContentState extends State<_SigninPageContent> {
                 TextButton(
                   onPressed: isLoading
                       ? null
-                      : () => context.pushReplacementNamed(AuthRoutes.signup),
+                      : () => const SignUpRoute().pushReplacement(context),
                   child: const Text('Sign up'),
                 ),
               ],
@@ -287,7 +285,7 @@ class _SigninPageContentState extends State<_SigninPageContent> {
     final forgot = TextButton(
       onPressed: isLoading
           ? null
-          : () => context.pushNamed(AuthRoutes.forgotPassword),
+          : () => unawaited(const ForgotPasswordRoute().push<void>(context)),
       child: const Text('Forgot password?'),
     );
     if (MediaQuery.sizeOf(context).width < 348 ||

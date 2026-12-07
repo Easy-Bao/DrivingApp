@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:design_system/design_system.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
-import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:passenger/src/features/auth/presentation/bloc/session/session_bloc.dart';
 import 'package:passenger/src/features/profile/presentation/bloc/profile_cubit.dart';
@@ -67,8 +66,10 @@ class AccountPage extends StatelessWidget {
                                 state: visibleState,
                                 sessionName: sessionName,
                                 onTap: isAuthenticated
-                                    ? () => context.pushNamed(
-                                        ProfileRoutes.profileInfo,
+                                    ? () => unawaited(
+                                        const ProfileInfoRoute().push<void>(
+                                          context,
+                                        ),
                                       )
                                     : null,
                               ),
@@ -97,8 +98,9 @@ class AccountPage extends StatelessWidget {
                         icon: LucideIcons.map_pin,
                         title: 'Saved places',
                         subtitle: 'Home, work, and favorite destinations',
-                        onTap: () =>
-                            context.pushNamed(SavedPlacesRoutes.places),
+                        onTap: () => unawaited(
+                          const SavedPlacesRoute().push<void>(context),
+                        ),
                       ),
                       if (isAuthenticated) ...[
                         const SizedBox(height: AppSpacing.xxl),
@@ -109,16 +111,16 @@ class AccountPage extends StatelessWidget {
                               icon: LucideIcons.lock,
                               title: 'Change password',
                               subtitle: 'Other devices will be signed out',
-                              onTap: () => context.pushNamed(
-                                SettingsRoutes.changePassword,
+                              onTap: () => unawaited(
+                                const ChangePasswordRoute().push<void>(context),
                               ),
                             ),
                             AppSettingsNavigationTile(
                               icon: LucideIcons.user_x,
                               title: 'Delete account',
                               subtitle: 'Remove your account and details',
-                              onTap: () => context.pushNamed(
-                                SettingsRoutes.deleteAccount,
+                              onTap: () => unawaited(
+                                const DeleteAccountRoute().push<void>(context),
                               ),
                             ),
                           ],
@@ -132,21 +134,25 @@ class AccountPage extends StatelessWidget {
                             icon: LucideIcons.life_buoy,
                             title: 'Help and support',
                             subtitle: 'Common questions and contact',
-                            onTap: () => context.pushNamed(SettingsRoutes.help),
+                            onTap: () => unawaited(
+                              const HelpAndSupportRoute().push<void>(context),
+                            ),
                           ),
                           AppSettingsNavigationTile(
                             icon: LucideIcons.file_text,
                             title: 'Terms of Service',
                             subtitle: 'Rules for using EasyRide',
-                            onTap: () =>
-                                context.pushNamed(SettingsRoutes.terms),
+                            onTap: () => unawaited(
+                              const TermsOfServiceRoute().push<void>(context),
+                            ),
                           ),
                           AppSettingsNavigationTile(
                             icon: LucideIcons.shield,
                             title: 'Privacy Policy',
                             subtitle: 'What is collected and why',
-                            onTap: () =>
-                                context.pushNamed(SettingsRoutes.privacy),
+                            onTap: () => unawaited(
+                              const PrivacyPolicyRoute().push<void>(context),
+                            ),
                           ),
                         ],
                       ),

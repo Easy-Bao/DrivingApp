@@ -119,21 +119,12 @@ class VerifyOtpRoute extends GoRouteData with $VerifyOtpRoute {
   const VerifyOtpRoute({this.email, this.$extra});
 
   final String? email;
-  final Object? $extra;
+  final VerifyOtpRouteExtra? $extra;
 
   @override
   Page<void> buildPage(BuildContext context, GoRouterState state) {
-    final (resolvedEmail, isForgotPassword) = switch ($extra) {
-      final VerifyOtpRouteExtra data => (
-        email ?? data.email,
-        data.isForgotPassword,
-      ),
-      final Map<Object?, Object?> map => (
-        email ?? map['email']?.toString() ?? '',
-        map['isForgotPassword'] == true,
-      ),
-      _ => (email ?? '', false),
-    };
+    final resolvedEmail = email ?? $extra?.email ?? '';
+    final isForgotPassword = $extra?.isForgotPassword ?? false;
     return AppTransitionPage<void>.push(
       key: state.pageKey,
       name: state.name,
@@ -154,24 +145,16 @@ class ResetPasswordConfirmRoute extends GoRouteData
     with $ResetPasswordConfirmRoute {
   const ResetPasswordConfirmRoute({this.$extra});
 
-  final Object? $extra;
+  final ResetPasswordConfirmRouteExtra? $extra;
 
   @override
   Page<void> buildPage(BuildContext context, GoRouterState state) {
-    final (email, code) = switch ($extra) {
-      final ResetPasswordConfirmRouteExtra data => (data.email, data.code),
-      final Map<Object?, Object?> map => (
-        map['email']?.toString() ?? '',
-        map['code']?.toString() ?? '',
-      ),
-      _ => ('', ''),
-    };
     return AppTransitionPage<void>.push(
       key: state.pageKey,
       name: state.name,
       child: ResetPasswordConfirmPage(
-        email: email,
-        code: code,
+        email: $extra?.email ?? '',
+        code: $extra?.code ?? '',
         resetPasswordConfirmBloc: context.dependencies.auth
             .createResetPasswordConfirmBloc(),
       ),

@@ -4,7 +4,6 @@ import 'package:design_system/design_system.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
-import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:passenger/src/app/navigation/safe_navigation.dart';
 import 'package:passenger/src/features/auth/auth_routes.dart';
@@ -126,13 +125,11 @@ class _SignupPageContentState extends State<_SignupPageContent> {
               passengerName: state.credentials.passengerName,
             ),
           );
-          context.goNamed(HomeRoutes.home);
+          const HomeRoute().go(context);
         } else if (state is SignUpNeedsVerification) {
           unawaited(
-            context.pushNamed(
-              AuthRoutes.verifyOtp,
-              extra: {'email': state.email},
-            ),
+            VerifyOtpRoute($extra: VerifyOtpRouteExtra(email: state.email))
+                .push<void>(context),
           );
         } else if (state is SignUpFailure) {
           setState(() => _submissionError = state.errorMessage);
@@ -141,11 +138,12 @@ class _SignupPageContentState extends State<_SignupPageContent> {
       builder: (context, state) {
         final isLoading = state is SignUpLoading;
         return AppAuthLayout(
-          onBack: () => context.popOrGo(HomeRoutes.home),
+          onBack: () => context.popOrGoRoute(const HomeRoute()),
           title: 'Create an account',
           description: 'Sign up to book and manage your rides.',
           footer: TextButton(
-            onPressed: () => context.pushNamed(SettingsRoutes.terms),
+            onPressed: () =>
+                unawaited(const TermsOfServiceRoute().push<void>(context)),
             child: Text.rich(
               TextSpan(
                 text: 'By creating an account, you agree to the EasyRide ',
@@ -310,7 +308,7 @@ class _SignupPageContentState extends State<_SignupPageContent> {
                 TextButton(
                   onPressed: isLoading
                       ? null
-                      : () => context.pushReplacementNamed(AuthRoutes.signin),
+                      : () => const SignInRoute().pushReplacement(context),
                   child: const Text('Sign in'),
                 ),
               ],

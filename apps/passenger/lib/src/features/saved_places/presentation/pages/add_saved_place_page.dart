@@ -211,10 +211,7 @@ class _AddCategoryPageState extends State<AddCategoryPage> {
   }
 
   static Future<Place?> _pickFromMap(BuildContext context) =>
-      context.pushNamed<Place>(
-        BookingRoutes.mapPin,
-        queryParameters: {'savedPlace': '1'},
-      );
+      const MapPinRoute.savedPlace().push<Place>(context);
 
   void _handleSave() {
     if (_isSaving) return;
@@ -358,7 +355,7 @@ class _AddCategoryPageState extends State<AddCategoryPage> {
         backgroundColor: context.canvasColor,
         scrolledUnderElevation: 0,
         leading: IconButton(
-          onPressed: () => context.popOrGo(HomeRoutes.home),
+          onPressed: () => context.popOrGoRoute(const HomeRoute()),
           tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
           style: AppQuietInteraction.iconButtonStyle(colorScheme),
           icon: Icon(LucideIcons.x, color: colorScheme.onSurface, size: 20),

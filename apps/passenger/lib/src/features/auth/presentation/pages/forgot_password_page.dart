@@ -1,6 +1,5 @@
 import 'package:design_system/design_system.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:passenger/src/app/navigation/safe_navigation.dart';
 import 'package:passenger/src/features/auth/auth_routes.dart';
@@ -66,16 +65,15 @@ class _ForgotPasswordPageContentState
     return BlocConsumer<ForgotPasswordBloc, ForgotPasswordState>(
       listener: (context, state) {
         if (state is ForgotPasswordSuccess) {
-          context.pushReplacementNamed(
-            AuthRoutes.resetPasswordConfirm,
-            extra: {'email': _submittedEmail},
-          );
+          ResetPasswordConfirmRoute(
+            $extra: ResetPasswordConfirmRouteExtra(email: _submittedEmail),
+          ).pushReplacement(context);
         }
       },
       builder: (context, state) {
         final isLoading = state is ForgotPasswordLoading;
         return AppAuthLayout(
-          onBack: () => context.popOrGo(AuthRoutes.signin),
+          onBack: () => context.popOrGoRoute(const SignInRoute()),
           title: 'Forgot password?',
           description: 'We’ll email you a verification code. Enter the email address linked to your account.',
           footer: FilledButton(

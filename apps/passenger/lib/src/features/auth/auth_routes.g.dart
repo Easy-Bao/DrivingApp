@@ -136,7 +136,7 @@ RouteBase get $verifyOtpRoute => GoRouteData.$route(
 mixin $VerifyOtpRoute on GoRouteData {
   static VerifyOtpRoute _fromState(GoRouterState state) => VerifyOtpRoute(
     email: state.uri.queryParameters['email'],
-    $extra: state.extra as Object?,
+    $extra: state.extra as VerifyOtpRouteExtra?,
   );
 
   VerifyOtpRoute get _self => this as VerifyOtpRoute;
@@ -172,7 +172,9 @@ RouteBase get $resetPasswordConfirmRoute => GoRouteData.$route(
 
 mixin $ResetPasswordConfirmRoute on GoRouteData {
   static ResetPasswordConfirmRoute _fromState(GoRouterState state) =>
-      ResetPasswordConfirmRoute($extra: state.extra as Object?);
+      ResetPasswordConfirmRoute(
+        $extra: state.extra as ResetPasswordConfirmRouteExtra?,
+      );
 
   ResetPasswordConfirmRoute get _self => this as ResetPasswordConfirmRoute;
 

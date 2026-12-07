@@ -265,12 +265,21 @@ void main() {
 
   testWidgets('reaches security, help and legal pages', (tester) async {
     final opened = <String>[];
-    final names = [
-      SettingsRoutes.changePassword,
-      SettingsRoutes.deleteAccount,
-      SettingsRoutes.help,
-      SettingsRoutes.terms,
-      SettingsRoutes.privacy,
+    final routes = [
+      (
+        title: 'Change password',
+        location: const ChangePasswordRoute().location,
+      ),
+      (title: 'Delete account', location: const DeleteAccountRoute().location),
+      (
+        title: 'Help and support',
+        location: const HelpAndSupportRoute().location,
+      ),
+      (
+        title: 'Terms of Service',
+        location: const TermsOfServiceRoute().location,
+      ),
+      (title: 'Privacy Policy', location: const PrivacyPolicyRoute().location),
     ];
     final router = GoRouter(
       routes: [
@@ -283,18 +292,15 @@ void main() {
             ],
             child: const AccountPage(),
           ),
-          routes: [
-            for (final name in names)
-              GoRoute(
-                path: name,
-                name: name,
-                builder: (context, state) {
-                  opened.add(name);
-                  return Text('page $name');
-                },
-              ),
-          ],
         ),
+        for (final entry in routes)
+          GoRoute(
+            path: entry.location,
+            builder: (context, state) {
+              opened.add(entry.location);
+              return Text('page ${entry.location}');
+            },
+          ),
       ],
     );
     addTearDown(router.dispose);
@@ -302,21 +308,15 @@ void main() {
       MaterialApp.router(theme: AppTheme.main, routerConfig: router),
     );
 
-    for (final (title, name) in [
-      ('Change password', SettingsRoutes.changePassword),
-      ('Delete account', SettingsRoutes.deleteAccount),
-      ('Help and support', SettingsRoutes.help),
-      ('Terms of Service', SettingsRoutes.terms),
-      ('Privacy Policy', SettingsRoutes.privacy),
-    ]) {
-      await tester.scrollUntilVisible(find.text(title), 200);
-      await tester.tap(find.text(title));
+    for (final entry in routes) {
+      await tester.scrollUntilVisible(find.text(entry.title), 200);
+      await tester.tap(find.text(entry.title));
       await tester.pumpAndSettle();
-      expect(find.text('page $name'), findsOneWidget);
+      expect(find.text('page ${entry.location}'), findsOneWidget);
       router.pop();
       await tester.pumpAndSettle();
     }
-    expect(opened, names);
+    expect(opened, [for (final entry in routes) entry.location]);
   });
 
   testWidgets('hides security actions from guests', (tester) async {

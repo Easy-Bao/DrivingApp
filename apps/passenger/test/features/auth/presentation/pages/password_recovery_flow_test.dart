@@ -51,17 +51,15 @@ void main() {
             ),
           ),
           GoRoute(
-            path: '/reset',
-            name: AuthRoutes.resetPasswordConfirm,
+            path: const ResetPasswordConfirmRoute().location,
             builder: (_, state) => ResetPasswordConfirmPage(
-              email: (state.extra! as Map)['email'] as String,
+              email: (state.extra! as ResetPasswordConfirmRouteExtra).email,
               code: '',
               resetPasswordConfirmBloc: ResetPasswordConfirmBloc(repository),
             ),
           ),
           GoRoute(
-            path: '/signin',
-            name: AuthRoutes.signin,
+            path: const SignInRoute().location,
             builder: (_, _) => const Scaffold(body: Text('Ready to sign in')),
           ),
         ],

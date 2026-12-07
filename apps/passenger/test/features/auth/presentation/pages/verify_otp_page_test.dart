@@ -68,8 +68,7 @@ void main() {
             ),
           ),
           GoRoute(
-            path: '/home',
-            name: HomeRoutes.home,
+            path: const HomeRoute().location,
             builder: (_, _) => const Scaffold(body: Text('Passenger Home')),
           ),
         ],

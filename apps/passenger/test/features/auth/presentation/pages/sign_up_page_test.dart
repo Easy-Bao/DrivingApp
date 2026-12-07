@@ -86,10 +86,11 @@ void main() {
             builder: (_, _) => SignUpPage(signUpBloc: SignUpBloc(repository)),
           ),
           GoRoute(
-            path: '/verify',
-            name: AuthRoutes.verifyOtp,
+            path: const VerifyOtpRoute().location,
             builder: (_, state) => Scaffold(
-              body: Text('Verify ${(state.extra! as Map)['email']}'),
+              body: Text(
+                'Verify ${(state.extra! as VerifyOtpRouteExtra).email}',
+              ),
             ),
           ),
         ],
@@ -215,8 +216,7 @@ void main() {
           builder: (_, _) => SignUpPage(signUpBloc: SignUpBloc(repository)),
         ),
         GoRoute(
-          path: '/home',
-          name: HomeRoutes.home,
+          path: const HomeRoute().location,
           builder: (_, _) => const Scaffold(body: Text('Passenger Home')),
         ),
       ],
