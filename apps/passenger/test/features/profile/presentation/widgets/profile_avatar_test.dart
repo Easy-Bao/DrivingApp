@@ -52,4 +52,35 @@ void main() {
     expect(find.byType(Image), findsNothing);
     expect(find.text('AB'), findsOneWidget);
   });
+
+  testWidgets('ProfileAvatar wraps circle in Hero gated by reduced motion', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.main,
+        home: const Scaffold(
+          body: ProfileAvatar(initials: 'AB', heroTag: 'profile-avatar-tag'),
+        ),
+      ),
+    );
+
+    expect(find.byType(Hero), findsOneWidget);
+    expect(tester.widget<Hero>(find.byType(Hero)).tag, 'profile-avatar-tag');
+    expect(tester.widget<HeroMode>(find.byType(HeroMode)).enabled, isTrue);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.main,
+        home: const MediaQuery(
+          data: MediaQueryData(disableAnimations: true),
+          child: Scaffold(
+            body: ProfileAvatar(initials: 'AB', heroTag: 'profile-avatar-tag'),
+          ),
+        ),
+      ),
+    );
+
+    expect(tester.widget<HeroMode>(find.byType(HeroMode)).enabled, isFalse);
+  });
 }

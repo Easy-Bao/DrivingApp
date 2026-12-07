@@ -14,6 +14,7 @@ import 'package:passenger/src/features/profile/presentation/widgets/profile_sess
 part 'profile_routes.g.dart';
 
 abstract final class ProfileRoutes {
+  static const String avatarHeroTag = 'passenger-profile-avatar-hero';
   static const String account = 'Account';
   static const String accountPath = 'account';
   static const String fullAccountPath =

@@ -36,6 +36,7 @@ class _ProfileInfoPageState extends State<ProfileInfoPage> {
   ];
 
   final _nameController = TextEditingController();
+  final _avatarKey = GlobalKey();
 
   String _gender = 'Prefer not to say';
   String _avatarPath = '';
@@ -53,6 +54,7 @@ class _ProfileInfoPageState extends State<ProfileInfoPage> {
   bool _isDirty = false;
   bool _isSaving = false;
   bool _isPickingPhoto = false;
+  bool _isViewingPhoto = false;
   String? _nameError;
 
   @override
@@ -166,19 +168,35 @@ class _ProfileInfoPageState extends State<ProfileInfoPage> {
 
   bool get _hasProfilePhoto => _avatarPath.trim().isNotEmpty || _avatar != null;
 
+  Rect? _resolveAvatarRect() {
+    final renderObject = _avatarKey.currentContext?.findRenderObject();
+    if (renderObject is! RenderBox || !renderObject.hasSize) return null;
+    final topLeft = renderObject.localToGlobal(Offset.zero);
+    return topLeft & renderObject.size;
+  }
+
   Future<void> _openPhotoActions() async {
-    if (_isPickingPhoto || _isSaving) return;
+    if (_isPickingPhoto || _isSaving || _isViewingPhoto) return;
     _isPickingPhoto = true;
     try {
       final action = await _choosePhotoAction();
       if (!mounted || action == null) return;
       if (action == _ProfilePhotoAction.view) {
         _isPickingPhoto = false;
-        await showProfilePhotoViewer(
-          context,
-          imagePath: _avatarPath,
-          image: _avatar,
-        );
+        final sourceRect = _resolveAvatarRect();
+        setState(() => _isViewingPhoto = true);
+        try {
+          await showProfilePhotoViewer(
+            context,
+            imagePath: _avatarPath,
+            image: _avatar,
+            sourceRect: sourceRect,
+          );
+        } finally {
+          if (mounted) {
+            setState(() => _isViewingPhoto = false);
+          }
+        }
         return;
       }
       final source = action == _ProfilePhotoAction.camera
@@ -446,6 +464,8 @@ class _ProfileInfoPageState extends State<ProfileInfoPage> {
                               ),
                             ),
                             ProfileInfoHero(
+                              avatarKey: _avatarKey,
+                              hideAvatar: _isViewingPhoto,
                               initials: profileInitials(_displayedName),
                               avatarPath: _avatarPath,
                               avatar: _avatar,

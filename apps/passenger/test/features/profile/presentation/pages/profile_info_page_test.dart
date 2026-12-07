@@ -586,6 +586,22 @@ void main() {
       await tester.tap(
         find.byKey(const ValueKey<String>('passenger-photo-view')),
       );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 60));
+
+      final sourceVisibilityDuringView = tester.widget<Visibility>(
+        find
+            .ancestor(
+              of: find.byKey(
+                const ValueKey<String>('passenger-profile-avatar'),
+                skipOffstage: false,
+              ),
+              matching: find.byType(Visibility),
+            )
+            .first,
+      );
+      expect(sourceVisibilityDuringView.visible, isFalse);
+
       await tester.pumpAndSettle();
 
       expect(
@@ -595,6 +611,14 @@ void main() {
       expect(find.byType(InteractiveViewer), findsOneWidget);
       expect(find.byType(BackdropFilter), findsOneWidget);
       expect(find.text('Profile picture'), findsOneWidget);
+
+      final closeButton = tester.widget<IconButton>(
+        find.byKey(const ValueKey<String>('passenger-photo-viewer-close')),
+      );
+      expect(
+        closeButton.style?.backgroundColor?.resolve(<WidgetState>{}),
+        Colors.transparent,
+      );
 
       final viewerRect = tester.getRect(
         find.byKey(const ValueKey<String>('passenger-photo-viewer')),
@@ -627,6 +651,17 @@ void main() {
         find.byKey(const ValueKey<String>('passenger-photo-viewer')),
         findsNothing,
       );
+      final sourceVisibilityAfterDismiss = tester.widget<Visibility>(
+        find
+            .ancestor(
+              of: find.byKey(
+                const ValueKey<String>('passenger-profile-avatar'),
+              ),
+              matching: find.byType(Visibility),
+            )
+            .first,
+      );
+      expect(sourceVisibilityAfterDismiss.visible, isTrue);
       expect(find.text('Personal details'), findsOneWidget);
       expect(
         find.byKey(const ValueKey<String>('passenger-profile-save')),

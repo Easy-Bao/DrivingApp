@@ -12,6 +12,7 @@ class ProfileAvatar extends StatelessWidget {
     this.imagePath,
     this.image,
     this.size = 72,
+    this.heroTag,
     this.onCameraTap,
   });
 
@@ -19,6 +20,7 @@ class ProfileAvatar extends StatelessWidget {
   final String? imagePath;
   final AvatarImage? image;
   final double size;
+  final Object? heroTag;
   final VoidCallback? onCameraTap;
 
   @override
@@ -53,6 +55,33 @@ class ProfileAvatar extends StatelessWidget {
       child: ClipOval(child: SizedBox.expand(child: avatar)),
     );
 
+    final heroTag = this.heroTag;
+    final framedAvatar = heroTag == null
+        ? avatarCircle
+        : HeroMode(
+            enabled: !AppMotion.reduceMotion(context),
+            child: Hero(
+              tag: heroTag,
+              createRectTween: (begin, end) =>
+                  MaterialRectCenterArcTween(begin: begin, end: end),
+              flightShuttleBuilder:
+                  (
+                    flightContext,
+                    animation,
+                    flightDirection,
+                    fromHeroContext,
+                    toHeroContext,
+                  ) {
+                    final targetHero = toHeroContext.widget as Hero;
+                    return Material(
+                      type: MaterialType.transparency,
+                      child: targetHero.child,
+                    );
+                  },
+              child: avatarCircle,
+            ),
+          );
+
     final onCameraTap = this.onCameraTap;
     return SizedBox(
       width: size,
@@ -77,12 +106,12 @@ class ProfileAvatar extends StatelessWidget {
                   overlayColor: AppQuietInteraction.focusOverlay(
                     colorScheme.primary,
                   ),
-                  child: avatarCircle,
+                  child: framedAvatar,
                 ),
               ),
             )
           else
-            ExcludeSemantics(child: avatarCircle),
+            ExcludeSemantics(child: framedAvatar),
           if (onCameraTap != null)
             Positioned(
               right: -4,
@@ -156,13 +185,16 @@ class ProfileAvatar extends StatelessWidget {
     return ColoredBox(
       color: context.colorScheme.primaryContainer,
       child: Center(
-        child: Text(
-          initials,
-          style: context.textStyles.titleLarge?.copyWith(
-            color: context.colorScheme.onPrimaryContainer,
-            fontSize: size * 0.28,
-            fontWeight: FontWeight.w600,
-            letterSpacing: -0.2,
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            initials,
+            style: context.textStyles.titleLarge?.copyWith(
+              color: context.colorScheme.onPrimaryContainer,
+              fontSize: size * 0.28,
+              fontWeight: FontWeight.w600,
+              letterSpacing: -0.2,
+            ),
           ),
         ),
       ),

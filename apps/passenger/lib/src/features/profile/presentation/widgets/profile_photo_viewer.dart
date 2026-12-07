@@ -1,7 +1,7 @@
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
-import 'dart:ui' show ImageFilter;
+import 'dart:ui' show ImageFilter, lerpDouble;
 
 import 'package:core_domain/core_domain.dart';
 import 'package:design_system/design_system.dart';
@@ -13,30 +13,107 @@ Future<void> showProfilePhotoViewer(
   BuildContext context, {
   required String imagePath,
   required AvatarImage? image,
+  Rect? sourceRect,
 }) {
+  final navigator = Navigator.of(context, rootNavigator: true);
+  final themes = InheritedTheme.capture(from: context, to: navigator.context);
   final reduceMotion = AppMotion.reduceMotion(context);
-  return showGeneralDialog<void>(
-    context: context,
-    barrierColor: Colors.transparent,
-    transitionDuration: AppMotion.resolveDuration(context, AppMotion.medium),
-    pageBuilder: (_, _, _) =>
-        ProfilePhotoViewer(imagePath: imagePath, image: image),
-    transitionBuilder: (context, animation, _, child) {
-      if (reduceMotion) return child;
-      final curved = CurvedAnimation(
-        parent: animation,
-        curve: AppMotion.easeOut,
-        reverseCurve: AppMotion.easeOutReverse,
-      );
-      return FadeTransition(
-        opacity: curved,
-        child: ScaleTransition(
-          scale: Tween<double>(begin: 0.95, end: 1.0).animate(curved),
-          child: child,
-        ),
-      );
-    },
+  final barrierLabel = MaterialLocalizations.of(context)
+      .modalBarrierDismissLabel;
+  return navigator.push<void>(
+    _ProfilePhotoViewerRoute(
+      themes: themes,
+      barrierLabel: barrierLabel,
+      reduceMotion: reduceMotion,
+      imagePath: imagePath,
+      image: image,
+      sourceRect: sourceRect,
+    ),
   );
+}
+
+class _ProfilePhotoViewerRoute extends PopupRoute<void> {
+  _ProfilePhotoViewerRoute({
+    required this.themes,
+    required this.barrierLabel,
+    required this.reduceMotion,
+    required this.imagePath,
+    required this.image,
+    required this.sourceRect,
+  });
+
+  final CapturedThemes themes;
+  @override
+  final String barrierLabel;
+  final bool reduceMotion;
+  final String imagePath;
+  final AvatarImage? image;
+  final Rect? sourceRect;
+
+  CurvedAnimation? _flightAnimation;
+  CurvedAnimation? _backdropAnimation;
+  CurvedAnimation? _chromeAnimation;
+
+  @override
+  Color? get barrierColor => null;
+
+  @override
+  bool get barrierDismissible => false;
+
+  @override
+  Duration get transitionDuration =>
+      reduceMotion ? Duration.zero : AppMotion.route;
+
+  @override
+  Duration get reverseTransitionDuration =>
+      reduceMotion ? Duration.zero : AppMotion.routeReverse;
+
+  @override
+  Animation<double> createAnimation() {
+    final base = super.createAnimation();
+    _flightAnimation = CurvedAnimation(
+      parent: base,
+      curve: AppMotion.drawer,
+      reverseCurve: AppMotion.drawerReverse,
+    );
+    _backdropAnimation = CurvedAnimation(
+      parent: base,
+      curve: AppMotion.easeOut,
+      reverseCurve: AppMotion.easeOutReverse,
+    );
+    _chromeAnimation = CurvedAnimation(
+      parent: base,
+      curve: const Interval(0.18, 1.0, curve: AppMotion.easeOut),
+      reverseCurve: const Interval(0.35, 1.0, curve: AppMotion.easeOutReverse),
+    );
+    return base;
+  }
+
+  @override
+  void dispose() {
+    _flightAnimation?.dispose();
+    _backdropAnimation?.dispose();
+    _chromeAnimation?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget buildPage(
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+  ) {
+    return themes.wrap(
+      ProfilePhotoViewer(
+        imagePath: imagePath,
+        image: image,
+        sourceRect: sourceRect,
+        flightAnimation: _flightAnimation,
+        backdropAnimation: _backdropAnimation,
+        chromeAnimation: _chromeAnimation,
+      ),
+    );
+  }
 }
 
 class ProfilePhotoViewer extends StatelessWidget {
@@ -44,6 +121,10 @@ class ProfilePhotoViewer extends StatelessWidget {
     super.key,
     required this.imagePath,
     required this.image,
+    this.sourceRect,
+    this.flightAnimation,
+    this.backdropAnimation,
+    this.chromeAnimation,
   });
 
   static const double _maxCircleDiameter = 420;
@@ -53,6 +134,10 @@ class ProfilePhotoViewer extends StatelessWidget {
 
   final String imagePath;
   final AvatarImage? image;
+  final Rect? sourceRect;
+  final Animation<double>? flightAnimation;
+  final Animation<double>? backdropAnimation;
+  final Animation<double>? chromeAnimation;
 
   @override
   Widget build(BuildContext context) {
@@ -62,6 +147,10 @@ class ProfilePhotoViewer extends StatelessWidget {
     final mutedForeground = foregroundColor.withValues(alpha: 0.7);
     final decodedBytes = image?.bytes;
     final trimmedPath = imagePath.trim();
+    final reduceMotion = AppMotion.reduceMotion(context);
+    final effectiveBackdrop = reduceMotion ? null : backdropAnimation;
+    final effectiveFlight = reduceMotion ? null : flightAnimation;
+    final effectiveChrome = reduceMotion ? null : chromeAnimation;
 
     Widget buildPhoto() {
       if (trimmedPath.isNotEmpty) {
@@ -76,6 +165,75 @@ class ProfilePhotoViewer extends StatelessWidget {
       return _buildMemoryOrFallback(context, decodedBytes);
     }
 
+    final backdrop = GestureDetector(
+      key: const ValueKey<String>('passenger-photo-viewer-backdrop'),
+      behavior: HitTestBehavior.opaque,
+      onTap: () => Navigator.of(context).maybePop(),
+      child: ClipRect(
+        child: BackdropFilter(
+          filter: ImageFilter.blur(
+            sigmaX: _backdropBlurSigma,
+            sigmaY: _backdropBlurSigma,
+          ),
+          child: ColoredBox(
+            color: scrimColor.withValues(alpha: _backdropScrimAlpha),
+          ),
+        ),
+      ),
+    );
+
+    final topBar = SafeArea(
+      bottom: false,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.sm,
+          vertical: AppSpacing.sm,
+        ),
+        child: Row(
+          children: [
+            AppPressable(
+              child: IconButton(
+                key: const ValueKey<String>('passenger-photo-viewer-close'),
+                tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
+                onPressed: () => Navigator.of(context).maybePop(),
+                style:
+                    AppQuietInteraction.iconButtonStyle(
+                      colors,
+                      foregroundColor: foregroundColor,
+                      overlayBaseColor: foregroundColor,
+                      focusAlpha: 0.16,
+                      shape: const CircleBorder(),
+                    ).copyWith(
+                      backgroundColor: const WidgetStatePropertyAll(
+                        Colors.transparent,
+                      ),
+                      surfaceTintColor: const WidgetStatePropertyAll(
+                        Colors.transparent,
+                      ),
+                    ),
+                icon: const Icon(LucideIcons.x, size: 22),
+              ),
+            ),
+            const SizedBox(width: AppSpacing.sm),
+            Expanded(
+              child: Semantics(
+                header: true,
+                child: Text(
+                  'Profile picture',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: context.textStyles.titleMedium?.copyWith(
+                    color: foregroundColor,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
       child: Scaffold(
@@ -84,22 +242,9 @@ class ProfilePhotoViewer extends StatelessWidget {
         body: Stack(
           children: [
             Positioned.fill(
-              child: GestureDetector(
-                key: const ValueKey<String>('passenger-photo-viewer-backdrop'),
-                behavior: HitTestBehavior.opaque,
-                onTap: () => Navigator.of(context).maybePop(),
-                child: ClipRect(
-                  child: BackdropFilter(
-                    filter: ImageFilter.blur(
-                      sigmaX: _backdropBlurSigma,
-                      sigmaY: _backdropBlurSigma,
-                    ),
-                    child: ColoredBox(
-                      color: scrimColor.withValues(alpha: _backdropScrimAlpha),
-                    ),
-                  ),
-                ),
-              ),
+              child: effectiveBackdrop == null
+                  ? backdrop
+                  : FadeTransition(opacity: effectiveBackdrop, child: backdrop),
             ),
             Positioned.fill(
               child: LayoutBuilder(
@@ -117,17 +262,17 @@ class ProfilePhotoViewer extends StatelessWidget {
                     _maxCircleDiameter,
                   );
 
-                  return Center(
-                    child: Semantics(
-                      image: true,
-                      label: 'Profile picture',
-                      child: GestureDetector(
-                        behavior: HitTestBehavior.opaque,
-                        onTap: () {},
-                        child: InteractiveViewer(
-                          minScale: 1,
-                          maxScale: 4,
-                          clipBehavior: Clip.none,
+                  final photoCircle = Semantics(
+                    image: true,
+                    label: 'Profile picture',
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () {},
+                      child: InteractiveViewer(
+                        minScale: 1,
+                        maxScale: 4,
+                        clipBehavior: Clip.none,
+                        child: RepaintBoundary(
                           child: SizedBox.square(
                             key: const ValueKey<String>(
                               'passenger-photo-viewer-circle',
@@ -154,6 +299,63 @@ class ProfilePhotoViewer extends StatelessWidget {
                       ),
                     ),
                   );
+
+                  if (effectiveFlight == null || circleDiameter <= 0) {
+                    return Center(child: photoCircle);
+                  }
+
+                  final originRect = sourceRect;
+                  if (originRect != null && !originRect.isEmpty) {
+                    final targetCenter = Offset(
+                      constraints.maxWidth / 2,
+                      constraints.maxHeight / 2,
+                    );
+                    final startOffset = originRect.center - targetCenter;
+                    final startScale =
+                        (originRect.shortestSide / circleDiameter).clamp(
+                          0.15,
+                          1.0,
+                        );
+
+                    return Center(
+                      child: AnimatedBuilder(
+                        animation: effectiveFlight,
+                        child: photoCircle,
+                        builder: (context, child) {
+                          final t = effectiveFlight.value;
+                          final offset = Offset.lerp(
+                            startOffset,
+                            Offset.zero,
+                            t,
+                          )!;
+                          final scale = lerpDouble(startScale, 1.0, t)!;
+                          return Transform.translate(
+                            offset: offset,
+                            child: Transform.scale(scale: scale, child: child),
+                          );
+                        },
+                      ),
+                    );
+                  }
+
+                  return Center(
+                    child: AnimatedBuilder(
+                      animation: effectiveFlight,
+                      child: photoCircle,
+                      builder: (context, child) {
+                        final t = effectiveFlight.value;
+                        final opacity = (effectiveBackdrop?.value ?? t).clamp(
+                          0.0,
+                          1.0,
+                        );
+                        final scale = lerpDouble(AppMotion.enterScale, 1.0, t)!;
+                        return Opacity(
+                          opacity: opacity,
+                          child: Transform.scale(scale: scale, child: child),
+                        );
+                      },
+                    ),
+                  );
                 },
               ),
             ),
@@ -161,57 +363,22 @@ class ProfilePhotoViewer extends StatelessWidget {
               top: 0,
               left: 0,
               right: 0,
-              child: SafeArea(
-                bottom: false,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.sm,
-                    vertical: AppSpacing.sm,
-                  ),
-                  child: Row(
-                    children: [
-                      IconButton(
-                        key: const ValueKey<String>(
-                          'passenger-photo-viewer-close',
-                        ),
-                        tooltip: MaterialLocalizations.of(context)
-                            .closeButtonTooltip,
-                        onPressed: () => Navigator.of(context).maybePop(),
-                        style:
-                            AppQuietInteraction.iconButtonStyle(
-                              colors,
-                              foregroundColor: foregroundColor,
-                              shape: const CircleBorder(),
-                            ).copyWith(
-                              backgroundColor: WidgetStatePropertyAll(
-                                scrimColor.withValues(alpha: 0.36),
-                              ),
-                              overlayColor: AppQuietInteraction.focusOverlay(
-                                foregroundColor,
-                                alpha: 0.16,
-                              ),
-                            ),
-                        icon: const Icon(LucideIcons.x, size: 20),
-                      ),
-                      const SizedBox(width: AppSpacing.sm),
-                      Expanded(
-                        child: Semantics(
-                          header: true,
-                          child: Text(
-                            'Profile picture',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: context.textStyles.titleMedium?.copyWith(
-                              color: foregroundColor,
-                              fontWeight: FontWeight.w500,
-                            ),
+              child: effectiveChrome == null
+                  ? topBar
+                  : AnimatedBuilder(
+                      animation: effectiveChrome,
+                      child: topBar,
+                      builder: (context, child) {
+                        final t = effectiveChrome.value.clamp(0.0, 1.0);
+                        return Opacity(
+                          opacity: t,
+                          child: Transform.translate(
+                            offset: Offset(0, -6 * (1 - t)),
+                            child: child,
                           ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
+                        );
+                      },
+                    ),
             ),
           ],
         ),
