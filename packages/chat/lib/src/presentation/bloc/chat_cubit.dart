@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:chat/src/domain/entities/chat_connection_state.dart';
@@ -10,8 +11,11 @@ import 'package:chat/src/presentation/bloc/chat_state.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:foundation/foundation.dart';
 
-class ChatCubit({required this._chatRepository, this.currentUserId})
-    extends Cubit<ChatState> {
+class ChatCubit({
+  required this._chatRepository,
+  this.currentUserId,
+  math.Random? random,
+}) extends Cubit<ChatState> {
   static const _peerTypingTimeout = Duration(seconds: 3);
   static const _imageCacheLimit = 24;
 
@@ -29,6 +33,7 @@ class ChatCubit({required this._chatRepository, this.currentUserId})
   DateTime? _peerReadThrough;
   final Map<String, Uint8List> _images = {};
   final Map<String, Future<Uint8List>> _imageLoads = {};
+  final math.Random _random = random ?? math.Random.secure();
 
   this : super(const ChatState());
 
@@ -231,10 +236,12 @@ class ChatCubit({required this._chatRepository, this.currentUserId})
     }
 
     final trimmed = text.trim();
-    final pendingId = 'pending:${DateTime.now().microsecondsSinceEpoch}';
+    final clientMessageId = _newClientMessageId();
+    final pendingId = 'pending:$clientMessageId';
     final pendingMessage = ChatMessage(
       id: pendingId,
       localKey: pendingId,
+      clientMessageId: clientMessageId,
       text: trimmed,
       senderId: currentUserId ?? '',
       isFromPeer: false,
@@ -270,7 +277,10 @@ class ChatCubit({required this._chatRepository, this.currentUserId})
     ChatMessage pendingMessage,
     String rawText,
   ) async {
-    final result = await _chatRepository.sendChatMessageResult(rawText);
+    final result = await _chatRepository.sendChatMessageResult(
+      rawText,
+      clientMessageId: pendingMessage.clientMessageId,
+    );
     return switch (result) {
       Ok() => true,
       Err(:final failure) => () {
@@ -299,11 +309,13 @@ class ChatCubit({required this._chatRepository, this.currentUserId})
         state.isSendingImage) {
       return;
     }
-    final pendingId = 'pending-image:${DateTime.now().microsecondsSinceEpoch}';
+    final clientMessageId = _newClientMessageId();
+    final pendingId = 'pending-image:$clientMessageId';
     _cacheImage(pendingId, bytes);
     final pending = ChatMessage(
       id: pendingId,
       localKey: pendingId,
+      clientMessageId: clientMessageId,
       imageKey: pendingId,
       text: '',
       senderId: currentUserId ?? '',
@@ -318,21 +330,20 @@ class ChatCubit({required this._chatRepository, this.currentUserId})
         messages: _mergeMessages(state.messages, [pending]),
       ),
     );
-    final result = await _chatRepository.sendImage(roomId, bytes);
+    final result = await _chatRepository.sendImage(
+      roomId,
+      bytes,
+      clientMessageId: clientMessageId,
+    );
     if (isClosed) return;
     final others = state.messages.where((message) => message.id != pendingId);
     switch (result) {
       case Err(:final failure):
-        emit(
-          state.copyWith(
-            isSendingImage: false,
-            messages: _mergeMessages(const [], [
-              ...others,
-              pending.copyWith(
-                deliveryStatus: ChatMessageDeliveryStatus.failed,
-              ),
-            ]),
-          ),
+        emit(state.copyWith(isSendingImage: false));
+        // A live echo may already have delivered it; then nothing is pending.
+        _replacePendingMessage(
+          pending,
+          pending.copyWith(deliveryStatus: ChatMessageDeliveryStatus.failed),
         );
         if (failure is ChatRoomLockedFailure) _handleChatFailure(failure);
       case Ok(:final value):
@@ -501,6 +512,9 @@ class ChatCubit({required this._chatRepository, this.currentUserId})
     return List<ChatMessage>.unmodifiable(messages);
   }
 
+  /// Matches server copies of this device's messages to their pending
+  /// bubbles by client label only; equal text in older history never claims
+  /// a bubble that is still on its way.
   List<ChatMessage> _mergeIncomingMessages(
     List<ChatMessage> current,
     List<ChatMessage> incoming,
@@ -508,26 +522,33 @@ class ChatCubit({required this._chatRepository, this.currentUserId})
     final remaining = [...current];
     final delivered = <ChatMessage>[];
     for (final message in incoming) {
-      final index = message.isFromPeer || message.hasImage
+      final label = message.clientMessageId;
+      final index = message.isFromPeer || label.isEmpty
           ? -1
           : remaining.indexWhere(
               (pending) =>
                   !pending.isFromPeer &&
-                  !pending.hasImage &&
-                  (pending.deliveryStatus ==
-                          ChatMessageDeliveryStatus.sending ||
-                      pending.deliveryStatus ==
-                          ChatMessageDeliveryStatus.failed) &&
-                  pending.text == message.text,
+                  pending.clientMessageId == label &&
+                  pending.id != message.id,
             );
       if (index < 0) {
         delivered.add(message);
         continue;
       }
       final pending = remaining.removeAt(index);
+      final pendingBytes = _images.remove(pending.id);
+      if (pendingBytes != null) _cacheImage(message.id, pendingBytes);
       delivered.add(message.copyWith(localKey: pending.displayKey));
     }
     return _mergeMessages(remaining, delivered);
+  }
+
+  String _newClientMessageId() {
+    final buffer = StringBuffer();
+    for (var index = 0; index < 16; index++) {
+      buffer.write(_random.nextInt(256).toRadixString(16).padLeft(2, '0'));
+    }
+    return buffer.toString();
   }
 
   void _replacePendingMessage(

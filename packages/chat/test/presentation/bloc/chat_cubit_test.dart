@@ -135,8 +135,12 @@ void main() {
 
   test('does not send a message while the connection is offline', () async {
     final repository = MockChatRepository();
-    when(() => repository.sendChatMessage('I have arrived'))
-        .thenAnswer((_) async => const Ok(null));
+    when(
+      () => repository.sendChatMessage(
+        'I have arrived',
+        clientMessageId: any(named: 'clientMessageId'),
+      ),
+    ).thenAnswer((_) async => const Ok(null));
     when(() => repository.terminateChatConnection())
         .thenAnswer((_) async => const Ok(null));
     when(() => repository.dispose()).thenAnswer((_) async {});
@@ -145,7 +149,12 @@ void main() {
 
     expect(await cubit.sendMessage('I have arrived'), isFalse);
     expect(cubit.state.messages, isEmpty);
-    verifyNever(() => repository.sendChatMessage(any()));
+    verifyNever(
+      () => repository.sendChatMessage(
+        any(),
+        clientMessageId: any(named: 'clientMessageId'),
+      ),
+    );
 
     await cubit.close();
   });
@@ -166,13 +175,17 @@ void main() {
         .thenAnswer((_) => const Stream.empty());
     when(() => repository.fetchRoomMessages('ride-1'))
         .thenAnswer((_) async => const Ok(<ChatMessage>[]));
-    when(() => repository.sendChatMessage('I have arrived'))
-        .thenAnswer((_) async {
-          attempts++;
-          return attempts == 1
-              ? const Err(NetworkFailure('Send failed'))
-              : const Ok(null);
-        });
+    when(
+      () => repository.sendChatMessage(
+        'I have arrived',
+        clientMessageId: any(named: 'clientMessageId'),
+      ),
+    ).thenAnswer((_) async {
+      attempts++;
+      return attempts == 1
+          ? const Err(NetworkFailure('Send failed'))
+          : const Ok(null);
+    });
     when(() => repository.terminateChatConnection())
         .thenAnswer((_) async => const Ok(null));
     when(() => repository.dispose()).thenAnswer((_) async {});
@@ -294,8 +307,12 @@ void main() {
     ).thenAnswer((_) async => const Ok(null));
     when(() => repository.fetchRoomMessages('ride-1'))
         .thenAnswer((_) async => const Ok(<ChatMessage>[]));
-    when(() => repository.sendChatMessage(any()))
-        .thenAnswer((_) async => const Ok(null));
+    when(
+      () => repository.sendChatMessage(
+        any(),
+        clientMessageId: any(named: 'clientMessageId'),
+      ),
+    ).thenAnswer((_) async => const Ok(null));
     when(() => repository.terminateChatConnection())
         .thenAnswer((_) async => const Ok(null));
     when(() => repository.dispose()).thenAnswer((_) async {});
@@ -311,6 +328,7 @@ void main() {
 
     final echo = ChatMessage(
       id: 'server-1',
+      clientMessageId: pending.clientMessageId,
       text: 'On my way',
       senderId: '7',
       isFromPeer: false,
@@ -351,8 +369,13 @@ void main() {
       when(() => repository.fetchRoomMessages('ride-1'))
           .thenAnswer((_) async => const Ok(<ChatMessage>[]));
       final upload = Completer<Result<ChatMessage, Failure>>();
-      when(() => repository.sendImage('ride-1', any()))
-          .thenAnswer((_) => upload.future);
+      when(
+        () => repository.sendImage(
+          'ride-1',
+          any(),
+          clientMessageId: any(named: 'clientMessageId'),
+        ),
+      ).thenAnswer((_) => upload.future);
       final remote = Uint8List.fromList([9, 9]);
       var fetches = 0;
       when(() => repository.fetchImage('ride-1', 'peer-picture'))
@@ -377,8 +400,13 @@ void main() {
       expect(pending.deliveryStatus, ChatMessageDeliveryStatus.sending);
       expect(cubit.loadImage(pending.id), same(bytes));
 
-      ChatMessage picture(String id, DateTime createdAt) => ChatMessage(
+      ChatMessage picture(
+        String id,
+        DateTime createdAt, {
+        String clientMessageId = '',
+      }) => ChatMessage(
         id: id,
+        clientMessageId: clientMessageId,
         imageKey: 'private',
         text: '',
         senderId: '7',
@@ -386,7 +414,11 @@ void main() {
         createdAt: createdAt,
       );
       final older = picture('older-picture', DateTime.utc(2026));
-      final confirmed = picture('server-picture', DateTime.now());
+      final confirmed = picture(
+        'server-picture',
+        DateTime.now(),
+        clientMessageId: pending.clientMessageId,
+      );
       events.add(Ok(ChatHistoryReceived([older])));
       await Future<void>.delayed(Duration.zero);
       expect(cubit.state.messages, containsAll([older, pending]));
@@ -409,6 +441,80 @@ void main() {
       expect(await second, same(remote));
       expect(cubit.loadImage('peer-picture'), same(remote));
       expect(fetches, 1);
+
+      await cubit.close();
+    },
+  );
+
+  test(
+    'older history with the same text leaves a pending message waiting',
+    () async {
+      final repository = MockChatRepository();
+      final events = StreamController<Result<ChatEvent, Failure>>();
+      addTearDown(events.close);
+      when(() => repository.connectionStateStream)
+          .thenAnswer((_) => const Stream.empty());
+      when(() => repository.chatEventsStream).thenAnswer((_) => events.stream);
+      when(
+        () => repository.establishChatConnection(
+          roomId: 'ride-1',
+          chatUri: any(named: 'chatUri'),
+          token: any(named: 'token'),
+        ),
+      ).thenAnswer((_) async => const Ok(null));
+      when(() => repository.fetchRoomMessages('ride-1'))
+          .thenAnswer((_) async => const Ok(<ChatMessage>[]));
+      when(
+        () => repository.sendChatMessage(
+          any(),
+          clientMessageId: any(named: 'clientMessageId'),
+        ),
+      ).thenAnswer((_) async => const Ok(null));
+      when(() => repository.terminateChatConnection())
+          .thenAnswer((_) async => const Ok(null));
+      when(() => repository.dispose()).thenAnswer((_) async {});
+      final cubit = ChatCubit(chatRepository: repository, currentUserId: '7');
+      await cubit.connectToChatRoom(
+        roomId: 'ride-1',
+        chatUri: Uri.parse('wss://example.test/chat'),
+      );
+
+      expect(await cubit.sendMessage('Ok'), isTrue);
+      expect(await cubit.sendMessage('Ok'), isTrue);
+      final [first, second] = cubit.state.messages;
+      expect(first.clientMessageId, isNot(second.clientMessageId));
+      final earlierOk = ChatMessage(
+        id: 'earlier-ok',
+        clientMessageId: 'from-an-earlier-session',
+        text: 'Ok',
+        senderId: '7',
+        isFromPeer: false,
+        createdAt: DateTime.utc(2026),
+      );
+      events.add(Ok(ChatHistoryReceived([earlierOk])));
+      await Future<void>.delayed(Duration.zero);
+      expect(cubit.state.messages, [earlierOk, first, second]);
+
+      final secondEcho = ChatMessage(
+        id: 'server-2',
+        clientMessageId: second.clientMessageId,
+        text: 'Ok',
+        senderId: '7',
+        isFromPeer: false,
+        createdAt: DateTime.now(),
+      );
+      events.add(Ok(ChatMessageReceived(secondEcho)));
+      await Future<void>.delayed(Duration.zero);
+      expect(cubit.state.messages.map((message) => message.id), [
+        'earlier-ok',
+        first.id,
+        'server-2',
+      ]);
+      expect(
+        cubit.state.messages[1].deliveryStatus,
+        ChatMessageDeliveryStatus.sending,
+      );
+      expect(cubit.state.messages.last.displayKey, second.displayKey);
 
       await cubit.close();
     },

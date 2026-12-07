@@ -11,6 +11,7 @@ class const ChatMessage({
   required this.createdAt,
   this.deliveryStatus = ChatMessageDeliveryStatus.sent,
   this.localKey = '',
+  this.clientMessageId = '',
 }) extends Equatable {
   final String id;
   final String imageKey;
@@ -21,6 +22,10 @@ class const ChatMessage({
   final DateTime createdAt;
   final ChatMessageDeliveryStatus deliveryStatus;
   final String localKey;
+
+  /// The label this device gave its own message, echoed back by the server so
+  /// the pending bubble is matched by label rather than by text.
+  final String clientMessageId;
 
   ChatMessage copyWith({
     ChatMessageDeliveryStatus? deliveryStatus,
@@ -35,6 +40,7 @@ class const ChatMessage({
       createdAt: createdAt,
       deliveryStatus: deliveryStatus ?? this.deliveryStatus,
       localKey: localKey ?? this.localKey,
+      clientMessageId: clientMessageId,
     );
   }
 
@@ -54,5 +60,6 @@ class const ChatMessage({
     createdAt,
     deliveryStatus,
     localKey,
+    clientMessageId,
   ];
 }

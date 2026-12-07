@@ -230,6 +230,27 @@ void main() {
     });
   });
 
+  test('sends the message label so a resend is stored once', () async {
+    final remoteDataSource = FakeChatRemoteDataSource();
+    final repository = ChatRepositoryImpl(
+      remoteDataSource: remoteDataSource,
+      currentUserId: '7',
+      httpClient: Dio(),
+    );
+
+    final result = await repository.sendChatMessage(
+      'On my way',
+      clientMessageId: 'c-1',
+    );
+
+    expect(result.isOk, isTrue);
+    expect(jsonDecode(remoteDataSource.sentPayload!), {
+      'type': 'message',
+      'text': 'On my way',
+      'client_message_id': 'c-1',
+    });
+  });
+
   test('sends typing status as an ephemeral chat event', () async {
     final remoteDataSource = FakeChatRemoteDataSource();
     final repository = ChatRepositoryImpl(

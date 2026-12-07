@@ -18,6 +18,18 @@ void main() {
     expect(seen.deliveryStatus, ChatMessageDeliveryStatus.seen);
   });
 
+  test('reads the sender label echoed with a message', () {
+    final message = ChatMessageDto.fromJson(const {
+      'id': 'server-1',
+      'client_message_id': 'c-1',
+      'text': 'Ok',
+      'sender_id': '7',
+      'created_at': '2026-10-23T00:00:00Z',
+    }).toEntity(currentUserId: '7');
+
+    expect(message.clientMessageId, 'c-1');
+  });
+
   test('destructures canonical and legacy chat fields', () {
     final message = ChatMessageDto.fromJson(const {
       'message_id': 303,

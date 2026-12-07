@@ -8,6 +8,7 @@ class const ChatMessageDto({
   required this.senderId,
   required this.createdAt,
   this.deliveryStatus = ChatMessageDeliveryStatus.sent,
+  this.clientMessageId = '',
 }) extends Equatable {
   final String id;
   final String imageKey;
@@ -15,6 +16,7 @@ class const ChatMessageDto({
   final String senderId;
   final DateTime createdAt;
   final ChatMessageDeliveryStatus deliveryStatus;
+  final String clientMessageId;
 
   factory fromJson(Map<String, dynamic> json) {
     final {
@@ -44,6 +46,10 @@ class const ChatMessageDto({
       deliveryStatus: json['seen'] == true
           ? ChatMessageDeliveryStatus.seen
           : _deliveryStatus(rawDeliveryStatus),
+      clientMessageId: _readString(
+        json['client_message_id'],
+        'client_message_id',
+      ),
     );
   }
 
@@ -67,6 +73,7 @@ class const ChatMessageDto({
       isFromPeer: senderId != currentUserId,
       createdAt: createdAt.toLocal(),
       deliveryStatus: deliveryStatus,
+      clientMessageId: clientMessageId,
     );
   }
 
@@ -78,6 +85,7 @@ class const ChatMessageDto({
     senderId,
     createdAt,
     deliveryStatus,
+    clientMessageId,
   ];
 }
 

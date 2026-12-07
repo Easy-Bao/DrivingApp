@@ -82,7 +82,13 @@ void main() {
     await tester.tap(find.byTooltip('Attach photo file'));
     await tester.pumpAndSettle();
     expect(sources, [0, 1]);
-    verifyNever(() => repository.sendImage(any(), any()));
+    verifyNever(
+      () => repository.sendImage(
+        any(),
+        any(),
+        clientMessageId: any(named: 'clientMessageId'),
+      ),
+    );
 
     final cameraButton = tester.widget<IconButton>(
       find.byWidgetPredicate(
@@ -419,8 +425,16 @@ void main() {
     ).thenAnswer((_) async => const Ok(null));
     when(() => repository.fetchRoomMessages('ride-1'))
         .thenAnswer((_) async => const Ok([]));
-    when(() => repository.sendChatMessage(any()))
-        .thenAnswer((_) async => const Ok(null));
+    var sentLabel = '';
+    when(
+      () => repository.sendChatMessage(
+        any(),
+        clientMessageId: any(named: 'clientMessageId'),
+      ),
+    ).thenAnswer((invocation) async {
+      sentLabel = invocation.namedArguments[#clientMessageId] as String;
+      return const Ok(null);
+    });
     when(() => repository.sendTypingStatus(any()))
         .thenAnswer((_) async => const Ok(null));
     when(() => repository.terminateChatConnection())
@@ -466,6 +480,7 @@ void main() {
         ChatMessageReceived(
           ChatMessage(
             id: 'server-1',
+            clientMessageId: sentLabel,
             text: 'Near the gate',
             senderId: '7',
             isFromPeer: false,

@@ -18,12 +18,16 @@ abstract interface class ChatRepository {
 
   Future<Result<void, Failure>> initializeChatRoom({required String roomId});
 
-  Future<Result<void, Failure>> sendChatMessage(String text);
+  Future<Result<void, Failure>> sendChatMessage(
+    String text, {
+    String clientMessageId = '',
+  });
 
   Future<Result<ChatMessage, Failure>> sendImage(
     String roomId,
-    Uint8List bytes,
-  );
+    Uint8List bytes, {
+    String clientMessageId = '',
+  });
 
   Future<Result<Uint8List, Failure>> fetchImage(
     String roomId,
@@ -79,9 +83,12 @@ extension ChatRepositoryResultApi on ChatRepository {
     );
   }
 
-  Future<Result<void, DomainFailure>> sendChatMessageResult(String text) {
+  Future<Result<void, DomainFailure>> sendChatMessageResult(
+    String text, {
+    String clientMessageId = '',
+  }) {
     return captureResult(
-      () => sendChatMessage(text),
+      () => sendChatMessage(text, clientMessageId: clientMessageId),
       message: 'Unable to send chat message right now.',
     );
   }

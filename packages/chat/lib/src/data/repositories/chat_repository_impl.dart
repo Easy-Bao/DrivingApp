@@ -92,7 +92,10 @@ final class ChatRepositoryImpl({
   }
 
   @override
-  Future<Result<void, Failure>> sendChatMessage(String text) async {
+  Future<Result<void, Failure>> sendChatMessage(
+    String text, {
+    String clientMessageId = '',
+  }) async {
     final trimmed = text.trim();
     if (trimmed.isEmpty) {
       return const Err(ValidationFailure('Message cannot be empty.'));
@@ -102,7 +105,11 @@ final class ChatRepositoryImpl({
     }
 
     try {
-      final payload = jsonEncode({'type': 'message', 'text': trimmed});
+      final payload = jsonEncode({
+        'type': 'message',
+        'text': trimmed,
+        if (clientMessageId.isNotEmpty) 'client_message_id': clientMessageId,
+      });
       remoteDataSource.sendMessage(payload);
       return const Ok(null);
     } catch (error) {
@@ -155,8 +162,9 @@ final class ChatRepositoryImpl({
   @override
   Future<Result<ChatMessage, Failure>> sendImage(
     String roomId,
-    Uint8List bytes,
-  ) async {
+    Uint8List bytes, {
+    String clientMessageId = '',
+  }) async {
     if (bytes.isEmpty || bytes.length > _maxImageBytes) {
       return const Err(
         ValidationFailure('Choose a JPEG or PNG picture up to 5 MB.'),
@@ -167,6 +175,7 @@ final class ChatRepositoryImpl({
         '/api/v1/chat/rooms/${Uri.encodeComponent(roomId)}/images',
         data: FormData.fromMap({
           'photo': MultipartFile.fromBytes(bytes, filename: 'picture'),
+          if (clientMessageId.isNotEmpty) 'client_message_id': clientMessageId,
         }),
       );
       return Ok(
