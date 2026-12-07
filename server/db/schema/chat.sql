@@ -16,6 +16,7 @@ CREATE TABLE chat_messages (
     body text NOT NULL DEFAULT '',
     image_key text NOT NULL DEFAULT '',
     created_at timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    client_message_id text NOT NULL DEFAULT '',
     CONSTRAINT chat_messages_room_fk
         FOREIGN KEY (room_id) REFERENCES chat_rooms (room_id) ON DELETE CASCADE
 );

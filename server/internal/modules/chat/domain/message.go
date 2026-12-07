@@ -16,13 +16,17 @@ var (
 )
 
 type Message struct {
-	ID        string
-	ImageKey  string
-	Seen      bool
-	RoomID    string
-	SenderID  string
-	Body      string
-	CreatedAt string
+	ID string
+	// ClientMessageID is the sender's own label for a message, so a resend
+	// after a lost acknowledgement stores and echoes the original instead of a
+	// second copy.
+	ClientMessageID string
+	ImageKey        string
+	Seen            bool
+	RoomID          string
+	SenderID        string
+	Body            string
+	CreatedAt       string
 }
 
 func ImagePath(roomID, messageID string) string {

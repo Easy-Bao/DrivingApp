@@ -140,6 +140,7 @@ type StoredRoomState struct {
 
 type storedMessage struct {
 	ID              string `json:"id"`
+	ClientMessageID string `json:"client_message_id,omitempty"`
 	ImageKey        string `json:"image_key,omitempty"`
 	Text            string `json:"text"`
 	LegacyMessage   string `json:"message,omitempty"`

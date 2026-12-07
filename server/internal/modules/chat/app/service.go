@@ -3,6 +3,8 @@ package app
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"image"
@@ -22,6 +24,7 @@ const (
 	_maxRoomIDBytes          = 128
 	_maxParticipantBytes     = 128
 	_maxMessageBytes         = 4096
+	_maxClientMessageIDBytes = 64
 	_chatEventPublishTimeout = 2 * time.Second
 )
 
@@ -73,17 +76,37 @@ func (service *Service) log() *slog.Logger {
 }
 
 func (service *Service) Relay(ctx context.Context, message domain.Message) error {
+	_, err := service.relay(ctx, message)
+	return err
+}
+
+// relay returns the stored message, which is the earlier copy when the sender
+// repeats a client message ID.
+func (service *Service) relay(ctx context.Context, message domain.Message) (domain.Message, error) {
 	invalidRoomID := !validRoomID(message.RoomID)
 	invalidSenderID := !validParticipantID(message.SenderID)
 	invalidMessageLength := (strings.TrimSpace(message.Body) == "" && message.ImageKey == "") || len(message.Body) > _maxMessageBytes
-	if invalidRoomID || invalidSenderID || invalidMessageLength {
-		return domain.ErrInvalidMessage
+	if invalidRoomID || invalidSenderID || invalidMessageLength || !validClientMessageID(message.ClientMessageID) {
+		return domain.Message{}, domain.ErrInvalidMessage
 	}
 	if service == nil || service.history == nil {
-		return domain.ErrRoomUnavailable
+		return domain.Message{}, domain.ErrRoomUnavailable
 	}
-	if _, err := service.communicationAssignment(ctx, message.RoomID, message.SenderID); err != nil {
-		return err
+	assignment, err := service.communicationAssignment(ctx, message.RoomID, message.SenderID)
+	if err != nil {
+		return domain.Message{}, err
+	}
+	if message.ClientMessageID != "" {
+		message.ID = clientScopedMessageID(message.RoomID, message.SenderID, message.ClientMessageID)
+		existing, found, err := service.history.FindMessage(ctx, message.RoomID, message.ID)
+		if err != nil {
+			return domain.Message{}, fmt.Errorf("find resent chat message: %w", err)
+		}
+		if found {
+			// The sender missed the first echo, so it hears it again.
+			service.publishRealtimeMessageWithParticipants(ctx, existing, assignment.PassengerID, assignment.DriverID)
+			return existing, nil
+		}
 	}
 	if message.ID == "" {
 		message.ID = event.NewID()
@@ -97,10 +120,31 @@ func (service *Service) Relay(ctx context.Context, message domain.Message) error
 	message.CreatedAt = createdAt.UTC().Truncate(time.Microsecond).Format(time.RFC3339Nano)
 	passengerID, driverID, err := service.history.AppendWithParticipants(ctx, message)
 	if err != nil {
-		return fmt.Errorf("append chat message: %w", err)
+		return domain.Message{}, fmt.Errorf("append chat message: %w", err)
 	}
 	service.publishRealtimeMessageWithParticipants(ctx, message, passengerID, driverID)
-	return nil
+	return message, nil
+}
+
+// clientScopedMessageID derives the stored ID from the sender's label, so a
+// resend lands on the same row and one sender cannot claim another's ID.
+func clientScopedMessageID(roomID, senderID, clientMessageID string) string {
+	sum := sha256.Sum256([]byte("chat-message\x00" + roomID + "\x00" + senderID + "\x00" + clientMessageID))
+	return hex.EncodeToString(sum[:16])
+}
+
+func validClientMessageID(value string) bool {
+	if len(value) > _maxClientMessageIDBytes {
+		return false
+	}
+	for _, character := range value {
+		isLetter := (character >= 'a' && character <= 'z') || (character >= 'A' && character <= 'Z')
+		isDigit := character >= '0' && character <= '9'
+		if !isLetter && !isDigit && character != '-' && character != '_' {
+			return false
+		}
+	}
+	return true
 }
 
 func (service *Service) PublishTyping(ctx context.Context, roomID, senderID string, isTyping bool) error {
@@ -153,12 +197,13 @@ func (service *Service) publishRealtimeMessageWithParticipants(
 		occurredAt,
 		event.Scope{RoomID: message.RoomID, PassengerID: passengerID, DriverID: driverID},
 		map[string]any{
-			"id":         message.ID,
-			"has_image":  message.ImageKey != "",
-			"room_id":    message.RoomID,
-			"sender_id":  message.SenderID,
-			"text":       message.Body,
-			"created_at": occurredAt.UTC().Format(time.RFC3339Nano),
+			"id":                message.ID,
+			"client_message_id": message.ClientMessageID,
+			"has_image":         message.ImageKey != "",
+			"room_id":           message.RoomID,
+			"sender_id":         message.SenderID,
+			"text":              message.Body,
+			"created_at":        occurredAt.UTC().Format(time.RFC3339Nano),
 		},
 	)
 	if err != nil {
@@ -383,8 +428,8 @@ func validChatIdentifier(value string, maxBytes int) bool {
 
 const MaxImageBytes = 5 << 20
 
-func (service *Service) SendImage(ctx context.Context, roomID, userID string, content []byte) (domain.Message, error) {
-	if !validRoomID(roomID) || !validParticipantID(userID) {
+func (service *Service) SendImage(ctx context.Context, roomID, userID, clientMessageID string, content []byte) (domain.Message, error) {
+	if !validRoomID(roomID) || !validParticipantID(userID) || !validClientMessageID(clientMessageID) {
 		return domain.Message{}, domain.ErrInvalidMessage
 	}
 	if service == nil || service.history == nil || service.images == nil {
@@ -414,20 +459,41 @@ func (service *Service) SendImage(ctx context.Context, roomID, userID string, co
 	if !member {
 		return domain.Message{}, domain.ErrForbidden
 	}
+	if clientMessageID != "" {
+		existing, found, err := service.history.FindMessage(ctx, roomID, clientScopedMessageID(roomID, userID, clientMessageID))
+		if err != nil {
+			return domain.Message{}, fmt.Errorf("find resent chat picture: %w", err)
+		}
+		if found {
+			return existing, nil
+		}
+	}
 	key, err := service.images.Store(ctx, content)
 	if err != nil {
 		return domain.Message{}, fmt.Errorf("store chat picture: %w", err)
 	}
-	message := domain.Message{ID: event.NewID(), RoomID: roomID, SenderID: userID, ImageKey: key, CreatedAt: time.Now().UTC().Format(time.RFC3339Nano)}
-	if err := service.Relay(ctx, message); err != nil {
-		cleanupContext, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
-		defer cancel()
-		if cleanupErr := service.images.Delete(cleanupContext, key); cleanupErr != nil {
-			service.log().WarnContext(ctx, "remove rejected chat picture failed", "error", cleanupErr)
-		}
+	stored, err := service.relay(ctx, domain.Message{
+		ClientMessageID: clientMessageID,
+		RoomID:          roomID,
+		SenderID:        userID,
+		ImageKey:        key,
+		CreatedAt:       time.Now().UTC().Format(time.RFC3339Nano),
+	})
+	if err != nil || stored.ImageKey != key {
+		service.deletePictureBestEffort(ctx, key)
+	}
+	if err != nil {
 		return domain.Message{}, err
 	}
-	return message, nil
+	return stored, nil
+}
+
+func (service *Service) deletePictureBestEffort(ctx context.Context, key string) {
+	cleanupContext, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+	defer cancel()
+	if err := service.images.Delete(cleanupContext, key); err != nil {
+		service.log().WarnContext(ctx, "remove unused chat picture failed", "error", err)
+	}
 }
 
 func (service *Service) Image(ctx context.Context, roomID, userID, messageID string) ([]byte, string, error) {

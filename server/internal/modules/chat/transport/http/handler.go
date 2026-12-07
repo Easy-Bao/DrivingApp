@@ -140,7 +140,8 @@ func (handler *Handler) SendImage(writer http.ResponseWriter, request *http.Requ
 		response.Error(writer, http.StatusBadRequest, "could not read picture")
 		return
 	}
-	message, err := handler.service.SendImage(request.Context(), chi.URLParam(request, "roomID"), identity, content)
+	clientMessageID := strings.TrimSpace(request.FormValue("client_message_id"))
+	message, err := handler.service.SendImage(request.Context(), chi.URLParam(request, "roomID"), identity, clientMessageID, content)
 	if err != nil {
 		response.Error(writer, chatErrorStatus(err), "could not send picture")
 		return

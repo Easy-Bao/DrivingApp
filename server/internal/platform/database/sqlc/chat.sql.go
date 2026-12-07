@@ -12,7 +12,7 @@ import (
 )
 
 const getChatMessageByRoomAndID = `-- name: GetChatMessageByRoomAndID :one
-SELECT id, room_id, sender_id, body, image_key, created_at
+SELECT id, room_id, sender_id, body, image_key, created_at, client_message_id
 FROM chat_messages
 WHERE room_id = $1
   AND id = $2
@@ -34,6 +34,7 @@ func (q *Queries) GetChatMessageByRoomAndID(ctx context.Context, arg GetChatMess
 		&i.Body,
 		&i.ImageKey,
 		&i.CreatedAt,
+		&i.ClientMessageID,
 	)
 	return i, err
 }
@@ -62,18 +63,19 @@ func (q *Queries) GetChatRoom(ctx context.Context, roomID string) (ChatRoom, err
 }
 
 const insertChatMessage = `-- name: InsertChatMessage :exec
-INSERT INTO chat_messages (id, room_id, sender_id, body, image_key, created_at)
-VALUES ($1, $2, $3, $4, $5, $6)
+INSERT INTO chat_messages (id, room_id, sender_id, body, image_key, created_at, client_message_id)
+VALUES ($1, $2, $3, $4, $5, $6, $7)
 ON CONFLICT (id) DO NOTHING
 `
 
 type InsertChatMessageParams struct {
-	ID        string             `db:"id"`
-	RoomID    string             `db:"room_id"`
-	SenderID  string             `db:"sender_id"`
-	Body      string             `db:"body"`
-	ImageKey  string             `db:"image_key"`
-	CreatedAt pgtype.Timestamptz `db:"created_at"`
+	ID              string             `db:"id"`
+	RoomID          string             `db:"room_id"`
+	SenderID        string             `db:"sender_id"`
+	Body            string             `db:"body"`
+	ImageKey        string             `db:"image_key"`
+	CreatedAt       pgtype.Timestamptz `db:"created_at"`
+	ClientMessageID string             `db:"client_message_id"`
 }
 
 func (q *Queries) InsertChatMessage(ctx context.Context, arg InsertChatMessageParams) error {
@@ -84,14 +86,15 @@ func (q *Queries) InsertChatMessage(ctx context.Context, arg InsertChatMessagePa
 		arg.Body,
 		arg.ImageKey,
 		arg.CreatedAt,
+		arg.ClientMessageID,
 	)
 	return err
 }
 
 const listChatMessagesByRoom = `-- name: ListChatMessagesByRoom :many
-SELECT id, room_id, sender_id, body, image_key, created_at
+SELECT id, room_id, sender_id, body, image_key, created_at, client_message_id
 FROM (
-    SELECT id, room_id, sender_id, body, image_key, created_at
+    SELECT id, room_id, sender_id, body, image_key, created_at, client_message_id
     FROM chat_messages
     WHERE room_id = $1
     ORDER BY created_at DESC, id DESC
@@ -121,6 +124,7 @@ func (q *Queries) ListChatMessagesByRoom(ctx context.Context, arg ListChatMessag
 			&i.Body,
 			&i.ImageKey,
 			&i.CreatedAt,
+			&i.ClientMessageID,
 		); err != nil {
 			return nil, err
 		}

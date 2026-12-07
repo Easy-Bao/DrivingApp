@@ -464,13 +464,13 @@ func TestPicturesUsePrivateStorageAndRoomAuthorization(t *testing.T) {
 	if err := png.Encode(&picture, image.NewRGBA(image.Rect(0, 0, 2, 2))); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := service.SendImage(context.Background(), "ride-1", "7", []byte("not an image")); !errors.Is(err, domain.ErrInvalidMessage) {
+	if _, err := service.SendImage(context.Background(), "ride-1", "7", "", []byte("not an image")); !errors.Is(err, domain.ErrInvalidMessage) {
 		t.Fatalf("invalid image: %v", err)
 	}
-	if _, err := service.SendImage(context.Background(), "ride-1", "outsider", picture.Bytes()); !errors.Is(err, domain.ErrForbidden) {
+	if _, err := service.SendImage(context.Background(), "ride-1", "outsider", "", picture.Bytes()); !errors.Is(err, domain.ErrForbidden) {
 		t.Fatalf("outsider image: %v", err)
 	}
-	message, err := service.SendImage(context.Background(), "ride-1", "7", picture.Bytes())
+	message, err := service.SendImage(context.Background(), "ride-1", "7", "", picture.Bytes())
 	if err != nil || message.ID == "" || message.ImageKey == "" {
 		t.Fatalf("send picture = %#v, %v", message, err)
 	}
@@ -483,7 +483,7 @@ func TestPicturesUsePrivateStorageAndRoomAuthorization(t *testing.T) {
 	}
 	history.locked = true
 	storesBeforeLocked := pictures.storeCalls
-	if _, err := service.SendImage(context.Background(), "ride-1", "7", picture.Bytes()); !errors.Is(err, domain.ErrRoomLocked) {
+	if _, err := service.SendImage(context.Background(), "ride-1", "7", "", picture.Bytes()); !errors.Is(err, domain.ErrRoomLocked) {
 		t.Fatalf("already-locked picture upload error = %v, want %v", err, domain.ErrRoomLocked)
 	}
 	if pictures.storeCalls != storesBeforeLocked || pictures.deleted {
@@ -491,7 +491,7 @@ func TestPicturesUsePrivateStorageAndRoomAuthorization(t *testing.T) {
 	}
 	history.locked = false
 	pictures.onStore = func() { history.locked = true }
-	if _, err := service.SendImage(context.Background(), "ride-1", "7", picture.Bytes()); !errors.Is(err, domain.ErrRoomLocked) || !pictures.deleted {
+	if _, err := service.SendImage(context.Background(), "ride-1", "7", "", picture.Bytes()); !errors.Is(err, domain.ErrRoomLocked) || !pictures.deleted {
 		t.Fatalf("concurrently-locked picture upload: %v, cleanup %v", err, pictures.deleted)
 	}
 }
@@ -627,5 +627,96 @@ func TestChatCanBeClosedAfterTheRideEnds(t *testing.T) {
 	}
 	if !history.locked {
 		t.Fatal("chat was not closed")
+	}
+}
+
+func TestChatRelayStoresAResentClientMessageOnce(t *testing.T) {
+	history := &chatHistory{passengerID: "7", driverID: "8"}
+	publisher := &chatEventPublisher{}
+	service := newChatService(history).WithEventPublisher(publisher)
+	send := func(createdAt string) {
+		t.Helper()
+		if err := service.Relay(context.Background(), domain.Message{
+			ClientMessageID: "c-1",
+			RoomID:          "ride-1",
+			SenderID:        "7",
+			Body:            "Ok",
+			CreatedAt:       createdAt,
+		}); err != nil {
+			t.Fatalf("relay: %v", err)
+		}
+	}
+
+	send("2026-12-07T01:00:00Z")
+	send("2026-12-07T01:00:09Z")
+
+	if len(history.messages) != 1 {
+		t.Fatalf("stored %d messages, want 1", len(history.messages))
+	}
+	if len(publisher.events) != 2 || publisher.events[0].ID != publisher.events[1].ID {
+		t.Fatalf("resend should echo the stored message again, got %d events", len(publisher.events))
+	}
+	var payload struct {
+		ClientMessageID string `json:"client_message_id"`
+		CreatedAt       string `json:"created_at"`
+	}
+	if err := json.Unmarshal(publisher.events[1].Payload, &payload); err != nil {
+		t.Fatal(err)
+	}
+	if payload.ClientMessageID != "c-1" || payload.CreatedAt != "2026-12-07T01:00:00Z" {
+		t.Fatalf("resend echo = %+v, want the first copy", payload)
+	}
+}
+
+func TestChatRelayKeepsClientMessageIDsPerSender(t *testing.T) {
+	history := &chatHistory{passengerID: "7", driverID: "8"}
+	service := newChatService(history)
+	for _, sender := range []string{"7", "8"} {
+		if err := service.Relay(context.Background(), domain.Message{
+			ClientMessageID: "same", RoomID: "ride-1", SenderID: sender, Body: "Here",
+		}); err != nil {
+			t.Fatalf("relay from %s: %v", sender, err)
+		}
+	}
+	if len(history.messages) != 2 || history.messages[0].ID == history.messages[1].ID {
+		t.Fatalf("senders sharing a client ID collided: %#v", history.messages)
+	}
+}
+
+func TestChatRelayRejectsMalformedClientMessageIDs(t *testing.T) {
+	service := newChatService(&chatHistory{passengerID: "7", driverID: "8"})
+	for _, clientMessageID := range []string{"has space", "line\nbreak", string(bytes.Repeat([]byte("a"), 65))} {
+		err := service.Relay(context.Background(), domain.Message{
+			ClientMessageID: clientMessageID, RoomID: "ride-1", SenderID: "7", Body: "Hi",
+		})
+		if !errors.Is(err, domain.ErrInvalidMessage) {
+			t.Fatalf("client ID %q: error = %v, want %v", clientMessageID, err, domain.ErrInvalidMessage)
+		}
+	}
+}
+
+func TestResentPictureReturnsTheFirstUploadWithoutStoringAgain(t *testing.T) {
+	history := &chatHistory{passengerID: "7", driverID: "8"}
+	pictures := &pictureStore{}
+	service := application.NewService(application.Dependencies{History: history, Images: pictures}).WithRideAssignmentLookup(chatAssignmentLookup{assignment: application.RideAssignment{RideID: "ride-1", PassengerID: "7", DriverID: "8", Status: "assigned"}, found: true})
+	var picture bytes.Buffer
+	if err := png.Encode(&picture, image.NewRGBA(image.Rect(0, 0, 2, 2))); err != nil {
+		t.Fatal(err)
+	}
+
+	first, err := service.SendImage(context.Background(), "ride-1", "7", "img-1", picture.Bytes())
+	if err != nil {
+		t.Fatalf("first upload: %v", err)
+	}
+	again, err := service.SendImage(context.Background(), "ride-1", "7", "img-1", picture.Bytes())
+	if err != nil {
+		t.Fatalf("resent upload: %v", err)
+	}
+
+	if again.ID != first.ID || again.ClientMessageID != "img-1" {
+		t.Fatalf("resent upload = %#v, want %#v", again, first)
+	}
+	if pictures.storeCalls != 1 || pictures.deleted || len(history.messages) != 1 {
+		t.Fatalf("resent upload stored again: storeCalls=%d deleted=%v messages=%d", pictures.storeCalls, pictures.deleted, len(history.messages))
 	}
 }

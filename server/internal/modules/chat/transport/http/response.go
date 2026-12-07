@@ -3,9 +3,10 @@ package http
 import "github.com/Easy-Bao/DrivingApp/server/internal/modules/chat/domain"
 
 type MessageResponse struct {
-	ID       string `json:"id"`
-	HasImage bool   `json:"has_image"`
-	ImageURL string `json:"image_url,omitempty"`
+	ID              string `json:"id"`
+	ClientMessageID string `json:"client_message_id,omitempty"`
+	HasImage        bool   `json:"has_image"`
+	ImageURL        string `json:"image_url,omitempty"`
 	// ImageKey repeats ImageURL for legacy clients; never holds the storage key.
 	ImageKey        string `json:"image_key,omitempty"`
 	Seen            bool   `json:"seen"`
@@ -35,7 +36,7 @@ func NewMessageResponse(message domain.Message) MessageResponse {
 		imageURL = domain.ImagePath(message.RoomID, message.ID)
 	}
 	return MessageResponse{
-		ID: message.ID, HasImage: imageURL != "", ImageURL: imageURL, ImageKey: imageURL, Seen: message.Seen,
+		ID: message.ID, ClientMessageID: message.ClientMessageID, HasImage: imageURL != "", ImageURL: imageURL, ImageKey: imageURL, Seen: message.Seen,
 		Text:            message.Body,
 		Message:         message.Body,
 		SenderID:        message.SenderID,

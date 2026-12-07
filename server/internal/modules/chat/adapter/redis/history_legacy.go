@@ -125,17 +125,19 @@ func marshalCanonicalMessage(message domain.Message) ([]byte, error) {
 		message.ID = event.NewID()
 	}
 	return json.Marshal(struct {
-		ID        string `json:"id"`
-		ImageKey  string `json:"image_key,omitempty"`
-		Text      string `json:"text"`
-		SenderID  string `json:"sender_id"`
-		CreatedAt string `json:"created_at"`
+		ID              string `json:"id"`
+		ClientMessageID string `json:"client_message_id,omitempty"`
+		ImageKey        string `json:"image_key,omitempty"`
+		Text            string `json:"text"`
+		SenderID        string `json:"sender_id"`
+		CreatedAt       string `json:"created_at"`
 	}{
-		ID:        message.ID,
-		ImageKey:  message.ImageKey,
-		Text:      message.Body,
-		SenderID:  message.SenderID,
-		CreatedAt: message.CreatedAt,
+		ID:              message.ID,
+		ClientMessageID: message.ClientMessageID,
+		ImageKey:        message.ImageKey,
+		Text:            message.Body,
+		SenderID:        message.SenderID,
+		CreatedAt:       message.CreatedAt,
 	})
 }
 
@@ -175,13 +177,14 @@ func decodeStoredMessages(roomID string, fields map[string]string, items []strin
 		through, throughErr := time.Parse(time.RFC3339Nano, fields["read:"+peerID])
 		seen := createdErr == nil && throughErr == nil && !created.IsZero() && !through.IsZero() && !created.After(through)
 		result = append(result, domain.Message{
-			ID:        value.ID,
-			ImageKey:  value.ImageKey,
-			Seen:      seen,
-			RoomID:    roomID,
-			SenderID:  senderID,
-			Body:      body,
-			CreatedAt: createdAt,
+			ID:              value.ID,
+			ClientMessageID: value.ClientMessageID,
+			ImageKey:        value.ImageKey,
+			Seen:            seen,
+			RoomID:          roomID,
+			SenderID:        senderID,
+			Body:            body,
+			CreatedAt:       createdAt,
 		})
 	}
 	return result

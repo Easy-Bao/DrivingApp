@@ -28,10 +28,11 @@ func (handler *EventHandler) Handle(ctx context.Context, event ClientEvent) erro
 			body = event.Text
 		}
 		return handler.service.Relay(ctx, domain.Message{
-			RoomID:    event.RoomID,
-			SenderID:  event.SenderID,
-			Body:      body,
-			CreatedAt: time.Now().UTC().Format(time.RFC3339Nano),
+			ClientMessageID: event.ClientMessageID,
+			RoomID:          event.RoomID,
+			SenderID:        event.SenderID,
+			Body:            body,
+			CreatedAt:       time.Now().UTC().Format(time.RFC3339Nano),
 		})
 	case "typing":
 		if !event.HasTyping {

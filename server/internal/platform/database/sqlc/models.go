@@ -58,12 +58,13 @@ type BookingReference struct {
 }
 
 type ChatMessage struct {
-	ID        string             `db:"id"`
-	RoomID    string             `db:"room_id"`
-	SenderID  string             `db:"sender_id"`
-	Body      string             `db:"body"`
-	ImageKey  string             `db:"image_key"`
-	CreatedAt pgtype.Timestamptz `db:"created_at"`
+	ID              string             `db:"id"`
+	RoomID          string             `db:"room_id"`
+	SenderID        string             `db:"sender_id"`
+	Body            string             `db:"body"`
+	ImageKey        string             `db:"image_key"`
+	CreatedAt       pgtype.Timestamptz `db:"created_at"`
+	ClientMessageID string             `db:"client_message_id"`
 }
 
 type ChatRoom struct {

@@ -525,3 +525,24 @@ func TestChatMessageEventsGiveAFetchPathNotTheStorageKey(t *testing.T) {
 		})
 	}
 }
+
+func TestChatMessageEventsEchoTheSendersClientMessageID(t *testing.T) {
+	protocol := &ConnectionProtocol{}
+	envelope, err := event.New("message-1", event.ChatMessageCreated, time.Now().UTC(), event.Scope{RoomID: "303"}, map[string]any{
+		"client_message_id": "c-1", "sender_id": "9", "text": "Ok", "created_at": "2026-10-10T10:00:00Z",
+	})
+	if err != nil {
+		t.Fatalf("New() error = %v", err)
+	}
+	encoded, err := protocol.EncodeEnvelope(envelope)
+	if err != nil {
+		t.Fatalf("EncodeEnvelope() error = %v", err)
+	}
+	var outbound map[string]any
+	if err := json.Unmarshal(encoded, &outbound); err != nil {
+		t.Fatal(err)
+	}
+	if outbound["client_message_id"] != "c-1" || outbound["id"] != "message-1" {
+		t.Fatalf("outbound = %#v", outbound)
+	}
+}

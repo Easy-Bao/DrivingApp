@@ -8,13 +8,14 @@ import (
 )
 
 type ClientEvent struct {
-	Type      string
-	RoomID    string
-	SenderID  string
-	Body      string
-	Text      string
-	IsTyping  bool
-	HasTyping bool
+	Type            string
+	RoomID          string
+	SenderID        string
+	Body            string
+	Text            string
+	ClientMessageID string
+	IsTyping        bool
+	HasTyping       bool
 }
 
 // ParseClientEvent uses exact-key lookups so Unicode-folded keys cannot shadow canonical fields.
@@ -55,8 +56,13 @@ func ParseClientEvent(message []byte) (ClientEvent, error) {
 		if err != nil {
 			return ClientEvent{}, fmt.Errorf("%w: parse chat message event: %w", domain.ErrInvalidMessage, err)
 		}
+		clientMessageID, _, err := decodeExactStringField(fields, "client_message_id")
+		if err != nil {
+			return ClientEvent{}, fmt.Errorf("%w: parse chat message event: %w", domain.ErrInvalidMessage, err)
+		}
 		event.Body = body
 		event.Text = text
+		event.ClientMessageID = clientMessageID
 		return event, nil
 	case "typing":
 		isTyping, hasTyping, err := decodeExactTypingFlag(fields)

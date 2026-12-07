@@ -59,6 +59,7 @@ func TestEventHandlerKeepsServerIdentityAndTimestamp(t *testing.T) {
 		"sender_id":"7",
 		"senderId":"attacker",
 		"text":"hello",
+		"client_message_id":"c-1",
 		"created_at":"2000-01-01T00:00:00Z",
 		"createdAt":"2099-01-01T00:00:00Z"
 	}`))
@@ -69,7 +70,7 @@ func TestEventHandlerKeepsServerIdentityAndTimestamp(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if history.message.SenderID != "7" || history.message.Body != "hello" {
+	if history.message.SenderID != "7" || history.message.Body != "hello" || history.message.ClientMessageID != "c-1" {
 		t.Fatalf("stored message = %#v", history.message)
 	}
 	createdAt, err := time.Parse(time.RFC3339Nano, history.message.CreatedAt)

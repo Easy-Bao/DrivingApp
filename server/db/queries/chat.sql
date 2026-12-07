@@ -43,14 +43,14 @@ LIMIT 1
 FOR UPDATE;
 
 -- name: InsertChatMessage :exec
-INSERT INTO chat_messages (id, room_id, sender_id, body, image_key, created_at)
-VALUES ($1, $2, $3, $4, $5, $6)
+INSERT INTO chat_messages (id, room_id, sender_id, body, image_key, created_at, client_message_id)
+VALUES ($1, $2, $3, $4, $5, $6, $7)
 ON CONFLICT (id) DO NOTHING;
 
 -- name: ListChatMessagesByRoom :many
-SELECT id, room_id, sender_id, body, image_key, created_at
+SELECT id, room_id, sender_id, body, image_key, created_at, client_message_id
 FROM (
-    SELECT id, room_id, sender_id, body, image_key, created_at
+    SELECT id, room_id, sender_id, body, image_key, created_at, client_message_id
     FROM chat_messages
     WHERE room_id = $1
     ORDER BY created_at DESC, id DESC
@@ -59,7 +59,7 @@ FROM (
 ORDER BY created_at ASC, id ASC;
 
 -- name: GetChatMessageByRoomAndID :one
-SELECT id, room_id, sender_id, body, image_key, created_at
+SELECT id, room_id, sender_id, body, image_key, created_at, client_message_id
 FROM chat_messages
 WHERE room_id = $1
   AND id = $2

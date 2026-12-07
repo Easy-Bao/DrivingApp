@@ -172,11 +172,12 @@ func (protocol *ConnectionProtocol) EncodeEnvelope(envelope events.Envelope) ([]
 	switch envelope.Type {
 	case events.ChatMessageCreated:
 		var payload struct {
-			SenderID  string `json:"sender_id"`
-			HasImage  bool   `json:"has_image"`
-			ImageKey  string `json:"image_key,omitempty"`
-			Text      string `json:"text"`
-			CreatedAt string `json:"created_at"`
+			ClientMessageID string `json:"client_message_id"`
+			SenderID        string `json:"sender_id"`
+			HasImage        bool   `json:"has_image"`
+			ImageKey        string `json:"image_key,omitempty"`
+			Text            string `json:"text"`
+			CreatedAt       string `json:"created_at"`
 		}
 		if err := json.Unmarshal(envelope.Payload, &payload); err != nil {
 			return nil, fmt.Errorf("decode chat message event: %w", err)
@@ -190,26 +191,28 @@ func (protocol *ConnectionProtocol) EncodeEnvelope(envelope events.Envelope) ([]
 			imageURL = domain.ImagePath(envelope.Scope.RoomID, envelope.ID)
 		}
 		return json.Marshal(struct {
-			Type     string `json:"type"`
-			ID       string `json:"id"`
-			RoomID   string `json:"room_id"`
-			SenderID string `json:"sender_id"`
-			HasImage bool   `json:"has_image"`
-			ImageURL string `json:"image_url,omitempty"`
+			Type            string `json:"type"`
+			ID              string `json:"id"`
+			ClientMessageID string `json:"client_message_id,omitempty"`
+			RoomID          string `json:"room_id"`
+			SenderID        string `json:"sender_id"`
+			HasImage        bool   `json:"has_image"`
+			ImageURL        string `json:"image_url,omitempty"`
 			// ImageKey repeats ImageURL for legacy clients; never holds the storage key.
 			ImageKey  string `json:"image_key,omitempty"`
 			Text      string `json:"text"`
 			CreatedAt string `json:"created_at"`
 		}{
-			Type:      "message",
-			ID:        envelope.ID,
-			RoomID:    envelope.Scope.RoomID,
-			SenderID:  payload.SenderID,
-			HasImage:  hasImage,
-			ImageURL:  imageURL,
-			ImageKey:  imageURL,
-			Text:      payload.Text,
-			CreatedAt: payload.CreatedAt,
+			Type:            "message",
+			ID:              envelope.ID,
+			ClientMessageID: payload.ClientMessageID,
+			RoomID:          envelope.Scope.RoomID,
+			SenderID:        payload.SenderID,
+			HasImage:        hasImage,
+			ImageURL:        imageURL,
+			ImageKey:        imageURL,
+			Text:            payload.Text,
+			CreatedAt:       payload.CreatedAt,
 		})
 	case events.ChatMessagesRead:
 		var payload struct {

@@ -99,12 +99,13 @@ func (store *HistoryStore) AppendWithParticipants(ctx context.Context, message d
 		return "", "", domain.ErrForbidden
 	}
 	if err := txQueries.InsertChatMessage(ctx, databasepostgres.InsertChatMessageParams{
-		ID:        message.ID,
-		RoomID:    message.RoomID,
-		SenderID:  message.SenderID,
-		Body:      message.Body,
-		ImageKey:  message.ImageKey,
-		CreatedAt: pgtype.Timestamptz{Time: createdAt, Valid: true},
+		ID:              message.ID,
+		RoomID:          message.RoomID,
+		SenderID:        message.SenderID,
+		Body:            message.Body,
+		ImageKey:        message.ImageKey,
+		CreatedAt:       pgtype.Timestamptz{Time: createdAt, Valid: true},
+		ClientMessageID: message.ClientMessageID,
 	}); err != nil {
 		return "", "", fmt.Errorf("insert chat message: %w", err)
 	}
@@ -195,12 +196,13 @@ func (store *HistoryStore) FindMessage(ctx context.Context, roomID, messageID st
 		createdAt = row.CreatedAt.Time.UTC().Format(time.RFC3339Nano)
 	}
 	return domain.Message{
-		ID:        row.ID,
-		ImageKey:  row.ImageKey,
-		RoomID:    row.RoomID,
-		SenderID:  row.SenderID,
-		Body:      row.Body,
-		CreatedAt: createdAt,
+		ID:              row.ID,
+		ClientMessageID: row.ClientMessageID,
+		ImageKey:        row.ImageKey,
+		RoomID:          row.RoomID,
+		SenderID:        row.SenderID,
+		Body:            row.Body,
+		CreatedAt:       createdAt,
 	}, true, nil
 }
 
@@ -307,12 +309,13 @@ func (store *HistoryStore) ImportRoomState(ctx context.Context, snapshot LegacyR
 		}
 		createdAt := parseMessageTimeOrNow(msg.CreatedAt)
 		if err := txQueries.InsertChatMessage(ctx, databasepostgres.InsertChatMessageParams{
-			ID:        msg.ID,
-			RoomID:    snapshot.RoomID,
-			SenderID:  msg.SenderID,
-			Body:      msg.Body,
-			ImageKey:  msg.ImageKey,
-			CreatedAt: pgtype.Timestamptz{Time: createdAt, Valid: true},
+			ID:              msg.ID,
+			RoomID:          snapshot.RoomID,
+			SenderID:        msg.SenderID,
+			Body:            msg.Body,
+			ImageKey:        msg.ImageKey,
+			CreatedAt:       pgtype.Timestamptz{Time: createdAt, Valid: true},
+			ClientMessageID: msg.ClientMessageID,
 		}); err != nil {
 			return fmt.Errorf("migrate chat message %q: %w", msg.ID, err)
 		}
@@ -354,13 +357,14 @@ func mapPostgresMessage(row databasepostgres.ChatMessage, room databasepostgres.
 		!peerReadThrough.Time.IsZero() &&
 		!createdTime.After(peerReadThrough.Time.UTC())
 	return domain.Message{
-		ID:        row.ID,
-		ImageKey:  row.ImageKey,
-		Seen:      seen,
-		RoomID:    row.RoomID,
-		SenderID:  row.SenderID,
-		Body:      row.Body,
-		CreatedAt: createdAt,
+		ID:              row.ID,
+		ClientMessageID: row.ClientMessageID,
+		ImageKey:        row.ImageKey,
+		Seen:            seen,
+		RoomID:          row.RoomID,
+		SenderID:        row.SenderID,
+		Body:            row.Body,
+		CreatedAt:       createdAt,
 	}
 }
 
