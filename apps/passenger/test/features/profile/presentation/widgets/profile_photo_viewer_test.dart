@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:ui' show DisplayFeature, DisplayFeatureState, DisplayFeatureType;
 
 import 'package:core_domain/core_domain.dart';
 import 'package:design_system/design_system.dart';
@@ -19,13 +20,16 @@ void main() {
     required AvatarImage? image,
     Rect? sourceRect,
     bool disableAnimations = false,
+    List<DisplayFeature> displayFeatures = const <DisplayFeature>[],
   }) {
     return Builder(
       builder: (context) => MaterialApp(
         theme: AppTheme.main,
         builder: (context, child) => MediaQuery(
-          data: MediaQuery.of(context)
-              .copyWith(disableAnimations: disableAnimations),
+          data: MediaQuery.of(context).copyWith(
+            disableAnimations: disableAnimations,
+            displayFeatures: displayFeatures,
+          ),
           child: child!,
         ),
         onGenerateRoute: (_) => AppTransitionPage<void>.push(
@@ -254,4 +258,67 @@ void main() {
     expect(circleRect.width, closeTo(350, 0.5));
     expect(circleRect.center.dy, closeTo(viewerRect.center.dy, 0.5));
   });
+
+  testWidgets(
+    'scopes route semantics and stays within the anchored sub-screen on hinge displays',
+    (tester) async {
+      tester.view.physicalSize = const Size(800, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      const hinge = DisplayFeature(
+        bounds: Rect.fromLTWH(390, 0, 20, 844),
+        type: DisplayFeatureType.hinge,
+        state: DisplayFeatureState.postureFlat,
+      );
+      const sourceRect = Rect.fromLTWH(557, 112, 96, 96);
+
+      await tester.pumpWidget(
+        buildHost(
+          imagePath: '',
+          image: validPng,
+          sourceRect: sourceRect,
+          displayFeatures: const <DisplayFeature>[hinge],
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const ValueKey<String>('open-photo-viewer')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 60));
+
+      final viewerFinder = find.byKey(
+        const ValueKey<String>('passenger-photo-viewer'),
+      );
+      final routeSemantics = tester
+          .widgetList<Semantics>(
+            find.ancestor(of: viewerFinder, matching: find.byType(Semantics)),
+          )
+          .where(
+            (widget) =>
+                widget.properties.scopesRoute == true &&
+                widget.explicitChildNodes,
+          );
+      expect(routeSemantics, isNotEmpty);
+
+      final viewerRect = tester.getRect(viewerFinder);
+      expect(viewerRect.left, closeTo(410, 0.5));
+      expect(viewerRect.width, closeTo(390, 0.5));
+
+      final circleFinder = find.byKey(
+        const ValueKey<String>('passenger-photo-viewer-circle'),
+      );
+      final openingRect = tester.getRect(circleFinder);
+      expect(openingRect.left, greaterThanOrEqualTo(viewerRect.left));
+      expect(openingRect.right, lessThanOrEqualTo(viewerRect.right));
+      expect(openingRect.center.dx, closeTo(viewerRect.center.dx, 1.0));
+      expect(openingRect.center.dy, greaterThan(sourceRect.center.dy));
+      expect(openingRect.center.dy, lessThan(viewerRect.center.dy));
+
+      await tester.pumpAndSettle();
+      final settledRect = tester.getRect(circleFinder);
+      expect(settledRect.center.dx, closeTo(viewerRect.center.dx, 0.5));
+      expect(settledRect.center.dy, closeTo(viewerRect.center.dy, 0.5));
+    },
+  );
 }

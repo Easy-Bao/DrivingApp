@@ -645,6 +645,22 @@ void main() {
       await tester.tap(
         find.byKey(const ValueKey<String>('passenger-photo-viewer-close')),
       );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 60));
+
+      final sourceVisibilityDuringDismiss = tester.widget<Visibility>(
+        find
+            .ancestor(
+              of: find.byKey(
+                const ValueKey<String>('passenger-profile-avatar'),
+                skipOffstage: false,
+              ),
+              matching: find.byType(Visibility),
+            )
+            .first,
+      );
+      expect(sourceVisibilityDuringDismiss.visible, isFalse);
+
       await tester.pumpAndSettle();
 
       expect(

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
@@ -20,16 +21,16 @@ Future<void> showProfilePhotoViewer(
   final reduceMotion = AppMotion.reduceMotion(context);
   final barrierLabel = MaterialLocalizations.of(context)
       .modalBarrierDismissLabel;
-  return navigator.push<void>(
-    _ProfilePhotoViewerRoute(
-      themes: themes,
-      barrierLabel: barrierLabel,
-      reduceMotion: reduceMotion,
-      imagePath: imagePath,
-      image: image,
-      sourceRect: sourceRect,
-    ),
+  final route = _ProfilePhotoViewerRoute(
+    themes: themes,
+    barrierLabel: barrierLabel,
+    reduceMotion: reduceMotion,
+    imagePath: imagePath,
+    image: image,
+    sourceRect: sourceRect,
   );
+  unawaited(navigator.push<void>(route));
+  return route.completed;
 }
 
 class _ProfilePhotoViewerRoute extends PopupRoute<void> {
@@ -97,20 +98,74 @@ class _ProfilePhotoViewerRoute extends PopupRoute<void> {
     super.dispose();
   }
 
+  static Rect _selectedSubScreen(BuildContext context, {Offset? anchorPoint}) {
+    final mediaQuery = MediaQuery.of(context);
+    final size = mediaQuery.size;
+    final subScreens = DisplayFeatureSubScreen.subScreensInBounds(
+      Offset.zero & size,
+      DisplayFeatureSubScreen.avoidBounds(mediaQuery),
+    );
+    final rawAnchor =
+        anchorPoint ??
+        switch (Directionality.maybeOf(context) ?? TextDirection.ltr) {
+          TextDirection.rtl => const Offset(double.maxFinite, 0),
+          TextDirection.ltr => Offset.zero,
+        };
+    final anchor = Offset(
+      rawAnchor.dx.clamp(0.0, size.width).toDouble(),
+      rawAnchor.dy.clamp(0.0, size.height).toDouble(),
+    );
+    var closest = subScreens.first;
+    var bestDistance = _distanceToRect(anchor, closest);
+    for (final screen in subScreens.skip(1)) {
+      final distance = _distanceToRect(anchor, screen);
+      if (distance < bestDistance) {
+        closest = screen;
+        bestDistance = distance;
+      }
+    }
+    return closest;
+  }
+
+  static double _distanceToRect(Offset point, Rect rect) {
+    final dx = point.dx < rect.left
+        ? rect.left - point.dx
+        : point.dx > rect.right
+        ? point.dx - rect.right
+        : 0.0;
+    final dy = point.dy < rect.top
+        ? rect.top - point.dy
+        : point.dy > rect.bottom
+        ? point.dy - rect.bottom
+        : 0.0;
+    return Offset(dx, dy).distance;
+  }
+
   @override
   Widget buildPage(
     BuildContext context,
     Animation<double> animation,
     Animation<double> secondaryAnimation,
   ) {
-    return themes.wrap(
-      ProfilePhotoViewer(
-        imagePath: imagePath,
-        image: image,
-        sourceRect: sourceRect,
-        flightAnimation: _flightAnimation,
-        backdropAnimation: _backdropAnimation,
-        chromeAnimation: _chromeAnimation,
+    final anchorPoint = sourceRect?.center;
+    final subScreen = _selectedSubScreen(context, anchorPoint: anchorPoint);
+    final localSourceRect = sourceRect?.shift(-subScreen.topLeft);
+
+    return Semantics(
+      scopesRoute: true,
+      explicitChildNodes: true,
+      child: DisplayFeatureSubScreen(
+        anchorPoint: anchorPoint,
+        child: themes.wrap(
+          ProfilePhotoViewer(
+            imagePath: imagePath,
+            image: image,
+            sourceRect: localSourceRect,
+            flightAnimation: _flightAnimation,
+            backdropAnimation: _backdropAnimation,
+            chromeAnimation: _chromeAnimation,
+          ),
+        ),
       ),
     );
   }
