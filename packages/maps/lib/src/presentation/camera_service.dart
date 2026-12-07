@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show PlatformDispatcher;
 import 'package:foundation/foundation.dart';
 import 'package:mapbox_maps_flutter/mapbox_maps_flutter.dart' as mapbox;
 import 'package:material_ui/material_ui.dart';
@@ -23,6 +24,7 @@ class MapCameraService._() {
     double? zoom,
     EdgeInsets? viewportPadding,
     bool animate = true,
+    Duration duration = const Duration(milliseconds: 550),
   }) => traceTimelineStage('maps.camera.move', () async {
     final camera = mapbox.CameraOptions(
       center: mapbox.Point(coordinates: mapbox.Position(longitude, latitude)),
@@ -37,12 +39,15 @@ class MapCameraService._() {
             ),
     );
 
-    if (animate) {
+    final shouldAnimate =
+        animate &&
+        !PlatformDispatcher.instance.accessibilityFeatures.disableAnimations;
+    if (shouldAnimate) {
       await traceTimelineStage(
         'maps.camera.fly_to',
-        () => controller.native.flyTo(
+        () => controller.native.easeTo(
           camera,
-          mapbox.MapAnimationOptions(duration: 800),
+          mapbox.MapAnimationOptions(duration: duration.inMilliseconds),
         ),
       );
     } else {
@@ -80,6 +85,8 @@ class MapCameraService._() {
     double padding = 80.0,
     EdgeInsets? viewportPadding,
     double? maxZoom,
+    bool animate = true,
+    Duration duration = const Duration(milliseconds: 650),
   }) => traceTimelineStage('maps.camera.fit_bounds', () async {
     if (points.isEmpty) return;
 
@@ -130,13 +137,23 @@ class MapCameraService._() {
       maxZoom ?? _defaultFitBoundsMaxZoom,
     );
 
-    await traceTimelineStage(
-      'maps.camera.fly_to_bounds',
-      () => controller.native.flyTo(
-        cameraToShow,
-        mapbox.MapAnimationOptions(duration: 1000),
-      ),
-    );
+    final shouldAnimate =
+        animate &&
+        !PlatformDispatcher.instance.accessibilityFeatures.disableAnimations;
+    if (shouldAnimate) {
+      await traceTimelineStage(
+        'maps.camera.fly_to_bounds',
+        () => controller.native.easeTo(
+          cameraToShow,
+          mapbox.MapAnimationOptions(duration: duration.inMilliseconds),
+        ),
+      );
+    } else {
+      await traceTimelineStage(
+        'maps.camera.set_bounds',
+        () => controller.native.setCamera(cameraToShow),
+      );
+    }
   });
 
   static mapbox.CameraOptions _limitZoom(

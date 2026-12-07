@@ -239,15 +239,15 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
       if (!mounted || !_scrollController.hasClients) return;
       final position = _scrollController.position;
       if (position.pixels <= position.minScrollExtent) return;
-      if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) {
+      if (AppMotion.reduceMotion(context)) {
         _scrollController.jumpTo(position.minScrollExtent);
         return;
       }
       unawaited(
         _scrollController.animateTo(
           position.minScrollExtent,
-          duration: const Duration(milliseconds: 320),
-          curve: Curves.easeOutCubic,
+          duration: AppMotion.medium,
+          curve: AppMotion.easeOut,
         ),
       );
     });
@@ -360,7 +360,10 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
             child: Center(
               child: SizedBox.square(
                 dimension: 20,
-                child: CircularProgressIndicator(strokeWidth: 2),
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  semanticsLabel: 'Loading older messages',
+                ),
               ),
             ),
           );
@@ -445,12 +448,17 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                     child: IconButton.filledTonal(
                       tooltip: widget.config.callTooltip,
                       onPressed: _isCalling ? null : _callPeer,
-                      style: IconButton.styleFrom(
-                        backgroundColor: colors.surfaceContainerHigh,
-                        foregroundColor: colors.onSurface,
-                        enableFeedback: false,
-                        splashFactory: NoSplash.splashFactory,
-                      ),
+                      style:
+                          IconButton.styleFrom(
+                            backgroundColor: colors.surfaceContainerHigh,
+                            foregroundColor: colors.onSurface,
+                            enableFeedback: false,
+                            splashFactory: NoSplash.splashFactory,
+                          ).copyWith(
+                            overlayColor: AppQuietInteraction.focusOverlay(
+                              colors.primary,
+                            ),
+                          ),
                       icon: _isCalling
                           ? SizedBox.square(
                               dimension: 18,
@@ -476,14 +484,21 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
             body: Column(
               children: [
                 Divider(height: 1, color: hairline),
-                if (state.errorMessage != null &&
-                    !state.isAccessDenied &&
-                    !state.isRoomLocked &&
-                    messages.isNotEmpty)
-                  ChatConnectionErrorBanner(
-                    message: state.errorMessage!,
-                    onRetry: () => unawaited(_retryConnection()),
-                  ),
+                AnimatedSize(
+                  duration: AppMotion.resolveDuration(context, AppMotion.fast),
+                  curve: AppMotion.easeOut,
+                  alignment: Alignment.topCenter,
+                  child:
+                      state.errorMessage != null &&
+                          !state.isAccessDenied &&
+                          !state.isRoomLocked &&
+                          messages.isNotEmpty
+                      ? ChatConnectionErrorBanner(
+                          message: state.errorMessage!,
+                          onRetry: () => unawaited(_retryConnection()),
+                        )
+                      : const SizedBox(width: double.infinity),
+                ),
                 Expanded(
                   child: messages.isEmpty && !state.isPeerTyping
                       ? ChatEmptyState(
@@ -504,11 +519,11 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                         state.errorMessage == null &&
                         draft.text.isEmpty;
                     return AnimatedSize(
-                      duration:
-                          MediaQuery.maybeDisableAnimationsOf(context) ?? false
-                          ? Duration.zero
-                          : const Duration(milliseconds: 200),
-                      curve: Curves.easeOutCubic,
+                      duration: AppMotion.resolveDuration(
+                        context,
+                        AppMotion.fast,
+                      ),
+                      curve: AppMotion.easeOut,
                       child: visible
                           ? Padding(
                               padding: const EdgeInsets.only(

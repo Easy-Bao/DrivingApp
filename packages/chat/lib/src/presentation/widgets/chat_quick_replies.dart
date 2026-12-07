@@ -14,7 +14,7 @@ class const ChatQuickReplies({
     if (replies.isEmpty) return const SizedBox.shrink();
     final colors = context.colorScheme;
     return SizedBox(
-      height: 40,
+      height: AppSize.minimumTouchTarget,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
@@ -26,7 +26,7 @@ class const ChatQuickReplies({
           return Semantics(
             button: true,
             label: 'Send quick reply $reply',
-            child: Center(
+            child: AppPressable(
               child: Material(
                 type: MaterialType.transparency,
                 child: InkWell(
@@ -37,20 +37,27 @@ class const ChatQuickReplies({
                     colors.primary,
                   ),
                   onTap: () => onSelected(reply),
-                  child: Ink(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: AppSpacing.sm,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      minHeight: AppSize.minimumTouchTarget,
                     ),
-                    decoration: BoxDecoration(
-                      color: colors.surfaceContainerHigh,
-                      borderRadius: BorderRadius.circular(AppRadius.pill),
-                    ),
-                    child: Text(
-                      reply,
-                      style: context.textStyles.labelLarge?.copyWith(
-                        fontWeight: FontWeight.w500,
-                        color: colors.onSurface,
+                    child: Center(
+                      child: Ink(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.lg,
+                          vertical: AppSpacing.sm,
+                        ),
+                        decoration: BoxDecoration(
+                          color: colors.surfaceContainerHigh,
+                          borderRadius: BorderRadius.circular(AppRadius.pill),
+                        ),
+                        child: Text(
+                          reply,
+                          style: context.textStyles.labelLarge?.copyWith(
+                            fontWeight: FontWeight.w500,
+                            color: colors.onSurface,
+                          ),
+                        ),
                       ),
                     ),
                   ),

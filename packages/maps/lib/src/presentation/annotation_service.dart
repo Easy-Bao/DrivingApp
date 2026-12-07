@@ -2,7 +2,9 @@ import 'dart:developer' as dev;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
-import 'package:flutter/foundation.dart' show defaultTargetPlatform;
+import 'package:design_system/design_system.dart';
+import 'package:flutter/foundation.dart'
+    show PlatformDispatcher, defaultTargetPlatform;
 import 'package:foundation/foundation.dart';
 import 'package:mapbox_maps_flutter/mapbox_maps_flutter.dart' as mapbox;
 import 'package:maps/src/presentation/camera_service.dart';
@@ -200,7 +202,10 @@ class MapAnnotationService._() {
     annotation.iconSize = iconSize;
     annotation.iconRotate = targetBearing;
     annotation.symbolSortKey = sortKey;
-    if (animate) {
+    final shouldAnimate =
+        animate &&
+        !PlatformDispatcher.instance.accessibilityFeatures.disableAnimations;
+    if (shouldAnimate) {
       await traceTimelineStage(
         'maps.marker.animate_8_updates',
         () => _animateMarker(
@@ -250,7 +255,7 @@ class MapAnnotationService._() {
       if (_animationGenerationByManager[annotationManager] != generation) {
         return;
       }
-      final progress = Curves.easeInOut.transform(frame / frameCount);
+      final progress = AppMotion.easeOut.transform(frame / frameCount);
       final nextLongitude =
           ui.lerpDouble(startLongitude, targetLongitude, progress) ??
           targetLongitude;

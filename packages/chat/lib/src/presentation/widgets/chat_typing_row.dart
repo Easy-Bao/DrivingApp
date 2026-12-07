@@ -12,20 +12,20 @@ class const ChatTypingRow({
   @override
   Widget build(BuildContext context) {
     final colors = context.colorScheme;
-    final reduceMotion = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
     return AnimatedSwitcher(
-      duration: reduceMotion
-          ? Duration.zero
-          : const Duration(milliseconds: 220),
-      switchInCurve: Curves.easeOutCubic,
-      switchOutCurve: Curves.easeInCubic,
+      duration: AppMotion.resolveDuration(context, AppMotion.medium),
+      switchInCurve: AppMotion.easeOut,
+      switchOutCurve: AppMotion.easeOutReverse,
       transitionBuilder: (child, animation) => SizeTransition(
         sizeFactor: animation,
         alignment: AlignmentDirectional.bottomStart,
         child: FadeTransition(
           opacity: animation,
           child: ScaleTransition(
-            scale: Tween<double>(begin: 0.85, end: 1).animate(animation),
+            scale: Tween<double>(
+              begin: AppMotion.enterScale,
+              end: 1.0,
+            ).animate(animation),
             alignment: Alignment.bottomLeft,
             child: child,
           ),
@@ -40,10 +40,10 @@ class const ChatTypingRow({
                 dotColor: colors.onSurfaceVariant,
                 semanticLabel: '$peerName is typing',
                 borderRadius: const BorderRadius.only(
-                  topLeft: Radius.circular(20),
-                  topRight: Radius.circular(20),
+                  topLeft: Radius.circular(AppRadius.xl),
+                  topRight: Radius.circular(AppRadius.xl),
                   bottomLeft: Radius.circular(6),
-                  bottomRight: Radius.circular(20),
+                  bottomRight: Radius.circular(AppRadius.xl),
                 ),
               ),
             )

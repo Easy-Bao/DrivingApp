@@ -16,7 +16,7 @@ class const ChatMessageBubble({
   this.showsDay = false,
   this.onRetry,
 }) extends StatelessWidget {
-  static const _roundRadius = Radius.circular(20);
+  static const _roundRadius = Radius.circular(AppRadius.xl);
   static const _joinedRadius = Radius.circular(6);
 
   final ChatMessage message;
@@ -73,7 +73,12 @@ class const ChatMessageBubble({
               ),
             ),
           );
-    if (isFailed) bubble = Opacity(opacity: 0.6, child: bubble);
+    bubble = AnimatedOpacity(
+      opacity: isFailed ? 0.6 : 1.0,
+      duration: AppMotion.resolveDuration(context, AppMotion.fast),
+      curve: AppMotion.easeOut,
+      child: bubble,
+    );
     // A failed picture still opens on tap, so its label carries the retry.
     if (canRetry && !message.hasImage) {
       bubble = Semantics(
@@ -86,6 +91,11 @@ class const ChatMessageBubble({
         ),
       );
     }
+
+    final maxBubbleWidth = (MediaQuery.sizeOf(context).width * 0.76).clamp(
+      0.0,
+      AppLayout.pageMaxWidth * 0.76,
+    );
 
     return Padding(
       padding: EdgeInsets.only(top: isFirstInGroup ? AppSpacing.md : 2),
@@ -101,9 +111,7 @@ class const ChatMessageBubble({
                   ? Alignment.centerRight
                   : Alignment.centerLeft,
               child: ConstrainedBox(
-                constraints: BoxConstraints(
-                  maxWidth: MediaQuery.sizeOf(context).width * 0.76,
-                ),
+                constraints: BoxConstraints(maxWidth: maxBubbleWidth),
                 child: Column(
                   crossAxisAlignment: isOutgoing
                       ? CrossAxisAlignment.end
@@ -137,7 +145,11 @@ class const _MessageMeta({required this.message, required this.isOutgoing})
     final isSeen = status == ChatMessageDeliveryStatus.seen;
     final isDelivered = status == ChatMessageDeliveryStatus.delivered || isSeen;
     return Padding(
-      padding: const EdgeInsets.only(top: 4, left: 4, right: 4),
+      padding: const EdgeInsets.only(
+        top: AppSpacing.xs,
+        left: AppSpacing.xs,
+        right: AppSpacing.xs,
+      ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -148,7 +160,7 @@ class const _MessageMeta({required this.message, required this.isOutgoing})
             ),
           ),
           if (isOutgoing) ...[
-            const SizedBox(width: 4),
+            const SizedBox(width: AppSpacing.xs),
             AppChatDeliveryIndicator(
               isSending: status == ChatMessageDeliveryStatus.sending,
               isDelivered: isDelivered,
@@ -178,11 +190,40 @@ class const _FailedLabel({required this.canRetry, this.onRetry})
         fontWeight: FontWeight.w500,
       ),
     );
-    return Padding(
-      padding: const EdgeInsets.only(top: 4, left: 4, right: 4),
-      child: Semantics(
-        liveRegion: true,
-        child: canRetry ? GestureDetector(onTap: onRetry, child: label) : label,
+    if (!canRetry) {
+      return Padding(
+        padding: const EdgeInsets.only(
+          top: AppSpacing.xs,
+          left: AppSpacing.xs,
+          right: AppSpacing.xs,
+        ),
+        child: Semantics(liveRegion: true, child: label),
+      );
+    }
+    return Semantics(
+      button: true,
+      liveRegion: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onRetry,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(
+            minHeight: AppSize.minimumTouchTarget,
+            minWidth: AppSize.minimumTouchTarget,
+          ),
+          child: Align(
+            alignment: Alignment.centerRight,
+            widthFactor: 1,
+            heightFactor: 1,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.xs,
+                vertical: AppSpacing.sm,
+              ),
+              child: label,
+            ),
+          ),
+        ),
       ),
     );
   }

@@ -22,13 +22,13 @@ class const LegalDocumentPage({
   @override
   Widget build(BuildContext context) {
     final colorScheme = context.colorScheme;
-    final textTheme = Theme.of(context).textTheme;
+    final textTheme = context.textStyles;
     final contact = supportEmail?.trim();
 
     return AppSecondaryPage(
       title: pageTitle,
       onBack: onBack,
-      maxWidth: 600,
+      maxWidth: AppLayout.pageMaxWidth,
       child: LayoutBuilder(
         builder: (context, constraints) {
           final horizontalPadding = constraints.maxWidth < 360
@@ -41,7 +41,7 @@ class const LegalDocumentPage({
                 horizontalPadding,
                 AppSpacing.md,
                 horizontalPadding,
-                48,
+                AppSpacing.xxxl,
               ),
               children: [
                 Semantics(
@@ -78,14 +78,14 @@ class const LegalDocumentPage({
                     Divider(
                       height: 1,
                       thickness: 1,
-                      color: colorScheme.outlineVariant.withValues(alpha: 0.65),
+                      color: colorScheme.outlineVariant.withValues(alpha: 0.7),
                     ),
                 ],
                 if (contact != null && contact.isNotEmpty) ...[
                   Divider(
                     height: 1,
                     thickness: 1,
-                    color: colorScheme.outlineVariant.withValues(alpha: 0.65),
+                    color: colorScheme.outlineVariant.withValues(alpha: 0.7),
                   ),
                   const SizedBox(height: AppSpacing.xl),
                   Text(
@@ -116,7 +116,7 @@ class const _LegalSectionView({
   @override
   Widget build(BuildContext context) {
     final colorScheme = context.colorScheme;
-    final textTheme = Theme.of(context).textTheme;
+    final textTheme = context.textStyles;
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.xl),
@@ -147,8 +147,7 @@ class const _LegalSectionView({
                   child: ExcludeSemantics(
                     child: Text(
                       title,
-                      style: textTheme.titleSmall?.copyWith(
-                        fontSize: 15,
+                      style: textTheme.titleMedium?.copyWith(
                         fontWeight: FontWeight.w500,
                         color: colorScheme.onSurface,
                       ),

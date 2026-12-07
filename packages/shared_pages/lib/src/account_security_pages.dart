@@ -85,69 +85,95 @@ class _AppChangePasswordPageState extends State<AppChangePasswordPage> {
     return AppSecondaryPage(
       title: 'Change password',
       onBack: widget.onBack,
-      maxWidth: 600,
+      maxWidth: AppLayout.pageMaxWidth,
       child: AutofillGroup(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(
-            AppLayout.pagePaddingWide,
-            AppSpacing.md,
-            AppLayout.pagePaddingWide,
-            48,
-          ),
-          children: [
-            Text(
-              'You will stay signed in here. Other devices will be signed out.',
-              style: context.textStyles.bodyMedium?.copyWith(
-                color: context.colorScheme.onSurfaceVariant,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final horizontalPadding = constraints.maxWidth < 360
+                ? AppLayout.pagePadding
+                : AppLayout.pagePaddingWide;
+            return ListView(
+              physics: const ClampingScrollPhysics(),
+              padding: EdgeInsets.fromLTRB(
+                horizontalPadding,
+                AppSpacing.md,
+                horizontalPadding,
+                AppSpacing.xxxl,
               ),
-            ),
-            const SizedBox(height: AppSpacing.xl),
-            _PasswordInput(
-              key: const ValueKey<String>('change-password-current'),
-              label: 'Current password',
-              controller: _current,
-              visible: _visible,
-              enabled: !_busy,
-              autofillHint: AutofillHints.password,
-              onToggle: () => setState(() => _visible = !_visible),
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            _PasswordInput(
-              key: const ValueKey<String>('change-password-new'),
-              label: 'New password',
-              controller: _next,
-              visible: _visible,
-              enabled: !_busy,
-              autofillHint: AutofillHints.newPassword,
-              onToggle: () => setState(() => _visible = !_visible),
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            _PasswordInput(
-              key: const ValueKey<String>('change-password-confirm'),
-              label: 'Confirm new password',
-              controller: _confirmation,
-              visible: _visible,
-              enabled: !_busy,
-              autofillHint: AutofillHints.newPassword,
-              onToggle: () => setState(() => _visible = !_visible),
-              onSubmitted: () => unawaited(_submit()),
-            ),
-            _ErrorText(message: _error),
-            const SizedBox(height: AppSpacing.xl),
-            FilledButton(
-              key: const ValueKey<String>('change-password-submit'),
-              onPressed: _busy ? null : () => unawaited(_submit()),
-              style: FilledButton.styleFrom(
-                minimumSize: const Size.fromHeight(AppSize.controlHeight),
-              ),
-              child: _busy
-                  ? const SizedBox.square(
-                      dimension: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Text('Change password'),
-            ),
-          ],
+              children: [
+                Text(
+                  'You will stay signed in here. Other devices will be signed out.',
+                  style: context.textStyles.bodyMedium?.copyWith(
+                    color: context.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.xl),
+                _PasswordInput(
+                  key: const ValueKey<String>('change-password-current'),
+                  label: 'Current password',
+                  controller: _current,
+                  visible: _visible,
+                  enabled: !_busy,
+                  autofillHint: AutofillHints.password,
+                  pluralToggleTooltip: true,
+                  onToggle: () => setState(() => _visible = !_visible),
+                ),
+                const SizedBox(height: AppSpacing.lg),
+                _PasswordInput(
+                  key: const ValueKey<String>('change-password-new'),
+                  label: 'New password',
+                  controller: _next,
+                  visible: _visible,
+                  enabled: !_busy,
+                  autofillHint: AutofillHints.newPassword,
+                  pluralToggleTooltip: true,
+                  onToggle: () => setState(() => _visible = !_visible),
+                ),
+                const SizedBox(height: AppSpacing.lg),
+                _PasswordInput(
+                  key: const ValueKey<String>('change-password-confirm'),
+                  label: 'Confirm new password',
+                  controller: _confirmation,
+                  visible: _visible,
+                  enabled: !_busy,
+                  autofillHint: AutofillHints.newPassword,
+                  pluralToggleTooltip: true,
+                  onToggle: () => setState(() => _visible = !_visible),
+                  onSubmitted: () => unawaited(_submit()),
+                ),
+                _ErrorText(message: _error),
+                const SizedBox(height: AppSpacing.xl),
+                FilledButton(
+                  key: const ValueKey<String>('change-password-submit'),
+                  onPressed: _busy ? null : () => unawaited(_submit()),
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size.fromHeight(AppSize.controlHeight),
+                  ),
+                  child: AnimatedSwitcher(
+                    duration: AppMotion.resolveDuration(
+                      context,
+                      AppMotion.fast,
+                    ),
+                    switchInCurve: AppMotion.easeOut,
+                    switchOutCurve: AppMotion.easeOutReverse,
+                    child: _busy
+                        ? const SizedBox.square(
+                            key: ValueKey<bool>(true),
+                            dimension: 18,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              semanticsLabel: 'Updating password',
+                            ),
+                          )
+                        : const Text(
+                            'Change password',
+                            key: ValueKey<bool>(false),
+                          ),
+                  ),
+                ),
+              ],
+            );
+          },
         ),
       ),
     );
@@ -229,58 +255,93 @@ class _AppDeleteAccountPageState extends State<AppDeleteAccountPage> {
     return AppSecondaryPage(
       title: 'Delete account',
       onBack: widget.onBack,
-      maxWidth: 600,
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(
-          AppLayout.pagePaddingWide,
-          AppSpacing.md,
-          AppLayout.pagePaddingWide,
-          48,
-        ),
-        children: [
-          for (final line in widget.consequences)
-            Padding(
-              padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-              child: Text(
-                '•  $line',
-                style: textStyles.bodyMedium?.copyWith(
-                  color: colorScheme.onSurfaceVariant,
-                  height: 1.45,
+      maxWidth: AppLayout.pageMaxWidth,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final horizontalPadding = constraints.maxWidth < 360
+              ? AppLayout.pagePadding
+              : AppLayout.pagePaddingWide;
+          return ListView(
+            physics: const ClampingScrollPhysics(),
+            padding: EdgeInsets.fromLTRB(
+              horizontalPadding,
+              AppSpacing.md,
+              horizontalPadding,
+              AppSpacing.xxxl,
+            ),
+            children: [
+              for (final line in widget.consequences)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      ExcludeSemantics(
+                        child: Text(
+                          '•  ',
+                          style: textStyles.bodyMedium?.copyWith(
+                            color: colorScheme.onSurfaceVariant,
+                            height: 1.45,
+                          ),
+                        ),
+                      ),
+                      Expanded(
+                        child: Text(
+                          line,
+                          style: textStyles.bodyMedium?.copyWith(
+                            color: colorScheme.onSurfaceVariant,
+                            height: 1.45,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              const SizedBox(height: AppSpacing.lg),
+              _PasswordInput(
+                key: const ValueKey<String>('delete-account-password'),
+                label: 'Password',
+                controller: _password,
+                visible: _visible,
+                enabled: !_busy,
+                autofillHint: AutofillHints.password,
+                pluralToggleTooltip: false,
+                onToggle: () => setState(() => _visible = !_visible),
+                onSubmitted: () => unawaited(_submit()),
+              ),
+              _ErrorText(message: _error),
+              const SizedBox(height: AppSpacing.xl),
+              FilledButton(
+                key: const ValueKey<String>('delete-account-submit'),
+                onPressed: _busy ? null : () => unawaited(_submit()),
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size.fromHeight(AppSize.controlHeight),
+                  backgroundColor: colorScheme.error,
+                  foregroundColor: colorScheme.onError,
+                ),
+                child: AnimatedSwitcher(
+                  duration: AppMotion.resolveDuration(context, AppMotion.fast),
+                  switchInCurve: AppMotion.easeOut,
+                  switchOutCurve: AppMotion.easeOutReverse,
+                  child: _busy
+                      ? SizedBox.square(
+                          key: const ValueKey<bool>(true),
+                          dimension: 18,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: colorScheme.error,
+                            semanticsLabel: 'Deleting account',
+                          ),
+                        )
+                      : const Text(
+                          'Delete account',
+                          key: ValueKey<bool>(false),
+                        ),
                 ),
               ),
-            ),
-          const SizedBox(height: AppSpacing.lg),
-          _PasswordInput(
-            key: const ValueKey<String>('delete-account-password'),
-            label: 'Password',
-            controller: _password,
-            visible: _visible,
-            enabled: !_busy,
-            autofillHint: AutofillHints.password,
-            onToggle: () => setState(() => _visible = !_visible),
-            onSubmitted: () => unawaited(_submit()),
-          ),
-          _ErrorText(message: _error),
-          const SizedBox(height: AppSpacing.xl),
-          FilledButton(
-            key: const ValueKey<String>('delete-account-submit'),
-            onPressed: _busy ? null : () => unawaited(_submit()),
-            style: FilledButton.styleFrom(
-              minimumSize: const Size.fromHeight(AppSize.controlHeight),
-              backgroundColor: colorScheme.error,
-              foregroundColor: colorScheme.onError,
-            ),
-            child: _busy
-                ? SizedBox.square(
-                    dimension: 18,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: colorScheme.onError,
-                    ),
-                  )
-                : const Text('Delete account'),
-          ),
-        ],
+            ],
+          );
+        },
       ),
     );
   }
@@ -292,17 +353,30 @@ class const _ErrorText({required this.message}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final message = this.message;
-    if (message == null) return const SizedBox.shrink();
-    return Padding(
-      padding: const EdgeInsets.only(top: AppSpacing.lg),
-      child: Semantics(
-        liveRegion: true,
-        child: Text(
-          message,
-          style: context.textStyles.bodySmall?.copyWith(
-            color: context.colorScheme.error,
-          ),
-        ),
+    final motion = AppMotion.resolveDuration(context, AppMotion.fast);
+    return AnimatedSize(
+      duration: motion,
+      curve: AppMotion.easeOut,
+      alignment: Alignment.topLeft,
+      child: AnimatedSwitcher(
+        duration: motion,
+        switchInCurve: AppMotion.easeOut,
+        switchOutCurve: AppMotion.easeOutReverse,
+        child: message == null
+            ? const SizedBox.shrink(key: ValueKey<String>(''))
+            : Padding(
+                key: ValueKey<String>(message),
+                padding: const EdgeInsets.only(top: AppSpacing.lg),
+                child: Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    message,
+                    style: context.textStyles.bodySmall?.copyWith(
+                      color: context.colorScheme.error,
+                    ),
+                  ),
+                ),
+              ),
       ),
     );
   }
@@ -315,6 +389,7 @@ class const _PasswordInput({
   required this.visible,
   required this.enabled,
   required this.autofillHint,
+  required this.pluralToggleTooltip,
   required this.onToggle,
   this.onSubmitted,
 }) extends StatelessWidget {
@@ -323,37 +398,47 @@ class const _PasswordInput({
   final bool visible;
   final bool enabled;
   final String autofillHint;
+  final bool pluralToggleTooltip;
   final VoidCallback onToggle;
   final VoidCallback? onSubmitted;
 
   @override
   Widget build(BuildContext context) {
     final onSubmitted = this.onSubmitted;
+    final toggleTooltip = pluralToggleTooltip
+        ? (visible ? 'Hide passwords' : 'Show passwords')
+        : (visible ? 'Hide password' : 'Show password');
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(label, style: context.textStyles.labelMedium),
+        ExcludeSemantics(
+          child: Text(label, style: context.textStyles.labelMedium),
+        ),
         const SizedBox(height: AppSpacing.sm),
-        TextField(
-          controller: controller,
-          enabled: enabled,
-          obscureText: !visible,
-          autofillHints: [autofillHint],
-          autocorrect: false,
-          enableSuggestions: false,
-          textInputAction: onSubmitted == null
-              ? TextInputAction.next
-              : TextInputAction.done,
-          onSubmitted: onSubmitted == null ? null : (_) => onSubmitted(),
-          decoration: InputDecoration(
-            suffixIcon: IconButton(
-              tooltip: visible ? 'Hide passwords' : 'Show passwords',
-              onPressed: enabled ? onToggle : null,
-              icon: Icon(
-                visible
-                    ? Icons.visibility_outlined
-                    : Icons.visibility_off_outlined,
-                size: 18,
+        Semantics(
+          label: label,
+          textField: true,
+          child: TextField(
+            controller: controller,
+            enabled: enabled,
+            obscureText: !visible,
+            autofillHints: [autofillHint],
+            autocorrect: false,
+            enableSuggestions: false,
+            textInputAction: onSubmitted == null
+                ? TextInputAction.next
+                : TextInputAction.done,
+            onSubmitted: onSubmitted == null ? null : (_) => onSubmitted(),
+            decoration: InputDecoration(
+              suffixIcon: IconButton(
+                tooltip: toggleTooltip,
+                onPressed: enabled ? onToggle : null,
+                icon: Icon(
+                  visible
+                      ? Icons.visibility_outlined
+                      : Icons.visibility_off_outlined,
+                  size: 18,
+                ),
               ),
             ),
           ),
