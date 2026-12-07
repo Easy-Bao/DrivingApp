@@ -88,19 +88,27 @@ class const _ChatUnavailablePage() extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: context.canvasColor,
       appBar: AppBar(
         leading: IconButton(
           tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+          style: AppQuietInteraction.iconButtonStyle(context.colorScheme),
           onPressed: () => _popOrDashboard(context),
           icon: const Icon(Icons.arrow_back),
         ),
       ),
-      body: const Center(
+      body: Center(
         child: Padding(
-          padding: EdgeInsets.all(AppSpacing.xxl),
-          child: Text(
-            'This conversation is unavailable. Return to the trip and try again.',
-            textAlign: TextAlign.center,
+          padding: const EdgeInsets.all(AppSpacing.xxl),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 340),
+            child: Text(
+              'This conversation is unavailable. Return to the trip and try again.',
+              textAlign: TextAlign.center,
+              style: context.textStyles.bodyMedium?.copyWith(
+                color: context.colorScheme.onSurfaceVariant,
+              ),
+            ),
           ),
         ),
       ),

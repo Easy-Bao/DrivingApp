@@ -62,22 +62,37 @@ class _AccountPageState extends State<AccountPage> {
                             ),
                           ),
                         ),
-                        if (state.isLoading) ...[
-                          const SizedBox(height: AppSpacing.md),
-                          const LinearProgressIndicator(minHeight: 2),
-                        ],
-                        if (state.errorMessage case final errorMessage?) ...[
-                          const SizedBox(height: AppSpacing.lg),
-                          AppErrorBanner(
-                            message: errorMessage,
-                            onRetry: () => unawaited(
-                              BlocProvider.of<AccountCubit>(context).load(),
-                            ),
-                            onDismiss: () =>
-                                BlocProvider.of<AccountCubit>(context)
-                                    .dismissError(),
+                        AnimatedSize(
+                          duration: AppMotion.resolveDuration(
+                            context,
+                            AppMotion.fast,
                           ),
-                        ],
+                          curve: AppMotion.easeOut,
+                          alignment: Alignment.topCenter,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              if (state.isLoading) ...[
+                                const SizedBox(height: AppSpacing.md),
+                                const LinearProgressIndicator(minHeight: 2),
+                              ],
+                              if (state.errorMessage
+                                  case final errorMessage?) ...[
+                                const SizedBox(height: AppSpacing.lg),
+                                AppErrorBanner(
+                                  message: errorMessage,
+                                  onRetry: () => unawaited(
+                                    BlocProvider.of<AccountCubit>(context)
+                                        .load(),
+                                  ),
+                                  onDismiss: () =>
+                                      BlocProvider.of<AccountCubit>(context)
+                                          .dismissError(),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
                         const SizedBox(height: AppSpacing.xxl),
                         Divider(
                           height: 1,
@@ -236,27 +251,14 @@ class _AccountPageState extends State<AccountPage> {
   Widget _buildLogoutButton(BuildContext context) {
     final colorScheme = context.colorScheme;
     final buttonStyle =
-        OutlinedButton.styleFrom(
-          minimumSize: const Size.fromHeight(AppSize.controlHeight),
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.lg,
-            vertical: AppSpacing.md,
-          ),
+        AppQuietInteraction.outlinedButtonStyle(
+          context,
           foregroundColor: colorScheme.error,
-          backgroundColor: Colors.transparent,
-          side: BorderSide(color: colorScheme.outlineVariant),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppRadius.lg),
-          ),
-          enableFeedback: false,
-          splashFactory: NoSplash.splashFactory,
         ).copyWith(
-          overlayColor: WidgetStateProperty.resolveWith((states) {
-            if (states.contains(WidgetState.focused)) {
-              return colorScheme.error.withValues(alpha: 0.12);
-            }
-            return Colors.transparent;
-          }),
+          backgroundColor: const WidgetStatePropertyAll(Colors.transparent),
+          side: WidgetStatePropertyAll(
+            BorderSide(color: colorScheme.outlineVariant),
+          ),
         );
 
     return SizedBox(

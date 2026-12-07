@@ -100,7 +100,7 @@ class _VehicleInformationPageState extends State<VehicleInformationPage> {
     return AppSecondaryPage(
       title: 'Vehicle Information',
       onBack: widget.onBack ?? () => context.pop(),
-      maxWidth: 560,
+      maxWidth: AppLayout.pageMaxWidth,
       child: BlocConsumer<AccountCubit, AccountState>(
         listenWhen: (previous, current) => previous.account != current.account,
         listener: (_, state) => _applyAccount(state.account),
@@ -119,7 +119,7 @@ class _VehicleInformationPageState extends State<VehicleInformationPage> {
                   horizontalPadding,
                   AppSpacing.xl,
                   horizontalPadding,
-                  48,
+                  AppSpacing.xxxl,
                 ),
                 children: [
                   Column(
@@ -209,38 +209,47 @@ class _VehicleInformationPageState extends State<VehicleInformationPage> {
                       ),
                     ),
                   ),
-                  if ((_validationError ?? state.errorMessage)
-                      case final errorMessage?) ...[
-                    const SizedBox(height: AppSpacing.md),
-                    Semantics(
-                      liveRegion: true,
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Padding(
-                            padding: const EdgeInsets.only(top: 2),
-                            child: ExcludeSemantics(
-                              child: Icon(
-                                LucideIcons.circle_alert,
-                                size: 15,
-                                color: colorScheme.error,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: AppSpacing.sm),
-                          Expanded(
-                            child: Text(
-                              errorMessage,
-                              style: textStyles.bodySmall?.copyWith(
-                                color: colorScheme.error,
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
+                  AnimatedSize(
+                    duration: AppMotion.resolveDuration(
+                      context,
+                      AppMotion.fast,
                     ),
-                  ],
+                    curve: AppMotion.easeOut,
+                    alignment: Alignment.topLeft,
+                    child: (_validationError ?? state.errorMessage) != null
+                        ? Padding(
+                            padding: const EdgeInsets.only(top: AppSpacing.md),
+                            child: Semantics(
+                              liveRegion: true,
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Padding(
+                                    padding: const EdgeInsets.only(top: 2),
+                                    child: ExcludeSemantics(
+                                      child: Icon(
+                                        LucideIcons.circle_alert,
+                                        size: 15,
+                                        color: colorScheme.error,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: AppSpacing.sm),
+                                  Expanded(
+                                    child: Text(
+                                      (_validationError ?? state.errorMessage)!,
+                                      style: textStyles.bodySmall?.copyWith(
+                                        color: colorScheme.error,
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          )
+                        : const SizedBox.shrink(),
+                  ),
                   const SizedBox(height: AppSpacing.xxl),
                   SizedBox(
                     height: AppSize.controlHeight,
@@ -252,35 +261,15 @@ class _VehicleInformationPageState extends State<VehicleInformationPage> {
                       onPressed: state.isSaving || !_hasChanges
                           ? null
                           : _submitSave,
-                      style:
-                          FilledButton.styleFrom(
-                            backgroundColor: colorScheme.primary,
-                            foregroundColor: colorScheme.onPrimary,
-                            elevation: 0,
-                            enableFeedback: false,
-                            splashFactory: NoSplash.splashFactory,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(AppRadius.lg),
-                            ),
-                          ).copyWith(
-                            overlayColor: WidgetStateProperty.resolveWith((
-                              states,
-                            ) {
-                              if (states.contains(WidgetState.focused)) {
-                                return colorScheme.onPrimary.withValues(
-                                  alpha: 0.16,
-                                );
-                              }
-                              return Colors.transparent;
-                            }),
-                          ),
+                      style: AppQuietInteraction.filledButtonStyle(context),
                       child: state.isSaving
                           ? SizedBox(
                               width: 20,
                               height: 20,
                               child: CircularProgressIndicator(
                                 strokeWidth: 2,
-                                color: colorScheme.onPrimary,
+                                color: colorScheme.primary,
+                                semanticsLabel: 'Saving vehicle information',
                               ),
                             )
                           : const Text('Save Changes'),
@@ -306,7 +295,7 @@ class const _VehicleField({
   this.textCapitalization = TextCapitalization.words,
   this.useTabular = false,
   this.onSubmitted,
-}) extends StatelessWidget {
+}) extends StatefulWidget {
   final IconData icon;
   final String label;
   final String? hintText;
@@ -318,20 +307,56 @@ class const _VehicleField({
   final ValueChanged<String>? onSubmitted;
 
   @override
+  State<_VehicleField> createState() => _VehicleFieldState();
+}
+
+class _VehicleFieldState extends State<_VehicleField> {
+  final _focusNode = FocusNode();
+  bool _hasFocus = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _focusNode.addListener(_handleFocusChange);
+  }
+
+  @override
+  void dispose() {
+    _focusNode.removeListener(_handleFocusChange);
+    _focusNode.dispose();
+    super.dispose();
+  }
+
+  void _handleFocusChange() {
+    if (!mounted || _hasFocus == _focusNode.hasFocus) return;
+    setState(() => _hasFocus = _focusNode.hasFocus);
+  }
+
+  @override
   Widget build(BuildContext context) {
     final colorScheme = context.colorScheme;
     final textStyles = context.textStyles;
     final valueStyle =
-        (useTabular ? textStyles.bodyLarge?.tabular : textStyles.bodyLarge)
+        (widget.useTabular
+                ? textStyles.bodyLarge?.tabular
+                : textStyles.bodyLarge)
             ?.copyWith(
               fontWeight: FontWeight.w500,
               color: colorScheme.onSurface,
             );
 
-    return Padding(
+    return AnimatedContainer(
+      duration: AppMotion.resolveDuration(context, AppMotion.fast),
+      curve: AppMotion.easeOut,
+      decoration: BoxDecoration(
+        color: _hasFocus
+            ? colorScheme.primary.withValues(alpha: 0.03)
+            : Colors.transparent,
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+      ),
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.lg,
-        vertical: 15,
+        vertical: AppSpacing.lg,
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -339,7 +364,13 @@ class const _VehicleField({
           Padding(
             padding: const EdgeInsets.only(top: 2),
             child: ExcludeSemantics(
-              child: Icon(icon, size: 18, color: colorScheme.onSurfaceVariant),
+              child: Icon(
+                widget.icon,
+                size: 18,
+                color: _hasFocus
+                    ? colorScheme.primary
+                    : colorScheme.onSurfaceVariant,
+              ),
             ),
           ),
           const SizedBox(width: AppSpacing.lg),
@@ -348,38 +379,47 @@ class const _VehicleField({
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
-                  label,
-                  style: textStyles.labelMedium?.copyWith(
-                    fontWeight: FontWeight.w500,
-                    color: colorScheme.onSurfaceVariant,
+                ExcludeSemantics(
+                  child: Text(
+                    widget.label,
+                    style: textStyles.labelMedium?.copyWith(
+                      fontWeight: FontWeight.w500,
+                      color: _hasFocus
+                          ? colorScheme.primary
+                          : colorScheme.onSurfaceVariant,
+                    ),
                   ),
                 ),
                 const SizedBox(height: AppSpacing.xs),
-                TextField(
-                  key: ValueKey<String>('driver-account-field-$label'),
-                  controller: controller,
-                  readOnly: readOnly,
-                  showCursor: !readOnly,
-                  textInputAction: textInputAction,
-                  textCapitalization: textCapitalization,
-                  onSubmitted: onSubmitted,
-                  style: valueStyle,
-                  decoration: InputDecoration(
-                    isDense: true,
-                    filled: false,
-                    hintText: hintText,
-                    hintStyle: textStyles.bodyMedium?.copyWith(
-                      color: colorScheme.onSurfaceVariant.withValues(
-                        alpha: 0.6,
-                      ),
+                Semantics(
+                  label: widget.label,
+                  textField: true,
+                  child: TextField(
+                    key: ValueKey<String>(
+                      'driver-account-field-${widget.label}',
                     ),
-                    border: InputBorder.none,
-                    enabledBorder: InputBorder.none,
-                    focusedBorder: InputBorder.none,
-                    errorBorder: InputBorder.none,
-                    focusedErrorBorder: InputBorder.none,
-                    contentPadding: EdgeInsets.zero,
+                    focusNode: _focusNode,
+                    controller: widget.controller,
+                    readOnly: widget.readOnly,
+                    showCursor: !widget.readOnly,
+                    textInputAction: widget.textInputAction,
+                    textCapitalization: widget.textCapitalization,
+                    onSubmitted: widget.onSubmitted,
+                    style: valueStyle,
+                    decoration: InputDecoration(
+                      isDense: true,
+                      filled: false,
+                      hintText: widget.hintText,
+                      hintStyle: textStyles.bodyMedium?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                      ),
+                      border: InputBorder.none,
+                      enabledBorder: InputBorder.none,
+                      focusedBorder: InputBorder.none,
+                      errorBorder: InputBorder.none,
+                      focusedErrorBorder: InputBorder.none,
+                      contentPadding: EdgeInsets.zero,
+                    ),
                   ),
                 ),
               ],
