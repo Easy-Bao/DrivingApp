@@ -2,11 +2,12 @@ import 'package:driver/src/app/app.dart';
 import 'package:driver/src/app/dependencies.dart';
 import 'package:driver/src/core/session/session_store.dart';
 import 'package:driver/src/features/auth/auth_routes.dart';
+import 'package:driver/src/features/dashboard/dashboard_routes.dart';
 import 'package:driver/src/features/settings/settings_routes.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:go_router_modular/go_router_modular.dart';
+import 'package:go_router/go_router.dart';
 import 'package:maps/maps.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
@@ -48,16 +49,28 @@ void main() {
     SharedPreferences.setMockInitialValues(<String, Object>{});
     final preferences = await SharedPreferences.getInstance();
     await dotenv.load(fileName: '.env', isOptional: true);
-    await Modular.configure(
-      appModule: AppDependencies(
-        preferences: preferences,
-        sessionService: _SignedOutSessionStore(),
-      ),
-      initialRoute: AuthRoutes.signinPath,
-      debugLogDiagnostics: false,
-      debugLogDiagnosticsGoRouter: false,
-      debugLogEventBus: false,
+    final dependencies = AppDependencies(
+      preferences: preferences,
+      sessionStore: _SignedOutSessionStore(),
     );
+    final router = GoRouter(
+      initialLocation: AuthRoutes.signinPath,
+      routes: [
+        GoRoute(
+          path: AuthRoutes.signinPath,
+          builder: (context, state) => const SizedBox.shrink(),
+        ),
+        GoRoute(
+          path: SettingsRoutes.fullTermsPath,
+          builder: (context, state) => const SizedBox.shrink(),
+        ),
+        GoRoute(
+          path: DashboardRoutes.fullDashboardPath,
+          builder: (context, state) => const SizedBox.shrink(),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
 
     bool overlayEnabled() => tester
         .widget<LocationAccessOverlayScope>(
@@ -65,21 +78,21 @@ void main() {
         )
         .enabled;
 
-    await tester.pumpWidget(const App());
+    await tester.pumpWidget(App(dependencies: dependencies, router: router));
     await tester.pump();
     expect(overlayEnabled(), isFalse);
 
-    Modular.routerConfig.go('/driver/${SettingsRoutes.termsPath}');
+    router.go(const DriverTermsOfServiceRoute().location);
     await tester.pump();
     await tester.pump();
     expect(overlayEnabled(), isFalse);
 
-    Modular.routerConfig.go('/driver/dashboard');
+    router.go(const DashboardRoute().location);
     await tester.pump();
     await tester.pump();
     expect(overlayEnabled(), isTrue);
 
-    Modular.routerConfig.go(AuthRoutes.signinPath);
+    router.go(const SignInRoute().location);
     await tester.pump();
     await tester.pump();
     expect(overlayEnabled(), isFalse);

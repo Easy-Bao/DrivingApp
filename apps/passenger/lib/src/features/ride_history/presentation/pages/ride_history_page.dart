@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:design_system/design_system.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
-import 'package:go_router_modular/go_router_modular.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:passenger/src/features/active_ride/active_ride.dart';
 import 'package:passenger/src/features/active_ride/active_ride_routes.dart';
@@ -120,10 +119,7 @@ class _RideHistoryPageState extends State<RideHistoryPage> {
                         showFilters: widget.showFilters,
                         itemCount: _defaultSkeletonCount,
                       ),
-                      RideHistoryError(
-                        :final message,
-                        :final failureKind,
-                      ) =>
+                      RideHistoryError(:final message, :final failureKind) =>
                         RideHistoryMessageView(
                           headerTitle: widget.title,
                           subtitle: widget.subtitle,
@@ -255,15 +251,18 @@ class _RideHistoryPageState extends State<RideHistoryPage> {
     switch (RideStatus.fromString(ride.status)) {
       case RideStatus.accepted || RideStatus.arrived || RideStatus.inTransit:
         unawaited(
-          context.pushNamed(ActiveRideRoutes.trackDriver, extra: ride.id),
+          TrackDriverRoute($extra: TrackDriverRouteExtra.rideId(ride.id))
+              .push<void>(context),
         );
       case RideStatus.completed || RideStatus.cancelled:
         unawaited(
-          context.pushNamed(RideHistoryRoutes.rideDetails, extra: ride),
+          RideDetailsRoute($extra: RideDetailsRouteExtra.history(ride))
+              .push<void>(context),
         );
       case RideStatus.requested || RideStatus.unknown:
         unawaited(
-          context.pushNamed(RideHistoryRoutes.rideDetails, extra: ride),
+          RideDetailsRoute($extra: RideDetailsRouteExtra.history(ride))
+              .push<void>(context),
         );
     }
   }

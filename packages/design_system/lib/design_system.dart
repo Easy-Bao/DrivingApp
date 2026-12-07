@@ -9,6 +9,7 @@ export 'package:design_system/src/tokens/radius.dart';
 export 'package:design_system/src/tokens/size.dart';
 export 'package:design_system/src/tokens/spacing.dart';
 export 'package:design_system/src/tokens/status_colors.dart';
+export 'package:design_system/src/transitions/app_transition_page.dart';
 export 'package:design_system/src/transitions/app_transitions.dart';
 export 'package:design_system/src/transitions/page_transition.dart';
 export 'package:design_system/src/widgets/brand/google_logo.dart';

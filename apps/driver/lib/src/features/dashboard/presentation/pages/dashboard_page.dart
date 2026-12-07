@@ -22,7 +22,6 @@ import 'package:driver/src/features/dashboard/presentation/widgets/trip_recovery
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:foundation/foundation.dart';
 import 'package:geolocator/geolocator.dart';
-import 'package:go_router_modular/go_router_modular.dart';
 import 'package:maps/maps.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -522,7 +521,7 @@ class _DashboardPageState extends State<DashboardPage>
       );
       if (mounted) {
         if (_isActiveTripRouteOpen) {
-          context.goNamed(DashboardRoutes.dashboard);
+          const DashboardRoute().go(context);
         }
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (mounted) unawaited(_showIncomingRequest());
@@ -794,7 +793,7 @@ class _DashboardPageState extends State<DashboardPage>
       _attemptedTripId = trip.id;
       _tripNavigationError = null;
     });
-    Map<String, Object?>? routeExtra;
+    DriverTripRouteExtra? routeExtra;
     var resolvedWithoutRoute = false;
     try {
       (routeExtra, resolvedWithoutRoute) = await _prepareTripNavigation(trip);
@@ -821,7 +820,7 @@ class _DashboardPageState extends State<DashboardPage>
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) unawaited(_showIncomingRequest());
       });
-      await context.pushNamed(ActiveRideRoutes.trip, extra: routeExtra);
+      await DriverTripRoute($extra: routeExtra).push<void>(context);
     } finally {
       _isActiveTripRouteOpen = false;
       if (mounted) {
@@ -832,7 +831,7 @@ class _DashboardPageState extends State<DashboardPage>
     }
   }
 
-  Future<(Map<String, Object?>?, bool)> _prepareTripNavigation(
+  Future<(DriverTripRouteExtra?, bool)> _prepareTripNavigation(
     RideSnapshot trip,
   ) async {
     final rideId = trip.id;
@@ -886,14 +885,13 @@ class _DashboardPageState extends State<DashboardPage>
     if (!resumed || !mounted || !context.mounted) return (null, false);
 
     return (
-      <String, Object?>{
-        'rideId': rideId,
-        'pickup': resolvedTrip.pickupName,
-        'dropoff': resolvedTrip.dropoffName,
-        'distance': distance,
-        'fare': fare,
-        'duration': '${duration.toStringAsFixed(0)} min',
-      },
+      DriverTripRouteExtra(
+        rideId: rideId,
+        pickup: resolvedTrip.pickupName,
+        dropoff: resolvedTrip.dropoffName,
+        distance: distance,
+        fare: fare,
+      ),
       true,
     );
   }

@@ -1,16 +1,15 @@
 import 'dart:developer' as developer;
 
 import 'package:design_system/design_system.dart';
-import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:foundation/foundation.dart';
-import 'package:go_router_modular/go_router_modular.dart';
 import 'package:maps/maps.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:passenger/src/app/app.dart';
 import 'package:passenger/src/app/dependencies.dart';
 import 'package:passenger/src/app/navigation/navigation_observer.dart';
+import 'package:passenger/src/app/router.dart';
 import 'package:passenger/src/core/config/env_config.dart';
 import 'package:passenger/src/core/telemetry/background_telemetry.dart';
 import 'package:passenger/src/features/home/home_routes.dart';
@@ -57,30 +56,22 @@ Future<void> bootstrapApp() async {
             options.environment = EnvConfig.appEnvironment;
           },
           appRunner: () async {
-            AppTransitions.configure();
-
             currentStage = 'configuring dependencies and router';
-            await traceTimelineStage(
-              'passenger.startup.configure_dependencies_and_router',
-              () => Modular.configure(
-                appModule: AppDependencies(preferences: preferences),
-                initialRoute: HomeRoutes.fullHomePath,
-                debugLogDiagnostics: kDebugMode,
-                debugLogDiagnosticsGoRouter: kDebugMode,
-                debugLogEventBus: kDebugMode,
-                observers: [appNavigationObserver],
-              ),
+            final dependencies = AppDependencies(preferences: preferences);
+            final router = createAppRouter(
+              initialLocation: HomeRoutes.fullHomePath,
+              debugLogDiagnostics: kDebugMode,
+              observers: [appNavigationObserver],
             );
             developer.Timeline.instantSync(
               'passenger.startup.initial_route_configured',
             );
-            await Future<void>.delayed(Duration.zero);
 
             currentStage = 'reading API configuration';
             final apiBaseUri = EnvConfig.apiBaseUri;
             final nativeService = MapNativeService(
               placeServiceBaseUri: apiBaseUri,
-              dio: Modular.get<Dio>(),
+              dio: dependencies.dio,
             );
             LocationService.nativeService = nativeService;
             final mapboxToken = EnvConfig.mapboxPublicToken;
@@ -100,7 +91,7 @@ Future<void> bootstrapApp() async {
             );
 
             captureFirstFrameTiming();
-            runApp(const App());
+            runApp(App(dependencies: dependencies, router: router));
           },
         ),
       );

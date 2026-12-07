@@ -6,6 +6,9 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:passenger/src/app/navigation/guest_action_bar.dart';
 import 'package:passenger/src/app/navigation/guest_help_bottom_sheet.dart';
+import 'package:passenger/src/features/auth/auth_routes.dart';
+import 'package:passenger/src/features/home/home_routes.dart';
+import 'package:passenger/src/features/settings/settings_routes.dart';
 
 void main() {
   testWidgets('guest auth and help actions open the expected routes', (
@@ -16,39 +19,41 @@ void main() {
       if (!context.mounted || action == null) return;
       switch (action) {
         case GuestHelpAction.resetPassword:
-          unawaited(context.push('/auth/forgotpassword'));
+          unawaited(const ForgotPasswordRoute().push<void>(context));
         case GuestHelpAction.termsOfService:
-          unawaited(context.push('/settings/terms'));
+          unawaited(const TermsOfServiceRoute().push<void>(context));
       }
     }
 
     final router = GoRouter(
-      initialLocation: '/home',
+      initialLocation: const HomeRoute().location,
       routes: [
         GoRoute(
-          path: '/home',
+          path: const HomeRoute().location,
           builder: (context, state) => Scaffold(
             bottomNavigationBar: GuestActionBar(
-              onSignUp: () => unawaited(context.push('/auth/signup')),
-              onSignIn: () => unawaited(context.push('/auth/signin')),
+              onSignUp: () =>
+                  unawaited(const SignUpRoute().push<void>(context)),
+              onSignIn: () =>
+                  unawaited(const SignInRoute().push<void>(context)),
               onHelp: () => unawaited(openHelp(context)),
             ),
           ),
         ),
         GoRoute(
-          path: '/auth/signup',
+          path: const SignUpRoute().location,
           builder: (_, _) => const Text('Sign up screen'),
         ),
         GoRoute(
-          path: '/auth/signin',
+          path: const SignInRoute().location,
           builder: (_, _) => const Text('Sign in screen'),
         ),
         GoRoute(
-          path: '/auth/forgotpassword',
+          path: const ForgotPasswordRoute().location,
           builder: (_, _) => const Text('Forgot password screen'),
         ),
         GoRoute(
-          path: '/settings/terms',
+          path: const TermsOfServiceRoute().location,
           builder: (_, _) => const Text('Terms screen'),
         ),
       ],

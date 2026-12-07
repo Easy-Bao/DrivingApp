@@ -1,4 +1,109 @@
+import 'package:chat/chat.dart';
+import 'package:design_system/design_system.dart';
+import 'package:driver/src/app/dependencies.dart';
+import 'package:driver/src/app/navigation/app_routes.dart';
+import 'package:driver/src/core/config/env_config.dart';
+import 'package:driver/src/features/dashboard/dashboard_routes.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+part 'chat_routes.g.dart';
+
 abstract final class ChatRoutes {
   static const String chat = 'Chat';
   static const String chatPath = 'dashboard/driver-chat';
+  static const String fullChatPath = '${AppRoutes.driverModulePath}$chatPath';
+}
+
+List<RouteBase> get chatRoutes => $appRoutes;
+
+final class DriverChatRouteExtra {
+  const DriverChatRouteExtra({
+    required this.roomId,
+    required this.userId,
+    this.peerId,
+    this.peerName,
+  });
+
+  final String roomId;
+  final String userId;
+  final String? peerId;
+  final String? peerName;
+}
+
+@TypedGoRoute<DriverChatRoute>(
+  path: ChatRoutes.fullChatPath,
+  name: ChatRoutes.chat,
+)
+class DriverChatRoute extends GoRouteData with $DriverChatRoute {
+  const DriverChatRoute({this.$extra});
+
+  final DriverChatRouteExtra? $extra;
+
+  @override
+  Page<void> buildPage(BuildContext context, GoRouterState state) {
+    final data = $extra;
+    final roomId = _asNonEmptyString(data?.roomId);
+    final userId = _asNonEmptyString(data?.userId);
+
+    final Widget child = roomId == null || userId == null
+        ? const _ChatUnavailablePage()
+        : ChatPage(
+            roomId: roomId,
+            userId: userId,
+            peerId: _asNonEmptyString(data?.peerId),
+            peerName: _asNonEmptyString(data?.peerName),
+            chatRepositoryFactory: context.dependencies.chat.repositoryFactory,
+            chatUriBuilder: (id) => EnvConfig.webSocketBaseUri.replace(
+              path: '/api/v1/chat/ws',
+              queryParameters: {'roomId': id},
+            ),
+            config: ChatPageConfig.driver,
+            onBack: () => _popOrDashboard(context),
+          );
+
+    return AppTransitionPage<void>.push(
+      key: state.pageKey,
+      name: state.name,
+      child: child,
+    );
+  }
+}
+
+String? _asNonEmptyString(String? value) {
+  if (value == null) return null;
+  final text = value.trim();
+  return text.isEmpty ? null : text;
+}
+
+void _popOrDashboard(BuildContext context) {
+  if (context.canPop()) {
+    context.pop();
+  } else {
+    const DashboardRoute().go(context);
+  }
+}
+
+class const _ChatUnavailablePage() extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        leading: IconButton(
+          tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+          onPressed: () => _popOrDashboard(context),
+          icon: const Icon(Icons.arrow_back),
+        ),
+      ),
+      body: const Center(
+        child: Padding(
+          padding: EdgeInsets.all(AppSpacing.xxl),
+          child: Text(
+            'This conversation is unavailable. Return to the trip and try again.',
+            textAlign: TextAlign.center,
+          ),
+        ),
+      ),
+    );
+  }
 }

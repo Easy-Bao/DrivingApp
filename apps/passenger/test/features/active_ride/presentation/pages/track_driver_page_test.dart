@@ -225,8 +225,7 @@ void main() {
             ),
           ),
           GoRoute(
-            path: '/chat',
-            name: ChatRoutes.driverChat,
+            path: const DriverChatRoute().location,
             builder: (context, _) {
               if (messages.isEmpty) {
                 messages.add(

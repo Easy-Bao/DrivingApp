@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:design_system/design_system.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
-import 'package:go_router_modular/go_router_modular.dart';
 import 'package:maps/maps.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:passenger/src/app/navigation/safe_navigation.dart';
@@ -53,22 +52,20 @@ class _SavedPlacePageState extends State<SavedPlacePage> {
     try {
       if (!await ensureSavedPlaceAuthentication(context) || !mounted) return;
       final cubit = BlocProvider.of<SavedPlacesCubit>(context);
-      final selectedPlace = await context.pushNamed<Place>(
-        BookingRoutes.mapPin,
-        queryParameters: {'savedPlace': '1'},
+      final selectedPlace = await const MapPinRoute.savedPlace().push<Place>(
+        context,
       );
       if (selectedPlace == null || !mounted) return;
 
-      final configuredPlace = await context.pushNamed<SavedPlace>(
-        SavedPlacesRoutes.addCategory,
-        extra: {
-          'place': selectedPlace,
-          'initialLabel': label,
-          'initialIconName': iconName,
-          'isEditing': existing != null,
-          'takenLabels': _labelsExcept(cubit, existing),
-        },
-      );
+      final configuredPlace = await AddCategoryRoute(
+        $extra: AddCategoryRouteExtra(
+          place: selectedPlace,
+          initialLabel: label,
+          initialIconName: iconName,
+          isEditing: existing != null,
+          takenLabels: _labelsExcept(cubit, existing),
+        ),
+      ).push<SavedPlace>(context);
       if (configuredPlace == null || !mounted) return;
 
       final existingIndex = existing == null
@@ -100,18 +97,16 @@ class _SavedPlacePageState extends State<SavedPlacePage> {
     try {
       if (!await ensureSavedPlaceAuthentication(context) || !mounted) return;
       final cubit = BlocProvider.of<SavedPlacesCubit>(context);
-      final selectedPlace = await context.pushNamed<Place>(
-        BookingRoutes.mapPin,
-        queryParameters: {'savedPlace': '1'},
+      final selectedPlace = await const MapPinRoute.savedPlace().push<Place>(
+        context,
       );
       if (selectedPlace == null || !mounted) return;
-      final newPlace = await context.pushNamed<SavedPlace>(
-        SavedPlacesRoutes.addCategory,
-        extra: {
-          'place': selectedPlace,
-          'takenLabels': _labelsExcept(cubit, null),
-        },
-      );
+      final newPlace = await AddCategoryRoute(
+        $extra: AddCategoryRouteExtra(
+          place: selectedPlace,
+          takenLabels: _labelsExcept(cubit, null),
+        ),
+      ).push<SavedPlace>(context);
       if (newPlace != null && mounted) {
         await cubit.addPlace(newPlace);
         final error = cubit.state.errorMessage;
@@ -140,22 +135,21 @@ class _SavedPlacePageState extends State<SavedPlacePage> {
     try {
       final cubit = BlocProvider.of<SavedPlacesCubit>(context);
       final address = place.savedAddress ?? place.label;
-      final edited = await context.pushNamed<SavedPlace>(
-        SavedPlacesRoutes.addCategory,
-        extra: {
-          'place': Place(
+      final edited = await AddCategoryRoute(
+        $extra: AddCategoryRouteExtra(
+          place: Place(
             id: place.id,
             name: place.label,
             fullAddress: address,
             latitude: latitude,
             longitude: longitude,
           ),
-          'initialLabel': place.label,
-          'initialIconName': place.iconName,
-          'isEditing': true,
-          'takenLabels': _labelsExcept(cubit, place),
-        },
-      );
+          initialLabel: place.label,
+          initialIconName: place.iconName,
+          isEditing: true,
+          takenLabels: _labelsExcept(cubit, place),
+        ),
+      ).push<SavedPlace>(context);
       if (edited == null || !mounted) return;
       final index = cubit.indexOfId(place.id);
       if (index == -1) return;
@@ -253,7 +247,7 @@ class _SavedPlacePageState extends State<SavedPlacePage> {
         backgroundColor: context.canvasColor,
         scrolledUnderElevation: 0,
         leading: IconButton(
-          onPressed: () => context.popOrGo(HomeRoutes.home),
+          onPressed: () => context.popOrGoRoute(const HomeRoute()),
           tooltip: MaterialLocalizations.of(context).backButtonTooltip,
           style: AppQuietInteraction.iconButtonStyle(colorScheme),
           icon: Icon(

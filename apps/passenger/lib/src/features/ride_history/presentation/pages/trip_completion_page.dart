@@ -6,7 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:foundation/foundation.dart';
-import 'package:go_router_modular/go_router_modular.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:passenger/src/features/driver_profile/domain/entities/driver_review.dart';
 import 'package:passenger/src/features/home/home_routes.dart';
@@ -17,12 +17,12 @@ class TripCompletionPage extends StatefulWidget {
   const TripCompletionPage({
     super.key,
     required this.ride,
-    required this.detailsCubit,
+    this.detailsCubit,
     this.returnToReceipt = false,
   });
 
   final RideSnapshot ride;
-  final RideDetailsCubit detailsCubit;
+  final RideDetailsCubit? detailsCubit;
   final bool returnToReceipt;
 
   @override
@@ -31,19 +31,40 @@ class TripCompletionPage extends StatefulWidget {
 
 class _TripCompletionPageState extends State<TripCompletionPage> {
   final _commentController = TextEditingController();
+  late RideDetailsCubit _detailsCubit;
+  bool _ownsCubit = false;
   int _rating = 0;
   String? _localRatingError;
 
   @override
   void initState() {
     super.initState();
+    _ownsCubit = widget.detailsCubit != null;
+    _detailsCubit =
+        widget.detailsCubit ?? BlocProvider.of<RideDetailsCubit>(context);
     unawaited(_loadReview());
+  }
+
+  @override
+  void didUpdateWidget(covariant TripCompletionPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.detailsCubit != widget.detailsCubit) {
+      if (_ownsCubit) {
+        unawaited(_detailsCubit.close());
+      }
+      _ownsCubit = widget.detailsCubit != null;
+      _detailsCubit =
+          widget.detailsCubit ?? BlocProvider.of<RideDetailsCubit>(context);
+      unawaited(_loadReview());
+    } else if (oldWidget.ride.id != widget.ride.id) {
+      unawaited(_loadReview());
+    }
   }
 
   Future<void> _loadReview() async {
     await Future.wait<void>([
-      widget.detailsCubit.load(widget.ride.id),
-      widget.detailsCubit.loadMyReview(widget.ride.id),
+      _detailsCubit.load(widget.ride.id),
+      _detailsCubit.loadMyReview(widget.ride.id),
     ]);
   }
 
@@ -51,12 +72,12 @@ class _TripCompletionPageState extends State<TripCompletionPage> {
     if (widget.returnToReceipt) {
       context.pop(submittedReview);
     } else {
-      context.goNamed(HomeRoutes.home);
+      const HomeRoute().go(context);
     }
   }
 
   Future<void> _done() async {
-    final cubit = widget.detailsCubit;
+    final cubit = _detailsCubit;
     if (cubit.state.isSubmittingReview) return;
     final ride = cubit.state.ride ?? widget.ride;
     DriverReview? submittedReview;
@@ -94,14 +115,16 @@ class _TripCompletionPageState extends State<TripCompletionPage> {
   @override
   void dispose() {
     _commentController.dispose();
-    unawaited(widget.detailsCubit.close());
+    if (_ownsCubit) {
+      unawaited(_detailsCubit.close());
+    }
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     return BlocBuilder<RideDetailsCubit, RideDetailsState>(
-      bloc: widget.detailsCubit,
+      bloc: _detailsCubit,
       builder: (context, state) {
         final ride = state.ride ?? widget.ride;
         final colors = context.colorScheme;
@@ -281,7 +304,7 @@ class _TripCompletionPageState extends State<TripCompletionPage> {
                               ),
                             ),
                             TextButton(
-                              onPressed: () => widget.detailsCubit.loadMyReview(
+                              onPressed: () => _detailsCubit.loadMyReview(
                                 ride.id,
                                 refresh: true,
                               ),
@@ -452,12 +475,14 @@ class _TripCompletionPageState extends State<TripCompletionPage> {
                                 TextButton(
                                   onPressed: busy
                                       ? null
-                                      : () => context.pushNamed(
-                                          RideHistoryRoutes.rideDetails,
-                                          extra: (
-                                            ride: ride,
-                                            showRatingAction: false,
-                                          ),
+                                      : () => unawaited(
+                                          RideDetailsRoute(
+                                            $extra:
+                                                RideDetailsRouteExtra.snapshot(
+                                                  ride,
+                                                  showRatingAction: false,
+                                                ),
+                                          ).push<void>(context),
                                         ),
                                   style:
                                       TextButton.styleFrom(

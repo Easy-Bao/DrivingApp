@@ -4,7 +4,7 @@ import 'package:design_system/design_system.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:foundation/foundation.dart';
-import 'package:go_router_modular/go_router_modular.dart';
+import 'package:go_router/go_router.dart';
 import 'package:maps/maps.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:passenger/src/features/booking/booking_routes.dart';
@@ -455,14 +455,11 @@ class _MapPinPageState()
       if (_subAddress.isNotEmpty) _subAddress,
     ].join(', ');
     try {
-      await context.pushNamed(
-        BookingRoutes.searchDestination,
-        queryParameters: {
-          'focus': '1',
-          'returnToMapPin': '1',
-          if (pickupAddress.isNotEmpty) 'pickupAddress': pickupAddress,
-        },
-      );
+      await SearchDestinationRoute(
+        pickupAddress: pickupAddress.isNotEmpty ? pickupAddress : null,
+        autofocusSearch: true,
+        returnToMapPin: true,
+      ).push<void>(context);
     } finally {
       _isOpeningDestinationSearch = false;
     }

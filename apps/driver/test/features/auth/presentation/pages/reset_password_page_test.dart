@@ -5,9 +5,7 @@ import 'package:driver/src/features/auth/presentation/bloc/reset_password/reset_
 import 'package:driver/src/features/auth/presentation/pages/reset_password_page.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:foundation/foundation.dart';
-// ignore: depend_on_referenced_packages
-import 'package:go_router/go_router.dart' show GoRouter;
-import 'package:go_router_modular/go_router_modular.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -163,7 +161,7 @@ void main() {
             ),
           ),
           GoRoute(
-            path: '/signin',
+            path: AuthRoutes.signinPath,
             name: AuthRoutes.signin,
             builder: (_, _) => const Scaffold(body: Text('Driver Sign In')),
           ),

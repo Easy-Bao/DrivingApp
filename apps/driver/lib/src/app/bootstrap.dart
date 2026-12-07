@@ -1,9 +1,9 @@
 import 'dart:developer' as developer;
 
 import 'package:design_system/design_system.dart';
-import 'package:dio/dio.dart';
 import 'package:driver/src/app/app.dart';
 import 'package:driver/src/app/dependencies.dart';
+import 'package:driver/src/app/router.dart';
 import 'package:driver/src/core/config/env_config.dart';
 import 'package:driver/src/core/session/session_store.dart';
 import 'package:driver/src/core/telemetry/background_telemetry.dart';
@@ -12,7 +12,6 @@ import 'package:driver/src/features/dashboard/dashboard_routes.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:foundation/foundation.dart';
-import 'package:go_router_modular/go_router_modular.dart';
 import 'package:maps/maps.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
@@ -28,7 +27,6 @@ Future<void> bootstrapApp() async {
   try {
     WidgetsFlutterBinding.ensureInitialized();
     configureClientErrorBoundary(appName: 'driver-app');
-    AppTransitions.configure();
 
     try {
       currentStage = 'loading startup configuration';
@@ -72,31 +70,32 @@ Future<void> bootstrapApp() async {
           },
           appRunner: () async {
             currentStage = 'configuring dependencies and router';
-            await traceTimelineStage(
-              'driver.startup.configure_dependencies_and_router',
-              () => Modular.configure(
-                appModule: AppDependencies(
-                  preferences: preferences,
-                  sessionService: sessionService,
-                ),
-                initialRoute: hasSession
-                    ? DashboardRoutes.fullDashboardPath
-                    : AuthRoutes.signinPath,
-                debugLogDiagnostics: kDebugMode,
-                debugLogDiagnosticsGoRouter: kDebugMode,
-                debugLogEventBus: kDebugMode,
-              ),
+            final router = createAppRouter(
+              initialLocation: hasSession
+                  ? DashboardRoutes.fullDashboardPath
+                  : AuthRoutes.signinPath,
+              debugLogDiagnostics: kDebugMode,
+            );
+            final dependencies = AppDependencies(
+              preferences: preferences,
+              sessionStore: sessionService,
+              onSessionExpiredRedirect: () {
+                if (router.routerDelegate.currentConfiguration.uri.path ==
+                    AuthRoutes.signinPath) {
+                  return;
+                }
+                router.go(const SignInRoute(sessionExpired: true).location);
+              },
             );
             developer.Timeline.instantSync(
               'driver.startup.initial_route_configured',
             );
-            await Future<void>.delayed(Duration.zero);
 
             currentStage = 'reading API configuration';
             final apiBaseUri = EnvConfig.apiBaseUri;
             final nativeService = MapNativeService(
               placeServiceBaseUri: apiBaseUri,
-              dio: Modular.get<Dio>(),
+              dio: dependencies.dio,
             );
             LocationService.nativeService = nativeService;
             final mapboxToken = EnvConfig.mapboxPublicToken;
@@ -116,7 +115,7 @@ Future<void> bootstrapApp() async {
             );
 
             captureFirstFrameTiming();
-            runApp(const App());
+            runApp(App(dependencies: dependencies, router: router));
           },
         ),
       );

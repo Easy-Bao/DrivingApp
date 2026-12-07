@@ -78,7 +78,10 @@ void main() {
     expect(connector.connectionCount, 1);
     expect(realtimeClient.isConnected, isTrue);
 
-    router.goNamed(ActiveRideRoutes.trackDriver, extra: 'ride-1');
+    router.go(
+      const TrackDriverRoute().location,
+      extra: const TrackDriverRouteExtra.rideId('ride-1'),
+    );
     await tester.pumpAndSettle();
 
     expect(find.text('Track Driver Screen'), findsOneWidget);
@@ -396,7 +399,7 @@ void main() {
       await tester.drag(list, const Offset(0, -100));
       await tester.pumpAndSettle();
       expect(offset(), const Offset(0, 1));
-      router.goNamed(HomeRoutes.home);
+      router.go(const HomeRoute().location);
       await tester.pump();
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 60));
@@ -573,7 +576,7 @@ void main() {
       when(() => bookingBloc.activeDriverSearch).thenReturn(activeSearch);
       when(() => bookingBloc.retryableDriverSearch).thenReturn(null);
 
-      Map<String, dynamic>? pushedFindingExtra;
+      FindingDriverRouteExtra? pushedFindingExtra;
       final router = _createRouter(
         inboxCubit,
         realtimeClient,
@@ -621,8 +624,8 @@ void main() {
       await tester.pump(const Duration(milliseconds: 350));
 
       expect(find.text('Finding Driver Screen'), findsOneWidget);
-      expect(pushedFindingExtra?['distanceKm'], 2.4);
-      expect(pushedFindingExtra?['durationMinutes'], 6.0);
+      expect(pushedFindingExtra?.distanceKm, 2.4);
+      expect(pushedFindingExtra?.durationMinutes, 6.0);
       expect(tester.takeException(), isNull);
     },
   );
@@ -828,7 +831,7 @@ void main() {
           ),
         );
 
-      Map<String, dynamic>? openedExtra;
+      RideSelectionRouteExtra? openedExtra;
       Map<String, String>? openedQuery;
       final router = _createRouter(
         inboxCubit,
@@ -878,12 +881,9 @@ void main() {
 
       expect(find.text('Ride Selection Screen'), findsOneWidget);
       expect(draftCubit.state.draft, isNull);
-      expect(
-        (openedExtra?['destination'] as Place?)?.name,
-        'Cafe at Mountain View',
-      );
-      expect(openedExtra?['tipAmount'], 15);
-      expect(openedExtra?['notes'], 'Gate 2');
+      expect(openedExtra?.destination.name, 'Cafe at Mountain View');
+      expect(openedExtra?.tipAmount, 15);
+      expect(openedExtra?.notes, 'Gate 2');
       expect(openedQuery?['pickupAddress'], 'Main Plaza');
 
       router.pop();
@@ -957,7 +957,7 @@ void main() {
       when(() => bookingBloc.activeDriverSearch).thenReturn(activeSearch);
       when(() => bookingBloc.retryableDriverSearch).thenReturn(null);
 
-      Map<String, dynamic>? pushedFindingExtra;
+      FindingDriverRouteExtra? pushedFindingExtra;
       final router = _createRouter(
         inboxCubit,
         realtimeClient,
@@ -1002,7 +1002,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 350));
 
       expect(find.text('Finding Driver Screen'), findsOneWidget);
-      expect(pushedFindingExtra?['distanceKm'], 2.4);
+      expect(pushedFindingExtra?.distanceKm, 2.4);
       expect(tester.takeException(), isNull);
     },
   );
@@ -1124,7 +1124,7 @@ void main() {
       when(() => bookingBloc.activeDriverSearch).thenReturn(activeSearch);
       when(() => bookingBloc.retryableDriverSearch).thenReturn(null);
 
-      Map<String, dynamic>? openedExtra;
+      FindingDriverRouteExtra? openedExtra;
       final router = _createRouter(
         inboxCubit,
         realtimeClient,
@@ -1165,10 +1165,7 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.text('Finding Driver Screen'), findsOneWidget);
-      expect(
-        (openedExtra?['destination'] as Place?)?.name,
-        'Cafe at Mountain View',
-      );
+      expect(openedExtra?.destination.name, 'Cafe at Mountain View');
 
       router.pop();
       await tester.pump();
@@ -1382,40 +1379,39 @@ GoRouter _createRouter(
   Widget? homePage,
   BookingBloc? bookingBloc,
   BookingDraftCubit? bookingDraftCubit,
-  ValueChanged<Map<String, dynamic>>? onFindingDriverOpened,
+  ValueChanged<FindingDriverRouteExtra>? onFindingDriverOpened,
   ValueChanged<String?>? onTrackDriverOpened,
-  void Function(Map<String, dynamic> extra, Map<String, String> query)?
+  void Function(RideSelectionRouteExtra extra, Map<String, String> query)?
   onRideSelectionOpened,
 }) {
   return GoRouter(
     initialLocation: initialLocation,
     routes: [
       GoRoute(
-        name: BookingRoutes.findingDriver,
-        path: '/finding-driver-test',
-        builder: (_, state) {
-          onFindingDriverOpened?.call(
-            Map<String, dynamic>.from(state.extra! as Map),
+        path: const FindingDriverRoute().location,
+        pageBuilder: (_, state) {
+          onFindingDriverOpened?.call(state.extra! as FindingDriverRouteExtra);
+          return AppTransitionPage<void>.modal(
+            key: state.pageKey,
+            child: const Scaffold(body: Text('Finding Driver Screen')),
           );
-          return const Scaffold(body: Text('Finding Driver Screen'));
         },
       ),
       GoRoute(
-        name: BookingRoutes.rideSelection,
-        path: '/ride-selection-test',
+        path: const RideSelectionRoute().location,
         builder: (_, state) {
           onRideSelectionOpened?.call(
-            Map<String, dynamic>.from(state.extra! as Map),
+            state.extra! as RideSelectionRouteExtra,
             state.uri.queryParameters,
           );
           return const Scaffold(body: Text('Ride Selection Screen'));
         },
       ),
       GoRoute(
-        name: ActiveRideRoutes.trackDriver,
-        path: '/track-driver-test',
+        path: const TrackDriverRoute().location,
         builder: (_, state) {
-          onTrackDriverOpened?.call(state.extra as String?);
+          final extra = state.extra as TrackDriverRouteExtra?;
+          onTrackDriverOpened?.call(extra?.rideId ?? extra?.snapshot?.id);
           return const Scaffold(body: Text('Track Driver Screen'));
         },
       ),

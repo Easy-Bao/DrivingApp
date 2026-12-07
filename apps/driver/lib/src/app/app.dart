@@ -1,54 +1,52 @@
 import 'dart:async';
 
 import 'package:design_system/design_system.dart';
+import 'package:driver/src/app/dependencies.dart';
 import 'package:driver/src/app/navigation/app_routes.dart';
-import 'package:driver/src/core/session/session_state_reset.dart';
-import 'package:driver/src/core/session/session_store.dart';
-import 'package:driver/src/core/telemetry/background_telemetry.dart';
-import 'package:driver/src/features/active_ride/domain/repositories/ride_repository.dart';
 import 'package:driver/src/features/active_ride/presentation/bloc/ride_flow/ride_flow_cubit.dart';
 import 'package:driver/src/features/settings/settings_routes.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:foundation/foundation.dart';
-import 'package:go_router_modular/go_router_modular.dart';
+import 'package:go_router/go_router.dart';
 import 'package:maps/maps.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
-class const App({super.key}) extends StatefulWidget {
+class const App({super.key, required this.dependencies, required this.router})
+    extends StatefulWidget {
+  final AppDependencies dependencies;
+  final GoRouter router;
+
   @override
   State<App> createState() => _AppState();
 }
 
 class _AppState extends State<App> with WidgetsBindingObserver {
+  late final GoRouter _router;
   late final LocationAccessCubit _locationAccessCubit;
   late final AppLifecycleCoordinator _lifecycleCoordinator;
   late final RideFlowCubit _rideFlowCubit;
   void Function()? _removeRideFlowReset;
-  NetworkAvailabilityCoordinator? _networkAvailability;
   bool _locationMonitoringRequested = false;
   bool _showLocationOverlay = false;
 
   @override
   void initState() {
     super.initState();
-    _locationAccessCubit = Modular.get<LocationAccessCubit>();
-    _lifecycleCoordinator = Modular.get<AppLifecycleCoordinator>();
+    final dependencies = widget.dependencies;
+    _router = widget.router;
+    _locationAccessCubit = dependencies.locationAccessCubit;
+    _lifecycleCoordinator = dependencies.lifecycleCoordinator;
     _rideFlowCubit = RideFlowCubit(
-      rideRepository: Modular.get<RideRepository>(),
-      sessionService: Modular.get<SessionStore>(),
+      rideRepository: dependencies.rideRepository,
+      sessionService: dependencies.sessionStore,
     );
-    try {
-      _removeRideFlowReset = Modular.get<SessionStateReset>().add(
-        _rideFlowCubit.reset,
-      );
-    } catch (_) {}
-    try {
-      _networkAvailability = Modular.get<NetworkAvailabilityCoordinator>();
-    } catch (_) {}
+    _removeRideFlowReset = dependencies.sessionStateReset.add(
+      _rideFlowCubit.reset,
+    );
     WidgetsBinding.instance.addObserver(this);
     _showLocationOverlay = _requiresLocationAccess;
-    Modular.routerConfig.routerDelegate.addListener(_onRouteChanged);
+    _router.routerDelegate.addListener(_onRouteChanged);
     final lifecycleState = WidgetsBinding.instance.lifecycleState;
     if (lifecycleState != null) {
       _lifecycleCoordinator.update(
@@ -67,7 +65,7 @@ class _AppState extends State<App> with WidgetsBindingObserver {
     _removeRideFlowReset?.call();
     unawaited(_rideFlowCubit.close());
     unawaited(_setBackgroundTelemetryVisibility(false));
-    Modular.routerConfig.routerDelegate.removeListener(_onRouteChanged);
+    _router.routerDelegate.removeListener(_onRouteChanged);
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -102,48 +100,43 @@ class _AppState extends State<App> with WidgetsBindingObserver {
 
   Future<void> _setBackgroundTelemetryVisibility(bool isVisible) async {
     try {
-      await Modular.get<BackgroundTelemetry>().setAppVisible(isVisible);
+      await widget.dependencies.backgroundTelemetry.setAppVisible(isVisible);
     } catch (_) {}
   }
 
   @override
   Widget build(BuildContext context) {
-    return MultiBlocProvider(
-      providers: [
-        BlocProvider<LocationAccessCubit>.value(value: _locationAccessCubit),
-        BlocProvider<RideFlowCubit>.value(value: _rideFlowCubit),
-      ],
-      child: MaterialApp.router(
-        routerConfig: Modular.routerConfig,
-        theme: AppTheme.main,
-        debugShowCheckedModeBanner: false,
-        title: 'EasyRide Driver',
-        builder: (context, child) {
-          final content = LocationAccessOverlayScope(
-            enabled: _showLocationOverlay,
-            child: SkeletonizerConfig(
-              // Match loading placeholders to the app theme rather than the
-              // device brightness.
-              data: SkeletonizerConfigData(
-                brightness: Theme.of(context).brightness,
+    final dependencies = widget.dependencies;
+    return AppDependenciesScope(
+      dependencies: dependencies,
+      child: MultiBlocProvider(
+        providers: [
+          BlocProvider<LocationAccessCubit>.value(value: _locationAccessCubit),
+          BlocProvider<RideFlowCubit>.value(value: _rideFlowCubit),
+        ],
+        child: MaterialApp.router(
+          routerConfig: _router,
+          theme: AppTheme.main,
+          debugShowCheckedModeBanner: false,
+          title: 'EasyRide Driver',
+          builder: (context, child) {
+            final content = LocationAccessOverlayScope(
+              enabled: _showLocationOverlay,
+              child: SkeletonizerConfig(
+                // Match loading placeholders to the app theme rather than the
+                // device brightness.
+                data: SkeletonizerConfigData(
+                  brightness: Theme.of(context).brightness,
+                ),
+                child: child ?? const SizedBox.shrink(),
               ),
-              child: child ?? const SizedBox.shrink(),
-            ),
-          );
-          final networkAvailability = _networkAvailability;
-          // Keep legacy Material Theme/Localizations available to dependencies
-          // (go_router 17, which go_router_modular still requires, and
-          // go_transitions) until they adopt package:material_ui.
-          // ignore: deprecated_member_use
-          return MaterialUiCompatibilityBridge(
-            child: networkAvailability == null
-                ? content
-                : AppNetworkStatusHost(
-                    coordinator: networkAvailability,
-                    child: content,
-                  ),
-          );
-        },
+            );
+            return AppNetworkStatusHost(
+              coordinator: dependencies.networkAvailability,
+              child: content,
+            );
+          },
+        ),
       ),
     );
   }
@@ -162,7 +155,7 @@ class _AppState extends State<App> with WidgetsBindingObserver {
   }
 
   bool get _requiresLocationAccess => driverRouteRequiresLocationAccess(
-    Modular.routerConfig.routerDelegate.currentConfiguration.uri.path,
+    _router.routerDelegate.currentConfiguration.uri.path,
   );
 }
 

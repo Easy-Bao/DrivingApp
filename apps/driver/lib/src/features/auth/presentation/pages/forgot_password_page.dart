@@ -3,7 +3,7 @@ import 'package:driver/src/features/auth/auth_routes.dart';
 import 'package:driver/src/features/auth/domain/services/email_validation.dart';
 import 'package:driver/src/features/auth/presentation/bloc/forgot_password/forgot_password_bloc.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:go_router_modular/go_router_modular.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 class ForgotPasswordPage extends StatelessWidget {
@@ -65,10 +65,9 @@ class _ForgotPasswordPageContentState
     return BlocConsumer<ForgotPasswordBloc, ForgotPasswordState>(
       listener: (context, state) {
         if (state is ForgotPasswordSuccess) {
-          context.pushReplacementNamed(
-            AuthRoutes.resetPassword,
-            extra: _submittedEmail,
-          );
+          ResetPasswordRoute(
+            $extra: ResetPasswordRouteExtra(email: _submittedEmail),
+          ).pushReplacement(context);
         }
       },
       builder: (context, state) {

@@ -5,7 +5,6 @@ import 'package:design_system/design_system.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:foundation/foundation.dart';
-import 'package:go_router_modular/go_router_modular.dart';
 import 'package:maps/maps.dart';
 import 'package:material_ui/material_ui.dart' hide Route;
 import 'package:passenger/src/app/navigation/safe_navigation.dart';
@@ -69,22 +68,19 @@ class _RideDetailsPageState extends State<RideDetailsPage> {
     _isBookingAgain = true;
     try {
       final position = LocationService.lastPosition;
-      await context.pushNamed(
-        BookingRoutes.rideSelection,
-        extra: Place(
-          id: 'ride_${ride.id}',
-          name: ride.destination,
-          fullAddress: ride.destination,
-          latitude: ride.destLat,
-          longitude: ride.destLng,
+      await RideSelectionRoute(
+        pickupLat: position?.latitude,
+        pickupLng: position?.longitude,
+        $extra: RideSelectionRouteExtra(
+          destination: Place(
+            id: 'ride_${ride.id}',
+            name: ride.destination,
+            fullAddress: ride.destination,
+            latitude: ride.destLat,
+            longitude: ride.destLng,
+          ),
         ),
-        queryParameters: {
-          if (position != null) ...{
-            'pickupLat': position.latitude.toString(),
-            'pickupLng': position.longitude.toString(),
-          },
-        },
-      );
+      ).push<void>(context);
     } finally {
       _isBookingAgain = false;
     }
@@ -158,18 +154,17 @@ class _RideDetailsPageState extends State<RideDetailsPage> {
     try {
       if (mounted) {
         unawaited(
-          context.pushNamed(
-            ChatRoutes.driverChat,
-            extra: {
-              'roomId': rideId,
-              'userId': state.passengerId,
-              'peerId': driverId,
-              'peerName': SafeParse.toStringValue(
+          DriverChatRoute(
+            $extra: DriverChatRouteExtra(
+              roomId: rideId,
+              userId: state.passengerId,
+              peerId: driverId,
+              peerName: SafeParse.toStringValue(
                 state.counterparty?.name ?? retrievedRideData.driverName,
                 'Driver',
               ),
-            },
-          ),
+            ),
+          ).push<void>(context),
         );
       }
     } catch (error, stackTrace) {
@@ -274,7 +269,7 @@ class _RideDetailsPageState extends State<RideDetailsPage> {
 
         return TripReceiptLayout(
           dateLabel: _receiptDate(context, snapshot, ride),
-          onBack: () => context.popOrGo(HomeRoutes.home),
+          onBack: () => context.popOrGoRoute(const HomeRoute()),
           child: snapshot == null && ride == null
               ? _buildInitialReceiptState(context, state, rideId)
               : Column(
@@ -387,10 +382,12 @@ class _RideDetailsPageState extends State<RideDetailsPage> {
                           alignment: Alignment.centerLeft,
                           child: TextButton.icon(
                             onPressed: () async {
-                              await context.pushNamed(
-                                RideHistoryRoutes.tripCompletion,
-                                extra: (ride: snapshot, returnToReceipt: true),
-                              );
+                              await TripCompletionRoute(
+                                $extra: TripCompletionRouteExtra(
+                                  ride: snapshot,
+                                  returnToReceipt: true,
+                                ),
+                              ).push<void>(context);
                               if (mounted) {
                                 await _detailsCubit.loadMyReview(
                                   rideId,
@@ -609,7 +606,7 @@ class _RideDetailsPageState extends State<RideDetailsPage> {
             state.errorMessage ?? 'Trip details are unavailable right now.',
         actionLabel: rideId == null ? 'Back to Activity' : 'Retry',
         onRetry: rideId == null
-            ? () => context.popOrGo(RideHistoryRoutes.rideHistory)
+            ? () => context.popOrGoRoute(const RideHistoryRoute())
             : () => unawaited(_detailsCubit.load(rideId, force: true)),
       ),
     );

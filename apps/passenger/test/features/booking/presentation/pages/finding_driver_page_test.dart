@@ -158,8 +158,7 @@ void main() {
         initialLocation: '/ride-selection',
         routes: [
           GoRoute(
-            name: HomeRoutes.home,
-            path: HomeRoutes.fullHomePath,
+            path: const HomeRoute().location,
             builder: (_, _) => const Scaffold(body: Text('Home screen')),
           ),
           GoRoute(

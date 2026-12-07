@@ -6,7 +6,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:foundation/foundation.dart';
-import 'package:go_router_modular/go_router_modular.dart';
 import 'package:maps/maps.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:passenger/src/features/active_ride/active_ride_routes.dart';
@@ -246,10 +245,8 @@ class _FindingDriverPageContentState() extends State<FindingDriverPageContent> {
     if (tripReadyOnOpen(bookingState) case (rideId: final rideId)) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
-        context.pushReplacementNamed(
-          ActiveRideRoutes.trackDriver,
-          extra: rideId,
-        );
+        TrackDriverRoute($extra: TrackDriverRouteExtra.rideId(rideId))
+            .pushReplacement(context);
       });
       return;
     }
@@ -574,7 +571,7 @@ class _FindingDriverPageContentState() extends State<FindingDriverPageContent> {
       return;
     }
     _isReturningHome = true;
-    context.goNamed(HomeRoutes.home);
+    const HomeRoute().go(context);
   }
 
   void _handleNoDriverFound() {
@@ -629,16 +626,13 @@ class _FindingDriverPageContentState() extends State<FindingDriverPageContent> {
         _applyNearestDriverFound(context, state);
       case BookingDriverMatched(:final rideId):
         unawaited(HapticFeedback.mediumImpact());
-        context.pushReplacementNamed(
-          ActiveRideRoutes.trackDriver,
-          extra: rideId,
-        );
+        TrackDriverRoute(
+          $extra: rideId == null ? null : TrackDriverRouteExtra.rideId(rideId),
+        ).pushReplacement(context);
       case BookingRideRecovered(:final rideId):
         unawaited(HapticFeedback.mediumImpact());
-        context.pushReplacementNamed(
-          ActiveRideRoutes.trackDriver,
-          extra: rideId,
-        );
+        TrackDriverRoute($extra: TrackDriverRouteExtra.rideId(rideId))
+            .pushReplacement(context);
       case BookingFailure():
         _announcedRequestSent = false;
         _acceptingOfferId = null;

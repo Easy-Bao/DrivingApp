@@ -12,9 +12,7 @@ import 'package:driver/src/features/dashboard/presentation/pages/dashboard_page.
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:foundation/foundation.dart';
-// ignore: depend_on_referenced_packages
-import 'package:go_router/go_router.dart' show GoRouter, ShellRoute;
-import 'package:go_router_modular/go_router_modular.dart';
+import 'package:go_router/go_router.dart';
 import 'package:maps/maps.dart' hide Route;
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
@@ -146,9 +144,12 @@ void main() {
                   ),
                 ),
               GoRoute(
-                path: '/trip',
+                path: ActiveRideRoutes.fullTripPath,
                 name: ActiveRideRoutes.trip,
-                builder: (_, _) => const Scaffold(body: Text('Active trip')),
+                builder: (_, state) {
+                  expect(state.extra, isA<DriverTripRouteExtra>());
+                  return const Scaffold(body: Text('Active trip'));
+                },
               ),
             ],
           );
@@ -354,9 +355,12 @@ void main() {
             ),
           ),
           GoRoute(
-            path: '/trip',
+            path: ActiveRideRoutes.fullTripPath,
             name: ActiveRideRoutes.trip,
-            builder: (_, _) => const Scaffold(body: Text('Active trip')),
+            builder: (_, state) {
+              expect(state.extra, isA<DriverTripRouteExtra>());
+              return const Scaffold(body: Text('Active trip'));
+            },
           ),
         ],
       );
@@ -454,7 +458,7 @@ void main() {
             ),
           ),
           GoRoute(
-            path: '/trip',
+            path: ActiveRideRoutes.fullTripPath,
             name: ActiveRideRoutes.trip,
             builder: (_, _) => const Scaffold(body: Text('Trip route opened')),
           ),

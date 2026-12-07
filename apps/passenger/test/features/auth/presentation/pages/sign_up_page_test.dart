@@ -4,9 +4,7 @@ import 'package:design_system/design_system.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:foundation/foundation.dart';
-// ignore: depend_on_referenced_packages
-import 'package:go_router/go_router.dart' show GoRouter;
-import 'package:go_router_modular/go_router_modular.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:passenger/src/features/auth/auth_routes.dart';
@@ -88,10 +86,11 @@ void main() {
             builder: (_, _) => SignUpPage(signUpBloc: SignUpBloc(repository)),
           ),
           GoRoute(
-            path: '/verify',
-            name: AuthRoutes.verifyOtp,
+            path: const VerifyOtpRoute().location,
             builder: (_, state) => Scaffold(
-              body: Text('Verify ${(state.extra! as Map)['email']}'),
+              body: Text(
+                'Verify ${(state.extra! as VerifyOtpRouteExtra).email}',
+              ),
             ),
           ),
         ],
@@ -217,8 +216,7 @@ void main() {
           builder: (_, _) => SignUpPage(signUpBloc: SignUpBloc(repository)),
         ),
         GoRoute(
-          path: '/home',
-          name: HomeRoutes.home,
+          path: const HomeRoute().location,
           builder: (_, _) => const Scaffold(body: Text('Passenger Home')),
         ),
       ],

@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:design_system/design_system.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:go_router_modular/go_router_modular.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:passenger/src/app/navigation/safe_navigation.dart';
 import 'package:passenger/src/features/auth/auth_routes.dart';
@@ -80,14 +79,16 @@ class _VerifyOtpPageContentState extends State<_VerifyOtpPageContent> {
           unawaited(HapticFeedback.lightImpact());
           if (widget.isForgotPassword) {
             unawaited(
-              context.pushNamed(
-                AuthRoutes.resetPasswordConfirm,
-                extra: {'email': widget.email, 'code': _otpController.text},
-              ),
+              ResetPasswordConfirmRoute(
+                $extra: ResetPasswordConfirmRouteExtra(
+                  email: widget.email,
+                  code: _otpController.text,
+                ),
+              ).push<void>(context),
             );
           } else {
             BlocProvider.of<SessionBloc>(context).add(const SessionStarted());
-            context.goNamed(HomeRoutes.home);
+            const HomeRoute().go(context);
           }
         } else if (state is VerifyOtpResent) {
           _otpController.clear();
@@ -109,7 +110,7 @@ class _VerifyOtpPageContentState extends State<_VerifyOtpPageContent> {
         final seconds = state.secondsRemaining;
         final canResend = state.canResend;
         return AppAuthLayout(
-          onBack: () => context.popOrGo(AuthRoutes.signin),
+          onBack: () => context.popOrGoRoute(const SignInRoute()),
           title: 'Check your email',
           description:
               'We sent a 6-digit verification code to ${widget.email.trim()}.',

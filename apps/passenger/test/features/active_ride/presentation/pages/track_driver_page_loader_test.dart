@@ -42,15 +42,14 @@ Future<GoRouter> _pumpLoader(
     initialLocation: '/track',
     routes: [
       GoRoute(
-        path: '/',
-        name: HomeRoutes.home,
+        path: const HomeRoute().location,
         builder: (_, _) => const Text('home'),
       ),
       GoRoute(
-        path: '/done',
-        name: RideHistoryRoutes.tripCompletion,
-        builder: (_, state) =>
-            Text('receipt ${(state.extra! as RideSnapshot).id}'),
+        path: const TripCompletionRoute().location,
+        builder: (_, state) => Text(
+          'receipt ${(state.extra! as TripCompletionRouteExtra).ride.id}',
+        ),
       ),
       GoRoute(
         path: '/track',

@@ -1,7 +1,6 @@
 import 'package:design_system/design_system.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:go_router_modular/go_router_modular.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:passenger/src/app/navigation/safe_navigation.dart';
 import 'package:passenger/src/features/auth/auth_routes.dart';
@@ -55,13 +54,13 @@ class const _ResetPasswordConfirmPageContent({
           isSubmitting: state is ResetPasswordConfirmLoading,
           isResending: state is ResetPasswordCodeResending,
           isCompleted: state is ResetPasswordConfirmSuccess,
-          onCompletedAction: () => context.goNamed(AuthRoutes.signin),
+          onCompletedAction: () => const SignInRoute().go(context),
           errorMessage: switch (state) {
             ResetPasswordCodeVerificationFailure(:final errorMessage) ||
             ResetPasswordConfirmFailure(:final errorMessage) => errorMessage,
             _ => null,
           },
-          onBack: () => context.popOrGo(AuthRoutes.signin),
+          onBack: () => context.popOrGoRoute(const SignInRoute()),
           onVerifyCode: (enteredCode) =>
               BlocProvider.of<ResetPasswordConfirmBloc>(context).add(
                 ResetPasswordCodeVerifyRequested(

@@ -259,7 +259,7 @@ void main() {
         initialLocation: '/trip',
         routes: [
           GoRoute(
-            path: '/dashboard',
+            path: DashboardRoutes.fullDashboardPath,
             name: DashboardRoutes.dashboard,
             builder: (_, _) => const Scaffold(body: Text('Dispatch Home')),
           ),
@@ -358,7 +358,7 @@ void main() {
       initialLocation: '/trip',
       routes: [
         GoRoute(
-          path: '/dashboard',
+          path: DashboardRoutes.fullDashboardPath,
           name: DashboardRoutes.dashboard,
           builder: (_, _) => const Scaffold(body: Text('Dispatch Home')),
         ),

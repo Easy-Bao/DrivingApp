@@ -19,7 +19,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:foundation/foundation.dart';
-import 'package:go_router_modular/go_router_modular.dart';
+import 'package:go_router/go_router.dart';
 import 'package:maps/maps.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -37,6 +37,7 @@ class const DriverTripPage({
   required this.lifecycleCoordinator,
   required this.rideCompletionHandler,
   this.rideRepository,
+  this.realtimeClient,
 }) extends StatefulWidget {
   final String? rideId;
   final String pickup;
@@ -48,6 +49,7 @@ class const DriverTripPage({
   final AppLifecycleCoordinator lifecycleCoordinator;
   final RideCompletionHandler rideCompletionHandler;
   final RideRepository? rideRepository;
+  final RealtimeWebSocketClient? realtimeClient;
 
   @override
   State<DriverTripPage> createState() => _DriverTripPageState();
@@ -117,17 +119,15 @@ class _DriverTripPageState extends State<DriverTripPage> {
   }
 
   void _listenForChatMessages() {
-    try {
-      _chatEvents = Modular.get<RealtimeWebSocketClient>().events.listen((
-        event,
-      ) {
-        if (event is! ChatMessageCreatedEvent) return;
-        final rideId = _rideCubit.activeRideId;
-        if (rideId == null || event.envelope.scope.roomId != rideId) return;
-        _lastChatRefreshAt = DateTime.now();
-        unawaited(_chatTracker.refreshUnreadCount(rideId));
-      });
-    } catch (_) {}
+    final realtimeClient = widget.realtimeClient;
+    if (realtimeClient == null) return;
+    _chatEvents = realtimeClient.events.listen((event) {
+      if (event is! ChatMessageCreatedEvent) return;
+      final rideId = _rideCubit.activeRideId;
+      if (rideId == null || event.envelope.scope.roomId != rideId) return;
+      _lastChatRefreshAt = DateTime.now();
+      unawaited(_chatTracker.refreshUnreadCount(rideId));
+    });
   }
 
   void _ensureMap(RideState state) {
@@ -390,7 +390,7 @@ class _DriverTripPageState extends State<DriverTripPage> {
     if (context.canPop()) {
       context.pop();
     } else {
-      context.goNamed(DashboardRoutes.dashboard);
+      const DashboardRoute().go(context);
     }
   }
 
@@ -577,15 +577,14 @@ class _DriverTripPageState extends State<DriverTripPage> {
     final driverId = await _chatTracker.resolveDriverId();
     final rideId = _rideCubit.activeRideId;
     if (!mounted || driverId.isEmpty || rideId == null) return;
-    await context.pushNamed(
-      ChatRoutes.chat,
-      extra: {
-        'roomId': rideId,
-        'userId': driverId,
-        'peerId': _rideCubit.activePassengerId,
-        'peerName': _rideCubit.activePassengerName,
-      },
-    );
+    await DriverChatRoute(
+      $extra: DriverChatRouteExtra(
+        roomId: rideId,
+        userId: driverId,
+        peerId: _rideCubit.activePassengerId,
+        peerName: _rideCubit.activePassengerName,
+      ),
+    ).push<void>(context);
     if (mounted) {
       await _chatTracker.refreshUnreadCount(_rideCubit.activeRideId);
     }

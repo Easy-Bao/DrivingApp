@@ -9,7 +9,6 @@ import 'package:driver/src/features/settings/settings_routes.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
-import 'package:go_router_modular/go_router_modular.dart';
 import 'package:material_ui/material_ui.dart';
 
 class SignInPage extends StatelessWidget {
@@ -105,7 +104,7 @@ class _SigninPageContentState extends State<_SigninPageContent> {
       listener: (context, state) {
         if (state is SignInSuccess) {
           TextInput.finishAutofillContext();
-          context.goNamed(DashboardRoutes.dashboard);
+          const DashboardRoute().go(context);
         }
       },
       builder: (context, state) {
@@ -114,7 +113,9 @@ class _SigninPageContentState extends State<_SigninPageContent> {
           title: 'Driver Portal',
           description: 'Sign in to manage your rides and earnings.',
           footer: TextButton(
-            onPressed: () => context.pushNamed(SettingsRoutes.terms),
+            onPressed: () => unawaited(
+              const DriverTermsOfServiceRoute().push<void>(context),
+            ),
             child: Text.rich(
               TextSpan(
                 text: 'By signing in, you agree to the EasyRide ',
@@ -240,7 +241,7 @@ class _SigninPageContentState extends State<_SigninPageContent> {
                 onPressed: isLoading
                     ? null
                     : () => unawaited(
-                        context.pushNamed(AuthRoutes.forgotPassword),
+                        const ForgotPasswordRoute().push<void>(context),
                       ),
                 child: const Text('Forgot password?'),
               ),
@@ -264,7 +265,7 @@ class _SigninPageContentState extends State<_SigninPageContent> {
               key: const ValueKey<String>('driver-signin-create-account'),
               onPressed: isLoading
                   ? null
-                  : () => unawaited(context.pushNamed(AuthRoutes.signUp)),
+                  : () => unawaited(const SignUpRoute().push<void>(context)),
               child: const Text('New driver? Create an account'),
             ),
           ],

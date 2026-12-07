@@ -111,7 +111,7 @@ void main() {
 
       var searchVisits = 0;
       final router = GoRouter(
-        initialLocation: '/home',
+        initialLocation: const HomeRoute().location,
         observers: [appNavigationObserver],
         routes: [
           StatefulShellRoute.indexedStack(
@@ -120,8 +120,7 @@ void main() {
               StatefulShellBranch(
                 routes: [
                   GoRoute(
-                    path: '/home',
-                    name: HomeRoutes.home,
+                    path: const HomeRoute().location,
                     builder: (_, _) => HomePage(
                       bookingBloc: bookingBloc,
                       lifecycleCoordinator: lifecycle,
@@ -132,25 +131,23 @@ void main() {
             ],
           ),
           GoRoute(
-            path: '/search',
-            name: BookingRoutes.searchDestination,
+            path: const SearchDestinationRoute().location,
             builder: (context, _) {
               searchVisits++;
               return Scaffold(
                 body: TextButton(
                   onPressed: () =>
-                      context.pushNamed(BookingRoutes.findingDriver),
+                      unawaited(const FindingDriverRoute().push<void>(context)),
                   child: const Text('Start booking'),
                 ),
               );
             },
           ),
           GoRoute(
-            path: '/finding',
-            name: BookingRoutes.findingDriver,
+            path: const FindingDriverRoute().location,
             builder: (context, _) => Scaffold(
               body: TextButton(
-                onPressed: () => context.goNamed(HomeRoutes.home),
+                onPressed: () => const HomeRoute().go(context),
                 child: const Text('Cancel booking'),
               ),
             ),
@@ -1047,31 +1044,28 @@ void main() {
       when(savedPlaces.loadPlaces).thenAnswer((_) async {});
 
       var searchOpened = false;
-      Map<String, dynamic>? findingExtra;
+      FindingDriverRouteExtra? findingExtra;
       final router = GoRouter(
-        initialLocation: '/home',
+        initialLocation: const HomeRoute().location,
         routes: [
           GoRoute(
-            path: '/home',
-            name: HomeRoutes.home,
+            path: const HomeRoute().location,
             builder: (_, _) => HomePage(
               bookingBloc: bookingBloc,
               lifecycleCoordinator: lifecycle,
             ),
           ),
           GoRoute(
-            path: '/search',
-            name: BookingRoutes.searchDestination,
+            path: const SearchDestinationRoute().location,
             builder: (_, _) {
               searchOpened = true;
               return const Scaffold(body: Text('Search Screen'));
             },
           ),
           GoRoute(
-            path: '/finding',
-            name: BookingRoutes.findingDriver,
+            path: const FindingDriverRoute().location,
             builder: (_, state) {
-              findingExtra = Map<String, dynamic>.from(state.extra! as Map);
+              findingExtra = state.extra! as FindingDriverRouteExtra;
               return const Scaffold(body: Text('Finding Screen'));
             },
           ),
@@ -1118,8 +1112,8 @@ void main() {
       await tester.tap(find.text('View request'));
       await tester.pumpAndSettle();
       expect(find.text('Finding Screen'), findsOneWidget);
-      expect(findingExtra?['distanceKm'], 2.4);
-      expect(findingExtra?['durationMinutes'], 6.0);
+      expect(findingExtra?.distanceKm, 2.4);
+      expect(findingExtra?.durationMinutes, 6.0);
     },
   );
 

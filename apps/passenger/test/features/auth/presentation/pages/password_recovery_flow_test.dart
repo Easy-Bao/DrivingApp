@@ -3,9 +3,7 @@ import 'dart:async';
 import 'package:design_system/design_system.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:foundation/foundation.dart';
-// ignore: depend_on_referenced_packages
-import 'package:go_router/go_router.dart' show GoRouter;
-import 'package:go_router_modular/go_router_modular.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:passenger/src/features/auth/auth_routes.dart';
@@ -53,17 +51,15 @@ void main() {
             ),
           ),
           GoRoute(
-            path: '/reset',
-            name: AuthRoutes.resetPasswordConfirm,
+            path: const ResetPasswordConfirmRoute().location,
             builder: (_, state) => ResetPasswordConfirmPage(
-              email: (state.extra! as Map)['email'] as String,
+              email: (state.extra! as ResetPasswordConfirmRouteExtra).email,
               code: '',
               resetPasswordConfirmBloc: ResetPasswordConfirmBloc(repository),
             ),
           ),
           GoRoute(
-            path: '/signin',
-            name: AuthRoutes.signin,
+            path: const SignInRoute().location,
             builder: (_, _) => const Scaffold(body: Text('Ready to sign in')),
           ),
         ],

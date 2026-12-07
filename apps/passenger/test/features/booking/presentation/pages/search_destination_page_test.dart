@@ -375,8 +375,7 @@ void main() {
           builder: (_, _) => const SearchDestinationPage(),
         ),
         GoRoute(
-          name: BookingRoutes.mapPin,
-          path: '/map-pin',
+          path: const MapPinRoute.pickup().location,
           builder: (_, _) => const Text('Map pin page'),
         ),
       ],
@@ -417,8 +416,7 @@ void main() {
           ),
         ),
         GoRoute(
-          name: BookingRoutes.mapPin,
-          path: '/map-pin',
+          path: const MapPinRoute.pickup().location,
           builder: (context, state) => Scaffold(
             body: Center(
               child: ElevatedButton(
@@ -488,8 +486,7 @@ void main() {
           builder: (_, _) => const SearchDestinationPage(),
         ),
         GoRoute(
-          name: BookingRoutes.rideSelection,
-          path: '/ride-selection',
+          path: const RideSelectionRoute().location,
           builder: (_, _) => const Text('Ride selection page'),
         ),
       ],
@@ -840,10 +837,9 @@ void main() {
                                 child: Builder(
                                   builder: (context) => HomeSearchBar(
                                     onTap: () => unawaited(
-                                      context.pushNamed(
-                                        BookingRoutes.searchDestination,
-                                        extra: mapRetention,
-                                      ),
+                                      SearchDestinationRoute(
+                                        $extra: mapRetention,
+                                      ).push<void>(context),
                                     ),
                                   ),
                                 ),
@@ -859,13 +855,9 @@ void main() {
             ],
           ),
           GoRoute(
-            path: '/search',
-            name: BookingRoutes.searchDestination,
-            pageBuilder: (context, state) => CustomTransitionPage<void>(
+            path: const SearchDestinationRoute().location,
+            pageBuilder: (context, state) => AppTransitionPage<void>.fade(
               key: state.pageKey,
-              transitionDuration: AppTransitions.fadeDuration,
-              reverseTransitionDuration: AppTransitions.fadeDuration,
-              transitionsBuilder: AppTransitions.fade.transitionsBuilder,
               child: SearchDestinationPage(
                 mapRetention: state.extra as DestinationSearchMapRetention?,
               ),
@@ -890,7 +882,13 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 150));
 
-      expect(find.byType(SlideTransition), findsNothing);
+      expect(
+        find.ancestor(
+          of: find.byType(SearchDestinationPage),
+          matching: find.byType(SlideTransition),
+        ),
+        findsNothing,
+      );
       final searchPageFade = tester
           .widgetList<FadeTransition>(
             find.ancestor(
@@ -899,7 +897,10 @@ void main() {
             ),
           )
           .first;
-      expect(searchPageFade.opacity.value, closeTo(0.5, 0.05));
+      expect(
+        searchPageFade.opacity.value,
+        closeTo(Curves.easeOutCubic.transform(0.5), 0.05),
+      );
 
       final midFlightShuttle = find.descendant(
         of: find.byType(Overlay),
@@ -928,7 +929,13 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 150));
 
-      expect(find.byType(SlideTransition), findsNothing);
+      expect(
+        find.ancestor(
+          of: find.byType(SearchDestinationPage),
+          matching: find.byType(SlideTransition),
+        ),
+        findsNothing,
+      );
       expect(tester.takeException(), isNull);
 
       await tester.pumpAndSettle();
@@ -990,11 +997,8 @@ void main() {
           ),
           GoRoute(
             path: '/search',
-            pageBuilder: (context, state) => CustomTransitionPage<void>(
+            pageBuilder: (context, state) => AppTransitionPage<void>.fade(
               key: state.pageKey,
-              transitionDuration: AppTransitions.fadeDuration,
-              reverseTransitionDuration: AppTransitions.fadeDuration,
-              transitionsBuilder: AppTransitions.fade.transitionsBuilder,
               child: const SearchDestinationPage(
                 autofocusSearch: true,
                 returnToMapPin: true,
