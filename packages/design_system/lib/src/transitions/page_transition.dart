@@ -7,46 +7,60 @@ class CustomPageTransition extends GoTransition {
 
   CustomPageTransition({this.fromRight = true, super.settings, super.child})
     : super(
-        builder: (route, context, animation, secondaryAnimation, child) {
-          if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) {
-            return child;
-          }
-          final horizontalDirection = fromRight ? 1.0 : -1.0;
-          final primarySlide = Tween<Offset>(
-            begin: Offset(horizontalDirection, 0.0),
-            end: Offset.zero,
-          ).animate(_curved(animation));
-          final secondarySlide = Tween<Offset>(
-            begin: Offset.zero,
-            end: Offset(-0.3 * horizontalDirection, 0.0),
-          ).animate(_curved(secondaryAnimation));
-          return SlideTransition(
-            position: secondarySlide,
-            child: SlideTransition(
-              position: primarySlide,
-              child: _ShadowWhileMoving(
-                animation: animation,
-                horizontalDirection: horizontalDirection,
-                child: child,
-              ),
+        builder: (route, context, animation, secondaryAnimation, child) =>
+            buildHorizontalPushTransition(
+              context,
+              animation,
+              secondaryAnimation,
+              child,
+              fromRight: fromRight,
             ),
-          );
-        },
       );
+}
 
-  // The builder runs on every route rebuild. A curve made there each time
-  // would add a listener to the route animation that is never removed, so
-  // one curve is kept per route animation.
-  static final Expando<CurvedAnimation> _curves = Expando(
-    'CustomPageTransition.curves',
+// The transition builder runs on every route rebuild. Keeping one curved
+// animation per parent prevents adding unremoved listeners on repeated builds.
+final Expando<CurvedAnimation> _routeTransitionCurves = Expando(
+  'design_system.route_transition_curves',
+);
+
+Animation<double> cachedRouteTransitionCurve(Animation<double> parent) =>
+    _routeTransitionCurves[parent] ??= CurvedAnimation(
+      parent: parent,
+      curve: Curves.easeOutCubic,
+      reverseCurve: Curves.easeInCubic,
+    );
+
+Widget buildHorizontalPushTransition(
+  BuildContext context,
+  Animation<double> animation,
+  Animation<double> secondaryAnimation,
+  Widget child, {
+  bool fromRight = true,
+}) {
+  if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) {
+    return child;
+  }
+  final horizontalDirection = fromRight ? 1.0 : -1.0;
+  final primarySlide = Tween<Offset>(
+    begin: Offset(horizontalDirection, 0.0),
+    end: Offset.zero,
+  ).animate(cachedRouteTransitionCurve(animation));
+  final secondarySlide = Tween<Offset>(
+    begin: Offset.zero,
+    end: Offset(-0.3 * horizontalDirection, 0.0),
+  ).animate(cachedRouteTransitionCurve(secondaryAnimation));
+  return SlideTransition(
+    position: secondarySlide,
+    child: SlideTransition(
+      position: primarySlide,
+      child: _ShadowWhileMoving(
+        animation: animation,
+        horizontalDirection: horizontalDirection,
+        child: child,
+      ),
+    ),
   );
-
-  static Animation<double> _curved(Animation<double> parent) =>
-      _curves[parent] ??= CurvedAnimation(
-        parent: parent,
-        curve: Curves.easeOutCubic,
-        reverseCurve: Curves.easeInCubic,
-      );
 }
 
 /// Draws the edge shadow only while the page slides, so a settled page does
