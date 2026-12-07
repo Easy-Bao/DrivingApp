@@ -192,6 +192,46 @@ void main() {
     expect(page.messages.single.id, 'm1');
   });
 
+  test('asks the server for an unread count after a time', () async {
+    RequestOptions? capturedRequest;
+    final dio = Dio(BaseOptions(baseUrl: 'http://localhost'))
+      ..httpClientAdapter = _StubHttpClientAdapter((options) {
+        capturedRequest = options;
+        return ResponseBody.fromString(
+          jsonEncode({
+            'unread_count': 2,
+            'latest_peer_message_at': '2026-12-07T01:03:00Z',
+          }),
+          200,
+          headers: {
+            Headers.contentTypeHeader: [Headers.jsonContentType],
+          },
+        );
+      });
+    final repository = ChatRepositoryImpl(
+      remoteDataSource: FakeChatRemoteDataSource(),
+      currentUserId: '7',
+      httpClient: dio,
+    );
+
+    final result = await repository.fetchUnreadSummary(
+      '303',
+      after: DateTime.utc(2026, 12, 7, 1),
+    );
+
+    expect(capturedRequest?.path, '/api/v1/chat/rooms/303/unread');
+    expect(capturedRequest?.queryParameters, {
+      'after': '2026-12-07T01:00:00.000Z',
+    });
+    expect(
+      result.fold((_) => null, (summary) => summary),
+      ChatUnreadSummary(
+        count: 2,
+        latestPeerMessageAt: DateTime.utc(2026, 12, 7, 1, 3),
+      ),
+    );
+  });
+
   test('opens a chat room with only the authoritative ride id', () async {
     RequestOptions? capturedRequest;
     final dio = Dio(BaseOptions(baseUrl: 'http://localhost'))

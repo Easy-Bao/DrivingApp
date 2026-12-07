@@ -32,8 +32,13 @@ void main() {
     DriverTripChatTracker openTrip(List<ChatMessage> history) {
       repositories.moveNext();
       final repository = repositories.current;
-      when(() => repository.fetchRoomMessages('ride'))
-          .thenAnswer((_) async => Ok(history));
+      final unread = history.where(
+        (message) =>
+            message.isFromPeer &&
+            message.deliveryStatus != ChatMessageDeliveryStatus.seen,
+      );
+      when(() => repository.fetchUnreadSummary('ride'))
+          .thenAnswer((_) async => Ok(ChatUnreadSummary(count: unread.length)));
       when(repository.dispose).thenAnswer((_) async {});
       when(() => factory.create(currentUserId: 'driver'))
           .thenReturn(repository);

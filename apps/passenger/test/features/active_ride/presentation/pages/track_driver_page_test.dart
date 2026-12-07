@@ -171,8 +171,22 @@ void main() {
             savedReadAt = invocation.positionalArguments[1] as DateTime;
           });
       when(() => factory.create(currentUserId: '7')).thenReturn(chatRepo);
-      when(() => chatRepo.fetchRoomMessages('ride-1'))
-          .thenAnswer((_) async => Ok(List<ChatMessage>.of(messages)));
+      ChatUnreadSummary summary(DateTime? after) => ChatUnreadSummary(
+        count: messages
+            .where(
+              (message) => after == null || message.createdAt.isAfter(after),
+            )
+            .length,
+        latestPeerMessageAt: messages.lastOrNull?.createdAt,
+      );
+      when(() => chatRepo.fetchUnreadSummary('ride-1'))
+          .thenAnswer((_) async => Ok(summary(null)));
+      when(
+        () => chatRepo.fetchUnreadSummary('ride-1', after: any(named: 'after')),
+      ).thenAnswer(
+        (invocation) async =>
+            Ok(summary(invocation.namedArguments[#after] as DateTime?)),
+      );
       when(() => chatRepo.dispose()).thenAnswer((_) async {});
 
       final lifecycle = AppLifecycleCoordinator();

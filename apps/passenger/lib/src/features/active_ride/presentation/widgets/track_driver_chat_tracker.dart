@@ -82,13 +82,12 @@ class TrackDriverChatTracker {
     if (_isDisposed || chatRepository == null) return;
 
     var readAt = DateTime.now().toUtc();
-    final result = await chatRepository.fetchRoomMessages(rideId);
-    if (result case Ok(value: final messages)) {
-      for (final message in messages) {
-        if (message.senderId == _passengerIdentifier) continue;
-        final createdAt = message.createdAt.toUtc();
-        if (createdAt.isAfter(readAt)) readAt = createdAt;
-      }
+    // The server clock stamps messages, so a device running behind it still
+    // covers the newest message it has seen.
+    final result = await chatRepository.fetchUnreadSummary(rideId);
+    if (result case Ok(value: ChatUnreadSummary(:final latestPeerMessageAt?))
+        when latestPeerMessageAt.isAfter(readAt)) {
+      readAt = latestPeerMessageAt;
     }
     if (_isDisposed) return;
     _chatReadAt = readAt;
@@ -105,21 +104,15 @@ class TrackDriverChatTracker {
       final passengerIdentifier = _passengerIdentifier;
       if (chatRepository == null || passengerIdentifier.isEmpty) return;
 
-      final result = await chatRepository.fetchRoomMessages(rideId);
+      final result = await chatRepository.fetchUnreadSummary(
+        rideId,
+        after: _chatReadAt,
+      );
       if (_isDisposed) return;
 
-      if (result case Ok(value: final messages)) {
-        final readAt = _chatReadAt;
-        var nextUnread = 0;
-        for (final message in messages) {
-          if (message.senderId == passengerIdentifier) continue;
-          if (readAt == null || message.createdAt.toUtc().isAfter(readAt)) {
-            nextUnread++;
-          }
-        }
-        if (unreadCount.value != nextUnread) {
-          unreadCount.value = nextUnread;
-        }
+      if (result case Ok(value: final summary)
+          when unreadCount.value != summary.count) {
+        unreadCount.value = summary.count;
       }
     } catch (_) {
     } finally {

@@ -6,6 +6,7 @@ import 'package:chat/src/domain/entities/chat_event.dart';
 import 'package:chat/src/domain/entities/chat_message.dart';
 import 'package:chat/src/domain/entities/chat_message_page.dart';
 import 'package:chat/src/domain/entities/chat_peer.dart';
+import 'package:chat/src/domain/entities/chat_unread_summary.dart';
 import 'package:foundation/foundation.dart';
 
 abstract interface class ChatRepository {
@@ -48,6 +49,13 @@ abstract interface class ChatRepository {
     String roomId, {
     String before = '',
     int limit = ChatMessagePage.defaultSize,
+  });
+
+  /// Counts unread messages from the other participant; [after] also hides
+  /// messages up to that time.
+  Future<Result<ChatUnreadSummary, Failure>> fetchUnreadSummary(
+    String roomId, {
+    DateTime? after,
   });
 
   Future<void> dispose();

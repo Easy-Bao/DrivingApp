@@ -51,13 +51,10 @@ final class DriverTripChatTracker {
       final chatRepository = _chatRepository;
       if (chatRepository == null) return;
 
-      final result = await chatRepository.fetchRoomMessages(rideId);
+      final result = await chatRepository.fetchUnreadSummary(rideId);
       if (_disposed || refreshVersion != _refreshVersion) return;
-      if (result case Ok(value: final messages)) {
-        unreadCount.value = messages.where((message) {
-          return message.senderId != driverIdentifier &&
-              message.deliveryStatus != ChatMessageDeliveryStatus.seen;
-        }).length;
+      if (result case Ok(value: final summary)) {
+        unreadCount.value = summary.count;
       }
     } catch (_) {}
   }

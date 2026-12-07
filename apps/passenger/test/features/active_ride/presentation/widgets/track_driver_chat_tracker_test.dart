@@ -27,16 +27,13 @@ void main() {
     when(() => factory.create(currentUserId: any(named: 'currentUserId')))
         .thenReturn(chat);
     when(() => chat.dispose()).thenAnswer((_) async {});
-    when(() => chat.fetchRoomMessages('ride-1')).thenAnswer((_) async {
+    when(
+      () => chat.fetchUnreadSummary('ride-1', after: any(named: 'after')),
+    ).thenAnswer((_) async {
       fetches++;
-      return Ok([
-        ChatMessage(
-          text: 'At the gate',
-          senderId: '9',
-          isFromPeer: true,
-          createdAt: DateTime.utc(2026),
-        ),
-      ]);
+      return Ok(
+        ChatUnreadSummary(count: 1, latestPeerMessageAt: DateTime.utc(2026)),
+      );
     });
     tracker = TrackDriverChatTracker(
       rideId: 'ride-1',

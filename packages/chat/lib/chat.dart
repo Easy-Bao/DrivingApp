@@ -7,6 +7,7 @@ export 'src/domain/entities/chat_event.dart';
 export 'src/domain/entities/chat_message.dart';
 export 'src/domain/entities/chat_message_page.dart';
 export 'src/domain/entities/chat_peer.dart';
+export 'src/domain/entities/chat_unread_summary.dart';
 export 'src/domain/failures/chat_failure.dart';
 export 'src/domain/repositories/chat_repository.dart';
 export 'src/presentation/bloc/chat_cubit.dart';

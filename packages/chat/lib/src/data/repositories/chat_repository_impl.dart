@@ -9,6 +9,7 @@ import 'package:chat/src/domain/entities/chat_event.dart';
 import 'package:chat/src/domain/entities/chat_message.dart';
 import 'package:chat/src/domain/entities/chat_message_page.dart';
 import 'package:chat/src/domain/entities/chat_peer.dart';
+import 'package:chat/src/domain/entities/chat_unread_summary.dart';
 import 'package:chat/src/domain/failures/chat_failure.dart';
 import 'package:chat/src/domain/repositories/chat_repository.dart';
 import 'package:dio/dio.dart';
@@ -275,6 +276,33 @@ final class ChatRepositoryImpl({
       );
     } catch (error) {
       return Err(_mapChatFailure(error, 'Unable to load trip contact.'));
+    }
+  }
+
+  @override
+  Future<Result<ChatUnreadSummary, Failure>> fetchUnreadSummary(
+    String roomId, {
+    DateTime? after,
+  }) async {
+    try {
+      final response = await httpClient.get<Object?>(
+        '/api/v1/chat/rooms/${Uri.encodeComponent(roomId)}/unread',
+        queryParameters: {
+          if (after != null) 'after': after.toUtc().toIso8601String(),
+        },
+      );
+      final data = decodeObjectMap(response.data);
+      final latest = data['latest_peer_message_at'];
+      return Ok(
+        ChatUnreadSummary(
+          count: SafeParse.toInt(data['unread_count']),
+          latestPeerMessageAt: latest is String
+              ? DateTime.tryParse(latest)?.toUtc()
+              : null,
+        ),
+      );
+    } catch (error) {
+      return Err(_mapChatFailure(error, 'Unable to count unread messages.'));
     }
   }
 
