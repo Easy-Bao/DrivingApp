@@ -124,8 +124,8 @@ class _AppState extends State<App> with WidgetsBindingObserver {
           );
           final networkAvailability = _networkAvailability;
           // Keep legacy Material Theme/Localizations available to dependencies
-          // (such as go_router 17, go_transitions, skeletonizer, and fl_chart)
-          // until they adopt package:material_ui.
+          // (such as go_router 17, go_transitions, and skeletonizer) until they
+          // adopt package:material_ui.
           // ignore: deprecated_member_use
           return MaterialUiCompatibilityBridge(
             child: networkAvailability == null
