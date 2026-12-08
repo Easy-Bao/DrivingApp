@@ -239,8 +239,6 @@ class ProfilePhotoViewer extends StatelessWidget {
       ),
     );
 
-    // A soft top gradient keeps the white title and close icon readable when
-    // the page under the translucent backdrop is light.
     final chromeScrim = Positioned(
       left: 0,
       top: 0,
