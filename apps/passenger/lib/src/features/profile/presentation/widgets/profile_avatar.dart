@@ -84,7 +84,12 @@ class ProfileAvatar extends StatelessWidget {
                     final targetHero = toHeroContext.widget as Hero;
                     return Material(
                       type: MaterialType.transparency,
-                      child: targetHero.child,
+                      child: FittedBox(
+                        child: SizedBox.square(
+                          dimension: size,
+                          child: targetHero.child,
+                        ),
+                      ),
                     );
                   },
               child: avatarCircle,
