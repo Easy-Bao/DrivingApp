@@ -19,8 +19,8 @@ class const RideConfirmationSlider({
 }) extends StatefulWidget {
   static const double thumbSize = 52;
   static const double confirmationThreshold = 0.85;
-  static const double _flingVelocityThreshold = 500;
-  static const double _flingMinProgress = 0.65;
+  static const double _flingVelocityThreshold = 1000;
+  static const double _flingMinProgress = 0.8;
 
   final double progress;
   final String label;

@@ -1,4 +1,5 @@
 import 'package:driver/src/features/active_ride/presentation/widgets/ride_confirmation_slider.dart';
+import 'package:flutter/gestures.dart' show kTouchSlop;
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -183,5 +184,68 @@ void main() {
 
     expect(progress, greaterThan(0.3));
     semantics.dispose();
+  });
+
+  group('fling to confirm', () {
+    Future<(int Function(), double)> pumpSlider(WidgetTester tester) async {
+      var progress = 0.0;
+      var completionCount = 0;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Padding(
+              padding: const EdgeInsets.all(16),
+              child: StatefulBuilder(
+                builder: (context, setState) => RideConfirmationSlider(
+                  label: 'Slide to complete trip',
+                  releaseLabel: 'Release to complete',
+                  processingLabel: 'Completing trip…',
+                  hint: 'Swipe right to complete the trip.',
+                  isProcessing: false,
+                  progress: progress,
+                  onProgressChanged: (value) =>
+                      setState(() => progress = value),
+                  onConfirmed: () => completionCount++,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      final travel =
+          tester
+              .getSize(
+                find.byKey(const ValueKey<String>('ride-confirmation-slider')),
+              )
+              .width -
+          RideConfirmationSlider.thumbSize;
+      return (() => completionCount, travel);
+    }
+
+    testWidgets('a fast flick that stops short of 80% does not confirm', (
+      tester,
+    ) async {
+      final (completions, travel) = await pumpSlider(tester);
+      await tester.fling(
+        find.byIcon(LucideIcons.chevron_right),
+        Offset(travel * 0.72 + kTouchSlop, 0),
+        1500,
+      );
+      await tester.pumpAndSettle();
+      expect(completions(), 0);
+    });
+
+    testWidgets('a fast flick past 80% confirms before the release point', (
+      tester,
+    ) async {
+      final (completions, travel) = await pumpSlider(tester);
+      await tester.fling(
+        find.byIcon(LucideIcons.chevron_right),
+        Offset(travel * 0.82 + kTouchSlop, 0),
+        1500,
+      );
+      await tester.pumpAndSettle();
+      expect(completions(), 1);
+    });
   });
 }
