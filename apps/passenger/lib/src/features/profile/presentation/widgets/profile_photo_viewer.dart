@@ -9,6 +9,7 @@ import 'package:design_system/design_system.dart';
 import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:passenger/src/features/profile/presentation/widgets/profile_avatar.dart';
 
 Future<void> showProfilePhotoViewer(
   BuildContext context, {
@@ -193,6 +194,7 @@ class ProfilePhotoViewer extends StatelessWidget {
   static const double _backdropBlurSigma = 18;
   static const double _backdropScrimAlpha = 0.42;
   static const double _chromeScrimAlpha = 0.6;
+  static const Curve _ringBlendCurve = Interval(0, 0.45);
   static const double _chromeScrimOverhang = AppSpacing.xxxl;
 
   final String imagePath;
@@ -394,6 +396,80 @@ class ProfilePhotoViewer extends StatelessWidget {
                     _maxCircleDiameter,
                   );
 
+                  final flight = effectiveFlight;
+                  final candidateOrigin = sourceRect;
+                  final originRect =
+                      flight != null &&
+                          circleDiameter > 0 &&
+                          candidateOrigin != null &&
+                          !candidateOrigin.isEmpty
+                      ? candidateOrigin
+                      : null;
+                  final startScale = originRect == null
+                      ? 1.0
+                      : (originRect.shortestSide / circleDiameter).clamp(
+                          0.15,
+                          1.0,
+                        );
+
+                  final photo = ClipOval(
+                    child: ColoredBox(
+                      color: scrimColor.withValues(alpha: 0.35),
+                      child: SizedBox.expand(child: buildPhoto()),
+                    ),
+                  );
+
+                  Widget viewerFrame(Widget child, {double borderAlpha = 1}) =>
+                      DecoratedBox(
+                        position: DecorationPosition.foreground,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: mutedForeground.withValues(
+                              alpha: mutedForeground.a * borderAlpha,
+                            ),
+                            width: 2,
+                          ),
+                        ),
+                        child: child,
+                      );
+
+                  final framedPhoto = originRect != null && flight != null
+                      ? AnimatedBuilder(
+                          animation: flight,
+                          child: photo,
+                          builder: (context, child) {
+                            final blend = _ringBlendCurve.transform(
+                              flight.value.clamp(0.0, 1.0),
+                            );
+                            final pixel = 1 / startScale;
+                            final avatarInset =
+                                (ProfileAvatar.ringOutlineWidth +
+                                    ProfileAvatar.ringInset) *
+                                pixel;
+                            return CustomPaint(
+                              foregroundPainter: _AvatarRingPainter(
+                                opacity: 1 - blend,
+                                outlineWidth:
+                                    ProfileAvatar.ringOutlineWidth * pixel,
+                                insetWidth: ProfileAvatar.ringInset * pixel,
+                                outlineColor: colors.outlineVariant,
+                                insetColor: colors.surfaceContainerLowest,
+                              ),
+                              child: viewerFrame(
+                                Padding(
+                                  padding: EdgeInsets.all(
+                                    avatarInset * (1 - blend),
+                                  ),
+                                  child: child,
+                                ),
+                                borderAlpha: blend,
+                              ),
+                            );
+                          },
+                        )
+                      : viewerFrame(photo);
+
                   final photoCircle = Semantics(
                     image: true,
                     label: 'Profile picture',
@@ -408,22 +484,7 @@ class ProfilePhotoViewer extends StatelessWidget {
                               'passenger-photo-viewer-circle',
                             ),
                             dimension: circleDiameter,
-                            child: DecoratedBox(
-                              position: DecorationPosition.foreground,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                border: Border.all(
-                                  color: mutedForeground,
-                                  width: 2,
-                                ),
-                              ),
-                              child: ClipOval(
-                                child: ColoredBox(
-                                  color: scrimColor.withValues(alpha: 0.35),
-                                  child: SizedBox.expand(child: buildPhoto()),
-                                ),
-                              ),
-                            ),
+                            child: framedPhoto,
                           ),
                         ),
                       ),
@@ -434,18 +495,12 @@ class ProfilePhotoViewer extends StatelessWidget {
                     return Center(child: photoCircle);
                   }
 
-                  final originRect = sourceRect;
-                  if (originRect != null && !originRect.isEmpty) {
+                  if (originRect != null && flight != null) {
                     final targetCenter = Offset(
                       constraints.maxWidth / 2,
                       constraints.maxHeight / 2,
                     );
                     final startOffset = originRect.center - targetCenter;
-                    final startScale =
-                        (originRect.shortestSide / circleDiameter).clamp(
-                          0.15,
-                          1.0,
-                        );
 
                     return Center(
                       child: AnimatedBuilder(
@@ -641,4 +696,52 @@ class _ZoomablePhotoState extends State<_ZoomablePhoto> {
       child: widget.child,
     );
   }
+}
+
+class _AvatarRingPainter extends CustomPainter {
+  const _AvatarRingPainter({
+    required this.opacity,
+    required this.outlineWidth,
+    required this.insetWidth,
+    required this.outlineColor,
+    required this.insetColor,
+  });
+
+  final double opacity;
+  final double outlineWidth;
+  final double insetWidth;
+  final Color outlineColor;
+  final Color insetColor;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (opacity <= 0) return;
+    final center = size.center(Offset.zero);
+    final radius = size.shortestSide / 2;
+    canvas
+      ..drawCircle(
+        center,
+        radius - outlineWidth - insetWidth / 2,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = insetWidth
+          ..color = insetColor.withValues(alpha: insetColor.a * opacity),
+      )
+      ..drawCircle(
+        center,
+        radius - outlineWidth / 2,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = outlineWidth
+          ..color = outlineColor.withValues(alpha: outlineColor.a * opacity),
+      );
+  }
+
+  @override
+  bool shouldRepaint(_AvatarRingPainter oldDelegate) =>
+      oldDelegate.opacity != opacity ||
+      oldDelegate.outlineWidth != outlineWidth ||
+      oldDelegate.insetWidth != insetWidth ||
+      oldDelegate.outlineColor != outlineColor ||
+      oldDelegate.insetColor != insetColor;
 }
