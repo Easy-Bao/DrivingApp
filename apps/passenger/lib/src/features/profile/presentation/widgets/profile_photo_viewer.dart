@@ -489,7 +489,8 @@ class ProfilePhotoViewer extends StatelessWidget {
 
                   final photoCircle = Semantics(
                     image: true,
-                    label: 'Profile picture',
+                    label: 'Photo',
+                    hint: 'Pinch to zoom',
                     child: GestureDetector(
                       behavior: HitTestBehavior.opaque,
                       onTap: () {},
