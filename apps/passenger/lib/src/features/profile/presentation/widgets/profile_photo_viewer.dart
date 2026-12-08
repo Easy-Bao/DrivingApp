@@ -199,9 +199,6 @@ class ProfilePhotoViewer extends StatelessWidget {
   final AvatarImage? image;
   final Rect? sourceRect;
 
-  /// Decode width the source avatar already used. When set, that small,
-  /// usually cached image stands in until the full-size photo has decoded,
-  /// so the flight never shows an empty circle.
   final int? previewCacheWidth;
   final Animation<double>? flightAnimation;
   final Animation<double>? backdropAnimation;
