@@ -16,6 +16,8 @@ class ProfileInfoHero extends StatelessWidget {
     this.hideAvatar = false,
   });
 
+  static const double avatarSize = 96;
+
   final String initials;
   final String avatarPath;
   final AvatarImage? avatar;
@@ -38,7 +40,7 @@ class ProfileInfoHero extends StatelessWidget {
             initials: initials,
             imagePath: avatarPath,
             image: avatar,
-            size: 96,
+            size: avatarSize,
             heroTag: ProfileRoutes.avatarHeroTag,
             onCameraTap: onPickPhoto,
           ),

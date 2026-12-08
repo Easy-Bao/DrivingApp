@@ -23,6 +23,9 @@ class ProfileAvatar extends StatelessWidget {
   final Object? heroTag;
   final VoidCallback? onCameraTap;
 
+  static int cacheWidthFor(BuildContext context, double size) =>
+      (size * MediaQuery.devicePixelRatioOf(context)).round().clamp(1, 1024);
+
   @override
   Widget build(BuildContext context) {
     final colorScheme = context.colorScheme;
@@ -30,9 +33,7 @@ class ProfileAvatar extends StatelessWidget {
         ? AppSize.minimumTouchTarget
         : size * 0.34;
     final cameraIconSize = size * 0.16 < 16 ? 16.0 : size * 0.16;
-    final cacheWidth = (size * MediaQuery.devicePixelRatioOf(context))
-        .round()
-        .clamp(1, 1024);
+    final cacheWidth = cacheWidthFor(context, size);
     final path = imagePath;
 
     final avatar = path == null || path.isEmpty

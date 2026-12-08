@@ -15,6 +15,7 @@ import 'package:passenger/src/features/auth/presentation/bloc/session/session_bl
 import 'package:passenger/src/features/profile/domain/repositories/profile_repository.dart';
 import 'package:passenger/src/features/profile/presentation/bloc/profile_cubit.dart';
 import 'package:passenger/src/features/profile/presentation/profile_display.dart';
+import 'package:passenger/src/features/profile/presentation/widgets/profile_avatar.dart';
 import 'package:passenger/src/features/profile/presentation/widgets/profile_info_sections.dart';
 import 'package:passenger/src/features/profile/presentation/widgets/profile_photo_viewer.dart';
 
@@ -191,6 +192,10 @@ class _ProfileInfoPageState extends State<ProfileInfoPage> {
             imagePath: _avatarPath,
             image: _avatar,
             sourceRect: sourceRect,
+            previewCacheWidth: ProfileAvatar.cacheWidthFor(
+              context,
+              ProfileInfoHero.avatarSize,
+            ),
           );
         } finally {
           if (mounted) {

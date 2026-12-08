@@ -638,7 +638,7 @@ void main() {
       expect(circleRect.center.dy, closeTo(viewerRect.center.dy, 0.5));
 
       final photoImage = tester.widget<Image>(
-        find.descendant(of: circleFinder, matching: find.byType(Image)),
+        find.descendant(of: circleFinder, matching: find.byType(Image)).first,
       );
       expect(photoImage.fit, BoxFit.cover);
 
