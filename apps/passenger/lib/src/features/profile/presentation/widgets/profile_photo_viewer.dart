@@ -516,9 +516,6 @@ class ProfilePhotoViewer extends StatelessWidget {
   }
 }
 
-/// Pinch-to-zoom surface that eases any zoom back to rest during the first
-/// half of the return flight, so the photo lands on the avatar at its
-/// resting scale instead of snapping from an enlarged crop.
 class _ZoomablePhoto extends StatefulWidget {
   const _ZoomablePhoto({required this.flightAnimation, required this.child});
 
