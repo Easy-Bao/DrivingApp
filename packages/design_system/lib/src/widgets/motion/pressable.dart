@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:design_system/src/tokens/motion.dart';
+import 'package:flutter/gestures.dart' show kTouchSlop;
 import 'package:material_ui/material_ui.dart';
 
 /// Applies subtle, interruptible scale feedback on pointer down without
@@ -29,6 +30,7 @@ class _AppPressableState extends State<AppPressable>
   late final CurvedAnimation _curve;
   late Animation<double> _scale;
   bool _reduceMotion = false;
+  Offset? _pressOrigin;
 
   @override
   void initState() {
@@ -84,12 +86,22 @@ class _AppPressableState extends State<AppPressable>
     super.dispose();
   }
 
-  void _pressDown() {
+  void _pressDown(PointerDownEvent event) {
     if (!widget.enabled || _reduceMotion) return;
+    _pressOrigin = event.position;
     unawaited(_controller.forward());
   }
 
+  void _trackMove(PointerMoveEvent event) {
+    final origin = _pressOrigin;
+    if (origin == null) return;
+    final slop =
+        MediaQuery.maybeGestureSettingsOf(context)?.touchSlop ?? kTouchSlop;
+    if ((event.position - origin).distance > slop) _release();
+  }
+
   void _release() {
+    _pressOrigin = null;
     if (_controller.value == 0 && !_controller.isAnimating) return;
     if (_reduceMotion) {
       _controller.value = 0;
@@ -103,7 +115,8 @@ class _AppPressableState extends State<AppPressable>
     final isActive = widget.enabled && !_reduceMotion;
     return Listener(
       behavior: HitTestBehavior.translucent,
-      onPointerDown: isActive ? (_) => _pressDown() : null,
+      onPointerDown: isActive ? _pressDown : null,
+      onPointerMove: isActive ? _trackMove : null,
       onPointerUp: isActive ? (_) => _release() : null,
       onPointerCancel: isActive ? (_) => _release() : null,
       child: ScaleTransition(
