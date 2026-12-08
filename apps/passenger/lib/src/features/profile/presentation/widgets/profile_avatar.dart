@@ -13,6 +13,7 @@ class ProfileAvatar extends StatelessWidget {
     this.image,
     this.size = 72,
     this.heroTag,
+    this.hidePhoto = false,
     this.onCameraTap,
   });
 
@@ -21,6 +22,10 @@ class ProfileAvatar extends StatelessWidget {
   final AvatarImage? image;
   final double size;
   final Object? heroTag;
+
+  /// Hides the photo circle while keeping its space and the camera badge,
+  /// for example while the photo viewer shows this photo.
+  final bool hidePhoto;
   final VoidCallback? onCameraTap;
 
   /// Decode width used for an avatar of [size], shared so other views can
@@ -85,6 +90,15 @@ class ProfileAvatar extends StatelessWidget {
             ),
           );
 
+    final photo = Visibility(
+      key: const ValueKey<String>('passenger-profile-avatar-photo'),
+      visible: !hidePhoto,
+      maintainSize: true,
+      maintainAnimation: true,
+      maintainState: true,
+      child: framedAvatar,
+    );
+
     final onCameraTap = this.onCameraTap;
     return SizedBox(
       width: size,
@@ -109,12 +123,12 @@ class ProfileAvatar extends StatelessWidget {
                   overlayColor: AppQuietInteraction.focusOverlay(
                     colorScheme.primary,
                   ),
-                  child: framedAvatar,
+                  child: photo,
                 ),
               ),
             )
           else
-            ExcludeSemantics(child: framedAvatar),
+            ExcludeSemantics(child: photo),
           if (onCameraTap != null)
             Positioned(
               right: -4,
