@@ -313,21 +313,24 @@ class _AccountProfileCard extends StatelessWidget {
         if (onTap != null) 'Personal details',
       ].join(', '),
       excludeSemantics: true,
-      child: AppSurfaceCard(
-        color: colorScheme.surfaceContainerLowest,
-        padding: EdgeInsets.zero,
-        child: onTap == null
-            ? content
-            : InkWell(
-                key: const ValueKey<String>('passenger-account-profile'),
-                onTap: onTap,
-                enableFeedback: false,
-                splashFactory: NoSplash.splashFactory,
-                overlayColor: AppQuietInteraction.focusOverlay(
-                  colorScheme.primary,
+      child: AppPressable(
+        enabled: onTap != null,
+        child: AppSurfaceCard(
+          color: colorScheme.surfaceContainerLowest,
+          padding: EdgeInsets.zero,
+          child: onTap == null
+              ? content
+              : InkWell(
+                  key: const ValueKey<String>('passenger-account-profile'),
+                  onTap: onTap,
+                  enableFeedback: false,
+                  splashFactory: NoSplash.splashFactory,
+                  overlayColor: AppQuietInteraction.focusOverlay(
+                    colorScheme.primary,
+                  ),
+                  child: content,
                 ),
-                child: content,
-              ),
+        ),
       ),
     );
   }

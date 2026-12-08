@@ -379,20 +379,23 @@ class _RideOptionsPanelState extends State<RideOptionsPanel> {
         ],
         SizedBox(
           width: double.infinity,
-          child: FilledButton(
-            key: const ValueKey('book-directly-button'),
-            onPressed: widget.requiresSignIn || _hasValidFare
-                ? widget.onBookPressed
-                : null,
-            style: AppQuietInteraction.filledButtonStyle(context),
-            child: Text(
-              widget.requiresSignIn
-                  ? 'Sign in to book'
-                  : fareResult == null
-                  ? widget.isLoadingFare
-                        ? 'Calculating fare…'
-                        : 'Fare unavailable'
-                  : 'Choose driver',
+          child: AppPressable(
+            enabled: widget.requiresSignIn || _hasValidFare,
+            child: FilledButton(
+              key: const ValueKey('book-directly-button'),
+              onPressed: widget.requiresSignIn || _hasValidFare
+                  ? widget.onBookPressed
+                  : null,
+              style: AppQuietInteraction.filledButtonStyle(context),
+              child: Text(
+                widget.requiresSignIn
+                    ? 'Sign in to book'
+                    : fareResult == null
+                    ? widget.isLoadingFare
+                          ? 'Calculating fare…'
+                          : 'Fare unavailable'
+                    : 'Choose driver',
+              ),
             ),
           ),
         ),

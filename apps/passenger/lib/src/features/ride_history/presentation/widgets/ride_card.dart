@@ -32,97 +32,99 @@ class ActiveRideCard extends StatelessWidget {
     return Semantics(
       button: true,
       label: '$statusLabel to $destination',
-      child: Material(
-        color: colors.surfaceContainerLowest,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadius.lg),
-          side: BorderSide(color: colors.outlineVariant),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          key: ValueKey<String>('active-ride-${ride.id}'),
-          enableFeedback: false,
-          splashFactory: NoSplash.splashFactory,
-          overlayColor: AppQuietInteraction.focusOverlay(
-            colors.primary,
-            alpha: 0.08,
+      child: AppPressable(
+        child: Material(
+          color: colors.surfaceContainerLowest,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppRadius.lg),
+            side: BorderSide(color: colors.outlineVariant),
           ),
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.all(AppSpacing.lg),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    ExcludeSemantics(
-                      child: Container(
-                        width: 38,
-                        height: 38,
-                        decoration: BoxDecoration(
-                          color: colors.surfaceContainerLowest,
-                          shape: BoxShape.circle,
-                          border: Border.all(color: colors.outlineVariant),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            key: ValueKey<String>('active-ride-${ride.id}'),
+            enableFeedback: false,
+            splashFactory: NoSplash.splashFactory,
+            overlayColor: AppQuietInteraction.focusOverlay(
+              colors.primary,
+              alpha: 0.08,
+            ),
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpacing.lg),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      ExcludeSemantics(
+                        child: Container(
+                          width: 38,
+                          height: 38,
+                          decoration: BoxDecoration(
+                            color: colors.surfaceContainerLowest,
+                            shape: BoxShape.circle,
+                            border: Border.all(color: colors.outlineVariant),
+                          ),
+                          alignment: Alignment.center,
+                          child: Icon(
+                            LucideIcons.navigation,
+                            size: 16,
+                            color: colors.onSurface,
+                          ),
                         ),
-                        alignment: Alignment.center,
+                      ),
+                      const SizedBox(width: AppSpacing.md),
+                      Expanded(
+                        child: Text(
+                          statusLabel,
+                          style: context.textStyles.titleSmall?.copyWith(
+                            color: colors.onSurface,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                      Text(
+                        presenter.fareLabel(ride),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: context.textStyles.titleMedium?.tabular.copyWith(
+                          color: colors.onSurface,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(width: AppSpacing.xs),
+                      ExcludeSemantics(
                         child: Icon(
-                          LucideIcons.navigation,
+                          LucideIcons.chevron_right,
+                          color: colors.onSurfaceVariant,
                           size: 16,
-                          color: colors.onSurface,
                         ),
                       ),
+                    ],
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  Text(
+                    destination,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: context.textStyles.bodyLarge?.copyWith(
+                      color: colors.onSurface,
+                      fontWeight: FontWeight.w500,
                     ),
-                    const SizedBox(width: AppSpacing.md),
-                    Expanded(
-                      child: Text(
-                        statusLabel,
-                        style: context.textStyles.titleSmall?.copyWith(
-                          color: colors.onSurface,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    ),
+                  ),
+                  if (ride.pickup.trim().isNotEmpty) ...[
+                    const SizedBox(height: 2),
                     Text(
-                      presenter.fareLabel(ride),
+                      'From ${ride.pickup.trim()}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: context.textStyles.titleMedium?.tabular.copyWith(
-                        color: colors.onSurface,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    const SizedBox(width: AppSpacing.xs),
-                    ExcludeSemantics(
-                      child: Icon(
-                        LucideIcons.chevron_right,
+                      style: context.textStyles.bodySmall?.copyWith(
                         color: colors.onSurfaceVariant,
-                        size: 16,
                       ),
                     ),
                   ],
-                ),
-                const SizedBox(height: AppSpacing.md),
-                Text(
-                  destination,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: context.textStyles.bodyLarge?.copyWith(
-                    color: colors.onSurface,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-                if (ride.pickup.trim().isNotEmpty) ...[
-                  const SizedBox(height: 2),
-                  Text(
-                    'From ${ride.pickup.trim()}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: context.textStyles.bodySmall?.copyWith(
-                      color: colors.onSurfaceVariant,
-                    ),
-                  ),
                 ],
-              ],
+              ),
             ),
           ),
         ),
@@ -157,96 +159,98 @@ class PastRideCard extends StatelessWidget {
     return Semantics(
       button: true,
       label: '$statusLabel ride to $destination',
-      child: Material(
-        type: MaterialType.transparency,
-        child: InkWell(
-          key: ValueKey<String>('past-ride-${ride.id}'),
-          borderRadius: BorderRadius.circular(AppRadius.md),
-          enableFeedback: false,
-          splashFactory: NoSplash.splashFactory,
-          overlayColor: AppQuietInteraction.focusOverlay(
-            colors.primary,
-            alpha: 0.08,
-          ),
-          onTap: onTap,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 68),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 14),
-              child: Row(
-                children: [
-                  ExcludeSemantics(
-                    child: Container(
-                      width: 40,
-                      height: 40,
-                      decoration: BoxDecoration(
-                        color: colors.surfaceContainerLowest,
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: isCancelled
-                              ? colors.error.withValues(alpha: 0.35)
-                              : colors.outlineVariant,
-                        ),
-                      ),
-                      alignment: Alignment.center,
-                      child: Icon(
-                        isCancelled ? LucideIcons.x : LucideIcons.check,
-                        color: statusColor,
-                        size: 16,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(
-                          destination,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: context.textStyles.bodyLarge?.copyWith(
-                            color: colors.onSurface,
-                            fontWeight: FontWeight.w500,
+      child: AppPressable(
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            key: ValueKey<String>('past-ride-${ride.id}'),
+            borderRadius: BorderRadius.circular(AppRadius.md),
+            enableFeedback: false,
+            splashFactory: NoSplash.splashFactory,
+            overlayColor: AppQuietInteraction.focusOverlay(
+              colors.primary,
+              alpha: 0.08,
+            ),
+            onTap: onTap,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 68),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 14),
+                child: Row(
+                  children: [
+                    ExcludeSemantics(
+                      child: Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          color: colors.surfaceContainerLowest,
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: isCancelled
+                                ? colors.error.withValues(alpha: 0.35)
+                                : colors.outlineVariant,
                           ),
                         ),
-                        if (metadata.isNotEmpty) ...[
-                          const SizedBox(height: 2),
+                        alignment: Alignment.center,
+                        child: Icon(
+                          isCancelled ? LucideIcons.x : LucideIcons.check,
+                          color: statusColor,
+                          size: 16,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
                           Text(
-                            metadata,
+                            destination,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: context.textStyles.bodySmall?.tabular
-                                .copyWith(color: colors.onSurfaceVariant),
+                            style: context.textStyles.bodyLarge?.copyWith(
+                              color: colors.onSurface,
+                              fontWeight: FontWeight.w500,
+                            ),
                           ),
+                          if (metadata.isNotEmpty) ...[
+                            const SizedBox(height: 2),
+                            Text(
+                              metadata,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: context.textStyles.bodySmall?.tabular
+                                  .copyWith(color: colors.onSurfaceVariant),
+                            ),
+                          ],
                         ],
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.sm),
-                  ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 88),
-                    child: Text(
-                      presenter.fareLabel(ride),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.end,
-                      style: context.textStyles.titleSmall?.tabular.copyWith(
-                        color: isCancelled
-                            ? colors.onSurfaceVariant
-                            : colors.onSurface,
-                        fontWeight: FontWeight.w500,
                       ),
                     ),
-                  ),
-                  const SizedBox(width: AppSpacing.xs),
-                  Icon(
-                    LucideIcons.chevron_right,
-                    color: colors.onSurfaceVariant,
-                    size: 16,
-                  ),
-                ],
+                    const SizedBox(width: AppSpacing.sm),
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 88),
+                      child: Text(
+                        presenter.fareLabel(ride),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.end,
+                        style: context.textStyles.titleSmall?.tabular.copyWith(
+                          color: isCancelled
+                              ? colors.onSurfaceVariant
+                              : colors.onSurface,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.xs),
+                    Icon(
+                      LucideIcons.chevron_right,
+                      color: colors.onSurfaceVariant,
+                      size: 16,
+                    ),
+                  ],
+                ),
               ),
             ),
           ),

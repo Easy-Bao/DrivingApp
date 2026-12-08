@@ -91,6 +91,26 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('scales the profile card while pressed', (tester) async {
+    await tester.pumpWidget(buildSubject());
+    final card = find.byKey(
+      const ValueKey<String>('passenger-account-profile'),
+    );
+    final transition = tester.widget<ScaleTransition>(
+      find.ancestor(of: card, matching: find.byType(ScaleTransition)).first,
+    );
+
+    final gesture = await tester.startGesture(tester.getCenter(card));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 80));
+    expect(transition.scale.value, lessThan(1.0));
+
+    await gesture.cancel();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(transition.scale.value, closeTo(1.0, 1e-6));
+  });
+
   testWidgets('falls back to email when no phone is on file', (tester) async {
     when(() => profileCubit.state).thenReturn(
       const ProfileState(
