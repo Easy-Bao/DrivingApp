@@ -28,8 +28,6 @@ class ProfileAvatar extends StatelessWidget {
   final bool hidePhoto;
   final VoidCallback? onCameraTap;
 
-  /// Decode width used for an avatar of [size], shared so other views can
-  /// reuse the already-decoded image from the cache.
   static int cacheWidthFor(BuildContext context, double size) =>
       (size * MediaQuery.devicePixelRatioOf(context)).round().clamp(1, 1024);
 

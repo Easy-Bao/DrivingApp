@@ -328,7 +328,6 @@ void main() {
   testWidgets(
     'shows the cached avatar until the full photo decodes, then swaps it',
     (tester) async {
-      // Earlier tests decode the same bytes; start from a cold cache.
       imageCache
         ..clear()
         ..clearLiveImages();
