@@ -23,8 +23,6 @@ class ProfileAvatar extends StatelessWidget {
   final double size;
   final Object? heroTag;
 
-  /// Hides the photo circle while keeping its space and the camera badge,
-  /// for example while the photo viewer shows this photo.
   final bool hidePhoto;
   final VoidCallback? onCameraTap;
 

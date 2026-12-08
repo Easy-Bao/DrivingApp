@@ -596,7 +596,6 @@ void main() {
         ),
       );
       expect(sourceVisibilityDuringView.visible, isFalse);
-      // Only the photo hides; the camera badge stays in place.
       expect(
         find.ancestor(
           of: find.byKey(
