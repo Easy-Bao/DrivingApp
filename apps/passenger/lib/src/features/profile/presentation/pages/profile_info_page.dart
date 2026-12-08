@@ -184,14 +184,13 @@ class _ProfileInfoPageState extends State<ProfileInfoPage> {
       if (!mounted || action == null) return;
       if (action == _ProfilePhotoAction.view) {
         _isPickingPhoto = false;
-        final sourceRect = _resolveAvatarRect();
         setState(() => _isViewingPhoto = true);
         try {
           await showProfilePhotoViewer(
             context,
             imagePath: _avatarPath,
             image: _avatar,
-            sourceRect: sourceRect,
+            resolveSourceRect: _resolveAvatarRect,
             previewCacheWidth: ProfileAvatar.cacheWidthFor(
               context,
               ProfileInfoHero.avatarSize,
