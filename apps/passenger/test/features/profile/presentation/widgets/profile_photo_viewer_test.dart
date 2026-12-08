@@ -148,6 +148,49 @@ void main() {
   );
 
   testWidgets(
+    'shades the top bar for contrast without blocking backdrop taps',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(buildHost(imagePath: '', image: validPng));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey<String>('open-photo-viewer')));
+      await tester.pumpAndSettle();
+
+      final scrimFinder = find.byKey(
+        const ValueKey<String>('passenger-photo-viewer-chrome-scrim'),
+      );
+      final gradient =
+          (tester.widget<DecoratedBox>(scrimFinder).decoration as BoxDecoration)
+                  .gradient!
+              as LinearGradient;
+      expect(gradient.colors.first.a, greaterThanOrEqualTo(0.55));
+      expect(gradient.colors.last.a, 0);
+      expect(
+        find.ancestor(of: scrimFinder, matching: find.byType(IgnorePointer)),
+        findsWidgets,
+      );
+
+      final closeRect = tester.getRect(
+        find.byKey(const ValueKey<String>('passenger-photo-viewer-close')),
+      );
+      final scrimRect = tester.getRect(scrimFinder);
+      expect(scrimRect.bottom, greaterThan(closeRect.bottom));
+
+      await tester.tapAt(
+        Offset(closeRect.center.dx + 120, closeRect.bottom + 16),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey<String>('passenger-photo-viewer')),
+        findsNothing,
+      );
+    },
+  );
+
+  testWidgets(
     'renders unavailable fallback centered inside the circular frame',
     (tester) async {
       await tester.pumpWidget(
