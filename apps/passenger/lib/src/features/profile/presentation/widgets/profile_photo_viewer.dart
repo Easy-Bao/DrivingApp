@@ -15,6 +15,7 @@ Future<void> showProfilePhotoViewer(
   required String imagePath,
   required AvatarImage? image,
   Rect? sourceRect,
+  int? previewCacheWidth,
 }) {
   final navigator = Navigator.of(context, rootNavigator: true);
   final themes = InheritedTheme.capture(from: context, to: navigator.context);
@@ -28,6 +29,7 @@ Future<void> showProfilePhotoViewer(
     imagePath: imagePath,
     image: image,
     sourceRect: sourceRect,
+    previewCacheWidth: previewCacheWidth,
   );
   unawaited(navigator.push<void>(route));
   return route.completed;
@@ -41,6 +43,7 @@ class _ProfilePhotoViewerRoute extends PopupRoute<void> {
     required this.imagePath,
     required this.image,
     required this.sourceRect,
+    required this.previewCacheWidth,
   });
 
   final CapturedThemes themes;
@@ -50,6 +53,7 @@ class _ProfilePhotoViewerRoute extends PopupRoute<void> {
   final String imagePath;
   final AvatarImage? image;
   final Rect? sourceRect;
+  final int? previewCacheWidth;
 
   CurvedAnimation? _flightAnimation;
   CurvedAnimation? _backdropAnimation;
@@ -161,6 +165,7 @@ class _ProfilePhotoViewerRoute extends PopupRoute<void> {
             imagePath: imagePath,
             image: image,
             sourceRect: localSourceRect,
+            previewCacheWidth: previewCacheWidth,
             flightAnimation: _flightAnimation,
             backdropAnimation: _backdropAnimation,
             chromeAnimation: _chromeAnimation,
@@ -177,6 +182,7 @@ class ProfilePhotoViewer extends StatelessWidget {
     required this.imagePath,
     required this.image,
     this.sourceRect,
+    this.previewCacheWidth,
     this.flightAnimation,
     this.backdropAnimation,
     this.chromeAnimation,
@@ -192,6 +198,11 @@ class ProfilePhotoViewer extends StatelessWidget {
   final String imagePath;
   final AvatarImage? image;
   final Rect? sourceRect;
+
+  /// Decode width the source avatar already used. When set, that small,
+  /// usually cached image stands in until the full-size photo has decoded,
+  /// so the flight never shows an empty circle.
+  final int? previewCacheWidth;
   final Animation<double>? flightAnimation;
   final Animation<double>? backdropAnimation;
   final Animation<double>? chromeAnimation;
@@ -209,17 +220,54 @@ class ProfilePhotoViewer extends StatelessWidget {
     final effectiveFlight = reduceMotion ? null : flightAnimation;
     final effectiveChrome = reduceMotion ? null : chromeAnimation;
 
+    Widget? buildPreview() {
+      final cacheWidth = previewCacheWidth;
+      if (cacheWidth == null) return null;
+      Widget hideOnError(BuildContext _, Object _, StackTrace? _) =>
+          const SizedBox.shrink();
+      if (trimmedPath.isNotEmpty) {
+        return Image.file(
+          File(trimmedPath),
+          key: const ValueKey<String>('passenger-photo-viewer-preview'),
+          fit: BoxFit.cover,
+          cacheWidth: cacheWidth,
+          errorBuilder: hideOnError,
+        );
+      }
+      if (decodedBytes == null || decodedBytes.isEmpty) return null;
+      return Image.memory(
+        decodedBytes,
+        key: const ValueKey<String>('passenger-photo-viewer-preview'),
+        fit: BoxFit.cover,
+        cacheWidth: cacheWidth,
+        errorBuilder: hideOnError,
+      );
+    }
+
+    final preview = buildPreview();
+    final ImageFrameBuilder? frameBuilder = preview == null
+        ? null
+        : (_, child, frame, _) => frame == null ? preview : child;
+
     Widget buildPhoto() {
       if (trimmedPath.isNotEmpty) {
         return Image.file(
           File(trimmedPath),
           fit: BoxFit.cover,
           gaplessPlayback: true,
-          errorBuilder: (_, _, _) =>
-              _buildMemoryOrFallback(context, decodedBytes),
+          frameBuilder: frameBuilder,
+          errorBuilder: (_, _, _) => _buildMemoryOrFallback(
+            context,
+            decodedBytes,
+            frameBuilder: frameBuilder,
+          ),
         );
       }
-      return _buildMemoryOrFallback(context, decodedBytes);
+      return _buildMemoryOrFallback(
+        context,
+        decodedBytes,
+        frameBuilder: frameBuilder,
+      );
     }
 
     final backdrop = GestureDetector(
@@ -474,7 +522,11 @@ class ProfilePhotoViewer extends StatelessWidget {
     );
   }
 
-  Widget _buildMemoryOrFallback(BuildContext context, Uint8List? bytes) {
+  Widget _buildMemoryOrFallback(
+    BuildContext context,
+    Uint8List? bytes, {
+    ImageFrameBuilder? frameBuilder,
+  }) {
     if (bytes == null || bytes.isEmpty) {
       return _buildUnavailableState(context);
     }
@@ -482,6 +534,7 @@ class ProfilePhotoViewer extends StatelessWidget {
       bytes,
       fit: BoxFit.cover,
       gaplessPlayback: true,
+      frameBuilder: frameBuilder,
       errorBuilder: (_, _, _) => _buildUnavailableState(context),
     );
   }

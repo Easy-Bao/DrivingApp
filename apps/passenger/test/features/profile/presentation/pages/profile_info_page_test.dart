@@ -637,8 +637,10 @@ void main() {
       expect(circleRect.center.dx, closeTo(viewerRect.center.dx, 0.5));
       expect(circleRect.center.dy, closeTo(viewerRect.center.dy, 0.5));
 
+      // The first match is the full-size photo; a cached-avatar preview may
+      // sit inside it until the photo decodes.
       final photoImage = tester.widget<Image>(
-        find.descendant(of: circleFinder, matching: find.byType(Image)),
+        find.descendant(of: circleFinder, matching: find.byType(Image)).first,
       );
       expect(photoImage.fit, BoxFit.cover);
 
