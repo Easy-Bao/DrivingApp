@@ -465,6 +465,21 @@ void main() {
     );
   });
 
+  testWidgets('announces the profile picture title once', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await tester.pumpWidget(buildHost(imagePath: '', image: validPng));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey<String>('open-photo-viewer')));
+    await tester.pumpAndSettle();
+
+    expect(find.bySemanticsLabel('Profile picture'), findsOneWidget);
+    expect(
+      tester.getSemantics(find.bySemanticsLabel('Photo')),
+      isSemantics(label: 'Photo', hint: 'Pinch to zoom', isImage: true),
+    );
+    semantics.dispose();
+  });
+
   testWidgets('skips spatial flight under reduced motion', (tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
