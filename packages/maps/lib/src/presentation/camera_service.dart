@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
-import 'package:flutter/foundation.dart' show PlatformDispatcher;
+import 'package:flutter/foundation.dart'
+    show PlatformDispatcher, visibleForTesting;
 import 'package:foundation/foundation.dart';
 import 'package:mapbox_maps_flutter/mapbox_maps_flutter.dart' as mapbox;
 import 'package:material_ui/material_ui.dart';
@@ -16,6 +17,78 @@ class const AppMapController(this.native) {
 
 class MapCameraService._() {
   static const _defaultFitBoundsMaxZoom = 15.5;
+  static const _referenceViewportWidth = 400.0;
+  static const _flyDistanceInViewports = 2.0;
+  static const _flyZoomDelta = 3.0;
+  static const _flyExtraDuration = Duration(milliseconds: 350);
+  static const _earthMetersPerPixelAtZoomZero = 156543.03392;
+  static const _earthRadiusMeters = 6371000.0;
+
+  @visibleForTesting
+  static bool shouldFly({
+    required LatLng from,
+    required double fromZoom,
+    required LatLng to,
+    double? toZoom,
+  }) {
+    if (toZoom != null && (toZoom - fromZoom).abs() > _flyZoomDelta) {
+      return true;
+    }
+    final metersPerPixel =
+        _earthMetersPerPixelAtZoomZero *
+        math.cos(from.latitude * math.pi / 180) /
+        math.pow(2, fromZoom);
+    final viewportMeters = metersPerPixel * _referenceViewportWidth;
+    return _distanceMeters(from, to) > viewportMeters * _flyDistanceInViewports;
+  }
+
+  static double _distanceMeters(LatLng a, LatLng b) {
+    final lat1 = a.latitude * math.pi / 180;
+    final lat2 = b.latitude * math.pi / 180;
+    final dLat = lat2 - lat1;
+    final dLng = (b.longitude - a.longitude) * math.pi / 180;
+    final h =
+        math.pow(math.sin(dLat / 2), 2) +
+        math.cos(lat1) * math.cos(lat2) * math.pow(math.sin(dLng / 2), 2);
+    return 2 * _earthRadiusMeters * math.asin(math.sqrt(h));
+  }
+
+  static Future<void> _animateTo(
+    AppMapController controller,
+    mapbox.CameraOptions camera,
+    Duration duration,
+  ) async {
+    final target = camera.center;
+    var fly = false;
+    if (target != null) {
+      final current = await controller.native.getCameraState();
+      fly = shouldFly(
+        from: LatLng(
+          current.center.coordinates.lat.toDouble(),
+          current.center.coordinates.lng.toDouble(),
+        ),
+        fromZoom: current.zoom,
+        to: LatLng(
+          target.coordinates.lat.toDouble(),
+          target.coordinates.lng.toDouble(),
+        ),
+        toZoom: camera.zoom,
+      );
+    }
+    if (fly) {
+      await controller.native.flyTo(
+        camera,
+        mapbox.MapAnimationOptions(
+          duration: (duration + _flyExtraDuration).inMilliseconds,
+        ),
+      );
+    } else {
+      await controller.native.easeTo(
+        camera,
+        mapbox.MapAnimationOptions(duration: duration.inMilliseconds),
+      );
+    }
+  }
 
   static Future<void> moveCamera(
     AppMapController controller,
@@ -45,10 +118,7 @@ class MapCameraService._() {
     if (shouldAnimate) {
       await traceTimelineStage(
         'maps.camera.fly_to',
-        () => controller.native.easeTo(
-          camera,
-          mapbox.MapAnimationOptions(duration: duration.inMilliseconds),
-        ),
+        () => _animateTo(controller, camera, duration),
       );
     } else {
       await traceTimelineStage(
@@ -143,10 +213,7 @@ class MapCameraService._() {
     if (shouldAnimate) {
       await traceTimelineStage(
         'maps.camera.fly_to_bounds',
-        () => controller.native.easeTo(
-          cameraToShow,
-          mapbox.MapAnimationOptions(duration: duration.inMilliseconds),
-        ),
+        () => _animateTo(controller, cameraToShow, duration),
       );
     } else {
       await traceTimelineStage(
