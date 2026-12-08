@@ -470,7 +470,7 @@ class _ProfileInfoPageState extends State<ProfileInfoPage> {
                             ),
                             ProfileInfoHero(
                               avatarKey: _avatarKey,
-                              hideAvatar: _isViewingPhoto,
+                              hidePhoto: _isViewingPhoto,
                               initials: profileInitials(_displayedName),
                               avatarPath: _avatarPath,
                               avatar: _avatar,
