@@ -287,8 +287,6 @@ class ProfilePhotoViewer extends StatelessWidget {
       ),
     );
 
-    // A soft top gradient keeps the white title and close icon readable when
-    // the page under the translucent backdrop is light.
     final chromeScrim = Positioned(
       left: 0,
       top: 0,
@@ -569,9 +567,6 @@ class ProfilePhotoViewer extends StatelessWidget {
   }
 }
 
-/// Pinch-to-zoom surface that eases any zoom back to rest during the first
-/// half of the return flight, so the photo lands on the avatar at its
-/// resting scale instead of snapping from an enlarged crop.
 class _ZoomablePhoto extends StatefulWidget {
   const _ZoomablePhoto({required this.flightAnimation, required this.child});
 
