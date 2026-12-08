@@ -25,6 +25,9 @@ class ProfileAvatar extends StatelessWidget {
   final bool hidePhoto;
   final VoidCallback? onCameraTap;
 
+  static const double ringOutlineWidth = 1;
+  static const double ringInset = 3;
+
   static int cacheWidthFor(BuildContext context, double size) =>
       (size * MediaQuery.devicePixelRatioOf(context)).round().clamp(1, 1024);
 
@@ -49,11 +52,14 @@ class ProfileAvatar extends StatelessWidget {
           );
 
     final avatarCircle = Container(
-      padding: const EdgeInsets.all(3),
+      padding: const EdgeInsets.all(ringInset),
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         color: colorScheme.surfaceContainerLowest,
-        border: Border.all(color: colorScheme.outlineVariant),
+        border: Border.all(
+          color: colorScheme.outlineVariant,
+          width: ringOutlineWidth,
+        ),
       ),
       child: ClipOval(child: SizedBox.expand(child: avatar)),
     );

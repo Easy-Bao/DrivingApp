@@ -366,6 +366,61 @@ void main() {
     },
   );
 
+  testWidgets(
+    'starts the flight in the avatar ring and settles on the viewer border',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      const sourceRect = Rect.fromLTWH(147, 112, 96, 96);
+      await tester.pumpWidget(
+        buildHost(imagePath: '', image: validPng, sourceRect: sourceRect),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey<String>('open-photo-viewer')));
+      await tester.pump();
+
+      final circleFinder = find.byKey(
+        const ValueKey<String>('passenger-photo-viewer-circle'),
+      );
+      double borderAlpha() {
+        final decoration =
+            tester
+                    .widget<DecoratedBox>(
+                      find.descendant(
+                        of: circleFinder,
+                        matching: find.byType(DecoratedBox),
+                      ),
+                    )
+                    .decoration
+                as BoxDecoration;
+        return (decoration.border! as Border).top.color.a;
+      }
+
+      double photoInset() =>
+          (tester
+                      .widget<Padding>(
+                        find
+                            .descendant(
+                              of: circleFinder,
+                              matching: find.byType(Padding),
+                            )
+                            .first,
+                      )
+                      .padding
+                  as EdgeInsets)
+              .left;
+
+      expect(borderAlpha(), closeTo(0, 0.01));
+      expect(photoInset(), closeTo(4 * 350 / 96, 0.5));
+
+      await tester.pumpAndSettle();
+      expect(borderAlpha(), closeTo(0.7, 0.01));
+      expect(photoInset(), closeTo(0, 0.01));
+    },
+  );
+
   testWidgets('skips spatial flight under reduced motion', (tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
