@@ -323,10 +323,8 @@ class ProfilePhotoViewer extends StatelessWidget {
                     child: GestureDetector(
                       behavior: HitTestBehavior.opaque,
                       onTap: () {},
-                      child: InteractiveViewer(
-                        minScale: 1,
-                        maxScale: 4,
-                        clipBehavior: Clip.none,
+                      child: _ZoomablePhoto(
+                        flightAnimation: effectiveFlight,
                         child: RepaintBoundary(
                           child: SizedBox.square(
                             key: const ValueKey<String>(
@@ -479,6 +477,86 @@ class ProfilePhotoViewer extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _ZoomablePhoto extends StatefulWidget {
+  const _ZoomablePhoto({required this.flightAnimation, required this.child});
+
+  static const double _unzoomPortion = 0.5;
+
+  final Animation<double>? flightAnimation;
+  final Widget child;
+
+  @override
+  State<_ZoomablePhoto> createState() => _ZoomablePhotoState();
+}
+
+class _ZoomablePhotoState extends State<_ZoomablePhoto> {
+  final _transformationController = TransformationController();
+  Matrix4? _closingTransform;
+
+  @override
+  void initState() {
+    super.initState();
+    _attach(widget.flightAnimation);
+  }
+
+  @override
+  void didUpdateWidget(covariant _ZoomablePhoto oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.flightAnimation != widget.flightAnimation) {
+      _detach(oldWidget.flightAnimation);
+      _attach(widget.flightAnimation);
+    }
+  }
+
+  @override
+  void dispose() {
+    _detach(widget.flightAnimation);
+    _transformationController.dispose();
+    super.dispose();
+  }
+
+  void _attach(Animation<double>? animation) {
+    animation
+      ?..addStatusListener(_handleFlightStatus)
+      ..addListener(_handleFlightTick);
+  }
+
+  void _detach(Animation<double>? animation) {
+    animation
+      ?..removeStatusListener(_handleFlightStatus)
+      ..removeListener(_handleFlightTick);
+  }
+
+  void _handleFlightStatus(AnimationStatus status) {
+    if (status != AnimationStatus.reverse) return;
+    final current = _transformationController.value;
+    _closingTransform = current.isIdentity() ? null : current.clone();
+  }
+
+  void _handleFlightTick() {
+    final from = _closingTransform;
+    final flight = widget.flightAnimation;
+    if (from == null || flight == null) return;
+    final progress = ((1.0 - flight.value) / _ZoomablePhoto._unzoomPortion)
+        .clamp(0.0, 1.0);
+    _transformationController.value = Matrix4Tween(
+      begin: from,
+      end: Matrix4.identity(),
+    ).transform(progress);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return InteractiveViewer(
+      transformationController: _transformationController,
+      minScale: 1,
+      maxScale: 4,
+      clipBehavior: Clip.none,
+      child: widget.child,
     );
   }
 }

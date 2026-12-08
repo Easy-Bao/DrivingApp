@@ -230,6 +230,56 @@ void main() {
     },
   );
 
+  testWidgets('eases a pinch zoom back to rest during the return flight', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    const sourceRect = Rect.fromLTWH(147, 112, 96, 96);
+    await tester.pumpWidget(
+      buildHost(imagePath: '', image: validPng, sourceRect: sourceRect),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey<String>('open-photo-viewer')));
+    await tester.pumpAndSettle();
+
+    final controller = tester
+        .widget<InteractiveViewer>(find.byType(InteractiveViewer))
+        .transformationController!;
+    controller.value = Matrix4.diagonal3Values(3, 3, 1);
+    await tester.pump();
+
+    final circleFinder = find.byKey(
+      const ValueKey<String>('passenger-photo-viewer-circle'),
+    );
+    expect(tester.getRect(circleFinder).width, closeTo(1050, 0.5));
+
+    await tester.tap(
+      find.byKey(const ValueKey<String>('passenger-photo-viewer-close')),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 60));
+
+    final closingScale = controller.value.getMaxScaleOnAxis();
+    expect(closingScale, lessThan(3));
+    expect(tester.getRect(circleFinder).width, lessThan(350));
+
+    await tester.pump(const Duration(milliseconds: 60));
+    expect(controller.value.getMaxScaleOnAxis(), closeTo(1, 0.001));
+    expect(
+      find.byKey(const ValueKey<String>('passenger-photo-viewer')),
+      findsOneWidget,
+    );
+
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey<String>('passenger-photo-viewer')),
+      findsNothing,
+    );
+  });
+
   testWidgets('skips spatial flight under reduced motion', (tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
