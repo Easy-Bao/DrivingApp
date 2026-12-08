@@ -186,6 +186,8 @@ class ProfilePhotoViewer extends StatelessWidget {
   static const double _verticalChromeInset = 160;
   static const double _backdropBlurSigma = 18;
   static const double _backdropScrimAlpha = 0.42;
+  static const double _chromeScrimAlpha = 0.6;
+  static const double _chromeScrimOverhang = AppSpacing.xxxl;
 
   final String imagePath;
   final AvatarImage? image;
@@ -237,56 +239,89 @@ class ProfilePhotoViewer extends StatelessWidget {
       ),
     );
 
-    final topBar = SafeArea(
-      bottom: false,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.sm,
-          vertical: AppSpacing.sm,
-        ),
-        child: Row(
-          children: [
-            AppPressable(
-              child: IconButton(
-                key: const ValueKey<String>('passenger-photo-viewer-close'),
-                tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
-                onPressed: () => Navigator.of(context).maybePop(),
-                style:
-                    AppQuietInteraction.iconButtonStyle(
-                      colors,
-                      foregroundColor: foregroundColor,
-                      overlayBaseColor: foregroundColor,
-                      focusAlpha: 0.16,
-                      shape: const CircleBorder(),
-                    ).copyWith(
-                      backgroundColor: const WidgetStatePropertyAll(
-                        Colors.transparent,
-                      ),
-                      surfaceTintColor: const WidgetStatePropertyAll(
-                        Colors.transparent,
-                      ),
-                    ),
-                icon: const Icon(LucideIcons.x, size: 22),
-              ),
+    // A soft top gradient keeps the white title and close icon readable when
+    // the page under the translucent backdrop is light.
+    final chromeScrim = Positioned(
+      left: 0,
+      top: 0,
+      right: 0,
+      bottom: -_chromeScrimOverhang,
+      child: IgnorePointer(
+        child: DecoratedBox(
+          key: const ValueKey<String>('passenger-photo-viewer-chrome-scrim'),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              stops: const <double>[0, 0.55, 1],
+              colors: <Color>[
+                scrimColor.withValues(alpha: _chromeScrimAlpha),
+                scrimColor.withValues(alpha: _chromeScrimAlpha * 0.75),
+                scrimColor.withValues(alpha: 0),
+              ],
             ),
-            const SizedBox(width: AppSpacing.sm),
-            Expanded(
-              child: Semantics(
-                header: true,
-                child: Text(
-                  'Profile picture',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: context.textStyles.titleMedium?.copyWith(
-                    color: foregroundColor,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-              ),
-            ),
-          ],
+          ),
         ),
       ),
+    );
+
+    final topBar = Stack(
+      clipBehavior: Clip.none,
+      children: [
+        chromeScrim,
+        SafeArea(
+          bottom: false,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.sm,
+              vertical: AppSpacing.sm,
+            ),
+            child: Row(
+              children: [
+                AppPressable(
+                  child: IconButton(
+                    key: const ValueKey<String>('passenger-photo-viewer-close'),
+                    tooltip: MaterialLocalizations.of(context)
+                        .closeButtonTooltip,
+                    onPressed: () => Navigator.of(context).maybePop(),
+                    style:
+                        AppQuietInteraction.iconButtonStyle(
+                          colors,
+                          foregroundColor: foregroundColor,
+                          overlayBaseColor: foregroundColor,
+                          focusAlpha: 0.16,
+                          shape: const CircleBorder(),
+                        ).copyWith(
+                          backgroundColor: const WidgetStatePropertyAll(
+                            Colors.transparent,
+                          ),
+                          surfaceTintColor: const WidgetStatePropertyAll(
+                            Colors.transparent,
+                          ),
+                        ),
+                    icon: const Icon(LucideIcons.x, size: 22),
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(
+                  child: Semantics(
+                    header: true,
+                    child: Text(
+                      'Profile picture',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.textStyles.titleMedium?.copyWith(
+                        color: foregroundColor,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
     );
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
