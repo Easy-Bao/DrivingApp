@@ -22,7 +22,6 @@ class ProfileAvatar extends StatelessWidget {
   final AvatarImage? image;
   final double size;
   final Object? heroTag;
-
   final bool hidePhoto;
   final VoidCallback? onCameraTap;
 
