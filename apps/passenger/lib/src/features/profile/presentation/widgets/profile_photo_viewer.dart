@@ -198,7 +198,6 @@ class ProfilePhotoViewer extends StatelessWidget {
   final String imagePath;
   final AvatarImage? image;
   final Rect? sourceRect;
-
   final int? previewCacheWidth;
   final Animation<double>? flightAnimation;
   final Animation<double>? backdropAnimation;
