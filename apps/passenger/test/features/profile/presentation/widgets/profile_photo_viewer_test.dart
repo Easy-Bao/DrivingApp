@@ -19,6 +19,7 @@ void main() {
     required String imagePath,
     required AvatarImage? image,
     Rect? sourceRect,
+    Rect? Function()? resolveSourceRect,
     int? previewCacheWidth,
     bool disableAnimations = false,
     List<DisplayFeature> displayFeatures = const <DisplayFeature>[],
@@ -45,6 +46,7 @@ void main() {
                     imagePath: imagePath,
                     image: image,
                     sourceRect: sourceRect,
+                    resolveSourceRect: resolveSourceRect,
                     previewCacheWidth: previewCacheWidth,
                   ),
                   child: const Text('Open'),
@@ -420,6 +422,48 @@ void main() {
       expect(photoInset(), closeTo(0, 0.01));
     },
   );
+
+  testWidgets('returns to where the avatar is when the viewer closes', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    var avatarRect = const Rect.fromLTWH(147, 112, 96, 96);
+    await tester.pumpWidget(
+      buildHost(
+        imagePath: '',
+        image: validPng,
+        resolveSourceRect: () => avatarRect,
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey<String>('open-photo-viewer')));
+    await tester.pumpAndSettle();
+
+    final viewerRect = tester.getRect(
+      find.byKey(const ValueKey<String>('passenger-photo-viewer')),
+    );
+    avatarRect = const Rect.fromLTWH(147, 640, 96, 96);
+
+    await tester.tap(
+      find.byKey(const ValueKey<String>('passenger-photo-viewer-close')),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 120));
+
+    final closingRect = tester.getRect(
+      find.byKey(const ValueKey<String>('passenger-photo-viewer-circle')),
+    );
+    expect(closingRect.center.dy, greaterThan(viewerRect.center.dy));
+
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey<String>('passenger-photo-viewer')),
+      findsNothing,
+    );
+  });
 
   testWidgets('skips spatial flight under reduced motion', (tester) async {
     tester.view.physicalSize = const Size(390, 844);

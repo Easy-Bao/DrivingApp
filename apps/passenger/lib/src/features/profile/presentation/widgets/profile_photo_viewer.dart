@@ -16,6 +16,7 @@ Future<void> showProfilePhotoViewer(
   required String imagePath,
   required AvatarImage? image,
   Rect? sourceRect,
+  Rect? Function()? resolveSourceRect,
   int? previewCacheWidth,
 }) {
   final navigator = Navigator.of(context, rootNavigator: true);
@@ -29,7 +30,8 @@ Future<void> showProfilePhotoViewer(
     reduceMotion: reduceMotion,
     imagePath: imagePath,
     image: image,
-    sourceRect: sourceRect,
+    sourceRect: sourceRect ?? resolveSourceRect?.call(),
+    resolveSourceRect: resolveSourceRect,
     previewCacheWidth: previewCacheWidth,
   );
   unawaited(navigator.push<void>(route));
@@ -44,8 +46,9 @@ class _ProfilePhotoViewerRoute extends PopupRoute<void> {
     required this.imagePath,
     required this.image,
     required this.sourceRect,
+    required this.resolveSourceRect,
     required this.previewCacheWidth,
-  });
+  }) : _currentSourceRect = ValueNotifier<Rect?>(sourceRect);
 
   final CapturedThemes themes;
   @override
@@ -54,7 +57,9 @@ class _ProfilePhotoViewerRoute extends PopupRoute<void> {
   final String imagePath;
   final AvatarImage? image;
   final Rect? sourceRect;
+  final Rect? Function()? resolveSourceRect;
   final int? previewCacheWidth;
+  final ValueNotifier<Rect?> _currentSourceRect;
 
   CurvedAnimation? _flightAnimation;
   CurvedAnimation? _backdropAnimation;
@@ -96,7 +101,17 @@ class _ProfilePhotoViewerRoute extends PopupRoute<void> {
   }
 
   @override
+  bool didPop(void result) {
+    final remeasured = resolveSourceRect?.call();
+    if (remeasured != null && !remeasured.isEmpty) {
+      _currentSourceRect.value = remeasured;
+    }
+    return super.didPop(result);
+  }
+
+  @override
   void dispose() {
+    _currentSourceRect.dispose();
     _flightAnimation?.dispose();
     _backdropAnimation?.dispose();
     _chromeAnimation?.dispose();
@@ -154,22 +169,24 @@ class _ProfilePhotoViewerRoute extends PopupRoute<void> {
   ) {
     final anchorPoint = sourceRect?.center;
     final subScreen = _selectedSubScreen(context, anchorPoint: anchorPoint);
-    final localSourceRect = sourceRect?.shift(-subScreen.topLeft);
 
     return Semantics(
       scopesRoute: true,
       explicitChildNodes: true,
       child: DisplayFeatureSubScreen(
         anchorPoint: anchorPoint,
-        child: themes.wrap(
-          ProfilePhotoViewer(
-            imagePath: imagePath,
-            image: image,
-            sourceRect: localSourceRect,
-            previewCacheWidth: previewCacheWidth,
-            flightAnimation: _flightAnimation,
-            backdropAnimation: _backdropAnimation,
-            chromeAnimation: _chromeAnimation,
+        child: ValueListenableBuilder<Rect?>(
+          valueListenable: _currentSourceRect,
+          builder: (context, currentSourceRect, _) => themes.wrap(
+            ProfilePhotoViewer(
+              imagePath: imagePath,
+              image: image,
+              sourceRect: currentSourceRect?.shift(-subScreen.topLeft),
+              previewCacheWidth: previewCacheWidth,
+              flightAnimation: _flightAnimation,
+              backdropAnimation: _backdropAnimation,
+              chromeAnimation: _chromeAnimation,
+            ),
           ),
         ),
       ),
