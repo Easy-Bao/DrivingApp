@@ -7,6 +7,7 @@ import {
   ModalDialog,
   PageHeader,
   SearchField,
+  SortableHeader,
   StatusBadge,
   TablePagination,
   ToastBanner,
@@ -48,10 +49,19 @@ const hasActiveFilters = computed(() =>
   Boolean(searchQuery.value.trim() || statusFilter.value !== 'ALL'),
 )
 
-const { currentPage, itemsPerPage, paginatedItems } = useDataTable(filteredDrivers, {
-  initialPageSize: 8,
-  resetDeps: [searchQuery, statusFilter],
-})
+const { currentPage, itemsPerPage, paginatedItems, toggleSort, getSortDirection } = useDataTable(
+  filteredDrivers,
+  {
+    initialPageSize: 8,
+    resetDeps: [searchQuery, statusFilter],
+    sortAccessors: {
+      name: (driver) => driver.name,
+      trips: (driver) => driver.trips,
+      rating: (driver) => driver.rating,
+      wallet: (driver) => driver.walletBalanceCentavos,
+    },
+  },
+)
 
 function resetFilters() {
   searchQuery.value = ''
@@ -134,19 +144,37 @@ function confirmStatusUpdate() {
           <thead class="bg-neutral-50 text-neutral-500 uppercase border-b border-neutral-100">
             <tr>
               <th class="py-3 px-4">ID</th>
-              <th class="py-3 px-4">Driver</th>
+              <SortableHeader
+                label="Driver"
+                :direction="getSortDirection('name')"
+                @sort="toggleSort('name')"
+              />
               <th class="py-3 px-4">Vehicle &amp; Plate</th>
               <th class="py-3 px-4">TODA Corridor</th>
-              <th class="py-3 px-4">Trips</th>
-              <th class="py-3 px-4">Rating</th>
-              <th class="py-3 px-4">Wallet</th>
+              <SortableHeader
+                label="Trips"
+                :direction="getSortDirection('trips')"
+                @sort="toggleSort('trips')"
+              />
+              <SortableHeader
+                label="Rating"
+                :direction="getSortDirection('rating')"
+                @sort="toggleSort('rating')"
+              />
+              <SortableHeader
+                label="Wallet"
+                :direction="getSortDirection('wallet')"
+                @sort="toggleSort('wallet')"
+              />
               <th class="py-3 px-4">Status</th>
               <th class="py-3 px-4 text-right">Action</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-neutral-100 text-neutral-700">
             <tr v-for="driver in paginatedItems" :key="driver.id" class="hover:bg-neutral-50/50">
-              <td class="py-3 px-4 font-mono font-bold text-neutral-900">{{ driver.id }}</td>
+              <td class="py-3 px-4 font-mono font-bold text-neutral-900 whitespace-nowrap">
+                {{ driver.id }}
+              </td>
               <td class="py-3 px-4">
                 <div class="font-semibold text-neutral-900">{{ driver.name }}</div>
                 <div class="text-[11px] font-mono text-neutral-500">{{ driver.phone }}</div>

@@ -8,6 +8,7 @@ import {
   formatCentavos,
   PageHeader,
   SearchField,
+  SortableHeader,
   StatusBadge,
   TablePagination,
   useDataTable,
@@ -51,10 +52,18 @@ const hasActiveFilters = computed(
     methodFilter.value !== 'All',
 )
 
-const { currentPage, itemsPerPage, paginatedItems } = useDataTable(filteredRequests, {
-  initialPageSize: 10,
-  resetDeps: [searchQuery, statusFilter, methodFilter],
-})
+const { currentPage, itemsPerPage, paginatedItems, toggleSort, getSortDirection } = useDataTable(
+  filteredRequests,
+  {
+    initialPageSize: 10,
+    resetDeps: [searchQuery, statusFilter, methodFilter],
+    sortAccessors: {
+      driver: (request) => request.driverName,
+      balance: (request) => request.currentBalanceCentavos,
+      amount: (request) => request.amountCentavos,
+    },
+  },
+)
 
 function resetFilters() {
   searchQuery.value = ''
@@ -165,9 +174,21 @@ function exportRequestsCsv() {
           >
             <tr>
               <th class="py-3 px-4">Request ID</th>
-              <th class="py-3 px-4">Driver &amp; Unit</th>
-              <th class="py-3 px-4">Prepaid Balance</th>
-              <th class="py-3 px-4">Top-Up Amount</th>
+              <SortableHeader
+                label="Driver & Unit"
+                :direction="getSortDirection('driver')"
+                @sort="toggleSort('driver')"
+              />
+              <SortableHeader
+                label="Prepaid Balance"
+                :direction="getSortDirection('balance')"
+                @sort="toggleSort('balance')"
+              />
+              <SortableHeader
+                label="Top-Up Amount"
+                :direction="getSortDirection('amount')"
+                @sort="toggleSort('amount')"
+              />
               <th class="py-3 px-4">Payment Channel</th>
               <th class="py-3 px-4">Reference</th>
               <th class="py-3 px-4">Status</th>

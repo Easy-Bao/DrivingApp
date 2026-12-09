@@ -7,6 +7,7 @@ import {
   ModalDialog,
   PageHeader,
   SearchField,
+  SortableHeader,
   StatusBadge,
   TablePagination,
   ToastBanner,
@@ -46,10 +47,19 @@ const hasActiveFilters = computed(() =>
   Boolean(searchQuery.value.trim() || standingFilter.value !== 'ALL'),
 )
 
-const { currentPage, itemsPerPage, paginatedItems } = useDataTable(filteredRiders, {
-  initialPageSize: 8,
-  resetDeps: [searchQuery, standingFilter],
-})
+const { currentPage, itemsPerPage, paginatedItems, toggleSort, getSortDirection } = useDataTable(
+  filteredRiders,
+  {
+    initialPageSize: 8,
+    resetDeps: [searchQuery, standingFilter],
+    sortAccessors: {
+      name: (rider) => rider.name,
+      trips: (rider) => rider.totalTrips,
+      spend: (rider) => rider.lifetimeSpendCentavos,
+      rating: (rider) => rider.rating,
+    },
+  },
+)
 
 function resetFilters() {
   searchQuery.value = ''
@@ -132,19 +142,35 @@ function confirmStandingUpdate() {
           <thead class="bg-neutral-50 text-neutral-500 uppercase border-b border-neutral-100">
             <tr>
               <th class="py-3 px-4">ID</th>
-              <th class="py-3 px-4">Name</th>
+              <SortableHeader
+                label="Name"
+                :direction="getSortDirection('name')"
+                @sort="toggleSort('name')"
+              />
               <th class="py-3 px-4">Phone</th>
               <th class="py-3 px-4">Area</th>
-              <th class="py-3 px-4">Trips</th>
-              <th class="py-3 px-4">Spend</th>
-              <th class="py-3 px-4">Rating</th>
+              <SortableHeader
+                label="Trips"
+                :direction="getSortDirection('trips')"
+                @sort="toggleSort('trips')"
+              />
+              <SortableHeader
+                label="Spend"
+                :direction="getSortDirection('spend')"
+                @sort="toggleSort('spend')"
+              />
+              <SortableHeader
+                label="Rating"
+                :direction="getSortDirection('rating')"
+                @sort="toggleSort('rating')"
+              />
               <th class="py-3 px-4">Standing</th>
               <th class="py-3 px-4 text-right">Action</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-neutral-100 text-neutral-700">
             <tr v-for="rider in paginatedItems" :key="rider.id" class="hover:bg-neutral-50/50">
-              <td class="py-3 px-4 font-mono font-bold">{{ rider.id }}</td>
+              <td class="py-3 px-4 font-mono font-bold whitespace-nowrap">{{ rider.id }}</td>
               <td class="py-3 px-4 font-semibold text-neutral-900">{{ rider.name }}</td>
               <td class="py-3 px-4 font-mono">{{ rider.phone }}</td>
               <td class="py-3 px-4">{{ rider.barangay }}</td>

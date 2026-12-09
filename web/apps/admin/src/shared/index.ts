@@ -14,7 +14,14 @@ export {
 export { default as PageHeader } from '@/shared/layout/PageHeader.vue'
 export { default as EmptyTableRow } from '@/shared/table/EmptyTableRow.vue'
 export { default as TablePagination } from '@/shared/table/TablePagination.vue'
-export { useDataTable, type UseDataTableOptions } from '@/shared/table/use-data-table'
+export { default as SortableHeader } from '@/shared/table/SortableHeader.vue'
+export {
+  useDataTable,
+  type SortAccessor,
+  type SortDirection,
+  type SortState,
+  type UseDataTableOptions,
+} from '@/shared/table/use-data-table'
 export { useEscapeKey } from '@/shared/composables/use-escape-key'
 export { useSafeBack } from '@/shared/composables/use-safe-back'
 export { useSafeRouteParam } from '@/shared/composables/use-safe-route-param'

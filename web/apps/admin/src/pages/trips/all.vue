@@ -7,6 +7,7 @@ import {
   EmptyTableRow,
   PageHeader,
   SearchField,
+  SortableHeader,
   StatusBadge,
   TablePagination,
   ToastBanner,
@@ -59,9 +60,16 @@ const {
   currentPage,
   itemsPerPage,
   paginatedItems: paginatedTrips,
+  toggleSort,
+  getSortDirection,
 } = useDataTable(filteredTrips, {
   initialPageSize: 8,
   resetDeps: [searchQuery, filterStatus],
+  sortAccessors: {
+    passenger: (trip) => trip.rider,
+    driver: (trip) => trip.driver,
+    fare: (trip) => trip.fareCentavos,
+  },
 })
 
 const handleExport = () => {
@@ -162,10 +170,22 @@ const handleExport = () => {
           >
             <tr>
               <th class="py-3 px-4">Booking ID</th>
-              <th class="py-3 px-4">Passenger</th>
-              <th class="py-3 px-4">Driver &amp; Unit</th>
+              <SortableHeader
+                label="Passenger"
+                :direction="getSortDirection('passenger')"
+                @sort="toggleSort('passenger')"
+              />
+              <SortableHeader
+                label="Driver & Unit"
+                :direction="getSortDirection('driver')"
+                @sort="toggleSort('driver')"
+              />
               <th class="py-3 px-4">Route</th>
-              <th class="py-3 px-4">Trip Fare</th>
+              <SortableHeader
+                label="Trip Fare"
+                :direction="getSortDirection('fare')"
+                @sort="toggleSort('fare')"
+              />
               <th class="py-3 px-4">Status</th>
               <th class="py-3 px-4 text-right">Action</th>
             </tr>
