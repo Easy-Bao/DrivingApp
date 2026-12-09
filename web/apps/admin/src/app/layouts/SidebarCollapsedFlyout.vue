@@ -45,37 +45,37 @@ const emit = defineEmits<{
       data-test="collapsed-flyout"
       role="menu"
       :aria-label="activeFlyout.title"
-      class="fixed z-50 w-56 bg-white border border-neutral-300 shadow-lg"
+      class="fixed z-50 w-56 bg-white rounded-xl ring-1 ring-neutral-950/8 shadow-raised overflow-hidden"
       :style="{ top: `${activeFlyout.top}px`, left: `${activeFlyout.left}px` }"
       @mouseenter="emit('cancelClose')"
       @mouseleave="emit('scheduleClose')"
     >
       <div
-        class="bg-neutral-900 text-white px-3 py-2 flex items-center justify-between gap-2 text-xs font-semibold"
+        class="px-3 pt-2.5 pb-1.5 flex items-center justify-between gap-2 text-xs font-semibold text-neutral-900"
       >
         <span class="truncate">{{ activeFlyout.title }}</span>
         <span
           v-if="activeFlyout.activeItemLabel"
-          class="text-[10px] font-medium text-neutral-300 truncate max-w-[110px]"
+          class="text-[10px] font-medium text-neutral-500 truncate max-w-[110px]"
         >
           {{ activeFlyout.activeItemLabel }}
         </span>
-        <span v-else class="text-[10px] font-mono text-neutral-300">
+        <span v-else class="text-[10px] font-medium tabular-nums text-neutral-500">
           {{ activeFlyout.metaText ?? activeFlyout.items.length }}
         </span>
       </div>
-      <div class="p-1 space-y-0.5 max-h-72 overflow-y-auto">
+      <div class="p-1 pt-0 space-y-0.5 max-h-72 overflow-y-auto">
         <button
           v-for="item in activeFlyout.items"
           :key="item.id"
           type="button"
           role="menuitem"
           :aria-current="item.isActive ? 'page' : undefined"
-          class="w-full px-2.5 py-2 text-left text-xs font-medium flex items-center justify-between gap-2 transition-colors cursor-pointer"
+          class="w-full h-8 px-2.5 rounded-md text-left text-xs font-medium flex items-center justify-between gap-2 transition-colors cursor-pointer"
           :class="
             item.isActive
               ? 'bg-neutral-900 text-white font-semibold'
-              : 'text-neutral-700 hover:bg-neutral-100 hover:text-neutral-900'
+              : 'text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900'
           "
           @click="item.onSelect()"
         >
@@ -83,15 +83,15 @@ const emit = defineEmits<{
             <Icon
               :icon="item.icon"
               class="text-sm shrink-0"
-              :class="item.isActive ? 'text-white' : 'text-neutral-500'"
+              :class="item.isActive ? 'text-white' : 'text-neutral-400'"
               aria-hidden="true"
             />
             <span class="truncate">{{ item.label }}</span>
           </span>
           <span
             v-if="item.badge"
-            class="px-1.5 py-0.5 text-[10px] font-semibold shrink-0"
-            :class="item.isActive ? 'bg-white text-neutral-900' : 'bg-neutral-900 text-white'"
+            class="min-w-5 h-5 px-1.5 flex items-center justify-center rounded-full text-[10px] font-semibold tabular-nums shrink-0"
+            :class="item.isActive ? 'bg-white text-neutral-900' : 'bg-neutral-100 text-neutral-600'"
           >
             {{ item.badge }}
           </span>
@@ -103,7 +103,7 @@ const emit = defineEmits<{
       v-if="collapsed && collapsedTooltip && !activeFlyout"
       data-test="collapsed-tooltip"
       role="tooltip"
-      class="fixed z-50 -translate-y-1/2 bg-neutral-900 text-white px-2.5 py-1.5 text-xs font-medium pointer-events-none shadow-sm"
+      class="fixed z-50 -translate-y-1/2 bg-neutral-900 text-white rounded-md px-2 py-1 text-[11px] font-medium pointer-events-none shadow-raised"
       :style="{ top: `${collapsedTooltip.top}px`, left: `${collapsedTooltip.left}px` }"
     >
       {{ collapsedTooltip.label }}
