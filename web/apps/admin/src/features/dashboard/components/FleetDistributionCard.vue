@@ -72,10 +72,10 @@ const ringSegments = computed(() => buildDonutSegments(props.bookingMix, circumf
               :transition="{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }"
               class="absolute inset-0 flex flex-col items-center justify-center text-center"
             >
-              <span class="text-sm font-bold text-neutral-900 tabular-nums">
+              <span class="text-base font-semibold tracking-tight text-neutral-950 tabular-nums">
                 {{ totalTrips.toLocaleString() }}
               </span>
-              <span class="text-[10px] text-neutral-500 uppercase">Trips</span>
+              <span class="text-[10px] text-neutral-500">trips</span>
             </motion.div>
           </div>
 
@@ -87,7 +87,7 @@ const ringSegments = computed(() => buildDonutSegments(props.bookingMix, circumf
             >
               <div class="flex items-center gap-2 min-w-0">
                 <span
-                  class="w-2.5 h-2.5 shrink-0"
+                  class="size-2.5 rounded-full shrink-0"
                   :class="BOOKING_STYLES[mode.key].barClass"
                   aria-hidden="true"
                 />
@@ -103,7 +103,7 @@ const ringSegments = computed(() => buildDonutSegments(props.bookingMix, circumf
                 :initial="{ opacity: 0.35, y: 2 }"
                 :animate="{ opacity: 1, y: 0 }"
                 :transition="{ duration: 0.2 }"
-                class="font-mono text-neutral-900 font-semibold tabular-nums shrink-0"
+                class="text-neutral-900 font-semibold tabular-nums shrink-0"
               >
                 {{ mode.percent }}%
               </motion.span>
@@ -113,11 +113,12 @@ const ringSegments = computed(() => buildDonutSegments(props.bookingMix, circumf
       </div>
 
       <div class="border-t border-neutral-100 pt-4 space-y-2.5">
-        <div class="text-[11px] font-semibold text-neutral-500 uppercase tracking-wider">
-          Dispatch Outcomes
-        </div>
+        <div class="text-xs font-semibold text-neutral-900">Dispatch Outcomes</div>
 
-        <div class="flex h-2 w-full overflow-hidden bg-neutral-100" aria-hidden="true">
+        <div
+          class="flex h-2 w-full gap-0.5 overflow-hidden rounded-full bg-neutral-100"
+          aria-hidden="true"
+        >
           <motion.div
             v-for="item in statusMix"
             :key="item.label"
@@ -136,7 +137,7 @@ const ringSegments = computed(() => buildDonutSegments(props.bookingMix, circumf
           >
             <span class="text-neutral-600 flex items-center gap-1.5 min-w-0">
               <span
-                class="w-2 h-2 shrink-0"
+                class="size-2 rounded-full shrink-0"
                 :class="STATUS_BAR_CLASSES[item.key]"
                 aria-hidden="true"
               />
@@ -147,7 +148,7 @@ const ringSegments = computed(() => buildDonutSegments(props.bookingMix, circumf
               :initial="{ opacity: 0.35, y: 2 }"
               :animate="{ opacity: 1, y: 0 }"
               :transition="{ duration: 0.2 }"
-              class="font-mono font-semibold text-neutral-900 tabular-nums"
+              class="font-semibold text-neutral-900 tabular-nums"
             >
               {{ item.share }}
             </motion.span>

@@ -65,33 +65,28 @@ const {
       </PageHeader>
 
       <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
-        <div
-          v-for="kpi in kpis"
-          :key="kpi.key"
-          class="p-5 bg-white border border-neutral-200 border-t-2 border-t-neutral-900 flex flex-col gap-1.5"
-        >
-          <span class="text-[11px] font-semibold text-neutral-500 uppercase tracking-wider">
-            {{ kpi.label }}
-          </span>
+        <div v-for="kpi in kpis" :key="kpi.key" class="surface-card p-5 flex flex-col gap-3">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[13px] font-medium text-neutral-500">{{ kpi.label }}</span>
+            <span
+              class="text-xs font-semibold tabular-nums"
+              :class="kpi.change.startsWith('-') ? 'text-rose-700' : 'text-emerald-700'"
+            >
+              {{ kpi.change }}
+            </span>
+          </div>
           <motion.div
             :key="`${timeframe}-${kpi.value}`"
             :initial="{ opacity: 0, y: 4 }"
             :animate="{ opacity: 1, y: 0 }"
-            :transition="{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }"
-            class="space-y-1.5"
+            :transition="{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }"
           >
-            <div class="text-2xl sm:text-3xl font-bold text-neutral-900 tabular-nums">
+            <div
+              class="text-[26px] sm:text-[28px] font-semibold tracking-tight leading-none text-neutral-950 tabular-nums"
+            >
               {{ kpi.value }}
             </div>
-            <div class="text-xs font-medium text-neutral-500">
-              <span
-                class="font-semibold"
-                :class="kpi.change.startsWith('-') ? 'text-rose-700' : 'text-emerald-700'"
-              >
-                {{ kpi.change }}
-              </span>
-              {{ kpi.comparisonLabel }}
-            </div>
+            <div class="text-xs text-neutral-500 mt-2">{{ kpi.comparisonLabel }}</div>
           </motion.div>
         </div>
       </div>
@@ -109,14 +104,16 @@ const {
         />
       </div>
 
-      <div class="bg-white border border-neutral-200 overflow-hidden rounded-xl shadow-card">
+      <div class="surface-card overflow-hidden">
         <div
           class="p-4 sm:p-5 border-b border-neutral-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
         >
           <div class="flex items-center gap-2">
             <h2 class="font-semibold text-sm text-neutral-900">Recent Trip Dispatches</h2>
-            <span class="text-xs font-mono text-neutral-500 tabular-nums">
-              ({{ filteredTrips.length }})
+            <span
+              class="rounded-full bg-neutral-100 px-2 py-0.5 text-[11px] font-semibold text-neutral-600 tabular-nums"
+            >
+              {{ filteredTrips.length }}
             </span>
           </div>
 
@@ -134,9 +131,9 @@ const {
             />
             <RouterLink
               to="/trips/all"
-              class="text-xs font-semibold text-neutral-900 hover:underline shrink-0"
+              class="h-8 px-3 inline-flex items-center rounded-lg text-xs font-semibold text-neutral-700 hover:bg-neutral-100 hover:text-neutral-900 transition-colors shrink-0"
             >
-              View All Trips →
+              View all trips
             </RouterLink>
           </div>
         </div>

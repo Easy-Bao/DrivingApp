@@ -132,14 +132,14 @@ const trendStrokeColor = computed(() => (activeMetric.value === 'trips' ? '#10b9
         :key="`${seriesKey}-${highlightedBucket.label}-${activeMetric}`"
         :initial="{ opacity: 0.65, y: 2 }"
         :animate="{ opacity: 1, y: 0 }"
-        :transition="{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }"
-        class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 bg-neutral-50 border border-neutral-200 text-xs tabular-nums rounded-lg"
+        :transition="{ duration: 0.16, ease: [0.23, 1, 0.32, 1] }"
+        class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 bg-neutral-50 ring-1 ring-inset ring-neutral-200/70 text-xs tabular-nums rounded-lg"
       >
         <span class="font-semibold text-neutral-900">
           {{ activeSelectionIndex !== null ? 'Selected' : 'Peak Window' }}:
           {{ highlightedBucket.label }}
         </span>
-        <div class="flex items-center gap-4 font-mono">
+        <div class="flex items-center gap-4">
           <span
             :class="
               activeMetric === 'trips' ? 'font-semibold text-neutral-900' : 'text-neutral-500'
@@ -180,7 +180,7 @@ const trendStrokeColor = computed(() => (activeMetric.value === 'trips' ? '#10b9
               text-anchor="end"
               fill="#737373"
               font-size="10"
-              font-family="monospace"
+              font-family="inherit"
               :initial="{ opacity: 0.25 }"
               :animate="{ opacity: 1 }"
               :transition="{ duration: 0.2 }"
@@ -195,7 +195,7 @@ const trendStrokeColor = computed(() => (activeMetric.value === 'trips' ? '#10b9
             :initial="{ d: flatBaselinePathD, opacity: 0 }"
             :animate="{ d: trendPathD, opacity: 1, stroke: trendStrokeColor }"
             :transition="{
-              d: { duration: 0.42, ease: [0.16, 1, 0.3, 1] },
+              d: { duration: 0.42, ease: [0.23, 1, 0.32, 1] },
               opacity: { duration: 0.25 },
               stroke: { duration: 0.2 },
             }"
@@ -226,11 +226,12 @@ const trendStrokeColor = computed(() => (activeMetric.value === 'trips' ? '#10b9
               :y="padTop"
               :width="slot.barWidth"
               :height="plotHeight"
+              rx="4"
               :style="{ transformOrigin: '50% 100%', transformBox: 'fill-box' }"
               :initial="{ scaleY: 0, opacity: 0.2 }"
               :animate="{ scaleY: slot.scaleY, opacity: 1, fill: slot.barFill }"
               :transition="{
-                scaleY: { duration: 0.42, delay: slot.index * 0.025, ease: [0.16, 1, 0.3, 1] },
+                scaleY: { duration: 0.42, delay: slot.index * 0.025, ease: [0.23, 1, 0.32, 1] },
                 opacity: { duration: 0.25, delay: slot.index * 0.025 },
                 fill: { duration: 0.18 },
               }"
@@ -242,7 +243,7 @@ const trendStrokeColor = computed(() => (activeMetric.value === 'trips' ? '#10b9
               :initial="{ cy: baselineY, opacity: 0 }"
               :animate="{ cy: slot.y, opacity: 1, fill: slot.dotFill }"
               :transition="{
-                cy: { duration: 0.42, delay: slot.index * 0.025, ease: [0.16, 1, 0.3, 1] },
+                cy: { duration: 0.42, delay: slot.index * 0.025, ease: [0.23, 1, 0.32, 1] },
                 opacity: { duration: 0.25, delay: slot.index * 0.025 },
                 fill: { duration: 0.18 },
               }"
