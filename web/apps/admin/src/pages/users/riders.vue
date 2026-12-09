@@ -96,7 +96,7 @@ function confirmStandingUpdate() {
 
     <ToastBanner :message="toastMessage" :tone="toastTone" @dismiss="dismissToast" />
 
-    <div class="bg-white border border-neutral-200 overflow-hidden">
+    <div class="bg-white border border-neutral-200 overflow-hidden rounded-xl shadow-card">
       <div
         class="p-4 border-b border-neutral-100 flex flex-col md:flex-row md:items-center md:justify-between gap-3"
       >
@@ -121,7 +121,7 @@ function confirmStandingUpdate() {
           />
         </div>
         <span
-          class="px-2.5 py-1.5 bg-neutral-50 border border-neutral-300 text-xs font-semibold text-neutral-800 tabular-nums self-start md:self-auto"
+          class="px-2.5 py-1.5 bg-neutral-50 border border-neutral-300 text-xs font-semibold text-neutral-800 tabular-nums self-start md:self-auto rounded-lg"
         >
           Riders: {{ filteredRiders.length }}
         </span>
@@ -214,7 +214,7 @@ function confirmStandingUpdate() {
             </div>
           </div>
         </div>
-        <div class="p-3 bg-neutral-50 border border-neutral-200 space-y-1">
+        <div class="p-3 bg-neutral-50 border border-neutral-200 space-y-1 rounded-lg">
           <div class="text-[11px] font-semibold uppercase text-neutral-500">
             Trust &amp; Safety Notes
           </div>
@@ -225,7 +225,7 @@ function confirmStandingUpdate() {
       <template #footer>
         <button
           type="button"
-          class="px-4 py-2 bg-neutral-900 text-white text-xs font-semibold cursor-pointer"
+          class="px-4 py-2 bg-neutral-900 text-white text-xs font-semibold cursor-pointer press"
           @click="inspectedRider = null"
         >
           Done

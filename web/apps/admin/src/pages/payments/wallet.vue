@@ -158,13 +158,13 @@ function exportWalletLedger() {
     <ToastBanner :message="toastMessage" :tone="toastTone" @dismiss="dismissToast" />
 
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-      <div class="bg-white p-4 border border-neutral-200">
+      <div class="bg-white p-4 border border-neutral-200 rounded-xl shadow-card">
         <span class="text-xs text-neutral-500 font-medium">Fleet Prepaid Credit Liability</span>
         <div class="text-xl font-bold font-mono tabular-nums text-neutral-900 mt-1">
           {{ formatCentavos(totalLiabilityCentavos) }}
         </div>
       </div>
-      <div class="bg-white p-4 border border-neutral-200">
+      <div class="bg-white p-4 border border-neutral-200 rounded-xl shadow-card">
         <span class="text-xs text-neutral-500 font-medium">
           Dispatch Locked (&lt; {{ formatCentavos(minDispatchBalanceCentavos) }} min)
         </span>
@@ -172,13 +172,13 @@ function exportWalletLedger() {
           {{ dispatchLockedCount }} Drivers
         </div>
       </div>
-      <div class="bg-white p-4 border border-neutral-200">
+      <div class="bg-white p-4 border border-neutral-200 rounded-xl shadow-card">
         <span class="text-xs text-neutral-500 font-medium">Platform Commission Collected</span>
         <div class="text-xl font-bold font-mono tabular-nums text-neutral-900 mt-1">
           {{ formatCentavos(totalCommissionCollectedCentavos) }}
         </div>
       </div>
-      <div class="bg-white p-4 border border-neutral-200">
+      <div class="bg-white p-4 border border-neutral-200 rounded-xl shadow-card">
         <div class="flex items-center justify-between gap-2">
           <span class="text-xs text-neutral-500 font-medium">Minimum Top-Up Increment</span>
           <RouterLink
@@ -194,7 +194,7 @@ function exportWalletLedger() {
       </div>
     </div>
 
-    <div class="bg-white border border-neutral-200 overflow-hidden">
+    <div class="bg-white border border-neutral-200 overflow-hidden rounded-xl shadow-card">
       <div
         class="p-4 border-b border-neutral-100 flex flex-col gap-3 md:flex-row md:items-center md:justify-between"
       >
@@ -224,14 +224,14 @@ function exportWalletLedger() {
           <button
             v-if="hasActiveFilters"
             type="button"
-            class="px-3 py-1.5 bg-white border border-neutral-300 text-xs font-medium text-neutral-700 hover:bg-neutral-50 cursor-pointer"
+            class="px-3 py-1.5 bg-white border border-neutral-300 text-xs font-medium text-neutral-700 hover:bg-neutral-50 cursor-pointer press"
             @click="resetFilters"
           >
             Reset
           </button>
           <button
             type="button"
-            class="px-3 py-1.5 bg-white border border-neutral-300 text-xs font-medium text-neutral-700 hover:bg-neutral-50 cursor-pointer"
+            class="px-3 py-1.5 bg-white border border-neutral-300 text-xs font-medium text-neutral-700 hover:bg-neutral-50 cursor-pointer press"
             @click="exportWalletLedger"
           >
             Export CSV
@@ -305,7 +305,7 @@ function exportWalletLedger() {
                 <div class="inline-flex items-center gap-2">
                   <button
                     type="button"
-                    class="px-2.5 py-1 border border-neutral-300 bg-white text-neutral-800 text-xs font-medium hover:bg-neutral-50 cursor-pointer"
+                    class="px-2.5 py-1 border border-neutral-300 bg-white text-neutral-800 text-xs font-medium hover:bg-neutral-50 cursor-pointer press"
                     @click="openAdjustModal(wallet)"
                   >
                     Adjust Credit
@@ -378,14 +378,14 @@ function exportWalletLedger() {
       <template #footer>
         <button
           type="button"
-          class="px-3 py-1.5 border border-neutral-300 bg-white text-neutral-700 text-xs font-medium hover:bg-neutral-50 cursor-pointer"
+          class="px-3 py-1.5 border border-neutral-300 bg-white text-neutral-700 text-xs font-medium hover:bg-neutral-50 cursor-pointer press"
           @click="showAdjustModal = false"
         >
           Cancel
         </button>
         <button
           type="button"
-          class="px-3 py-1.5 bg-neutral-900 text-white text-xs font-semibold hover:bg-neutral-800 cursor-pointer"
+          class="px-3 py-1.5 bg-neutral-900 text-white text-xs font-semibold hover:bg-neutral-800 cursor-pointer press"
           @click="proceedToAuditConfirmation"
         >
           Continue to Audit Note

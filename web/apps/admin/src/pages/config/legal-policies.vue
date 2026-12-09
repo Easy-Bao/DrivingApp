@@ -46,7 +46,7 @@ const saveDocument = () => {
 
     <ToastBanner :message="toastMessage" :tone="toastTone" @dismiss="dismissToast" />
 
-    <div class="bg-white border border-neutral-200 overflow-hidden">
+    <div class="bg-white border border-neutral-200 overflow-hidden rounded-xl shadow-card">
       <div class="overflow-x-auto">
         <table class="min-w-[760px] w-full text-left text-xs">
           <thead
@@ -79,7 +79,7 @@ const saveDocument = () => {
               <td class="py-3.5 px-4 text-right">
                 <button
                   type="button"
-                  class="px-3 py-1 bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-semibold cursor-pointer"
+                  class="px-3 py-1 bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-semibold cursor-pointer press"
                   @click="openEditor(doc)"
                 >
                   Edit Policy
@@ -149,7 +149,7 @@ const saveDocument = () => {
         </button>
         <button
           type="button"
-          class="px-3 py-1.5 bg-neutral-900 text-white text-xs font-medium hover:bg-neutral-800 cursor-pointer"
+          class="px-3 py-1.5 bg-neutral-900 text-white text-xs font-medium hover:bg-neutral-800 cursor-pointer press"
           @click="saveDocument"
         >
           Publish Revision

@@ -134,14 +134,14 @@ function handleToggleHotline(hotline: EmergencyHotline) {
     >
       <template #actions>
         <span
-          class="px-2.5 py-1.5 text-xs font-mono border border-neutral-200 bg-white text-neutral-700"
+          class="px-2.5 py-1.5 text-xs font-mono border border-neutral-200 bg-white text-neutral-700 rounded-lg"
         >
           Primary: {{ primaryHotlineLabel }}
         </span>
         <button
           id="reset-safety-defaults"
           type="button"
-          class="px-3 py-1.5 border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-800 text-xs font-medium cursor-pointer"
+          class="px-3 py-1.5 border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-800 text-xs font-medium cursor-pointer press"
           @click="handleResetDefaults"
         >
           Reset Defaults
@@ -149,7 +149,7 @@ function handleToggleHotline(hotline: EmergencyHotline) {
         <button
           id="save-safety-policy"
           type="button"
-          class="px-3.5 py-1.5 bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-semibold cursor-pointer"
+          class="px-3.5 py-1.5 bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-semibold cursor-pointer press"
           @click="requestSavePolicy"
         >
           Save Safety Policy
@@ -160,7 +160,7 @@ function handleToggleHotline(hotline: EmergencyHotline) {
     <ToastBanner :message="toastMessage" :tone="toastTone" @dismiss="dismissToast" />
 
     <!-- 1. SOS Escalation Rules -->
-    <section class="bg-white border border-neutral-200 p-5 space-y-4">
+    <section class="bg-white border border-neutral-200 p-5 space-y-4 rounded-xl shadow-card">
       <div class="pb-3 border-b border-neutral-100">
         <h2 class="font-bold text-sm text-neutral-900">SOS Response &amp; Moderation Escalation</h2>
       </div>
@@ -249,7 +249,7 @@ function handleToggleHotline(hotline: EmergencyHotline) {
     </section>
 
     <!-- 2. Emergency Hotlines Directory -->
-    <section class="bg-white border border-neutral-200 overflow-hidden">
+    <section class="bg-white border border-neutral-200 overflow-hidden rounded-xl shadow-card">
       <div
         class="p-4 border-b border-neutral-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
       >
@@ -261,7 +261,7 @@ function handleToggleHotline(hotline: EmergencyHotline) {
         </div>
         <button
           type="button"
-          class="self-start sm:self-auto px-3.5 py-1.5 bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-semibold cursor-pointer shrink-0"
+          class="self-start sm:self-auto px-3.5 py-1.5 bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-semibold cursor-pointer shrink-0 press"
           @click="openCreateHotline"
         >
           + Add Hotline
@@ -305,7 +305,7 @@ function handleToggleHotline(hotline: EmergencyHotline) {
               <td class="py-3 px-4 text-right whitespace-nowrap space-x-2">
                 <button
                   type="button"
-                  class="px-2.5 py-1 border border-neutral-300 bg-white text-neutral-800 text-xs font-medium hover:bg-neutral-50 cursor-pointer"
+                  class="px-2.5 py-1 border border-neutral-300 bg-white text-neutral-800 text-xs font-medium hover:bg-neutral-50 cursor-pointer press"
                   @click="openEditHotline(hotline)"
                 >
                   Edit
@@ -398,7 +398,7 @@ function handleToggleHotline(hotline: EmergencyHotline) {
         </button>
         <button
           type="button"
-          class="px-3 py-1.5 bg-neutral-900 text-white text-xs font-semibold hover:bg-neutral-800 cursor-pointer"
+          class="px-3 py-1.5 bg-neutral-900 text-white text-xs font-semibold hover:bg-neutral-800 cursor-pointer press"
           @click="submitHotline"
         >
           Save Hotline

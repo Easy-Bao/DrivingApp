@@ -96,7 +96,7 @@ function submitDecision() {
     >
       <template #actions>
         <div
-          class="inline-flex items-center border border-neutral-200 bg-white px-3 py-1.5 text-xs font-semibold text-neutral-900"
+          class="inline-flex items-center border border-neutral-200 bg-white px-3 py-1.5 text-xs font-semibold text-neutral-900 rounded-lg"
         >
           {{ pendingCount }} Pending Review
         </div>
@@ -105,7 +105,7 @@ function submitDecision() {
 
     <ToastBanner :message="toastMessage" :tone="toastTone" @dismiss="dismissToast" />
 
-    <div class="bg-white border border-neutral-200 overflow-hidden">
+    <div class="bg-white border border-neutral-200 overflow-hidden rounded-xl shadow-card">
       <div
         class="p-4 border-b border-neutral-100 flex flex-col gap-3 md:flex-row md:items-center md:justify-between"
       >
@@ -130,7 +130,7 @@ function submitDecision() {
           <button
             v-if="hasActiveFilters"
             type="button"
-            class="px-3 py-1.5 border border-neutral-300 bg-white text-neutral-700 text-xs font-medium hover:bg-neutral-50 cursor-pointer"
+            class="px-3 py-1.5 border border-neutral-300 bg-white text-neutral-700 text-xs font-medium hover:bg-neutral-50 cursor-pointer press"
             @click="resetFilters"
           >
             Reset
@@ -188,14 +188,14 @@ function submitDecision() {
                 >
                   <button
                     type="button"
-                    class="px-2.5 py-1 border border-neutral-300 bg-white text-neutral-800 text-xs font-medium hover:bg-neutral-50 cursor-pointer"
+                    class="px-2.5 py-1 border border-neutral-300 bg-white text-neutral-800 text-xs font-medium hover:bg-neutral-50 cursor-pointer press"
                     @click="openDecisionDialog(claim, 'decline')"
                   >
                     Decline
                   </button>
                   <button
                     type="button"
-                    class="px-2.5 py-1 bg-neutral-900 text-white text-xs font-semibold hover:bg-neutral-800 cursor-pointer"
+                    class="px-2.5 py-1 bg-neutral-900 text-white text-xs font-semibold hover:bg-neutral-800 cursor-pointer press"
                     @click="openDecisionDialog(claim, 'approve')"
                   >
                     Approve &amp; Credit

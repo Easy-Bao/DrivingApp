@@ -120,19 +120,19 @@ function exportCsv() {
     />
 
     <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-      <div class="bg-white border border-neutral-200 p-4">
+      <div class="bg-white border border-neutral-200 p-4 rounded-xl shadow-card">
         <span class="text-xs font-medium text-neutral-500">Tracked Ride Fares</span>
         <div class="text-xl font-bold font-mono tabular-nums text-neutral-900 mt-1">
           {{ formatCentavos(totalGrossCentavos) }}
         </div>
       </div>
-      <div class="bg-white border border-neutral-200 p-4">
+      <div class="bg-white border border-neutral-200 p-4 rounded-xl shadow-card">
         <span class="text-xs font-medium text-neutral-500">Pending Uncollected Shortfalls</span>
         <div class="text-xl font-bold font-mono tabular-nums text-neutral-900 mt-1">
           {{ formatCentavos(totalShortfallCentavos) }}
         </div>
       </div>
-      <div class="bg-white border border-neutral-200 p-4">
+      <div class="bg-white border border-neutral-200 p-4 rounded-xl shadow-card">
         <span class="text-xs font-medium text-neutral-500">
           Platform Commission ({{ formatBpsAsPercent(defaultStandardRateBps) }} std)
         </span>
@@ -142,7 +142,7 @@ function exportCsv() {
       </div>
     </div>
 
-    <div class="bg-white border border-neutral-200 overflow-hidden">
+    <div class="bg-white border border-neutral-200 overflow-hidden rounded-xl shadow-card">
       <div
         class="p-4 border-b border-neutral-100 flex flex-col gap-3 md:flex-row md:items-center md:justify-between"
       >
@@ -179,14 +179,14 @@ function exportCsv() {
           <button
             v-if="hasActiveFilters"
             type="button"
-            class="px-3 py-1.5 border border-neutral-300 bg-white text-neutral-700 text-xs font-medium hover:bg-neutral-50 cursor-pointer"
+            class="px-3 py-1.5 border border-neutral-300 bg-white text-neutral-700 text-xs font-medium hover:bg-neutral-50 cursor-pointer press"
             @click="resetFilters"
           >
             Reset
           </button>
           <button
             type="button"
-            class="px-3 py-1.5 border border-neutral-300 bg-white text-neutral-700 text-xs font-medium hover:bg-neutral-50 cursor-pointer"
+            class="px-3 py-1.5 border border-neutral-300 bg-white text-neutral-700 text-xs font-medium hover:bg-neutral-50 cursor-pointer press"
             @click="exportCsv"
           >
             Export CSV
@@ -247,7 +247,7 @@ function exportCsv() {
               <td class="py-3 px-4 text-right">
                 <button
                   type="button"
-                  class="px-3 py-1.5 bg-neutral-900 hover:bg-neutral-800 text-white font-semibold text-xs cursor-pointer"
+                  class="px-3 py-1.5 bg-neutral-900 hover:bg-neutral-800 text-white font-semibold text-xs cursor-pointer press"
                   @click="router.push(`/payments/settlements/${record.id}`)"
                 >
                   Review Record

@@ -48,7 +48,7 @@ function copyCoordinates(incident: SosIncident) {
 
     <div v-if="incident" class="space-y-4 text-xs">
       <div
-        class="h-64 border border-dashed border-neutral-300 bg-neutral-50 flex flex-col items-center justify-center gap-2 text-center p-6"
+        class="h-64 border border-dashed border-neutral-300 bg-neutral-50 flex flex-col items-center justify-center gap-2 text-center p-6 rounded-lg"
         data-test="sos-map"
       >
         <Icon icon="lucide:map-pin" class="h-6 w-6 text-neutral-700" aria-hidden="true" />
@@ -57,7 +57,9 @@ function copyCoordinates(incident: SosIncident) {
         <div class="text-[11px] text-neutral-500">{{ incident.corridor }}</div>
       </div>
 
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 border border-neutral-200 bg-white">
+      <div
+        class="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 border border-neutral-200 bg-white rounded-lg"
+      >
         <div>
           <div class="text-neutral-500">Triggered By</div>
           <div class="font-semibold text-neutral-900 mt-0.5">{{ incident.triggeredBy }}</div>
@@ -87,7 +89,7 @@ function copyCoordinates(incident: SosIncident) {
     <template #footer>
       <button
         type="button"
-        class="px-4 py-2 bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-semibold cursor-pointer"
+        class="px-4 py-2 bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-semibold cursor-pointer press"
         @click="handleOpenUpdate(false)"
       >
         Close

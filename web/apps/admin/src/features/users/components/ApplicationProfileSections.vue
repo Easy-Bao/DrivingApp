@@ -18,7 +18,7 @@ const emit = defineEmits<{
 <template>
   <div class="space-y-6">
     <div
-      class="bg-white border border-neutral-200 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+      class="bg-white border border-neutral-200 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-xl shadow-card"
     >
       <div class="flex items-center space-x-4">
         <button
@@ -67,7 +67,9 @@ const emit = defineEmits<{
     </div>
 
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-      <div class="bg-white border border-neutral-200 p-5 flex flex-col justify-between space-y-4">
+      <div
+        class="bg-white border border-neutral-200 p-5 flex flex-col justify-between space-y-4 rounded-xl shadow-card"
+      >
         <div class="space-y-4">
           <div class="flex items-center justify-between pb-3 border-b border-neutral-100">
             <h2 class="font-bold text-sm text-neutral-900">Driver License</h2>
@@ -103,11 +105,11 @@ const emit = defineEmits<{
         </div>
       </div>
 
-      <div class="bg-white border border-neutral-200 p-5 space-y-4">
+      <div class="bg-white border border-neutral-200 p-5 space-y-4 rounded-xl shadow-card">
         <div class="flex items-center justify-between pb-3 border-b border-neutral-100">
           <h2 class="font-bold text-sm text-neutral-900">Vehicle &amp; Franchise</h2>
           <span
-            class="text-xs font-semibold px-2 py-0.5 bg-neutral-100 text-neutral-700 border border-neutral-200"
+            class="text-xs font-semibold px-2 py-0.5 bg-neutral-100 text-neutral-700 border border-neutral-200 rounded-lg"
           >
             {{ application.vehicle.type }}
           </span>
@@ -210,7 +212,9 @@ const emit = defineEmits<{
         </div>
       </div>
 
-      <div class="bg-white border border-neutral-200 p-5 flex flex-col justify-between space-y-4">
+      <div
+        class="bg-white border border-neutral-200 p-5 flex flex-col justify-between space-y-4 rounded-xl shadow-card"
+      >
         <div class="space-y-4">
           <div class="flex items-center justify-between pb-3 border-b border-neutral-100">
             <h2 class="font-bold text-sm text-neutral-900">Background Clearance</h2>
@@ -242,7 +246,7 @@ const emit = defineEmits<{
             </div>
           </div>
 
-          <div class="p-3 bg-neutral-50 border border-neutral-200 text-xs">
+          <div class="p-3 bg-neutral-50 border border-neutral-200 text-xs rounded-lg">
             <div class="font-semibold text-neutral-900">Remarks</div>
             <p class="text-neutral-600 mt-1 leading-relaxed">{{ application.backgroundNotes }}</p>
           </div>

@@ -62,14 +62,17 @@ function submitRejection() {
 
 <template>
   <div class="space-y-6">
-    <div v-if="!request" class="bg-white border border-neutral-200 p-8 text-center space-y-3">
+    <div
+      v-if="!request"
+      class="bg-white border border-neutral-200 p-8 text-center space-y-3 rounded-xl shadow-card"
+    >
       <h1 class="text-lg font-bold text-neutral-900">Top-Up Request Not Found</h1>
       <p class="text-xs text-neutral-500">
         The requested top-up verification record does not exist or has a malformed reference.
       </p>
       <button
         type="button"
-        class="px-4 py-2 bg-neutral-900 text-white text-xs font-medium hover:bg-neutral-800 cursor-pointer"
+        class="px-4 py-2 bg-neutral-900 text-white text-xs font-medium hover:bg-neutral-800 cursor-pointer press"
         @click="goBack"
       >
         Back to Top-Up Queue
@@ -110,7 +113,7 @@ function submitRejection() {
 
       <ToastBanner :message="toastMessage" :tone="toastTone" @dismiss="dismissToast" />
 
-      <div class="bg-white border border-neutral-200 p-5 space-y-4">
+      <div class="bg-white border border-neutral-200 p-5 space-y-4 rounded-xl shadow-card">
         <div
           class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-3 border-b border-neutral-100"
         >
@@ -166,7 +169,9 @@ function submitRejection() {
       </div>
 
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div class="lg:col-span-2 bg-white border border-neutral-200 p-5 space-y-4">
+        <div
+          class="lg:col-span-2 bg-white border border-neutral-200 p-5 space-y-4 rounded-xl shadow-card"
+        >
           <div class="flex items-center justify-between pb-3 border-b border-neutral-100">
             <h2 class="font-bold text-sm text-neutral-900">
               Company Payment Method &amp; Reference
@@ -206,7 +211,7 @@ function submitRejection() {
             </div>
           </div>
 
-          <div class="p-4 bg-neutral-50 border border-neutral-200 space-y-1.5 text-xs">
+          <div class="p-4 bg-neutral-50 border border-neutral-200 space-y-1.5 text-xs rounded-lg">
             <div class="flex items-center justify-between">
               <span class="font-bold text-neutral-900">Statement Reconciliation Note</span>
               <span class="font-mono text-[11px] text-neutral-500">
@@ -228,14 +233,14 @@ function submitRejection() {
           >
             <button
               type="button"
-              class="px-4 py-2 border border-neutral-300 bg-white text-neutral-800 text-xs font-semibold hover:bg-neutral-50 cursor-pointer"
+              class="px-4 py-2 border border-neutral-300 bg-white text-neutral-800 text-xs font-semibold hover:bg-neutral-50 cursor-pointer press"
               @click="showRejectConfirm = true"
             >
               Reject Proof
             </button>
             <button
               type="button"
-              class="px-4 py-2 bg-neutral-900 text-white text-xs font-semibold hover:bg-neutral-800 cursor-pointer"
+              class="px-4 py-2 bg-neutral-900 text-white text-xs font-semibold hover:bg-neutral-800 cursor-pointer press"
               @click="approveAndCredit"
             >
               Approve &amp; Credit Wallet
@@ -243,7 +248,9 @@ function submitRejection() {
           </div>
         </div>
 
-        <div class="bg-white border border-neutral-200 p-5 flex flex-col justify-between space-y-4">
+        <div
+          class="bg-white border border-neutral-200 p-5 flex flex-col justify-between space-y-4 rounded-xl shadow-card"
+        >
           <div class="flex items-center justify-between pb-3 border-b border-neutral-100">
             <h2 class="font-bold text-sm text-neutral-900">Receipt</h2>
             <button
@@ -255,7 +262,7 @@ function submitRejection() {
             </button>
           </div>
 
-          <div class="border border-neutral-200 bg-neutral-50 p-2">
+          <div class="border border-neutral-200 bg-neutral-50 p-2 rounded-lg">
             <img
               :src="request.receiptPreviewUrl"
               :alt="`Payment proof receipt ${request.referenceCode} uploaded by ${request.driverName}`"
@@ -271,7 +278,7 @@ function submitRejection() {
         :subtitle="`${request.channelProvider} · Uploaded by ${request.driverName}`"
         size="lg"
       >
-        <div class="bg-neutral-50 border border-neutral-200 p-4 flex justify-center">
+        <div class="bg-neutral-50 border border-neutral-200 p-4 flex justify-center rounded-lg">
           <img
             :src="request.receiptPreviewUrl"
             :alt="`Full receipt preview ${request.referenceCode}`"
@@ -281,7 +288,7 @@ function submitRejection() {
         <template #footer>
           <button
             type="button"
-            class="px-4 py-2 bg-neutral-900 text-white text-xs font-semibold hover:bg-neutral-800 cursor-pointer"
+            class="px-4 py-2 bg-neutral-900 text-white text-xs font-semibold hover:bg-neutral-800 cursor-pointer press"
             @click="showProofModal = false"
           >
             Close

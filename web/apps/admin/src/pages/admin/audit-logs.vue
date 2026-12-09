@@ -76,7 +76,7 @@ const exportAuditLogs = () => {
       description="Inspect role updates, wallet adjustments, suspensions, and tariff changes."
     />
 
-    <div class="bg-white border border-neutral-200 overflow-hidden">
+    <div class="bg-white border border-neutral-200 overflow-hidden rounded-xl shadow-card">
       <div
         class="p-4 border-b border-neutral-100 flex flex-col gap-3 md:flex-row md:items-center md:justify-between"
       >
@@ -100,7 +100,7 @@ const exportAuditLogs = () => {
           />
           <button
             type="button"
-            class="px-3 py-1.5 bg-white border border-neutral-300 text-xs font-medium text-neutral-700 hover:bg-neutral-50 cursor-pointer shrink-0"
+            class="px-3 py-1.5 bg-white border border-neutral-300 text-xs font-medium text-neutral-700 hover:bg-neutral-50 cursor-pointer shrink-0 press"
             @click="exportAuditLogs"
           >
             Export CSV
@@ -153,7 +153,7 @@ const exportAuditLogs = () => {
               <td class="py-3 px-4 text-right">
                 <button
                   type="button"
-                  class="px-3 py-1 border border-neutral-300 bg-white text-neutral-800 text-xs font-medium hover:bg-neutral-50 cursor-pointer"
+                  class="px-3 py-1 border border-neutral-300 bg-white text-neutral-800 text-xs font-medium hover:bg-neutral-50 cursor-pointer press"
                   @click="inspectedLog = log"
                 >
                   Inspect Payload
@@ -228,7 +228,7 @@ const exportAuditLogs = () => {
       <template #footer>
         <button
           type="button"
-          class="px-3 py-1.5 bg-neutral-900 text-white text-xs font-medium hover:bg-neutral-800 cursor-pointer"
+          class="px-3 py-1.5 bg-neutral-900 text-white text-xs font-medium hover:bg-neutral-800 cursor-pointer press"
           @click="inspectedLog = null"
         >
           Close

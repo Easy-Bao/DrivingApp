@@ -81,7 +81,7 @@ function navigateToDetails(id: string) {
       description="Review and verify pending driver onboarding and document updates."
     />
 
-    <div class="bg-white border border-neutral-200 overflow-hidden">
+    <div class="bg-white border border-neutral-200 overflow-hidden rounded-xl shadow-card">
       <div
         class="p-4 border-b border-neutral-100 flex flex-col lg:flex-row lg:items-center justify-between gap-3"
       >
@@ -100,7 +100,7 @@ function navigateToDetails(id: string) {
           />
         </div>
         <span
-          class="px-2.5 py-1.5 bg-neutral-50 border border-neutral-300 text-xs font-semibold tabular-nums text-neutral-800 self-start lg:self-auto"
+          class="px-2.5 py-1.5 bg-neutral-50 border border-neutral-300 text-xs font-semibold tabular-nums text-neutral-800 self-start lg:self-auto rounded-lg"
         >
           Pending: {{ pendingCount }}
         </span>
@@ -133,7 +133,7 @@ function navigateToDetails(id: string) {
                   <img
                     :src="application.facePhotoUrl"
                     :alt="application.applicant"
-                    class="w-7 h-7 object-cover bg-neutral-900 border border-neutral-300 shrink-0"
+                    class="w-7 h-7 object-cover bg-neutral-900 border border-neutral-300 shrink-0 rounded-lg"
                   />
                   <div>
                     <span class="font-semibold text-neutral-900 block">{{

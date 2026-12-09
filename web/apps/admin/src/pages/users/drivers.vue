@@ -98,7 +98,7 @@ function confirmStatusUpdate() {
 
     <ToastBanner :message="toastMessage" :tone="toastTone" @dismiss="dismissToast" />
 
-    <div class="bg-white border border-neutral-200 overflow-hidden">
+    <div class="bg-white border border-neutral-200 overflow-hidden rounded-xl shadow-card">
       <div
         class="p-4 border-b border-neutral-100 flex flex-col md:flex-row md:items-center md:justify-between gap-3"
       >
@@ -123,7 +123,7 @@ function confirmStatusUpdate() {
         </div>
 
         <span
-          class="px-2.5 py-1.5 bg-neutral-50 border border-neutral-300 text-xs font-semibold text-neutral-800 tabular-nums self-start md:self-auto"
+          class="px-2.5 py-1.5 bg-neutral-50 border border-neutral-300 text-xs font-semibold text-neutral-800 tabular-nums self-start md:self-auto rounded-lg"
         >
           Drivers: {{ filteredDrivers.length }}
         </span>
@@ -235,7 +235,7 @@ function confirmStatusUpdate() {
         </div>
         <div
           v-if="inspectedDriver.suspensionReason"
-          class="col-span-2 p-2.5 bg-rose-50 border border-rose-200 text-rose-800"
+          class="col-span-2 p-2.5 bg-rose-50 border border-rose-200 text-rose-800 rounded-lg"
         >
           <span class="font-semibold">Suspension Note:</span> {{ inspectedDriver.suspensionReason }}
         </div>
@@ -244,7 +244,7 @@ function confirmStatusUpdate() {
       <template #footer>
         <button
           type="button"
-          class="px-4 py-2 bg-neutral-900 text-white text-xs font-semibold cursor-pointer"
+          class="px-4 py-2 bg-neutral-900 text-white text-xs font-semibold cursor-pointer press"
           @click="inspectedDriver = null"
         >
           Done

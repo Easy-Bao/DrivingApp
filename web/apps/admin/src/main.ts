@@ -1,4 +1,3 @@
-import '@web/ui/styles/theme.css'
 import '@/assets/styles/main.css'
 
 import { createApp } from 'vue'

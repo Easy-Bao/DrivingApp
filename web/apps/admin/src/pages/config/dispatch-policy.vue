@@ -62,7 +62,7 @@ function handleResetDefaults() {
         <button
           id="reset-dispatch-defaults"
           type="button"
-          class="px-3 py-2 border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-800 text-xs font-medium cursor-pointer"
+          class="px-3 py-2 border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-800 text-xs font-medium cursor-pointer press"
           @click="handleResetDefaults"
         >
           Reset Defaults
@@ -70,7 +70,7 @@ function handleResetDefaults() {
         <button
           id="save-dispatch-policy"
           type="button"
-          class="px-4 py-2 bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-semibold cursor-pointer"
+          class="px-4 py-2 bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-semibold cursor-pointer press"
           @click="requestSave"
         >
           Save Dispatch Policy
@@ -81,7 +81,7 @@ function handleResetDefaults() {
     <ToastBanner :message="toastMessage" :tone="toastTone" @dismiss="dismissToast" />
 
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-      <div class="bg-white border border-neutral-200 p-5 space-y-4">
+      <div class="bg-white border border-neutral-200 p-5 space-y-4 rounded-xl shadow-card">
         <div class="pb-3 border-b border-neutral-100">
           <h2 class="font-bold text-sm text-neutral-900">Bidding &amp; Spatial Matching</h2>
         </div>
@@ -180,7 +180,7 @@ function handleResetDefaults() {
         </div>
       </div>
 
-      <div class="bg-white border border-neutral-200 p-5 space-y-4">
+      <div class="bg-white border border-neutral-200 p-5 space-y-4 rounded-xl shadow-card">
         <div class="pb-3 border-b border-neutral-100">
           <h2 class="font-bold text-sm text-neutral-900">
             Telemetry, Geofence &amp; No-Show Gates

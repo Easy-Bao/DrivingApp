@@ -34,7 +34,9 @@ const ringSegments = computed(() => buildDonutSegments(props.bookingMix, circumf
 </script>
 
 <template>
-  <section class="bg-white border border-neutral-200 p-5 flex flex-col justify-between gap-5">
+  <section
+    class="bg-white border border-neutral-200 p-5 flex flex-col justify-between gap-5 rounded-xl shadow-card"
+  >
     <MotionConfig reducedMotion="user">
       <div>
         <h2 class="font-semibold text-sm text-neutral-900">Dispatch Breakdown</h2>

@@ -138,7 +138,7 @@ const exportReports = () => {
 
     <ToastBanner :message="toastMessage" :tone="toastTone" @dismiss="dismissToast" />
 
-    <div class="bg-white border border-neutral-200 overflow-hidden">
+    <div class="bg-white border border-neutral-200 overflow-hidden rounded-xl shadow-card">
       <div
         class="p-4 border-b border-neutral-200 flex flex-col gap-3 md:flex-row md:items-center md:justify-between"
       >
@@ -180,7 +180,7 @@ const exportReports = () => {
           />
           <button
             type="button"
-            class="px-3 py-1.5 bg-white border border-neutral-300 text-xs font-medium text-neutral-700 hover:bg-neutral-50 cursor-pointer"
+            class="px-3 py-1.5 bg-white border border-neutral-300 text-xs font-medium text-neutral-700 hover:bg-neutral-50 cursor-pointer press"
             @click="exportReports"
           >
             Export
@@ -245,7 +245,7 @@ const exportReports = () => {
               <td class="py-3.5 px-4 text-right">
                 <button
                   type="button"
-                  class="px-3 py-1 bg-neutral-900 text-white text-xs font-medium hover:bg-neutral-800 cursor-pointer"
+                  class="px-3 py-1 bg-neutral-900 text-white text-xs font-medium hover:bg-neutral-800 cursor-pointer press"
                   @click="openModerationModal(item)"
                 >
                   Review &amp; Moderate
@@ -292,7 +292,7 @@ const exportReports = () => {
 
       <div v-if="inspectedReport" class="space-y-3 text-xs">
         <div
-          class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-neutral-50 border border-neutral-200 p-3"
+          class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-neutral-50 border border-neutral-200 p-3 rounded-lg"
         >
           <div>
             <div class="text-neutral-500">Filed By ({{ inspectedReport.reporterRole }})</div>
@@ -312,7 +312,7 @@ const exportReports = () => {
 
         <div>
           <div class="text-neutral-500 font-medium mb-1">Incident Narrative</div>
-          <div class="border border-neutral-200 bg-white p-3 text-neutral-800">
+          <div class="border border-neutral-200 bg-white p-3 text-neutral-800 rounded-lg">
             {{ inspectedReport.narrative }}
           </div>
         </div>
@@ -363,7 +363,7 @@ const exportReports = () => {
         </button>
         <button
           type="button"
-          class="px-3 py-1.5 bg-neutral-900 text-white text-xs font-medium hover:bg-neutral-800 cursor-pointer"
+          class="px-3 py-1.5 bg-neutral-900 text-white text-xs font-medium hover:bg-neutral-800 cursor-pointer press"
           @click="saveModerationDecision"
         >
           Save Decision

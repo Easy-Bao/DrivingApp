@@ -7,7 +7,7 @@ const goBack = useSafeBack('/dashboard/overview')
 <template>
   <div class="min-h-[60dvh] w-full flex items-center justify-center p-4 sm:p-6">
     <div
-      class="w-full max-w-md bg-white border border-neutral-200 p-6 sm:p-8 text-center space-y-5"
+      class="w-full max-w-md bg-white border border-neutral-200 p-6 sm:p-8 text-center space-y-5 rounded-xl shadow-card"
     >
       <div class="space-y-1.5">
         <p class="text-[11px] font-mono font-bold uppercase tracking-wider text-neutral-500">
@@ -22,7 +22,7 @@ const goBack = useSafeBack('/dashboard/overview')
       <div class="flex flex-col sm:flex-row items-center justify-center gap-2.5 pt-2">
         <button
           type="button"
-          class="w-full sm:w-auto px-4 py-2 bg-white border border-neutral-200 hover:bg-neutral-50 text-xs font-semibold text-neutral-700 transition-colors cursor-pointer"
+          class="w-full sm:w-auto px-4 py-2 bg-white border border-neutral-200 hover:bg-neutral-50 text-xs font-semibold text-neutral-700 cursor-pointer press"
           @click="goBack"
         >
           Go Back

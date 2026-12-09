@@ -151,7 +151,7 @@ function rejectCurrent() {
 
     <ToastBanner :message="toastMessage" :tone="toastTone" @dismiss="dismissToast" />
 
-    <div class="bg-white border border-neutral-200 overflow-hidden">
+    <div class="bg-white border border-neutral-200 overflow-hidden rounded-xl shadow-card">
       <div
         class="p-4 border-b border-neutral-100 flex flex-col md:flex-row md:items-center md:justify-between gap-3"
       >
@@ -175,7 +175,7 @@ function rejectCurrent() {
         </div>
 
         <span
-          class="px-2.5 py-1.5 bg-neutral-50 border border-neutral-300 text-xs font-semibold text-neutral-800 tabular-nums self-start md:self-auto"
+          class="px-2.5 py-1.5 bg-neutral-50 border border-neutral-300 text-xs font-semibold text-neutral-800 tabular-nums self-start md:self-auto rounded-lg"
         >
           Pending Queue: {{ filteredDocs.length }}
         </span>
@@ -205,7 +205,7 @@ function rejectCurrent() {
                 <div class="font-medium text-neutral-900">{{ doc.docType }}</div>
                 <span
                   v-if="doc.hasTwoSides"
-                  class="inline-block mt-1 px-1.5 py-0.5 text-[10px] font-semibold bg-neutral-100 border border-neutral-200 text-neutral-700"
+                  class="inline-block mt-1 px-1.5 py-0.5 text-[10px] font-semibold bg-neutral-100 border border-neutral-200 text-neutral-700 rounded-lg"
                 >
                   2-Sided
                 </span>
@@ -223,7 +223,7 @@ function rejectCurrent() {
                 </span>
                 <span
                   v-if="isDocumentExpired(doc.expiryDate)"
-                  class="ml-1.5 px-1.5 py-0.5 text-[10px] font-semibold bg-rose-50 text-rose-700 border border-rose-200"
+                  class="ml-1.5 px-1.5 py-0.5 text-[10px] font-semibold bg-rose-50 text-rose-700 border border-rose-200 rounded-lg"
                 >
                   Expired
                 </span>
@@ -234,7 +234,7 @@ function rejectCurrent() {
               <td class="py-3 px-4 text-right">
                 <button
                   type="button"
-                  class="px-3 py-1.5 bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-semibold transition-colors cursor-pointer"
+                  class="px-3 py-1.5 bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-semibold cursor-pointer press"
                   @click="openReview(doc)"
                 >
                   Review Document
@@ -279,16 +279,16 @@ function rejectCurrent() {
           </span>
         </div>
 
-        <div class="bg-neutral-100 border border-neutral-200 p-3 flex justify-center">
+        <div class="bg-neutral-100 border border-neutral-200 p-3 flex justify-center rounded-lg">
           <img
             :src="previewImageSrc"
             :alt="inspectingDoc.docType"
-            class="max-h-60 object-contain border border-neutral-200 bg-white"
+            class="max-h-60 object-contain border border-neutral-200 bg-white rounded-lg"
           />
         </div>
 
         <div
-          class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 bg-neutral-50 border border-neutral-200 p-3"
+          class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 bg-neutral-50 border border-neutral-200 p-3 rounded-lg"
         >
           <label class="flex items-center space-x-2 cursor-pointer">
             <input v-model="checklist.clearScan" type="checkbox" class="accent-neutral-900" />
@@ -308,7 +308,10 @@ function rejectCurrent() {
           </label>
         </div>
 
-        <div v-if="rejectingMode" class="p-3 bg-rose-50 border border-rose-200 space-y-2">
+        <div
+          v-if="rejectingMode"
+          class="p-3 bg-rose-50 border border-rose-200 space-y-2 rounded-lg"
+        >
           <div class="text-[11px] font-semibold uppercase text-rose-900">
             Regulatory Rejection Ground
           </div>
@@ -343,7 +346,7 @@ function rejectCurrent() {
           <div class="flex items-center gap-2">
             <button
               type="button"
-              class="px-3 py-2 bg-white border border-neutral-300 text-neutral-700 text-xs font-semibold cursor-pointer"
+              class="px-3 py-2 bg-white border border-neutral-300 text-neutral-700 text-xs font-semibold cursor-pointer press"
               @click="closeReview"
             >
               Cancel
@@ -361,7 +364,7 @@ function rejectCurrent() {
               v-else
               type="button"
               :disabled="!allChecked"
-              class="px-4 py-2 bg-neutral-900 hover:bg-neutral-800 disabled:opacity-40 text-white text-xs font-semibold cursor-pointer"
+              class="px-4 py-2 bg-neutral-900 hover:bg-neutral-800 disabled:opacity-40 text-white text-xs font-semibold cursor-pointer press"
               @click="approveCurrent"
             >
               Approve &amp; Validate

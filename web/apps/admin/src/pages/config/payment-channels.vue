@@ -165,7 +165,7 @@ function toggleAccountStatus(account: CompanyCollectionAccount) {
         </span>
         <button
           type="button"
-          class="px-3 py-1.5 bg-neutral-900 text-white text-xs font-semibold hover:bg-neutral-800 cursor-pointer"
+          class="px-3 py-1.5 bg-neutral-900 text-white text-xs font-semibold hover:bg-neutral-800 cursor-pointer press"
           @click="openAddModal"
         >
           + Add Company Account
@@ -179,7 +179,7 @@ function toggleAccountStatus(account: CompanyCollectionAccount) {
       <div
         v-for="account in accounts"
         :key="account.id"
-        class="bg-white border border-neutral-200 p-5 flex flex-col justify-between space-y-4"
+        class="bg-white border border-neutral-200 p-5 flex flex-col justify-between space-y-4 rounded-xl shadow-card"
       >
         <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
           <div class="space-y-2 flex-1">
@@ -215,12 +215,12 @@ function toggleAccountStatus(account: CompanyCollectionAccount) {
 
           <div
             v-if="account.channelType === 'QRPh Wallet' && account.qrPreviewUrl"
-            class="shrink-0 flex flex-col items-center border border-neutral-200 bg-neutral-50 p-2"
+            class="shrink-0 flex flex-col items-center border border-neutral-200 bg-neutral-50 p-2 rounded-lg"
           >
             <img
               :src="account.qrPreviewUrl"
               :alt="`${account.label} QR code`"
-              class="w-24 h-24 object-contain bg-white border border-neutral-200"
+              class="w-24 h-24 object-contain bg-white border border-neutral-200 rounded-lg"
             />
             <span class="text-[10px] font-mono text-neutral-500 mt-1">
               {{ account.qrUpdatedAt }}
@@ -234,7 +234,7 @@ function toggleAccountStatus(account: CompanyCollectionAccount) {
           <div class="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              class="px-3 py-1.5 border border-neutral-300 bg-white text-neutral-800 text-xs font-medium hover:bg-neutral-50 cursor-pointer"
+              class="px-3 py-1.5 border border-neutral-300 bg-white text-neutral-800 text-xs font-medium hover:bg-neutral-50 cursor-pointer press"
               @click="openEditModal(account)"
             >
               Edit Account
@@ -242,7 +242,7 @@ function toggleAccountStatus(account: CompanyCollectionAccount) {
             <button
               v-if="account.channelType === 'QRPh Wallet'"
               type="button"
-              class="px-3 py-1.5 border border-neutral-300 bg-white text-neutral-800 text-xs font-medium hover:bg-neutral-50 cursor-pointer"
+              class="px-3 py-1.5 border border-neutral-300 bg-white text-neutral-800 text-xs font-medium hover:bg-neutral-50 cursor-pointer press"
               @click="openUpdateQrModal(account)"
             >
               Update QR Code Image
@@ -251,7 +251,7 @@ function toggleAccountStatus(account: CompanyCollectionAccount) {
 
           <button
             type="button"
-            class="px-3 py-1.5 text-xs font-medium border border-neutral-300 bg-white text-neutral-800 hover:bg-neutral-50 transition-colors cursor-pointer"
+            class="px-3 py-1.5 text-xs font-medium border border-neutral-300 bg-white text-neutral-800 hover:bg-neutral-50 cursor-pointer press"
             @click="toggleAccountStatus(account)"
           >
             {{ account.isActive ? 'Pause Channel' : 'Activate Channel' }}
@@ -351,14 +351,14 @@ function toggleAccountStatus(account: CompanyCollectionAccount) {
       <template #footer>
         <button
           type="button"
-          class="px-3 py-1.5 border border-neutral-300 bg-white text-neutral-700 text-xs font-medium hover:bg-neutral-50 cursor-pointer"
+          class="px-3 py-1.5 border border-neutral-300 bg-white text-neutral-700 text-xs font-medium hover:bg-neutral-50 cursor-pointer press"
           @click="showAddModal = false"
         >
           Cancel
         </button>
         <button
           type="button"
-          class="px-3 py-1.5 bg-neutral-900 text-white text-xs font-semibold hover:bg-neutral-800 cursor-pointer"
+          class="px-3 py-1.5 bg-neutral-900 text-white text-xs font-semibold hover:bg-neutral-800 cursor-pointer press"
           @click="submitNewAccount"
         >
           Save Collection Account
@@ -436,14 +436,14 @@ function toggleAccountStatus(account: CompanyCollectionAccount) {
       <template #footer>
         <button
           type="button"
-          class="px-3 py-1.5 border border-neutral-300 bg-white text-neutral-700 text-xs font-medium hover:bg-neutral-50 cursor-pointer"
+          class="px-3 py-1.5 border border-neutral-300 bg-white text-neutral-700 text-xs font-medium hover:bg-neutral-50 cursor-pointer press"
           @click="showEditModal = false"
         >
           Cancel
         </button>
         <button
           type="button"
-          class="px-3 py-1.5 bg-neutral-900 text-white text-xs font-semibold hover:bg-neutral-800 cursor-pointer"
+          class="px-3 py-1.5 bg-neutral-900 text-white text-xs font-semibold hover:bg-neutral-800 cursor-pointer press"
           @click="submitAccountEdit"
         >
           Update Account Details
@@ -462,7 +462,7 @@ function toggleAccountStatus(account: CompanyCollectionAccount) {
           <img
             :src="qrPreviewDraftUrl"
             :alt="`Preview QR for ${qrTargetLabel}`"
-            class="w-24 h-24 object-contain border border-neutral-200 bg-white shrink-0"
+            class="w-24 h-24 object-contain border border-neutral-200 bg-white shrink-0 rounded-lg"
           />
           <div class="space-y-2 flex-1">
             <div>
@@ -479,7 +479,7 @@ function toggleAccountStatus(account: CompanyCollectionAccount) {
                 />
                 <button
                   type="button"
-                  class="px-3 py-1.5 border border-neutral-300 bg-white text-neutral-800 font-medium hover:bg-neutral-50 cursor-pointer"
+                  class="px-3 py-1.5 border border-neutral-300 bg-white text-neutral-800 font-medium hover:bg-neutral-50 cursor-pointer press"
                   @click="regenerateQrPreview"
                 >
                   Regenerate Preview
@@ -512,14 +512,14 @@ function toggleAccountStatus(account: CompanyCollectionAccount) {
       <template #footer>
         <button
           type="button"
-          class="px-3 py-1.5 border border-neutral-300 bg-white text-neutral-700 text-xs font-medium hover:bg-neutral-50 cursor-pointer"
+          class="px-3 py-1.5 border border-neutral-300 bg-white text-neutral-700 text-xs font-medium hover:bg-neutral-50 cursor-pointer press"
           @click="showQrModal = false"
         >
           Cancel
         </button>
         <button
           type="button"
-          class="px-3 py-1.5 bg-neutral-900 text-white text-xs font-semibold hover:bg-neutral-800 cursor-pointer"
+          class="px-3 py-1.5 bg-neutral-900 text-white text-xs font-semibold hover:bg-neutral-800 cursor-pointer press"
           @click="publishQrUpdate"
         >
           Publish Updated QR Code

@@ -94,14 +94,14 @@ const submitPasswordRotation = () => {
       <template #actions>
         <button
           type="button"
-          class="px-4 py-2 bg-white border border-neutral-200 text-xs font-semibold text-neutral-800 hover:bg-neutral-50 transition-colors cursor-pointer"
+          class="px-4 py-2 bg-white border border-neutral-200 text-xs font-semibold text-neutral-800 hover:bg-neutral-50 cursor-pointer press"
           @click="openPasswordModal"
         >
           Rotate Password
         </button>
         <button
           type="button"
-          class="px-4 py-2 bg-neutral-900 text-white text-xs font-semibold hover:bg-neutral-800 transition-colors cursor-pointer"
+          class="px-4 py-2 bg-neutral-900 text-white text-xs font-semibold hover:bg-neutral-800 cursor-pointer press"
           @click="lockConsoleSession"
         >
           Lock Session
@@ -111,7 +111,10 @@ const submitPasswordRotation = () => {
 
     <ToastBanner :message="toastMessage" :tone="toastTone" @dismiss="dismissToast" />
 
-    <form class="bg-white border border-neutral-200 p-6 space-y-6" @submit.prevent="saveProfile">
+    <form
+      class="bg-white border border-neutral-200 p-6 space-y-6 rounded-xl shadow-card"
+      @submit.prevent="saveProfile"
+    >
       <div class="flex flex-col sm:flex-row sm:items-center gap-4 border-b border-neutral-100 pb-6">
         <div
           class="w-16 h-16 bg-neutral-900 text-white flex items-center justify-center font-bold text-xl shrink-0"
@@ -203,7 +206,7 @@ const submitPasswordRotation = () => {
       <div class="flex justify-end pt-2">
         <button
           type="submit"
-          class="px-4 py-2 bg-neutral-900 text-white text-xs font-semibold hover:bg-neutral-800 transition-colors cursor-pointer"
+          class="px-4 py-2 bg-neutral-900 text-white text-xs font-semibold hover:bg-neutral-800 cursor-pointer press"
         >
           Save Profile Changes
         </button>
@@ -268,7 +271,7 @@ const submitPasswordRotation = () => {
       <template #footer>
         <button
           type="button"
-          class="px-4 py-2 bg-white border border-neutral-200 text-xs font-semibold text-neutral-700 hover:bg-neutral-50 cursor-pointer"
+          class="px-4 py-2 bg-white border border-neutral-200 text-xs font-semibold text-neutral-700 hover:bg-neutral-50 cursor-pointer press"
           @click="showPasswordModal = false"
         >
           Cancel
@@ -276,7 +279,7 @@ const submitPasswordRotation = () => {
         <button
           type="submit"
           form="rotate-password-form"
-          class="px-4 py-2 bg-neutral-900 text-white text-xs font-semibold hover:bg-neutral-800 cursor-pointer"
+          class="px-4 py-2 bg-neutral-900 text-white text-xs font-semibold hover:bg-neutral-800 cursor-pointer press"
         >
           Update Password
         </button>

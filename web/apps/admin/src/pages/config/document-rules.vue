@@ -141,7 +141,7 @@ function handleToggleDoc(rule: DocumentRequirementRule) {
         <button
           id="reset-compliance-defaults"
           type="button"
-          class="px-3 py-2 border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-800 text-xs font-medium cursor-pointer"
+          class="px-3 py-2 border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-800 text-xs font-medium cursor-pointer press"
           @click="handleResetDefaults"
         >
           Reset Defaults
@@ -149,7 +149,7 @@ function handleToggleDoc(rule: DocumentRequirementRule) {
         <button
           id="save-compliance-policy"
           type="button"
-          class="px-4 py-2 bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-semibold cursor-pointer"
+          class="px-4 py-2 bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-semibold cursor-pointer press"
           @click="requestSavePolicy"
         >
           Save Gate Policy
@@ -160,7 +160,7 @@ function handleToggleDoc(rule: DocumentRequirementRule) {
     <ToastBanner :message="toastMessage" :tone="toastTone" @dismiss="dismissToast" />
 
     <!-- 1. Global Compliance Gate -->
-    <section class="bg-white border border-neutral-200 p-5 space-y-4">
+    <section class="bg-white border border-neutral-200 p-5 space-y-4 rounded-xl shadow-card">
       <div class="pb-3 border-b border-neutral-100">
         <h2 class="font-bold text-sm text-neutral-900">Expiry Enforcement &amp; Dispatch Gate</h2>
       </div>
@@ -242,7 +242,7 @@ function handleToggleDoc(rule: DocumentRequirementRule) {
     </section>
 
     <!-- 2. Document Requirement Matrix -->
-    <section class="bg-white border border-neutral-200 overflow-hidden">
+    <section class="bg-white border border-neutral-200 overflow-hidden rounded-xl shadow-card">
       <div
         class="p-4 border-b border-neutral-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
       >
@@ -256,7 +256,7 @@ function handleToggleDoc(rule: DocumentRequirementRule) {
         </div>
         <button
           type="button"
-          class="self-start sm:self-auto px-3.5 py-1.5 bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-semibold cursor-pointer shrink-0"
+          class="self-start sm:self-auto px-3.5 py-1.5 bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-semibold cursor-pointer shrink-0 press"
           @click="openCreateDocModal"
         >
           + Add Document Rule
@@ -308,7 +308,7 @@ function handleToggleDoc(rule: DocumentRequirementRule) {
               <td class="py-3 px-4 text-right whitespace-nowrap space-x-2">
                 <button
                   type="button"
-                  class="px-2.5 py-1 border border-neutral-300 bg-white text-neutral-800 text-xs font-medium hover:bg-neutral-50 cursor-pointer"
+                  class="px-2.5 py-1 border border-neutral-300 bg-white text-neutral-800 text-xs font-medium hover:bg-neutral-50 cursor-pointer press"
                   @click="openEditDocModal(doc)"
                 >
                   Edit
@@ -401,7 +401,7 @@ function handleToggleDoc(rule: DocumentRequirementRule) {
         </button>
         <button
           type="button"
-          class="px-3 py-1.5 bg-neutral-900 text-white text-xs font-semibold hover:bg-neutral-800 cursor-pointer"
+          class="px-3 py-1.5 bg-neutral-900 text-white text-xs font-semibold hover:bg-neutral-800 cursor-pointer press"
           @click="saveDocChanges"
         >
           Save Document Rule

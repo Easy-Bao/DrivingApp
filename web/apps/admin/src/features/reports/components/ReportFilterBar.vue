@@ -56,7 +56,7 @@ const triggerExport = () => {
     <ToastBanner :message="exportToast" :tone="exportToastTone" @dismiss="dismissToast" />
 
     <div
-      class="bg-white border border-neutral-200 p-4 flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4"
+      class="bg-white border border-neutral-200 p-4 flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4 rounded-xl shadow-card"
     >
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 flex-1">
         <div>
@@ -117,14 +117,14 @@ const triggerExport = () => {
         <button
           v-if="hasActiveFilters"
           type="button"
-          class="px-3 py-1.5 bg-white border border-neutral-300 hover:bg-neutral-50 text-neutral-700 text-xs font-medium transition-colors cursor-pointer"
+          class="px-3 py-1.5 bg-white border border-neutral-300 hover:bg-neutral-50 text-neutral-700 text-xs font-medium cursor-pointer press"
           @click="resetFilters"
         >
           Reset
         </button>
         <button
           type="button"
-          class="px-3 py-1.5 bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-semibold transition-colors cursor-pointer"
+          class="px-3 py-1.5 bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-semibold cursor-pointer press"
           @click="triggerExport"
         >
           Download CSV

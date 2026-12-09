@@ -96,25 +96,25 @@ const handleExport = () => {
     <ToastBanner :message="toastMessage" :tone="toastTone" @dismiss="dismissToast" />
 
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-      <div class="bg-white p-4 border border-neutral-200">
+      <div class="bg-white p-4 border border-neutral-200 rounded-xl shadow-card">
         <span class="text-xs text-neutral-500 font-medium">Completed</span>
         <div class="text-xl font-bold tabular-nums text-neutral-900 mt-1">
           {{ completedCount }}
         </div>
       </div>
-      <div class="bg-white p-4 border border-neutral-200">
+      <div class="bg-white p-4 border border-neutral-200 rounded-xl shadow-card">
         <span class="text-xs text-neutral-500 font-medium">Active</span>
         <div class="text-xl font-bold tabular-nums text-neutral-900 mt-1">
           {{ activeCount }}
         </div>
       </div>
-      <div class="bg-white p-4 border border-neutral-200">
+      <div class="bg-white p-4 border border-neutral-200 rounded-xl shadow-card">
         <span class="text-xs text-neutral-500 font-medium">Avg Fare</span>
         <div class="text-xl font-bold tabular-nums text-neutral-900 mt-1">
           {{ formatCentavos(averageFareCentavos) }}
         </div>
       </div>
-      <div class="bg-white p-4 border border-neutral-200">
+      <div class="bg-white p-4 border border-neutral-200 rounded-xl shadow-card">
         <span class="text-xs text-neutral-500 font-medium">Completion Rate</span>
         <div class="text-xl font-bold tabular-nums text-neutral-900 mt-1">
           {{ completionRateLabel }}
@@ -122,7 +122,7 @@ const handleExport = () => {
       </div>
     </div>
 
-    <div class="bg-white border border-neutral-200 overflow-hidden">
+    <div class="bg-white border border-neutral-200 overflow-hidden rounded-xl shadow-card">
       <div
         class="p-4 border-b border-neutral-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
       >
@@ -147,7 +147,7 @@ const handleExport = () => {
           />
           <button
             type="button"
-            class="px-3 py-1.5 bg-white border border-neutral-300 text-xs font-semibold text-neutral-700 hover:bg-neutral-50 transition-colors cursor-pointer"
+            class="px-3 py-1.5 bg-white border border-neutral-300 text-xs font-semibold text-neutral-700 hover:bg-neutral-50 cursor-pointer press"
             @click="handleExport"
           >
             Export

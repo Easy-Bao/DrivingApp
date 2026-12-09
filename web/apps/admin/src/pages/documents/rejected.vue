@@ -70,7 +70,7 @@ function handleReopen(id: string) {
 
     <ToastBanner :message="toastMessage" :tone="toastTone" @dismiss="dismissToast" />
 
-    <div class="bg-white border border-neutral-200 overflow-hidden">
+    <div class="bg-white border border-neutral-200 overflow-hidden rounded-xl shadow-card">
       <div
         class="p-4 border-b border-neutral-100 flex flex-col md:flex-row md:items-center md:justify-between gap-3"
       >
@@ -93,7 +93,7 @@ function handleReopen(id: string) {
           />
         </div>
         <span
-          class="px-2.5 py-1.5 bg-neutral-50 border border-neutral-300 text-xs font-semibold text-neutral-800 tabular-nums self-start md:self-auto"
+          class="px-2.5 py-1.5 bg-neutral-50 border border-neutral-300 text-xs font-semibold text-neutral-800 tabular-nums self-start md:self-auto rounded-lg"
         >
           Rejected: {{ filteredRejected.length }}
         </span>
@@ -136,7 +136,7 @@ function handleReopen(id: string) {
               <td class="py-3 px-4 text-right">
                 <button
                   type="button"
-                  class="px-3 py-1.5 border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-900 text-xs font-semibold cursor-pointer"
+                  class="px-3 py-1.5 border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-900 text-xs font-semibold cursor-pointer press"
                   @click="inspectingDoc = doc"
                 >
                   Inspect
@@ -170,11 +170,11 @@ function handleReopen(id: string) {
       @update:open="!$event && (inspectingDoc = null)"
     >
       <div v-if="inspectingDoc" class="space-y-3 text-xs">
-        <div class="p-3 bg-neutral-50 border border-neutral-200 space-y-1">
+        <div class="p-3 bg-neutral-50 border border-neutral-200 space-y-1 rounded-lg">
           <div class="text-[11px] font-semibold uppercase text-neutral-500">Rejection Reason</div>
           <p class="text-neutral-900 font-medium">{{ inspectingDoc.rejectionReason }}</p>
         </div>
-        <div class="grid grid-cols-2 gap-3 bg-neutral-50 border border-neutral-200 p-3">
+        <div class="grid grid-cols-2 gap-3 bg-neutral-50 border border-neutral-200 p-3 rounded-lg">
           <div>
             <div class="text-[11px] text-neutral-500">Reviewed By</div>
             <div class="font-semibold text-neutral-900">{{ inspectingDoc.rejectedBy }}</div>
@@ -197,7 +197,7 @@ function handleReopen(id: string) {
         <button
           v-if="inspectingDoc"
           type="button"
-          class="px-4 py-2 bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-semibold cursor-pointer"
+          class="px-4 py-2 bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-semibold cursor-pointer press"
           @click="handleReopen(inspectingDoc.id)"
         >
           Re-Open for Verification

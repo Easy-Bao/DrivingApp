@@ -67,7 +67,7 @@ function handleOpenUpdate(open: boolean) {
     </template>
 
     <div v-if="trip" class="space-y-4 text-xs">
-      <div class="p-3.5 bg-neutral-50 border border-neutral-200">
+      <div class="p-3.5 bg-neutral-50 border border-neutral-200 rounded-lg">
         <RouteTimeline :pickup="trip.pickup" :dropoff="trip.dropoff" />
       </div>
 
@@ -116,7 +116,7 @@ function handleOpenUpdate(open: boolean) {
       </RouterLink>
       <button
         type="button"
-        class="px-4 py-2 bg-neutral-900 text-white text-xs font-semibold hover:bg-neutral-800 transition-colors cursor-pointer"
+        class="px-4 py-2 bg-neutral-900 text-white text-xs font-semibold hover:bg-neutral-800 cursor-pointer press"
         @click="handleOpenUpdate(false)"
       >
         Close

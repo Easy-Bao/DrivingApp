@@ -40,7 +40,7 @@ function submitSignIn() {
 
 <template>
   <div class="min-h-screen min-h-dvh bg-neutral-100 flex items-center justify-center p-4 sm:p-6">
-    <div class="w-full max-w-md bg-white border border-neutral-300 shadow-sm">
+    <div class="w-full max-w-md bg-white border border-neutral-300 shadow-sm rounded-lg">
       <div class="px-5 sm:px-6 py-4 sm:py-5 border-b border-neutral-200">
         <h1 class="text-base font-bold text-neutral-900 tracking-tight">EasyRide Admin</h1>
       </div>
@@ -48,7 +48,7 @@ function submitSignIn() {
       <form class="p-5 sm:p-6 space-y-4 text-xs" @submit.prevent="submitSignIn">
         <div
           v-if="route.query.redirect"
-          class="p-3 bg-neutral-50 border border-neutral-300 text-neutral-800 text-xs"
+          class="p-3 bg-neutral-50 border border-neutral-300 text-neutral-800 text-xs rounded-lg"
         >
           Locked. Sign in for
           <span class="font-mono font-semibold">{{ redirectTarget }}</span
@@ -69,7 +69,7 @@ function submitSignIn() {
           </p>
         </div>
 
-        <div class="p-3 bg-neutral-50 border border-neutral-200 space-y-1">
+        <div class="p-3 bg-neutral-50 border border-neutral-200 space-y-1 rounded-lg">
           <div class="text-[11px] font-semibold uppercase tracking-wide text-neutral-500">
             Access Scope
           </div>
@@ -114,7 +114,7 @@ function submitSignIn() {
 
         <button
           type="submit"
-          class="w-full py-2.5 px-4 bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-semibold transition-colors cursor-pointer"
+          class="w-full py-2.5 px-4 bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-semibold cursor-pointer press"
         >
           Unlock Session
         </button>

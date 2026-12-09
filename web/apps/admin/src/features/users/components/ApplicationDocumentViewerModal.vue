@@ -89,7 +89,7 @@ const previewSrc = computed(() => {
 
       <div
         v-else
-        class="flex items-center justify-between gap-2 text-xs text-neutral-600 bg-neutral-50 border border-neutral-200 px-3 py-2"
+        class="flex items-center justify-between gap-2 text-xs text-neutral-600 bg-neutral-50 border border-neutral-200 px-3 py-2 rounded-lg"
       >
         <span class="font-medium">File</span>
         <span class="font-mono font-semibold text-neutral-900 truncate">{{
@@ -98,17 +98,17 @@ const previewSrc = computed(() => {
       </div>
 
       <div
-        class="bg-neutral-100 border border-neutral-200 p-4 flex flex-col items-center justify-center min-h-[240px]"
+        class="bg-neutral-100 border border-neutral-200 p-4 flex flex-col items-center justify-center min-h-[240px] rounded-lg"
       >
         <img
           :src="previewSrc"
           :alt="`${document.title} preview for ${applicantName}`"
-          class="max-h-72 object-contain border border-neutral-200 bg-white shadow-xs"
+          class="max-h-72 object-contain border border-neutral-200 bg-white shadow-xs rounded-lg"
         />
       </div>
 
       <div
-        class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs bg-neutral-50 border border-neutral-200 p-4"
+        class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs bg-neutral-50 border border-neutral-200 p-4 rounded-lg"
       >
         <div v-for="entry in document.meta" :key="entry.label">
           <div class="text-[11px] text-neutral-500 font-medium">{{ entry.label }}</div>
@@ -120,7 +120,7 @@ const previewSrc = computed(() => {
     <template #footer>
       <button
         type="button"
-        class="px-4 py-2 bg-neutral-900 text-white text-xs font-semibold hover:bg-neutral-800 cursor-pointer"
+        class="px-4 py-2 bg-neutral-900 text-white text-xs font-semibold hover:bg-neutral-800 cursor-pointer press"
         @click="emit('close')"
       >
         Done

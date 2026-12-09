@@ -115,7 +115,7 @@ const handleTogglePublished = (article: FaqArticle) => {
     <ToastBanner :message="toastMessage" :tone="toastTone" @dismiss="dismissToast" />
 
     <div
-      class="bg-white border border-neutral-200 p-4 flex flex-col gap-3 md:flex-row md:items-center md:justify-between"
+      class="bg-white border border-neutral-200 p-4 flex flex-col gap-3 md:flex-row md:items-center md:justify-between rounded-xl shadow-card"
     >
       <SearchField
         v-model="searchQuery"
@@ -136,7 +136,7 @@ const handleTogglePublished = (article: FaqArticle) => {
         />
         <button
           type="button"
-          class="px-3.5 py-1.5 bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-semibold cursor-pointer shrink-0"
+          class="px-3.5 py-1.5 bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-semibold cursor-pointer shrink-0 press"
           @click="openCreateFaq"
         >
           + New FAQ
@@ -148,7 +148,7 @@ const handleTogglePublished = (article: FaqArticle) => {
       <div
         v-for="faq in filteredFaqs"
         :key="faq.id"
-        class="bg-white border border-neutral-200 p-5 space-y-3"
+        class="bg-white border border-neutral-200 p-5 space-y-3 rounded-xl shadow-card"
       >
         <div class="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
           <div class="space-y-1">
@@ -167,14 +167,14 @@ const handleTogglePublished = (article: FaqArticle) => {
           <div class="flex items-center gap-2 shrink-0">
             <button
               type="button"
-              class="px-3 py-1 border border-neutral-300 bg-white text-neutral-800 text-xs font-medium hover:bg-neutral-50 cursor-pointer"
+              class="px-3 py-1 border border-neutral-300 bg-white text-neutral-800 text-xs font-medium hover:bg-neutral-50 cursor-pointer press"
               @click="openEditFaq(faq)"
             >
               Edit
             </button>
             <button
               type="button"
-              class="px-3 py-1 border border-neutral-300 bg-white text-neutral-700 text-xs font-medium hover:bg-neutral-50 cursor-pointer"
+              class="px-3 py-1 border border-neutral-300 bg-white text-neutral-700 text-xs font-medium hover:bg-neutral-50 cursor-pointer press"
               @click="handleTogglePublished(faq)"
             >
               {{ faq.isPublished ? 'Unpublish' : 'Publish' }}
@@ -190,7 +190,7 @@ const handleTogglePublished = (article: FaqArticle) => {
 
       <div
         v-if="filteredFaqs.length === 0"
-        class="bg-white border border-neutral-200 p-8 text-center space-y-2"
+        class="bg-white border border-neutral-200 p-8 text-center space-y-2 rounded-xl shadow-card"
       >
         <p class="text-xs font-semibold text-neutral-700">No matching FAQ articles</p>
         <p class="text-[11px] text-neutral-500">
@@ -199,7 +199,7 @@ const handleTogglePublished = (article: FaqArticle) => {
         <button
           v-if="hasActiveFilters"
           type="button"
-          class="mt-1 px-3 py-1.5 border border-neutral-300 bg-white text-xs font-medium text-neutral-700 hover:bg-neutral-50 cursor-pointer"
+          class="mt-1 px-3 py-1.5 border border-neutral-300 bg-white text-xs font-medium text-neutral-700 hover:bg-neutral-50 cursor-pointer press"
           @click="resetFilters"
         >
           Reset filters
@@ -270,7 +270,7 @@ const handleTogglePublished = (article: FaqArticle) => {
         </button>
         <button
           type="button"
-          class="px-3 py-1.5 bg-neutral-900 text-white text-xs font-medium hover:bg-neutral-800 cursor-pointer"
+          class="px-3 py-1.5 bg-neutral-900 text-white text-xs font-medium hover:bg-neutral-800 cursor-pointer press"
           @click="saveFaqArticle"
         >
           {{ editingId ? 'Save Changes' : 'Publish Article' }}

@@ -95,7 +95,7 @@ const submitReply = () => {
 
     <ToastBanner :message="toastMessage" :tone="toastTone" @dismiss="dismissToast" />
 
-    <div class="bg-white border border-neutral-200 overflow-hidden">
+    <div class="bg-white border border-neutral-200 overflow-hidden rounded-xl shadow-card">
       <div
         class="p-4 border-b border-neutral-100 flex flex-col gap-3 md:flex-row md:items-center md:justify-between"
       >
@@ -175,7 +175,7 @@ const submitReply = () => {
               <td class="py-3 px-4 text-right whitespace-nowrap">
                 <button
                   type="button"
-                  class="px-3 py-1 bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-semibold transition-colors cursor-pointer"
+                  class="px-3 py-1 bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-semibold cursor-pointer press"
                   @click="openTicketModal(ticket)"
                 >
                   {{ ticket.status === 'Resolved' ? 'View Thread' : 'Inspect & Reply' }}
@@ -221,7 +221,7 @@ const submitReply = () => {
       </template>
 
       <div v-if="inspectedTicket" class="space-y-3 text-xs">
-        <div class="bg-neutral-50 border border-neutral-200 p-3">
+        <div class="bg-neutral-50 border border-neutral-200 p-3 rounded-lg">
           <div class="font-semibold text-neutral-900">{{ inspectedTicket.subject }}</div>
           <p class="text-neutral-600 mt-1">{{ inspectedTicket.lastMessage }}</p>
         </div>
@@ -264,7 +264,7 @@ const submitReply = () => {
         </button>
         <button
           type="button"
-          class="px-3 py-1.5 bg-neutral-900 text-white text-xs font-medium hover:bg-neutral-800 cursor-pointer"
+          class="px-3 py-1.5 bg-neutral-900 text-white text-xs font-medium hover:bg-neutral-800 cursor-pointer press"
           @click="submitReply"
         >
           Send Reply &amp; Save

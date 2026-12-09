@@ -250,7 +250,7 @@ function handleToggleDiscount(rule: FareDiscountRule) {
         </span>
         <button
           type="button"
-          class="px-3.5 py-1.5 bg-neutral-900 text-white text-xs font-semibold hover:bg-neutral-800 cursor-pointer"
+          class="px-3.5 py-1.5 bg-neutral-900 text-white text-xs font-semibold hover:bg-neutral-800 cursor-pointer press"
           @click="openCreateTariffModal"
         >
           + Add Tariff Tier
@@ -281,7 +281,7 @@ function handleToggleDiscount(rule: FareDiscountRule) {
         <div
           v-for="rule in rules"
           :key="rule.id"
-          class="bg-white border border-neutral-200 p-5 space-y-4"
+          class="bg-white border border-neutral-200 p-5 space-y-4 rounded-xl shadow-card"
         >
           <div class="flex items-start justify-between gap-4">
             <div>
@@ -297,7 +297,7 @@ function handleToggleDiscount(rule: FareDiscountRule) {
             <div class="flex items-center gap-2 shrink-0">
               <button
                 type="button"
-                class="px-3 py-1.5 border border-neutral-300 bg-white text-neutral-800 text-xs font-medium hover:bg-neutral-50 cursor-pointer"
+                class="px-3 py-1.5 border border-neutral-300 bg-white text-neutral-800 text-xs font-medium hover:bg-neutral-50 cursor-pointer press"
                 @click="openEditTariffModal(rule)"
               >
                 Edit Tariff
@@ -358,7 +358,7 @@ function handleToggleDiscount(rule: FareDiscountRule) {
 
     <!-- 2. Global Pricing, Surge & Rating Policy -->
     <section
-      class="bg-white border border-neutral-200 p-5 space-y-5"
+      class="bg-white border border-neutral-200 p-5 space-y-5 rounded-xl shadow-card"
       aria-labelledby="pricing-policy-heading"
     >
       <div
@@ -377,7 +377,7 @@ function handleToggleDiscount(rule: FareDiscountRule) {
           <button
             id="reset-pricing-defaults"
             type="button"
-            class="px-3 py-1.5 border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-800 text-xs font-medium cursor-pointer"
+            class="px-3 py-1.5 border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-800 text-xs font-medium cursor-pointer press"
             @click="handleResetPolicyDefaults"
           >
             Reset Defaults
@@ -385,7 +385,7 @@ function handleToggleDiscount(rule: FareDiscountRule) {
           <button
             id="save-pricing-policy"
             type="button"
-            class="px-3.5 py-1.5 bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-semibold cursor-pointer"
+            class="px-3.5 py-1.5 bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-semibold cursor-pointer press"
             @click="requestSavePolicy"
           >
             Save Pricing Policy
@@ -582,7 +582,7 @@ function handleToggleDiscount(rule: FareDiscountRule) {
 
     <!-- 3. Statutory & Promotional Fare Discounts -->
     <section
-      class="bg-white border border-neutral-200 overflow-hidden"
+      class="bg-white border border-neutral-200 overflow-hidden rounded-xl shadow-card"
       aria-labelledby="fare-discounts-heading"
     >
       <div
@@ -599,7 +599,7 @@ function handleToggleDiscount(rule: FareDiscountRule) {
         </div>
         <button
           type="button"
-          class="self-start sm:self-auto px-3 py-1.5 border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-900 text-xs font-semibold cursor-pointer shrink-0"
+          class="self-start sm:self-auto px-3 py-1.5 border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-900 text-xs font-semibold cursor-pointer shrink-0 press"
           @click="openCreateDiscount"
         >
           + Add Discount Rule
@@ -646,7 +646,7 @@ function handleToggleDiscount(rule: FareDiscountRule) {
               <td class="py-3 px-4 text-right whitespace-nowrap space-x-2">
                 <button
                   type="button"
-                  class="px-2.5 py-1 border border-neutral-300 bg-white text-neutral-800 text-xs font-medium hover:bg-neutral-50 cursor-pointer"
+                  class="px-2.5 py-1 border border-neutral-300 bg-white text-neutral-800 text-xs font-medium hover:bg-neutral-50 cursor-pointer press"
                   @click="openEditDiscount(rule)"
                 >
                   Edit
@@ -810,7 +810,7 @@ function handleToggleDiscount(rule: FareDiscountRule) {
         </button>
         <button
           type="button"
-          class="px-3 py-1.5 bg-neutral-900 text-white text-xs font-medium hover:bg-neutral-800 cursor-pointer"
+          class="px-3 py-1.5 bg-neutral-900 text-white text-xs font-medium hover:bg-neutral-800 cursor-pointer press"
           @click="saveTariffChanges"
         >
           Save Tariff Rule
@@ -898,7 +898,7 @@ function handleToggleDiscount(rule: FareDiscountRule) {
         </button>
         <button
           type="button"
-          class="px-3 py-1.5 bg-neutral-900 text-white text-xs font-semibold hover:bg-neutral-800 cursor-pointer"
+          class="px-3 py-1.5 bg-neutral-900 text-white text-xs font-semibold hover:bg-neutral-800 cursor-pointer press"
           @click="saveDiscountChanges"
         >
           Save Discount Rule

@@ -196,7 +196,7 @@ function handleReject(reason: string) {
       />
 
       <div
-        class="bg-white border border-neutral-200 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+        class="bg-white border border-neutral-200 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl shadow-card"
       >
         <div class="text-xs text-neutral-600">
           <span v-if="application.status === 'Pending Review'">
@@ -228,7 +228,7 @@ function handleReject(reason: string) {
           </button>
           <button
             type="button"
-            class="px-4 py-2 bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-semibold transition-colors cursor-pointer"
+            class="px-4 py-2 bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-semibold cursor-pointer press"
             @click="showApproveDialog = true"
           >
             Approve &amp; Activate Driver
@@ -237,12 +237,15 @@ function handleReject(reason: string) {
       </div>
     </div>
 
-    <div v-else class="bg-white border border-neutral-200 p-8 text-center text-xs text-neutral-500">
+    <div
+      v-else
+      class="bg-white border border-neutral-200 p-8 text-center text-xs text-neutral-500 rounded-xl shadow-card"
+    >
       <p class="font-semibold text-neutral-900">Application Not Found</p>
       <p class="mt-1">No driver application matches ID {{ applicationId }}.</p>
       <button
         type="button"
-        class="mt-4 px-3 py-1.5 bg-neutral-900 text-white text-xs font-semibold cursor-pointer"
+        class="mt-4 px-3 py-1.5 bg-neutral-900 text-white text-xs font-semibold cursor-pointer press"
         @click="goBack"
       >
         Back

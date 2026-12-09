@@ -62,7 +62,7 @@ function submitReject() {
         >.
       </p>
 
-      <div class="p-3 bg-neutral-50 border border-neutral-200 text-xs space-y-1">
+      <div class="p-3 bg-neutral-50 border border-neutral-200 text-xs space-y-1 rounded-lg">
         <div class="font-semibold text-neutral-900">Summary</div>
         <ul class="text-neutral-700 space-y-0.5 text-[11px] list-disc list-inside">
           <li>
@@ -92,7 +92,7 @@ function submitReject() {
       </button>
       <button
         type="button"
-        class="px-4 py-2 bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-semibold transition-colors cursor-pointer"
+        class="px-4 py-2 bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-semibold cursor-pointer press"
         @click="emit('confirmApprove')"
       >
         Confirm &amp; Activate Driver

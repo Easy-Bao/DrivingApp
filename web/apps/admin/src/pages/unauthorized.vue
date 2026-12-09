@@ -43,7 +43,7 @@ function switchOperatorRole() {
 <template>
   <div class="min-h-[60dvh] w-full flex items-center justify-center p-4 sm:p-6">
     <div
-      class="w-full max-w-md bg-white border border-neutral-300 p-6 sm:p-8 text-center space-y-5"
+      class="w-full max-w-md bg-white border border-neutral-300 p-6 sm:p-8 text-center space-y-5 rounded-xl"
     >
       <div class="space-y-1.5">
         <p class="text-[11px] font-mono font-bold uppercase tracking-wider text-neutral-500">
@@ -68,7 +68,7 @@ function switchOperatorRole() {
         </RouterLink>
         <button
           type="button"
-          class="w-full sm:w-auto px-4 py-2 bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-semibold transition-colors cursor-pointer"
+          class="w-full sm:w-auto px-4 py-2 bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-semibold cursor-pointer press"
           @click="switchOperatorRole"
         >
           Switch Role

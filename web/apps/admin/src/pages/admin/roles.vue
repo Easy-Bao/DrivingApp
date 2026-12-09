@@ -58,7 +58,7 @@ function submitRole() {
       <template #actions>
         <button
           type="button"
-          class="px-3 py-1.5 bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-semibold cursor-pointer"
+          class="px-3 py-1.5 bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-semibold cursor-pointer press"
           @click="openCreateRole"
         >
           + Create Role
@@ -72,7 +72,7 @@ function submitRole() {
       <div
         v-for="role in roles"
         :key="role.id"
-        class="bg-white border border-neutral-200 p-5 flex flex-col justify-between space-y-4"
+        class="bg-white border border-neutral-200 p-5 flex flex-col justify-between space-y-4 rounded-xl shadow-card"
       >
         <div class="space-y-3">
           <div class="flex items-start justify-between gap-2">
@@ -81,7 +81,7 @@ function submitRole() {
               <p class="text-xs text-neutral-500 mt-0.5">{{ role.summary }}</p>
             </div>
             <span
-              class="px-2 py-0.5 bg-neutral-100 border border-neutral-200 text-[11px] font-mono font-semibold text-neutral-700 shrink-0"
+              class="px-2 py-0.5 bg-neutral-100 border border-neutral-200 text-[11px] font-mono font-semibold text-neutral-700 shrink-0 rounded-lg"
             >
               {{ roleUserCounts[role.name] ?? role.usersCount }} staff
             </span>
@@ -91,7 +91,7 @@ function submitRole() {
             <span
               v-for="scope in role.scopes"
               :key="scope"
-              class="px-2 py-0.5 text-[11px] font-medium bg-neutral-50 border border-neutral-200 text-neutral-700"
+              class="px-2 py-0.5 text-[11px] font-medium bg-neutral-50 border border-neutral-200 text-neutral-700 rounded-lg"
             >
               {{ scope }}
             </span>
@@ -159,7 +159,7 @@ function submitRole() {
             <label
               v-for="scope in permissionCatalog"
               :key="scope"
-              class="flex items-center space-x-2 p-2 border border-neutral-200 cursor-pointer hover:bg-neutral-50"
+              class="flex items-center space-x-2 p-2 border border-neutral-200 cursor-pointer hover:bg-neutral-50 rounded-lg"
             >
               <input
                 type="checkbox"
@@ -176,7 +176,7 @@ function submitRole() {
       <template #footer>
         <button
           type="button"
-          class="px-4 py-2 bg-white border border-neutral-200 text-xs font-semibold text-neutral-700 hover:bg-neutral-50 cursor-pointer"
+          class="px-4 py-2 bg-white border border-neutral-200 text-xs font-semibold text-neutral-700 hover:bg-neutral-50 cursor-pointer press"
           @click="showRoleModal = false"
         >
           Cancel
@@ -185,7 +185,7 @@ function submitRole() {
           type="submit"
           form="role-editor-form"
           :disabled="formScopes.length === 0"
-          class="px-4 py-2 bg-neutral-900 text-white text-xs font-semibold hover:bg-neutral-800 disabled:opacity-40 cursor-pointer"
+          class="px-4 py-2 bg-neutral-900 text-white text-xs font-semibold hover:bg-neutral-800 disabled:opacity-40 cursor-pointer press"
         >
           {{ editingRoleId ? 'Save' : 'Create' }}
         </button>

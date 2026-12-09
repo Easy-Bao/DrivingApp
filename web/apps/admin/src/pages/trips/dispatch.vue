@@ -66,7 +66,7 @@ const confirmDriverAssignment = () => {
       <div
         v-for="zone in zones"
         :key="zone.name"
-        class="bg-white p-4 border border-neutral-200 space-y-3"
+        class="bg-white p-4 border border-neutral-200 space-y-3 rounded-xl shadow-card"
       >
         <div class="flex items-center justify-between gap-2">
           <span class="font-bold text-xs text-neutral-900 truncate">{{ zone.name }}</span>
@@ -104,11 +104,11 @@ const confirmDriverAssignment = () => {
       </div>
     </div>
 
-    <div class="bg-white border border-neutral-200 overflow-hidden">
+    <div class="bg-white border border-neutral-200 overflow-hidden rounded-xl shadow-card">
       <div class="p-4 border-b border-neutral-100 flex items-center justify-between">
         <h2 class="font-bold text-sm text-neutral-900">Active Dispatches</h2>
         <span
-          class="px-2.5 py-1 bg-neutral-50 border border-neutral-300 text-[11px] font-semibold text-neutral-800 tabular-nums"
+          class="px-2.5 py-1 bg-neutral-50 border border-neutral-300 text-[11px] font-semibold text-neutral-800 tabular-nums rounded-lg"
         >
           Live: {{ liveDispatches.length }}
         </span>
@@ -149,7 +149,7 @@ const confirmDriverAssignment = () => {
               <td class="py-3 px-4 text-right whitespace-nowrap">
                 <button
                   type="button"
-                  class="px-2.5 py-1 bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-semibold transition-colors cursor-pointer"
+                  class="px-2.5 py-1 bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-semibold cursor-pointer press"
                   @click="openAssignModal(dispatch)"
                 >
                   {{ dispatch.driver ? 'Reassign' : 'Assign Driver' }}
@@ -187,7 +187,7 @@ const confirmDriverAssignment = () => {
       <template #footer>
         <button
           type="button"
-          class="px-3.5 py-1.5 bg-white border border-neutral-200 text-xs font-semibold text-neutral-700 cursor-pointer"
+          class="px-3.5 py-1.5 bg-white border border-neutral-200 text-xs font-semibold text-neutral-700 cursor-pointer press"
           @click="editingZone = null"
         >
           Cancel
@@ -195,7 +195,7 @@ const confirmDriverAssignment = () => {
         <button
           type="submit"
           form="zone-surge-form"
-          class="px-3.5 py-1.5 bg-neutral-900 text-white text-xs font-semibold cursor-pointer"
+          class="px-3.5 py-1.5 bg-neutral-900 text-white text-xs font-semibold cursor-pointer press"
         >
           Apply Surge
         </button>
@@ -232,7 +232,7 @@ const confirmDriverAssignment = () => {
       <template #footer>
         <button
           type="button"
-          class="px-3.5 py-1.5 bg-white border border-neutral-200 text-xs font-semibold text-neutral-700 cursor-pointer"
+          class="px-3.5 py-1.5 bg-white border border-neutral-200 text-xs font-semibold text-neutral-700 cursor-pointer press"
           @click="assigningDispatch = null"
         >
           Cancel
@@ -241,7 +241,7 @@ const confirmDriverAssignment = () => {
           type="submit"
           form="manual-dispatch-form"
           :disabled="!selectedDriver"
-          class="px-3.5 py-1.5 bg-neutral-900 text-white text-xs font-semibold disabled:opacity-40 cursor-pointer"
+          class="px-3.5 py-1.5 bg-neutral-900 text-white text-xs font-semibold disabled:opacity-40 cursor-pointer press"
         >
           Dispatch Driver
         </button>

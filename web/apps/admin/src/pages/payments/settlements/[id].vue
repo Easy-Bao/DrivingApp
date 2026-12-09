@@ -64,14 +64,17 @@ function submitWaive() {
 
 <template>
   <div class="space-y-6">
-    <div v-if="!record" class="bg-white border border-neutral-200 p-8 text-center space-y-3">
+    <div
+      v-if="!record"
+      class="bg-white border border-neutral-200 p-8 text-center space-y-3 rounded-xl shadow-card"
+    >
       <h1 class="text-lg font-bold text-neutral-900">Settlement Record Not Found</h1>
       <p class="text-xs text-neutral-500">
         The requested settlement reference does not exist or has an invalid route identifier.
       </p>
       <button
         type="button"
-        class="px-4 py-2 bg-neutral-900 text-white text-xs font-medium hover:bg-neutral-800 cursor-pointer"
+        class="px-4 py-2 bg-neutral-900 text-white text-xs font-medium hover:bg-neutral-800 cursor-pointer press"
         @click="goBack"
       >
         Back to Cash Settlements
@@ -122,7 +125,7 @@ function submitWaive() {
       <ToastBanner :message="toastMessage" :tone="toastTone" @dismiss="dismissToast" />
 
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div class="bg-white border border-neutral-200 p-5 space-y-3">
+        <div class="bg-white border border-neutral-200 p-5 space-y-3 rounded-xl shadow-card">
           <h2 class="text-sm font-semibold text-neutral-900">Driver &amp; Vehicle Details</h2>
           <div class="text-xs space-y-1.5">
             <div class="font-bold text-neutral-900 text-sm">{{ record.driverName }}</div>
@@ -136,7 +139,7 @@ function submitWaive() {
           </div>
         </div>
 
-        <div class="bg-white border border-neutral-200 p-5 space-y-3">
+        <div class="bg-white border border-neutral-200 p-5 space-y-3 rounded-xl shadow-card">
           <h2 class="text-sm font-semibold text-neutral-900">
             Cash Outcome &amp; Commission Split
           </h2>
@@ -174,7 +177,7 @@ function submitWaive() {
         </div>
       </div>
 
-      <div class="bg-white border border-neutral-200 p-5 space-y-4 text-xs">
+      <div class="bg-white border border-neutral-200 p-5 space-y-4 text-xs rounded-xl shadow-card">
         <div>
           <h2 class="text-sm font-semibold text-neutral-900">Incident &amp; Field Notes</h2>
           <p class="text-neutral-600 mt-1 leading-relaxed">{{ record.notes }}</p>
@@ -182,7 +185,7 @@ function submitWaive() {
 
         <div
           v-if="record.resolutionNotes"
-          class="p-3 bg-neutral-50 border border-neutral-200 text-neutral-700"
+          class="p-3 bg-neutral-50 border border-neutral-200 text-neutral-700 rounded-lg"
         >
           <span class="font-semibold text-neutral-900">Resolution Log:</span>
           {{ record.resolutionNotes }}
@@ -194,14 +197,14 @@ function submitWaive() {
         >
           <button
             type="button"
-            class="px-4 py-2 border border-neutral-300 bg-white text-neutral-800 font-semibold hover:bg-neutral-50 cursor-pointer"
+            class="px-4 py-2 border border-neutral-300 bg-white text-neutral-800 font-semibold hover:bg-neutral-50 cursor-pointer press"
             @click="showWaiveConfirm = true"
           >
             Waive Platform Fee
           </button>
           <button
             type="button"
-            class="px-4 py-2 bg-neutral-900 text-white font-semibold hover:bg-neutral-800 cursor-pointer"
+            class="px-4 py-2 bg-neutral-900 text-white font-semibold hover:bg-neutral-800 cursor-pointer press"
             @click="showReconcileConfirm = true"
           >
             Mark Full Fare Settled

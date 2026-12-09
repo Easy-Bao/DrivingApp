@@ -78,7 +78,7 @@ const confirmResolution = () => {
     >
       <template #actions>
         <span
-          class="px-2 py-1 text-xs font-mono border border-neutral-200 bg-neutral-50 text-neutral-700"
+          class="px-2 py-1 text-xs font-mono border border-neutral-200 bg-neutral-50 text-neutral-700 rounded-lg"
         >
           {{ primaryHotlineLabel }}
         </span>
@@ -95,7 +95,7 @@ const confirmResolution = () => {
     <div class="space-y-3">
       <div
         v-if="filteredAlerts.length === 0"
-        class="bg-white border border-neutral-200 p-8 text-center text-xs text-neutral-500"
+        class="bg-white border border-neutral-200 p-8 text-center text-xs text-neutral-500 rounded-xl shadow-card"
       >
         No SOS alerts match the selected filter.
       </div>
@@ -123,7 +123,7 @@ const confirmResolution = () => {
             />
             <span
               v-if="alert.responderNotified"
-              class="px-2 py-0.5 text-[11px] font-medium border border-neutral-200 bg-neutral-50 text-neutral-700"
+              class="px-2 py-0.5 text-[11px] font-medium border border-neutral-200 bg-neutral-50 text-neutral-700 rounded-lg"
             >
               911 Notified
             </span>
@@ -135,7 +135,7 @@ const confirmResolution = () => {
           <div class="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              class="px-3 py-1.5 bg-white border border-neutral-300 text-neutral-700 text-xs font-medium hover:bg-neutral-50 transition-colors cursor-pointer"
+              class="px-3 py-1.5 bg-white border border-neutral-300 text-neutral-700 text-xs font-medium hover:bg-neutral-50 cursor-pointer press"
               @click="locationAlert = alert"
             >
               View Map
@@ -143,21 +143,21 @@ const confirmResolution = () => {
             <button
               v-if="alert.status === 'Active' && !alert.responderNotified"
               type="button"
-              class="px-3 py-1.5 bg-white border border-neutral-900 text-neutral-900 text-xs font-medium hover:bg-neutral-100 transition-colors cursor-pointer"
+              class="px-3 py-1.5 bg-white border border-neutral-900 text-neutral-900 text-xs font-medium hover:bg-neutral-100 cursor-pointer press"
               @click="handleNotifyResponders(alert)"
             >
               Notify 911
             </button>
             <button
               type="button"
-              class="px-3 py-1.5 bg-white border border-neutral-300 text-neutral-700 text-xs font-medium hover:bg-neutral-50 transition-colors cursor-pointer"
+              class="px-3 py-1.5 bg-white border border-neutral-300 text-neutral-700 text-xs font-medium hover:bg-neutral-50 cursor-pointer press"
               @click="logContactAttempt('Driver', alert.driverPhone)"
             >
               Call Driver
             </button>
             <button
               type="button"
-              class="px-3 py-1.5 bg-white border border-neutral-300 text-neutral-700 text-xs font-medium hover:bg-neutral-50 transition-colors cursor-pointer"
+              class="px-3 py-1.5 bg-white border border-neutral-300 text-neutral-700 text-xs font-medium hover:bg-neutral-50 cursor-pointer press"
               @click="logContactAttempt('Passenger', alert.riderPhone)"
             >
               Call Passenger
@@ -165,7 +165,7 @@ const confirmResolution = () => {
             <button
               v-if="alert.status === 'Active'"
               type="button"
-              class="px-3 py-1.5 bg-neutral-900 text-white text-xs font-medium hover:bg-neutral-800 transition-colors cursor-pointer"
+              class="px-3 py-1.5 bg-neutral-900 text-white text-xs font-medium hover:bg-neutral-800 cursor-pointer press"
               @click="openResolveDialog(alert)"
             >
               Resolve
@@ -197,7 +197,7 @@ const confirmResolution = () => {
 
         <div
           v-if="alert.resolutionSummary"
-          class="mt-3 bg-neutral-50 border border-neutral-200 px-3 py-2 text-xs text-neutral-700"
+          class="mt-3 bg-neutral-50 border border-neutral-200 px-3 py-2 text-xs text-neutral-700 rounded-lg"
         >
           <span class="font-semibold text-neutral-900">Note:</span> {{ alert.resolutionSummary }}
         </div>

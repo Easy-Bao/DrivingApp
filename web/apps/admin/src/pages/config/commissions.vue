@@ -106,7 +106,7 @@ function handleToggleTier(tier: CommissionTier) {
         </RouterLink>
         <button
           type="button"
-          class="px-3.5 py-1.5 bg-neutral-900 text-white text-xs font-semibold hover:bg-neutral-800 cursor-pointer"
+          class="px-3.5 py-1.5 bg-neutral-900 text-white text-xs font-semibold hover:bg-neutral-800 cursor-pointer press"
           @click="openCreateModal"
         >
           + Add Commission Tier
@@ -120,7 +120,7 @@ function handleToggleTier(tier: CommissionTier) {
       <div
         v-for="tier in tiers"
         :key="tier.id"
-        class="bg-white border border-neutral-200 p-5 flex flex-col justify-between space-y-4"
+        class="bg-white border border-neutral-200 p-5 flex flex-col justify-between space-y-4 rounded-xl shadow-card"
       >
         <div class="space-y-3">
           <div class="flex items-start justify-between gap-2">
@@ -163,7 +163,7 @@ function handleToggleTier(tier: CommissionTier) {
         <div class="flex items-center gap-2">
           <button
             type="button"
-            class="flex-1 py-2 border border-neutral-300 bg-white text-neutral-900 text-xs font-semibold hover:bg-neutral-50 cursor-pointer"
+            class="flex-1 py-2 border border-neutral-300 bg-white text-neutral-900 text-xs font-semibold hover:bg-neutral-50 cursor-pointer press"
             @click="openEditModal(tier)"
           >
             Configure Rate &amp; Threshold
@@ -260,14 +260,14 @@ function handleToggleTier(tier: CommissionTier) {
       <template #footer>
         <button
           type="button"
-          class="px-3 py-1.5 border border-neutral-300 bg-white text-neutral-700 text-xs font-medium hover:bg-neutral-50 cursor-pointer"
+          class="px-3 py-1.5 border border-neutral-300 bg-white text-neutral-700 text-xs font-medium hover:bg-neutral-50 cursor-pointer press"
           @click="showEditModal = false"
         >
           Cancel
         </button>
         <button
           type="button"
-          class="px-3 py-1.5 bg-neutral-900 text-white text-xs font-semibold hover:bg-neutral-800 cursor-pointer"
+          class="px-3 py-1.5 bg-neutral-900 text-white text-xs font-semibold hover:bg-neutral-800 cursor-pointer press"
           @click="submitTierUpdate"
         >
           Save Commission Config

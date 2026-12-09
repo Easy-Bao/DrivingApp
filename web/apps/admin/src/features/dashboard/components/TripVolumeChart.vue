@@ -107,7 +107,9 @@ const trendStrokeColor = computed(() => (activeMetric.value === 'trips' ? '#10b9
 </script>
 
 <template>
-  <section class="bg-white border border-neutral-200 p-5 flex flex-col gap-4">
+  <section
+    class="bg-white border border-neutral-200 p-5 flex flex-col gap-4 rounded-xl shadow-card"
+  >
     <MotionConfig reducedMotion="user">
       <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
@@ -131,7 +133,7 @@ const trendStrokeColor = computed(() => (activeMetric.value === 'trips' ? '#10b9
         :initial="{ opacity: 0.65, y: 2 }"
         :animate="{ opacity: 1, y: 0 }"
         :transition="{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }"
-        class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 bg-neutral-50 border border-neutral-200 text-xs tabular-nums"
+        class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 bg-neutral-50 border border-neutral-200 text-xs tabular-nums rounded-lg"
       >
         <span class="font-semibold text-neutral-900">
           {{ activeSelectionIndex !== null ? 'Selected' : 'Peak Window' }}:

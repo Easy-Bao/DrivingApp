@@ -117,7 +117,7 @@ function handleToggle(item: VehicleClassConfig) {
       <template #actions>
         <button
           type="button"
-          class="px-3.5 py-1.5 bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-semibold cursor-pointer"
+          class="px-3.5 py-1.5 bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-semibold cursor-pointer press"
           @click="openCreateModal"
         >
           + Add Vehicle Class
@@ -131,7 +131,7 @@ function handleToggle(item: VehicleClassConfig) {
       <div
         v-for="item in vehicleClasses"
         :key="item.id"
-        class="bg-white border border-neutral-200 p-5 flex flex-col justify-between space-y-4"
+        class="bg-white border border-neutral-200 p-5 flex flex-col justify-between space-y-4 rounded-xl shadow-card"
       >
         <div class="space-y-3">
           <div class="flex items-start justify-between gap-2">
@@ -171,7 +171,7 @@ function handleToggle(item: VehicleClassConfig) {
         <div class="flex items-center gap-2 pt-2 border-t border-neutral-100">
           <button
             type="button"
-            class="flex-1 py-1.5 border border-neutral-300 bg-white text-neutral-800 text-xs font-medium hover:bg-neutral-50 cursor-pointer"
+            class="flex-1 py-1.5 border border-neutral-300 bg-white text-neutral-800 text-xs font-medium hover:bg-neutral-50 cursor-pointer press"
             @click="openEditModal(item)"
           >
             Configure Class
@@ -282,7 +282,7 @@ function handleToggle(item: VehicleClassConfig) {
         </button>
         <button
           type="button"
-          class="px-3 py-1.5 bg-neutral-900 text-white text-xs font-semibold hover:bg-neutral-800 cursor-pointer"
+          class="px-3 py-1.5 bg-neutral-900 text-white text-xs font-semibold hover:bg-neutral-800 cursor-pointer press"
           @click="submitVehicleClass"
         >
           Save Vehicle Class

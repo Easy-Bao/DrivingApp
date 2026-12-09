@@ -84,7 +84,7 @@ function submitSchedule() {
 
     <ToastBanner :message="toastMessage" :tone="toastTone" @dismiss="dismissToast" />
 
-    <div class="bg-white border border-neutral-200 overflow-hidden">
+    <div class="bg-white border border-neutral-200 overflow-hidden rounded-xl shadow-card">
       <div
         class="p-4 border-b border-neutral-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
       >
@@ -98,7 +98,7 @@ function submitSchedule() {
           <StatusBadge :label="`${activeScheduleCount} Active Schedules`" tone="neutral" />
           <button
             type="button"
-            class="px-3.5 py-1.5 bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-semibold transition-colors cursor-pointer shrink-0"
+            class="px-3.5 py-1.5 bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-semibold cursor-pointer shrink-0 press"
             @click="openCreateModal"
           >
             + Schedule Report
@@ -180,7 +180,7 @@ function submitSchedule() {
       </div>
     </div>
 
-    <div class="bg-white border border-neutral-200 overflow-hidden">
+    <div class="bg-white border border-neutral-200 overflow-hidden rounded-xl shadow-card">
       <div class="p-4 border-b border-neutral-100">
         <h2 class="font-bold text-sm text-neutral-900">Recent Generated Exports</h2>
         <p class="text-xs text-neutral-500 mt-0.5">
@@ -226,7 +226,7 @@ function submitSchedule() {
               <td class="py-3 px-4 text-right">
                 <button
                   type="button"
-                  class="px-3 py-1 bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-semibold transition-colors cursor-pointer"
+                  class="px-3 py-1 bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-semibold cursor-pointer press"
                   @click="handleDownloadExport(exportItem)"
                 >
                   Download
@@ -325,7 +325,7 @@ function submitSchedule() {
         </button>
         <button
           type="button"
-          class="px-3 py-1.5 bg-neutral-900 text-white text-xs font-medium hover:bg-neutral-800 cursor-pointer"
+          class="px-3 py-1.5 bg-neutral-900 text-white text-xs font-medium hover:bg-neutral-800 cursor-pointer press"
           @click="submitSchedule"
         >
           Save Schedule

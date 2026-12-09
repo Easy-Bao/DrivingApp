@@ -87,7 +87,7 @@ function confirmExpireSession() {
 
     <ToastBanner :message="toastMessage" :tone="toastTone" @dismiss="dismissToast" />
 
-    <div class="bg-white border border-neutral-200 overflow-hidden">
+    <div class="bg-white border border-neutral-200 overflow-hidden rounded-xl shadow-card">
       <div
         class="p-4 border-b border-neutral-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
       >
@@ -101,12 +101,12 @@ function confirmExpireSession() {
 
         <div class="flex flex-wrap items-center gap-2">
           <span
-            class="px-2.5 py-1 bg-neutral-50 border border-neutral-300 text-[11px] font-semibold text-neutral-800 tabular-nums"
+            class="px-2.5 py-1 bg-neutral-50 border border-neutral-300 text-[11px] font-semibold text-neutral-800 tabular-nums rounded-lg"
           >
             Open: {{ openSessionCount }}
           </span>
           <span
-            class="px-2.5 py-1 bg-neutral-50 border border-neutral-300 text-[11px] font-semibold text-neutral-800 tabular-nums"
+            class="px-2.5 py-1 bg-neutral-50 border border-neutral-300 text-[11px] font-semibold text-neutral-800 tabular-nums rounded-lg"
           >
             Match: {{ acceptanceRateLabel }}
           </span>
@@ -198,7 +198,7 @@ function confirmExpireSession() {
                   <button
                     v-if="session.status === 'open'"
                     type="button"
-                    class="px-2.5 py-1 bg-white hover:bg-neutral-50 border border-neutral-300 text-neutral-800 font-semibold text-[11px] transition-colors cursor-pointer"
+                    class="px-2.5 py-1 bg-white hover:bg-neutral-50 border border-neutral-300 text-neutral-800 font-semibold text-[11px] cursor-pointer press"
                     @click="promptExpireSession(session)"
                   >
                     Close Bid
@@ -238,7 +238,7 @@ function confirmExpireSession() {
     >
       <div v-if="inspectedSession" class="space-y-4 text-xs">
         <div
-          class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-neutral-50 p-3 border border-neutral-200"
+          class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-neutral-50 p-3 border border-neutral-200 rounded-lg"
         >
           <div>
             <div class="text-neutral-500">System Fare Estimate</div>
@@ -268,14 +268,14 @@ function confirmExpireSession() {
           </h3>
           <div
             v-if="inspectedSession.offers.length === 0"
-            class="p-4 text-center text-xs text-neutral-500 border border-dashed border-neutral-200"
+            class="p-4 text-center text-xs text-neutral-500 border border-dashed border-neutral-200 rounded-lg"
           >
             No driver offers were recorded before timeout or cancellation.
           </div>
           <div
             v-for="offer in inspectedSession.offers"
             :key="offer.id"
-            class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 border border-neutral-200 text-xs"
+            class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 border border-neutral-200 text-xs rounded-lg"
           >
             <div>
               <div class="font-bold text-neutral-900">
@@ -302,7 +302,7 @@ function confirmExpireSession() {
       <template #footer>
         <button
           type="button"
-          class="px-4 py-2 bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-semibold cursor-pointer"
+          class="px-4 py-2 bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-semibold cursor-pointer press"
           @click="inspectedSession = null"
         >
           Close

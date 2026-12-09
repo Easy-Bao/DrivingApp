@@ -109,7 +109,7 @@ const {
         />
       </div>
 
-      <div class="bg-white border border-neutral-200 overflow-hidden">
+      <div class="bg-white border border-neutral-200 overflow-hidden rounded-xl shadow-card">
         <div
           class="p-4 sm:p-5 border-b border-neutral-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
         >
