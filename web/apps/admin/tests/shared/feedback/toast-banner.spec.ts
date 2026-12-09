@@ -49,13 +49,15 @@ describe('ToastBanner', () => {
     const errorBanner = mount(ToastBanner, {
       props: { message: 'Failed to save', tone: 'error', duration: 0 },
     })
-    expect(errorBanner.attributes('role')).toBe('alert')
-    expect(errorBanner.attributes('aria-live')).toBe('assertive')
+    const errorToast = errorBanner.find('[role="alert"]')
+    expect(errorToast.exists()).toBe(true)
+    expect(errorToast.attributes('aria-live')).toBe('assertive')
 
     const infoBanner = mount(ToastBanner, {
       props: { message: 'Saved', tone: 'success', duration: 0 },
     })
-    expect(infoBanner.attributes('role')).toBe('status')
-    expect(infoBanner.attributes('aria-live')).toBe('polite')
+    const infoToast = infoBanner.find('[role="status"]')
+    expect(infoToast.exists()).toBe(true)
+    expect(infoToast.attributes('aria-live')).toBe('polite')
   })
 })

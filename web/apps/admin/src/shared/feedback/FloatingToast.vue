@@ -13,14 +13,21 @@ withDefaults(
 </script>
 
 <template>
-  <Teleport v-if="message" to="body">
-    <div
-      role="status"
-      aria-live="polite"
-      class="fixed bottom-4 right-4 z-[60] bg-neutral-900 text-white border border-neutral-800 px-3 py-2 text-xs font-sans font-medium shadow-lg inline-flex items-center gap-2"
-    >
-      <Icon :icon="icon" class="h-3.5 w-3.5 text-emerald-400 shrink-0" aria-hidden="true" />
-      <span>{{ message }}</span>
-    </div>
+  <Teleport to="body">
+    <Transition name="toast">
+      <div
+        v-if="message"
+        role="status"
+        aria-live="polite"
+        class="fixed bottom-4 inset-x-0 z-[60] flex justify-center pointer-events-none"
+      >
+        <div
+          class="bg-neutral-900 text-white rounded-full ring-1 ring-white/10 shadow-overlay pl-3 pr-3.5 py-2 text-xs font-sans font-medium inline-flex items-center gap-2 whitespace-nowrap"
+        >
+          <Icon :icon="icon" class="h-3.5 w-3.5 text-emerald-400 shrink-0" aria-hidden="true" />
+          <span>{{ message }}</span>
+        </div>
+      </div>
+    </Transition>
   </Teleport>
 </template>

@@ -72,23 +72,32 @@ const iconName = computed(() => {
 </script>
 
 <template>
-  <div
-    v-if="message"
-    :role="tone === 'error' ? 'alert' : 'status'"
-    :aria-live="tone === 'error' ? 'assertive' : 'polite'"
-    class="bg-neutral-900 text-white border border-neutral-900 p-3 text-xs font-medium flex items-center justify-between gap-3"
-  >
-    <div class="flex items-center gap-2 min-w-0">
-      <Icon :icon="iconName" class="text-sm shrink-0" :class="iconClasses" aria-hidden="true" />
-      <span class="break-words">{{ message }}</span>
-    </div>
-    <button
-      type="button"
-      aria-label="Dismiss notification"
-      class="p-1 text-neutral-400 hover:text-white transition-colors cursor-pointer shrink-0"
-      @click="emit('dismiss')"
-    >
-      <Icon icon="lucide:x" class="text-xs" aria-hidden="true" />
-    </button>
-  </div>
+  <Teleport to="body">
+    <Transition name="toast">
+      <div
+        v-if="message"
+        :role="tone === 'error' ? 'alert' : 'status'"
+        :aria-live="tone === 'error' ? 'assertive' : 'polite'"
+        class="fixed bottom-4 right-4 left-4 sm:left-auto z-[60] sm:w-96 bg-neutral-900 text-white rounded-xl ring-1 ring-white/10 shadow-overlay pl-3.5 pr-2 py-2.5 text-xs font-medium flex items-center justify-between gap-3"
+      >
+        <div class="flex items-center gap-2.5 min-w-0">
+          <Icon
+            :icon="iconName"
+            class="text-base shrink-0"
+            :class="iconClasses"
+            aria-hidden="true"
+          />
+          <span class="break-words leading-relaxed">{{ message }}</span>
+        </div>
+        <button
+          type="button"
+          aria-label="Dismiss notification"
+          class="size-7 flex items-center justify-center rounded-md text-neutral-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer shrink-0"
+          @click="emit('dismiss')"
+        >
+          <Icon icon="lucide:x" class="text-xs" aria-hidden="true" />
+        </button>
+      </div>
+    </Transition>
+  </Teleport>
 </template>

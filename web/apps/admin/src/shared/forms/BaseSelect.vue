@@ -79,15 +79,17 @@ const updatePosition = () => {
 
   if (openUpward) {
     menuStyle.value = {
-      bottom: `${Math.max(8, viewportHeight - rect.top)}px`,
+      bottom: `${Math.max(8, viewportHeight - rect.top + 4)}px`,
       left: `${left}px`,
       minWidth: `${width}px`,
+      transformOrigin: 'bottom left',
     }
   } else {
     menuStyle.value = {
-      top: `${rect.bottom}px`,
+      top: `${rect.bottom + 4}px`,
       left: `${left}px`,
       minWidth: `${width}px`,
+      transformOrigin: 'top left',
     }
   }
 }
@@ -237,60 +239,62 @@ onBeforeUnmount(() => {
       fullWidth ? 'w-full' : 'w-full sm:w-auto',
       disabled
         ? 'bg-neutral-100 text-neutral-500 cursor-not-allowed'
-        : 'bg-white text-neutral-900 hover:border-neutral-400 cursor-pointer',
+        : 'bg-white text-neutral-900 hover:border-neutral-300 cursor-pointer',
     ]"
-    class="inline-flex items-center justify-between gap-3 px-3 py-1.5 border border-neutral-300 text-xs font-medium focus:outline-none focus:border-neutral-900 focus:ring-1 focus:ring-neutral-900 transition-colors"
+    class="inline-flex items-center justify-between gap-3 h-8 px-3 border border-neutral-200 rounded-lg shadow-xs text-xs font-medium focus:outline-none focus:border-neutral-900 focus:ring-1 focus:ring-neutral-900 transition-colors"
     @click="toggleMenu"
     @keydown="onTriggerKeydown"
   >
     <span class="truncate text-left">{{ selectedLabel }}</span>
     <Icon
       icon="lucide:chevron-down"
-      class="h-3.5 w-3.5 shrink-0 text-neutral-500 transition-transform duration-150"
+      class="h-3.5 w-3.5 shrink-0 text-neutral-500 transition-transform duration-200 ease-out"
       :class="isOpen ? 'rotate-180 text-neutral-900' : ''"
       aria-hidden="true"
     />
   </button>
 
   <Teleport to="body">
-    <div
-      v-if="isOpen"
-      :id="listboxId"
-      ref="menuRef"
-      role="listbox"
-      :aria-label="ariaLabel"
-      :style="menuStyle"
-      class="fixed z-[100] bg-white border border-neutral-300 shadow-md py-0 max-h-64 overflow-y-auto"
-    >
-      <button
-        v-for="(option, index) in normalizedOptions"
-        :id="getOptionId(index)"
-        :key="option.value"
-        type="button"
-        role="option"
-        :aria-selected="option.value === modelValue"
-        :disabled="option.disabled"
-        class="w-full text-left px-3 py-2 text-xs flex items-center justify-between gap-2 transition-colors"
-        :class="
-          option.value === modelValue
-            ? 'bg-neutral-900 text-white font-semibold'
-            : activeIndex === index
-              ? 'bg-neutral-100 text-neutral-900'
-              : option.disabled
-                ? 'bg-white text-neutral-400 cursor-not-allowed'
-                : 'bg-white text-neutral-900 hover:bg-neutral-100 cursor-pointer'
-        "
-        @mouseenter="activeIndex = index"
-        @click="selectOption(option)"
+    <Transition name="popover">
+      <div
+        v-if="isOpen"
+        :id="listboxId"
+        ref="menuRef"
+        role="listbox"
+        :aria-label="ariaLabel"
+        :style="menuStyle"
+        class="fixed z-[100] bg-white rounded-xl ring-1 ring-neutral-950/8 shadow-raised p-1 max-h-64 overflow-y-auto"
       >
-        <span class="truncate">{{ option.label }}</span>
-        <Icon
-          v-if="option.value === modelValue"
-          icon="lucide:check"
-          class="h-3.5 w-3.5 shrink-0 text-white"
-          aria-hidden="true"
-        />
-      </button>
-    </div>
+        <button
+          v-for="(option, index) in normalizedOptions"
+          :id="getOptionId(index)"
+          :key="option.value"
+          type="button"
+          role="option"
+          :aria-selected="option.value === modelValue"
+          :disabled="option.disabled"
+          class="w-full text-left px-2.5 py-1.5 rounded-md text-xs flex items-center justify-between gap-2"
+          :class="
+            option.disabled
+              ? 'text-neutral-400 cursor-not-allowed'
+              : activeIndex === index
+                ? 'bg-neutral-100 text-neutral-900 cursor-pointer'
+                : 'text-neutral-700 cursor-pointer'
+          "
+          @mouseenter="activeIndex = index"
+          @click="selectOption(option)"
+        >
+          <span class="truncate" :class="option.value === modelValue ? 'font-semibold' : ''">
+            {{ option.label }}
+          </span>
+          <Icon
+            v-if="option.value === modelValue"
+            icon="lucide:check"
+            class="h-3.5 w-3.5 shrink-0 text-neutral-900"
+            aria-hidden="true"
+          />
+        </button>
+      </div>
+    </Transition>
   </Teleport>
 </template>

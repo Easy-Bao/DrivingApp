@@ -75,7 +75,7 @@ function goToPage(page: number) {
 <template>
   <div
     v-if="totalItems > safeItemsPerPage"
-    class="px-4 py-3 border-t border-neutral-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-xs bg-neutral-50/50 select-none"
+    class="px-4 py-3 border-t border-neutral-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-xs select-none"
   >
     <div class="text-neutral-500 tabular-nums">
       Showing <span class="font-semibold text-neutral-900">{{ startItem }}</span> to
@@ -87,7 +87,7 @@ function goToPage(page: number) {
       <button
         type="button"
         aria-label="Previous page"
-        class="inline-flex items-center px-2.5 h-8 text-neutral-700 bg-white border border-neutral-200 hover:bg-neutral-100 disabled:opacity-40 disabled:cursor-not-allowed transition-colors font-medium cursor-pointer"
+        class="inline-flex items-center px-2.5 h-8 rounded-lg text-neutral-700 bg-white border border-neutral-200 shadow-xs hover:bg-neutral-50 disabled:opacity-40 disabled:shadow-none disabled:cursor-not-allowed press font-medium cursor-pointer"
         :disabled="safeCurrentPage <= 1"
         @click="goToPage(safeCurrentPage - 1)"
       >
@@ -113,11 +113,11 @@ function goToPage(page: number) {
             type="button"
             :aria-label="`Page ${entry}`"
             :aria-current="entry === safeCurrentPage ? 'page' : undefined"
-            class="w-8 h-8 flex items-center justify-center font-semibold border tabular-nums transition-colors cursor-pointer"
+            class="min-w-8 h-8 px-1 flex items-center justify-center rounded-lg font-semibold tabular-nums press cursor-pointer"
             :class="
               entry === safeCurrentPage
-                ? 'bg-neutral-900 text-white border-neutral-900'
-                : 'bg-white text-neutral-700 border-neutral-200 hover:bg-neutral-100'
+                ? 'bg-neutral-900 text-white shadow-sm'
+                : 'text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900'
             "
             @click="goToPage(entry)"
           >
@@ -129,7 +129,7 @@ function goToPage(page: number) {
       <button
         type="button"
         aria-label="Next page"
-        class="inline-flex items-center px-2.5 h-8 text-neutral-700 bg-white border border-neutral-200 hover:bg-neutral-100 disabled:opacity-40 disabled:cursor-not-allowed transition-colors font-medium cursor-pointer"
+        class="inline-flex items-center px-2.5 h-8 rounded-lg text-neutral-700 bg-white border border-neutral-200 shadow-xs hover:bg-neutral-50 disabled:opacity-40 disabled:shadow-none disabled:cursor-not-allowed press font-medium cursor-pointer"
         :disabled="safeCurrentPage >= totalPages"
         @click="goToPage(safeCurrentPage + 1)"
       >

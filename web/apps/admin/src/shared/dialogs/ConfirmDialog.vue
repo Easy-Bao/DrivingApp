@@ -43,13 +43,13 @@ const canConfirm = computed(() => {
 const confirmClasses = computed(() => {
   switch (props.tone) {
     case 'emerald':
-      return 'bg-emerald-600 hover:bg-emerald-700 text-white'
+      return 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm'
     case 'rose':
-      return 'bg-rose-600 hover:bg-rose-700 text-white'
+      return 'bg-rose-600 hover:bg-rose-700 text-white shadow-sm'
     case 'amber':
-      return 'bg-amber-600 hover:bg-amber-700 text-white'
+      return 'bg-amber-600 hover:bg-amber-700 text-white shadow-sm'
     default:
-      return 'bg-neutral-900 hover:bg-neutral-800 text-white'
+      return 'bg-neutral-900 hover:bg-neutral-800 text-white shadow-sm'
   }
 })
 
@@ -82,7 +82,7 @@ function handleConfirm() {
     @update:open="handleOpenUpdate"
   >
     <div class="space-y-4">
-      <p class="text-xs text-neutral-600 leading-relaxed">
+      <p class="text-[13px] text-neutral-600 leading-relaxed text-pretty">
         {{ description }}
       </p>
 
@@ -96,7 +96,7 @@ function handleConfirm() {
           :aria-required="requireReason || undefined"
           rows="3"
           :placeholder="reasonPlaceholder"
-          class="w-full px-3 py-2 text-xs bg-neutral-50 border border-neutral-200 placeholder:text-neutral-500 focus:outline-none focus:border-neutral-900 focus:ring-1 focus:ring-neutral-900"
+          class="w-full px-3 py-2 text-xs bg-white border border-neutral-200 rounded-lg placeholder:text-neutral-500 focus:outline-none focus:border-neutral-900 focus:ring-1 focus:ring-neutral-900"
           @input="emit('update:reason', ($event.target as HTMLTextAreaElement).value)"
         />
       </div>
@@ -105,7 +105,7 @@ function handleConfirm() {
     <template #footer>
       <button
         type="button"
-        class="px-4 py-2 text-xs font-semibold text-neutral-700 bg-neutral-100 hover:bg-neutral-200 transition-colors cursor-pointer"
+        class="h-9 px-4 text-xs font-semibold text-neutral-700 bg-white border border-neutral-200 hover:bg-neutral-50 press cursor-pointer"
         @click="closeDialog"
       >
         {{ cancelLabel }}
@@ -113,7 +113,7 @@ function handleConfirm() {
       <button
         type="button"
         :disabled="!canConfirm"
-        class="px-4 py-2 text-xs font-semibold transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+        class="h-9 px-4 text-xs font-semibold press cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
         :class="confirmClasses"
         @click="handleConfirm"
       >

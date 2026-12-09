@@ -156,59 +156,64 @@ useEscapeKey(() => props.open, closeDialog)
 
 <template>
   <Teleport to="body">
-    <div
-      v-if="open"
-      role="dialog"
-      aria-modal="true"
-      :aria-labelledby="headingId"
-      class="fixed inset-0 z-50 flex items-center justify-center bg-neutral-950/60 p-3 sm:p-4"
-      @click.self="handleBackdropClick"
-    >
+    <Transition name="dialog" :duration="{ enter: 280, leave: 180 }">
       <div
-        ref="dialogPanelRef"
-        tabindex="-1"
-        :class="sizeClass"
-        class="w-full bg-white border border-neutral-200 shadow-xl flex flex-col max-h-[90dvh] focus:outline-none"
-        @keydown.tab="trapFocus"
+        v-if="open"
+        role="dialog"
+        aria-modal="true"
+        :aria-labelledby="headingId"
+        class="dialog-backdrop fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-neutral-950/60 p-3 sm:p-4"
+        @click.self="handleBackdropClick"
       >
-        <div class="px-5 py-4 border-b border-neutral-200 shrink-0">
-          <div class="flex items-start justify-between gap-3">
-            <div class="flex-1 min-w-0">
-              <h2 :id="headingId" class="text-sm sm:text-base font-bold text-neutral-900">
-                {{ title }}
-              </h2>
-              <p v-if="subtitle && !$slots.subtitle" class="text-xs text-neutral-500 mt-0.5">
-                {{ subtitle }}
-              </p>
-            </div>
-            <div class="flex items-center gap-2 shrink-0">
-              <slot name="header-meta" />
-              <button
-                type="button"
-                :aria-label="closeLabel"
-                class="p-1.5 text-neutral-500 hover:text-neutral-900 hover:bg-neutral-100 transition-colors cursor-pointer"
-                @click="closeDialog"
-              >
-                <Icon icon="lucide:x" class="text-base" aria-hidden="true" />
-              </button>
-            </div>
-          </div>
-          <div v-if="$slots.subtitle" class="mt-1.5">
-            <slot name="subtitle" />
-          </div>
-        </div>
-
-        <div class="p-5 overflow-y-auto flex-1 min-h-0">
-          <slot />
-        </div>
-
         <div
-          v-if="$slots.footer"
-          class="px-5 py-3.5 border-t border-neutral-200 bg-neutral-50/80 flex flex-wrap items-center justify-end gap-2 shrink-0"
+          ref="dialogPanelRef"
+          tabindex="-1"
+          :class="sizeClass"
+          class="dialog-panel w-full bg-white rounded-2xl ring-1 ring-neutral-950/5 shadow-overlay flex flex-col max-h-[90dvh] overflow-hidden focus:outline-none"
+          @keydown.tab="trapFocus"
         >
-          <slot name="footer" />
+          <div class="px-5 pt-5 pb-4 shrink-0">
+            <div class="flex items-start justify-between gap-3">
+              <div class="flex-1 min-w-0">
+                <h2
+                  :id="headingId"
+                  class="text-[15px] font-semibold tracking-tight text-neutral-900 text-balance"
+                >
+                  {{ title }}
+                </h2>
+                <p v-if="subtitle && !$slots.subtitle" class="text-xs text-neutral-500 mt-1">
+                  {{ subtitle }}
+                </p>
+              </div>
+              <div class="flex items-center gap-2 shrink-0 -mt-1 -mr-1.5">
+                <slot name="header-meta" />
+                <button
+                  type="button"
+                  :aria-label="closeLabel"
+                  class="size-8 flex items-center justify-center text-neutral-500 hover:text-neutral-900 hover:bg-neutral-100 transition-colors cursor-pointer"
+                  @click="closeDialog"
+                >
+                  <Icon icon="lucide:x" class="text-base" aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+            <div v-if="$slots.subtitle" class="mt-1.5">
+              <slot name="subtitle" />
+            </div>
+          </div>
+
+          <div class="px-5 pb-5 overflow-y-auto flex-1 min-h-0">
+            <slot />
+          </div>
+
+          <div
+            v-if="$slots.footer"
+            class="px-5 py-3.5 border-t border-neutral-100 bg-neutral-50/70 flex flex-wrap items-center justify-end gap-2 shrink-0"
+          >
+            <slot name="footer" />
+          </div>
         </div>
       </div>
-    </div>
+    </Transition>
   </Teleport>
 </template>
