@@ -117,6 +117,43 @@ void main() {
       expect(pressedTransition.scale.value, closeTo(1.0, 1e-6));
     });
 
+    testWidgets('restores scale once a scroll starts under the finger', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: ListView(
+              children: [
+                for (var i = 0; i < 30; i++)
+                  AppPressable(
+                    key: ValueKey<int>(i),
+                    child: const SizedBox(height: 64),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      );
+
+      final row = find.byKey(const ValueKey<int>(1));
+      final gesture = await tester.startGesture(tester.getCenter(row));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 80));
+      ScaleTransition transition() => tester.widget<ScaleTransition>(
+        find.descendant(of: row, matching: find.byType(ScaleTransition)),
+      );
+      expect(transition().scale.value, lessThan(1.0));
+
+      await gesture.moveBy(const Offset(0, -40));
+      await tester.pump();
+      await tester.pumpAndSettle();
+      expect(transition().scale.value, closeTo(1.0, 1e-6));
+
+      await gesture.up();
+      await tester.pumpAndSettle();
+    });
+
     testWidgets('holds resting scale under reduced motion', (tester) async {
       await tester.pumpWidget(
         const MaterialApp(

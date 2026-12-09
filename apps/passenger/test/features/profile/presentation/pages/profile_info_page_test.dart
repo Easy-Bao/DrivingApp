@@ -590,17 +590,25 @@ void main() {
       await tester.pump(const Duration(milliseconds: 60));
 
       final sourceVisibilityDuringView = tester.widget<Visibility>(
-        find
-            .ancestor(
-              of: find.byKey(
-                const ValueKey<String>('passenger-profile-avatar'),
-                skipOffstage: false,
-              ),
-              matching: find.byType(Visibility),
-            )
-            .first,
+        find.byKey(
+          const ValueKey<String>('passenger-profile-avatar-photo'),
+          skipOffstage: false,
+        ),
       );
       expect(sourceVisibilityDuringView.visible, isFalse);
+      expect(
+        find.ancestor(
+          of: find.byKey(
+            const ValueKey<String>('passenger-profile-camera'),
+            skipOffstage: false,
+          ),
+          matching: find.byKey(
+            const ValueKey<String>('passenger-profile-avatar-photo'),
+            skipOffstage: false,
+          ),
+        ),
+        findsNothing,
+      );
 
       await tester.pumpAndSettle();
 
@@ -638,7 +646,7 @@ void main() {
       expect(circleRect.center.dy, closeTo(viewerRect.center.dy, 0.5));
 
       final photoImage = tester.widget<Image>(
-        find.descendant(of: circleFinder, matching: find.byType(Image)),
+        find.descendant(of: circleFinder, matching: find.byType(Image)).first,
       );
       expect(photoImage.fit, BoxFit.cover);
 
@@ -649,15 +657,10 @@ void main() {
       await tester.pump(const Duration(milliseconds: 60));
 
       final sourceVisibilityDuringDismiss = tester.widget<Visibility>(
-        find
-            .ancestor(
-              of: find.byKey(
-                const ValueKey<String>('passenger-profile-avatar'),
-                skipOffstage: false,
-              ),
-              matching: find.byType(Visibility),
-            )
-            .first,
+        find.byKey(
+          const ValueKey<String>('passenger-profile-avatar-photo'),
+          skipOffstage: false,
+        ),
       );
       expect(sourceVisibilityDuringDismiss.visible, isFalse);
 
@@ -668,14 +671,7 @@ void main() {
         findsNothing,
       );
       final sourceVisibilityAfterDismiss = tester.widget<Visibility>(
-        find
-            .ancestor(
-              of: find.byKey(
-                const ValueKey<String>('passenger-profile-avatar'),
-              ),
-              matching: find.byType(Visibility),
-            )
-            .first,
+        find.byKey(const ValueKey<String>('passenger-profile-avatar-photo')),
       );
       expect(sourceVisibilityAfterDismiss.visible, isTrue);
       expect(find.text('Personal details'), findsOneWidget);

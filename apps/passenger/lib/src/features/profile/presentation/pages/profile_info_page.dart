@@ -15,6 +15,7 @@ import 'package:passenger/src/features/auth/presentation/bloc/session/session_bl
 import 'package:passenger/src/features/profile/domain/repositories/profile_repository.dart';
 import 'package:passenger/src/features/profile/presentation/bloc/profile_cubit.dart';
 import 'package:passenger/src/features/profile/presentation/profile_display.dart';
+import 'package:passenger/src/features/profile/presentation/widgets/profile_avatar.dart';
 import 'package:passenger/src/features/profile/presentation/widgets/profile_info_sections.dart';
 import 'package:passenger/src/features/profile/presentation/widgets/profile_photo_viewer.dart';
 
@@ -183,14 +184,17 @@ class _ProfileInfoPageState extends State<ProfileInfoPage> {
       if (!mounted || action == null) return;
       if (action == _ProfilePhotoAction.view) {
         _isPickingPhoto = false;
-        final sourceRect = _resolveAvatarRect();
         setState(() => _isViewingPhoto = true);
         try {
           await showProfilePhotoViewer(
             context,
             imagePath: _avatarPath,
             image: _avatar,
-            sourceRect: sourceRect,
+            resolveSourceRect: _resolveAvatarRect,
+            previewCacheWidth: ProfileAvatar.cacheWidthFor(
+              context,
+              ProfileInfoHero.avatarSize,
+            ),
           );
         } finally {
           if (mounted) {
@@ -465,7 +469,7 @@ class _ProfileInfoPageState extends State<ProfileInfoPage> {
                             ),
                             ProfileInfoHero(
                               avatarKey: _avatarKey,
-                              hideAvatar: _isViewingPhoto,
+                              hidePhoto: _isViewingPhoto,
                               initials: profileInitials(_displayedName),
                               avatarPath: _avatarPath,
                               avatar: _avatar,

@@ -9,12 +9,15 @@ import 'package:design_system/design_system.dart';
 import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:passenger/src/features/profile/presentation/widgets/profile_avatar.dart';
 
 Future<void> showProfilePhotoViewer(
   BuildContext context, {
   required String imagePath,
   required AvatarImage? image,
   Rect? sourceRect,
+  Rect? Function()? resolveSourceRect,
+  int? previewCacheWidth,
 }) {
   final navigator = Navigator.of(context, rootNavigator: true);
   final themes = InheritedTheme.capture(from: context, to: navigator.context);
@@ -27,7 +30,9 @@ Future<void> showProfilePhotoViewer(
     reduceMotion: reduceMotion,
     imagePath: imagePath,
     image: image,
-    sourceRect: sourceRect,
+    sourceRect: sourceRect ?? resolveSourceRect?.call(),
+    resolveSourceRect: resolveSourceRect,
+    previewCacheWidth: previewCacheWidth,
   );
   unawaited(navigator.push<void>(route));
   return route.completed;
@@ -41,7 +46,9 @@ class _ProfilePhotoViewerRoute extends PopupRoute<void> {
     required this.imagePath,
     required this.image,
     required this.sourceRect,
-  });
+    required this.resolveSourceRect,
+    required this.previewCacheWidth,
+  }) : _currentSourceRect = ValueNotifier<Rect?>(sourceRect);
 
   final CapturedThemes themes;
   @override
@@ -50,6 +57,9 @@ class _ProfilePhotoViewerRoute extends PopupRoute<void> {
   final String imagePath;
   final AvatarImage? image;
   final Rect? sourceRect;
+  final Rect? Function()? resolveSourceRect;
+  final int? previewCacheWidth;
+  final ValueNotifier<Rect?> _currentSourceRect;
 
   CurvedAnimation? _flightAnimation;
   CurvedAnimation? _backdropAnimation;
@@ -91,7 +101,17 @@ class _ProfilePhotoViewerRoute extends PopupRoute<void> {
   }
 
   @override
+  bool didPop(void result) {
+    final remeasured = resolveSourceRect?.call();
+    if (remeasured != null && !remeasured.isEmpty) {
+      _currentSourceRect.value = remeasured;
+    }
+    return super.didPop(result);
+  }
+
+  @override
   void dispose() {
+    _currentSourceRect.dispose();
     _flightAnimation?.dispose();
     _backdropAnimation?.dispose();
     _chromeAnimation?.dispose();
@@ -149,21 +169,24 @@ class _ProfilePhotoViewerRoute extends PopupRoute<void> {
   ) {
     final anchorPoint = sourceRect?.center;
     final subScreen = _selectedSubScreen(context, anchorPoint: anchorPoint);
-    final localSourceRect = sourceRect?.shift(-subScreen.topLeft);
 
     return Semantics(
       scopesRoute: true,
       explicitChildNodes: true,
       child: DisplayFeatureSubScreen(
         anchorPoint: anchorPoint,
-        child: themes.wrap(
-          ProfilePhotoViewer(
-            imagePath: imagePath,
-            image: image,
-            sourceRect: localSourceRect,
-            flightAnimation: _flightAnimation,
-            backdropAnimation: _backdropAnimation,
-            chromeAnimation: _chromeAnimation,
+        child: ValueListenableBuilder<Rect?>(
+          valueListenable: _currentSourceRect,
+          builder: (context, currentSourceRect, _) => themes.wrap(
+            ProfilePhotoViewer(
+              imagePath: imagePath,
+              image: image,
+              sourceRect: currentSourceRect?.shift(-subScreen.topLeft),
+              previewCacheWidth: previewCacheWidth,
+              flightAnimation: _flightAnimation,
+              backdropAnimation: _backdropAnimation,
+              chromeAnimation: _chromeAnimation,
+            ),
           ),
         ),
       ),
@@ -177,6 +200,7 @@ class ProfilePhotoViewer extends StatelessWidget {
     required this.imagePath,
     required this.image,
     this.sourceRect,
+    this.previewCacheWidth,
     this.flightAnimation,
     this.backdropAnimation,
     this.chromeAnimation,
@@ -186,10 +210,14 @@ class ProfilePhotoViewer extends StatelessWidget {
   static const double _verticalChromeInset = 160;
   static const double _backdropBlurSigma = 18;
   static const double _backdropScrimAlpha = 0.42;
+  static const double _chromeScrimAlpha = 0.6;
+  static const Curve _ringBlendCurve = Interval(0, 0.45);
+  static const double _chromeScrimOverhang = AppSpacing.xxxl;
 
   final String imagePath;
   final AvatarImage? image;
   final Rect? sourceRect;
+  final int? previewCacheWidth;
   final Animation<double>? flightAnimation;
   final Animation<double>? backdropAnimation;
   final Animation<double>? chromeAnimation;
@@ -207,17 +235,54 @@ class ProfilePhotoViewer extends StatelessWidget {
     final effectiveFlight = reduceMotion ? null : flightAnimation;
     final effectiveChrome = reduceMotion ? null : chromeAnimation;
 
+    Widget? buildPreview() {
+      final cacheWidth = previewCacheWidth;
+      if (cacheWidth == null) return null;
+      Widget hideOnError(BuildContext _, Object _, StackTrace? _) =>
+          const SizedBox.shrink();
+      if (trimmedPath.isNotEmpty) {
+        return Image.file(
+          File(trimmedPath),
+          key: const ValueKey<String>('passenger-photo-viewer-preview'),
+          fit: BoxFit.cover,
+          cacheWidth: cacheWidth,
+          errorBuilder: hideOnError,
+        );
+      }
+      if (decodedBytes == null || decodedBytes.isEmpty) return null;
+      return Image.memory(
+        decodedBytes,
+        key: const ValueKey<String>('passenger-photo-viewer-preview'),
+        fit: BoxFit.cover,
+        cacheWidth: cacheWidth,
+        errorBuilder: hideOnError,
+      );
+    }
+
+    final preview = buildPreview();
+    final ImageFrameBuilder? frameBuilder = preview == null
+        ? null
+        : (_, child, frame, _) => frame == null ? preview : child;
+
     Widget buildPhoto() {
       if (trimmedPath.isNotEmpty) {
         return Image.file(
           File(trimmedPath),
           fit: BoxFit.cover,
           gaplessPlayback: true,
-          errorBuilder: (_, _, _) =>
-              _buildMemoryOrFallback(context, decodedBytes),
+          frameBuilder: frameBuilder,
+          errorBuilder: (_, _, _) => _buildMemoryOrFallback(
+            context,
+            decodedBytes,
+            frameBuilder: frameBuilder,
+          ),
         );
       }
-      return _buildMemoryOrFallback(context, decodedBytes);
+      return _buildMemoryOrFallback(
+        context,
+        decodedBytes,
+        frameBuilder: frameBuilder,
+      );
     }
 
     final backdrop = GestureDetector(
@@ -237,56 +302,87 @@ class ProfilePhotoViewer extends StatelessWidget {
       ),
     );
 
-    final topBar = SafeArea(
-      bottom: false,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.sm,
-          vertical: AppSpacing.sm,
-        ),
-        child: Row(
-          children: [
-            AppPressable(
-              child: IconButton(
-                key: const ValueKey<String>('passenger-photo-viewer-close'),
-                tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
-                onPressed: () => Navigator.of(context).maybePop(),
-                style:
-                    AppQuietInteraction.iconButtonStyle(
-                      colors,
-                      foregroundColor: foregroundColor,
-                      overlayBaseColor: foregroundColor,
-                      focusAlpha: 0.16,
-                      shape: const CircleBorder(),
-                    ).copyWith(
-                      backgroundColor: const WidgetStatePropertyAll(
-                        Colors.transparent,
-                      ),
-                      surfaceTintColor: const WidgetStatePropertyAll(
-                        Colors.transparent,
-                      ),
-                    ),
-                icon: const Icon(LucideIcons.x, size: 22),
-              ),
+    final chromeScrim = Positioned(
+      left: 0,
+      top: 0,
+      right: 0,
+      bottom: -_chromeScrimOverhang,
+      child: IgnorePointer(
+        child: DecoratedBox(
+          key: const ValueKey<String>('passenger-photo-viewer-chrome-scrim'),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              stops: const <double>[0, 0.55, 1],
+              colors: <Color>[
+                scrimColor.withValues(alpha: _chromeScrimAlpha),
+                scrimColor.withValues(alpha: _chromeScrimAlpha * 0.75),
+                scrimColor.withValues(alpha: 0),
+              ],
             ),
-            const SizedBox(width: AppSpacing.sm),
-            Expanded(
-              child: Semantics(
-                header: true,
-                child: Text(
-                  'Profile picture',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: context.textStyles.titleMedium?.copyWith(
-                    color: foregroundColor,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-              ),
-            ),
-          ],
+          ),
         ),
       ),
+    );
+
+    final topBar = Stack(
+      clipBehavior: Clip.none,
+      children: [
+        chromeScrim,
+        SafeArea(
+          bottom: false,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.sm,
+              vertical: AppSpacing.sm,
+            ),
+            child: Row(
+              children: [
+                AppPressable(
+                  child: IconButton(
+                    key: const ValueKey<String>('passenger-photo-viewer-close'),
+                    tooltip: MaterialLocalizations.of(context)
+                        .closeButtonTooltip,
+                    onPressed: () => Navigator.of(context).maybePop(),
+                    style:
+                        AppQuietInteraction.iconButtonStyle(
+                          colors,
+                          foregroundColor: foregroundColor,
+                          overlayBaseColor: foregroundColor,
+                          focusAlpha: 0.16,
+                          shape: const CircleBorder(),
+                        ).copyWith(
+                          backgroundColor: const WidgetStatePropertyAll(
+                            Colors.transparent,
+                          ),
+                          surfaceTintColor: const WidgetStatePropertyAll(
+                            Colors.transparent,
+                          ),
+                        ),
+                    icon: const Icon(LucideIcons.x, size: 22),
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(
+                  child: Semantics(
+                    header: true,
+                    child: Text(
+                      'Profile picture',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.textStyles.titleMedium?.copyWith(
+                        color: foregroundColor,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
     );
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
@@ -317,38 +413,96 @@ class ProfilePhotoViewer extends StatelessWidget {
                     _maxCircleDiameter,
                   );
 
+                  final flight = effectiveFlight;
+                  final candidateOrigin = sourceRect;
+                  final originRect =
+                      flight != null &&
+                          circleDiameter > 0 &&
+                          candidateOrigin != null &&
+                          !candidateOrigin.isEmpty
+                      ? candidateOrigin
+                      : null;
+                  final startScale = originRect == null
+                      ? 1.0
+                      : (originRect.shortestSide / circleDiameter).clamp(
+                          0.15,
+                          1.0,
+                        );
+
+                  final photo = ClipOval(
+                    child: ColoredBox(
+                      color: scrimColor.withValues(alpha: 0.35),
+                      child: SizedBox.expand(child: buildPhoto()),
+                    ),
+                  );
+
+                  Widget viewerFrame(Widget child, {double borderAlpha = 1}) =>
+                      DecoratedBox(
+                        position: DecorationPosition.foreground,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: mutedForeground.withValues(
+                              alpha: mutedForeground.a * borderAlpha,
+                            ),
+                            width: 2,
+                          ),
+                        ),
+                        child: child,
+                      );
+
+                  final framedPhoto = originRect != null && flight != null
+                      ? AnimatedBuilder(
+                          animation: flight,
+                          child: photo,
+                          builder: (context, child) {
+                            final blend = _ringBlendCurve.transform(
+                              flight.value.clamp(0.0, 1.0),
+                            );
+                            final pixel = 1 / startScale;
+                            final avatarInset =
+                                (ProfileAvatar.ringOutlineWidth +
+                                    ProfileAvatar.ringInset) *
+                                pixel;
+                            return CustomPaint(
+                              foregroundPainter: _AvatarRingPainter(
+                                opacity: 1 - blend,
+                                outlineWidth:
+                                    ProfileAvatar.ringOutlineWidth * pixel,
+                                insetWidth: ProfileAvatar.ringInset * pixel,
+                                outlineColor: colors.outlineVariant,
+                                insetColor: colors.surfaceContainerLowest,
+                              ),
+                              child: viewerFrame(
+                                Padding(
+                                  padding: EdgeInsets.all(
+                                    avatarInset * (1 - blend),
+                                  ),
+                                  child: child,
+                                ),
+                                borderAlpha: blend,
+                              ),
+                            );
+                          },
+                        )
+                      : viewerFrame(photo);
+
                   final photoCircle = Semantics(
                     image: true,
-                    label: 'Profile picture',
+                    label: 'Photo',
+                    hint: 'Pinch to zoom',
                     child: GestureDetector(
                       behavior: HitTestBehavior.opaque,
                       onTap: () {},
-                      child: InteractiveViewer(
-                        minScale: 1,
-                        maxScale: 4,
-                        clipBehavior: Clip.none,
+                      child: _ZoomablePhoto(
+                        flightAnimation: effectiveFlight,
                         child: RepaintBoundary(
                           child: SizedBox.square(
                             key: const ValueKey<String>(
                               'passenger-photo-viewer-circle',
                             ),
                             dimension: circleDiameter,
-                            child: DecoratedBox(
-                              position: DecorationPosition.foreground,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                border: Border.all(
-                                  color: mutedForeground,
-                                  width: 2,
-                                ),
-                              ),
-                              child: ClipOval(
-                                child: ColoredBox(
-                                  color: scrimColor.withValues(alpha: 0.35),
-                                  child: SizedBox.expand(child: buildPhoto()),
-                                ),
-                              ),
-                            ),
+                            child: framedPhoto,
                           ),
                         ),
                       ),
@@ -359,18 +513,12 @@ class ProfilePhotoViewer extends StatelessWidget {
                     return Center(child: photoCircle);
                   }
 
-                  final originRect = sourceRect;
-                  if (originRect != null && !originRect.isEmpty) {
+                  if (originRect != null && flight != null) {
                     final targetCenter = Offset(
                       constraints.maxWidth / 2,
                       constraints.maxHeight / 2,
                     );
                     final startOffset = originRect.center - targetCenter;
-                    final startScale =
-                        (originRect.shortestSide / circleDiameter).clamp(
-                          0.15,
-                          1.0,
-                        );
 
                     return Center(
                       child: AnimatedBuilder(
@@ -441,7 +589,11 @@ class ProfilePhotoViewer extends StatelessWidget {
     );
   }
 
-  Widget _buildMemoryOrFallback(BuildContext context, Uint8List? bytes) {
+  Widget _buildMemoryOrFallback(
+    BuildContext context,
+    Uint8List? bytes, {
+    ImageFrameBuilder? frameBuilder,
+  }) {
     if (bytes == null || bytes.isEmpty) {
       return _buildUnavailableState(context);
     }
@@ -449,6 +601,7 @@ class ProfilePhotoViewer extends StatelessWidget {
       bytes,
       fit: BoxFit.cover,
       gaplessPlayback: true,
+      frameBuilder: frameBuilder,
       errorBuilder: (_, _, _) => _buildUnavailableState(context),
     );
   }
@@ -481,4 +634,132 @@ class ProfilePhotoViewer extends StatelessWidget {
       ),
     );
   }
+}
+
+class _ZoomablePhoto extends StatefulWidget {
+  const _ZoomablePhoto({required this.flightAnimation, required this.child});
+
+  static const double _unzoomPortion = 0.5;
+
+  final Animation<double>? flightAnimation;
+  final Widget child;
+
+  @override
+  State<_ZoomablePhoto> createState() => _ZoomablePhotoState();
+}
+
+class _ZoomablePhotoState extends State<_ZoomablePhoto> {
+  final _transformationController = TransformationController();
+  Matrix4? _closingTransform;
+
+  @override
+  void initState() {
+    super.initState();
+    _attach(widget.flightAnimation);
+  }
+
+  @override
+  void didUpdateWidget(covariant _ZoomablePhoto oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.flightAnimation != widget.flightAnimation) {
+      _detach(oldWidget.flightAnimation);
+      _attach(widget.flightAnimation);
+    }
+  }
+
+  @override
+  void dispose() {
+    _detach(widget.flightAnimation);
+    _transformationController.dispose();
+    super.dispose();
+  }
+
+  void _attach(Animation<double>? animation) {
+    animation
+      ?..addStatusListener(_handleFlightStatus)
+      ..addListener(_handleFlightTick);
+  }
+
+  void _detach(Animation<double>? animation) {
+    animation
+      ?..removeStatusListener(_handleFlightStatus)
+      ..removeListener(_handleFlightTick);
+  }
+
+  void _handleFlightStatus(AnimationStatus status) {
+    if (status != AnimationStatus.reverse) return;
+    final current = _transformationController.value;
+    _closingTransform = current.isIdentity() ? null : current.clone();
+  }
+
+  void _handleFlightTick() {
+    final from = _closingTransform;
+    final flight = widget.flightAnimation;
+    if (from == null || flight == null) return;
+    final progress = ((1.0 - flight.value) / _ZoomablePhoto._unzoomPortion)
+        .clamp(0.0, 1.0);
+    _transformationController.value = Matrix4Tween(
+      begin: from,
+      end: Matrix4.identity(),
+    ).transform(progress);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return InteractiveViewer(
+      transformationController: _transformationController,
+      minScale: 1,
+      maxScale: 4,
+      clipBehavior: Clip.none,
+      child: widget.child,
+    );
+  }
+}
+
+class _AvatarRingPainter extends CustomPainter {
+  const _AvatarRingPainter({
+    required this.opacity,
+    required this.outlineWidth,
+    required this.insetWidth,
+    required this.outlineColor,
+    required this.insetColor,
+  });
+
+  final double opacity;
+  final double outlineWidth;
+  final double insetWidth;
+  final Color outlineColor;
+  final Color insetColor;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (opacity <= 0) return;
+    final center = size.center(Offset.zero);
+    final radius = size.shortestSide / 2;
+    canvas
+      ..drawCircle(
+        center,
+        radius - outlineWidth - insetWidth / 2,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = insetWidth
+          ..color = insetColor.withValues(alpha: insetColor.a * opacity),
+      )
+      ..drawCircle(
+        center,
+        radius - outlineWidth / 2,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = outlineWidth
+          ..color = outlineColor.withValues(alpha: outlineColor.a * opacity),
+      );
+  }
+
+  @override
+  bool shouldRepaint(_AvatarRingPainter oldDelegate) =>
+      oldDelegate.opacity != opacity ||
+      oldDelegate.outlineWidth != outlineWidth ||
+      oldDelegate.insetWidth != insetWidth ||
+      oldDelegate.outlineColor != outlineColor ||
+      oldDelegate.insetColor != insetColor;
 }

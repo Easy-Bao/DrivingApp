@@ -13,35 +13,32 @@ class ProfileInfoHero extends StatelessWidget {
     required this.avatar,
     required this.onPickPhoto,
     this.avatarKey,
-    this.hideAvatar = false,
+    this.hidePhoto = false,
   });
+
+  static const double avatarSize = 96;
 
   final String initials;
   final String avatarPath;
   final AvatarImage? avatar;
   final VoidCallback onPickPhoto;
   final Key? avatarKey;
-  final bool hideAvatar;
+  final bool hidePhoto;
 
   @override
   Widget build(BuildContext context) {
     return Center(
-      child: Visibility(
-        visible: !hideAvatar,
-        maintainSize: true,
-        maintainAnimation: true,
-        maintainState: true,
-        child: KeyedSubtree(
-          key: avatarKey,
-          child: ProfileAvatar(
-            key: const ValueKey<String>('passenger-profile-avatar'),
-            initials: initials,
-            imagePath: avatarPath,
-            image: avatar,
-            size: 96,
-            heroTag: ProfileRoutes.avatarHeroTag,
-            onCameraTap: onPickPhoto,
-          ),
+      child: KeyedSubtree(
+        key: avatarKey,
+        child: ProfileAvatar(
+          key: const ValueKey<String>('passenger-profile-avatar'),
+          initials: initials,
+          imagePath: avatarPath,
+          image: avatar,
+          size: avatarSize,
+          heroTag: ProfileRoutes.avatarHeroTag,
+          hidePhoto: hidePhoto,
+          onCameraTap: onPickPhoto,
         ),
       ),
     );

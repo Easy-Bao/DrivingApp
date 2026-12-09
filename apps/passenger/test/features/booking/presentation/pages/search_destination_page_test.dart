@@ -20,6 +20,7 @@ import 'package:passenger/src/features/booking/booking_routes.dart';
 import 'package:passenger/src/features/booking/presentation/pages/search_destination_page.dart';
 import 'package:passenger/src/features/booking/presentation/widgets/destination_search_map.dart';
 import 'package:passenger/src/features/booking/presentation/widgets/retained_map.dart';
+import 'package:passenger/src/features/booking/presentation/widgets/search_bar_hero_surface.dart';
 import 'package:passenger/src/features/home/domain/entities/current_location.dart';
 import 'package:passenger/src/features/home/domain/entities/home_data.dart';
 import 'package:passenger/src/features/home/domain/repositories/current_location_repository.dart';
@@ -1024,6 +1025,80 @@ void main() {
 
       final textField = tester.widget<TextField>(find.byType(TextField));
       expect(textField.focusNode?.hasFocus, isTrue);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'starts the search bar flight from the home surface shape and color',
+    (tester) async {
+      const homeRadius = BorderRadius.all(Radius.circular(12));
+      const homeColor = Color(0xFFE0F2F1);
+      final router = GoRouter(
+        initialLocation: '/home',
+        routes: [
+          GoRoute(
+            path: '/home',
+            builder: (context, _) => Scaffold(
+              body: SafeArea(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Hero(
+                    tag: BookingRoutes.searchBarHeroTag,
+                    createRectTween: (begin, end) =>
+                        RectTween(begin: begin, end: end),
+                    child: SearchBarHeroSurface(
+                      borderRadius: homeRadius,
+                      color: homeColor,
+                      borderColor: Colors.grey,
+                      child: InkWell(
+                        onTap: () => unawaited(context.push('/search')),
+                        child: const SizedBox(
+                          height: 64,
+                          width: double.infinity,
+                          child: Center(child: Text('Where to?')),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          GoRoute(
+            path: '/search',
+            pageBuilder: (context, state) => AppTransitionPage<void>.fade(
+              key: state.pageKey,
+              child: const SearchDestinationPage(),
+            ),
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+
+      await tester.pumpWidget(
+        MaterialApp.router(theme: AppTheme.main, routerConfig: router),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Where to?'));
+      await tester.pump();
+      await tester.pump();
+
+      final shuttle = tester
+          .widgetList<Material>(find.byType(Material))
+          .where(
+            (material) =>
+                material.shape is RoundedRectangleBorder &&
+                material.color == homeColor,
+          );
+      expect(shuttle, isNotEmpty);
+      expect(
+        (shuttle.first.shape! as RoundedRectangleBorder).borderRadius,
+        homeRadius,
+      );
+
+      await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
     },
   );

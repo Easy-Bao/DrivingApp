@@ -19,6 +19,8 @@ void main() {
     required String imagePath,
     required AvatarImage? image,
     Rect? sourceRect,
+    Rect? Function()? resolveSourceRect,
+    int? previewCacheWidth,
     bool disableAnimations = false,
     List<DisplayFeature> displayFeatures = const <DisplayFeature>[],
   }) {
@@ -44,6 +46,8 @@ void main() {
                     imagePath: imagePath,
                     image: image,
                     sourceRect: sourceRect,
+                    resolveSourceRect: resolveSourceRect,
+                    previewCacheWidth: previewCacheWidth,
                   ),
                   child: const Text('Open'),
                 ),
@@ -148,6 +152,49 @@ void main() {
   );
 
   testWidgets(
+    'shades the top bar for contrast without blocking backdrop taps',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(buildHost(imagePath: '', image: validPng));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey<String>('open-photo-viewer')));
+      await tester.pumpAndSettle();
+
+      final scrimFinder = find.byKey(
+        const ValueKey<String>('passenger-photo-viewer-chrome-scrim'),
+      );
+      final gradient =
+          (tester.widget<DecoratedBox>(scrimFinder).decoration as BoxDecoration)
+                  .gradient!
+              as LinearGradient;
+      expect(gradient.colors.first.a, greaterThanOrEqualTo(0.55));
+      expect(gradient.colors.last.a, 0);
+      expect(
+        find.ancestor(of: scrimFinder, matching: find.byType(IgnorePointer)),
+        findsWidgets,
+      );
+
+      final closeRect = tester.getRect(
+        find.byKey(const ValueKey<String>('passenger-photo-viewer-close')),
+      );
+      final scrimRect = tester.getRect(scrimFinder);
+      expect(scrimRect.bottom, greaterThan(closeRect.bottom));
+
+      await tester.tapAt(
+        Offset(closeRect.center.dx + 120, closeRect.bottom + 16),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey<String>('passenger-photo-viewer')),
+        findsNothing,
+      );
+    },
+  );
+
+  testWidgets(
     'renders unavailable fallback centered inside the circular frame',
     (tester) async {
       await tester.pumpWidget(
@@ -229,6 +276,209 @@ void main() {
       );
     },
   );
+
+  testWidgets('eases a pinch zoom back to rest during the return flight', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    const sourceRect = Rect.fromLTWH(147, 112, 96, 96);
+    await tester.pumpWidget(
+      buildHost(imagePath: '', image: validPng, sourceRect: sourceRect),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey<String>('open-photo-viewer')));
+    await tester.pumpAndSettle();
+
+    final controller = tester
+        .widget<InteractiveViewer>(find.byType(InteractiveViewer))
+        .transformationController!;
+    controller.value = Matrix4.diagonal3Values(3, 3, 1);
+    await tester.pump();
+
+    final circleFinder = find.byKey(
+      const ValueKey<String>('passenger-photo-viewer-circle'),
+    );
+    expect(tester.getRect(circleFinder).width, closeTo(1050, 0.5));
+
+    await tester.tap(
+      find.byKey(const ValueKey<String>('passenger-photo-viewer-close')),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 60));
+
+    final closingScale = controller.value.getMaxScaleOnAxis();
+    expect(closingScale, lessThan(3));
+    expect(tester.getRect(circleFinder).width, lessThan(350));
+
+    await tester.pump(const Duration(milliseconds: 60));
+    expect(controller.value.getMaxScaleOnAxis(), closeTo(1, 0.001));
+    expect(
+      find.byKey(const ValueKey<String>('passenger-photo-viewer')),
+      findsOneWidget,
+    );
+
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey<String>('passenger-photo-viewer')),
+      findsNothing,
+    );
+  });
+
+  testWidgets(
+    'shows the cached avatar until the full photo decodes, then swaps it',
+    (tester) async {
+      imageCache
+        ..clear()
+        ..clearLiveImages();
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(
+        buildHost(
+          imagePath: '',
+          image: validPng,
+          sourceRect: const Rect.fromLTWH(147, 112, 96, 96),
+          previewCacheWidth: 96,
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey<String>('open-photo-viewer')));
+      await tester.pump();
+
+      final previewFinder = find.descendant(
+        of: find.byKey(const ValueKey<String>('passenger-photo-viewer-circle')),
+        matching: find.byKey(
+          const ValueKey<String>('passenger-photo-viewer-preview'),
+        ),
+      );
+      expect(previewFinder, findsOneWidget);
+      final preview = tester.widget<Image>(previewFinder);
+      expect(preview.image, isA<ResizeImage>());
+      expect((preview.image as ResizeImage).width, 96);
+
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 200)),
+      );
+      await tester.pumpAndSettle();
+      expect(previewFinder, findsNothing);
+    },
+  );
+
+  testWidgets(
+    'starts the flight in the avatar ring and settles on the viewer border',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      const sourceRect = Rect.fromLTWH(147, 112, 96, 96);
+      await tester.pumpWidget(
+        buildHost(imagePath: '', image: validPng, sourceRect: sourceRect),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey<String>('open-photo-viewer')));
+      await tester.pump();
+
+      final circleFinder = find.byKey(
+        const ValueKey<String>('passenger-photo-viewer-circle'),
+      );
+      double borderAlpha() {
+        final decoration =
+            tester
+                    .widget<DecoratedBox>(
+                      find.descendant(
+                        of: circleFinder,
+                        matching: find.byType(DecoratedBox),
+                      ),
+                    )
+                    .decoration
+                as BoxDecoration;
+        return (decoration.border! as Border).top.color.a;
+      }
+
+      double photoInset() =>
+          (tester
+                      .widget<Padding>(
+                        find
+                            .descendant(
+                              of: circleFinder,
+                              matching: find.byType(Padding),
+                            )
+                            .first,
+                      )
+                      .padding
+                  as EdgeInsets)
+              .left;
+
+      expect(borderAlpha(), closeTo(0, 0.01));
+      expect(photoInset(), closeTo(4 * 350 / 96, 0.5));
+
+      await tester.pumpAndSettle();
+      expect(borderAlpha(), closeTo(0.7, 0.01));
+      expect(photoInset(), closeTo(0, 0.01));
+    },
+  );
+
+  testWidgets('returns to where the avatar is when the viewer closes', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    var avatarRect = const Rect.fromLTWH(147, 112, 96, 96);
+    await tester.pumpWidget(
+      buildHost(
+        imagePath: '',
+        image: validPng,
+        resolveSourceRect: () => avatarRect,
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey<String>('open-photo-viewer')));
+    await tester.pumpAndSettle();
+
+    final viewerRect = tester.getRect(
+      find.byKey(const ValueKey<String>('passenger-photo-viewer')),
+    );
+    avatarRect = const Rect.fromLTWH(147, 640, 96, 96);
+
+    await tester.tap(
+      find.byKey(const ValueKey<String>('passenger-photo-viewer-close')),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 120));
+
+    final closingRect = tester.getRect(
+      find.byKey(const ValueKey<String>('passenger-photo-viewer-circle')),
+    );
+    expect(closingRect.center.dy, greaterThan(viewerRect.center.dy));
+
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey<String>('passenger-photo-viewer')),
+      findsNothing,
+    );
+  });
+
+  testWidgets('announces the profile picture title once', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await tester.pumpWidget(buildHost(imagePath: '', image: validPng));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey<String>('open-photo-viewer')));
+    await tester.pumpAndSettle();
+
+    expect(find.bySemanticsLabel('Profile picture'), findsOneWidget);
+    expect(
+      tester.getSemantics(find.bySemanticsLabel('Photo')),
+      isSemantics(label: 'Photo', hint: 'Pinch to zoom', isImage: true),
+    );
+    semantics.dispose();
+  });
 
   testWidgets('skips spatial flight under reduced motion', (tester) async {
     tester.view.physicalSize = const Size(390, 844);

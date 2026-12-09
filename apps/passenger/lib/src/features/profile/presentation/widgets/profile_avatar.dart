@@ -13,6 +13,7 @@ class ProfileAvatar extends StatelessWidget {
     this.image,
     this.size = 72,
     this.heroTag,
+    this.hidePhoto = false,
     this.onCameraTap,
   });
 
@@ -21,7 +22,14 @@ class ProfileAvatar extends StatelessWidget {
   final AvatarImage? image;
   final double size;
   final Object? heroTag;
+  final bool hidePhoto;
   final VoidCallback? onCameraTap;
+
+  static const double ringOutlineWidth = 1;
+  static const double ringInset = 3;
+
+  static int cacheWidthFor(BuildContext context, double size) =>
+      (size * MediaQuery.devicePixelRatioOf(context)).round().clamp(1, 1024);
 
   @override
   Widget build(BuildContext context) {
@@ -30,9 +38,7 @@ class ProfileAvatar extends StatelessWidget {
         ? AppSize.minimumTouchTarget
         : size * 0.34;
     final cameraIconSize = size * 0.16 < 16 ? 16.0 : size * 0.16;
-    final cacheWidth = (size * MediaQuery.devicePixelRatioOf(context))
-        .round()
-        .clamp(1, 1024);
+    final cacheWidth = cacheWidthFor(context, size);
     final path = imagePath;
 
     final avatar = path == null || path.isEmpty
@@ -46,11 +52,14 @@ class ProfileAvatar extends StatelessWidget {
           );
 
     final avatarCircle = Container(
-      padding: const EdgeInsets.all(3),
+      padding: const EdgeInsets.all(ringInset),
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         color: colorScheme.surfaceContainerLowest,
-        border: Border.all(color: colorScheme.outlineVariant),
+        border: Border.all(
+          color: colorScheme.outlineVariant,
+          width: ringOutlineWidth,
+        ),
       ),
       child: ClipOval(child: SizedBox.expand(child: avatar)),
     );
@@ -75,12 +84,26 @@ class ProfileAvatar extends StatelessWidget {
                     final targetHero = toHeroContext.widget as Hero;
                     return Material(
                       type: MaterialType.transparency,
-                      child: targetHero.child,
+                      child: FittedBox(
+                        child: SizedBox.square(
+                          dimension: size,
+                          child: targetHero.child,
+                        ),
+                      ),
                     );
                   },
               child: avatarCircle,
             ),
           );
+
+    final photo = Visibility(
+      key: const ValueKey<String>('passenger-profile-avatar-photo'),
+      visible: !hidePhoto,
+      maintainSize: true,
+      maintainAnimation: true,
+      maintainState: true,
+      child: framedAvatar,
+    );
 
     final onCameraTap = this.onCameraTap;
     return SizedBox(
@@ -106,12 +129,12 @@ class ProfileAvatar extends StatelessWidget {
                   overlayColor: AppQuietInteraction.focusOverlay(
                     colorScheme.primary,
                   ),
-                  child: framedAvatar,
+                  child: photo,
                 ),
               ),
             )
           else
-            ExcludeSemantics(child: framedAvatar),
+            ExcludeSemantics(child: photo),
           if (onCameraTap != null)
             Positioned(
               right: -4,

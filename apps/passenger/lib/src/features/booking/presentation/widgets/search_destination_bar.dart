@@ -4,6 +4,7 @@ import 'package:design_system/design_system.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:passenger/src/features/booking/booking_routes.dart';
+import 'package:passenger/src/features/booking/presentation/widgets/search_bar_hero_surface.dart';
 
 class SearchDestinationBar extends StatelessWidget {
   const SearchDestinationBar({
@@ -381,18 +382,14 @@ class SearchDestinationBar extends StatelessWidget {
                 ? fromHeroContext.widget
                 : toHeroContext.widget)
             as Hero;
-    final sourceMaterial = otherHero.child;
-    final isHomeSource =
-        sourceMaterial is Material &&
-        sourceMaterial.shape is RoundedRectangleBorder;
     const pillRadius = BorderRadius.all(Radius.circular(26));
-    final startBorderRadius = isHomeSource
-        ? (sourceMaterial.shape! as RoundedRectangleBorder).borderRadius
-              .resolve(Directionality.of(flightContext))
-        : pillRadius;
-    final startColor = isHomeSource
-        ? (sourceMaterial.color ?? colors.surfaceContainerLowest)
-        : colors.surface;
+    final homeSurface = switch (otherHero.child) {
+      final SearchBarHeroSurface surface => surface,
+      _ => null,
+    };
+    final isHomeSource = homeSurface != null;
+    final startBorderRadius = homeSurface?.borderRadius ?? pillRadius;
+    final startColor = homeSurface?.color ?? colors.surface;
     final hasQuery = searchController.text.isNotEmpty;
     final label = hasQuery ? searchController.text : 'Search destination';
     final textColor = hasQuery ? colors.onSurface : colors.onSurfaceVariant;

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -83,4 +84,48 @@ void main() {
 
     expect(tester.widget<HeroMode>(find.byType(HeroMode)).enabled, isFalse);
   });
+
+  testWidgets(
+    'hero flight scales the initials with the avatar instead of jumping size',
+    (tester) async {
+      const tag = 'avatar-hero-test';
+      final navigatorKey = GlobalKey<NavigatorState>();
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.main,
+          navigatorKey: navigatorKey,
+          home: const Scaffold(
+            body: Align(
+              alignment: Alignment.topLeft,
+              child: ProfileAvatar(initials: 'JD', size: 60, heroTag: tag),
+            ),
+          ),
+        ),
+      );
+      final sourceTextHeight = tester.getRect(find.text('JD')).height;
+
+      unawaited(
+        navigatorKey.currentState!.push(
+          MaterialPageRoute<void>(
+            builder: (_) => const Scaffold(
+              body: Center(
+                child: ProfileAvatar(initials: 'JD', size: 96, heroTag: tag),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+
+      final flyingText = find.text('JD').last;
+      expect(tester.getRect(flyingText).height, closeTo(sourceTextHeight, 1.5));
+
+      await tester.pumpAndSettle();
+      expect(
+        tester.getRect(find.text('JD')).height,
+        greaterThan(sourceTextHeight),
+      );
+    },
+  );
 }

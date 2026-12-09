@@ -12,6 +12,8 @@ class const IncomingRequestCountdownBadge({
   required this.clock,
   required this.expiry,
 }) extends StatelessWidget {
+  static const Set<int> _announcedSeconds = {10, 5};
+
   final ValueListenable<DateTime> clock;
   final DateTime? expiry;
 
@@ -28,7 +30,7 @@ class const IncomingRequestCountdownBadge({
         final seconds = remainingCountdownSeconds(expiry, now) ?? 0;
         final isUrgent = seconds <= 10;
         return Semantics(
-          liveRegion: isUrgent,
+          liveRegion: _announcedSeconds.contains(seconds),
           label: '$seconds seconds remaining',
           excludeSemantics: true,
           child: AnimatedContainer(

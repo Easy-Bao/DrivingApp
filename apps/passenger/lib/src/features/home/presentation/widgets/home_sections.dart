@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:passenger/src/features/booking/booking_routes.dart';
+import 'package:passenger/src/features/booking/presentation/widgets/search_bar_hero_surface.dart';
 import 'package:passenger/src/features/home/presentation/bloc/home/home_cubit.dart';
 import 'package:passenger/src/features/home/presentation/bloc/home/home_state.dart';
 import 'package:passenger/src/features/home/presentation/widgets/destination_search_hint.dart';
@@ -98,13 +99,10 @@ class HomeSearchBar extends StatelessWidget {
               tag: BookingRoutes.searchBarHeroTag,
               createRectTween: (begin, end) =>
                   RectTween(begin: begin, end: end),
-              child: Material(
+              child: SearchBarHeroSurface(
                 color: colors.surfaceContainerLowest,
-                shape: RoundedRectangleBorder(
-                  borderRadius: radius,
-                  side: BorderSide(color: colors.outlineVariant),
-                ),
-                clipBehavior: Clip.antiAlias,
+                borderRadius: radius,
+                borderColor: colors.outlineVariant,
                 child: InkWell(
                   borderRadius: radius,
                   enableFeedback: false,
