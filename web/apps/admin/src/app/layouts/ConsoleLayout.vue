@@ -2,12 +2,18 @@
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { Icon } from '@iconify/vue'
+import CommandPalette from '@/app/command/CommandPalette.vue'
+import { getCommandShortcutLabel } from '@/app/command/command-search'
 import Sidebar from '@/app/layouts/Sidebar.vue'
 import { resolveBreadcrumbs } from '@/app/navigation/breadcrumbs'
 import { useEscapeKey } from '@/shared'
 
 const route = useRoute()
 const mobileNavOpen = ref(false)
+const commandPaletteOpen = ref(false)
+const commandShortcutLabel = getCommandShortcutLabel(
+  typeof navigator === 'undefined' ? '' : navigator.userAgent,
+)
 
 watch(
   () => route.path,
@@ -44,6 +50,8 @@ const breadcrumbs = computed(() =>
     </Transition>
 
     <Sidebar :mobile-open="mobileNavOpen" @close-mobile="mobileNavOpen = false" />
+
+    <CommandPalette v-model:open="commandPaletteOpen" />
 
     <div class="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
       <header
@@ -90,7 +98,30 @@ const breadcrumbs = computed(() =>
           </template>
         </nav>
 
-        <div v-if="$slots.actions" class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <button
+            type="button"
+            class="hidden md:flex h-8 w-60 items-center gap-2 pl-2.5 pr-1.5 rounded-lg border border-neutral-200 bg-white text-xs text-neutral-400 shadow-xs hover:border-neutral-300 hover:text-neutral-600 transition-colors cursor-pointer"
+            aria-haspopup="dialog"
+            @click="commandPaletteOpen = true"
+          >
+            <Icon icon="lucide:search" class="text-sm shrink-0" aria-hidden="true" />
+            <span class="flex-1 text-left">Search pages</span>
+            <kbd
+              class="rounded-md border border-neutral-200 bg-neutral-50 px-1.5 py-0.5 font-sans text-[10px] font-medium text-neutral-500"
+            >
+              {{ commandShortcutLabel }}
+            </kbd>
+          </button>
+          <button
+            type="button"
+            class="md:hidden size-9 flex items-center justify-center rounded-lg text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 transition-colors cursor-pointer"
+            aria-label="Search pages"
+            aria-haspopup="dialog"
+            @click="commandPaletteOpen = true"
+          >
+            <Icon icon="lucide:search" class="text-base" aria-hidden="true" />
+          </button>
           <slot name="actions" />
         </div>
       </header>

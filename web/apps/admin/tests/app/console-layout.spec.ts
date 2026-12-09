@@ -10,6 +10,7 @@ const mockRoute = reactive({
 
 vi.mock('vue-router', () => ({
   useRoute: () => mockRoute,
+  useRouter: () => ({ push: vi.fn() }),
   RouterLink: true,
 }))
 
