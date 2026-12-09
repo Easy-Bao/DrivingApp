@@ -142,8 +142,8 @@ class _RideDetailsPageState extends State<RideDetailsPage> {
     final rideId = _rideId;
     if (rideId == null || state.passengerId.isEmpty) return;
 
-    final driverId = state.counterparty?.userId ?? state.ride?.driverId ?? '';
-    if (driverId.trim().isEmpty) return;
+    final driverId = _chatDriverId(state);
+    if (driverId == null) return;
 
     try {
       if (mounted) {
@@ -154,7 +154,12 @@ class _RideDetailsPageState extends State<RideDetailsPage> {
               userId: state.passengerId,
               peerId: driverId,
               peerName: SafeParse.toStringValue(
-                state.counterparty?.name ?? state.ride?.driverName,
+                _firstPresent([
+                  state.counterparty?.name,
+                  state.ride?.driverName,
+                  widget.initialRide?.driverName,
+                  widget.ride?.driverName,
+                ]),
                 'Driver',
               ),
             ),
@@ -171,10 +176,24 @@ class _RideDetailsPageState extends State<RideDetailsPage> {
   }
 
   bool _hasDriverChat(RideDetailsState state) {
-    final driverId = state.counterparty?.userId ?? state.ride?.driverId ?? '';
     return _rideId != null &&
         state.passengerId.isNotEmpty &&
-        driverId.trim().isNotEmpty;
+        _chatDriverId(state) != null;
+  }
+
+  String? _chatDriverId(RideDetailsState state) => _firstPresent([
+    state.counterparty?.userId,
+    state.ride?.driverId,
+    widget.initialRide?.driverId,
+    widget.ride?.driverId,
+  ]);
+
+  static String? _firstPresent(List<String?> values) {
+    for (final value in values) {
+      final trimmed = value?.trim();
+      if (trimmed != null && trimmed.isNotEmpty) return trimmed;
+    }
+    return null;
   }
 
   Future<void> _callDriver(RideDetailsState state) async {

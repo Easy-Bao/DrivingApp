@@ -121,6 +121,57 @@ void main() {
       expect(openedChat?.peerName, 'Ada Driver');
     },
   );
+  testWidgets(
+    'chat history falls back to the cached driver when details fail to load',
+    (tester) async {
+      final cubit = _DetailsCubit();
+      when(() => cubit.state)
+          .thenReturn(const RideDetailsState(passengerId: 'passenger'));
+      when(() => cubit.load('receipt')).thenAnswer((_) async {});
+      when(() => cubit.loadMyReview('receipt')).thenAnswer((_) async {});
+      DriverChatRouteExtra? openedChat;
+      final router = GoRouter(
+        initialLocation: '/receipt',
+        routes: [
+          GoRoute(
+            path: '/receipt',
+            builder: (_, _) => RideDetailsPage(
+              trackRepository: _TrackRepository(),
+              sessionService: _SessionStore(),
+              profileRepository: _ProfileRepository(),
+              detailsCubit: cubit,
+              initialRide: const RideSnapshot(
+                id: 'receipt',
+                status: 'completed',
+                pickupName: 'Pickup',
+                dropoffName: 'Destination',
+                fareAmount: 2300,
+                driverId: 'cached-driver',
+                driverName: 'Cached Driver',
+              ),
+            ),
+          ),
+          GoRoute(
+            path: ChatRoutes.fullDriverChatPath,
+            builder: (_, state) {
+              openedChat = state.extra as DriverChatRouteExtra?;
+              return const Scaffold(body: Text('Chat opened'));
+            },
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+      await tester.pumpWidget(
+        MaterialApp.router(theme: AppTheme.main, routerConfig: router),
+      );
+
+      await tester.tap(find.byTooltip('Chat history'));
+      await tester.pumpAndSettle();
+
+      expect(openedChat?.peerId, 'cached-driver');
+      expect(openedChat?.peerName, 'Cached Driver');
+    },
+  );
   test('only a finished ride with a destination can be booked again', () {
     RideHistory ride({double destLat = 14.51}) => RideHistory(
       id: 'again',
