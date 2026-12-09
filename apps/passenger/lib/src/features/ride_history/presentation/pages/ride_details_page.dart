@@ -138,7 +138,7 @@ class _RideDetailsPageState extends State<RideDetailsPage> {
     super.dispose();
   }
 
-  Future<void> _initiateLostFoundChat(RideDetailsState state) async {
+  Future<void> _openDriverChat(RideDetailsState state) async {
     final rideId = _rideId;
     final retrievedRideData = state.ride;
     if (rideId == null ||
@@ -169,11 +169,18 @@ class _RideDetailsPageState extends State<RideDetailsPage> {
       }
     } catch (error, stackTrace) {
       developer.log(
-        'Unable to open lost-and-found chat for ride $rideId.',
+        'Unable to open the driver chat for ride $rideId.',
         error: error,
         stackTrace: stackTrace,
       );
     }
+  }
+
+  bool _hasDriverChat(RideDetailsState state) {
+    final driverId = state.counterparty?.userId ?? state.ride?.driverId ?? '';
+    return _rideId != null &&
+        state.passengerId.isNotEmpty &&
+        driverId.trim().isNotEmpty;
   }
 
   Future<void> _callDriver(RideDetailsState state) async {
@@ -300,12 +307,14 @@ class _RideDetailsPageState extends State<RideDetailsPage> {
                           snapshot?.displayVehicleSummary ??
                           'Vehicle details unavailable',
                       showLostFoundChat: state.canContactCounterparty,
+                      showChatHistory: _hasDriverChat(state),
                       canCallDriver:
                           counterparty?.phone.trim().isNotEmpty == true,
                       contactError: _contactError,
-                      onMessageDriver: () =>
-                          unawaited(_initiateLostFoundChat(state)),
+                      onMessageDriver: () => unawaited(_openDriverChat(state)),
                       onCallDriver: () => unawaited(_callDriver(state)),
+                      onViewChatHistory: () =>
+                          unawaited(_openDriverChat(state)),
                     ),
                     Padding(
                       padding: const EdgeInsets.symmetric(

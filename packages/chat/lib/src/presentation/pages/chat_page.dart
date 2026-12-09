@@ -34,6 +34,7 @@ class const ChatPage({
   this.peerName,
   this.token,
   this.onBack,
+  this.onContactSupport,
 }) extends StatefulWidget {
   final String roomId;
   final String userId;
@@ -44,6 +45,7 @@ class const ChatPage({
   final ChatWebSocketUriBuilder chatUriBuilder;
   final ChatPageConfig config;
   final VoidCallback? onBack;
+  final VoidCallback? onContactSupport;
 
   @override
   State<ChatPage> createState() => _ChatPageState();
@@ -539,7 +541,10 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                   },
                 ),
                 if (state.isRoomLocked)
-                  ChatEndedFooter(reasonMessage: state.lockReasonMessage)
+                  ChatEndedFooter(
+                    reasonMessage: state.lockReasonMessage,
+                    onContactSupport: widget.onContactSupport,
+                  )
                 else
                   ChatComposer(
                     controller: _messageController,

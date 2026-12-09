@@ -211,9 +211,13 @@ class const _SendButton({
   }
 }
 
-class const ChatEndedFooter({super.key, this.reasonMessage})
-    extends StatelessWidget {
+class const ChatEndedFooter({
+  super.key,
+  this.reasonMessage,
+  this.onContactSupport,
+}) extends StatelessWidget {
   final String? reasonMessage;
+  final VoidCallback? onContactSupport;
 
   @override
   Widget build(BuildContext context) {
@@ -250,7 +254,9 @@ class const ChatEndedFooter({super.key, this.reasonMessage})
                   fontWeight: FontWeight.w500,
                 ),
               ),
-              if (hasDetail) ...[
+              if (onContactSupport case final contactSupport?)
+                _ChatSupportPrompt(onContactSupport: contactSupport)
+              else if (hasDetail) ...[
                 const SizedBox(height: 2),
                 Text(
                   detail,
@@ -264,6 +270,41 @@ class const ChatEndedFooter({super.key, this.reasonMessage})
           ),
         ),
       ),
+    );
+  }
+}
+
+class const _ChatSupportPrompt({required this.onContactSupport})
+    extends StatelessWidget {
+  final VoidCallback onContactSupport;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colorScheme;
+    final style = context.textStyles.bodySmall?.copyWith(
+      color: colors.onSurfaceVariant,
+    );
+    return Wrap(
+      alignment: WrapAlignment.center,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        Text('Still need help with this trip?', style: style),
+        TextButton(
+          key: const ValueKey('chat-contact-support'),
+          onPressed: onContactSupport,
+          style: TextButton.styleFrom(
+            foregroundColor: colors.onSurface,
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
+            minimumSize: const Size(0, AppSize.minimumTouchTarget),
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            textStyle: style?.copyWith(
+              fontWeight: FontWeight.w500,
+              decoration: TextDecoration.underline,
+            ),
+          ),
+          child: const Text('Contact support'),
+        ),
+      ],
     );
   }
 }

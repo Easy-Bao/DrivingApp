@@ -55,6 +55,7 @@ void main() {
       expect(find.byType(ExpansionTile), findsNothing);
       expect(find.text('Done'), findsNothing);
       expect(find.text('Report an issue'), findsOneWidget);
+      expect(find.byTooltip('Chat history'), findsNothing);
       expect(tester.takeException(), isNull);
     },
   );
@@ -136,6 +137,10 @@ void main() {
         expect(
           find.byTooltip('Message driver'),
           allowed ? findsOneWidget : findsNothing,
+        );
+        expect(
+          find.byTooltip('Chat history'),
+          allowed ? findsNothing : findsOneWidget,
         );
         expect(find.text('+639171234567'), findsNothing);
         await tester.ensureVisible(find.text('Report an issue'));
