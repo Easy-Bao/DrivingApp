@@ -18,6 +18,7 @@ void main() {
   Widget buildPanel({
     FareEstimate? result = fareResult,
     bool isLoadingFare = false,
+    bool isRefreshingFare = false,
     String? fareError,
     VoidCallback? onRetryFare,
     int selectedTipAmount = 0,
@@ -48,6 +49,7 @@ void main() {
         customFareController: customFareController,
         customFareError: null,
         isLoadingFare: isLoadingFare,
+        isRefreshingFare: isRefreshingFare,
         fareError: fareError,
         onRetryFare: onRetryFare,
         onCustomFareChanged: (_) {},
@@ -113,6 +115,45 @@ void main() {
       find.byKey(const ValueKey('ride-options-loading-total-fare')),
       findsOneWidget,
     );
+  });
+
+  testWidgets('a fare refresh holds the booking action until it finishes', (
+    tester,
+  ) async {
+    await tester.pumpWidget(buildPanel(isRefreshingFare: true));
+
+    final button = tester.widget<FilledButton>(
+      find.byKey(const ValueKey('book-directly-button')),
+    );
+    expect(button.onPressed, isNull);
+    expect(find.text('Updating fare…'), findsOneWidget);
+    expect(find.text('Choose driver'), findsNothing);
+    expect(find.byKey(const ValueKey('fare-discount-trigger')), findsOneWidget);
+
+    await tester.pumpWidget(buildPanel());
+    expect(find.text('Choose driver'), findsOneWidget);
+  });
+
+  testWidgets('a failed discount refresh closes the discount picker', (
+    tester,
+  ) async {
+    await tester.pumpWidget(buildPanel());
+    await tester.tap(find.byKey(const ValueKey('fare-discount-trigger')));
+    await tester.pumpAndSettle();
+    expect(find.text('Show a valid ID to your driver.'), findsOneWidget);
+
+    await tester.pumpWidget(
+      buildPanel(
+        result: null,
+        fareError: 'Unable to load the fare. Try again.',
+        onRetryFare: () {},
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Show a valid ID to your driver.'), findsNothing);
+    expect(find.text('Unable to load the fare. Try again.'), findsOneWidget);
+    expect(find.text('Try again'), findsOneWidget);
   });
 
   testWidgets('a failed refresh returns fare views to the recoverable error', (

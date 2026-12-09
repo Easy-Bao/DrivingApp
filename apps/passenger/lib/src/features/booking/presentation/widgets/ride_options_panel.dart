@@ -34,6 +34,7 @@ class RideOptionsPanel extends StatefulWidget {
     required this.totalFare,
     this.isExpanded = false,
     this.requiresSignIn = false,
+    this.isRefreshingFare = false,
     this.scrollController,
     this.onPageBackPressed,
   });
@@ -59,6 +60,7 @@ class RideOptionsPanel extends StatefulWidget {
   final double totalFare;
   final bool isExpanded;
   final bool requiresSignIn;
+  final bool isRefreshingFare;
   final ScrollController? scrollController;
   final VoidCallback? onPageBackPressed;
 
@@ -77,6 +79,7 @@ class _RideOptionsPanelState extends State<RideOptionsPanel> {
     super.didUpdateWidget(oldWidget);
     final needsFare =
         _currentView == _RideOptionsView.offer ||
+        _currentView == _RideOptionsView.discount ||
         _currentView == _RideOptionsView.fareDetails;
     if (needsFare && widget.fareResult == null) {
       _currentView = _RideOptionsView.summary;
@@ -200,6 +203,8 @@ class _RideOptionsPanelState extends State<RideOptionsPanel> {
     final hasCustomOffer =
         minimumFare != null && enteredFare != null && enteredFare > minimumFare;
     final note = widget.notesController.text.trim();
+    final canBook =
+        widget.requiresSignIn || (_hasValidFare && !widget.isRefreshingFare);
 
     return Column(
       key: const ValueKey(_RideOptionsView.summary),
@@ -408,12 +413,10 @@ class _RideOptionsPanelState extends State<RideOptionsPanel> {
         SizedBox(
           width: double.infinity,
           child: AppPressable(
-            enabled: widget.requiresSignIn || _hasValidFare,
+            enabled: canBook,
             child: FilledButton(
               key: const ValueKey('book-directly-button'),
-              onPressed: widget.requiresSignIn || _hasValidFare
-                  ? widget.onBookPressed
-                  : null,
+              onPressed: canBook ? widget.onBookPressed : null,
               style: AppQuietInteraction.filledButtonStyle(context),
               child: Text(
                 widget.requiresSignIn
@@ -422,6 +425,8 @@ class _RideOptionsPanelState extends State<RideOptionsPanel> {
                     ? widget.isLoadingFare
                           ? 'Calculating fare…'
                           : 'Fare unavailable'
+                    : widget.isRefreshingFare
+                    ? 'Updating fare…'
                     : 'Choose driver',
               ),
             ),

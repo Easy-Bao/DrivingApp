@@ -87,6 +87,7 @@ class _RideSelectionPageState extends State<RideSelectionPage> {
   String? _fareError;
   String? _customFareError;
   bool _isLoadingFare = true;
+  bool _isRefreshingFare = false;
   bool _isStartingBooking = false;
   AppMapController? _mapController;
   Widget? _cachedMapView;
@@ -669,6 +670,7 @@ class _RideSelectionPageState extends State<RideSelectionPage> {
               case FareEstimateLoading():
                 setState(() {
                   _isLoadingFare = _fareResult == null;
+                  _isRefreshingFare = _fareResult != null;
                   _fareError = null;
                   _customFareError = null;
                 });
@@ -681,12 +683,14 @@ class _RideSelectionPageState extends State<RideSelectionPage> {
                   );
                   _fareResult = fareResult;
                   _isLoadingFare = false;
+                  _isRefreshingFare = false;
                   _fareError = null;
                   _customFareError = null;
                 });
               case FareEstimateFailure(message: final message):
                 setState(() {
                   _isLoadingFare = false;
+                  _isRefreshingFare = false;
                   _fareError = message;
                   _fareResult = null;
                   _customFareController.clear();
@@ -730,6 +734,7 @@ class _RideSelectionPageState extends State<RideSelectionPage> {
                     child: RideOptionsPanel(
                       passengerName: passengerName,
                       requiresSignIn: requiresSignIn,
+                      isRefreshingFare: _isRefreshingFare,
                       pickupLabel: _pickupLabel,
                       destinationName: widget.destination.name,
                       destinationAddress: widget.destination.fullAddress,
