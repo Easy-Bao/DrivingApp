@@ -4,6 +4,7 @@ import { useRoute } from 'vue-router'
 import { Icon } from '@iconify/vue'
 import CommandPalette from '@/app/command/CommandPalette.vue'
 import { getCommandShortcutLabel } from '@/app/command/command-search'
+import NotificationCenter from '@/app/layouts/NotificationCenter.vue'
 import Sidebar from '@/app/layouts/Sidebar.vue'
 import { resolveBreadcrumbs } from '@/app/navigation/breadcrumbs'
 import { useEscapeKey } from '@/shared'
@@ -55,7 +56,7 @@ const breadcrumbs = computed(() =>
 
     <div class="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
       <header
-        class="h-14 border-b border-neutral-200/80 bg-white/85 backdrop-blur-md px-3 sm:px-6 flex items-center gap-2.5 sm:gap-3 shrink-0"
+        class="relative z-20 h-14 border-b border-neutral-200/80 bg-white/85 backdrop-blur-md px-3 sm:px-6 flex items-center gap-2.5 sm:gap-3 shrink-0"
       >
         <button
           type="button"
@@ -122,6 +123,7 @@ const breadcrumbs = computed(() =>
           >
             <Icon icon="lucide:search" class="text-base" aria-hidden="true" />
           </button>
+          <NotificationCenter />
           <slot name="actions" />
         </div>
       </header>

@@ -25,6 +25,7 @@ describe('ConsoleLayout', () => {
       global: {
         stubs: {
           Sidebar: { template: '<aside />' },
+          NotificationCenter: { template: '<div />' },
           Icon: { template: '<span />' },
         },
       },
