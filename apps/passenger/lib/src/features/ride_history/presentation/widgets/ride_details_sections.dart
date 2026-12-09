@@ -32,19 +32,23 @@ class RideDetailsDriverSection extends StatelessWidget {
     required this.driverName,
     required this.vehicleSummary,
     required this.showLostFoundChat,
+    required this.showChatHistory,
     required this.canCallDriver,
     required this.contactError,
     required this.onMessageDriver,
     required this.onCallDriver,
+    required this.onViewChatHistory,
   });
 
   final String driverName;
   final String vehicleSummary;
   final bool showLostFoundChat;
+  final bool showChatHistory;
   final bool canCallDriver;
   final String? contactError;
   final VoidCallback onMessageDriver;
   final VoidCallback onCallDriver;
+  final VoidCallback onViewChatHistory;
 
   @override
   Widget build(BuildContext context) {
@@ -103,6 +107,14 @@ class RideDetailsDriverSection extends StatelessWidget {
                 tooltip: 'Message driver',
                 icon: LucideIcons.message_circle,
                 onPressed: onMessageDriver,
+              ),
+            ],
+            if (!showLostFoundChat && showChatHistory) ...[
+              const SizedBox(width: AppSpacing.sm),
+              _RideDetailsContactButton(
+                tooltip: 'Chat history',
+                icon: LucideIcons.messages_square,
+                onPressed: onViewChatHistory,
               ),
             ],
             if (showLostFoundChat && canCallDriver) ...[

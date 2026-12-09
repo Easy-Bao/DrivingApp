@@ -32,6 +32,41 @@ class _FareRepository extends Mock implements FareRepository {}
 class _LocationRepository extends Mock implements maps.LocationRepository {}
 
 void main() {
+  test('a discount refresh keeps an explicit offer above the new minimum', () {
+    expect(
+      refreshedOfferText(
+        currentText: '50.00',
+        previousMinimum: 20,
+        refreshedMinimum: 16,
+      ),
+      '50.00',
+    );
+    expect(
+      refreshedOfferText(
+        currentText: '20.00',
+        previousMinimum: 20,
+        refreshedMinimum: 16,
+      ),
+      '16.00',
+    );
+    expect(
+      refreshedOfferText(
+        currentText: '18.00',
+        previousMinimum: 16,
+        refreshedMinimum: 20,
+      ),
+      '20.00',
+    );
+    expect(
+      refreshedOfferText(
+        currentText: '',
+        previousMinimum: null,
+        refreshedMinimum: 23,
+      ),
+      '23.00',
+    );
+  });
+
   setUpAll(() => registerFallbackValue(const CancelBookingEvent()));
 
   testWidgets('opens nearby-driver selection without sending a ride request', (

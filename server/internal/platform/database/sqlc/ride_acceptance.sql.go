@@ -464,7 +464,7 @@ WHERE id = $1
 RETURNING id, booking_reference, passenger_id, ride_type, pickup_latitude, pickup_longitude,
     pickup_name, dropoff_latitude, dropoff_longitude, dropoff_name,
     passenger_note, distance_km, duration_minutes, offered_fare,
-    status, target_driver_id, accepted_driver_id, expires_at, created_at
+    status, target_driver_id, accepted_driver_id, expires_at, created_at, fare_discount
 `
 
 type MarkBidSessionAcceptedParams struct {
@@ -495,6 +495,7 @@ func (q *Queries) MarkBidSessionAccepted(ctx context.Context, arg MarkBidSession
 		&i.AcceptedDriverID,
 		&i.ExpiresAt,
 		&i.CreatedAt,
+		&i.FareDiscount,
 	)
 	return i, err
 }
@@ -534,7 +535,7 @@ SELECT rejected.id AS offer_id,
     rejected.proposed_fare AS offer_proposed_fare,
     rejected.status AS offer_status,
     rejected.created_at AS offer_created_at,
-    bid_sessions.id, bid_sessions.booking_reference, bid_sessions.passenger_id, bid_sessions.ride_type, bid_sessions.pickup_latitude, bid_sessions.pickup_longitude, bid_sessions.pickup_name, bid_sessions.dropoff_latitude, bid_sessions.dropoff_longitude, bid_sessions.dropoff_name, bid_sessions.passenger_note, bid_sessions.distance_km, bid_sessions.duration_minutes, bid_sessions.offered_fare, bid_sessions.status, bid_sessions.target_driver_id, bid_sessions.accepted_driver_id, bid_sessions.expires_at, bid_sessions.created_at
+    bid_sessions.id, bid_sessions.booking_reference, bid_sessions.passenger_id, bid_sessions.ride_type, bid_sessions.pickup_latitude, bid_sessions.pickup_longitude, bid_sessions.pickup_name, bid_sessions.dropoff_latitude, bid_sessions.dropoff_longitude, bid_sessions.dropoff_name, bid_sessions.passenger_note, bid_sessions.distance_km, bid_sessions.duration_minutes, bid_sessions.offered_fare, bid_sessions.status, bid_sessions.target_driver_id, bid_sessions.accepted_driver_id, bid_sessions.expires_at, bid_sessions.created_at, bid_sessions.fare_discount
 FROM rejected
 JOIN bid_sessions ON bid_sessions.id = rejected.session_id
 ORDER BY rejected.id
@@ -606,6 +607,7 @@ func (q *Queries) RejectCompetingBidOffers(ctx context.Context, arg RejectCompet
 			&i.BidSession.AcceptedDriverID,
 			&i.BidSession.ExpiresAt,
 			&i.BidSession.CreatedAt,
+			&i.BidSession.FareDiscount,
 		); err != nil {
 			return nil, err
 		}
@@ -646,7 +648,7 @@ SELECT rejected.id AS offer_id,
     rejected.proposed_fare AS offer_proposed_fare,
     rejected.status AS offer_status,
     rejected.created_at AS offer_created_at,
-    bid_sessions.id, bid_sessions.booking_reference, bid_sessions.passenger_id, bid_sessions.ride_type, bid_sessions.pickup_latitude, bid_sessions.pickup_longitude, bid_sessions.pickup_name, bid_sessions.dropoff_latitude, bid_sessions.dropoff_longitude, bid_sessions.dropoff_name, bid_sessions.passenger_note, bid_sessions.distance_km, bid_sessions.duration_minutes, bid_sessions.offered_fare, bid_sessions.status, bid_sessions.target_driver_id, bid_sessions.accepted_driver_id, bid_sessions.expires_at, bid_sessions.created_at
+    bid_sessions.id, bid_sessions.booking_reference, bid_sessions.passenger_id, bid_sessions.ride_type, bid_sessions.pickup_latitude, bid_sessions.pickup_longitude, bid_sessions.pickup_name, bid_sessions.dropoff_latitude, bid_sessions.dropoff_longitude, bid_sessions.dropoff_name, bid_sessions.passenger_note, bid_sessions.distance_km, bid_sessions.duration_minutes, bid_sessions.offered_fare, bid_sessions.status, bid_sessions.target_driver_id, bid_sessions.accepted_driver_id, bid_sessions.expires_at, bid_sessions.created_at, bid_sessions.fare_discount
 FROM rejected
 JOIN bid_sessions ON bid_sessions.id = rejected.session_id
 ORDER BY rejected.id
@@ -708,6 +710,7 @@ func (q *Queries) RejectDriverPendingBidOffers(ctx context.Context, arg RejectDr
 			&i.BidSession.AcceptedDriverID,
 			&i.BidSession.ExpiresAt,
 			&i.BidSession.CreatedAt,
+			&i.BidSession.FareDiscount,
 		); err != nil {
 			return nil, err
 		}

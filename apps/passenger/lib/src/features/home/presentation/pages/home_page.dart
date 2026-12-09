@@ -505,6 +505,7 @@ class _HomePageState extends State<HomePage> {
         pickupLat: activeSearch.pickupLat,
         pickupLng: activeSearch.pickupLng,
         passengerNote: trip.passengerNote,
+        fareDiscount: trip.fareDiscount,
       ),
     ).push<void>(context);
   }

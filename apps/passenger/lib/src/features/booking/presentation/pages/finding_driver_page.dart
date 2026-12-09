@@ -90,6 +90,7 @@ class FindingDriverPage extends StatelessWidget {
     this.pickupLatitude,
     this.pickupLongitude,
     this.passengerNote = '',
+    this.fareDiscount = FareDiscount.none,
     required this.profileRepository,
     required this.driverRepository,
     required this.lifecycleCoordinator,
@@ -108,6 +109,7 @@ class FindingDriverPage extends StatelessWidget {
   final double? pickupLatitude;
   final double? pickupLongitude;
   final String passengerNote;
+  final FareDiscount fareDiscount;
   final DriverProfileRepository profileRepository;
   final DriverRepository driverRepository;
   final AppLifecycleCoordinator lifecycleCoordinator;
@@ -142,6 +144,7 @@ class FindingDriverPage extends StatelessWidget {
         pickupLatitude: pickupLatitude,
         pickupLongitude: pickupLongitude,
         passengerNote: passengerNote,
+        fareDiscount: fareDiscount,
         profileRepository: profileRepository,
       ),
     );
@@ -163,6 +166,7 @@ class FindingDriverPageContent extends StatefulWidget {
     this.pickupLatitude,
     this.pickupLongitude,
     this.passengerNote = '',
+    this.fareDiscount = FareDiscount.none,
     required this.profileRepository,
   });
 
@@ -178,6 +182,7 @@ class FindingDriverPageContent extends StatefulWidget {
   final double? pickupLatitude;
   final double? pickupLongitude;
   final String passengerNote;
+  final FareDiscount fareDiscount;
   final DriverProfileRepository profileRepository;
 
   @override
@@ -226,6 +231,7 @@ class _FindingDriverPageContentState() extends State<FindingDriverPageContent> {
     duration: widget.duration,
     pickupAddress: widget.pickupAddress,
     passengerNote: widget.passengerNote,
+    fareDiscount: widget.fareDiscount,
   );
 
   List<Driver> _uniqueNearbyDrivers(NearestDriverFound state) {

@@ -51,6 +51,7 @@ type BidSession struct {
 	AcceptedDriverID pgtype.Int4        `db:"accepted_driver_id"`
 	ExpiresAt        pgtype.Timestamptz `db:"expires_at"`
 	CreatedAt        pgtype.Timestamptz `db:"created_at"`
+	FareDiscount     pgtype.Text        `db:"fare_discount"`
 }
 
 type BookingReference struct {

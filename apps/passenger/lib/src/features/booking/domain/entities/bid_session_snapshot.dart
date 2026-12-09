@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 import 'package:foundation/foundation.dart';
+import 'package:passenger/src/features/booking/domain/entities/fare_discount.dart';
 
 final class const BidSessionSnapshot({
   required this.id,
@@ -19,6 +20,7 @@ final class const BidSessionSnapshot({
   this.offeredFareAmount,
   this.customFareAmount,
   this.passengerNote = '',
+  this.fareDiscount = FareDiscount.none,
   this.targetDriverId,
   this.acceptedDriverId,
   this.rideId,
@@ -40,6 +42,7 @@ final class const BidSessionSnapshot({
   final int? offeredFareAmount;
   final int? customFareAmount;
   final String passengerNote;
+  final FareDiscount fareDiscount;
   final String? targetDriverId;
   final String? acceptedDriverId;
   final String? rideId;
@@ -79,6 +82,7 @@ final class const BidSessionSnapshot({
     offeredFareAmount,
     customFareAmount,
     passengerNote,
+    fareDiscount,
     targetDriverId,
     acceptedDriverId,
     rideId,
@@ -121,6 +125,9 @@ final class const BidSessionSnapshot({
       passengerNote: SafeParse.toStringValue(
         json['passenger_note'] ?? json['passengerNote'],
       ).trim(),
+      fareDiscount: FareDiscount.fromWire(
+        json['fare_discount'] ?? json['fareDiscount'],
+      ),
       targetDriverId: _nullableString(
         json['target_driver_id'] ?? json['targetDriverId'],
       ),

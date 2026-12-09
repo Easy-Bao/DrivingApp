@@ -6,12 +6,16 @@ class const FareEstimate({
   required this.timeCharge,
   required this.surgeCharge,
   required this.totalFare,
+  this.airportSurcharge = 0,
+  this.fareDiscount = 0,
 }) extends Equatable {
   final double baseFare;
   final double distanceCharge;
   final double timeCharge;
   final double surgeCharge;
   final double totalFare;
+  final double airportSurcharge;
+  final double fareDiscount;
 
   factory fromJson(Map<String, dynamic> json) {
     final {
@@ -30,6 +34,8 @@ class const FareEstimate({
       timeCharge: _requiredNumber(rawTimeCharge, 'time_charge'),
       surgeCharge: _requiredNumber(rawSurgeCharge, 'surge_charge'),
       totalFare: _requiredNumber(rawTotalFare, 'total_fare'),
+      airportSurcharge: _optionalNumber(json['airport_surcharge']),
+      fareDiscount: _optionalNumber(json['fare_discount']),
     );
   }
 
@@ -40,6 +46,8 @@ class const FareEstimate({
       'time_charge': timeCharge,
       'surge_charge': surgeCharge,
       'total_fare': totalFare,
+      'airport_surcharge': airportSurcharge,
+      'fare_discount': fareDiscount,
     };
   }
 
@@ -50,6 +58,8 @@ class const FareEstimate({
     timeCharge,
     surgeCharge,
     totalFare,
+    airportSurcharge,
+    fareDiscount,
   ];
 }
 
@@ -60,6 +70,13 @@ Map<String, Object?> _canonicalPayload(Map<String, dynamic> json) => {
   'surge_charge': json['surge_charge'],
   'total_fare': json['total_fare'],
 };
+
+double _optionalNumber(Object? value) {
+  return switch (value) {
+    final num amount when amount.isFinite && amount > 0 => amount.toDouble(),
+    _ => 0,
+  };
+}
 
 double _requiredNumber(Object? value, String key) {
   return switch (value) {

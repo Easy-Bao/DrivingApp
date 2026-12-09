@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:foundation/foundation.dart';
+import 'package:passenger/src/features/booking/domain/entities/fare_discount.dart';
 import 'package:passenger/src/features/booking/domain/entities/fare_estimate.dart';
 import 'package:passenger/src/features/booking/domain/repositories/fare_repository.dart';
 
@@ -16,6 +17,7 @@ final class _FakeFareRepository implements FareRepository {
     required double originLongitude,
     required double destinationLatitude,
     required double destinationLongitude,
+    FareDiscount discount = FareDiscount.none,
   }) async => _result;
 }
 
@@ -79,6 +81,7 @@ final class _ThrowingFareRepository implements FareRepository {
     required double originLongitude,
     required double destinationLatitude,
     required double destinationLongitude,
+    FareDiscount discount = FareDiscount.none,
   }) async {
     throw StateError('transport failure');
   }

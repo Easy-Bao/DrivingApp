@@ -442,5 +442,12 @@ List<String> incomingRequestTripDetails(
     if (minutes != null && minutes > 0) '$minutes min',
   ];
   if (parts.isNotEmpty) lines.add('Trip ${parts.join(' · ')}');
+  final discount = switch (valueAsString(bid['fare_discount'])) {
+    'student' => 'Student',
+    'senior' => 'Senior',
+    'pwd' => 'PWD',
+    _ => null,
+  };
+  if (discount != null) lines.add('$discount discount · Check ID');
   return lines;
 }

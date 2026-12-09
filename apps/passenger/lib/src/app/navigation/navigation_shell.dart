@@ -574,6 +574,7 @@ class _ShellLayoutState extends State<ShellLayout> {
           pickupLat: search.pickupLat,
           pickupLng: search.pickupLng,
           passengerNote: trip.passengerNote,
+          fareDiscount: trip.fareDiscount,
         ),
       ).push<void>(context),
     );

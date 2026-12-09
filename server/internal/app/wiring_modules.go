@@ -26,6 +26,7 @@ import (
 	reviewapplication "github.com/Easy-Bao/DrivingApp/server/internal/modules/review/app"
 	reviewhttp "github.com/Easy-Bao/DrivingApp/server/internal/modules/review/transport/http"
 	rideapplication "github.com/Easy-Bao/DrivingApp/server/internal/modules/ride/app"
+	ridedomain "github.com/Easy-Bao/DrivingApp/server/internal/modules/ride/domain"
 	ridehttp "github.com/Easy-Bao/DrivingApp/server/internal/modules/ride/transport/http"
 	ridewebsocket "github.com/Easy-Bao/DrivingApp/server/internal/modules/ride/transport/ws"
 	trackingredis "github.com/Easy-Bao/DrivingApp/server/internal/modules/tracking/adapter/redis"
@@ -281,6 +282,7 @@ func buildApplicationModules(dependencies httpRouterDependencies) applicationMod
 				&dropoffLongitude,
 				distanceKm,
 				durationMinutes,
+				ridedomain.FareDiscountNone,
 			)
 			if err != nil {
 				return dispatchapplication.RouteMetrics{}, err
@@ -290,7 +292,15 @@ func buildApplicationModules(dependencies httpRouterDependencies) applicationMod
 				DurationMinutes: metrics.DurationMinutes,
 			}, nil
 		},
-		CalculateFare:  config.Pricing.FareAmount,
+		CalculateFare: func(query dispatchapplication.FareQuery) int64 {
+			return config.Pricing.FareAmount(rideapplication.FareQuery{
+				DistanceKm:      query.DistanceKm,
+				DurationMinutes: query.DurationMinutes,
+				PickupLatitude:  &query.PickupLatitude,
+				PickupLongitude: &query.PickupLongitude,
+				Discount:        query.Discount,
+			})
+		},
 		EventPublisher: dispatchEventPublisher,
 		Config:         config.Bidding,
 	}).WithLogger(applicationLogger)

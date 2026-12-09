@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:passenger/src/app/dependencies.dart';
 import 'package:passenger/src/app/navigation/app_routes.dart';
 import 'package:passenger/src/app/navigation/route_query_codecs.dart';
+import 'package:passenger/src/features/booking/domain/entities/fare_discount.dart';
 import 'package:passenger/src/features/booking/presentation/bloc/booking/booking_bloc.dart';
 import 'package:passenger/src/features/booking/presentation/bloc/live_map/live_map_bloc.dart';
 import 'package:passenger/src/features/booking/presentation/pages/destination_map_page.dart';
@@ -78,6 +79,7 @@ final class FindingDriverRouteExtra {
     this.pickupLng,
     this.pickupAddress,
     this.passengerNote = '',
+    this.fareDiscount = FareDiscount.none,
   });
 
   final double fare;
@@ -92,6 +94,7 @@ final class FindingDriverRouteExtra {
   final double? pickupLng;
   final String? pickupAddress;
   final String passengerNote;
+  final FareDiscount fareDiscount;
 }
 
 @TypedGoRoute<SearchDestinationRoute>(
@@ -346,6 +349,7 @@ class FindingDriverRoute extends GoRouteData with $FindingDriverRoute {
           pickupLongitude: resolved.pickupLng,
           pickupAddress: resolved.pickupAddress,
           passengerNote: resolved.passengerNote,
+          fareDiscount: resolved.fareDiscount,
           profileRepository: dependencies.driverProfile.repository,
           driverRepository: dependencies.booking.driverRepository,
           lifecycleCoordinator: dependencies.lifecycleCoordinator,

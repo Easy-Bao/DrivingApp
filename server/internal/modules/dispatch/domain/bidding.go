@@ -4,6 +4,8 @@ import (
 	"errors"
 	"time"
 	"unicode/utf8"
+
+	ridedomain "github.com/Easy-Bao/DrivingApp/server/internal/modules/ride/domain"
 )
 
 var (
@@ -41,6 +43,7 @@ type BidSession struct {
 	DurationMinutes   float64
 	OfferedFareAmount int64
 	CustomFareAmount  *int64
+	FareDiscount      ridedomain.FareDiscount
 	Status            string
 	TargetDriverID    *int
 	AcceptedDriverID  *int

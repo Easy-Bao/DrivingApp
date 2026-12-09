@@ -138,18 +138,12 @@ class _RideDetailsPageState extends State<RideDetailsPage> {
     super.dispose();
   }
 
-  Future<void> _initiateLostFoundChat(RideDetailsState state) async {
+  Future<void> _openDriverChat(RideDetailsState state) async {
     final rideId = _rideId;
-    final retrievedRideData = state.ride;
-    if (rideId == null ||
-        retrievedRideData == null ||
-        state.passengerId.isEmpty) {
-      return;
-    }
+    if (rideId == null || state.passengerId.isEmpty) return;
 
-    final driverId =
-        state.counterparty?.userId ?? retrievedRideData.driverId ?? '';
-    if (driverId.isEmpty) return;
+    final driverId = _chatDriverId(state);
+    if (driverId == null) return;
 
     try {
       if (mounted) {
@@ -160,7 +154,12 @@ class _RideDetailsPageState extends State<RideDetailsPage> {
               userId: state.passengerId,
               peerId: driverId,
               peerName: SafeParse.toStringValue(
-                state.counterparty?.name ?? retrievedRideData.driverName,
+                _firstPresent([
+                  state.counterparty?.name,
+                  state.ride?.driverName,
+                  widget.initialRide?.driverName,
+                  widget.ride?.driverName,
+                ]),
                 'Driver',
               ),
             ),
@@ -169,11 +168,32 @@ class _RideDetailsPageState extends State<RideDetailsPage> {
       }
     } catch (error, stackTrace) {
       developer.log(
-        'Unable to open lost-and-found chat for ride $rideId.',
+        'Unable to open the driver chat for ride $rideId.',
         error: error,
         stackTrace: stackTrace,
       );
     }
+  }
+
+  bool _hasDriverChat(RideDetailsState state) {
+    return _rideId != null &&
+        state.passengerId.isNotEmpty &&
+        _chatDriverId(state) != null;
+  }
+
+  String? _chatDriverId(RideDetailsState state) => _firstPresent([
+    state.counterparty?.userId,
+    state.ride?.driverId,
+    widget.initialRide?.driverId,
+    widget.ride?.driverId,
+  ]);
+
+  static String? _firstPresent(List<String?> values) {
+    for (final value in values) {
+      final trimmed = value?.trim();
+      if (trimmed != null && trimmed.isNotEmpty) return trimmed;
+    }
+    return null;
   }
 
   Future<void> _callDriver(RideDetailsState state) async {
@@ -300,12 +320,14 @@ class _RideDetailsPageState extends State<RideDetailsPage> {
                           snapshot?.displayVehicleSummary ??
                           'Vehicle details unavailable',
                       showLostFoundChat: state.canContactCounterparty,
+                      showChatHistory: _hasDriverChat(state),
                       canCallDriver:
                           counterparty?.phone.trim().isNotEmpty == true,
                       contactError: _contactError,
-                      onMessageDriver: () =>
-                          unawaited(_initiateLostFoundChat(state)),
+                      onMessageDriver: () => unawaited(_openDriverChat(state)),
                       onCallDriver: () => unawaited(_callDriver(state)),
+                      onViewChatHistory: () =>
+                          unawaited(_openDriverChat(state)),
                     ),
                     Padding(
                       padding: const EdgeInsets.symmetric(

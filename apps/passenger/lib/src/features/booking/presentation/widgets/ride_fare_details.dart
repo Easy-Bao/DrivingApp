@@ -11,6 +11,7 @@ class RideFareDetails extends StatelessWidget {
     required this.fareResult,
     required this.offeredFare,
     required this.tipAmount,
+    this.discount = FareDiscount.none,
     required this.totalFare,
     required this.onBackPressed,
   });
@@ -18,6 +19,7 @@ class RideFareDetails extends StatelessWidget {
   final FareEstimate fareResult;
   final double offeredFare;
   final int tipAmount;
+  final FareDiscount discount;
   final double totalFare;
   final VoidCallback onBackPressed;
 
@@ -119,7 +121,20 @@ class RideFareDetails extends StatelessWidget {
           const SizedBox(height: AppSpacing.sm),
           _amountRow(context, 'Base fare', _currency(fareResult.baseFare)),
           _amountRow(context, 'Distance', _currency(fareResult.distanceCharge)),
-          _amountRow(context, 'Time', _currency(fareResult.timeCharge)),
+          if (fareResult.timeCharge > 0)
+            _amountRow(context, 'Time', _currency(fareResult.timeCharge)),
+          if (fareResult.airportSurcharge > 0)
+            _amountRow(
+              context,
+              'Airport pickup',
+              '+${_currency(fareResult.airportSurcharge)}',
+            ),
+          if (fareResult.fareDiscount > 0)
+            _amountRow(
+              context,
+              discount.applies ? '${discount.label} discount' : 'Fare discount',
+              '-${_currency(fareResult.fareDiscount)}',
+            ),
           if (fareResult.surgeCharge > 0)
             _amountRow(
               context,

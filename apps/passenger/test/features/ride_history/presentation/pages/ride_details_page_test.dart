@@ -5,10 +5,12 @@ import 'package:core_domain/core_domain.dart';
 import 'package:design_system/design_system.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:foundation/foundation.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:passenger/src/core/session/session_store.dart';
 import 'package:passenger/src/features/active_ride/domain/repositories/track_repository.dart';
+import 'package:passenger/src/features/chat/chat_routes.dart';
 import 'package:passenger/src/features/driver_profile/domain/entities/driver_review.dart';
 import 'package:passenger/src/features/driver_profile/domain/repositories/driver_profile_repository.dart';
 import 'package:passenger/src/features/ride_history/presentation/bloc/ride_details/ride_details_cubit.dart';
@@ -55,7 +57,119 @@ void main() {
       expect(find.byType(ExpansionTile), findsNothing);
       expect(find.text('Done'), findsNothing);
       expect(find.text('Report an issue'), findsOneWidget);
+      expect(find.byTooltip('Chat history'), findsNothing);
       expect(tester.takeException(), isNull);
+    },
+  );
+  testWidgets(
+    'chat history opens from the driver details when the ride failed to load',
+    (tester) async {
+      final cubit = _DetailsCubit();
+      when(() => cubit.state).thenReturn(
+        const RideDetailsState(
+          passengerId: 'passenger',
+          counterparty: RideCounterparty(
+            userId: 'driver',
+            name: 'Ada Driver',
+            phone: '',
+            contactAllowed: false,
+          ),
+        ),
+      );
+      when(() => cubit.load('receipt')).thenAnswer((_) async {});
+      DriverChatRouteExtra? openedChat;
+      final router = GoRouter(
+        initialLocation: '/receipt',
+        routes: [
+          GoRoute(
+            path: '/receipt',
+            builder: (_, _) => RideDetailsPage(
+              trackRepository: _TrackRepository(),
+              sessionService: _SessionStore(),
+              profileRepository: _ProfileRepository(),
+              detailsCubit: cubit,
+              initialRide: const RideSnapshot(
+                id: 'receipt',
+                status: 'completed',
+                pickupName: 'Pickup',
+                dropoffName: 'Destination',
+                fareAmount: 2300,
+              ),
+            ),
+          ),
+          GoRoute(
+            path: ChatRoutes.fullDriverChatPath,
+            builder: (_, state) {
+              openedChat = state.extra as DriverChatRouteExtra?;
+              return const Scaffold(body: Text('Chat opened'));
+            },
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+      await tester.pumpWidget(
+        MaterialApp.router(theme: AppTheme.main, routerConfig: router),
+      );
+
+      await tester.tap(find.byTooltip('Chat history'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Chat opened'), findsOneWidget);
+      expect(openedChat?.roomId, 'receipt');
+      expect(openedChat?.userId, 'passenger');
+      expect(openedChat?.peerId, 'driver');
+      expect(openedChat?.peerName, 'Ada Driver');
+    },
+  );
+  testWidgets(
+    'chat history falls back to the cached driver when details fail to load',
+    (tester) async {
+      final cubit = _DetailsCubit();
+      when(() => cubit.state)
+          .thenReturn(const RideDetailsState(passengerId: 'passenger'));
+      when(() => cubit.load('receipt')).thenAnswer((_) async {});
+      when(() => cubit.loadMyReview('receipt')).thenAnswer((_) async {});
+      DriverChatRouteExtra? openedChat;
+      final router = GoRouter(
+        initialLocation: '/receipt',
+        routes: [
+          GoRoute(
+            path: '/receipt',
+            builder: (_, _) => RideDetailsPage(
+              trackRepository: _TrackRepository(),
+              sessionService: _SessionStore(),
+              profileRepository: _ProfileRepository(),
+              detailsCubit: cubit,
+              initialRide: const RideSnapshot(
+                id: 'receipt',
+                status: 'completed',
+                pickupName: 'Pickup',
+                dropoffName: 'Destination',
+                fareAmount: 2300,
+                driverId: 'cached-driver',
+                driverName: 'Cached Driver',
+              ),
+            ),
+          ),
+          GoRoute(
+            path: ChatRoutes.fullDriverChatPath,
+            builder: (_, state) {
+              openedChat = state.extra as DriverChatRouteExtra?;
+              return const Scaffold(body: Text('Chat opened'));
+            },
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+      await tester.pumpWidget(
+        MaterialApp.router(theme: AppTheme.main, routerConfig: router),
+      );
+
+      await tester.tap(find.byTooltip('Chat history'));
+      await tester.pumpAndSettle();
+
+      expect(openedChat?.peerId, 'cached-driver');
+      expect(openedChat?.peerName, 'Cached Driver');
     },
   );
   test('only a finished ride with a destination can be booked again', () {
@@ -136,6 +250,10 @@ void main() {
         expect(
           find.byTooltip('Message driver'),
           allowed ? findsOneWidget : findsNothing,
+        );
+        expect(
+          find.byTooltip('Chat history'),
+          allowed ? findsNothing : findsOneWidget,
         );
         expect(find.text('+639171234567'), findsNothing);
         await tester.ensureVisible(find.text('Report an issue'));

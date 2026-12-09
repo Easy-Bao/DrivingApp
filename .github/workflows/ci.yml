@@ -73,6 +73,48 @@ jobs:
           flutter pub get
           dart run melos bootstrap
 
+      - name: Resolve Android NDK
+        id: android-ndk
+        run: |
+          version=$(sed -n 's/^ *val ndkVersion: String = "\(.*\)"$/\1/p' \
+            "$FLUTTER_ROOT/packages/flutter_tools/gradle/src/main/kotlin/FlutterExtension.kt")
+          test -n "$version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "path=$ANDROID_HOME/ndk/$version" >> "$GITHUB_OUTPUT"
+
+      - name: Restore Android NDK
+        id: android-ndk-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ steps.android-ndk.outputs.path }}
+          key: android-ndk-${{ runner.os }}-${{ steps.android-ndk.outputs.version }}
+
+      - name: Install Android NDK
+        env:
+          NDK_VERSION: ${{ steps.android-ndk.outputs.version }}
+          NDK_PATH: ${{ steps.android-ndk.outputs.path }}
+        run: |
+          for attempt in 1 2 3; do
+            if [ -f "$NDK_PATH/source.properties" ]; then
+              exit 0
+            fi
+            rm -rf "$NDK_PATH"
+            yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;$NDK_VERSION" > /dev/null || true
+            if [ -f "$NDK_PATH/source.properties" ]; then
+              exit 0
+            fi
+            echo "NDK $NDK_VERSION install attempt $attempt failed"
+            sleep $((attempt * 15))
+          done
+          exit 1
+
+      - name: Save Android NDK
+        if: github.ref == 'refs/heads/main' && steps.android-ndk-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ steps.android-ndk.outputs.path }}
+          key: android-ndk-${{ runner.os }}-${{ steps.android-ndk.outputs.version }}
+
       - name: Build Passenger Android debug app
         working-directory: apps/passenger
         run: flutter build apk --debug

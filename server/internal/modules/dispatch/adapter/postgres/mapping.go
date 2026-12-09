@@ -44,6 +44,7 @@ func fromPostgresBidSession(item databasepostgres.BidSession) (dispatchdomain.Bi
 		DistanceKm:        item.DistanceKm,
 		DurationMinutes:   item.DurationMinutes,
 		OfferedFareAmount: item.OfferedFare,
+		FareDiscount:      ridedomain.FareDiscount(pgutil.TextValue(item.FareDiscount)),
 		Status:            item.Status,
 		TargetDriverID:    targetDriverID,
 		AcceptedDriverID:  acceptedDriverID,

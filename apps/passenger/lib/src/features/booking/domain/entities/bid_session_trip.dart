@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 import 'package:maps/maps.dart';
+import 'package:passenger/src/features/booking/domain/entities/fare_discount.dart';
 
 class const BidSessionTrip({
   required this.fare,
@@ -8,6 +9,7 @@ class const BidSessionTrip({
   required this.duration,
   this.pickupAddress,
   this.passengerNote = '',
+  this.fareDiscount = FareDiscount.none,
 }) extends Equatable {
   final double fare;
   final Place destination;
@@ -15,6 +17,7 @@ class const BidSessionTrip({
   final String duration;
   final String? pickupAddress;
   final String passengerNote;
+  final FareDiscount fareDiscount;
 
   @override
   List<Object?> get props => [
@@ -24,5 +27,6 @@ class const BidSessionTrip({
     duration,
     pickupAddress,
     passengerNote,
+    fareDiscount,
   ];
 }

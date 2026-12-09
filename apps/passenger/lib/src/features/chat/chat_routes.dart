@@ -8,6 +8,7 @@ import 'package:passenger/src/app/navigation/app_routes.dart';
 import 'package:passenger/src/app/navigation/safe_navigation.dart';
 import 'package:passenger/src/core/config/env_config.dart';
 import 'package:passenger/src/features/home/home_routes.dart';
+import 'package:passenger/src/features/settings/settings_routes.dart';
 
 part 'chat_routes.g.dart';
 
@@ -66,6 +67,8 @@ class DriverChatRoute extends GoRouteData with $DriverChatRoute {
             ),
             config: ChatPageConfig.passenger,
             onBack: () => context.popOrGoRoute(const HomeRoute()),
+            onContactSupport: () =>
+                const HelpAndSupportRoute().push<void>(context),
           );
 
     return AppTransitionPage<void>.push(

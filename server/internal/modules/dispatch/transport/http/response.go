@@ -24,6 +24,7 @@ type BidSessionResponse struct {
 	DurationMinutes   float64            `json:"duration_minutes"`
 	OfferedFareAmount int64              `json:"offered_fare"`
 	CustomFareAmount  *int64             `json:"custom_fare,omitempty"`
+	FareDiscount      string             `json:"fare_discount,omitempty"`
 	Status            string             `json:"status"`
 	TargetDriverID    *int               `json:"target_driver_id,omitempty"`
 	AcceptedDriverID  *int               `json:"accepted_driver_id,omitempty"`
@@ -155,6 +156,7 @@ func NewBidSessionResponse(session domain.BidSession) BidSessionResponse {
 		DurationMinutes:   session.DurationMinutes,
 		OfferedFareAmount: session.OfferedFareAmount,
 		CustomFareAmount:  session.CustomFareAmount,
+		FareDiscount:      string(session.FareDiscount),
 		Status:            session.Status,
 		TargetDriverID:    session.TargetDriverID,
 		AcceptedDriverID:  session.AcceptedDriverID,

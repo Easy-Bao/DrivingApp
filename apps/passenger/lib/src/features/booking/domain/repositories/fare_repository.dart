@@ -9,6 +9,7 @@ abstract interface class FareRepository() {
     required double originLongitude,
     required double destinationLatitude,
     required double destinationLongitude,
+    FareDiscount discount = FareDiscount.none,
   });
 }
 
@@ -20,6 +21,7 @@ extension FareRepositoryResultApi on FareRepository {
     required double originLongitude,
     required double destinationLatitude,
     required double destinationLongitude,
+    FareDiscount discount = FareDiscount.none,
   }) => captureResult(
     () => estimateFare(
       distanceKm: distanceKm,
@@ -28,6 +30,7 @@ extension FareRepositoryResultApi on FareRepository {
       originLongitude: originLongitude,
       destinationLatitude: destinationLatitude,
       destinationLongitude: destinationLongitude,
+      discount: discount,
     ),
     message: 'Fare calculation is temporarily unavailable.',
   );
