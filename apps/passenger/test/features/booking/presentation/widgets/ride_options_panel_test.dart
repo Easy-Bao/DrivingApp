@@ -115,6 +115,33 @@ void main() {
     );
   });
 
+  testWidgets('a failed refresh returns fare views to the recoverable error', (
+    tester,
+  ) async {
+    var retryCount = 0;
+    await tester.pumpWidget(buildPanel());
+
+    final fareSummary = find.byKey(const ValueKey('fare-summary'));
+    await tester.ensureVisible(fareSummary);
+    await tester.tap(fareSummary);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('fare-details')), findsOneWidget);
+
+    await tester.pumpWidget(
+      buildPanel(
+        result: null,
+        fareError: 'Unable to load the fare. Try again.',
+        onRetryFare: () => retryCount++,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('fare-details')), findsNothing);
+    expect(find.text('Unable to load the fare. Try again.'), findsOneWidget);
+    await tester.tap(find.text('Try again'));
+    expect(retryCount, 1);
+  });
+
   testWidgets('shows a recoverable fare error without exposing providers', (
     tester,
   ) async {

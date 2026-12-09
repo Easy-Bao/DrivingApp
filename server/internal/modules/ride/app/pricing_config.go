@@ -8,6 +8,8 @@ import (
 	"github.com/Easy-Bao/DrivingApp/server/internal/platform/geo"
 )
 
+const _billableDistanceToleranceKm = 1e-6
+
 type RatingPricingConfig struct {
 	MinimumRatingThreshold          float64 `json:"minimumRatingThreshold"`
 	HighRatingBonusMultiplier       float64 `json:"highRatingBonusMultiplier"`
@@ -121,8 +123,8 @@ func (config PricingConfig) FareBreakdown(query FareQuery) (FareBreakdown, bool)
 		return FareBreakdown{}, false
 	}
 
-	extraMeters := math.Round(query.DistanceKm*1000) - math.Round(config.BaseDistanceKm*1000)
-	billableKilometers := math.Ceil(max(0, extraMeters) / 1000)
+	extraKilometers := query.DistanceKm - config.BaseDistanceKm
+	billableKilometers := max(0, math.Ceil(extraKilometers-_billableDistanceToleranceKm))
 	distanceAmount := billableKilometers * float64(config.PerKilometerAmount)
 	timeAmount := math.Round(query.DurationMinutes * float64(config.PerMinuteAmount))
 

@@ -25,6 +25,24 @@ import 'package:passenger/src/features/home/home_routes.dart';
 import 'package:passenger/src/features/profile/presentation/bloc/profile_cubit.dart';
 
 const double minimumTripDistanceKm = 0.05;
+
+@visibleForTesting
+String refreshedOfferText({
+  required String currentText,
+  required double? previousMinimum,
+  required double refreshedMinimum,
+}) {
+  final currentOffer = double.tryParse(currentText.trim());
+  final hasExplicitOffer =
+      previousMinimum != null &&
+      currentOffer != null &&
+      currentOffer > previousMinimum;
+  if (hasExplicitOffer && currentOffer >= refreshedMinimum) {
+    return currentText.trim();
+  }
+  return refreshedMinimum.toStringAsFixed(2);
+}
+
 const String destinationAtPickupMessage =
     'Destination is too close to your pickup. Choose another place.';
 
@@ -656,9 +674,12 @@ class _RideSelectionPageState extends State<RideSelectionPage> {
                 });
               case FareEstimateLoaded(value: final fareResult):
                 setState(() {
+                  _customFareController.text = refreshedOfferText(
+                    currentText: _customFareController.text,
+                    previousMinimum: _fareResult?.totalFare,
+                    refreshedMinimum: fareResult.totalFare,
+                  );
                   _fareResult = fareResult;
-                  _customFareController.text = fareResult.totalFare
-                      .toStringAsFixed(2);
                   _isLoadingFare = false;
                   _fareError = null;
                   _customFareError = null;

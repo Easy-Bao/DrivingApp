@@ -72,6 +72,17 @@ class _RideOptionsPanelState extends State<RideOptionsPanel> {
 
   FareEstimate? get _fareResult => widget.fareResult;
 
+  @override
+  void didUpdateWidget(covariant RideOptionsPanel oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final needsFare =
+        _currentView == _RideOptionsView.offer ||
+        _currentView == _RideOptionsView.fareDetails;
+    if (needsFare && widget.fareResult == null) {
+      _currentView = _RideOptionsView.summary;
+    }
+  }
+
   double? get _minimumFare => _fareResult?.totalFare;
 
   double? get _enteredFare =>
