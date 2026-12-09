@@ -80,7 +80,7 @@ func newRideRouter(
 				) (dispatchapplication.RouteMetrics, error) {
 					return dispatchapplication.RouteMetrics{DistanceKm: distanceKm, DurationMinutes: durationMinutes}, nil
 				},
-				CalculateFare: func(float64, float64) int64 { return 3500 },
+				CalculateFare: func(dispatchapplication.FareQuery) int64 { return 3500 },
 			}),
 			Verifier: verifier,
 		}),
@@ -175,7 +175,7 @@ func TestFareRoutesExposeEstimateAndFinalCalculation(t *testing.T) {
 	if err := json.NewDecoder(test.Body).Decode(&configResponse); err != nil {
 		t.Fatalf("decode fare config: %v", err)
 	}
-	if configResponse["serviceName"] != "Solo Ride" || configResponse["baseFare"] != float64(25) {
+	if configResponse["serviceName"] != "Solo Ride" || configResponse["baseFare"] != float64(20) {
 		t.Fatalf("unexpected fare config response: %#v", configResponse)
 	}
 	if _, ok := configResponse["ratingPricingConfig"].(map[string]any); !ok {
@@ -199,6 +199,13 @@ func TestFareRoutesExposeEstimateAndFinalCalculation(t *testing.T) {
 	mux.ServeHTTP(canonical, canonicalRequest)
 	if canonical.Code != http.StatusOK {
 		t.Fatalf("canonical fare estimate status = %d; body = %s", canonical.Code, canonical.Body.String())
+	}
+	var estimate map[string]any
+	if err := json.Unmarshal(canonical.Body.Bytes(), &estimate); err != nil {
+		t.Fatalf("decode fare estimate: %v", err)
+	}
+	if estimate["fare_amount"] != float64(2600) {
+		t.Fatalf("three kilometer fare = %v, want 2600", estimate["fare_amount"])
 	}
 
 	legacy := httptest.NewRecorder()

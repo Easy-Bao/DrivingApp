@@ -20,6 +20,7 @@ type FareEstimateRequest struct {
 	OriginLongitude      *float64 `json:"origin_longitude"`
 	DestinationLatitude  *float64 `json:"destination_latitude"`
 	DestinationLongitude *float64 `json:"destination_longitude"`
+	FareDiscount         string   `json:"fare_discount"`
 }
 
 type FinalFareRequest struct {
@@ -29,6 +30,7 @@ type FinalFareRequest struct {
 	OriginLongitude      *float64 `json:"origin_longitude"`
 	DestinationLatitude  *float64 `json:"destination_latitude"`
 	DestinationLongitude *float64 `json:"destination_longitude"`
+	FareDiscount         string   `json:"fare_discount"`
 }
 
 type StatusRequest struct {

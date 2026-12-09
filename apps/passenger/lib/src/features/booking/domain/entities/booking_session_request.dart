@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:core_domain/core_domain.dart';
 import 'package:equatable/equatable.dart';
 import 'package:foundation/foundation.dart';
+import 'package:passenger/src/features/booking/domain/entities/fare_discount.dart';
 
 class const BookingSessionRequest({
   required this.pickupLatitude,
@@ -15,6 +16,7 @@ class const BookingSessionRequest({
   required this.durationMinutes,
   required this.customFareAmount,
   required this.passengerNote,
+  this.fareDiscount = FareDiscount.none,
   this.targetDriverId,
   this.idempotencyKey,
 }) extends Equatable {
@@ -28,6 +30,7 @@ class const BookingSessionRequest({
   final double durationMinutes;
   final int customFareAmount;
   final String passengerNote;
+  final FareDiscount fareDiscount;
   final int? targetDriverId;
   final String? idempotencyKey;
 
@@ -43,6 +46,7 @@ class const BookingSessionRequest({
         durationMinutes: durationMinutes,
         customFareAmount: customFareAmount,
         passengerNote: passengerNote,
+        fareDiscount: fareDiscount,
         targetDriverId: targetDriverId,
         idempotencyKey: idempotencyKey ?? this.idempotencyKey,
       );
@@ -58,6 +62,7 @@ class const BookingSessionRequest({
     'duration_minutes': durationMinutes,
     'custom_fare': customFareAmount,
     'passenger_note': passengerNote,
+    if (fareDiscount.applies) 'fare_discount': fareDiscount.wireValue,
     if (targetDriverId != null) 'target_driver_id': targetDriverId,
   };
 
@@ -84,6 +89,7 @@ class const BookingSessionRequest({
         customFareAmount:
             SafeParse.toNullableDouble(json['custom_fare'])?.round() ?? 0,
         passengerNote: SafeParse.toStringValue(json['passenger_note']),
+        fareDiscount: FareDiscount.fromWire(json['fare_discount']),
         targetDriverId: SafeParse.toNullableDouble(json['target_driver_id'])
             ?.round(),
       );
@@ -119,6 +125,7 @@ class const BookingSessionRequest({
     durationMinutes,
     customFareAmount,
     passengerNote,
+    fareDiscount,
     targetDriverId,
     idempotencyKey,
   ];

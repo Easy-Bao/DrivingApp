@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:foundation/foundation.dart';
+import 'package:passenger/src/features/booking/domain/entities/fare_discount.dart';
 import 'package:passenger/src/features/booking/domain/entities/fare_estimate.dart';
 import 'package:passenger/src/features/booking/domain/repositories/fare_repository.dart';
 
@@ -55,6 +56,7 @@ class FareEstimateCubit extends Cubit<FareEstimateState> {
     required double originLongitude,
     required double destinationLatitude,
     required double destinationLongitude,
+    FareDiscount discount = FareDiscount.none,
   }) {
     final requestKey = Object.hash(
       distanceKm,
@@ -63,6 +65,7 @@ class FareEstimateCubit extends Cubit<FareEstimateState> {
       originLongitude,
       destinationLatitude,
       destinationLongitude,
+      discount,
     );
     final activeRequest = _activeRequest;
     if (activeRequest != null && _activeRequestKey == requestKey) {
@@ -78,6 +81,7 @@ class FareEstimateCubit extends Cubit<FareEstimateState> {
       originLongitude: originLongitude,
       destinationLatitude: destinationLatitude,
       destinationLongitude: destinationLongitude,
+      discount: discount,
     );
     _activeRequest = request;
     _activeRequestKey = requestKey;
@@ -100,6 +104,7 @@ class FareEstimateCubit extends Cubit<FareEstimateState> {
     required double originLongitude,
     required double destinationLatitude,
     required double destinationLongitude,
+    required FareDiscount discount,
   }) async {
     if (!isClosed) emit(const FareEstimateLoading());
 
@@ -111,6 +116,7 @@ class FareEstimateCubit extends Cubit<FareEstimateState> {
         originLongitude: originLongitude,
         destinationLatitude: destinationLatitude,
         destinationLongitude: destinationLongitude,
+        discount: discount,
       );
       if (isClosed || revision != _requestRevision) return;
       result.fold(

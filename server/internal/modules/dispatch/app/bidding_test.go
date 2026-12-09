@@ -106,7 +106,7 @@ func TestCreateSessionRejectsPassengerWithActiveRide(t *testing.T) {
 			routeResolved = true
 			return dispatchapplication.RouteMetrics{DistanceKm: 5, DurationMinutes: 15}, nil
 		},
-		CalculateFare: func(float64, float64) int64 {
+		CalculateFare: func(dispatchapplication.FareQuery) int64 {
 			fareCalculated = true
 			return 3500
 		},
@@ -152,7 +152,7 @@ func TestCreateSessionUsesServerOwnedStatusAndExpiration(t *testing.T) {
 		) (dispatchapplication.RouteMetrics, error) {
 			return dispatchapplication.RouteMetrics{DistanceKm: 4, DurationMinutes: 12}, nil
 		},
-		CalculateFare: func(float64, float64) int64 { return 3500 },
+		CalculateFare: func(dispatchapplication.FareQuery) int64 { return 3500 },
 		Config:        dispatchapplication.DefaultConfig(),
 		Now:           func() time.Time { return now },
 	})
@@ -189,9 +189,9 @@ func TestCreateSessionUsesAuthoritativeRouteAndCustomFare(t *testing.T) {
 		) (dispatchapplication.RouteMetrics, error) {
 			return dispatchapplication.RouteMetrics{DistanceKm: 4, DurationMinutes: 20}, nil
 		},
-		CalculateFare: func(distanceKm, durationMinutes float64) int64 {
-			if distanceKm != 4 || durationMinutes != 20 {
-				t.Fatalf("fare inputs = (%.2f km, %.2f min), want (4, 20)", distanceKm, durationMinutes)
+		CalculateFare: func(query dispatchapplication.FareQuery) int64 {
+			if query.DistanceKm != 4 || query.DurationMinutes != 20 {
+				t.Fatalf("fare inputs = (%.2f km, %.2f min), want (4, 20)", query.DistanceKm, query.DurationMinutes)
 			}
 			return 4000
 		},
@@ -215,6 +215,40 @@ func TestCreateSessionUsesAuthoritativeRouteAndCustomFare(t *testing.T) {
 	}
 }
 
+func TestCreateSessionPricesPickupAndDeclaredDiscount(t *testing.T) {
+	store := &biddingStoreStub{}
+	var priced dispatchapplication.FareQuery
+	service := dispatchapplication.NewService(dispatchapplication.Dependencies{
+		Store: store,
+		ResolveRoute: func(context.Context, float64, float64, float64, float64, float64, float64) (dispatchapplication.RouteMetrics, error) {
+			return dispatchapplication.RouteMetrics{DistanceKm: 5.3, DurationMinutes: 12}, nil
+		},
+		CalculateFare: func(query dispatchapplication.FareQuery) int64 {
+			priced = query
+			return 3500
+		},
+	})
+
+	created, err := service.CreateSession(context.Background(), dispatchdomain.BidSession{
+		PassengerID:      101,
+		PickupLatitude:   7.8256,
+		PickupLongitude:  123.4596,
+		DropoffLatitude:  7.8257,
+		DropoffLongitude: 123.4370,
+		FareDiscount:     ridedomain.FareDiscountStudent,
+	})
+	if err != nil {
+		t.Fatalf("CreateSession() error = %v", err)
+	}
+	if priced.PickupLatitude != 7.8256 || priced.PickupLongitude != 123.4596 ||
+		priced.Discount != ridedomain.FareDiscountStudent || priced.DistanceKm != 5.3 {
+		t.Fatalf("fare query = %+v, want pickup, authoritative distance, and student discount", priced)
+	}
+	if created.OfferedFareAmount != 3500 || created.FareDiscount != ridedomain.FareDiscountStudent {
+		t.Fatalf("created session = %+v, want discounted fare and declared category", created)
+	}
+}
+
 func TestCreateSessionRejectsCustomFareBelowMinimum(t *testing.T) {
 	store := &biddingStoreStub{}
 	customFare := int64(3999)
@@ -223,7 +257,7 @@ func TestCreateSessionRejectsCustomFareBelowMinimum(t *testing.T) {
 		ResolveRoute: func(context.Context, float64, float64, float64, float64, float64, float64) (dispatchapplication.RouteMetrics, error) {
 			return dispatchapplication.RouteMetrics{DistanceKm: 4, DurationMinutes: 20}, nil
 		},
-		CalculateFare: func(float64, float64) int64 { return 4000 },
+		CalculateFare: func(dispatchapplication.FareQuery) int64 { return 4000 },
 	})
 
 	_, err := service.CreateSession(context.Background(), dispatchdomain.BidSession{
@@ -249,7 +283,7 @@ func TestCreateSessionPreservesRouteResolutionError(t *testing.T) {
 		ResolveRoute: func(context.Context, float64, float64, float64, float64, float64, float64) (dispatchapplication.RouteMetrics, error) {
 			return dispatchapplication.RouteMetrics{}, context.Canceled
 		},
-		CalculateFare: func(float64, float64) int64 { return 4000 },
+		CalculateFare: func(dispatchapplication.FareQuery) int64 { return 4000 },
 	})
 
 	_, err := service.CreateSession(context.Background(), dispatchdomain.BidSession{
@@ -276,7 +310,7 @@ func TestCreateSessionPublishesToPassengerAndTargetDriver(t *testing.T) {
 		ResolveRoute: func(context.Context, float64, float64, float64, float64, float64, float64) (dispatchapplication.RouteMetrics, error) {
 			return dispatchapplication.RouteMetrics{DistanceKm: 5, DurationMinutes: 15}, nil
 		},
-		CalculateFare:  func(float64, float64) int64 { return 3500 },
+		CalculateFare:  func(dispatchapplication.FareQuery) int64 { return 3500 },
 		EventPublisher: publisher,
 	})
 
@@ -313,7 +347,7 @@ func TestCreateOpenSessionPublishesToDriverPool(t *testing.T) {
 		ResolveRoute: func(context.Context, float64, float64, float64, float64, float64, float64) (dispatchapplication.RouteMetrics, error) {
 			return dispatchapplication.RouteMetrics{DistanceKm: 5, DurationMinutes: 15}, nil
 		},
-		CalculateFare:  func(float64, float64) int64 { return 3500 },
+		CalculateFare:  func(dispatchapplication.FareQuery) int64 { return 3500 },
 		EventPublisher: publisher,
 	})
 
@@ -686,7 +720,7 @@ func TestCreateSessionRejectsIdenticalPickupAndDropoff(t *testing.T) {
 		ResolveRoute: func(context.Context, float64, float64, float64, float64, float64, float64) (dispatchapplication.RouteMetrics, error) {
 			return dispatchapplication.RouteMetrics{DistanceKm: 0, DurationMinutes: 0}, nil
 		},
-		CalculateFare: func(float64, float64) int64 { return 2500 },
+		CalculateFare: func(dispatchapplication.FareQuery) int64 { return 2500 },
 	})
 
 	_, err := service.CreateSession(context.Background(), dispatchdomain.BidSession{
@@ -750,7 +784,7 @@ func TestCreateSessionRejectsInvalidTargetDriverAndExcessiveCustomFare(t *testin
 			ResolveRoute: func(context.Context, float64, float64, float64, float64, float64, float64) (dispatchapplication.RouteMetrics, error) {
 				return dispatchapplication.RouteMetrics{DistanceKm: 5, DurationMinutes: 15}, nil
 			},
-			CalculateFare: func(float64, float64) int64 { return 4000 },
+			CalculateFare: func(dispatchapplication.FareQuery) int64 { return 4000 },
 		})
 	}
 
@@ -931,7 +965,7 @@ func TestCreateSessionRejectsOverlongTextBeforeAnyRouteLookup(t *testing.T) {
 					routeLookups++
 					return dispatchapplication.RouteMetrics{DistanceKm: 4, DurationMinutes: 20}, nil
 				},
-				CalculateFare: func(float64, float64) int64 { return 4000 },
+				CalculateFare: func(dispatchapplication.FareQuery) int64 { return 4000 },
 			})
 			session.PassengerID = 101
 			session.PickupLatitude, session.PickupLongitude = 14.5, 121.0

@@ -12,6 +12,7 @@ type BidSessionRequest struct {
 	DurationMinutes  float64 `json:"duration_minutes"`
 	TargetDriverID   *int    `json:"target_driver_id"`
 	CustomFareAmount *int64  `json:"custom_fare"`
+	FareDiscount     string  `json:"fare_discount"`
 }
 
 type BidOfferRequest struct {

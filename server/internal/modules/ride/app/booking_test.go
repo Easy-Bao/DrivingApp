@@ -38,8 +38,8 @@ func TestServiceCreateWithDetailsUsesAuthoritativeMetrics(t *testing.T) {
 		) (booking.RouteMetrics, error) {
 			return booking.RouteMetrics{DistanceKm: 4, DurationMinutes: 20}, nil
 		},
-		CalculateFare: func(distanceKm, durationMinutes float64) int64 {
-			return int64(distanceKm*100 + durationMinutes*10)
+		CalculateFare: func(query booking.FareQuery) int64 {
+			return int64(query.DistanceKm*100 + query.DurationMinutes*10)
 		},
 		PublishRide: func(_ context.Context, eventType event.Type, _ domain.Ride, _ map[string]any) {
 			published = eventType
@@ -69,7 +69,7 @@ func TestServiceCreateWithDetailsUsesAuthoritativeMetrics(t *testing.T) {
 
 func TestServiceEstimateFareValidatesRouteInputs(t *testing.T) {
 	service := booking.NewBookingService(booking.BookingDependencies{
-		CalculateFare:    func(float64, float64) int64 { return 2500 },
+		CalculateFare:    func(booking.FareQuery) int64 { return 2500 },
 		HasRouteProvider: true,
 		ResolveRoute: func(
 			context.Context,
@@ -92,6 +92,7 @@ func TestServiceEstimateFareValidatesRouteInputs(t *testing.T) {
 		new(3.0),
 		0,
 		0,
+		domain.FareDiscountNone,
 	)
 	if !errors.Is(err, domain.ErrInvalidTrip) {
 		t.Fatalf("missing route coordinate error = %v, want invalid trip", err)
@@ -104,6 +105,7 @@ func TestServiceEstimateFareValidatesRouteInputs(t *testing.T) {
 		new(4.0),
 		0,
 		0,
+		domain.FareDiscountNone,
 	)
 	if err != nil {
 		t.Fatalf("EstimateFare returned error: %v", err)
@@ -120,6 +122,7 @@ func TestServiceEstimateFareValidatesRouteInputs(t *testing.T) {
 		new(2.0),
 		0,
 		0,
+		domain.FareDiscountNone,
 	)
 	if !errors.Is(err, domain.ErrInvalidTrip) {
 		t.Fatalf("identical coordinates error = %v, want invalid trip", err)
@@ -129,7 +132,7 @@ func TestServiceEstimateFareValidatesRouteInputs(t *testing.T) {
 func TestServiceEstimateFareCachesAuthoritativeTrafficMetrics(t *testing.T) {
 	routeCalls := 0
 	service := booking.NewBookingService(booking.BookingDependencies{
-		CalculateFare:    func(float64, float64) int64 { return 2500 },
+		CalculateFare:    func(booking.FareQuery) int64 { return 2500 },
 		HasRouteProvider: true,
 		ResolveRoute: func(
 			context.Context,
@@ -154,6 +157,7 @@ func TestServiceEstimateFareCachesAuthoritativeTrafficMetrics(t *testing.T) {
 			new(4.0),
 			0,
 			0,
+			domain.FareDiscountNone,
 		)
 		if err != nil {
 			t.Fatalf("EstimateFare returned error: %v", err)
@@ -199,7 +203,7 @@ func TestServiceCreateWithDetailsRejectsPassengerWithActiveRide(t *testing.T) {
 			routeResolved = true
 			return booking.RouteMetrics{DistanceKm: 5, DurationMinutes: 15}, nil
 		},
-		CalculateFare: func(float64, float64) int64 {
+		CalculateFare: func(booking.FareQuery) int64 {
 			fareCalculated = true
 			return 3000
 		},
@@ -255,7 +259,7 @@ func TestServiceFareRouteSingleflightLeaderCancellation(t *testing.T) {
 	allowRouteToFinish := make(chan struct{})
 
 	service := booking.NewBookingService(booking.BookingDependencies{
-		CalculateFare:    func(distanceKm, durationMinutes float64) int64 { return 2500 },
+		CalculateFare:    func(booking.FareQuery) int64 { return 2500 },
 		HasRouteProvider: true,
 		ResolveRoute: func(
 			_ context.Context,
@@ -279,6 +283,7 @@ func TestServiceFareRouteSingleflightLeaderCancellation(t *testing.T) {
 			new(40.1),
 			0,
 			0,
+			domain.FareDiscountNone,
 		)
 		leaderDone <- err
 	}()
@@ -299,6 +304,7 @@ func TestServiceFareRouteSingleflightLeaderCancellation(t *testing.T) {
 			new(40.1),
 			0,
 			0,
+			domain.FareDiscountNone,
 		)
 		followerDone <- struct {
 			metrics booking.RouteMetrics
@@ -333,7 +339,7 @@ func TestServiceFareRouteSingleflightPanicSafety(t *testing.T) {
 	routeStarted := make(chan struct{})
 	followerJoined := make(chan struct{})
 	service := booking.NewBookingService(booking.BookingDependencies{
-		CalculateFare:    func(float64, float64) int64 { return 2500 },
+		CalculateFare:    func(booking.FareQuery) int64 { return 2500 },
 		HasRouteProvider: true,
 		ResolveRoute: func(
 			_ context.Context,
@@ -362,6 +368,7 @@ func TestServiceFareRouteSingleflightPanicSafety(t *testing.T) {
 			new(8.0),
 			0,
 			0,
+			domain.FareDiscountNone,
 		)
 		followerDone <- err
 	}()
@@ -378,6 +385,7 @@ func TestServiceFareRouteSingleflightPanicSafety(t *testing.T) {
 			new(8.0),
 			0,
 			0,
+			domain.FareDiscountNone,
 		)
 	}()
 
@@ -399,6 +407,7 @@ func TestServiceFareRouteSingleflightPanicSafety(t *testing.T) {
 		new(8.0),
 		0,
 		0,
+		domain.FareDiscountNone,
 	)
 	if err != nil {
 		t.Fatalf("retry after panic failed: %v", err)

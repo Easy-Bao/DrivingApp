@@ -29,7 +29,7 @@ type fareRouteFlight struct {
 	err     error
 }
 
-type FareCalculator func(distanceKm, durationMinutes float64) int64
+type FareCalculator func(FareQuery) int64
 
 type RideEventPublisher func(ctx context.Context, eventType event.Type, ride domain.Ride, payload map[string]any)
 
@@ -139,7 +139,12 @@ func (service *BookingService) CreateWithDetails(ctx context.Context, ride domai
 	}
 	ride.DistanceKm = metrics.DistanceKm
 	ride.DurationMinutes = metrics.DurationMinutes
-	ride.FareAmount = service.calculateFare(metrics.DistanceKm, metrics.DurationMinutes)
+	ride.FareAmount = service.calculateFare(FareQuery{
+		DistanceKm:      metrics.DistanceKm,
+		DurationMinutes: metrics.DurationMinutes,
+		PickupLatitude:  &ride.PickupLatitude,
+		PickupLongitude: &ride.PickupLongitude,
+	})
 	if ride.FareAmount <= 0 {
 		return domain.Ride{}, domain.ErrInvalidTrip
 	}
@@ -162,6 +167,7 @@ func (service *BookingService) EstimateFare(
 	ctx context.Context,
 	originLatitude, originLongitude, destinationLatitude, destinationLongitude *float64,
 	distanceKm, durationMinutes float64,
+	discount domain.FareDiscount,
 ) (RouteMetrics, int64, error) {
 	if service.calculateFare == nil {
 		return RouteMetrics{}, 0, errUnavailable
@@ -190,7 +196,13 @@ func (service *BookingService) EstimateFare(
 		if err != nil {
 			return RouteMetrics{}, 0, fmt.Errorf("resolve authoritative fare route: %w", err)
 		}
-		fare := service.calculateFare(metrics.DistanceKm, metrics.DurationMinutes)
+		fare := service.calculateFare(FareQuery{
+			DistanceKm:      metrics.DistanceKm,
+			DurationMinutes: metrics.DurationMinutes,
+			PickupLatitude:  originLatitude,
+			PickupLongitude: originLongitude,
+			Discount:        discount,
+		})
 		if fare <= 0 {
 			return RouteMetrics{}, 0, domain.ErrInvalidTrip
 		}
@@ -207,7 +219,13 @@ func (service *BookingService) EstimateFare(
 		return RouteMetrics{}, 0, err
 	}
 	metrics := RouteMetrics{DistanceKm: distanceKm, DurationMinutes: durationMinutes}
-	fare := service.calculateFare(distanceKm, durationMinutes)
+	fare := service.calculateFare(FareQuery{
+		DistanceKm:      distanceKm,
+		DurationMinutes: durationMinutes,
+		PickupLatitude:  originLatitude,
+		PickupLongitude: originLongitude,
+		Discount:        discount,
+	})
 	if fare <= 0 {
 		return RouteMetrics{}, 0, domain.ErrInvalidTrip
 	}

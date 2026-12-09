@@ -410,6 +410,7 @@ extension _BookingBlocSessionCreation on BookingBloc {
       duration: '${request.durationMinutes.round()} min',
       pickupAddress: request.pickupName,
       passengerNote: request.passengerNote,
+      fareDiscount: request.fareDiscount,
     );
     _pickupLat = request.pickupLatitude;
     _pickupLng = request.pickupLongitude;
@@ -438,6 +439,7 @@ extension _BookingBlocSessionCreation on BookingBloc {
       targetDriverId: targetDriverId,
       customFareAmount: (trip.fare * 100).round(),
       passengerNote: trip.passengerNote,
+      fareDiscount: trip.fareDiscount,
     );
   }
 }

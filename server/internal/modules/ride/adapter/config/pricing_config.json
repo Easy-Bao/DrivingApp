@@ -1,7 +1,15 @@
 {
-  "baseFareAmount": 2500,
-  "perKilometerAmount": 100,
-  "perMinuteAmount": 50,
+  "baseFareAmount": 2000,
+  "baseDistanceKm": 1,
+  "perKilometerAmount": 300,
+  "perMinuteAmount": 0,
+  "airportSurchargeAmount": 400,
+  "airportPickupZone": {
+    "latitude": 7.8256,
+    "longitude": 123.4596,
+    "radiusMeters": 1000
+  },
+  "fareDiscountAmount": 400,
   "platformCommissionBPS": 1500,
   "ratingPricingConfig": {
     "minimumRatingThreshold": 4.5,

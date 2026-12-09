@@ -22,7 +22,15 @@ const (
 	_maxProposedFareCentavos     = 5_000_00
 )
 
-type FareCalculator func(distanceKm, durationMinutes float64) int64
+type FareQuery struct {
+	DistanceKm      float64
+	DurationMinutes float64
+	PickupLatitude  float64
+	PickupLongitude float64
+	Discount        ridedomain.FareDiscount
+}
+
+type FareCalculator func(FareQuery) int64
 
 type Dependencies struct {
 	Store             BiddingStore
@@ -116,7 +124,13 @@ func (service *Service) CreateSession(ctx context.Context, session dispatchdomai
 	session.DistanceKm = metrics.DistanceKm
 	session.DurationMinutes = metrics.DurationMinutes
 
-	minimumFare := service.calculateFare(metrics.DistanceKm, metrics.DurationMinutes)
+	minimumFare := service.calculateFare(FareQuery{
+		DistanceKm:      metrics.DistanceKm,
+		DurationMinutes: metrics.DurationMinutes,
+		PickupLatitude:  session.PickupLatitude,
+		PickupLongitude: session.PickupLongitude,
+		Discount:        session.FareDiscount,
+	})
 	if minimumFare <= 0 {
 		return dispatchdomain.BidSession{}, ridedomain.ErrInvalidTrip
 	}

@@ -62,6 +62,7 @@ class RideSelectionPage extends StatefulWidget {
 
 class _RideSelectionPageState extends State<RideSelectionPage> {
   late int _selectedTipAmount;
+  FareDiscount _fareDiscount = FareDiscount.none;
   final TextEditingController _customFareController = TextEditingController();
   final TextEditingController _notesController = TextEditingController();
   FareEstimate? _fareResult;
@@ -295,6 +296,21 @@ class _RideSelectionPageState extends State<RideSelectionPage> {
       originLongitude: pickup.lng,
       destinationLatitude: widget.destination.latitude,
       destinationLongitude: widget.destination.longitude,
+      discount: _fareDiscount,
+    );
+  }
+
+  void _onDiscountSelected(FareDiscount discount) {
+    if (!mounted || discount == _fareDiscount) return;
+    setState(() => _fareDiscount = discount);
+    final distanceKm = _effectiveDistanceKm;
+    final durationMinutes = _effectiveDurationMinutes;
+    if (distanceKm == null || durationMinutes == null) return;
+    unawaited(
+      _fetchServerFareQuotes(
+        distanceKm: distanceKm,
+        durationMinutes: durationMinutes,
+      ),
     );
   }
 
@@ -382,7 +398,10 @@ class _RideSelectionPageState extends State<RideSelectionPage> {
 
     final fare = _selectedFare;
     final minimumFare = _minimumFare;
-    if (fare == null || minimumFare == null || fare < minimumFare) {
+    if (fare == null ||
+        minimumFare == null ||
+        fare < minimumFare ||
+        _fareEstimateCubit.state is FareEstimateLoading) {
       return;
     }
     final totalFare = fare + _selectedTipAmount;
@@ -427,6 +446,7 @@ class _RideSelectionPageState extends State<RideSelectionPage> {
           pickupLat: pickup.lat,
           pickupLng: pickup.lng,
           passengerNote: passengerNote,
+          fareDiscount: _fareDiscount,
         ),
       ).push<void>(context);
     } finally {
@@ -473,6 +493,7 @@ class _RideSelectionPageState extends State<RideSelectionPage> {
             pickupLat: activeSearch.pickupLat,
             pickupLng: activeSearch.pickupLng,
             passengerNote: trip.passengerNote,
+            fareDiscount: trip.fareDiscount,
           ),
         ).push<void>(context),
       );
@@ -629,7 +650,7 @@ class _RideSelectionPageState extends State<RideSelectionPage> {
                 break;
               case FareEstimateLoading():
                 setState(() {
-                  _isLoadingFare = true;
+                  _isLoadingFare = _fareResult == null;
                   _fareError = null;
                   _customFareError = null;
                 });
@@ -704,6 +725,8 @@ class _RideSelectionPageState extends State<RideSelectionPage> {
                       onNotesChanged: _onNotesChanged,
                       selectedTipAmount: _selectedTipAmount,
                       onTipSelected: _onTipSelected,
+                      selectedDiscount: _fareDiscount,
+                      onDiscountSelected: _onDiscountSelected,
                       totalFare: _totalFare,
                       onPageBackPressed: () =>
                           context.popOrGoRoute(const HomeRoute()),

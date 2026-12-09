@@ -39,4 +39,26 @@ void main() {
       throwsA(isA<FormatException>()),
     );
   });
+
+  test('reads the airport surcharge and defaults it to zero', () {
+    final airport = FareEstimate.fromJson(const {
+      'base_fare': 20,
+      'distance_charge': 15,
+      'time_charge': 0,
+      'surge_charge': 0,
+      'airport_surcharge': 4,
+      'total_fare': 39,
+    });
+    expect(airport.airportSurcharge, 4);
+    expect(airport.toJson()['airport_surcharge'], 4);
+
+    final downtown = FareEstimate.fromJson(const {
+      'base_fare': 20,
+      'distance_charge': 15,
+      'time_charge': 0,
+      'surge_charge': 0,
+      'total_fare': 35,
+    });
+    expect(downtown.airportSurcharge, 0);
+  });
 }

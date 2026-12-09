@@ -8,7 +8,7 @@ import 'package:passenger/src/features/booking/presentation/widgets/ride_fare_de
 import 'package:passenger/src/features/booking/presentation/widgets/ride_options_loading_view.dart';
 import 'package:passenger/src/features/booking/presentation/widgets/ride_options_sub_views.dart';
 
-enum _RideOptionsView { summary, offer, tip, note, fareDetails }
+enum _RideOptionsView { summary, offer, tip, discount, note, fareDetails }
 
 class RideOptionsPanel extends StatefulWidget {
   const RideOptionsPanel({
@@ -29,6 +29,8 @@ class RideOptionsPanel extends StatefulWidget {
     required this.onNotesChanged,
     required this.selectedTipAmount,
     required this.onTipSelected,
+    required this.selectedDiscount,
+    required this.onDiscountSelected,
     required this.totalFare,
     this.isExpanded = false,
     this.requiresSignIn = false,
@@ -52,6 +54,8 @@ class RideOptionsPanel extends StatefulWidget {
   final ValueChanged<String> onNotesChanged;
   final int selectedTipAmount;
   final ValueChanged<int> onTipSelected;
+  final FareDiscount selectedDiscount;
+  final ValueChanged<FareDiscount> onDiscountSelected;
   final double totalFare;
   final bool isExpanded;
   final bool requiresSignIn;
@@ -326,12 +330,16 @@ class _RideOptionsPanelState extends State<RideOptionsPanel> {
                   ? 'Tip ${formatPesoAmount(widget.selectedTipAmount.toDouble())}'
                   : 'Tip';
               final noteLabel = note.isNotEmpty ? 'Note added' : 'Note';
+              final hasDiscount = widget.selectedDiscount.applies;
+              final discountLabel = hasDiscount
+                  ? widget.selectedDiscount.label
+                  : 'Discount';
               final optionTextStyle = context.textStyles.labelMedium?.tabular
                   .copyWith(fontWeight: FontWeight.w500);
               final fitsInRow = appLabelsFitSingleLine(
                 context,
-                labels: [offerLabel, tipLabel, noteLabel],
-                maxCellWidth: (constraints.maxWidth - 20) / 3,
+                labels: [offerLabel, tipLabel, discountLabel, noteLabel],
+                maxCellWidth: (constraints.maxWidth - 30) / 4,
                 style: optionTextStyle,
                 horizontalAllowance: AppSpacing.md * 2 + 4,
               );
@@ -347,6 +355,12 @@ class _RideOptionsPanelState extends State<RideOptionsPanel> {
                 isActive: widget.selectedTipAmount > 0,
                 onTap: () => _showView(_RideOptionsView.tip),
               );
+              final discountButton = _buildActionButton(
+                key: const ValueKey('fare-discount-trigger'),
+                label: discountLabel,
+                isActive: hasDiscount,
+                onTap: () => _showView(_RideOptionsView.discount),
+              );
               final noteButton = _buildActionButton(
                 key: const ValueKey('trip-note-trigger'),
                 label: noteLabel,
@@ -360,6 +374,8 @@ class _RideOptionsPanelState extends State<RideOptionsPanel> {
                     const SizedBox(width: 10),
                     Expanded(child: tipButton),
                     const SizedBox(width: 10),
+                    Expanded(child: discountButton),
+                    const SizedBox(width: 10),
                     Expanded(child: noteButton),
                   ],
                 );
@@ -370,6 +386,7 @@ class _RideOptionsPanelState extends State<RideOptionsPanel> {
                 children: [
                   IntrinsicWidth(child: offerButton),
                   IntrinsicWidth(child: tipButton),
+                  IntrinsicWidth(child: discountButton),
                   IntrinsicWidth(child: noteButton),
                 ],
               );
@@ -431,6 +448,15 @@ class _RideOptionsPanelState extends State<RideOptionsPanel> {
           },
           onBackToSummary: _backToSummary,
         );
+      case _RideOptionsView.discount:
+        return RideDiscountSubView(
+          selectedDiscount: widget.selectedDiscount,
+          onDiscountSelected: (discount) {
+            widget.onDiscountSelected(discount);
+            setState(() {});
+          },
+          onBackToSummary: _backToSummary,
+        );
       case _RideOptionsView.note:
         return RideNoteSubView(
           notesController: widget.notesController,
@@ -448,6 +474,7 @@ class _RideOptionsPanelState extends State<RideOptionsPanel> {
           fareResult: fareResult,
           offeredFare: _enteredFare ?? fareResult.totalFare,
           tipAmount: widget.selectedTipAmount,
+          discount: widget.selectedDiscount,
           totalFare: widget.totalFare,
           onBackPressed: _backToSummary,
         );
@@ -648,6 +675,8 @@ class _RideOptionsPanelPreviewHostState
           onNotesChanged: (_) {},
           selectedTipAmount: 0,
           onTipSelected: (_) {},
+          selectedDiscount: FareDiscount.none,
+          onDiscountSelected: (_) {},
           totalFare: _fareResult.totalFare,
           onBookPressed: () {},
         ),

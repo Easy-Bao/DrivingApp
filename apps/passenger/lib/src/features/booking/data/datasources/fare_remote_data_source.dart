@@ -10,6 +10,7 @@ abstract class FareRemoteDataSource() {
     required double originLongitude,
     required double destinationLatitude,
     required double destinationLongitude,
+    FareDiscount discount = FareDiscount.none,
   });
 }
 
@@ -24,6 +25,7 @@ class FareRemoteDataSourceImpl(this._dio) implements FareRemoteDataSource {
     required double originLongitude,
     required double destinationLatitude,
     required double destinationLongitude,
+    FareDiscount discount = FareDiscount.none,
   }) async {
     final response = await _dio.post<Map<String, dynamic>>(
       '/api/v1/fares/estimate',
@@ -34,6 +36,7 @@ class FareRemoteDataSourceImpl(this._dio) implements FareRemoteDataSource {
         'origin_longitude': originLongitude,
         'destination_latitude': destinationLatitude,
         'destination_longitude': destinationLongitude,
+        if (discount.applies) 'fare_discount': discount.wireValue,
       },
     );
     return FareEstimateDto.fromJson(response.data ?? const <String, dynamic>{})

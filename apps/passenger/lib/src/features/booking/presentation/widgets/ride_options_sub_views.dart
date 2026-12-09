@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:foundation/foundation.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:passenger/src/features/booking/domain/entities/fare_discount.dart';
+import 'package:passenger/src/features/booking/presentation/widgets/ride_discount_selector.dart';
 import 'package:passenger/src/features/booking/presentation/widgets/ride_panel_header.dart';
 import 'package:passenger/src/features/booking/presentation/widgets/ride_tip_selector.dart';
 
@@ -126,6 +128,47 @@ class RideTipSubView extends StatelessWidget {
         const SizedBox(height: AppSpacing.xl),
         FilledButton(
           key: const ValueKey('tip-save-button'),
+          onPressed: onBackToSummary,
+          style: AppQuietInteraction.filledButtonStyle(context),
+          child: const Text('Done'),
+        ),
+      ],
+    );
+  }
+}
+
+class RideDiscountSubView extends StatelessWidget {
+  const RideDiscountSubView({
+    super.key,
+    required this.selectedDiscount,
+    required this.onDiscountSelected,
+    required this.onBackToSummary,
+  });
+
+  final FareDiscount selectedDiscount;
+  final ValueChanged<FareDiscount> onDiscountSelected;
+  final VoidCallback onBackToSummary;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        RidePanelHeader(
+          closeKey: const ValueKey('panel-back'),
+          onClose: onBackToSummary,
+          title: 'Fare discount',
+          details: 'Show a valid ID to your driver.',
+        ),
+        const SizedBox(height: AppSpacing.xl),
+        RideDiscountSelector(
+          selectedDiscount: selectedDiscount,
+          onDiscountSelected: onDiscountSelected,
+        ),
+        const SizedBox(height: AppSpacing.xl),
+        FilledButton(
+          key: const ValueKey('discount-save-button'),
           onPressed: onBackToSummary,
           style: AppQuietInteraction.filledButtonStyle(context),
           child: const Text('Done'),

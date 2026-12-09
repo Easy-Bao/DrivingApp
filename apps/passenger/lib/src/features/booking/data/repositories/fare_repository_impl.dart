@@ -16,6 +16,7 @@ final class FareRepositoryImpl({required this._remoteDataSource})
     required double originLongitude,
     required double destinationLatitude,
     required double destinationLongitude,
+    FareDiscount discount = FareDiscount.none,
   }) async {
     if (!_validCoordinate(originLatitude, originLongitude) ||
         !_validCoordinate(destinationLatitude, destinationLongitude) ||
@@ -33,6 +34,7 @@ final class FareRepositoryImpl({required this._remoteDataSource})
         originLongitude: originLongitude,
         destinationLatitude: destinationLatitude,
         destinationLongitude: destinationLongitude,
+        discount: discount,
       );
       if (!fare.totalFare.isFinite || fare.totalFare <= 0) {
         return const Err(ValidationFailure('The fare response is invalid.'));

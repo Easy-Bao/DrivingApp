@@ -22,6 +22,8 @@ void main() {
     VoidCallback? onRetryFare,
     int selectedTipAmount = 0,
     ValueChanged<int>? onTipSelected,
+    FareDiscount selectedDiscount = FareDiscount.none,
+    ValueChanged<FareDiscount>? onDiscountSelected,
     String passengerName = 'Avery Cruz',
     String? offeredFare,
     double? totalFare,
@@ -53,6 +55,8 @@ void main() {
         onNotesChanged: (_) {},
         selectedTipAmount: selectedTipAmount,
         onTipSelected: onTipSelected ?? (_) {},
+        selectedDiscount: selectedDiscount,
+        onDiscountSelected: onDiscountSelected ?? (_) {},
         totalFare: totalFare ?? result?.totalFare ?? 0,
         isExpanded: isExpanded,
         scrollController: scrollController,
@@ -257,6 +261,8 @@ void main() {
               onNotesChanged: (_) {},
               selectedTipAmount: 0,
               onTipSelected: (_) {},
+              selectedDiscount: FareDiscount.none,
+              onDiscountSelected: (_) {},
               totalFare: double.tryParse(offerController.text) ?? 28.17,
             ),
           ),
@@ -357,6 +363,64 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('fare-details')), findsNothing);
     expect(find.byKey(const ValueKey('trip-summary-card')), findsOneWidget);
+  });
+
+  testWidgets('selects a fare discount from the discount view', (tester) async {
+    var selectedDiscount = FareDiscount.none;
+    await tester.pumpWidget(
+      StatefulBuilder(
+        builder: (context, setState) => buildPanel(
+          selectedDiscount: selectedDiscount,
+          onDiscountSelected: (discount) =>
+              setState(() => selectedDiscount = discount),
+        ),
+      ),
+    );
+
+    expect(find.text('Discount'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('fare-discount-trigger')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Fare discount'), findsOneWidget);
+    expect(find.text('Show a valid ID to your driver.'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('fare-discount-senior')));
+    await tester.pump();
+    expect(selectedDiscount, FareDiscount.senior);
+
+    await tester.tap(find.byKey(const ValueKey('discount-save-button')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Fare discount'), findsNothing);
+    expect(find.text('Senior'), findsOneWidget);
+  });
+
+  testWidgets('itemizes the airport pickup and declared discount', (
+    tester,
+  ) async {
+    const adjustedFare = FareEstimate(
+      baseFare: 20,
+      distanceCharge: 15,
+      timeCharge: 0,
+      surgeCharge: 0,
+      airportSurcharge: 4,
+      fareDiscount: 4,
+      totalFare: 35,
+    );
+    await tester.pumpWidget(
+      buildPanel(result: adjustedFare, selectedDiscount: FareDiscount.pwd),
+    );
+
+    final fareSummary = find.byKey(const ValueKey('fare-summary'));
+    await tester.ensureVisible(fareSummary);
+    await tester.tap(fareSummary);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Time'), findsNothing);
+    expect(find.text('Airport pickup'), findsOneWidget);
+    expect(find.text('+₱4.00'), findsOneWidget);
+    expect(find.text('PWD discount'), findsOneWidget);
+    expect(find.text('-₱4.00'), findsOneWidget);
   });
 
   testWidgets('selects a tip from the tip view', (tester) async {

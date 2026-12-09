@@ -67,6 +67,11 @@ func (handler *Handler) CreateSession(w http.ResponseWriter, r *http.Request) {
 		response.Error(w, http.StatusBadRequest, "invalid bid session")
 		return
 	}
+	fareDiscount, err := ridedomain.ParseFareDiscount(input.FareDiscount)
+	if err != nil {
+		response.Error(w, http.StatusBadRequest, "Choose a valid fare discount.")
+		return
+	}
 	session, err := handler.service.CreateSession(r.Context(), dispatchdomain.BidSession{
 		PassengerID: passengerID,
 
@@ -81,6 +86,7 @@ func (handler *Handler) CreateSession(w http.ResponseWriter, r *http.Request) {
 		DurationMinutes:  input.DurationMinutes,
 		TargetDriverID:   input.TargetDriverID,
 		CustomFareAmount: input.CustomFareAmount,
+		FareDiscount:     fareDiscount,
 	})
 	if err != nil {
 		response.Error(w, dispatchErrorStatus(err), safeDispatchError(err))

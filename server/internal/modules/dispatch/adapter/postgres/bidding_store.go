@@ -111,6 +111,7 @@ func (repository *Store) CreateSession(
 		DistanceKm:       value.DistanceKm,
 		DurationMinutes:  value.DurationMinutes,
 		OfferedFare:      value.OfferedFareAmount,
+		FareDiscount:     pgutil.ToNonEmptyText(string(value.FareDiscount)),
 		Status:           value.Status,
 		TargetDriverID:   targetDriverID,
 		ExpiresAt:        pgutil.ToTimestamptz(value.ExpiresAt),

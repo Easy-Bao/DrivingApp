@@ -147,6 +147,11 @@ func (handler *Handler) Estimate(w http.ResponseWriter, r *http.Request) {
 		response.Error(w, http.StatusBadRequest, "invalid fare input")
 		return
 	}
+	discount, err := domain.ParseFareDiscount(input.FareDiscount)
+	if err != nil {
+		response.Error(w, rideErrorStatus(err), safeRideError(err))
+		return
+	}
 	metrics, total, err := handler.service.Fare(
 		r.Context(),
 		input.OriginLatitude,
@@ -155,23 +160,37 @@ func (handler *Handler) Estimate(w http.ResponseWriter, r *http.Request) {
 		input.DestinationLongitude,
 		input.DistanceKm,
 		input.DurationMinutes,
+		discount,
 	)
 	if err != nil {
 		response.Error(w, rideErrorStatus(err), safeRideError(err))
 		return
 	}
-	config := handler.service.PricingConfig()
-	base := float64(config.BaseFareAmount) / 100
-	distanceCharge := metrics.DistanceKm * float64(config.PerKilometerAmount) / 100
-	timeCharge := metrics.DurationMinutes * float64(config.PerMinuteAmount) / 100
-	response.JSON(w, http.StatusOK, map[string]any{
-		"base_fare":       base,
-		"distance_charge": distanceCharge,
-		"time_charge":     timeCharge,
-		"surge_charge":    float64(0),
-		"fare_amount":     total,
-		"total_fare":      float64(total) / 100,
+	breakdown, ok := handler.service.PricingConfig().FareBreakdown(application.FareQuery{
+		DistanceKm:      metrics.DistanceKm,
+		DurationMinutes: metrics.DurationMinutes,
+		PickupLatitude:  input.OriginLatitude,
+		PickupLongitude: input.OriginLongitude,
+		Discount:        discount,
 	})
+	if !ok || breakdown.TotalAmount != total {
+		breakdown = application.FareBreakdown{BaseAmount: total, TotalAmount: total}
+	}
+	response.JSON(w, http.StatusOK, map[string]any{
+		"base_fare":         pesos(breakdown.BaseAmount),
+		"distance_charge":   pesos(breakdown.DistanceAmount),
+		"time_charge":       pesos(breakdown.TimeAmount),
+		"surge_charge":      float64(0),
+		"airport_surcharge": pesos(breakdown.AirportSurchargeAmount),
+		"fare_discount":     pesos(breakdown.DiscountAmount),
+		"distance_km":       metrics.DistanceKm,
+		"fare_amount":       total,
+		"total_fare":        pesos(total),
+	})
+}
+
+func pesos(centavos int64) float64 {
+	return float64(centavos) / 100
 }
 
 const fareConfigCacheControl = "private, max-age=300"
@@ -206,6 +225,11 @@ func (handler *Handler) CalculateFinal(w http.ResponseWriter, r *http.Request) {
 		response.Error(w, http.StatusBadRequest, "invalid final fare input")
 		return
 	}
+	discount, err := domain.ParseFareDiscount(input.FareDiscount)
+	if err != nil {
+		response.Error(w, rideErrorStatus(err), safeRideError(err))
+		return
+	}
 	metrics, fare, err := handler.service.Fare(
 		r.Context(),
 		input.OriginLatitude,
@@ -214,6 +238,7 @@ func (handler *Handler) CalculateFinal(w http.ResponseWriter, r *http.Request) {
 		input.DestinationLongitude,
 		input.DistanceKm,
 		input.DurationMinutes,
+		discount,
 	)
 	if err != nil {
 		response.Error(w, rideErrorStatus(err), safeRideError(err))
@@ -283,6 +308,7 @@ func rideErrorStatus(err error) int {
 	case errors.Is(err, domain.ErrRideNotFound):
 		return http.StatusNotFound
 	case errors.Is(err, domain.ErrInvalidTrip),
+		errors.Is(err, domain.ErrInvalidFareDiscount),
 		errors.Is(err, domain.ErrInvalidSettlement),
 		errors.Is(err, domain.ErrInvalidCancellation),
 		errors.Is(err, domain.ErrInvalidEmergencyStop),
@@ -321,6 +347,8 @@ func safeRideError(err error) string {
 		return "Ride not found."
 	case errors.Is(err, domain.ErrInvalidTrip):
 		return "The route details are invalid."
+	case errors.Is(err, domain.ErrInvalidFareDiscount):
+		return "Choose a valid fare discount."
 	case errors.Is(err, domain.ErrInvalidSettlement):
 		return "The cash amount or payment outcome is invalid."
 	case errors.Is(err, domain.ErrRouteUnavailable):
