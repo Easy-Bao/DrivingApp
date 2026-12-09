@@ -140,16 +140,10 @@ class _RideDetailsPageState extends State<RideDetailsPage> {
 
   Future<void> _openDriverChat(RideDetailsState state) async {
     final rideId = _rideId;
-    final retrievedRideData = state.ride;
-    if (rideId == null ||
-        retrievedRideData == null ||
-        state.passengerId.isEmpty) {
-      return;
-    }
+    if (rideId == null || state.passengerId.isEmpty) return;
 
-    final driverId =
-        state.counterparty?.userId ?? retrievedRideData.driverId ?? '';
-    if (driverId.isEmpty) return;
+    final driverId = state.counterparty?.userId ?? state.ride?.driverId ?? '';
+    if (driverId.trim().isEmpty) return;
 
     try {
       if (mounted) {
@@ -160,7 +154,7 @@ class _RideDetailsPageState extends State<RideDetailsPage> {
               userId: state.passengerId,
               peerId: driverId,
               peerName: SafeParse.toStringValue(
-                state.counterparty?.name ?? retrievedRideData.driverName,
+                state.counterparty?.name ?? state.ride?.driverName,
                 'Driver',
               ),
             ),
