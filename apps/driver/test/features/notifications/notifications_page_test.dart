@@ -2,6 +2,7 @@ import 'package:design_system/design_system.dart';
 import 'package:driver/src/features/notifications/domain/entities/driver_notification.dart';
 import 'package:driver/src/features/notifications/domain/repositories/notifications_repository.dart';
 import 'package:driver/src/features/notifications/presentation/bloc/notifications_cubit.dart';
+import 'package:driver/src/features/notifications/presentation/bloc/notifications_state.dart';
 import 'package:driver/src/features/notifications/presentation/pages/notifications_page.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -63,5 +64,32 @@ void main() {
 
     expect(cubit.state.items.single.isRead, isTrue);
     expect(find.text('Mark all read'), findsNothing);
+  });
+
+  testWidgets('shows skeleton placeholders while notifications load', (
+    tester,
+  ) async {
+    final cubit = NotificationsCubit(repository: _MockRepository())
+      ..emit(const NotificationsState(isLoading: true));
+    addTearDown(cubit.close);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.main,
+        home: BlocProvider.value(
+          value: cubit,
+          child: const NotificationsPage(),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.byType(LinearProgressIndicator), findsNothing);
+    expect(
+      find.byKey(
+        const ValueKey<String>('driver-notifications-loading-skeleton'),
+      ),
+      findsOneWidget,
+    );
   });
 }

@@ -10,6 +10,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:skeletonizer/skeletonizer.dart';
 
 class const DocumentUploadPage({super.key, this.pickPhoto, this.onBack})
     extends StatefulWidget {
@@ -298,33 +299,33 @@ class _DocumentUploadPageState extends State<DocumentUploadPage> {
                     ),
                     curve: AppMotion.easeOut,
                     alignment: Alignment.topCenter,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        if (state.isLoadingSummary) ...[
-                          const SizedBox(height: AppSpacing.md),
-                          const LinearProgressIndicator(minHeight: 2),
-                        ],
-                        if (state.summaryMessage
-                            case final summaryMessage?) ...[
-                          const SizedBox(height: AppSpacing.md),
-                          AppErrorBanner(
-                            message: summaryMessage,
-                            onRetry: () => unawaited(
-                              BlocProvider.of<DocumentUploadCubit>(context)
-                                  .loadSummary(),
+                    child: state.summaryMessage != null
+                        ? Padding(
+                            padding: const EdgeInsets.only(top: AppSpacing.md),
+                            child: AppErrorBanner(
+                              message: state.summaryMessage!,
+                              onRetry: () => unawaited(
+                                BlocProvider.of<DocumentUploadCubit>(context)
+                                    .loadSummary(),
+                              ),
                             ),
-                          ),
-                        ],
-                      ],
-                    ),
+                          )
+                        : const SizedBox.shrink(),
                   ),
                   const SizedBox(height: AppSpacing.lg),
-                  DocumentTypeSelector(
-                    selected: _type,
-                    summary: state.summary,
-                    enabled: !state.isUploading,
-                    onSelected: _selectType,
+                  Skeletonizer(
+                    key: const ValueKey<String>(
+                      'driver-document-summary-skeleton',
+                    ),
+                    enabled: state.isLoadingSummary && !state.hasLoadedSummary,
+                    child: DocumentTypeSelector(
+                      selected: _type,
+                      summary: state.summary,
+                      enabled:
+                          !state.isUploading &&
+                          !(state.isLoadingSummary && !state.hasLoadedSummary),
+                      onSelected: _selectType,
+                    ),
                   ),
                   const SizedBox(height: AppSpacing.lg),
                   DocumentPhotoPreview(

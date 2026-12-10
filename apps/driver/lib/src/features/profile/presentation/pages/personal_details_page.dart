@@ -6,9 +6,16 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:skeletonizer/skeletonizer.dart';
 
 class const PersonalDetailsPage({super.key, this.onBack})
     extends StatelessWidget {
+  static const _loadingAccount = AccountSnapshot(
+    name: 'Driver Name',
+    phone: '+63 917 000 0000',
+    email: 'driver@example.com',
+  );
+
   final VoidCallback? onBack;
 
   @override
@@ -33,114 +40,135 @@ class const PersonalDetailsPage({super.key, this.onBack})
             color: colorScheme.outlineVariant.withValues(alpha: 0.65),
           );
 
-          return LayoutBuilder(
-            builder: (context, constraints) {
-              final horizontalPadding = constraints.maxWidth < 360
-                  ? AppLayout.pagePadding
-                  : AppLayout.pagePaddingWide;
-              return ListView(
-                physics: const ClampingScrollPhysics(),
-                padding: EdgeInsets.fromLTRB(
-                  horizontalPadding,
-                  AppSpacing.xl,
-                  horizontalPadding,
-                  AppSpacing.xxxl,
-                ),
-                children: [
-                  _PersonalDetailsHeader(account: account),
-                  const SizedBox(height: AppSpacing.xxxl),
-                  AnimatedSize(
-                    duration: AppMotion.resolveDuration(
-                      context,
-                      AppMotion.fast,
+          final isInitialLoading = state.isLoading && account.isEmpty;
+          final displayedAccount = isInitialLoading ? _loadingAccount : account;
+
+          return RefreshIndicator(
+            color: colorScheme.onSurface,
+            onRefresh: () => BlocProvider.of<AccountCubit>(context).load(),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final horizontalPadding = constraints.maxWidth < 360
+                    ? AppLayout.pagePadding
+                    : AppLayout.pagePaddingWide;
+                final detailContent = Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _PersonalDetailsHeader(account: displayedAccount),
+                    const SizedBox(height: AppSpacing.xxxl),
+                    AnimatedSize(
+                      duration: AppMotion.resolveDuration(
+                        context,
+                        AppMotion.fast,
+                      ),
+                      curve: AppMotion.easeOut,
+                      alignment: Alignment.topCenter,
+                      child: state.errorMessage != null
+                          ? Padding(
+                              padding: const EdgeInsets.only(
+                                bottom: AppSpacing.lg,
+                              ),
+                              child: AppErrorBanner(
+                                message: state.errorMessage!,
+                                onRetry: () =>
+                                    BlocProvider.of<AccountCubit>(context)
+                                        .load(),
+                                onDismiss: () =>
+                                    BlocProvider.of<AccountCubit>(context)
+                                        .dismissError(),
+                              ),
+                            )
+                          : const SizedBox.shrink(),
                     ),
-                    curve: AppMotion.easeOut,
-                    alignment: Alignment.topCenter,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        if (state.isLoading) ...[
-                          const LinearProgressIndicator(minHeight: 2),
-                          const SizedBox(height: AppSpacing.lg),
-                        ],
-                        if (state.errorMessage case final errorMessage?) ...[
-                          AppErrorBanner(
-                            message: errorMessage,
-                            onRetry: () =>
-                                BlocProvider.of<AccountCubit>(context).load(),
-                            onDismiss: () =>
-                                BlocProvider.of<AccountCubit>(context)
-                                    .dismissError(),
+                    hairline,
+                    _ContactDetailRow(
+                      icon: LucideIcons.user_round,
+                      label: 'Full name',
+                      value: displayedAccount.name,
+                      isVerifiedLocked: true,
+                    ),
+                    insetHairline,
+                    _ContactDetailRow(
+                      icon: LucideIcons.phone,
+                      label: 'Mobile number',
+                      value: displayedAccount.phone,
+                      isVerifiedLocked: true,
+                      useTabular: true,
+                    ),
+                    insetHairline,
+                    _ContactDetailRow(
+                      icon: LucideIcons.mail,
+                      label: 'Email',
+                      value: displayedAccount.email,
+                      isVerifiedLocked: true,
+                    ),
+                    hairline,
+                  ],
+                );
+                return ListView(
+                  physics: const AlwaysScrollableScrollPhysics(
+                    parent: ClampingScrollPhysics(),
+                  ),
+                  padding: EdgeInsets.fromLTRB(
+                    horizontalPadding,
+                    AppSpacing.xl,
+                    horizontalPadding,
+                    AppSpacing.xxxl,
+                  ),
+                  children: [
+                    if (isInitialLoading)
+                      ExcludeSemantics(
+                        child: Skeletonizer(
+                          key: const ValueKey<String>(
+                            'driver-personal-details-loading',
                           ),
-                          const SizedBox(height: AppSpacing.lg),
-                        ],
-                      ],
-                    ),
-                  ),
-                  hairline,
-                  _ContactDetailRow(
-                    icon: LucideIcons.user_round,
-                    label: 'Full name',
-                    value: account.name,
-                    isVerifiedLocked: true,
-                  ),
-                  insetHairline,
-                  _ContactDetailRow(
-                    icon: LucideIcons.phone,
-                    label: 'Mobile number',
-                    value: account.phone,
-                    isVerifiedLocked: true,
-                    useTabular: true,
-                  ),
-                  insetHairline,
-                  _ContactDetailRow(
-                    icon: LucideIcons.mail,
-                    label: 'Email',
-                    value: account.email,
-                    isVerifiedLocked: true,
-                  ),
-                  hairline,
-                  const SizedBox(height: AppSpacing.xl),
-                  Container(
-                    padding: const EdgeInsets.all(AppSpacing.lg),
-                    decoration: BoxDecoration(
-                      color: colorScheme.surfaceContainerLowest,
-                      borderRadius: BorderRadius.circular(AppRadius.lg),
-                      border: Border.all(
-                        color: colorScheme.outlineVariant.withValues(
-                          alpha: 0.75,
+                          child: detailContent,
+                        ),
+                      )
+                    else
+                      detailContent,
+                    const SizedBox(height: AppSpacing.xl),
+                    Container(
+                      padding: const EdgeInsets.all(AppSpacing.lg),
+                      decoration: BoxDecoration(
+                        color: colorScheme.surfaceContainerLowest,
+                        borderRadius: BorderRadius.circular(AppRadius.lg),
+                        border: Border.all(
+                          color: colorScheme.outlineVariant.withValues(
+                            alpha: 0.75,
+                          ),
                         ),
                       ),
-                    ),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Padding(
-                          padding: const EdgeInsets.only(top: 2),
-                          child: ExcludeSemantics(
-                            child: Icon(
-                              LucideIcons.lock_keyhole,
-                              size: 15,
-                              color: colorScheme.onSurfaceVariant,
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.only(top: 2),
+                            child: ExcludeSemantics(
+                              child: Icon(
+                                LucideIcons.lock_keyhole,
+                                size: 15,
+                                color: colorScheme.onSurfaceVariant,
+                              ),
                             ),
                           ),
-                        ),
-                        const SizedBox(width: AppSpacing.sm + 2),
-                        Expanded(
-                          child: Text(
-                            'Phone number and email are verified account identifiers and can’t be edited here.',
-                            style: context.textStyles.bodySmall?.copyWith(
-                              color: colorScheme.onSurfaceVariant,
-                              height: 1.45,
+                          const SizedBox(width: AppSpacing.sm + 2),
+                          Expanded(
+                            child: Text(
+                              'Phone number and email are verified account identifiers and can’t be edited here.',
+                              style: context.textStyles.bodySmall?.copyWith(
+                                color: colorScheme.onSurfaceVariant,
+                                height: 1.45,
+                              ),
                             ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
-                ],
-              );
-            },
+                  ],
+                );
+              },
+            ),
           );
         },
       ),

@@ -8,6 +8,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:skeletonizer/skeletonizer.dart';
 
 class const NotificationsPage({super.key, this.now}) extends StatelessWidget {
   final DateTime Function()? now;
@@ -85,7 +86,7 @@ class const NotificationsPage({super.key, this.now}) extends StatelessWidget {
                           : const SizedBox.shrink(),
                     ),
                     if (state.isLoading && state.items.isEmpty)
-                      const LinearProgressIndicator(minHeight: 2)
+                      const _NotificationsLoadingSkeleton()
                     else if (state.hasLoaded && state.items.isEmpty)
                       Padding(
                         padding: const EdgeInsets.only(top: AppSpacing.xxxl),
@@ -290,6 +291,57 @@ class const _NotificationRow({
               ],
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class const _NotificationsLoadingSkeleton() extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final hairlineColor = context.colorScheme.outlineVariant.withValues(
+      alpha: 0.65,
+    );
+    return ExcludeSemantics(
+      child: Skeletonizer.zone(
+        key: const ValueKey<String>('driver-notifications-loading-skeleton'),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (var index = 0; index < 3; index++) ...[
+              const Padding(
+                padding: EdgeInsets.symmetric(
+                  horizontal: AppSpacing.xs,
+                  vertical: AppSpacing.md,
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Padding(
+                      padding: EdgeInsets.only(top: 6),
+                      child: Bone.circle(size: 8),
+                    ),
+                    SizedBox(width: AppSpacing.md),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Bone.text(width: 150, fontSize: 14),
+                          SizedBox(height: AppSpacing.xs),
+                          Bone.multiText(lines: 2, fontSize: 13),
+                          SizedBox(height: AppSpacing.xs),
+                          Bone.text(width: 64, fontSize: 12),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (index != 2)
+                Divider(height: 1, thickness: 1, color: hairlineColor),
+            ],
+          ],
         ),
       ),
     );

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -11,15 +12,21 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:foundation/foundation.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:skeletonizer/skeletonizer.dart';
 
 class _FakeDocumentRepository implements DocumentRepository {
-  _FakeDocumentRepository({this.documents = const <DriverDocument>[]});
+  _FakeDocumentRepository({
+    this.documents = const <DriverDocument>[],
+    this.summaryCompleter,
+  });
 
   final List<DriverDocument> documents;
+  final Completer<Result<DriverDocumentSummary, Failure>>? summaryCompleter;
   int uploadCount = 0;
 
   @override
   Future<Result<DriverDocumentSummary, Failure>> fetchSummary() async =>
+      summaryCompleter?.future ??
       Ok(DriverDocumentSummary.fromDocuments(documents));
 
   @override
@@ -287,6 +294,43 @@ void main() {
       find.byKey(const ValueKey('driver-document-photo-preview')),
       findsNothing,
     );
+  });
+
+  testWidgets('skeletonizes document types while loading summary', (
+    tester,
+  ) async {
+    final completer = Completer<Result<DriverDocumentSummary, Failure>>();
+    final cubit = DocumentUploadCubit(
+      _FakeDocumentRepository(summaryCompleter: completer),
+    );
+    addTearDown(cubit.close);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.main,
+        home: BlocProvider.value(
+          value: cubit,
+          child: const DocumentUploadPage(),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.byType(LinearProgressIndicator), findsNothing);
+    final loadingSkeleton = tester.widget<Skeletonizer>(
+      find.byKey(const ValueKey<String>('driver-document-summary-skeleton')),
+    );
+    expect(loadingSkeleton.enabled, isTrue);
+
+    completer.complete(
+      Ok(DriverDocumentSummary.fromDocuments(const <DriverDocument>[])),
+    );
+    await tester.pumpAndSettle();
+
+    final loadedSkeleton = tester.widget<Skeletonizer>(
+      find.byKey(const ValueKey<String>('driver-document-summary-skeleton')),
+    );
+    expect(loadedSkeleton.enabled, isFalse);
   });
 }
 

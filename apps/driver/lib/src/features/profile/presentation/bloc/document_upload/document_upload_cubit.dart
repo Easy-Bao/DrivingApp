@@ -14,6 +14,7 @@ class const DocumentUploadState({
     <DriverDocumentType, DriverDocument>{},
   ),
   this.isLoadingSummary = false,
+  this.hasLoadedSummary = false,
   this.summaryMessage,
 }) extends Equatable {
   final DocumentUploadStatus status;
@@ -21,6 +22,7 @@ class const DocumentUploadState({
   final String? message;
   final DriverDocumentSummary summary;
   final bool isLoadingSummary;
+  final bool hasLoadedSummary;
   final String? summaryMessage;
 
   bool get isUploading => status == DocumentUploadStatus.uploading;
@@ -31,6 +33,7 @@ class const DocumentUploadState({
     String? Function()? message,
     DriverDocumentSummary? summary,
     bool? isLoadingSummary,
+    bool? hasLoadedSummary,
     String? Function()? summaryMessage,
   }) => DocumentUploadState(
     status: status ?? this.status,
@@ -38,6 +41,7 @@ class const DocumentUploadState({
     message: message != null ? message() : this.message,
     summary: summary ?? this.summary,
     isLoadingSummary: isLoadingSummary ?? this.isLoadingSummary,
+    hasLoadedSummary: hasLoadedSummary ?? this.hasLoadedSummary,
     summaryMessage: summaryMessage != null
         ? summaryMessage()
         : this.summaryMessage,
@@ -50,6 +54,7 @@ class const DocumentUploadState({
     message,
     summary,
     isLoadingSummary,
+    hasLoadedSummary,
     summaryMessage,
   ];
 }
@@ -71,8 +76,13 @@ class DocumentUploadCubit extends Cubit<DocumentUploadState> {
           summaryMessage: () => ErrorHandler.getErrorMessage(failure),
         ),
       ),
-      (summary) =>
-          emit(state.copyWith(isLoadingSummary: false, summary: summary)),
+      (summary) => emit(
+        state.copyWith(
+          isLoadingSummary: false,
+          hasLoadedSummary: true,
+          summary: summary,
+        ),
+      ),
     );
   }
 

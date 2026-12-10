@@ -8,6 +8,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:foundation/foundation.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:skeletonizer/skeletonizer.dart';
 
 class _FakeProfileRepository(this.account) implements ProfileRepository {
   AccountSnapshot account;
@@ -102,4 +103,43 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets('uses skeleton placeholders instead of a linear loading bar', (
+    tester,
+  ) async {
+    final repository = _FakeProfileRepository(const AccountSnapshot());
+    final cubit = AccountCubit(repository: repository)
+      ..emit(const AccountState(isLoading: true));
+    addTearDown(cubit.close);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.main,
+        home: BlocProvider<AccountCubit>.value(
+          value: cubit,
+          child: PersonalDetailsPage(onBack: () {}),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.byType(LinearProgressIndicator), findsNothing);
+    expect(find.byType(RefreshIndicator), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey<String>('driver-personal-details-loading')),
+      findsOneWidget,
+    );
+
+    cubit.emit(
+      const AccountState(
+        isLoading: true,
+        account: AccountSnapshot(name: 'Bao Driver', email: 'bao@example.com'),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.byType(LinearProgressIndicator), findsNothing);
+    expect(find.byType(Skeletonizer), findsNothing);
+    expect(find.text('Bao Driver'), findsOneWidget);
+  });
 }

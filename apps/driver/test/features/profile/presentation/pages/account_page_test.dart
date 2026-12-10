@@ -4,12 +4,14 @@ import 'package:design_system/design_system.dart';
 import 'package:driver/src/features/profile/domain/entities/account_snapshot.dart';
 import 'package:driver/src/features/profile/domain/repositories/profile_repository.dart';
 import 'package:driver/src/features/profile/presentation/bloc/account/account_cubit.dart';
+import 'package:driver/src/features/profile/presentation/bloc/account/account_state.dart';
 import 'package:driver/src/features/profile/presentation/pages/account_page.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:foundation/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:skeletonizer/skeletonizer.dart';
 
 class _MockProfileRepository extends Mock implements ProfileRepository {}
 
@@ -169,4 +171,44 @@ void main() {
     expect(title.style?.color, AppTheme.main.colorScheme.onSurface);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets(
+    'replaces line loading with profile skeleton on cold load and stays quiet while refreshing cached data',
+    (tester) async {
+      final cubit = AccountCubit(repository: repository)
+        ..emit(const AccountState(isLoading: true));
+      addTearDown(cubit.close);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.main,
+          home: BlocProvider.value(
+            value: cubit,
+            child: const AccountPage(onLogout: _noopLogout),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      expect(find.byType(LinearProgressIndicator), findsNothing);
+      expect(find.byType(RefreshIndicator), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey<String>('driver-account-profile-loading')),
+        findsOneWidget,
+      );
+
+      cubit.emit(
+        const AccountState(
+          isLoading: true,
+          account: AccountSnapshot(name: 'Bao Driver', phone: '+639170000001'),
+        ),
+      );
+      await tester.pump();
+
+      expect(find.byType(LinearProgressIndicator), findsNothing);
+      expect(find.byType(Skeletonizer), findsNothing);
+      expect(find.text('Bao Driver'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

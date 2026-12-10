@@ -13,6 +13,7 @@ import 'package:driver/src/features/settings/settings_routes.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:skeletonizer/skeletonizer.dart';
 
 class const AccountPage({super.key, required this.onLogout})
     extends StatefulWidget {
@@ -23,7 +24,14 @@ class const AccountPage({super.key, required this.onLogout})
 }
 
 class _AccountPageState extends State<AccountPage> {
+  static const _loadingAccount = AccountSnapshot(
+    name: 'Driver Name',
+    phone: '+63 917 000 0000',
+  );
+
   bool _isLoggingOut = false;
+
+  static void _noop() {}
 
   @override
   Widget build(BuildContext context) {
@@ -39,183 +47,201 @@ class _AccountPageState extends State<AccountPage> {
                     ? AppLayout.pagePadding
                     : AppLayout.pagePaddingWide;
                 return BlocBuilder<AccountCubit, AccountState>(
-                  builder: (context, state) => SingleChildScrollView(
-                    key: const ValueKey<String>('driver-account-scroll'),
-                    physics: const ClampingScrollPhysics(),
-                    padding: EdgeInsets.fromLTRB(
-                      horizontalPadding,
-                      AppSpacing.sm,
-                      horizontalPadding,
-                      AppSpacing.xxxl,
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        const AppPageHeader(title: 'Account'),
-                        const SizedBox(height: AppSpacing.xxl),
-                        AccountProfileHeader(
-                          account: state.account,
-                          onTap: () => unawaited(
-                            const DriverPersonalDetailsRoute().push<void>(
-                              context,
-                            ),
-                          ),
+                  builder: (context, state) {
+                    final showProfileSkeleton =
+                        state.isLoading && state.account.isEmpty;
+                    return RefreshIndicator(
+                      color: context.colorScheme.onSurface,
+                      onRefresh: () =>
+                          BlocProvider.of<AccountCubit>(context).load(),
+                      child: SingleChildScrollView(
+                        key: const ValueKey<String>('driver-account-scroll'),
+                        physics: const AlwaysScrollableScrollPhysics(
+                          parent: ClampingScrollPhysics(),
                         ),
-                        AnimatedSize(
-                          duration: AppMotion.resolveDuration(
-                            context,
-                            AppMotion.fast,
-                          ),
-                          curve: AppMotion.easeOut,
-                          alignment: Alignment.topCenter,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              if (state.isLoading) ...[
-                                const SizedBox(height: AppSpacing.md),
-                                const LinearProgressIndicator(minHeight: 2),
-                              ],
-                              if (state.errorMessage
-                                  case final errorMessage?) ...[
-                                const SizedBox(height: AppSpacing.lg),
-                                AppErrorBanner(
-                                  message: errorMessage,
-                                  onRetry: () => unawaited(
-                                    BlocProvider.of<AccountCubit>(context)
-                                        .load(),
+                        padding: EdgeInsets.fromLTRB(
+                          horizontalPadding,
+                          AppSpacing.sm,
+                          horizontalPadding,
+                          AppSpacing.xxxl,
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            const AppPageHeader(title: 'Account'),
+                            const SizedBox(height: AppSpacing.xxl),
+                            if (showProfileSkeleton)
+                              const ExcludeSemantics(
+                                child: Skeletonizer(
+                                  key: ValueKey<String>(
+                                    'driver-account-profile-loading',
                                   ),
-                                  onDismiss: () =>
-                                      BlocProvider.of<AccountCubit>(context)
-                                          .dismissError(),
+                                  child: AccountProfileHeader(
+                                    account: _loadingAccount,
+                                    onTap: _noop,
+                                  ),
+                                ),
+                              )
+                            else
+                              AccountProfileHeader(
+                                account: state.account,
+                                onTap: () => unawaited(
+                                  const DriverPersonalDetailsRoute().push<void>(
+                                    context,
+                                  ),
+                                ),
+                              ),
+                            AnimatedSize(
+                              duration: AppMotion.resolveDuration(
+                                context,
+                                AppMotion.fast,
+                              ),
+                              curve: AppMotion.easeOut,
+                              alignment: Alignment.topCenter,
+                              child: state.errorMessage != null
+                                  ? Padding(
+                                      padding: const EdgeInsets.only(
+                                        top: AppSpacing.lg,
+                                      ),
+                                      child: AppErrorBanner(
+                                        message: state.errorMessage!,
+                                        onRetry: () => unawaited(
+                                          BlocProvider.of<AccountCubit>(context)
+                                              .load(),
+                                        ),
+                                        onDismiss: () =>
+                                            BlocProvider.of<AccountCubit>(
+                                              context,
+                                            ).dismissError(),
+                                      ),
+                                    )
+                                  : const SizedBox.shrink(),
+                            ),
+                            const SizedBox(height: AppSpacing.xxl),
+                            Divider(
+                              height: 1,
+                              thickness: 1,
+                              color: context.colorScheme.outlineVariant
+                                  .withValues(alpha: 0.7),
+                            ),
+                            const SizedBox(height: AppSpacing.xxl),
+                            AppSettingsSection(
+                              label: 'Driver details',
+                              children: [
+                                AppSettingsNavigationTile(
+                                  icon: LucideIcons.car_front,
+                                  title: 'Vehicle information',
+                                  subtitle: _vehicleSummary(state.account),
+                                  onTap: () => unawaited(
+                                    _openVehicleInformation(context),
+                                  ),
+                                ),
+                                AppSettingsNavigationTile(
+                                  icon: LucideIcons.file_check,
+                                  title: 'Documents',
+                                  subtitle:
+                                      'License, registration, insurance, ID',
+                                  onTap: () => unawaited(
+                                    const DriverDocumentsRoute().push<void>(
+                                      context,
+                                    ),
+                                  ),
+                                ),
+                                AppSettingsNavigationTile(
+                                  icon: LucideIcons.trending_up,
+                                  title: 'Performance',
+                                  subtitle: 'Ratings, trips, and earnings',
+                                  onTap: () => unawaited(
+                                    const DriverPerformanceRoute().push<void>(
+                                      context,
+                                    ),
+                                  ),
                                 ),
                               ],
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: AppSpacing.xxl),
-                        Divider(
-                          height: 1,
-                          thickness: 1,
-                          color: context.colorScheme.outlineVariant.withValues(
-                            alpha: 0.7,
-                          ),
-                        ),
-                        const SizedBox(height: AppSpacing.xxl),
-                        AppSettingsSection(
-                          label: 'Driver details',
-                          children: [
-                            AppSettingsNavigationTile(
-                              icon: LucideIcons.car_front,
-                              title: 'Vehicle information',
-                              subtitle: _vehicleSummary(state.account),
-                              onTap: () =>
-                                  unawaited(_openVehicleInformation(context)),
                             ),
-                            AppSettingsNavigationTile(
-                              icon: LucideIcons.file_check,
-                              title: 'Documents',
-                              subtitle: 'License, registration, insurance, ID',
-                              onTap: () => unawaited(
-                                const DriverDocumentsRoute().push<void>(
-                                  context,
+                            const SizedBox(height: AppSpacing.xxl),
+                            AppSettingsSection(
+                              label: 'Updates',
+                              children: [
+                                AppSettingsNavigationTile(
+                                  icon: LucideIcons.bell,
+                                  title: 'Notifications',
+                                  subtitle:
+                                      'Document reviews and account updates',
+                                  onTap: () => unawaited(
+                                    const DriverNotificationsRoute().push<void>(
+                                      context,
+                                    ),
+                                  ),
                                 ),
-                              ),
+                              ],
                             ),
-                            AppSettingsNavigationTile(
-                              icon: LucideIcons.trending_up,
-                              title: 'Performance',
-                              subtitle: 'Ratings, trips, and earnings',
-                              onTap: () => unawaited(
-                                const DriverPerformanceRoute().push<void>(
-                                  context,
+                            const SizedBox(height: AppSpacing.xxl),
+                            AppSettingsSection(
+                              label: 'Security',
+                              children: [
+                                AppSettingsNavigationTile(
+                                  icon: LucideIcons.lock,
+                                  title: 'Change password',
+                                  subtitle: 'Other devices will be signed out',
+                                  onTap: () => unawaited(
+                                    const DriverChangePasswordRoute()
+                                        .push<void>(context),
+                                  ),
                                 ),
-                              ),
+                                AppSettingsNavigationTile(
+                                  icon: LucideIcons.user_x,
+                                  title: 'Delete account',
+                                  subtitle: 'Remove your account and details',
+                                  onTap: () => unawaited(
+                                    const DriverDeleteAccountRoute().push<void>(
+                                      context,
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
+                            const SizedBox(height: AppSpacing.xxl),
+                            AppSettingsSection(
+                              label: 'Help and legal',
+                              children: [
+                                AppSettingsNavigationTile(
+                                  icon: LucideIcons.life_buoy,
+                                  title: 'Help and support',
+                                  subtitle: 'Common questions and contact',
+                                  onTap: () => unawaited(
+                                    const DriverHelpAndSupportRoute()
+                                        .push<void>(context),
+                                  ),
+                                ),
+                                AppSettingsNavigationTile(
+                                  icon: LucideIcons.file_text,
+                                  title: 'Terms of Service',
+                                  subtitle: 'Rules for using EasyRide',
+                                  onTap: () => unawaited(
+                                    const DriverTermsOfServiceRoute()
+                                        .push<void>(context),
+                                  ),
+                                ),
+                                AppSettingsNavigationTile(
+                                  icon: LucideIcons.shield,
+                                  title: 'Privacy Policy',
+                                  subtitle: 'What is collected and why',
+                                  onTap: () => unawaited(
+                                    const DriverPrivacyPolicyRoute().push<void>(
+                                      context,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: AppSpacing.xxxl),
+                            _buildLogoutButton(context),
                           ],
                         ),
-                        const SizedBox(height: AppSpacing.xxl),
-                        AppSettingsSection(
-                          label: 'Updates',
-                          children: [
-                            AppSettingsNavigationTile(
-                              icon: LucideIcons.bell,
-                              title: 'Notifications',
-                              subtitle: 'Document reviews and account updates',
-                              onTap: () => unawaited(
-                                const DriverNotificationsRoute().push<void>(
-                                  context,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: AppSpacing.xxl),
-                        AppSettingsSection(
-                          label: 'Security',
-                          children: [
-                            AppSettingsNavigationTile(
-                              icon: LucideIcons.lock,
-                              title: 'Change password',
-                              subtitle: 'Other devices will be signed out',
-                              onTap: () => unawaited(
-                                const DriverChangePasswordRoute().push<void>(
-                                  context,
-                                ),
-                              ),
-                            ),
-                            AppSettingsNavigationTile(
-                              icon: LucideIcons.user_x,
-                              title: 'Delete account',
-                              subtitle: 'Remove your account and details',
-                              onTap: () => unawaited(
-                                const DriverDeleteAccountRoute().push<void>(
-                                  context,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: AppSpacing.xxl),
-                        AppSettingsSection(
-                          label: 'Help and legal',
-                          children: [
-                            AppSettingsNavigationTile(
-                              icon: LucideIcons.life_buoy,
-                              title: 'Help and support',
-                              subtitle: 'Common questions and contact',
-                              onTap: () => unawaited(
-                                const DriverHelpAndSupportRoute().push<void>(
-                                  context,
-                                ),
-                              ),
-                            ),
-                            AppSettingsNavigationTile(
-                              icon: LucideIcons.file_text,
-                              title: 'Terms of Service',
-                              subtitle: 'Rules for using EasyRide',
-                              onTap: () => unawaited(
-                                const DriverTermsOfServiceRoute().push<void>(
-                                  context,
-                                ),
-                              ),
-                            ),
-                            AppSettingsNavigationTile(
-                              icon: LucideIcons.shield,
-                              title: 'Privacy Policy',
-                              subtitle: 'What is collected and why',
-                              onTap: () => unawaited(
-                                const DriverPrivacyPolicyRoute().push<void>(
-                                  context,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: AppSpacing.xxxl),
-                        _buildLogoutButton(context),
-                      ],
-                    ),
-                  ),
+                      ),
+                    );
+                  },
                 );
               },
             ),

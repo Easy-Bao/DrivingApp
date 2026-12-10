@@ -25,6 +25,9 @@ class AccountSnapshot extends Equatable {
   final double lifetimeEarnings;
   final double averageRating;
 
+  bool get isEmpty =>
+      name.trim().isEmpty && phone.trim().isEmpty && email.trim().isEmpty;
+
   @override
   List<Object?> get props => [
     name,
