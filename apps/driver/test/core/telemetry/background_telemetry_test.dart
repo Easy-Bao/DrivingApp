@@ -419,7 +419,6 @@ void main() {
         session.configure({
           'baseUrl': 'https://api.example.com',
           'appVisible': false,
-          'batteryOptimizationWarning': true,
         });
 
         expect(createdClients, 2);

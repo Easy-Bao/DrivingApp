@@ -63,7 +63,6 @@ class DriverBackgroundTelemetrySession {
   bool _sendingPresence = false;
   bool _pollingRideRequests = false;
   bool _appIsVisible = false;
-  bool _batteryOptimizationWarning = false;
   bool _isConfigured = false;
   Uri? _configuredBaseUri;
   Set<String> _activeRequestIds = <String>{};
@@ -142,7 +141,6 @@ class DriverBackgroundTelemetrySession {
     if (_isStopping) return;
     _appIsVisible = event?['appVisible'] == true;
     if (_hasStarted) _syncBackgroundWork();
-    _batteryOptimizationWarning = event?['batteryOptimizationWarning'] == true;
     final baseUrl = event?['baseUrl'] as String?;
     final parsed = Uri.tryParse(baseUrl ?? '');
     if (parsed == null || !_isValidTelemetryBaseUri(parsed)) {
@@ -280,13 +278,9 @@ class DriverBackgroundTelemetrySession {
       statusCode != 408 &&
       statusCode != 429;
 
-  String _idleNotificationContent() => _batteryOptimizationWarning
-      ? 'Battery saver may delay location updates. Change it from Account.'
-      : 'Sharing location while you are online.';
+  String _idleNotificationContent() => 'Sharing location while you are online.';
 
-  String _newRequestNotificationContent() => _batteryOptimizationWarning
-      ? 'New ride request available. Battery saver may delay location updates.'
-      : 'New ride request available.';
+  String _newRequestNotificationContent() => 'New ride request available.';
 
   Future<bool> _shouldContinueOnlineWork() {
     final inFlight = _onlineWorkCheck;

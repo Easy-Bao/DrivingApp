@@ -3,17 +3,13 @@ package com.zervx.easyride.driver
 import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
-import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.media.AudioManager
 import android.media.ToneGenerator
-import android.net.Uri
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
-import android.os.PowerManager
-import android.provider.Settings
 import android.util.Log
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -30,11 +26,6 @@ private const val DRIVER_ALERT_CHANNEL = "easyride/driver_alerts"
 private const val PLAY_INCOMING_RIDE_ALERT = "playIncomingRideAlert"
 private const val REQUEST_NOTIFICATION_PERMISSION = "requestNotificationPermission"
 private const val NOTIFICATION_PERMISSION_REQUEST_CODE = 4107
-private const val DRIVER_BATTERY_CHANNEL = "easyride/driver_battery"
-private const val IS_IGNORING_BATTERY_OPTIMIZATIONS =
-    "isIgnoringBatteryOptimizations"
-private const val OPEN_BATTERY_OPTIMIZATION_SETTINGS =
-    "openBatteryOptimizationSettings"
 private const val INCOMING_RIDE_TONE_MS = 800
 private const val LOG_TAG = "EasyRideDriver"
 
@@ -71,18 +62,6 @@ class MainActivity : FlutterActivity() {
                 }
                 REQUEST_NOTIFICATION_PERMISSION ->
                     result.success(requestNotificationPermission())
-                else -> result.notImplemented()
-            }
-        }
-        MethodChannel(
-            flutterEngine.dartExecutor.binaryMessenger,
-            DRIVER_BATTERY_CHANNEL,
-        ).setMethodCallHandler { call, result ->
-            when (call.method) {
-                IS_IGNORING_BATTERY_OPTIMIZATIONS ->
-                    result.success(isIgnoringBatteryOptimizations())
-                OPEN_BATTERY_OPTIMIZATION_SETTINGS ->
-                    result.success(openBatteryOptimizationSettings())
                 else -> result.notImplemented()
             }
         }
@@ -132,33 +111,6 @@ class MainActivity : FlutterActivity() {
             arrayOf(Manifest.permission.POST_NOTIFICATIONS),
             NOTIFICATION_PERMISSION_REQUEST_CODE,
         )
-        return false
-    }
-
-    private fun isIgnoringBatteryOptimizations(): Boolean {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return true
-        val powerManager = getSystemService(POWER_SERVICE) as? PowerManager
-            ?: return true
-        return powerManager.isIgnoringBatteryOptimizations(packageName)
-    }
-
-    private fun openBatteryOptimizationSettings(): Boolean {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return false
-        val intents = listOf(
-            Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS),
-            Intent(
-                Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                Uri.fromParts("package", packageName, null),
-            ),
-        )
-        for (intent in intents) {
-            try {
-                startActivity(intent)
-                return true
-            } catch (error: ActivityNotFoundException) {
-                Log.w(LOG_TAG, "Battery settings screen is unavailable", error)
-            }
-        }
         return false
     }
 

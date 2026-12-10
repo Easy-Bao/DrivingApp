@@ -67,10 +67,7 @@ void main() {
     final service = _SlowBootingService(acknowledges: true);
     Timer(const Duration(milliseconds: 300), service.boot);
 
-    await _telemetry(service).configureService(
-      serviceWasStarted: true,
-      batteryOptimizationWarning: false,
-    );
+    await _telemetry(service).configureService(serviceWasStarted: true);
 
     expect(service.booted, isTrue);
     expect(service.configures.length, greaterThan(1));
@@ -87,10 +84,7 @@ void main() {
       _telemetry(
         service,
         timeout: const Duration(milliseconds: 200),
-      ).configureService(
-        serviceWasStarted: true,
-        batteryOptimizationWarning: false,
-      ),
+      ).configureService(serviceWasStarted: true),
       throwsStateError,
     );
   });

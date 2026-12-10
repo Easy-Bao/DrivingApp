@@ -71,6 +71,8 @@ void main() {
     expect(find.text('Documents'), findsOneWidget);
     expect(find.text('License, registration, insurance, ID'), findsOneWidget);
     expect(find.text('APP SETTINGS'), findsNothing);
+    expect(find.text('DEVICE', skipOffstage: false), findsNothing);
+    expect(find.text('Battery use', skipOffstage: false), findsNothing);
     expect(find.text('Settings'), findsNothing);
     expect(find.text('Location, support, and app details'), findsNothing);
     expect(find.text('About EasyRide'), findsNothing);

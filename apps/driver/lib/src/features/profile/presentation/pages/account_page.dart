@@ -8,7 +8,6 @@ import 'package:driver/src/features/profile/domain/entities/account_snapshot.dar
 import 'package:driver/src/features/profile/presentation/bloc/account/account_cubit.dart';
 import 'package:driver/src/features/profile/presentation/bloc/account/account_state.dart';
 import 'package:driver/src/features/profile/presentation/widgets/account_profile_header.dart';
-import 'package:driver/src/features/profile/presentation/widgets/battery_usage_section.dart';
 import 'package:driver/src/features/profile/profile_routes.dart';
 import 'package:driver/src/features/settings/settings_routes.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -150,7 +149,6 @@ class _AccountPageState extends State<AccountPage> {
                             ),
                           ],
                         ),
-                        const BatteryUsageSection(),
                         const SizedBox(height: AppSpacing.xxl),
                         AppSettingsSection(
                           label: 'Security',
