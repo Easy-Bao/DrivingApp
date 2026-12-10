@@ -7,6 +7,7 @@ import 'package:driver/src/features/profile/presentation/bloc/document_upload/do
 import 'package:driver/src/features/profile/presentation/widgets/document_upload_widgets.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
@@ -360,40 +361,11 @@ class _DocumentUploadPageState extends State<DocumentUploadPage> {
                         : const SizedBox.shrink(),
                   ),
                   const SizedBox(height: AppSpacing.lg),
-                  OutlinedButton(
-                    key: const ValueKey('driver-document-choose-photo'),
-                    onPressed: state.isUploading
-                        ? null
-                        : () => _choosePhoto(source: ImageSource.camera),
-                    style: AppQuietInteraction.outlinedButtonStyle(context)
-                        .copyWith(
-                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                          backgroundColor: const WidgetStatePropertyAll(
-                            Colors.transparent,
-                          ),
-                        ),
-                    child: Text(
-                      _draftBytes == null ? 'Take a photo' : 'Retake photo',
-                      textAlign: TextAlign.center,
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.sm),
-                  OutlinedButton(
-                    key: const ValueKey('driver-document-choose-gallery'),
-                    onPressed: state.isUploading
-                        ? null
-                        : () => _choosePhoto(source: ImageSource.gallery),
-                    style: AppQuietInteraction.outlinedButtonStyle(context)
-                        .copyWith(
-                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                          backgroundColor: const WidgetStatePropertyAll(
-                            Colors.transparent,
-                          ),
-                        ),
-                    child: const Text(
-                      'Choose from gallery',
-                      textAlign: TextAlign.center,
-                    ),
+                  _buildPhotoSourceActions(
+                    context,
+                    availableWidth:
+                        constraints.maxWidth - (horizontalPadding * 2),
+                    isUploading: state.isUploading,
                   ),
                   const SizedBox(height: AppSpacing.md),
                   FilledButton(
@@ -424,6 +396,60 @@ class _DocumentUploadPageState extends State<DocumentUploadPage> {
           },
         );
       },
+    );
+  }
+
+  Widget _buildPhotoSourceActions(
+    BuildContext context, {
+    required double availableWidth,
+    required bool isUploading,
+  }) {
+    final buttonStyle = AppQuietInteraction.outlinedButtonStyle(context)
+        .copyWith(
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          backgroundColor: const WidgetStatePropertyAll(Colors.transparent),
+        );
+    final stackButtons =
+        availableWidth < 300 || MediaQuery.textScalerOf(context).scale(14) > 18;
+    final cameraButton = OutlinedButton.icon(
+      key: const ValueKey('driver-document-choose-photo'),
+      onPressed: isUploading
+          ? null
+          : () => _choosePhoto(source: ImageSource.camera),
+      style: buttonStyle,
+      icon: const Icon(LucideIcons.camera, size: 16),
+      label: Text(
+        _draftBytes == null ? 'Camera' : 'Retake',
+        textAlign: TextAlign.center,
+      ),
+    );
+    final galleryButton = OutlinedButton.icon(
+      key: const ValueKey('driver-document-choose-gallery'),
+      onPressed: isUploading
+          ? null
+          : () => _choosePhoto(source: ImageSource.gallery),
+      style: buttonStyle,
+      icon: const Icon(LucideIcons.image, size: 16),
+      label: const Text('Gallery', textAlign: TextAlign.center),
+    );
+
+    if (stackButtons) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          cameraButton,
+          const SizedBox(height: AppSpacing.sm),
+          galleryButton,
+        ],
+      );
+    }
+
+    return Row(
+      children: [
+        Expanded(child: cameraButton),
+        const SizedBox(width: AppSpacing.sm),
+        Expanded(child: galleryButton),
+      ],
     );
   }
 }

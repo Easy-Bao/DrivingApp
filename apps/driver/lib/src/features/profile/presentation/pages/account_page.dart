@@ -118,13 +118,6 @@ class _AccountPageState extends State<AccountPage> {
                                   : const SizedBox.shrink(),
                             ),
                             const SizedBox(height: AppSpacing.xxl),
-                            Divider(
-                              height: 1,
-                              thickness: 1,
-                              color: context.colorScheme.outlineVariant
-                                  .withValues(alpha: 0.7),
-                            ),
-                            const SizedBox(height: AppSpacing.xxl),
                             AppSettingsSection(
                               label: 'Driver details',
                               children: [
@@ -150,19 +143,13 @@ class _AccountPageState extends State<AccountPage> {
                                 AppSettingsNavigationTile(
                                   icon: LucideIcons.trending_up,
                                   title: 'Performance',
-                                  subtitle: 'Ratings, trips, and earnings',
+                                  subtitle: 'Ratings and trip reliability',
                                   onTap: () => unawaited(
                                     const DriverPerformanceRoute().push<void>(
                                       context,
                                     ),
                                   ),
                                 ),
-                              ],
-                            ),
-                            const SizedBox(height: AppSpacing.xxl),
-                            AppSettingsSection(
-                              label: 'Updates',
-                              children: [
                                 AppSettingsNavigationTile(
                                   icon: LucideIcons.bell,
                                   title: 'Notifications',
@@ -265,7 +252,7 @@ class _AccountPageState extends State<AccountPage> {
     final vehicle = account.vehicleType.trim();
     final plate = account.plateNumber.trim();
     if (vehicle.isEmpty && plate.isEmpty) {
-      return 'No registered vehicle information';
+      return 'Add your vehicle details';
     }
     if (vehicle.isEmpty) return 'Plate number $plate';
     if (plate.isEmpty) return vehicle;

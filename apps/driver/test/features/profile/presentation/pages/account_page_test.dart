@@ -68,10 +68,12 @@ void main() {
     expect(find.text('DRIVER DETAILS'), findsOneWidget);
     expect(find.textContaining('Motorcycle'), findsOneWidget);
     expect(find.textContaining('XYZ-123'), findsOneWidget);
-    expect(find.text('Ratings, trips, and earnings'), findsOneWidget);
+    expect(find.text('Ratings and trip reliability'), findsOneWidget);
     expect(find.text('Performance'), findsOneWidget);
+    expect(find.text('Notifications'), findsOneWidget);
     expect(find.text('Documents'), findsOneWidget);
     expect(find.text('License, registration, insurance, ID'), findsOneWidget);
+    expect(find.text('UPDATES', skipOffstage: false), findsNothing);
     expect(find.text('APP SETTINGS'), findsNothing);
     expect(find.text('DEVICE', skipOffstage: false), findsNothing);
     expect(find.text('Battery use', skipOffstage: false), findsNothing);

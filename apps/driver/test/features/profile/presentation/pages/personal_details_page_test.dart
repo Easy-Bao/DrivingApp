@@ -74,7 +74,7 @@ void main() {
 
       expect(find.text('Personal details'), findsOneWidget);
       expect(find.text('BD'), findsOneWidget);
-      expect(find.text('Your contact details'), findsOneWidget);
+      expect(find.text('Your contact details'), findsNothing);
       expect(find.text('Full name'), findsOneWidget);
       expect(find.text('Bao Driver'), findsOneWidget);
       expect(find.text('Mobile number'), findsOneWidget);
@@ -82,12 +82,11 @@ void main() {
       expect(find.text('Email'), findsOneWidget);
       expect(find.text('bao@example.com'), findsOneWidget);
       expect(find.byType(TextField), findsNothing);
-      expect(find.byType(AppSurfaceCard), findsNothing);
       expect(find.text('Save Changes'), findsNothing);
       expect(find.text('Vehicle Type'), findsNothing);
       expect(
         find.text(
-          'Phone number and email are verified account identifiers and can’t be edited here.',
+          'Your personal details are verified with your account and can’t be edited here.',
         ),
         findsOneWidget,
       );

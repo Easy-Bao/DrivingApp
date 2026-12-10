@@ -62,7 +62,7 @@ void main() {
       expect(find.text('Save Changes'), findsNothing);
       await tester.scrollUntilVisible(
         find.text(
-          'Phone number and email are verified account identifiers and can’t be edited here.',
+          'Your personal details are verified with your account and can’t be edited here.',
         ),
         200,
       );

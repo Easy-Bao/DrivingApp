@@ -28,15 +28,11 @@ class const PersonalDetailsPage({super.key, this.onBack})
         builder: (context, state) {
           final account = state.account;
           final colorScheme = context.colorScheme;
-          final hairline = Divider(
-            height: 1,
-            thickness: 1,
-            color: colorScheme.outlineVariant.withValues(alpha: 0.7),
-          );
           final insetHairline = Divider(
             height: 1,
             thickness: 1,
-            indent: 34,
+            indent: 52,
+            endIndent: AppSpacing.lg,
             color: colorScheme.outlineVariant.withValues(alpha: 0.65),
           );
 
@@ -55,7 +51,7 @@ class const PersonalDetailsPage({super.key, this.onBack})
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     _PersonalDetailsHeader(account: displayedAccount),
-                    const SizedBox(height: AppSpacing.xxxl),
+                    const SizedBox(height: AppSpacing.xxl),
                     AnimatedSize(
                       duration: AppMotion.resolveDuration(
                         context,
@@ -80,29 +76,36 @@ class const PersonalDetailsPage({super.key, this.onBack})
                             )
                           : const SizedBox.shrink(),
                     ),
-                    hairline,
-                    _ContactDetailRow(
-                      icon: LucideIcons.user_round,
-                      label: 'Full name',
-                      value: displayedAccount.name,
-                      isVerifiedLocked: true,
+                    DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: colorScheme.surfaceContainerLowest,
+                        borderRadius: BorderRadius.circular(AppRadius.lg),
+                        border: Border.all(color: colorScheme.outlineVariant),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          _ContactDetailRow(
+                            icon: LucideIcons.user_round,
+                            label: 'Full name',
+                            value: displayedAccount.name,
+                          ),
+                          insetHairline,
+                          _ContactDetailRow(
+                            icon: LucideIcons.phone,
+                            label: 'Mobile number',
+                            value: displayedAccount.phone,
+                            useTabular: true,
+                          ),
+                          insetHairline,
+                          _ContactDetailRow(
+                            icon: LucideIcons.mail,
+                            label: 'Email',
+                            value: displayedAccount.email,
+                          ),
+                        ],
+                      ),
                     ),
-                    insetHairline,
-                    _ContactDetailRow(
-                      icon: LucideIcons.phone,
-                      label: 'Mobile number',
-                      value: displayedAccount.phone,
-                      isVerifiedLocked: true,
-                      useTabular: true,
-                    ),
-                    insetHairline,
-                    _ContactDetailRow(
-                      icon: LucideIcons.mail,
-                      label: 'Email',
-                      value: displayedAccount.email,
-                      isVerifiedLocked: true,
-                    ),
-                    hairline,
                   ],
                 );
                 return ListView(
@@ -127,42 +130,17 @@ class const PersonalDetailsPage({super.key, this.onBack})
                       )
                     else
                       detailContent,
-                    const SizedBox(height: AppSpacing.xl),
-                    Container(
-                      padding: const EdgeInsets.all(AppSpacing.lg),
-                      decoration: BoxDecoration(
-                        color: colorScheme.surfaceContainerLowest,
-                        borderRadius: BorderRadius.circular(AppRadius.lg),
-                        border: Border.all(
-                          color: colorScheme.outlineVariant.withValues(
-                            alpha: 0.75,
-                          ),
-                        ),
+                    const SizedBox(height: AppSpacing.md),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.xs,
                       ),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Padding(
-                            padding: const EdgeInsets.only(top: 2),
-                            child: ExcludeSemantics(
-                              child: Icon(
-                                LucideIcons.lock_keyhole,
-                                size: 15,
-                                color: colorScheme.onSurfaceVariant,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: AppSpacing.sm + 2),
-                          Expanded(
-                            child: Text(
-                              'Phone number and email are verified account identifiers and can’t be edited here.',
-                              style: context.textStyles.bodySmall?.copyWith(
-                                color: colorScheme.onSurfaceVariant,
-                                height: 1.45,
-                              ),
-                            ),
-                          ),
-                        ],
+                      child: Text(
+                        'Your personal details are verified with your account and can’t be edited here.',
+                        style: context.textStyles.bodySmall?.copyWith(
+                          color: colorScheme.onSurfaceVariant,
+                          height: 1.45,
+                        ),
                       ),
                     ),
                   ],
@@ -195,37 +173,27 @@ class const _PersonalDetailsHeader({required this.account})
     final colorScheme = context.colorScheme;
     final textStyles = context.textStyles;
 
-    return Column(
-      children: [
-        ExcludeSemantics(
-          child: Container(
-            width: 76,
-            height: 76,
-            decoration: BoxDecoration(
-              color: colorScheme.surfaceContainerLowest,
-              shape: BoxShape.circle,
-              border: Border.all(color: colorScheme.outlineVariant),
-            ),
-            alignment: Alignment.center,
-            child: Text(
-              _initials(account.name),
-              style: textStyles.headlineSmall?.copyWith(
-                color: colorScheme.onSurface,
-                fontWeight: FontWeight.w600,
-                letterSpacing: -0.3,
-              ),
+    return Center(
+      child: ExcludeSemantics(
+        child: Container(
+          width: 72,
+          height: 72,
+          decoration: BoxDecoration(
+            color: colorScheme.surfaceContainerLowest,
+            shape: BoxShape.circle,
+            border: Border.all(color: colorScheme.outlineVariant),
+          ),
+          alignment: Alignment.center,
+          child: Text(
+            _initials(account.name),
+            style: textStyles.headlineSmall?.copyWith(
+              color: colorScheme.onSurface,
+              fontWeight: FontWeight.w600,
+              letterSpacing: -0.3,
             ),
           ),
         ),
-        const SizedBox(height: AppSpacing.md),
-        Text(
-          'Your contact details',
-          textAlign: TextAlign.center,
-          style: textStyles.bodyMedium?.copyWith(
-            color: colorScheme.onSurfaceVariant,
-          ),
-        ),
-      ],
+      ),
     );
   }
 }
@@ -234,13 +202,11 @@ class const _ContactDetailRow({
   required this.icon,
   required this.label,
   required this.value,
-  this.isVerifiedLocked = false,
   this.useTabular = false,
 }) extends StatelessWidget {
   final IconData icon;
   final String label;
   final String value;
-  final bool isVerifiedLocked;
   final bool useTabular;
 
   @override
@@ -251,18 +217,16 @@ class const _ContactDetailRow({
     final baseValueStyle =
         (useTabular ? textStyles.bodyLarge?.tabular : textStyles.bodyLarge)
             ?.copyWith(
-              fontWeight: isVerifiedLocked || isEmpty
-                  ? FontWeight.w400
-                  : FontWeight.w500,
-              color: isVerifiedLocked || isEmpty
+              fontWeight: isEmpty ? FontWeight.w400 : FontWeight.w500,
+              color: isEmpty
                   ? colorScheme.onSurfaceVariant
                   : colorScheme.onSurface,
             );
 
     return Semantics(
-      readOnly: isVerifiedLocked,
+      readOnly: true,
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
+        padding: const EdgeInsets.all(AppSpacing.lg),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -272,9 +236,7 @@ class const _ContactDetailRow({
                 child: Icon(
                   icon,
                   size: 18,
-                  color: isVerifiedLocked
-                      ? colorScheme.onSurfaceVariant.withValues(alpha: 0.72)
-                      : colorScheme.onSurfaceVariant,
+                  color: colorScheme.onSurfaceVariant,
                 ),
               ),
             ),
@@ -283,30 +245,12 @@ class const _ContactDetailRow({
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    children: [
-                      Flexible(
-                        child: Text(
-                          label,
-                          style: textStyles.labelMedium?.copyWith(
-                            color: colorScheme.onSurfaceVariant,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      ),
-                      if (isVerifiedLocked) ...[
-                        const SizedBox(width: AppSpacing.xs),
-                        ExcludeSemantics(
-                          child: Icon(
-                            LucideIcons.lock,
-                            size: 11,
-                            color: colorScheme.onSurfaceVariant.withValues(
-                              alpha: 0.72,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ],
+                  Text(
+                    label,
+                    style: textStyles.labelMedium?.copyWith(
+                      color: colorScheme.onSurfaceVariant,
+                      fontWeight: FontWeight.w500,
+                    ),
                   ),
                   const SizedBox(height: AppSpacing.xs),
                   Text(isEmpty ? 'Not provided' : value, style: baseValueStyle),
