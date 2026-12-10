@@ -19,13 +19,10 @@ class const TripHistoryPage({super.key}) extends StatefulWidget {
 class _TripHistoryPageState extends State<TripHistoryPage>
     with SingleTickerProviderStateMixin {
   static const Duration _transitionDuration = AppMotion.medium;
-  static const Duration _searchDelay = Duration(milliseconds: 350);
   static const double _loadMoreThreshold = 200;
 
   late final AnimationController _filterTransitionController;
   late final CurvedAnimation _filterTransitionCurve;
-  final TextEditingController _searchController = TextEditingController();
-  Timer? _searchTimer;
   double _slideDirection = 0;
   bool _pendingFilterEntrance = false;
 
@@ -49,8 +46,6 @@ class _TripHistoryPageState extends State<TripHistoryPage>
 
   @override
   void dispose() {
-    _searchTimer?.cancel();
-    _searchController.dispose();
     _filterTransitionCurve.dispose();
     _filterTransitionController.dispose();
     super.dispose();
@@ -79,18 +74,7 @@ class _TripHistoryPageState extends State<TripHistoryPage>
     unawaited(_filterTransitionController.forward(from: start));
   }
 
-  void _onSearchChanged(String text) {
-    _searchTimer?.cancel();
-    _searchTimer = Timer(_searchDelay, () {
-      if (mounted) unawaited(_cubit.search(text));
-    });
-  }
-
-  void _clearFilters() {
-    _searchTimer?.cancel();
-    _searchController.clear();
-    unawaited(_cubit.clearFilters());
-  }
+  void _clearFilters() => _selectFilter(DriverTripHistoryFilter.all);
 
   void _openTrip(Map<String, dynamic> trip) {
     final id = trip['id']?.toString().trim() ?? '';
@@ -151,13 +135,13 @@ class _TripHistoryPageState extends State<TripHistoryPage>
                         horizontalPadding,
                         AppSpacing.sm,
                         horizontalPadding,
-                        0,
+                        AppSpacing.md,
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           const AppPageHeader(title: 'Trip History'),
-                          const SizedBox(height: AppSpacing.md),
+                          const SizedBox(height: AppSpacing.lg),
                           BlocSelector<
                             TripHistoryCubit,
                             TripHistoryState,
@@ -169,16 +153,14 @@ class _TripHistoryPageState extends State<TripHistoryPage>
                               onSelected: _selectFilter,
                             ),
                           ),
-                          const SizedBox(height: AppSpacing.sm),
-                          TripHistorySearchField(
-                            controller: _searchController,
-                            onChanged: _onSearchChanged,
-                            onCleared: () {
-                              _searchTimer?.cancel();
-                              unawaited(_cubit.search(''));
-                            },
-                          ),
                         ],
+                      ),
+                    ),
+                    Divider(
+                      height: 1,
+                      thickness: 1,
+                      color: context.colorScheme.outlineVariant.withValues(
+                        alpha: 0.7,
                       ),
                     ),
                     Expanded(
@@ -270,21 +252,10 @@ class _TripHistoryPageState extends State<TripHistoryPage>
           return Transform.translate(offset: Offset(dx, 0), child: child);
         },
         child: grouped.filteredTrips.isEmpty && !hasLoadMoreItem
-            ? TripHistoryMessageState(
+            ? _buildEmptyState(
+                context,
+                filter: state.filter,
                 horizontalPadding: horizontalPadding,
-                title: state.isFiltered
-                    ? 'No trips match these filters'
-                    : 'No trips yet',
-                message: state.isFiltered
-                    ? 'Try another status or search.'
-                    : 'Completed and canceled trips will appear here.',
-                icon: state.isFiltered
-                    ? LucideIcons.funnel
-                    : LucideIcons.history,
-                actionLabel: state.isFiltered ? 'Clear filters' : null,
-                onAction: state.isFiltered ? _clearFilters : null,
-                onRefresh: () =>
-                    BlocProvider.of<TripHistoryCubit>(context).load(),
               )
             : RefreshIndicator(
                 color: context.colorScheme.onSurface,
@@ -339,8 +310,10 @@ class _TripHistoryPageState extends State<TripHistoryPage>
                       final trip = row.trip;
                       if (trip == null) {
                         return Padding(
-                          padding: const EdgeInsets.only(
-                            top: AppSpacing.xl,
+                          padding: EdgeInsets.only(
+                            top: contentIndex == 0
+                                ? AppSpacing.md
+                                : AppSpacing.xl,
                             bottom: AppSpacing.sm,
                           ),
                           child: Semantics(
@@ -378,6 +351,40 @@ class _TripHistoryPageState extends State<TripHistoryPage>
                 ),
               ),
       ),
+    );
+  }
+
+  Widget _buildEmptyState(
+    BuildContext context, {
+    required DriverTripHistoryFilter filter,
+    required double horizontalPadding,
+  }) {
+    final (title, message, icon) = switch (filter) {
+      DriverTripHistoryFilter.all => (
+        'No trips yet',
+        'Completed and canceled trips will appear here.',
+        LucideIcons.history,
+      ),
+      DriverTripHistoryFilter.completed => (
+        'No completed trips yet',
+        'Completed trips will appear here.',
+        LucideIcons.circle_check,
+      ),
+      DriverTripHistoryFilter.cancelled => (
+        'No canceled trips',
+        'Canceled trips will appear here.',
+        LucideIcons.circle_x,
+      ),
+    };
+    final isFiltered = filter != DriverTripHistoryFilter.all;
+    return TripHistoryMessageState(
+      horizontalPadding: horizontalPadding,
+      title: title,
+      message: message,
+      icon: icon,
+      actionLabel: isFiltered ? 'Show all trips' : null,
+      onAction: isFiltered ? _clearFilters : null,
+      onRefresh: () => BlocProvider.of<TripHistoryCubit>(context).load(),
     );
   }
 }

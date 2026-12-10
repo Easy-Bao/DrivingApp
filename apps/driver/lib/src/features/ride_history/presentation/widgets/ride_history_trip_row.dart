@@ -103,11 +103,6 @@ class const TripHistoryRow({super.key, required this.trip, required this.onTap})
                     ),
                   ],
                 ),
-                if (valueAsString(trip['booking_reference'])
-                    case final String reference when reference.isNotEmpty) ...[
-                  const SizedBox(height: AppSpacing.xs),
-                  TripReference(id: reference, compact: true),
-                ],
                 const SizedBox(height: AppSpacing.md),
                 CompactRouteTimeline(pickup: fromName, dropoff: toName),
                 const SizedBox(height: AppSpacing.md),
@@ -167,7 +162,7 @@ class const TripHistoryLoadingSkeleton({
       child: ListView.separated(
         padding: EdgeInsets.fromLTRB(
           horizontalPadding,
-          AppSpacing.xl,
+          AppSpacing.md,
           horizontalPadding,
           AppSpacing.xxxl,
         ),

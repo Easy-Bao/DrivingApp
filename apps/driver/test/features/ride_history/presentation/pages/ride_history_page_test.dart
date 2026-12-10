@@ -258,43 +258,87 @@ void main() {
     );
     await tester.pump();
 
-    expect(find.text('No trips match these filters'), findsNothing);
+    expect(find.text('No canceled trips'), findsNothing);
     expect(find.byType(TripHistoryLoadMoreFooter), findsOneWidget);
   });
 
-  testWidgets('searches trips on the server', (tester) async {
+  testWidgets(
+    'keeps trip history free of search and inline booking references',
+    (tester) async {
+      final cubit =
+          TripHistoryCubit(
+            repository: _MockRideHistoryRepository(),
+            sessionService: _MockSessionService(),
+          )..emit(
+            const TripHistoryState(
+              trips: [
+                {
+                  'id': 7,
+                  'booking_reference': 'ER-2026-0007',
+                  'status': 'completed',
+                  'created_at': '2026-08-19T10:00:00Z',
+                  'pickup_name': 'Airport Terminal 3',
+                  'dropoff_name': 'Harbor Pier',
+                  'fare_amount': 2500,
+                  'distance_km': 2.1,
+                },
+              ],
+            ),
+          );
+      addTearDown(cubit.close);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.main,
+          home: BlocProvider.value(
+            value: cubit,
+            child: const TripHistoryPage(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byType(TextField), findsNothing);
+      expect(
+        find.byKey(const ValueKey<String>('driver-trips-search')),
+        findsNothing,
+      );
+      expect(find.byType(TripReference), findsNothing);
+      expect(find.text('Airport Terminal 3'), findsOneWidget);
+      expect(find.text('Harbor Pier'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('shows filter-specific empty state and resets to all trips', (
+    tester,
+  ) async {
     final repository = _MockRideHistoryRepository();
     final sessionService = _MockSessionService();
     when(() => sessionService.readDriverId())
         .thenAnswer((_) async => 'driver-1');
-    when(
-      () => repository.fetchTripHistory(
-        'driver-1',
-        limit: 25,
-        offset: 0,
-        search: 'airport',
-      ),
-    ).thenAnswer(
-      (_) async => const Ok(
-        OffsetPage(
-          items: [
-            {
-              'id': 7,
-              'status': 'completed',
-              'created_at': '2026-08-19T10:00:00Z',
-              'pickup_name': 'Airport Terminal 3',
-              'dropoff_name': 'Harbor Pier',
-            },
-          ],
-          hasMore: false,
-          nextOffset: null,
-        ),
-      ),
-    );
+    when(() => repository.fetchTripHistory('driver-1', limit: 25, offset: 0))
+        .thenAnswer(
+          (_) async => const Ok(
+            OffsetPage(
+              items: [
+                {
+                  'id': 1,
+                  'status': 'completed',
+                  'created_at': '2026-08-19T10:00:00Z',
+                  'pickup_name': 'City Plaza',
+                  'dropoff_name': 'Harbor Pier',
+                },
+              ],
+              hasMore: false,
+              nextOffset: null,
+            ),
+          ),
+        );
     final cubit = TripHistoryCubit(
       repository: repository,
       sessionService: sessionService,
-    )..emit(const TripHistoryState());
+    )..emit(const TripHistoryState(filter: DriverTripHistoryFilter.cancelled));
     addTearDown(cubit.close);
 
     await tester.pumpWidget(
@@ -303,15 +347,16 @@ void main() {
         home: BlocProvider.value(value: cubit, child: const TripHistoryPage()),
       ),
     );
-    await tester.enterText(
-      find.byKey(const ValueKey<String>('driver-trips-search')),
-      ' airport ',
-    );
-    await tester.pump(const Duration(milliseconds: 400));
     await tester.pumpAndSettle();
 
-    expect(find.text('Airport Terminal 3'), findsOneWidget);
-    expect(cubit.state.query, 'airport');
+    expect(find.text('No canceled trips'), findsOneWidget);
+    expect(find.text('Canceled trips will appear here.'), findsOneWidget);
+    await tester.tap(find.text('Show all trips'));
+    await tester.pumpAndSettle();
+
+    expect(cubit.state.filter, DriverTripHistoryFilter.all);
+    expect(find.text('City Plaza'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('builds only the visible trips of a busy day', (tester) async {

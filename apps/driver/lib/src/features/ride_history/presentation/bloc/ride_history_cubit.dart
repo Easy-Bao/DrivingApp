@@ -21,31 +21,15 @@ class TripHistoryCubit({
 
   Future<void> setFilter(DriverTripHistoryFilter filter) {
     if (filter == state.filter) return Future.value();
-    _resetFor(filter: filter);
+    _resetFor(filter);
     return _loadTrips();
   }
 
-  Future<void> search(String query) {
-    final trimmed = query.trim();
-    if (trimmed == state.query) return Future.value();
-    _resetFor(query: trimmed);
-    return _loadTrips();
-  }
+  Future<void> clearFilters() => setFilter(DriverTripHistoryFilter.all);
 
-  Future<void> clearFilters() {
-    if (!state.isFiltered) return Future.value();
-    _resetFor(filter: DriverTripHistoryFilter.all, query: '');
-    return _loadTrips();
-  }
-
-  void _resetFor({DriverTripHistoryFilter? filter, String? query}) {
+  void _resetFor(DriverTripHistoryFilter filter) {
     _generation++;
-    emit(
-      TripHistoryState(
-        filter: filter ?? state.filter,
-        query: query ?? state.query,
-      ),
-    );
+    emit(TripHistoryState(filter: filter));
   }
 
   Future<void> loadMore() async {
@@ -101,7 +85,6 @@ class TripHistoryCubit({
         offset: loadMore ? offset ?? 0 : 0,
         cursor: loadMore ? cursor : null,
         status: state.filter.serverStatus,
-        search: state.query.isEmpty ? null : state.query,
       );
       if (isClosed || generation != _generation) return;
 

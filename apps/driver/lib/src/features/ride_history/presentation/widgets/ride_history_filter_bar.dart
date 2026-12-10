@@ -1,5 +1,4 @@
 import 'package:design_system/design_system.dart';
-import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:material_ui/material_ui.dart';
 
 enum DriverTripHistoryFilter {
@@ -12,52 +11,6 @@ enum DriverTripHistoryFilter {
     completed => 'completed',
     cancelled => 'cancelled',
   };
-}
-
-class const TripHistorySearchField({
-  super.key,
-  required this.controller,
-  required this.onChanged,
-  required this.onCleared,
-}) extends StatelessWidget {
-  final TextEditingController controller;
-  final ValueChanged<String> onChanged;
-  final VoidCallback onCleared;
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = context.colorScheme;
-    return ValueListenableBuilder<TextEditingValue>(
-      valueListenable: controller,
-      builder: (context, value, _) => TextField(
-        key: const ValueKey<String>('driver-trips-search'),
-        controller: controller,
-        onChanged: onChanged,
-        textInputAction: TextInputAction.search,
-        maxLength: 64,
-        decoration: InputDecoration(
-          hintText: 'Search place or booking reference',
-          counterText: '',
-          isDense: true,
-          prefixIcon: Icon(
-            LucideIcons.search,
-            size: 18,
-            color: colorScheme.onSurfaceVariant,
-          ),
-          suffixIcon: value.text.isEmpty
-              ? null
-              : IconButton(
-                  tooltip: 'Clear search',
-                  onPressed: () {
-                    controller.clear();
-                    onCleared();
-                  },
-                  icon: const Icon(LucideIcons.x, size: 18),
-                ),
-        ),
-      ),
-    );
-  }
 }
 
 class const TripHistoryFilterBar({

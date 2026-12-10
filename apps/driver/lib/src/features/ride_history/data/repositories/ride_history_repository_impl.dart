@@ -14,7 +14,6 @@ final class RideHistoryRepositoryImpl({required this._dataSource})
     String? cursor,
     bool activeOnly = false,
     String? status,
-    String? search,
   }) async {
     try {
       return Ok(
@@ -25,7 +24,6 @@ final class RideHistoryRepositoryImpl({required this._dataSource})
           cursor: cursor,
           activeOnly: activeOnly,
           status: status,
-          search: search,
         ),
       );
     } catch (error) {

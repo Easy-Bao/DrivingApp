@@ -11,7 +11,6 @@ class const TripHistoryState({
   this.loadMoreError,
   this.trips = const [],
   this.filter = DriverTripHistoryFilter.all,
-  this.query = '',
 }) extends Equatable {
   final bool isLoading;
   final bool isLoadingMore;
@@ -22,10 +21,8 @@ class const TripHistoryState({
   final String? loadMoreError;
   final List<Map<String, dynamic>> trips;
   final DriverTripHistoryFilter filter;
-  final String query;
 
-  bool get isFiltered =>
-      filter != DriverTripHistoryFilter.all || query.isNotEmpty;
+  bool get isFiltered => filter != DriverTripHistoryFilter.all;
 
   TripHistoryState copyWith({
     bool? isLoading,
@@ -41,7 +38,6 @@ class const TripHistoryState({
     bool clearLoadMoreError = false,
     List<Map<String, dynamic>>? trips,
     DriverTripHistoryFilter? filter,
-    String? query,
   }) {
     return TripHistoryState(
       isLoading: isLoading ?? this.isLoading,
@@ -55,7 +51,6 @@ class const TripHistoryState({
           : loadMoreError ?? this.loadMoreError,
       trips: trips ?? this.trips,
       filter: filter ?? this.filter,
-      query: query ?? this.query,
     );
   }
 
@@ -70,6 +65,5 @@ class const TripHistoryState({
     loadMoreError,
     trips,
     filter,
-    query,
   ];
 }
