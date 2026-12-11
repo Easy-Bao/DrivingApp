@@ -54,30 +54,15 @@ final class RefreshableTokenProvider({
     _hasActiveMission = checker;
   }
 
-  Future<String?> peekToken() async {
-    final token = (await _readAccessToken())?.trim();
-    return token == null || token.isEmpty ? null : token;
-  }
+  Future<String?> peekToken() => _storedAccessToken();
 
   Future<String?> getToken() async {
     final pendingRefresh = _refreshInFlight;
-    if (pendingRefresh != null) {
-      return pendingRefresh;
-    }
+    if (pendingRefresh != null) return pendingRefresh;
 
-    final token = (await _readAccessToken())?.trim();
-    if (token == null || token.isEmpty) {
-      final refreshToken = (await _readRefreshToken())?.trim();
-      if (refreshToken == null || refreshToken.isEmpty) return null;
-      return refreshAccessToken();
-    }
-
-    final expiresAt = _readExpiry(token);
-    if (expiresAt == null ||
-        expiresAt.isAfter(DateTime.now().toUtc().add(_refreshSkew))) {
-      return token;
-    }
-
+    final token = await _storedAccessToken();
+    if (token != null && _isUsable(token)) return token;
+    if (token == null && await _storedRefreshToken() == null) return null;
     return refreshAccessToken();
   }
 
@@ -85,7 +70,7 @@ final class RefreshableTokenProvider({
     final pending = _refreshInFlight;
     if (pending != null) return pending;
     final blockedUntil = _refreshBlockedUntil;
-    if (blockedUntil != null && DateTime.now().toUtc().isBefore(blockedUntil)) {
+    if (blockedUntil != null && _now().isBefore(blockedUntil)) {
       return Future<String?>.value(null);
     }
 
@@ -104,37 +89,55 @@ final class RefreshableTokenProvider({
     if (refreshClient == null) return null;
     final lock = _refreshLock;
     if (lock == null) return _refreshWith(refreshClient);
-    final storedRefreshToken = (await _readRefreshToken())?.trim();
-    if (storedRefreshToken == null || storedRefreshToken.isEmpty) {
+    if (await _storedRefreshToken() == null) {
       await _expireSession();
       return null;
     }
 
-    final accessTokenBefore = (await _readAccessToken())?.trim();
+    final accessTokenBefore = await _storedAccessToken();
     return lock.run(() async {
-      final current = (await _readAccessToken())?.trim();
+      final current = await _storedAccessToken();
       if (current != null &&
-          current.isNotEmpty &&
           current != accessTokenBefore &&
           _isUsable(current)) {
-        _refreshBlockedUntil = null;
-        _sessionExpiryNotified = false;
-        _deferredExpiryPending = false;
+        _markRefreshed();
         return current;
       }
       return _refreshWith(refreshClient);
     });
   }
 
+  Future<String?> _storedAccessToken() async =>
+      _nonEmpty(await _readAccessToken());
+
+  Future<String?> _storedRefreshToken() async =>
+      _nonEmpty(await _readRefreshToken());
+
+  String? _nonEmpty(String? value) {
+    final trimmed = value?.trim();
+    return trimmed == null || trimmed.isEmpty ? null : trimmed;
+  }
+
+  DateTime _now() => DateTime.now().toUtc();
+
   bool _isUsable(String token) {
     final expiresAt = _readExpiry(token);
-    return expiresAt == null ||
-        expiresAt.isAfter(DateTime.now().toUtc().add(_refreshSkew));
+    return expiresAt == null || expiresAt.isAfter(_now().add(_refreshSkew));
+  }
+
+  void _markRefreshed() {
+    _refreshBlockedUntil = null;
+    _sessionExpiryNotified = false;
+    _deferredExpiryPending = false;
+  }
+
+  void _blockRefreshFor(Duration duration) {
+    _refreshBlockedUntil = _now().add(duration);
   }
 
   Future<String?> _refreshWith(Dio refreshClient) async {
-    final refreshToken = (await _readRefreshToken())?.trim();
-    if (refreshToken == null || refreshToken.isEmpty) {
+    final refreshToken = await _storedRefreshToken();
+    if (refreshToken == null) {
       await _expireSession();
       return null;
     }
@@ -162,33 +165,23 @@ final class RefreshableTokenProvider({
         rotatedRefreshToken.isEmpty ? refreshToken : rotatedRefreshToken,
       );
       await _saveAccessToken(accessToken);
-      _refreshBlockedUntil = null;
-      _sessionExpiryNotified = false;
-      _deferredExpiryPending = false;
+      _markRefreshed();
       return accessToken;
     } on DioException catch (error) {
-      final statusCode = error.response?.statusCode;
-      if (statusCode == 429) {
-        _refreshBlockedUntil = DateTime.now().toUtc().add(_retryAfter(error));
-      } else if (statusCode == 401 || statusCode == 403) {
-        await _expireSession();
-        if (_deferredExpiryPending) {
-          _refreshBlockedUntil = DateTime.now().toUtc().add(
-            _refreshFailureCooldown,
-          );
-        }
-      } else {
-        _blockAfterTransientFailure();
+      switch (error.response?.statusCode) {
+        case 429:
+          _blockRefreshFor(_retryAfter(error));
+        case 401 || 403:
+          await _expireSession();
+          if (_deferredExpiryPending) _blockRefreshFor(_refreshFailureCooldown);
+        default:
+          _blockRefreshFor(_refreshFailureCooldown);
       }
       return null;
     } catch (_) {
-      _blockAfterTransientFailure();
+      _blockRefreshFor(_refreshFailureCooldown);
       return null;
     }
-  }
-
-  void _blockAfterTransientFailure() {
-    _refreshBlockedUntil = DateTime.now().toUtc().add(_refreshFailureCooldown);
   }
 
   Map<String, dynamic>? _extractPayload(Object? responseData) {
@@ -235,24 +228,22 @@ final class RefreshableTokenProvider({
   }
 
   Duration _retryAfter(DioException error) {
-    final rawValue = error.response?.headers.value('retry-after')?.trim();
-    if (rawValue != null && rawValue.isNotEmpty) {
-      final seconds = int.tryParse(rawValue);
-      if (seconds != null && seconds > 0) {
-        final duration = Duration(seconds: seconds);
-        return duration > _maxRetryAfter ? _maxRetryAfter : duration;
-      }
-      try {
-        final parsedDate = HttpDate.parse(rawValue).toUtc();
-        final remaining = parsedDate.difference(DateTime.now().toUtc());
-        if (remaining > Duration.zero) {
-          return remaining > _maxRetryAfter ? _maxRetryAfter : remaining;
-        }
-      } on HttpException {
-        // Ignore unparseable Retry-After date and fall back to default cooldown.
-      }
+    final rawValue = _nonEmpty(error.response?.headers.value('retry-after'));
+    if (rawValue == null) return _refreshFailureCooldown;
+    final seconds = int.tryParse(rawValue);
+    final wait = seconds != null
+        ? Duration(seconds: seconds)
+        : _untilHttpDate(rawValue);
+    if (wait == null || wait <= Duration.zero) return _refreshFailureCooldown;
+    return wait > _maxRetryAfter ? _maxRetryAfter : wait;
+  }
+
+  Duration? _untilHttpDate(String value) {
+    try {
+      return HttpDate.parse(value).toUtc().difference(_now());
+    } on HttpException {
+      return null;
     }
-    return _refreshFailureCooldown;
   }
 
   DateTime? _readExpiry(String token) {

@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -116,6 +117,46 @@ void main() {
     expect(await provider.refreshAccessToken(), isNull);
     expect(refreshRequests, 1);
     expect(clearCount, 0);
+  });
+
+  group('Retry-After on a rate-limited refresh', () {
+    Future<int> requestsAfterTwoRefreshes(String retryAfter) async {
+      var refreshRequests = 0;
+      final refreshClient =
+          Dio(BaseOptions(baseUrl: 'https://api.example.test'))
+            ..httpClientAdapter = _ResponseAdapter((_) {
+              refreshRequests++;
+              return ResponseBody.fromString(
+                'Too many requests',
+                429,
+                headers: {
+                  'retry-after': [retryAfter],
+                },
+              );
+            });
+      final provider = RefreshableTokenProvider(
+        readAccessToken: () async => 'expired-token',
+        readRefreshToken: () async => 'refresh-1',
+        saveAccessToken: (_) async {},
+        saveRefreshToken: (_) async {},
+        clearSession: () async {},
+        refreshClient: refreshClient,
+        refreshFailureCooldown: Duration.zero,
+      );
+      await provider.refreshAccessToken();
+      await provider.refreshAccessToken();
+      return refreshRequests;
+    }
+
+    test('waits until an HTTP date in the future', () async {
+      final later = DateTime.now().toUtc().add(const Duration(minutes: 2));
+      expect(await requestsAfterTwoRefreshes(HttpDate.format(later)), 1);
+    });
+
+    test('falls back to the default cooldown for unreadable values', () async {
+      expect(await requestsAfterTwoRefreshes('soon'), 2);
+      expect(await requestsAfterTwoRefreshes('0'), 2);
+    });
   });
 
   test('defers session expiration when an active mission is in flight, and flushes after mission ends', () async {
