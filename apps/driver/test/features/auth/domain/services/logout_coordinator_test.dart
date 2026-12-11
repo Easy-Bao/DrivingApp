@@ -44,4 +44,18 @@ void main() {
       'session',
     ]);
   });
+
+  test('skips optional steps that are not provided', () async {
+    final completedSteps = <String>[];
+    final coordinator = LogoutCoordinator(
+      forceOffline: () async => completedSteps.add('offline'),
+      stopTelemetry: () async => completedSteps.add('telemetry'),
+      clearLocationSpool: () async => completedSteps.add('spool'),
+      clearSession: () async => completedSteps.add('session'),
+    );
+
+    await coordinator.logout();
+
+    expect(completedSteps, ['offline', 'telemetry', 'spool', 'session']);
+  });
 }

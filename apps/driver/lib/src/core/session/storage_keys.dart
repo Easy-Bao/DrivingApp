@@ -15,6 +15,18 @@ abstract final class StorageKeys {
   static const String passengerId = 'passenger_id';
   static const String activeRideId = 'active_ride_id';
 
+  static const List<String> signedInKeys = [
+    accessToken,
+    refreshToken,
+    driverId,
+    driverProfile,
+    driverOnlineStatus,
+    driverOnlineSince,
+    driverLastActive,
+    passengerId,
+    activeRideId,
+  ];
+
   static const List<String> profileCacheKeys = [
     driverId,
     driverName,
