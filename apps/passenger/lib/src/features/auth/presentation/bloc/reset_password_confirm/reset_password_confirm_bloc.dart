@@ -10,8 +10,6 @@ part 'reset_password_confirm_state.dart';
 
 class ResetPasswordConfirmBloc(this._authRepository)
     extends Bloc<ResetPasswordConfirmEvent, ResetPasswordConfirmState> {
-  static final RegExp _otpPattern = RegExp(r'^\d{6}$');
-
   final AuthRepository _authRepository;
   String? _verifiedCode;
 
@@ -22,6 +20,7 @@ class ResetPasswordConfirmBloc(this._authRepository)
       transformer: droppable(),
     );
     on<ResetPasswordCodeVerificationReset>((_, emit) {
+      _verifiedCode = null;
       if (state is ResetPasswordCodeVerificationFailure ||
           state is ResetPasswordConfirmFailure ||
           state is ResetPasswordCodeVerified) {
@@ -34,15 +33,18 @@ class ResetPasswordConfirmBloc(this._authRepository)
     );
   }
 
+  bool get _isBusy => switch (state) {
+    ResetPasswordConfirmLoading() ||
+    ResetPasswordCodeVerifying() ||
+    ResetPasswordCodeResending() => true,
+    _ => false,
+  };
+
   Future<void> _onCodeRequested(
     ResetPasswordCodeRequested event,
     Emitter<ResetPasswordConfirmState> emit,
   ) async {
-    if (state is ResetPasswordConfirmLoading ||
-        state is ResetPasswordCodeVerifying ||
-        state is ResetPasswordCodeResending) {
-      return;
-    }
+    if (_isBusy) return;
     _verifiedCode = null;
     emit(const ResetPasswordCodeResending());
     final result = await _authRepository.resetPassword(
@@ -59,11 +61,7 @@ class ResetPasswordConfirmBloc(this._authRepository)
     ResetPasswordCodeVerifyRequested event,
     Emitter<ResetPasswordConfirmState> emit,
   ) async {
-    if (state is ResetPasswordConfirmLoading ||
-        state is ResetPasswordCodeVerifying ||
-        state is ResetPasswordCodeResending) {
-      return;
-    }
+    if (_isBusy) return;
     final normalizedEmail = event.email.trim().toLowerCase();
     final emailError = authFormValidator.email(normalizedEmail);
     if (emailError != null) {
@@ -71,12 +69,9 @@ class ResetPasswordConfirmBloc(this._authRepository)
       return;
     }
     final normalizedCode = event.code.trim();
-    if (!_otpPattern.hasMatch(normalizedCode)) {
-      emit(
-        const ResetPasswordCodeVerificationFailure(
-          'Enter the 6-digit verification code.',
-        ),
-      );
+    final codeError = authFormValidator.verificationCode(normalizedCode);
+    if (codeError != null) {
+      emit(ResetPasswordCodeVerificationFailure(codeError));
       return;
     }
     if (_verifiedCode == normalizedCode) {
@@ -104,23 +99,13 @@ class ResetPasswordConfirmBloc(this._authRepository)
     ResetPasswordConfirmSubmitted event,
     Emitter<ResetPasswordConfirmState> emit,
   ) async {
-    if (state is ResetPasswordConfirmLoading ||
-        state is ResetPasswordCodeVerifying ||
-        state is ResetPasswordCodeResending) {
-      return;
-    }
-    final trimmedPassword = event.newPassword;
+    if (_isBusy) return;
+    final newPassword = event.newPassword;
     final normalizedEmail = event.email.trim().toLowerCase();
     final normalizedCode = event.code.trim();
-    if (!_otpPattern.hasMatch(normalizedCode)) {
-      emit(
-        const ResetPasswordConfirmFailure(
-          'Enter the 6-digit verification code.',
-        ),
-      );
-      return;
-    }
-    final validationError = authFormValidator.password(trimmedPassword);
+    final validationError =
+        authFormValidator.verificationCode(normalizedCode) ??
+        authFormValidator.password(newPassword);
     if (validationError != null) {
       emit(ResetPasswordConfirmFailure(validationError));
       return;
@@ -131,7 +116,7 @@ class ResetPasswordConfirmBloc(this._authRepository)
     final result = await _authRepository.confirmResetPassword(
       email: normalizedEmail,
       code: normalizedCode,
-      newPassword: trimmedPassword,
+      newPassword: newPassword,
     );
 
     result.fold(

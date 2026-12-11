@@ -23,7 +23,7 @@ class SignUpBloc(this._authRepository) extends Bloc<SignUpEvent, SignUpState> {
     Emitter<SignUpState> emit,
   ) async {
     final normalizedName = event.name.trim();
-    final normalizedEmail = event.email.trim();
+    final normalizedEmail = event.email.trim().toLowerCase();
     final normalizedPhone = event.phone.trim();
     final normalizedPassword = event.password;
 

@@ -101,7 +101,7 @@ class _SignupPageContentState extends State<_SignupPageContent> {
       return;
     }
 
-    final formattedPhone = PhoneNumberValidator.normalizePHNumber(rawPhone);
+    final formattedPhone = normalizePhMobileNumber(rawPhone);
     BlocProvider.of<SignUpBloc>(context).add(
       SignUpSubmitted(
         name: name,

@@ -118,4 +118,19 @@ void main() {
       expect(bloc.state.secondsRemaining, 0);
     },
   );
+
+  blocTest<VerifyOtpBloc, VerifyOtpState>(
+    'rejects a code with letters without calling the repository',
+    build: () => VerifyOtpBloc(authRepository),
+    act: (bloc) => bloc.add(
+      const VerifyOtpSubmitted(email: 'passenger@example.com', code: '12ab56'),
+    ),
+    expect: () => const [
+      VerifyOtpFailure(
+        'Enter the 6-digit verification code.',
+        secondsRemaining: 60,
+      ),
+    ],
+    verify: (_) => verifyZeroInteractions(authRepository),
+  );
 }
