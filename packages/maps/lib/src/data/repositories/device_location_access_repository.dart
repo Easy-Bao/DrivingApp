@@ -24,7 +24,10 @@ final class DeviceLocationAccessRepository implements LocationAccessRepository {
   }
 
   @override
-  Future<bool> openLocationSettings() => LocationService.openLocationSettings();
+  Future<LocationAccessState> requestLocationService() async {
+    await LocationService.requestLocationService();
+    return refresh();
+  }
 
   @override
   Future<bool> openAppSettings() => LocationService.openAppSettings();

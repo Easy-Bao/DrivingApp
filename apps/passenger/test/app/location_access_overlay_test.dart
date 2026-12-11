@@ -87,7 +87,7 @@ void main() {
 
     expect(find.text('Destination search'), findsOneWidget);
     expect(find.text('Location services are off'), findsOneWidget);
-    expect(find.text('Open location settings'), findsOneWidget);
+    expect(find.text('Turn on location'), findsOneWidget);
 
     unawaited(router.push<void>(AuthRoutes.signinPath));
     await tester.pumpAndSettle();

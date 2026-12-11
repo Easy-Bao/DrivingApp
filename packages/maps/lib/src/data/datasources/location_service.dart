@@ -59,11 +59,21 @@ class LocationService._() {
     }
   }
 
-  static Future<bool> openLocationSettings() async {
+  static Future<void> requestLocationService() async {
     try {
-      return await Geolocator.openLocationSettings();
+      var permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
+      }
+      if (_stateForPermission(permission) != LocationAccessState.ready) return;
+      _lastPosition = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.high,
+          timeLimit: Duration(seconds: 30),
+        ),
+      );
     } catch (_) {
-      return false;
+      return;
     }
   }
 

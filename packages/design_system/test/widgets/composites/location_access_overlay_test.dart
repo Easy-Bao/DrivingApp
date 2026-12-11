@@ -9,7 +9,7 @@ void main() {
     await tester.binding.setSurfaceSize(const Size(320, 640));
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
-    var locationSettingsOpened = false;
+    var turnOnRequested = false;
     var retried = false;
 
     await tester.pumpWidget(
@@ -25,7 +25,7 @@ void main() {
             LocationAccessOverlay(
               state: LocationAccessOverlayState.serviceDisabled,
               appName: 'EasyRide',
-              onOpenLocationSettings: () => locationSettingsOpened = true,
+              onTurnOnLocation: () => turnOnRequested = true,
               onTryAgain: () => retried = true,
             ),
           ],
@@ -35,7 +35,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Current route'), findsOneWidget);
-    expect(find.text('Open location settings'), findsOneWidget);
+    expect(find.text('Turn on location'), findsOneWidget);
     expect(find.text('Try again'), findsOneWidget);
     final sheetSize = tester.getSize(
       find.byKey(const ValueKey<String>('location-access-overlay-sheet')),
@@ -43,10 +43,10 @@ void main() {
     expect(sheetSize.width, 320);
     expect(sheetSize.height, lessThan(350));
 
-    await tester.tap(find.text('Open location settings'));
+    await tester.tap(find.text('Turn on location'));
     await tester.tap(find.text('Try again'));
 
-    expect(locationSettingsOpened, isTrue);
+    expect(turnOnRequested, isTrue);
     expect(retried, isTrue);
   });
 
@@ -68,7 +68,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Try again'), findsOneWidget);
-    expect(find.text('Open location settings'), findsNothing);
+    expect(find.text('Turn on location'), findsNothing);
     expect(find.text('Open settings'), findsNothing);
     await tester.tap(find.text('Try again'));
     expect(retried, isTrue);
@@ -92,7 +92,7 @@ void main() {
 
     expect(find.text('Open settings'), findsOneWidget);
     expect(find.text('Try again'), findsOneWidget);
-    expect(find.text('Open location settings'), findsNothing);
+    expect(find.text('Turn on location'), findsNothing);
     expect(
       find.descendant(
         of: find.byType(FilledButton),
@@ -123,7 +123,7 @@ void main() {
           child: LocationAccessOverlay(
             state: LocationAccessOverlayState.serviceDisabled,
             appName: 'EasyRide',
-            onOpenLocationSettings: _noop,
+            onTurnOnLocation: _noop,
             onTryAgain: _noop,
           ),
         ),
@@ -131,7 +131,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Open location settings'), findsOneWidget);
+    expect(find.text('Turn on location'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

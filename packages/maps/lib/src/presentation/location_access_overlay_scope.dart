@@ -63,7 +63,7 @@ class LocationAccessOverlayScope extends StatelessWidget {
             state: LocationAccessOverlayState.serviceDisabled,
             appName: appName,
             message: message,
-            onOpenLocationSettings: () => unawaited(cubit.enable()),
+            onTurnOnLocation: () => unawaited(cubit.enable()),
             onTryAgain: () => unawaited(cubit.refresh(showChecking: true)),
           ),
           LocationAccessState.deniedForever => LocationAccessOverlay(
