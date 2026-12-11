@@ -40,6 +40,7 @@ class const MapPinPage({
   this.initialLatitude,
   this.initialLongitude,
   this.searchPlaces,
+  this.placeFromCoordinates,
   this.mapBuilder,
 }) extends StatefulWidget {
   final MapPinFlow flow;
@@ -53,6 +54,9 @@ class const MapPinPage({
     double? longitude,
   })?
   searchPlaces;
+
+  final Future<Place?> Function(double latitude, double longitude)?
+  placeFromCoordinates;
 
   final Widget Function(BuildContext context, ValueChanged<Place> onPoiTap)?
   mapBuilder;
@@ -71,6 +75,7 @@ class _MapPinPageState()
   bool _isLocatingCurrent = false;
   bool _isOpeningDestinationSearch = false;
   bool _isSelectingPoi = false;
+  int _poiSelectionId = 0;
   bool _isPopping = false;
   bool _hasUserPannedMap = false;
   bool _isProgrammaticCameraMove = false;
@@ -230,6 +235,7 @@ class _MapPinPageState()
   }
 
   Future<void> _selectSavedPlaceSearchResult(Place place) async {
+    _poiSelectionId++;
     _savedPlaceSearchTimer?.cancel();
     _savedPlaceSearchRequestId++;
     _savedPlaceSearchFocusNode.unfocus();
@@ -278,6 +284,11 @@ class _MapPinPageState()
     _idleGeocodeTimer?.cancel();
     _savedPlaceSearchFocusNode.unfocus();
     final requestId = ++_geocodeRequestId;
+    final selectionId = ++_poiSelectionId;
+    bool isCurrent() =>
+        mounted &&
+        requestId == _geocodeRequestId &&
+        selectionId == _poiSelectionId;
     _geocodedPoint = (
       (poi.latitude * 1e5).roundToDouble() / 1e5,
       (poi.longitude * 1e5).roundToDouble() / 1e5,
@@ -295,23 +306,10 @@ class _MapPinPageState()
     _settlePin();
     try {
       final area = _poiArea(poi);
-      final controller = _mapController;
-      if (controller != null) {
-        _isProgrammaticCameraMove = true;
-        try {
-          await MapProvider.moveCamera(
-            controller,
-            poi.latitude,
-            poi.longitude,
-            zoom: 16.0,
-            animate: true,
-          );
-        } finally {
-          _isProgrammaticCameraMove = false;
-        }
-      }
+      await _moveCameraToPoi(poi);
+      if (!isCurrent()) return;
       final subtitle = await area.timeout(_poiAreaTimeout, onTimeout: () => '');
-      if (!mounted || requestId != _geocodeRequestId) return;
+      if (!isCurrent()) return;
       if (subtitle.isNotEmpty) setState(() => _subAddress = subtitle);
       if (widget.flow == MapPinFlow.destination) _confirmLocation();
     } finally {
@@ -319,16 +317,38 @@ class _MapPinPageState()
     }
   }
 
-  Future<String> _poiArea(Place poi) async {
+  Future<void> _moveCameraToPoi(Place poi) async {
+    final controller = _mapController;
+    if (controller == null) return;
+    _isProgrammaticCameraMove = true;
     try {
-      final place = await MapProvider.getPlaceFromCoordinates(
+      await MapProvider.moveCamera(
+        controller,
         poi.latitude,
         poi.longitude,
+        zoom: 16.0,
+        animate: true,
       );
+    } catch (_) {
+      return;
+    } finally {
+      _isProgrammaticCameraMove = false;
+    }
+  }
+
+  Future<String> _poiArea(Place poi) async {
+    try {
+      final place = await _placeFromCoordinates(poi.latitude, poi.longitude);
       return formatMapPinSubtitle(place);
     } catch (_) {
       return '';
     }
+  }
+
+  Future<Place?> _placeFromCoordinates(double latitude, double longitude) {
+    final lookup =
+        widget.placeFromCoordinates ?? MapProvider.getPlaceFromCoordinates;
+    return lookup(latitude, longitude);
   }
 
   Future<void> _initLocation() async {
@@ -411,6 +431,7 @@ class _MapPinPageState()
 
   void _onCameraChanged(AppMapController controller) {
     if (_isProgrammaticCameraMove) return;
+    _poiSelectionId++;
     if (_savedPlaceSearchFocusNode.hasFocus || _showSavedPlaceResults) {
       _savedPlaceSearchFocusNode.unfocus();
       setState(() => _showSavedPlaceResults = false);
@@ -458,7 +479,7 @@ class _MapPinPageState()
     });
     final place = await () async {
       try {
-        return await MapProvider.getPlaceFromCoordinates(lat, lng);
+        return await _placeFromCoordinates(lat, lng);
       } catch (_) {
         return null;
       }
@@ -492,6 +513,7 @@ class _MapPinPageState()
 
   Future<void> _useCurrentLocation() async {
     if (_isLocatingCurrent) return;
+    _poiSelectionId++;
     setState(() => _isLocatingCurrent = true);
     try {
       final position = await () async {
