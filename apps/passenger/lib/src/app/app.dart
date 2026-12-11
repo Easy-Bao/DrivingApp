@@ -4,21 +4,33 @@ import 'package:design_system/design_system.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:foundation/foundation.dart';
 import 'package:go_router/go_router.dart';
+import 'package:lottie/lottie.dart';
 import 'package:maps/maps.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:passenger/src/app/dependencies.dart';
+import 'package:passenger/src/app/launch/launch_splash_overlay.dart';
 import 'package:passenger/src/app/navigation/app_routes.dart';
 import 'package:passenger/src/app/passenger_realtime_lifecycle.dart';
 import 'package:passenger/src/features/active_ride/presentation/bloc/track_driver_cubit.dart';
+import 'package:passenger/src/features/auth/auth_routes.dart';
 import 'package:passenger/src/features/auth/presentation/bloc/session/session_bloc.dart';
 import 'package:passenger/src/features/booking/presentation/bloc/booking_draft/booking_draft_cubit.dart';
+import 'package:passenger/src/features/welcome/presentation/bloc/welcome_cubit.dart';
+import 'package:passenger/src/features/welcome/presentation/bloc/welcome_state.dart';
+import 'package:passenger/src/features/welcome/presentation/widgets/welcome_overlay.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
 class App extends StatefulWidget {
-  const App({super.key, required this.dependencies, required this.router});
+  const App({
+    super.key,
+    required this.dependencies,
+    required this.router,
+    this.launchMark,
+  });
 
   final AppDependencies dependencies;
   final GoRouter router;
+  final LottieComposition? launchMark;
 
   @override
   State<App> createState() => _AppState();
@@ -30,7 +42,11 @@ class _AppState extends State<App> with WidgetsBindingObserver {
   late final LocationAccessCubit _locationAccessCubit;
   late final AppLifecycleCoordinator _lifecycleCoordinator;
   late final PassengerRealtimeLifecycle _realtimeLifecycle;
+  late final WelcomeCubit _welcomeCubit;
+  late final StreamSubscription<SessionState> _sessionSubscription;
+  StreamSubscription<WelcomeState>? _welcomeSubscription;
   late bool _showLocationOverlay;
+  late bool _showLaunchSplash;
 
   @override
   Widget build(BuildContext context) {
@@ -75,21 +91,45 @@ class _AppState extends State<App> with WidgetsBindingObserver {
                   },
                 ),
               ],
-              child: LocationAccessOverlayScope(
-                enabled: _showLocationOverlay,
-                child: SkeletonizerConfig(
-                  // Match loading placeholders to the app theme rather than the
-                  // device brightness.
-                  data: SkeletonizerConfigData(
-                    brightness: Theme.of(context).brightness,
+              child: BlocBuilder<WelcomeCubit, WelcomeState>(
+                bloc: _welcomeCubit,
+                builder: (context, welcomeState) => LocationAccessOverlayScope(
+                  enabled: _showLocationOverlay && welcomeState is WelcomeDone,
+                  child: SkeletonizerConfig(
+                    // Match loading placeholders to the app theme rather than the
+                    // device brightness.
+                    data: SkeletonizerConfigData(
+                      brightness: Theme.of(context).brightness,
+                    ),
+                    child: child ?? const SizedBox.shrink(),
                   ),
-                  child: child ?? const SizedBox.shrink(),
                 ),
               ),
             );
-            return AppNetworkStatusHost(
-              coordinator: dependencies.networkAvailability,
-              child: content,
+            final launchMark = widget.launchMark;
+            return Stack(
+              fit: StackFit.expand,
+              children: [
+                AppNetworkStatusHost(
+                  coordinator: dependencies.networkAvailability,
+                  child: content,
+                ),
+                BlocBuilder<WelcomeCubit, WelcomeState>(
+                  bloc: _welcomeCubit,
+                  builder: (context, welcomeState) => WelcomeOverlay(
+                    visible:
+                        welcomeState is WelcomeVisible && !_showLaunchSplash,
+                    mark: launchMark,
+                    onContinue: _welcomeCubit.dismiss,
+                    onSignIn: _signInFromWelcome,
+                  ),
+                ),
+                if (_showLaunchSplash && launchMark != null)
+                  LaunchSplashOverlay(
+                    composition: launchMark,
+                    onFinished: () => setState(() => _showLaunchSplash = false),
+                  ),
+              ],
             );
           },
         ),
@@ -109,7 +149,18 @@ class _AppState extends State<App> with WidgetsBindingObserver {
   }
 
   @override
+  Future<bool> didPopRoute() async {
+    if (_welcomeCubit.state is! WelcomeVisible || _showLaunchSplash) {
+      return false;
+    }
+    _welcomeCubit.dismiss();
+    return true;
+  }
+
+  @override
   void dispose() {
+    unawaited(_sessionSubscription.cancel());
+    unawaited(_welcomeSubscription?.cancel());
     _router.routerDelegate.removeListener(_onRouteChanged);
     WidgetsBinding.instance.removeObserver(this);
     unawaited(_realtimeLifecycle.dispose());
@@ -123,7 +174,10 @@ class _AppState extends State<App> with WidgetsBindingObserver {
     _router = widget.router;
     _showLocationOverlay = _isPassengerRoute;
     _router.routerDelegate.addListener(_onRouteChanged);
+    _showLaunchSplash = widget.launchMark != null;
+    _welcomeCubit = dependencies.welcome.welcomeCubit;
     _sessionBloc = dependencies.sessionBloc..add(const SessionStarted());
+    _sessionSubscription = _sessionBloc.stream.listen(_syncWelcome);
     _locationAccessCubit = dependencies.locationAccessCubit;
     _lifecycleCoordinator = dependencies.lifecycleCoordinator;
     WidgetsBinding.instance.addObserver(this);
@@ -139,8 +193,35 @@ class _AppState extends State<App> with WidgetsBindingObserver {
       client: dependencies.realtimeClient,
     );
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _syncWelcome(_sessionBloc.state);
+      _startLocationAfterWelcome();
+    });
+  }
+
+  void _syncWelcome(SessionState state) {
+    if (state is SessionLoading) return;
+    unawaited(
+      _welcomeCubit.sessionResolved(isGuest: state is! AuthenticatedSession),
+    );
+  }
+
+  void _startLocationAfterWelcome() {
+    if (_welcomeCubit.state is WelcomeDone) {
+      unawaited(_locationAccessCubit.start());
+      return;
+    }
+    _welcomeSubscription = _welcomeCubit.stream.listen((state) {
+      if (state is! WelcomeDone) return;
+      unawaited(_welcomeSubscription?.cancel());
+      _welcomeSubscription = null;
       unawaited(_locationAccessCubit.start());
     });
+  }
+
+  void _signInFromWelcome() {
+    _welcomeCubit.dismiss();
+    unawaited(_router.push<void>(const SignInRoute().location));
   }
 
   bool get _isPassengerRoute {

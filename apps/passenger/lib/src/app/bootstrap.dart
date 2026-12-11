@@ -10,6 +10,7 @@ import 'package:passenger/src/app/app.dart';
 import 'package:passenger/src/app/dependencies.dart';
 import 'package:passenger/src/app/navigation/navigation_observer.dart';
 import 'package:passenger/src/app/router.dart';
+import 'package:passenger/src/core/brand/brand_mark.dart';
 import 'package:passenger/src/core/config/env_config.dart';
 import 'package:passenger/src/core/telemetry/background_telemetry.dart';
 import 'package:passenger/src/features/home/home_routes.dart';
@@ -90,8 +91,20 @@ Future<void> bootstrapApp() async {
               ),
             );
 
+            currentStage = 'loading launch animation';
+            final launchMark = await traceTimelineStage(
+              'passenger.startup.load_launch_animation',
+              loadBrandMark,
+            );
+
             captureFirstFrameTiming();
-            runApp(App(dependencies: dependencies, router: router));
+            runApp(
+              App(
+                dependencies: dependencies,
+                router: router,
+                launchMark: launchMark,
+              ),
+            );
           },
         ),
       );

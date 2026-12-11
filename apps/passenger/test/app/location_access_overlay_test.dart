@@ -11,6 +11,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:passenger/src/app/app.dart';
 import 'package:passenger/src/app/dependencies.dart';
 import 'package:passenger/src/app/navigation/app_routes.dart';
+import 'package:passenger/src/core/session/storage_keys.dart';
 import 'package:passenger/src/features/auth/auth_routes.dart';
 import 'package:passenger/src/features/auth/presentation/bloc/session/session_bloc.dart';
 import 'package:passenger/src/features/booking/booking_routes.dart';
@@ -29,7 +30,9 @@ void main() {
   testWidgets('shows location recovery after entering destination search', (
     tester,
   ) async {
-    SharedPreferences.setMockInitialValues(<String, Object>{});
+    SharedPreferences.setMockInitialValues(<String, Object>{
+      StorageKeys.welcomeSeen: true,
+    });
     final preferences = await SharedPreferences.getInstance();
     final session = _MockSessionBloc();
     when(() => session.state).thenReturn(const GuestSession());
