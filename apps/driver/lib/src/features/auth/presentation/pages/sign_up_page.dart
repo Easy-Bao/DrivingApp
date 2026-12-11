@@ -1,8 +1,9 @@
 import 'dart:async';
 
 import 'package:design_system/design_system.dart';
-import 'package:driver/src/features/auth/domain/services/email_validation.dart';
+import 'package:driver/src/features/auth/domain/validators/phone_number_validator.dart';
 import 'package:driver/src/features/auth/presentation/bloc/sign_up/sign_up_cubit.dart';
+import 'package:driver/src/features/auth/presentation/validation/auth_form_validator.dart';
 import 'package:driver/src/features/dashboard/dashboard_routes.dart';
 import 'package:driver/src/features/profile/profile_routes.dart';
 import 'package:flutter/services.dart';
@@ -32,8 +33,6 @@ class const _SignUpForm() extends StatefulWidget {
 enum _Field { name, email, phone, password, vehicleType, plateNumber }
 
 class _SignUpFormState extends State<_SignUpForm> {
-  static final RegExp _phMobilePattern = RegExp(r'^(\+639|639|09)\d{9}$');
-
   final Map<_Field, TextEditingController> _controllers = {
     for (final field in _Field.values) field: TextEditingController(),
   };
@@ -56,37 +55,17 @@ class _SignUpFormState extends State<_SignUpForm> {
 
   String _text(_Field field) => _controllers[field]!.text.trim();
 
-  static String _normalizePhone(String raw) {
-    final digits = raw.replaceAll(RegExp(r'\D'), '');
-    if (digits.startsWith('63')) return '+$digits';
-    if (digits.startsWith('0')) return '+63${digits.substring(1)}';
-    return '+63$digits';
-  }
-
   String? _validate(_Field field) {
     final value = _text(field);
     return switch (field) {
-      _Field.name => value.isEmpty ? 'Enter your full name.' : null,
-      _Field.email =>
-        value.isEmpty
-            ? 'Enter your email address.'
-            : !isValidEmail(value)
-            ? 'Enter a valid email address.'
-            : null,
-      _Field.phone =>
-        value.isEmpty
-            ? 'Enter your mobile number.'
-            : !_phMobilePattern.hasMatch(
-                value.replaceAll(RegExp(r'[^0-9+]'), ''),
-              )
-            ? 'Enter a valid mobile number, like 09171234567.'
-            : null,
-      _Field.password =>
-        _controllers[_Field.password]!.text.length < 8
-            ? 'Use at least 8 characters.'
-            : null,
-      _Field.vehicleType => value.isEmpty ? 'Enter your vehicle type.' : null,
-      _Field.plateNumber => value.isEmpty ? 'Enter your plate number.' : null,
+      _Field.name => authFormValidator.name(value),
+      _Field.email => authFormValidator.email(value),
+      _Field.phone => authFormValidator.phone(value),
+      _Field.password => authFormValidator.newPassword(
+        _controllers[_Field.password]!.text,
+      ),
+      _Field.vehicleType => authFormValidator.vehicleType(value),
+      _Field.plateNumber => authFormValidator.plateNumber(value),
     };
   }
 
@@ -109,7 +88,7 @@ class _SignUpFormState extends State<_SignUpForm> {
       cubit.submit(
         name: _text(_Field.name),
         email: _text(_Field.email),
-        phone: _normalizePhone(_text(_Field.phone)),
+        phone: normalizePhMobileNumber(_text(_Field.phone)),
         password: _controllers[_Field.password]!.text,
         vehicleType: _text(_Field.vehicleType),
         plateNumber: _text(_Field.plateNumber),

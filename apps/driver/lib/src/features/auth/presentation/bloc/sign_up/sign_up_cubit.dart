@@ -1,5 +1,6 @@
 import 'package:driver/src/features/auth/domain/entities/auth_credentials.dart';
 import 'package:driver/src/features/auth/domain/repositories/auth_repository.dart';
+import 'package:driver/src/features/auth/presentation/validation/auth_form_validator.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:foundation/foundation.dart';
@@ -38,11 +39,24 @@ class SignUpCubit extends Cubit<SignUpState> {
     required String plateNumber,
   }) async {
     if (state is SignUpLoading) return;
+    final normalizedEmail = email.trim().toLowerCase();
+    final normalizedPhone = phone.trim();
+    final validationError =
+        authFormValidator.name(name) ??
+        authFormValidator.email(normalizedEmail) ??
+        authFormValidator.phone(normalizedPhone) ??
+        authFormValidator.newPassword(password) ??
+        authFormValidator.vehicleType(vehicleType) ??
+        authFormValidator.plateNumber(plateNumber);
+    if (validationError != null) {
+      emit(SignUpFailure(validationError));
+      return;
+    }
     emit(const SignUpLoading());
     final result = await _repository.register(
       name: name.trim(),
-      email: email.trim().toLowerCase(),
-      phone: phone,
+      email: normalizedEmail,
+      phone: normalizedPhone,
       password: password,
       vehicleType: vehicleType.trim(),
       plateNumber: plateNumber.trim().toUpperCase(),
