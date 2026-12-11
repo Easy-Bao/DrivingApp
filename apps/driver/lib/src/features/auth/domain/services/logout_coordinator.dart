@@ -20,75 +20,26 @@ final class const LogoutCoordinator({
   final LogoutStep? _resetSessionState;
 
   Future<void> logout() async {
-    try {
-      await _forceOffline();
-    } catch (error, stackTrace) {
-      developer.log(
-        'Unable to clear driver availability during logout.',
-        error: error,
-        stackTrace: stackTrace,
-      );
-    }
-
-    try {
-      await _stopTelemetry();
-    } catch (error, stackTrace) {
-      developer.log(
-        'Unable to stop driver telemetry during logout.',
-        error: error,
-        stackTrace: stackTrace,
-      );
-    }
-
-    final disconnectRealtime = _disconnectRealtime;
-    if (disconnectRealtime != null) {
+    final steps = <(String, LogoutStep?)>[
+      ('clear driver availability', _forceOffline),
+      ('stop driver telemetry', _stopTelemetry),
+      ('disconnect driver realtime socket', _disconnectRealtime),
+      ('clear queued driver locations', _clearLocationSpool),
+      ('end the driver session on the server', _revokeSession),
+      ('clear signed-in driver state', _resetSessionState),
+    ];
+    for (final (action, step) in steps) {
+      if (step == null) continue;
       try {
-        await disconnectRealtime();
+        await step();
       } catch (error, stackTrace) {
         developer.log(
-          'Unable to disconnect driver realtime socket during logout.',
+          'Unable to $action during logout.',
           error: error,
           stackTrace: stackTrace,
         );
       }
     }
-
-    try {
-      await _clearLocationSpool();
-    } catch (error, stackTrace) {
-      developer.log(
-        'Unable to clear queued driver locations during logout.',
-        error: error,
-        stackTrace: stackTrace,
-      );
-    }
-
-    final revokeSession = _revokeSession;
-    if (revokeSession != null) {
-      try {
-        await revokeSession();
-      } catch (error, stackTrace) {
-        developer.log(
-          'Unable to end the driver session on the server during logout.',
-          error: error,
-          stackTrace: stackTrace,
-        );
-      }
-    }
-
-    final resetSessionState = _resetSessionState;
-    if (resetSessionState != null) {
-      try {
-        await resetSessionState();
-      } catch (error, stackTrace) {
-        developer.log(
-          'Unable to clear signed-in driver state during logout.',
-          error: error,
-          stackTrace: stackTrace,
-        );
-      }
-    }
-
     await _clearSession();
   }
 }

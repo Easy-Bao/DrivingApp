@@ -158,4 +158,35 @@ void main() {
       verifyNever(() => storage.deleteAll());
     },
   );
+
+  test('ignores a corrupted cached profile', () async {
+    when(() => storage.read(key: StorageKeys.driverProfile))
+        .thenAnswer((_) async => '{not json');
+
+    expect(await sessionService.readProfile('driver-1'), isEmpty);
+  });
+
+  test('clears the active ride instead of saving a blank ID', () async {
+    var cleared = 0;
+    sessionService.onActiveRideCleared = () => cleared++;
+
+    await sessionService.saveActiveRideId('  ');
+
+    verify(() => storage.delete(key: StorageKeys.activeRideId)).called(1);
+    verifyNever(
+      () => storage.write(
+        key: StorageKeys.activeRideId,
+        value: any(named: 'value'),
+      ),
+    );
+    expect(cleared, 1);
+  });
+
+  test('signing out deletes every signed-in key', () async {
+    await sessionService.clearSession();
+
+    for (final key in StorageKeys.signedInKeys) {
+      verify(() => storage.delete(key: key)).called(1);
+    }
+  });
 }
