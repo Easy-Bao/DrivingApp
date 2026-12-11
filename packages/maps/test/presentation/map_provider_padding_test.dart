@@ -203,7 +203,7 @@ void main() {
   });
 
   testWidgets(
-    'hides logo, attribution, and scale bar on map creation and keeps cover until applied',
+    'hides logo, attribution, scale bar, and compass on map creation and keeps cover until applied',
     (tester) async {
       final platform = _TestMapPlatform();
       final chromeCompleter = Completer<void>();
@@ -229,6 +229,8 @@ void main() {
       expect(mapInterface.attributionSettings.updates.single.enabled, isFalse);
       expect(mapInterface.scaleBarSettings.updates, hasLength(1));
       expect(mapInterface.scaleBarSettings.updates.single.enabled, isFalse);
+      expect(mapInterface.compassSettings.updates, hasLength(1));
+      expect(mapInterface.compassSettings.updates.single.enabled, isFalse);
 
       final interval = _loadedEvent().timeInterval;
       platform.onMapEvent!(StyleLoadedEventData(timeInterval: interval));
@@ -252,6 +254,7 @@ void main() {
       expect(mapInterface.logoSettings.updates, hasLength(1));
       expect(mapInterface.attributionSettings.updates, hasLength(1));
       expect(mapInterface.scaleBarSettings.updates, hasLength(1));
+      expect(mapInterface.compassSettings.updates, hasLength(1));
     },
   );
 
@@ -289,6 +292,7 @@ void main() {
       expect(mapInterface.logoSettings.updates, hasLength(2));
       expect(mapInterface.attributionSettings.updates, hasLength(2));
       expect(mapInterface.scaleBarSettings.updates, hasLength(2));
+      expect(mapInterface.compassSettings.updates, hasLength(2));
     },
   );
 }
@@ -327,11 +331,13 @@ final class _FakeMapInterface implements MapboxMapPlatformInterface {
   _FakeMapInterface({Future<void> Function()? onUpdateOrnament})
     : logoSettings = _FakeLogoSettings(onUpdateOrnament),
       attributionSettings = _FakeAttributionSettings(onUpdateOrnament),
-      scaleBarSettings = _FakeScaleBarSettings(onUpdateOrnament);
+      scaleBarSettings = _FakeScaleBarSettings(onUpdateOrnament),
+      compassSettings = _FakeCompassSettings(onUpdateOrnament);
 
   final _FakeLogoSettings logoSettings;
   final _FakeAttributionSettings attributionSettings;
   final _FakeScaleBarSettings scaleBarSettings;
+  final _FakeCompassSettings compassSettings;
 
   @override
   final StylePlatformInterface style = _FakeStyle();
@@ -344,6 +350,9 @@ final class _FakeMapInterface implements MapboxMapPlatformInterface {
 
   @override
   ScaleBarSettingsPlatformInterface get scaleBar => scaleBarSettings;
+
+  @override
+  CompassSettingsPlatformInterface get compass => compassSettings;
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -401,6 +410,22 @@ final class _FakeScaleBarSettings implements ScaleBarSettingsPlatformInterface {
 
   @override
   Future<ScaleBarSettings> getSettings() async => ScaleBarSettings();
+}
+
+final class _FakeCompassSettings implements CompassSettingsPlatformInterface {
+  _FakeCompassSettings(this._onUpdate);
+
+  final Future<void> Function()? _onUpdate;
+  final List<CompassSettings> updates = <CompassSettings>[];
+
+  @override
+  Future<void> updateSettings(CompassSettings settings) {
+    updates.add(settings);
+    return _onUpdate?.call() ?? Future<void>.value();
+  }
+
+  @override
+  Future<CompassSettings> getSettings() async => CompassSettings();
 }
 
 MapLoadedEventData _loadedEvent() => MapLoadedEventData(

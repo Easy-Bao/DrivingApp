@@ -131,6 +131,9 @@ class _AppMapViewState extends State<AppMapView> {
       controller.native.scaleBar.updateSettings(
         mapbox.ScaleBarSettings(enabled: false),
       ),
+      controller.native.compass.updateSettings(
+        mapbox.CompassSettings(enabled: false),
+      ),
     ]);
   }
 
