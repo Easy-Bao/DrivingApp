@@ -1,5 +1,4 @@
 import 'package:design_system/design_system.dart';
-import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:passenger/src/app/navigation/widgets/shell_status_banner.dart';
 
@@ -24,7 +23,7 @@ class const PendingBookingBanner({
       inkWellKey: const Key('pending-booking-banner'),
       title: 'Continue your booking',
       subtitle: destinationName,
-      icon: LucideIcons.route,
+      icon: AppIcons.route,
       badgeBorderColor: colors.outlineVariant,
       iconColor: colors.onSurface,
       actionLabel: 'Continue',

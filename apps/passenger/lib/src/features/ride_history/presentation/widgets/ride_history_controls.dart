@@ -1,5 +1,4 @@
 import 'package:design_system/design_system.dart';
-import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:foundation/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -183,7 +182,7 @@ class RideHistoryFilteredEmpty extends StatelessWidget {
                 ),
                 alignment: Alignment.center,
                 child: Icon(
-                  LucideIcons.route,
+                  AppIcons.route,
                   size: 20,
                   color: colors.onSurfaceVariant,
                 ),

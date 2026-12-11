@@ -27,13 +27,13 @@ class InboxEmptyState extends StatelessWidget {
     final String description;
 
     if (isGuest) {
-      icon = LucideIcons.mail;
+      icon = AppIcons.inbox;
       title = 'Stay up to date';
       description = 'Sign in or create an account to receive ride updates and account notifications.';
     } else {
       switch (filter) {
         case InboxFilter.all:
-          icon = LucideIcons.mail;
+          icon = AppIcons.inbox;
           title = 'No notifications yet';
           description = "We'll notify you about rides and account activity.";
         case InboxFilter.unread:

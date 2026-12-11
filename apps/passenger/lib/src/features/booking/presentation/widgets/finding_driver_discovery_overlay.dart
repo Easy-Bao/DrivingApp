@@ -120,6 +120,9 @@ class const _NearbyDriverSelectionChip({
 
   IconData get _vehicleIcon {
     final vehicleType = driver.vehicleType.toLowerCase();
+    if (vehicleType.contains('tricycle') || vehicleType.contains('tuk')) {
+      return AppIcons.tuktuk;
+    }
     if (vehicleType.contains('suv') || vehicleType.contains('sedan')) {
       return LucideIcons.car_front;
     }

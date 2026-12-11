@@ -30,6 +30,9 @@ flutter:
 
 
   fonts:
+    - family: AppIcons
+      fonts:
+        - asset: assets/fonts/AppIcons.ttf
     - family: ProductSans
       fonts:
         - asset: assets/fonts/Product_Sans_Bold_Italic.ttf

@@ -56,7 +56,7 @@ class const RecentRideHistoryPreview({
                     ),
                     alignment: Alignment.center,
                     child: Icon(
-                      LucideIcons.map_pin,
+                      AppIcons.pin,
                       color: colors.onSurface,
                       size: 17,
                     ),

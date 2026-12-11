@@ -108,7 +108,7 @@ class const SearchDestinationResults({
           ),
           trailing: ExcludeSemantics(
             child: Icon(
-              LucideIcons.map_pin,
+              AppIcons.pin,
               size: 18,
               color: context.colorScheme.onSurface,
             ),
@@ -222,6 +222,6 @@ class const SearchDestinationResults({
       return LucideIcons.store;
     }
 
-    return LucideIcons.map_pin;
+    return AppIcons.pin;
   }
 }

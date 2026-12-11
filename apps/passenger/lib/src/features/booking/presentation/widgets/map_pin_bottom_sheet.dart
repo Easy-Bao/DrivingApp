@@ -1,5 +1,4 @@
 import 'package:design_system/design_system.dart';
-import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:material_ui/material_ui.dart';
 
 class const MapPinBottomSheet({
@@ -180,11 +179,7 @@ class const _LocateButton({required this.isLocating, required this.onPressed})
                           color: colors.onSurface,
                         ),
                       )
-                    : Icon(
-                        LucideIcons.locate_fixed,
-                        size: 20,
-                        color: colors.onSurface,
-                      ),
+                    : Icon(AppIcons.locate, size: 20, color: colors.onSurface),
               ),
             ),
           ),

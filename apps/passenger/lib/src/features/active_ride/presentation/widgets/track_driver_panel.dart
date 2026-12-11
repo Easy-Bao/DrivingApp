@@ -308,7 +308,7 @@ class const TrackDriverPanel({
                     horizontal: AppSpacing.xs,
                   ),
                 ),
-                icon: const Icon(LucideIcons.flag, size: 16),
+                icon: const Icon(AppIcons.flag, size: 16),
                 label: const Text('Report issue'),
               ),
             ),

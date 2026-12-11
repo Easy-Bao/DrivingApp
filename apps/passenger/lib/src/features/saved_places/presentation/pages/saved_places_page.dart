@@ -358,7 +358,7 @@ class _SavedPlacePageState extends State<SavedPlacePage> {
           title: 'Shortcuts',
           children: [
             SavedPlaceTile(
-              icon: LucideIcons.house,
+              icon: AppIcons.home,
               label: 'Home',
               address: homePlace?.savedAddress ?? 'Not set',
               isConfigured: homePlace != null,

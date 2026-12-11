@@ -125,7 +125,7 @@ Future<void> showSavedPlaceOptionsSheet(
             if (!place.isDefault) ...[
               const _SavedPlacesDivider(),
               _SavedPlaceSheetAction(
-                icon: LucideIcons.house,
+                icon: AppIcons.home,
                 title: 'Show on Home',
                 onTap: () => closeThen(sheetContext, onSetDefault),
               ),
@@ -140,7 +140,7 @@ Future<void> showSavedPlaceOptionsSheet(
             ],
             const _SavedPlacesDivider(),
             _SavedPlaceSheetAction(
-              icon: LucideIcons.map_pin,
+              icon: AppIcons.pin,
               title: 'Change location',
               onTap: () => closeThen(sheetContext, onChangeLocation),
             ),
