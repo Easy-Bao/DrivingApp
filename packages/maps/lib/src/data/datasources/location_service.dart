@@ -65,6 +65,10 @@ class LocationService._() {
       if (permission == LocationPermission.denied) {
         permission = await Geolocator.requestPermission();
       }
+      if (permission == LocationPermission.deniedForever) {
+        await Geolocator.openAppSettings();
+        return;
+      }
       if (_stateForPermission(permission) != LocationAccessState.ready) return;
       _lastPosition = await Geolocator.getCurrentPosition(
         locationSettings: const LocationSettings(
