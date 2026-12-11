@@ -459,4 +459,131 @@ void main() {
       },
     );
   });
+
+  group('error mapping', () {
+    test('maps a rejected sign-in to InvalidCredentialsFailure', () async {
+      when(
+        () => remoteDataSource.postData(
+          any(),
+          requestBody: any(named: 'requestBody'),
+        ),
+      ).thenThrow(
+        const ServerException(message: 'unauthorized', statusCode: 401),
+      );
+
+      final result = await repository.authenticate(
+        email: 'passenger@example.com',
+        password: 'wrong-password',
+      );
+
+      expect(
+        result,
+        const Err<AuthCredentials, Failure>(InvalidCredentialsFailure()),
+      );
+      verifyNever(() => secureSessionService.saveToken(any()));
+    });
+
+    test('maps a duplicate sign-up to EmailAlreadyRegisteredFailure', () async {
+      when(
+        () => remoteDataSource.postData(
+          any(),
+          requestBody: any(named: 'requestBody'),
+        ),
+      ).thenThrow(const ServerException(message: 'conflict', statusCode: 409));
+
+      final result = await repository.registerPassenger(
+        name: 'Ana Cruz',
+        email: 'passenger@example.com',
+        phone: '+639171234567',
+        password: 'password123',
+      );
+
+      expect(
+        result,
+        const Err<SignUpResult, Failure>(EmailAlreadyRegisteredFailure()),
+      );
+    });
+
+    test('reports a declined code resend as a server failure', () async {
+      when(
+        () => remoteDataSource.postJson(
+          AccountAuthEndpoints.requestOtp,
+          requestBody: {'email': 'passenger@example.com'},
+        ),
+      ).thenAnswer((_) async => {'success': false});
+
+      final result = await repository.requestVerificationCode(
+        email: 'passenger@example.com',
+      );
+
+      expect(
+        result,
+        const Err<void, Failure>(
+          ServerFailure('Could not send a new code. Try again.'),
+        ),
+      );
+    });
+  });
+
+  group('saved profile name', () {
+    Future<Map<String, String>> signInWithName(
+      String incomingName, {
+      required String cachedName,
+    }) async {
+      when(() => secureSessionService.readProfile('42'))
+          .thenAnswer((_) async => {'name': cachedName});
+      when(
+        () => remoteDataSource.postData(
+          any(),
+          requestBody: any(named: 'requestBody'),
+        ),
+      ).thenAnswer(
+        (_) async => {
+          'token': 'jwt-token',
+          'refreshToken': 'refresh-jwt-token',
+          'user': {
+            'id': '42',
+            'name': incomingName,
+            'email': 'passenger@example.com',
+          },
+        },
+      );
+
+      await repository.authenticate(
+        email: 'passenger@example.com',
+        password: 'password123',
+      );
+      return verify(() => secureSessionService.saveProfile('42', captureAny()))
+              .captured
+              .single
+          as Map<String, String>;
+    }
+
+    test(
+      'keeps a cached real name when the account only has an email',
+      () async {
+        final profile = await signInWithName(
+          'passenger@example.com',
+          cachedName: 'Ana Cruz',
+        );
+
+        expect(profile['name'], 'Ana Cruz');
+      },
+    );
+
+    test('uses the account name when it is a real name', () async {
+      final profile = await signInWithName('Ana Reyes', cachedName: 'Ana Cruz');
+
+      expect(profile['name'], 'Ana Reyes');
+    });
+
+    test('replaces a cached email-like name', () async {
+      final profile = await signInWithName(
+        '',
+        cachedName: 'passenger@example.com',
+      );
+
+      expect(profile['name'], '');
+    });
+  });
 }

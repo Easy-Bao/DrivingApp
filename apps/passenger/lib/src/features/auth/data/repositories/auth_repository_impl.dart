@@ -7,13 +7,22 @@ import 'package:passenger/src/features/auth/domain/entities/sign_up_result.dart'
 import 'package:passenger/src/features/auth/domain/repositories/auth_repository.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-final class AuthRepositoryImpl implements AuthRepository {
-  AuthRepositoryImpl({
-    required this._remoteDataSource,
-    required this._secureSessionService,
-    required this._preferences,
-  });
+const _signInFailed = 'Could not sign in. Try again.';
+const _signUpFailed = 'Could not create your account. Try again.';
+const _signUpInvalid = 'Check your registration details and try again.';
+const _verifyFailed = 'Could not verify your code. Try again.';
+const _resendFailed = 'Could not send a new code. Try again.';
+const _resetRequestFailed =
+    'Could not send the reset code. Check your email and try again.';
+const _resetFailed = 'Could not reset your password. Try again.';
+const _expiredResetCode =
+    'That verification code is invalid or expired. Request a new code and try again.';
 
+final class AuthRepositoryImpl({
+  required this._remoteDataSource,
+  required this._secureSessionService,
+  required this._preferences,
+}) implements AuthRepository {
   final AuthRemoteDataSource _remoteDataSource;
   final SessionStore _secureSessionService;
   final SharedPreferences _preferences;
@@ -25,7 +34,7 @@ final class AuthRepositoryImpl implements AuthRepository {
     bool rememberMe = false,
   }) async {
     try {
-      final responseData = await _remoteDataSource.postData(
+      final response = await _remoteDataSource.postData(
         AccountAuthEndpoints.login,
         requestBody: {
           'email': email,
@@ -33,45 +42,32 @@ final class AuthRepositoryImpl implements AuthRepository {
           'role': 'passenger',
         },
       );
-      if (responseData['needsVerification'] == true) {
+      if (_needsVerification(response)) {
         await _secureSessionService.clearAll();
         await _secureSessionService.configurePersistence(
           rememberMe: rememberMe,
         );
-        final responseEmail = _stringValue(responseData['email']).trim();
         return Ok(
           AuthCredentials(
             passengerId: '',
             passengerName: '',
-            passengerEmail: responseEmail.isEmpty ? email : responseEmail,
+            passengerEmail: _responseEmail(response, fallback: email),
             passengerPhone: '',
             token: '',
             needsVerification: true,
           ),
         );
       }
-      final credentials = _credentialsFromResponse(
-        responseData,
-        fallbackEmail: email,
-      );
-      await _persistSession(credentials, rememberMe: rememberMe);
+      final credentials = _credentialsFrom(response, fallbackEmail: email);
+      await _secureSessionService.configurePersistence(rememberMe: rememberMe);
+      await _persistSession(credentials);
       return Ok(credentials);
-    } on ServerException catch (error) {
-      if (error.statusCode == 401 || error.statusCode == 403) {
+    } catch (error) {
+      if (error case ServerException(statusCode: 401 || 403)) {
         return const Err(InvalidCredentialsFailure());
       }
       return Err(
-        FailureMapper.fromException(
-          error,
-          serverMessage: "Couldn't sign in. Try again.",
-        ),
-      );
-    } catch (error) {
-      return Err(
-        FailureMapper.fromException(
-          error,
-          serverMessage: "Couldn't sign in. Try again.",
-        ),
+        FailureMapper.fromException(error, serverMessage: _signInFailed),
       );
     }
   }
@@ -84,7 +80,7 @@ final class AuthRepositoryImpl implements AuthRepository {
     required String password,
   }) async {
     try {
-      final responseData = await _remoteDataSource.postData(
+      final response = await _remoteDataSource.postData(
         AccountAuthEndpoints.register,
         requestBody: {
           'name': name,
@@ -95,29 +91,25 @@ final class AuthRepositoryImpl implements AuthRepository {
         },
       );
       await _secureSessionService.configurePersistence(rememberMe: true);
-      if (responseData['needsVerification'] == true) {
-        final responseEmail = _stringValue(responseData['email']).trim();
+      if (_needsVerification(response)) {
         return Ok(
           SignUpVerificationRequired(
-            email: responseEmail.isEmpty ? email : responseEmail,
+            email: _responseEmail(response, fallback: email),
           ),
         );
       }
-      final credentials = _credentialsFromResponse(
-        responseData,
-        fallbackEmail: email,
-      );
+      final credentials = _credentialsFrom(response, fallbackEmail: email);
       await _persistSession(credentials);
       return Ok(SignUpAuthenticated(credentials));
     } catch (error) {
-      if (error is ServerException && error.statusCode == 409) {
+      if (error case ServerException(statusCode: 409)) {
         return const Err(EmailAlreadyRegisteredFailure());
       }
       return Err(
         FailureMapper.fromException(
           error,
-          serverMessage: "Couldn't create your account. Try again.",
-          validationMessage: 'Check your registration details and try again.',
+          serverMessage: _signUpFailed,
+          validationMessage: _signUpInvalid,
         ),
       );
     }
@@ -129,220 +121,159 @@ final class AuthRepositoryImpl implements AuthRepository {
     required String code,
   }) async {
     try {
-      final responseData = await _remoteDataSource.postData(
+      final response = await _remoteDataSource.postData(
         AccountAuthEndpoints.verifyOtp,
         requestBody: {'email': email, 'code': code},
       );
-      final credentials = _credentialsFromResponse(
-        responseData,
-        fallbackEmail: email,
-      );
+      final credentials = _credentialsFrom(response, fallbackEmail: email);
       await _persistSession(credentials);
       return Ok(credentials);
     } catch (error) {
       final failure = FailureMapper.fromException(
         error,
-        serverMessage: "Couldn't verify your code. Try again.",
-        validationMessage: 'Invalid verification code. Try again.',
+        serverMessage: _verifyFailed,
       );
-      if (failure is ValidationFailure) {
-        return const Err(
-          InvalidVerificationCodeFailure(
-            'Invalid verification code. Try again.',
-          ),
-        );
-      }
-      return Err(failure);
+      return Err(
+        failure is ValidationFailure
+            ? const InvalidVerificationCodeFailure()
+            : failure,
+      );
     }
   }
-
-  AuthCredentials _credentialsFromResponse(
-    Map<String, dynamic> responseData, {
-    required String fallbackEmail,
-  }) {
-    final token = _stringValue(responseData['token']);
-    final passengerData = responseData['user'];
-    if (token.isEmpty || passengerData is! Map) {
-      throw const DataParsingException(
-        message: 'Authentication response did not contain a valid session.',
-      );
-    }
-
-    final passenger = Map<String, dynamic>.from(passengerData);
-    final passengerId = _stringValue(passenger['id']);
-    if (passengerId.isEmpty) {
-      throw const DataParsingException(
-        message: 'Authentication response did not contain a passenger ID.',
-      );
-    }
-
-    final passengerEmail = _stringValue(passenger['email']);
-    final refreshToken = _stringValue(responseData['refreshToken']);
-    if (refreshToken.isEmpty) {
-      throw const DataParsingException(
-        message: 'Authentication response did not contain a refresh token.',
-      );
-    }
-    final rawName = _stringValue(
-      passenger['name'] ?? passenger['full_name'] ?? passenger['fullName'],
-    );
-    return AuthCredentials(
-      passengerId: passengerId,
-      passengerName: rawName,
-      passengerEmail: passengerEmail.isEmpty ? fallbackEmail : passengerEmail,
-      passengerPhone: _stringValue(passenger['phone']),
-      token: token,
-      refreshToken: refreshToken,
-      needsVerification: responseData['needsVerification'] == true,
-    );
-  }
-
-  Future<void> _persistSession(
-    AuthCredentials credentials, {
-    bool? rememberMe,
-  }) async {
-    if (rememberMe != null) {
-      await _secureSessionService.configurePersistence(rememberMe: rememberMe);
-    }
-    await _secureSessionService.saveToken(credentials.token);
-    await _secureSessionService.saveRefreshToken(credentials.refreshToken);
-    await _secureSessionService.savePassengerId(credentials.passengerId);
-    final incomingName = credentials.passengerName.trim();
-    final previous = await _secureSessionService.readProfile(
-      credentials.passengerId,
-    );
-    final cachedName = SafeParse.toStringValue(previous['name']);
-    await _secureSessionService.saveProfile(credentials.passengerId, {
-      for (final entry in previous.entries)
-        if (entry.value is String) entry.key: entry.value as String,
-      'name':
-          incomingName.isNotEmpty && !incomingName.contains('@') ||
-              cachedName.isEmpty ||
-              cachedName.contains('@')
-          ? incomingName
-          : cachedName,
-      'email': credentials.passengerEmail,
-      'phone': credentials.passengerPhone,
-    });
-    await Future.wait(StorageKeys.legacyProfileKeys.map(_preferences.remove));
-  }
-
-  String _stringValue(Object? value) => value?.toString() ?? '';
 
   @override
   Future<Result<void, Failure>> requestVerificationCode({
     required String email,
-  }) async {
-    try {
-      final responseBody = await _remoteDataSource.postJson(
-        AccountAuthEndpoints.requestOtp,
-        requestBody: {'email': email},
-      );
-      final success = responseBody['success'] == true;
-      if (!success) {
-        return const Err(ServerFailure("Couldn't send a new code. Try again."));
-      }
-      return const Ok(null);
-    } catch (error) {
-      return Err(
-        FailureMapper.fromException(
-          error,
-          serverMessage: 'Failed to send a new verification code.',
-          validationMessage: 'Couldn\'t send a new code. Try again.',
-        ),
-      );
-    }
-  }
+  }) => _postExpectingSuccess(AccountAuthEndpoints.requestOtp, {
+    'email': email,
+  }, failureMessage: _resendFailed);
 
   @override
-  Future<Result<void, Failure>> resetPassword({required String email}) async {
-    try {
-      final responseBody = await _remoteDataSource.postJson(
+  Future<Result<void, Failure>> resetPassword({required String email}) =>
+      _postExpectingSuccess(
         AccountAuthEndpoints.forgotPassword,
-        requestBody: {'email': email},
+        {'email': email},
+        failureMessage: _resetRequestFailed,
+        invalidRequest: const InvalidEmailFailure(),
       );
-      final success = responseBody['success'] == true;
-      if (!success) {
-        return const Err(
-          ServerFailure(
-            "Couldn't send the reset link. Check your email and try again.",
-          ),
-        );
-      }
-      return const Ok(null);
-    } catch (error) {
-      final failure = FailureMapper.fromException(
-        error,
-        serverMessage: "Couldn't send the reset code. Try again.",
-        validationMessage: 'Enter a valid email address.',
-      );
-      if (failure is ValidationFailure) {
-        return const Err(InvalidEmailFailure());
-      }
-      return Err(failure);
-    }
-  }
 
   @override
   Future<Result<void, Failure>> verifyResetOtp({
     required String email,
     required String code,
-  }) async {
-    try {
-      final responseBody = await _remoteDataSource.postJson(
-        AccountAuthEndpoints.verifyResetOtp,
-        requestBody: {'email': email, 'code': code},
-      );
-      if (responseBody['success'] != true) {
-        return const Err(InvalidVerificationCodeFailure());
-      }
-      return const Ok(null);
-    } catch (error) {
-      final failure = FailureMapper.fromException(
-        error,
-        serverMessage: "Couldn't verify your code. Try again.",
-        validationMessage:
-            'That verification code is invalid or expired. Try again.',
-      );
-      if (failure is ValidationFailure) {
-        return const Err(InvalidVerificationCodeFailure());
-      }
-      return Err(failure);
-    }
-  }
+  }) => _postExpectingSuccess(
+    AccountAuthEndpoints.verifyResetOtp,
+    {'email': email, 'code': code},
+    failureMessage: _verifyFailed,
+    rejected: const InvalidVerificationCodeFailure(),
+    invalidRequest: const InvalidVerificationCodeFailure(),
+  );
 
   @override
   Future<Result<void, Failure>> confirmResetPassword({
     required String email,
     required String code,
     required String newPassword,
+  }) => _postExpectingSuccess(
+    AccountAuthEndpoints.resetPassword,
+    {'email': email, 'code': code, 'newPassword': newPassword},
+    failureMessage: _resetFailed,
+    invalidRequest: const InvalidVerificationCodeFailure(_expiredResetCode),
+  );
+
+  Future<Result<void, Failure>> _postExpectingSuccess(
+    String endpoint,
+    Map<String, dynamic> requestBody, {
+    required String failureMessage,
+    Failure? rejected,
+    Failure? invalidRequest,
   }) async {
     try {
-      final responseBody = await _remoteDataSource.postJson(
-        AccountAuthEndpoints.resetPassword,
-        requestBody: {'email': email, 'code': code, 'newPassword': newPassword},
+      final response = await _remoteDataSource.postJson(
+        endpoint,
+        requestBody: requestBody,
       );
-      final success = responseBody['success'] == true;
-      if (!success) {
-        return const Err(
-          ServerFailure('Unable to reset your password. Try again.'),
-        );
-      }
-      return const Ok(null);
+      if (response['success'] == true) return const Ok(null);
+      return Err(rejected ?? ServerFailure(failureMessage));
     } catch (error) {
       final failure = FailureMapper.fromException(
         error,
-        serverMessage: 'Unable to reset your password. Try again.',
-        validationMessage: 'That verification code is invalid or expired. Request a new code and try again.',
+        serverMessage: failureMessage,
+        validationMessage: failureMessage,
       );
-      if (failure is ValidationFailure) {
-        return const Err(
-          InvalidVerificationCodeFailure(
-            'That verification code is invalid or expired. Request a new code and try again.',
-          ),
-        );
+      if (failure is ValidationFailure && invalidRequest != null) {
+        return Err(invalidRequest);
       }
       return Err(failure);
     }
   }
+
+  AuthCredentials _credentialsFrom(
+    Map<String, dynamic> response, {
+    required String fallbackEmail,
+  }) {
+    final token = _text(response['token']);
+    final refreshToken = _text(response['refreshToken']);
+    final user = response['user'];
+    if (token.isEmpty || refreshToken.isEmpty || user is! Map) {
+      throw const DataParsingException(
+        message: 'Authentication response did not contain a valid session.',
+      );
+    }
+    final passengerId = _text(user['id']);
+    if (passengerId.isEmpty) {
+      throw const DataParsingException(
+        message: 'Authentication response did not contain a passenger ID.',
+      );
+    }
+    final email = _text(user['email']);
+    return AuthCredentials(
+      passengerId: passengerId,
+      passengerName: _text(
+        user['name'] ?? user['full_name'] ?? user['fullName'],
+      ),
+      passengerEmail: email.isEmpty ? fallbackEmail : email,
+      passengerPhone: _text(user['phone']),
+      token: token,
+      refreshToken: refreshToken,
+      needsVerification: _needsVerification(response),
+    );
+  }
+
+  Future<void> _persistSession(AuthCredentials credentials) async {
+    final passengerId = credentials.passengerId;
+    await _secureSessionService.saveToken(credentials.token);
+    await _secureSessionService.saveRefreshToken(credentials.refreshToken);
+    await _secureSessionService.savePassengerId(passengerId);
+    final cached = await _secureSessionService.readProfile(passengerId);
+    await _secureSessionService.saveProfile(passengerId, {
+      for (final MapEntry(:key, :value) in cached.entries)
+        if (value is String) key: value,
+      'name': _displayName(
+        incoming: credentials.passengerName.trim(),
+        cached: SafeParse.toStringValue(cached['name']),
+      ),
+      'email': credentials.passengerEmail,
+      'phone': credentials.passengerPhone,
+    });
+    await Future.wait(StorageKeys.legacyProfileKeys.map(_preferences.remove));
+  }
+
+  String _displayName({required String incoming, required String cached}) {
+    bool isRealName(String name) => name.isNotEmpty && !name.contains('@');
+    return isRealName(incoming) || !isRealName(cached) ? incoming : cached;
+  }
+
+  bool _needsVerification(Map<String, dynamic> response) =>
+      response['needsVerification'] == true;
+
+  String _responseEmail(
+    Map<String, dynamic> response, {
+    required String fallback,
+  }) {
+    final email = _text(response['email']).trim();
+    return email.isEmpty ? fallback : email;
+  }
+
+  String _text(Object? value) => value?.toString() ?? '';
 }
