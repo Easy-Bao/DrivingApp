@@ -30,7 +30,7 @@ const List<SavedPlaceIconOption> savedPlaceIconOptions = <SavedPlaceIconOption>[
     label: 'Favorite',
     icon: LucideIcons.heart,
   ),
-  SavedPlaceIconOption(name: 'house', label: 'Home', icon: LucideIcons.house),
+  SavedPlaceIconOption(name: 'house', label: 'Home', icon: AppIcons.home),
   SavedPlaceIconOption(
     name: 'briefcase',
     label: 'Work',
@@ -55,11 +55,7 @@ const List<SavedPlaceIconOption> savedPlaceIconOptions = <SavedPlaceIconOption>[
     icon: LucideIcons.shopping_cart,
   ),
   SavedPlaceIconOption(name: 'star', label: 'Starred', icon: LucideIcons.star),
-  SavedPlaceIconOption(
-    name: 'map_pin',
-    label: 'Pinned',
-    icon: LucideIcons.map_pin,
-  ),
+  SavedPlaceIconOption(name: 'map_pin', label: 'Pinned', icon: AppIcons.pin),
 ];
 
 const List<SavedPlacePreset> savedPlaceQuickPresets = <SavedPlacePreset>[
@@ -67,7 +63,7 @@ const List<SavedPlacePreset> savedPlaceQuickPresets = <SavedPlacePreset>[
     name: 'home',
     label: 'Home',
     iconName: 'house',
-    icon: LucideIcons.house,
+    icon: AppIcons.home,
   ),
   SavedPlacePreset(
     name: 'work',
@@ -287,7 +283,7 @@ class SavedPlaceLocationPreviewCard extends StatelessWidget {
                         children: [
                           ExcludeSemantics(
                             child: Icon(
-                              LucideIcons.map_pin,
+                              AppIcons.pin,
                               size: 16,
                               color: colorScheme.primary,
                             ),

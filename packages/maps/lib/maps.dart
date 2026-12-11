@@ -22,6 +22,7 @@ export 'src/presentation/location_access_cubit.dart';
 export 'src/presentation/location_access_overlay_scope.dart';
 export 'src/presentation/location_access_state.dart';
 export 'src/presentation/map_lookup_service.dart';
+export 'src/presentation/map_poi.dart';
 export 'src/presentation/map_provider.dart';
 export 'src/presentation/marker_bitmap_renderer.dart';
 export 'src/presentation/marker_style_and_motion.dart';

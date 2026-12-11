@@ -240,7 +240,7 @@ class MapPinSavedPlaceSearchBar extends StatelessWidget {
                     ),
                     alignment: Alignment.center,
                     child: Icon(
-                      LucideIcons.map_pin,
+                      AppIcons.pin,
                       size: 15,
                       color: colors.onSurfaceVariant,
                     ),

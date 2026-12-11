@@ -250,7 +250,7 @@ class SearchDestinationBar extends StatelessWidget {
                                                       shape: BoxShape.circle,
                                                     ),
                                                     child: Icon(
-                                                      LucideIcons.map_pin,
+                                                      AppIcons.pin,
                                                       color: colors.onSurface,
                                                       size: 18,
                                                     ),
@@ -343,7 +343,7 @@ class SearchDestinationBar extends StatelessWidget {
                                           ),
                                           child: Center(
                                             child: Icon(
-                                              LucideIcons.map_pin,
+                                              AppIcons.pin,
                                               color: colors.onSurface,
                                               size: 20,
                                             ),

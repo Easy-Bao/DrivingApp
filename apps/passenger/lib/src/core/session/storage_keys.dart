@@ -18,6 +18,7 @@ extension type const StorageKeys._(int _) {
   static const String passengerAvatarPath = 'passenger_avatar_path';
   static const String savedPlaces = 'passenger_saved_places_v1';
   static const String chatReadAtPrefix = 'chat_read_at_';
+  static const String welcomeSeen = 'passenger_welcome_seen_v1';
 
   static const String profilePrefix = 'passenger_profile_';
 

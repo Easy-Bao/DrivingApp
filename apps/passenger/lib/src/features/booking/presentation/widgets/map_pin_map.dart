@@ -8,12 +8,14 @@ final class const MapPinMapConfig({
   this.onMapCreated,
   this.onCameraChanged,
   this.onMapIdle,
+  this.onPoiTap,
 }) {
   final double latitude;
   final double longitude;
   final ValueChanged<AppMapController>? onMapCreated;
   final ValueChanged<AppMapController>? onCameraChanged;
   final ValueChanged<AppMapController>? onMapIdle;
+  final ValueChanged<Place>? onPoiTap;
 
   MapPinMapConfig get parked =>
       MapPinMapConfig(latitude: latitude, longitude: longitude);
@@ -57,6 +59,7 @@ class _MapPinMapViewState extends State<_MapPinMapView> {
     onCameraChanged: (controller) =>
         widget.config.onCameraChanged?.call(controller),
     onMapIdle: (controller) => widget.config.onMapIdle?.call(controller),
+    onPoiTap: (place) => widget.config.onPoiTap?.call(place),
   );
 
   AppMapController? _controller;

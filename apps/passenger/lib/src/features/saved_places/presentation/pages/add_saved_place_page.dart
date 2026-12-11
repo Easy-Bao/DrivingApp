@@ -259,7 +259,7 @@ class _AddCategoryPageState extends State<AddCategoryPage> {
     for (final option in savedPlaceIconOptions) {
       if (option.name == name) return option.icon;
     }
-    return LucideIcons.map_pin;
+    return AppIcons.pin;
   }
 
   List<SavedPlacePreset> _availablePresets() {

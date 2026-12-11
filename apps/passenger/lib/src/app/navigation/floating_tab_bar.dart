@@ -1,7 +1,6 @@
 import 'package:design_system/design_system.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:passenger/src/features/inbox/presentation/bloc/inbox_cubit.dart';
 import 'package:passenger/src/features/inbox/presentation/bloc/inbox_state.dart';
@@ -21,10 +20,10 @@ class const FloatingTabBar({
   static const height = AppFloatingTabBar.height;
 
   static const destinations = <AppTabDestination>[
-    AppTabDestination(icon: LucideIcons.house, label: 'Home'),
-    AppTabDestination(icon: LucideIcons.history, label: 'Activity'),
-    AppTabDestination(icon: LucideIcons.mail, label: 'Inbox'),
-    AppTabDestination(icon: LucideIcons.user, label: 'Me'),
+    AppTabDestination(icon: AppIcons.home, label: 'Home'),
+    AppTabDestination(icon: AppIcons.activity, label: 'Activity'),
+    AppTabDestination(icon: AppIcons.inbox, label: 'Inbox'),
+    AppTabDestination(icon: AppIcons.account, label: 'Me'),
   ];
 
   final int selectedIndex;
@@ -125,11 +124,7 @@ class const _InboxTabIcon({required this.color, required this.inboxCubit})
             clipBehavior: Clip.none,
             alignment: Alignment.center,
             children: [
-              Icon(
-                LucideIcons.mail,
-                size: AppSize.navigationIcon,
-                color: color,
-              ),
+              Icon(AppIcons.inbox, size: AppSize.navigationIcon, color: color),
               if (unreadCount > 0)
                 Positioned(
                   top: -8,

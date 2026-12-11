@@ -24,6 +24,7 @@ import 'package:passenger/src/features/profile/profile_dependencies.dart';
 import 'package:passenger/src/features/ride_history/ride_history_dependencies.dart';
 import 'package:passenger/src/features/saved_places/saved_places_dependencies.dart';
 import 'package:passenger/src/features/settings/settings_dependencies.dart';
+import 'package:passenger/src/features/welcome/welcome_dependencies.dart';
 import 'package:sentry_dio/sentry_dio.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -188,6 +189,10 @@ final class AppDependencies {
   late final SettingsDependencies settings = SettingsDependencies(
     dio: () => dio,
     sessionStore: sessionStore,
+  );
+
+  late final WelcomeDependencies welcome = WelcomeDependencies(
+    preferences: preferences,
   );
 
   void clearUserStateForSignOut() {

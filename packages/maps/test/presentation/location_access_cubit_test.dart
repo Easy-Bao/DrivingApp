@@ -25,8 +25,6 @@ void main() {
       expect(states, const [
         LocationAccessUnavailable(
           accessState: LocationAccessState.serviceDisabled,
-          message:
-              'Turn on device location in Settings, then return to EasyRide.',
         ),
       ]);
     });
@@ -92,10 +90,46 @@ void main() {
         LocationAccessReady(),
         LocationAccessUnavailable(
           accessState: LocationAccessState.serviceDisabled,
-          message:
-              'Turn on device location in Settings, then return to EasyRide.',
         ),
       ]);
+    });
+
+    test('asks the device to turn on location in place', () async {
+      final repository = _FakeLocationAccessRepository(
+        LocationAccessState.serviceDisabled,
+      )..serviceResult = LocationAccessState.ready;
+      final cubit = LocationAccessCubit(repository: repository);
+      addTearDown(cubit.close);
+      await cubit.start();
+
+      final states = <LocationAccessViewState>[];
+      final subscription = cubit.stream.listen(states.add);
+      addTearDown(subscription.cancel);
+
+      await cubit.enable();
+      await Future<void>.delayed(Duration.zero);
+
+      expect(repository.serviceRequests, 1);
+      expect(states, const [LocationAccessChecking(), LocationAccessReady()]);
+    });
+
+    test('stays unavailable when turning on location is declined', () async {
+      final repository = _FakeLocationAccessRepository(
+        LocationAccessState.serviceDisabled,
+      );
+      final cubit = LocationAccessCubit(repository: repository);
+      addTearDown(cubit.close);
+      await cubit.start();
+
+      await cubit.enable();
+
+      expect(repository.serviceRequests, 1);
+      expect(
+        cubit.state,
+        const LocationAccessUnavailable(
+          accessState: LocationAccessState.serviceDisabled,
+        ),
+      );
     });
 
     test('ignores late async results after close', () async {
@@ -134,8 +168,6 @@ void main() {
           LocationAccessChecking(),
           LocationAccessUnavailable(
             accessState: LocationAccessState.serviceDisabled,
-            message:
-                'Turn on device location in Settings, then return to EasyRide.',
           ),
         ]);
       },
@@ -201,6 +233,8 @@ class _FakeLocationAccessRepository implements LocationAccessRepository {
   LocationAccessState currentAccessState;
   LocationAccessState permissionResult = LocationAccessState.denied;
   int permissionRequests = 0;
+  LocationAccessState serviceResult = LocationAccessState.serviceDisabled;
+  int serviceRequests = 0;
 
   @override
   Stream<LocationAccessState> get accessStateChanges => _changes.stream;
@@ -231,7 +265,11 @@ class _FakeLocationAccessRepository implements LocationAccessRepository {
   Future<bool> openAppSettings() async => true;
 
   @override
-  Future<bool> openLocationSettings() async => true;
+  Future<LocationAccessState> requestLocationService() async {
+    serviceRequests++;
+    currentAccessState = serviceResult;
+    return currentAccessState;
+  }
 
   @override
   Future<void> dispose() => _changes.close();

@@ -122,6 +122,7 @@ class MapProvider._() {
     bool showUserLocation = false,
     EdgeInsets? padding,
     VoidCallback? onUserGesture,
+    ValueChanged<Place>? onPoiTap,
   }) {
     return AppMapView(
       latitude: latitude,
@@ -136,6 +137,7 @@ class MapProvider._() {
       showUserLocation: showUserLocation,
       padding: padding,
       onUserGesture: onUserGesture,
+      onPoiTap: onPoiTap,
     );
   }
 

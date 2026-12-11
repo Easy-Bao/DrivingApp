@@ -95,7 +95,7 @@ class AccountPage extends StatelessWidget {
                       ),
                       const SizedBox(height: AppSpacing.lg),
                       AppSettingsNavigationTile(
-                        icon: LucideIcons.map_pin,
+                        icon: AppIcons.pin,
                         title: 'Saved places',
                         subtitle: 'Home, work, and favorite destinations',
                         onTap: () => unawaited(

@@ -19,14 +19,14 @@ class const LocationAccessOverlay({
   required this.state,
   required this.appName,
   this.message,
-  this.onOpenLocationSettings,
+  this.onTurnOnLocation,
   this.onOpenAppSettings,
   this.onTryAgain,
 }) extends StatelessWidget {
   final LocationAccessOverlayState state;
   final String appName;
   final String? message;
-  final VoidCallback? onOpenLocationSettings;
+  final VoidCallback? onTurnOnLocation;
   final VoidCallback? onOpenAppSettings;
   final VoidCallback? onTryAgain;
 
@@ -79,7 +79,7 @@ class const LocationAccessOverlay({
                     state: state,
                     appName: appName,
                     message: message,
-                    onOpenLocationSettings: onOpenLocationSettings,
+                    onTurnOnLocation: onTurnOnLocation,
                     onOpenAppSettings: onOpenAppSettings,
                     onTryAgain: onTryAgain,
                   ),
@@ -97,14 +97,14 @@ class const _LocationAccessSheet({
   required this.state,
   required this.appName,
   this.message,
-  this.onOpenLocationSettings,
+  this.onTurnOnLocation,
   this.onOpenAppSettings,
   this.onTryAgain,
 }) extends StatelessWidget {
   final LocationAccessOverlayState state;
   final String appName;
   final String? message;
-  final VoidCallback? onOpenLocationSettings;
+  final VoidCallback? onTurnOnLocation;
   final VoidCallback? onOpenAppSettings;
   final VoidCallback? onTryAgain;
 
@@ -281,7 +281,7 @@ class const _LocationAccessSheet({
       LocationAccessOverlayState.serviceDisabled => _LocationAccessPresentation(
         icon: LucideIcons.map_pin_off,
         title: 'Location services are off',
-        message: 'Turn on location, then return to $appName.',
+        message: 'Turn on location so $appName can keep pickups accurate.',
         tone: _LocationAccessTone.warning,
       ),
       LocationAccessOverlayState.permissionDeniedForever =>
@@ -302,11 +302,11 @@ class const _LocationAccessSheet({
             ? null
             : _LocationAccessAction(label: 'Try again', callback: onTryAgain!),
       LocationAccessOverlayState.serviceDisabled =>
-        onOpenLocationSettings == null
+        onTurnOnLocation == null
             ? null
             : _LocationAccessAction(
-                label: 'Open location settings',
-                callback: onOpenLocationSettings!,
+                label: 'Turn on location',
+                callback: onTurnOnLocation!,
               ),
       LocationAccessOverlayState.permissionDeniedForever =>
         onOpenAppSettings == null

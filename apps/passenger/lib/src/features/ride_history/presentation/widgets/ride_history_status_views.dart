@@ -1,5 +1,4 @@
 import 'package:design_system/design_system.dart';
-import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:passenger/src/features/ride_history/presentation/widgets/ride_history_header.dart';
 import 'package:skeletonizer/skeletonizer.dart';
@@ -17,7 +16,7 @@ class RideHistoryMessageView extends StatelessWidget {
     this.headerTitle = 'Activity',
     this.showBackButton = false,
     this.showSubtitle = true,
-    this.icon = LucideIcons.route,
+    this.icon = AppIcons.route,
     this.actionLabel,
     this.onAction,
   });

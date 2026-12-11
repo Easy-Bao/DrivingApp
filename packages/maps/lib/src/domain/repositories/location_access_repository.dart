@@ -9,7 +9,7 @@ abstract interface class LocationAccessRepository {
 
   Future<LocationAccessState> requestPermission();
 
-  Future<bool> openLocationSettings();
+  Future<LocationAccessState> requestLocationService();
 
   Future<bool> openAppSettings();
 

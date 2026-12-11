@@ -41,7 +41,7 @@ void main() {
               flow: MapPinFlow.savedPlace,
               initialLatitude: 7.828,
               initialLongitude: 123.434,
-              mapBuilder: (_) => const ColoredBox(color: Colors.transparent),
+              mapBuilder: (_, _) => const ColoredBox(color: Colors.transparent),
               searchPlaces: (query, {latitude, longitude}) async =>
                   const Ok<List<Place>, PlaceFailure>([resultPlace]),
             ),

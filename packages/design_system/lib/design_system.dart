@@ -3,6 +3,7 @@ export 'package:design_system/src/theme/quiet_button_style.dart';
 export 'package:design_system/src/theme/semantic_colors.dart';
 export 'package:design_system/src/theme/theme_context.dart';
 export 'package:design_system/src/theme/typography.dart';
+export 'package:design_system/src/tokens/app_icons.dart';
 export 'package:design_system/src/tokens/layout.dart';
 export 'package:design_system/src/tokens/motion.dart';
 export 'package:design_system/src/tokens/palette.dart';

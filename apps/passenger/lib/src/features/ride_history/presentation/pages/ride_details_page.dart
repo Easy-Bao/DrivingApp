@@ -3,7 +3,6 @@ import 'dart:developer' as developer;
 
 import 'package:design_system/design_system.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:foundation/foundation.dart';
 import 'package:maps/maps.dart';
 import 'package:material_ui/material_ui.dart' hide Route;
@@ -555,7 +554,7 @@ class _RideDetailsPageState extends State<RideDetailsPage> {
                                       ),
                                     ),
                                   ),
-                              icon: const Icon(LucideIcons.flag, size: 16),
+                              icon: const Icon(AppIcons.flag, size: 16),
                               label: const Text('Report an issue'),
                             ),
                     ),

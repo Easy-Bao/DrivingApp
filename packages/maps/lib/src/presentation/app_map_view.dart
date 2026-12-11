@@ -2,7 +2,9 @@ import 'dart:async';
 
 import 'package:design_system/design_system.dart';
 import 'package:mapbox_maps_flutter/mapbox_maps_flutter.dart' as mapbox;
+import 'package:maps/src/domain/entities/place.dart';
 import 'package:maps/src/presentation/camera_service.dart';
+import 'package:maps/src/presentation/map_poi.dart';
 import 'package:material_ui/material_ui.dart' hide Route;
 
 class AppMapView extends StatefulWidget {
@@ -20,6 +22,7 @@ class AppMapView extends StatefulWidget {
     this.zoom = 14.0,
     this.padding,
     this.onUserGesture,
+    this.onPoiTap,
   });
 
   final double latitude;
@@ -34,6 +37,7 @@ class AppMapView extends StatefulWidget {
   final bool showUserLocation;
   final EdgeInsets? padding;
   final VoidCallback? onUserGesture;
+  final ValueChanged<Place>? onPoiTap;
 
   @override
   State<AppMapView> createState() => _AppMapViewState();
@@ -131,7 +135,42 @@ class _AppMapViewState extends State<AppMapView> {
       controller.native.scaleBar.updateSettings(
         mapbox.ScaleBarSettings(enabled: false),
       ),
+      controller.native.compass.updateSettings(
+        mapbox.CompassSettings(enabled: false),
+      ),
     ]);
+  }
+
+  void _listenForPoiTaps(mapbox.MapboxMap controller) {
+    if (widget.onPoiTap == null) return;
+    for (final layerId in mapPoiLayerIds) {
+      controller.addInteraction(
+        mapbox.TapInteraction(
+          mapbox.FeaturesetDescriptor(layerId: layerId),
+          _onPoiTapped,
+        ),
+        interactionID: 'app-poi-tap-$layerId',
+      );
+    }
+  }
+
+  void _onPoiTapped(
+    mapbox.TypedFeaturesetFeature<mapbox.FeaturesetDescriptor> feature,
+    mapbox.MapContentGestureContext context,
+  ) {
+    final onPoiTap = widget.onPoiTap;
+    if (!mounted || onPoiTap == null) return;
+    final tapped = context.point.coordinates;
+    final place = placeFromMapPoi(
+      properties: feature.properties,
+      geometry: feature.geometry,
+      featureId: feature.id?.id,
+      tappedPoint: (
+        latitude: tapped.lat.toDouble(),
+        longitude: tapped.lng.toDouble(),
+      ),
+    );
+    if (place != null) onPoiTap(place);
   }
 
   Future<void> _hideChromeForMap(
@@ -275,6 +314,7 @@ class _AppMapViewState extends State<AppMapView> {
         }
 
         _listenForUserGestures(controller);
+        _listenForPoiTaps(controller);
         if (widget.showUserLocation) {
           unawaited(_applyUserLocationSettings(controller, true));
         }

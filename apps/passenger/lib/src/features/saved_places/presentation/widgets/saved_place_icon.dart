@@ -1,10 +1,11 @@
+import 'package:design_system/design_system.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 
 IconData savedPlaceIconFromName(String iconName) {
   switch (iconName) {
     case 'house':
-      return LucideIcons.house;
+      return AppIcons.home;
     case 'graduation_cap':
       return LucideIcons.graduation_cap;
     case 'briefcase':
@@ -25,6 +26,6 @@ IconData savedPlaceIconFromName(String iconName) {
       return LucideIcons.store;
     case 'map_pin':
     default:
-      return LucideIcons.map_pin;
+      return AppIcons.pin;
   }
 }

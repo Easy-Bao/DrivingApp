@@ -63,7 +63,8 @@ class LocationAccessCubit extends Cubit<LocationAccessViewState> {
       if (isClosed) return;
       final refreshedState = switch (accessState) {
         LocationAccessState.denied => await _repository.requestPermission(),
-        LocationAccessState.serviceDisabled => await _openLocationSettings(),
+        LocationAccessState.serviceDisabled =>
+          await _repository.requestLocationService(),
         LocationAccessState.deniedForever => await _openAppSettings(),
         LocationAccessState.ready => accessState,
       };
@@ -80,11 +81,6 @@ class LocationAccessCubit extends Cubit<LocationAccessViewState> {
         _emitTemporaryFailure();
       }
     }
-  }
-
-  Future<LocationAccessState> _openLocationSettings() async {
-    await _repository.openLocationSettings();
-    return LocationAccessState.serviceDisabled;
   }
 
   Future<LocationAccessState> _openAppSettings() async {
@@ -108,11 +104,11 @@ class LocationAccessCubit extends Cubit<LocationAccessViewState> {
 
   String? _settingsMessage(LocationAccessState accessState) {
     return switch (accessState) {
-      LocationAccessState.serviceDisabled =>
-        'Turn on device location in Settings, then return to EasyRide.',
       LocationAccessState.deniedForever =>
         'Allow location in app Settings, then return to EasyRide.',
-      LocationAccessState.denied || LocationAccessState.ready => null,
+      LocationAccessState.serviceDisabled ||
+      LocationAccessState.denied ||
+      LocationAccessState.ready => null,
     };
   }
 

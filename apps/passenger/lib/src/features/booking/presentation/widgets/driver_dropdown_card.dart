@@ -659,6 +659,9 @@ class const _DriverVehicleBadge({required this.driver})
 
   IconData get _icon {
     final vehicleType = driver.vehicleType.toLowerCase();
+    if (vehicleType.contains('tricycle') || vehicleType.contains('tuk')) {
+      return AppIcons.tuktuk;
+    }
     if (vehicleType.contains('suv') || vehicleType.contains('sedan')) {
       return LucideIcons.car_front;
     }
