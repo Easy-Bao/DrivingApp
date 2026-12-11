@@ -1,6 +1,7 @@
 import 'package:design_system/design_system.dart';
 import 'package:driver/src/features/auth/auth_routes.dart';
 import 'package:driver/src/features/auth/presentation/bloc/reset_password/reset_password_bloc.dart';
+import 'package:driver/src/features/auth/presentation/validation/auth_form_validator.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -40,7 +41,7 @@ class _ResetPasswordContent extends StatelessWidget {
         },
         builder: (context, state) => AppPasswordResetFlow(
           email: email,
-          minimumPasswordLength: ResetPasswordBloc.minimumPasswordLength,
+          minimumPasswordLength: AuthFormValidator.minimumPasswordLength,
           isVerifyingCode: state is ResetPasswordCodeVerifying,
           isCodeVerified:
               state is ResetPasswordCodeVerified ||

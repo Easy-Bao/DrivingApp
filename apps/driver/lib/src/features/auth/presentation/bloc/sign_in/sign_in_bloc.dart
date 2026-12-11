@@ -1,11 +1,11 @@
 import 'package:bloc_concurrency/bloc_concurrency.dart';
 import 'package:driver/src/features/auth/domain/entities/auth_credentials.dart';
 import 'package:driver/src/features/auth/domain/repositories/auth_repository.dart';
-import 'package:driver/src/features/auth/domain/services/email_validation.dart';
 import 'package:driver/src/features/auth/presentation/bloc/sign_in/sign_in_event.dart';
-import 'package:driver/src/features/auth/presentation/bloc/sign_in/sign_in_failure_message.dart';
+import 'package:driver/src/features/auth/presentation/validation/auth_form_validator.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:foundation/foundation.dart';
 
 export 'sign_in_event.dart';
 
@@ -25,16 +25,11 @@ class SignInBloc extends Bloc<SignInEvent, SignInState> {
     final normalizedEmail = event.email.trim().toLowerCase();
     final password = event.password;
 
-    if (normalizedEmail.isEmpty) {
-      emit(const SignInFailure('Enter your email address.'));
-      return;
-    }
-    if (!isValidEmail(normalizedEmail)) {
-      emit(const SignInFailure('Enter a valid email address.'));
-      return;
-    }
-    if (password.isEmpty) {
-      emit(const SignInFailure('Enter your password.'));
+    final validationError =
+        authFormValidator.email(normalizedEmail) ??
+        authFormValidator.currentPassword(password);
+    if (validationError != null) {
+      emit(SignInFailure(validationError));
       return;
     }
 
@@ -46,7 +41,7 @@ class SignInBloc extends Bloc<SignInEvent, SignInState> {
     );
 
     result.fold(
-      (failure) => emit(SignInFailure(signInFailureMessage(failure))),
+      (failure) => emit(SignInFailure(ErrorHandler.getErrorMessage(failure))),
       (credentials) => emit(SignInSuccess(credentials)),
     );
   }

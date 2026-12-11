@@ -1,7 +1,7 @@
 import 'package:design_system/design_system.dart';
 import 'package:driver/src/features/auth/auth_routes.dart';
-import 'package:driver/src/features/auth/domain/services/email_validation.dart';
 import 'package:driver/src/features/auth/presentation/bloc/forgot_password/forgot_password_bloc.dart';
+import 'package:driver/src/features/auth/presentation/validation/auth_form_validator.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -49,8 +49,9 @@ class _ForgotPasswordPageContentState
       return;
     }
     final email = _emailController.text.trim();
-    if (!isValidEmail(email)) {
-      setState(() => _emailError = 'Enter a valid email address.');
+    final emailError = authFormValidator.email(email);
+    if (emailError != null) {
+      setState(() => _emailError = emailError);
       _emailFocus.requestFocus();
       return;
     }

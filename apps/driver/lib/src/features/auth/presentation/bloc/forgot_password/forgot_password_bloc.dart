@@ -1,8 +1,8 @@
 import 'package:bloc_concurrency/bloc_concurrency.dart';
 import 'package:driver/src/features/auth/domain/repositories/auth_repository.dart';
-import 'package:driver/src/features/auth/domain/services/email_validation.dart';
 import 'package:driver/src/features/auth/presentation/bloc/forgot_password/forgot_password_event.dart';
 import 'package:driver/src/features/auth/presentation/bloc/forgot_password/forgot_password_state.dart';
+import 'package:driver/src/features/auth/presentation/validation/auth_form_validator.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:foundation/foundation.dart';
 
@@ -25,8 +25,9 @@ class ForgotPasswordBloc(this._authRepository)
     Emitter<ForgotPasswordState> emit,
   ) async {
     final normalizedEmail = event.email.trim().toLowerCase();
-    if (!isValidEmail(normalizedEmail)) {
-      emit(const ForgotPasswordFailure('Enter a valid email address.'));
+    final validationError = authFormValidator.email(normalizedEmail);
+    if (validationError != null) {
+      emit(ForgotPasswordFailure(validationError));
       return;
     }
 

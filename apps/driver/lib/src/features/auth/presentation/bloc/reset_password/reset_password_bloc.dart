@@ -2,6 +2,7 @@ import 'package:bloc_concurrency/bloc_concurrency.dart';
 import 'package:driver/src/features/auth/domain/repositories/auth_repository.dart';
 import 'package:driver/src/features/auth/presentation/bloc/reset_password/reset_password_event.dart';
 import 'package:driver/src/features/auth/presentation/bloc/reset_password/reset_password_state.dart';
+import 'package:driver/src/features/auth/presentation/validation/auth_form_validator.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:foundation/foundation.dart';
 
@@ -10,9 +11,6 @@ export 'reset_password_state.dart';
 
 class ResetPasswordBloc(this._authRepository)
     extends Bloc<ResetPasswordEvent, ResetPasswordState> {
-  static const int minimumPasswordLength = 8;
-  static final RegExp _otpPattern = RegExp(r'^\d{6}$');
-
   final AuthRepository _authRepository;
   String? _verifiedCode;
 
@@ -37,15 +35,18 @@ class ResetPasswordBloc(this._authRepository)
     );
   }
 
+  bool get _isBusy => switch (state) {
+    ResetPasswordLoading() ||
+    ResetPasswordCodeVerifying() ||
+    ResetPasswordResending() => true,
+    _ => false,
+  };
+
   Future<void> _onCodeRequested(
     ResetPasswordCodeRequested event,
     Emitter<ResetPasswordState> emit,
   ) async {
-    if (state is ResetPasswordLoading ||
-        state is ResetPasswordCodeVerifying ||
-        state is ResetPasswordResending) {
-      return;
-    }
+    if (_isBusy) return;
     _verifiedCode = null;
     emit(const ResetPasswordResending());
     final result = await _authRepository.resetPassword(
@@ -63,17 +64,14 @@ class ResetPasswordBloc(this._authRepository)
     ResetPasswordCodeVerifyRequested event,
     Emitter<ResetPasswordState> emit,
   ) async {
-    if (state is ResetPasswordLoading ||
-        state is ResetPasswordCodeVerifying ||
-        state is ResetPasswordResending) {
-      return;
-    }
+    if (_isBusy) return;
     final email = event.email.trim().toLowerCase();
     final code = event.code.trim();
-    if (email.isEmpty || !_otpPattern.hasMatch(code)) {
+    final codeError = authFormValidator.verificationCode(code);
+    if (email.isEmpty || codeError != null) {
       emit(
-        const ResetPasswordCodeVerificationFailure(
-          'Enter the 6-digit verification code.',
+        ResetPasswordCodeVerificationFailure(
+          codeError ?? 'Enter the 6-digit verification code.',
         ),
       );
       return;
@@ -104,21 +102,16 @@ class ResetPasswordBloc(this._authRepository)
     ResetPasswordSubmitted event,
     Emitter<ResetPasswordState> emit,
   ) async {
-    if (state is ResetPasswordLoading ||
-        state is ResetPasswordCodeVerifying ||
-        state is ResetPasswordResending) {
-      return;
-    }
+    if (_isBusy) return;
     final email = event.email.trim().toLowerCase();
     final code = event.code.trim();
-    if (email.isEmpty || !_otpPattern.hasMatch(code)) {
-      emit(const ResetPasswordFailure('Enter the 6-digit verification code.'));
-      return;
-    }
-    if (event.newPassword.length < minimumPasswordLength) {
+    final validationError =
+        authFormValidator.verificationCode(code) ??
+        authFormValidator.newPassword(event.newPassword);
+    if (email.isEmpty || validationError != null) {
       emit(
-        const ResetPasswordFailure(
-          'Password must be at least $minimumPasswordLength characters.',
+        ResetPasswordFailure(
+          validationError ?? 'Enter the 6-digit verification code.',
         ),
       );
       return;
