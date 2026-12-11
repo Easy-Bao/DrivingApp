@@ -49,15 +49,11 @@ class SessionStore({FlutterSecureStorage? storage, this._preferences})
   }
 
   Future<Map<String, dynamic>> readProfile(String driverId) async {
-    final raw = await _storage.read(key: StorageKeys.driverProfile);
-    if (raw != null) {
-      try {
-        final value = jsonDecode(raw);
-        if (value is Map<String, dynamic> &&
-            value[StorageKeys.driverId] == driverId) {
-          return value;
-        }
-      } on FormatException {}
+    final stored = _decodeProfile(
+      await _storage.read(key: StorageKeys.driverProfile),
+    );
+    if (stored != null && stored[StorageKeys.driverId] == driverId) {
+      return stored;
     }
     final preferences = _preferences;
     if (preferences == null) return {};
@@ -71,6 +67,18 @@ class SessionStore({FlutterSecureStorage? storage, this._preferences})
     };
     await saveProfile(driverId, profile);
     return profile;
+  }
+
+  Map<String, dynamic>? _decodeProfile(String? raw) {
+    if (raw == null) return null;
+    try {
+      return switch (jsonDecode(raw)) {
+        final Map<String, dynamic> profile => profile,
+        _ => null,
+      };
+    } on FormatException {
+      return null;
+    }
   }
 
   Future<void> saveProfile(String driverId, Map<String, String> profile) async {
@@ -129,10 +137,8 @@ class SessionStore({FlutterSecureStorage? storage, this._preferences})
   }
 
   Future<void> saveActiveRideId(String rideId) async {
+    if (rideId.trim().isEmpty) return clearActiveRideId();
     await _storage.write(key: StorageKeys.activeRideId, value: rideId);
-    if (rideId.trim().isEmpty) {
-      await notifyActiveRideCleared();
-    }
   }
 
   Future<String?> readActiveRideId() async {
@@ -147,17 +153,7 @@ class SessionStore({FlutterSecureStorage? storage, this._preferences})
   @override
   Future<void> clearSession() async {
     await Future.wait([
-      ...const [
-        StorageKeys.accessToken,
-        StorageKeys.refreshToken,
-        StorageKeys.driverId,
-        StorageKeys.driverProfile,
-        StorageKeys.driverOnlineStatus,
-        StorageKeys.driverOnlineSince,
-        StorageKeys.driverLastActive,
-        StorageKeys.passengerId,
-        StorageKeys.activeRideId,
-      ].map((key) => _storage.delete(key: key)),
+      ...StorageKeys.signedInKeys.map((key) => _storage.delete(key: key)),
       _clearLegacyProfile(),
     ]);
   }

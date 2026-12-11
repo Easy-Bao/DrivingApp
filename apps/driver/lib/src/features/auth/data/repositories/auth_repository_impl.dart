@@ -5,6 +5,17 @@ import 'package:driver/src/features/auth/domain/entities/auth_credentials.dart';
 import 'package:driver/src/features/auth/domain/repositories/auth_repository.dart';
 import 'package:foundation/foundation.dart';
 
+const _signInFailed = 'Could not sign in. Try again.';
+const _signUpFailed = 'Could not create your account. Try again.';
+const _signUpInvalid = 'Check your details and try again.';
+const _alreadyRegistered = 'This email or phone number is already registered.';
+const _resetRequestFailed =
+    'Could not send the verification code. Check your email and try again.';
+const _verifyFailed = 'Could not verify your code. Try again.';
+const _resetFailed = 'Could not reset your password. Try again.';
+const _expiredResetCode =
+    'That verification code is invalid or expired. Request a new code and try again.';
+
 final class AuthRepositoryImpl({
   required this._remoteDataSource,
   required this._secureSessionService,
@@ -20,98 +31,19 @@ final class AuthRepositoryImpl({
     required String password,
   }) async {
     try {
-      final responseData = await _remoteDataSource.postData(
+      final response = await _remoteDataSource.postData(
         AccountAuthEndpoints.login,
         requestBody: {'email': email, 'password': password, 'role': 'driver'},
       );
-
-      return Ok(await _saveSession(responseData));
-    } on ServerException catch (error) {
-      if (error.statusCode == 401 || error.statusCode == 403) {
+      return Ok(await _startSession(response));
+    } catch (error) {
+      if (error case ServerException(statusCode: 401 || 403)) {
         return const Err(InvalidCredentialsFailure());
       }
       return Err(
-        FailureMapper.fromException(
-          error,
-          serverMessage: 'Unable to sign in right now. Please try again.',
-        ),
-      );
-    } catch (error) {
-      return Err(
-        FailureMapper.fromException(
-          error,
-          serverMessage: 'Unable to sign in right now. Please try again.',
-        ),
+        FailureMapper.fromException(error, serverMessage: _signInFailed),
       );
     }
-  }
-
-  Future<AuthCredentials> _saveSession(
-    Map<String, dynamic> responseData,
-  ) async {
-    final authenticationData =
-        (responseData['data'] as Map<String, dynamic>?) ?? responseData;
-    final token = _stringValue(authenticationData['token']);
-    final driverData =
-        authenticationData['driver'] ?? authenticationData['user'];
-    if (driverData is! Map) {
-      throw const DataParsingException(
-        message: 'Authentication response did not contain a driver.',
-      );
-    }
-    final driver = Map<String, dynamic>.from(driverData);
-    final driverId = _firstNonEmptyString([
-      driver['userId'],
-      driver['user_id'],
-      driver['id'],
-    ]);
-    final driverName = _stringValue(driver['name']);
-    final driverPhone = _firstNonEmptyString([
-      driver['phone'],
-      driver['phoneNumber'],
-      driver['phone_number'],
-    ]);
-    final driverEmail = _stringValue(driver['email']);
-    final vehicleType = _firstNonEmptyString([
-      driver['vehicleType'],
-      driver['vehicle_type'],
-    ]);
-    final plateNumber = _firstNonEmptyString([
-      driver['plateNumber'],
-      driver['plate_number'],
-    ]);
-    final rating = (driver['rating'] as num?)?.toDouble() ?? 0.0;
-
-    final refreshToken = _stringValue(authenticationData['refreshToken']);
-    if (token.isEmpty || driverId.isEmpty || refreshToken.isEmpty) {
-      throw const DataParsingException(
-        message: 'Authentication response did not contain a complete session.',
-      );
-    }
-
-    await _secureSessionService.saveToken(token);
-    await _secureSessionService.saveRefreshToken(refreshToken);
-    await _secureSessionService.saveDriverId(driverId);
-    await _secureSessionService.saveProfile(driverId, {
-      StorageKeys.driverName: driverName,
-      StorageKeys.driverPhone: driverPhone,
-      StorageKeys.driverEmail: driverEmail,
-      StorageKeys.vehicleType: vehicleType,
-      StorageKeys.plateNumber: plateNumber,
-      StorageKeys.rating: rating > 0 ? rating.toStringAsFixed(1) : '—',
-    });
-    _onSessionStarted?.call();
-
-    final credentials = AuthCredentials(
-      driverId: driverId,
-      driverName: driverName,
-      driverEmail: driverEmail,
-      vehicleType: vehicleType,
-      plateNumber: plateNumber,
-      rating: rating,
-    );
-
-    return credentials;
   }
 
   @override
@@ -124,7 +56,7 @@ final class AuthRepositoryImpl({
     required String plateNumber,
   }) async {
     try {
-      final responseData = await _remoteDataSource.postData(
+      final response = await _remoteDataSource.postData(
         AccountAuthEndpoints.register,
         requestBody: {
           'role': 'driver',
@@ -136,129 +68,156 @@ final class AuthRepositoryImpl({
           'plate_number': plateNumber,
         },
       );
-      return Ok(await _saveSession(responseData));
-    } on ServerException catch (error) {
-      if (error.statusCode == 409) {
-        return const Err(
-          ValidationFailure(
-            'This email or phone number is already registered.',
-          ),
-        );
-      }
-      return Err(_registrationFailure(error));
+      return Ok(await _startSession(response));
     } catch (error) {
-      return Err(_registrationFailure(error));
+      if (error case ServerException(statusCode: 409)) {
+        return const Err(ValidationFailure(_alreadyRegistered));
+      }
+      final failure = FailureMapper.fromException(
+        error,
+        serverMessage: _signUpFailed,
+        validationMessage: _signUpInvalid,
+      );
+      return Err(
+        failure is ValidationFailure
+            ? BusinessRuleFailure(failure.message)
+            : failure,
+      );
     }
-  }
-
-  Failure _registrationFailure(Object error) {
-    final failure = FailureMapper.fromException(
-      error,
-      serverMessage: 'Unable to create your account. Try again.',
-      validationMessage: 'Check your details and try again.',
-    );
-    return failure is ValidationFailure
-        ? BusinessRuleFailure(failure.message)
-        : failure;
-  }
-
-  String _stringValue(Object? value) => value?.toString() ?? '';
-
-  String _firstNonEmptyString(Iterable<Object?> values) {
-    for (final value in values) {
-      final stringValue = _stringValue(value);
-      if (stringValue.isNotEmpty) return stringValue;
-    }
-    return '';
   }
 
   @override
-  Future<Result<void, Failure>> resetPassword({required String email}) async {
-    try {
-      final responseBody = await _remoteDataSource.postJson(
+  Future<Result<void, Failure>> resetPassword({required String email}) =>
+      _postExpectingSuccess(
         AccountAuthEndpoints.forgotPassword,
-        requestBody: {'email': email},
+        {'email': email},
+        failureMessage: _resetRequestFailed,
+        invalidRequest: const InvalidEmailFailure(),
       );
-      if (responseBody['success'] != true) {
-        return const Err(
-          ServerFailure(
-            "Couldn't send the verification code. Check your email and try again.",
-          ),
-        );
-      }
-      return const Ok(null);
-    } catch (error) {
-      final failure = FailureMapper.fromException(
-        error,
-        serverMessage: 'Failed to send verification code. Please try again.',
-        validationMessage: 'Enter a valid email address.',
-      );
-      if (failure is ValidationFailure) {
-        return const Err(InvalidEmailFailure());
-      }
-      return Err(failure);
-    }
-  }
 
   @override
   Future<Result<void, Failure>> verifyResetOtp({
     required String email,
     required String code,
-  }) async {
-    try {
-      final responseBody = await _remoteDataSource.postJson(
-        AccountAuthEndpoints.verifyResetOtp,
-        requestBody: {'email': email, 'code': code},
-      );
-      if (responseBody['success'] != true) {
-        return const Err(InvalidVerificationCodeFailure());
-      }
-      return const Ok(null);
-    } catch (error) {
-      final failure = FailureMapper.fromException(
-        error,
-        serverMessage: "Couldn't verify your code. Try again.",
-        validationMessage:
-            'That verification code is invalid or expired. Try again.',
-      );
-      if (failure is ValidationFailure) {
-        return const Err(InvalidVerificationCodeFailure());
-      }
-      return Err(failure);
-    }
-  }
+  }) => _postExpectingSuccess(
+    AccountAuthEndpoints.verifyResetOtp,
+    {'email': email, 'code': code},
+    failureMessage: _verifyFailed,
+    rejected: const InvalidVerificationCodeFailure(),
+    invalidRequest: const InvalidVerificationCodeFailure(),
+  );
 
   @override
   Future<Result<void, Failure>> confirmPasswordReset({
     required String email,
     required String code,
     required String newPassword,
+  }) => _postExpectingSuccess(
+    AccountAuthEndpoints.resetPassword,
+    {'email': email, 'code': code, 'newPassword': newPassword},
+    failureMessage: _resetFailed,
+    invalidRequest: const InvalidVerificationCodeFailure(_expiredResetCode),
+  );
+
+  Future<Result<void, Failure>> _postExpectingSuccess(
+    String endpoint,
+    Map<String, dynamic> requestBody, {
+    required String failureMessage,
+    Failure? rejected,
+    Failure? invalidRequest,
   }) async {
     try {
-      final responseBody = await _remoteDataSource.postJson(
-        AccountAuthEndpoints.resetPassword,
-        requestBody: {'email': email, 'code': code, 'newPassword': newPassword},
+      final response = await _remoteDataSource.postJson(
+        endpoint,
+        requestBody: requestBody,
       );
-      if (responseBody['success'] != true) {
-        return const Err(
-          ServerFailure('Unable to reset your password. Try again.'),
-        );
-      }
-      return const Ok(null);
+      if (response['success'] == true) return const Ok(null);
+      return Err(rejected ?? ServerFailure(failureMessage));
     } catch (error) {
       final failure = FailureMapper.fromException(
         error,
-        serverMessage: 'Unable to reset your password. Try again.',
-        validationMessage: 'That verification code is invalid or expired. Request a new code and try again.',
+        serverMessage: failureMessage,
+        validationMessage: failureMessage,
       );
-      if (failure is ValidationFailure) {
-        return const Err(
-          InvalidVerificationCodeFailure(
-            'That verification code is invalid or expired. Request a new code and try again.',
-          ),
-        );
+      if (failure is ValidationFailure && invalidRequest != null) {
+        return Err(invalidRequest);
       }
       return Err(failure);
     }
   }
+
+  Future<AuthCredentials> _startSession(Map<String, dynamic> response) async {
+    final session = _sessionFrom(response);
+    await _persistSession(session);
+    _onSessionStarted?.call();
+    return session.credentials;
+  }
+
+  _DriverSession _sessionFrom(Map<String, dynamic> response) {
+    final body = switch (response['data']) {
+      final Map<String, dynamic> data => data,
+      _ => response,
+    };
+    final driverData = body['driver'] ?? body['user'];
+    if (driverData is! Map) {
+      throw const DataParsingException(
+        message: 'Authentication response did not contain a driver.',
+      );
+    }
+    final driver = Map<String, dynamic>.from(driverData);
+    final token = _text(body['token']);
+    final refreshToken = _text(body['refreshToken']);
+    final driverId = _firstText(driver, ['userId', 'user_id', 'id']);
+    if (token.isEmpty || refreshToken.isEmpty || driverId.isEmpty) {
+      throw const DataParsingException(
+        message: 'Authentication response did not contain a complete session.',
+      );
+    }
+    return _DriverSession(
+      token: token,
+      refreshToken: refreshToken,
+      phone: _firstText(driver, ['phone', 'phoneNumber', 'phone_number']),
+      credentials: AuthCredentials(
+        driverId: driverId,
+        driverName: _text(driver['name']),
+        driverEmail: _text(driver['email']),
+        vehicleType: _firstText(driver, ['vehicleType', 'vehicle_type']),
+        plateNumber: _firstText(driver, ['plateNumber', 'plate_number']),
+        rating: SafeParse.toDouble(driver['rating']),
+      ),
+    );
+  }
+
+  Future<void> _persistSession(_DriverSession session) async {
+    final credentials = session.credentials;
+    final rating = credentials.rating;
+    await _secureSessionService.saveToken(session.token);
+    await _secureSessionService.saveRefreshToken(session.refreshToken);
+    await _secureSessionService.saveDriverId(credentials.driverId);
+    await _secureSessionService.saveProfile(credentials.driverId, {
+      StorageKeys.driverName: credentials.driverName,
+      StorageKeys.driverPhone: session.phone,
+      StorageKeys.driverEmail: credentials.driverEmail,
+      StorageKeys.vehicleType: credentials.vehicleType,
+      StorageKeys.plateNumber: credentials.plateNumber,
+      StorageKeys.rating: rating > 0 ? rating.toStringAsFixed(1) : '—',
+    });
+  }
+
+  String _text(Object? value) => value?.toString() ?? '';
+
+  String _firstText(Map<String, dynamic> source, List<String> keys) {
+    for (final key in keys) {
+      final value = _text(source[key]);
+      if (value.isNotEmpty) return value;
+    }
+    return '';
+  }
 }
+
+final class const _DriverSession({
+  required final String token,
+  required final String refreshToken,
+  required final String phone,
+  required final AuthCredentials credentials,
+});

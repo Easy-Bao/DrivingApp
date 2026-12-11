@@ -143,13 +143,13 @@ void main() {
   );
 
   test('validates Philippine mobile number length strictly', () {
-    expect(PhoneNumberValidator.isValidPHNumber('09171234567'), isTrue);
-    expect(PhoneNumberValidator.isValidPHNumber('+639171234567'), isTrue);
-    expect(PhoneNumberValidator.isValidPHNumber('0917 123 4567'), isTrue);
-    expect(PhoneNumberValidator.isValidPHNumber('09'), isFalse);
-    expect(PhoneNumberValidator.isValidPHNumber('0917123456'), isFalse);
-    expect(PhoneNumberValidator.isValidPHNumber('091712345678'), isFalse);
-    expect(PhoneNumberValidator.isValidPHNumber('+6391712345'), isFalse);
+    expect(isValidPhMobileNumber('09171234567'), isTrue);
+    expect(isValidPhMobileNumber('+639171234567'), isTrue);
+    expect(isValidPhMobileNumber('0917 123 4567'), isTrue);
+    expect(isValidPhMobileNumber('09'), isFalse);
+    expect(isValidPhMobileNumber('0917123456'), isFalse);
+    expect(isValidPhMobileNumber('091712345678'), isFalse);
+    expect(isValidPhMobileNumber('+6391712345'), isFalse);
   });
 
   testWidgets('keeps sign-up usable with large text and keyboard insets', (

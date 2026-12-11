@@ -75,11 +75,11 @@ void main() {
     expect(find.byTooltip('Back'), findsOneWidget);
     await tester.tap(find.text('Send code'));
     await tester.pumpAndSettle();
-    expect(find.text('Enter a valid email address.'), findsOneWidget);
+    expect(find.text('Enter your email address.'), findsOneWidget);
     verifyNever(() => repository.resetPassword(email: any(named: 'email')));
     await tester.enterText(find.byType(TextField), 'driver@example.com');
     await tester.pump();
-    expect(find.text('Enter a valid email address.'), findsNothing);
+    expect(find.text('Enter your email address.'), findsNothing);
     await tester.ensureVisible(find.text('Send code'));
     await tester.tap(find.text('Send code'));
     await tester.pump();

@@ -2,8 +2,8 @@ import 'dart:async';
 
 import 'package:design_system/design_system.dart';
 import 'package:driver/src/features/auth/auth_routes.dart';
-import 'package:driver/src/features/auth/domain/services/email_validation.dart';
 import 'package:driver/src/features/auth/presentation/bloc/sign_in/sign_in_bloc.dart';
+import 'package:driver/src/features/auth/presentation/validation/auth_form_validator.dart';
 import 'package:driver/src/features/dashboard/dashboard_routes.dart';
 import 'package:driver/src/features/settings/settings_routes.dart';
 import 'package:flutter/services.dart';
@@ -75,14 +75,8 @@ class _SigninPageContentState extends State<_SigninPageContent> {
     final password = _passwordController.text;
 
     setState(() {
-      if (email.isEmpty) {
-        _emailError = 'Enter your email address.';
-      } else if (!isValidEmail(email)) {
-        _emailError = 'Enter a valid email address.';
-      } else {
-        _emailError = null;
-      }
-      _passwordError = password.isEmpty ? 'Enter your password.' : null;
+      _emailError = authFormValidator.email(email);
+      _passwordError = authFormValidator.currentPassword(password);
     });
 
     if (_emailError != null || _passwordError != null) {

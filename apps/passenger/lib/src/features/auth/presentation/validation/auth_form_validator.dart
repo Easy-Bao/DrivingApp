@@ -6,6 +6,7 @@ final class const AuthFormValidator() {
   static final RegExp _emailPattern = RegExp(
     r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$',
   );
+  static final RegExp _verificationCodePattern = RegExp(r'^\d{6}$');
 
   String? name(String value) {
     if (value.trim().isEmpty) return 'Enter your full name.';
@@ -24,7 +25,7 @@ final class const AuthFormValidator() {
   String? phone(String value) {
     final normalized = value.trim();
     if (normalized.isEmpty) return 'Enter your phone number.';
-    if (!PhoneNumberValidator.isValidPHNumber(normalized)) {
+    if (!isValidPhMobileNumber(normalized)) {
       return 'Enter a valid Philippine mobile number.';
     }
     return null;
@@ -37,6 +38,11 @@ final class const AuthFormValidator() {
     }
     return null;
   }
+
+  String? verificationCode(String value) =>
+      _verificationCodePattern.hasMatch(value.trim())
+      ? null
+      : 'Enter the 6-digit verification code.';
 
   String? confirmation(String password, String confirmation) {
     if (confirmation.isEmpty) return 'Confirm your password.';

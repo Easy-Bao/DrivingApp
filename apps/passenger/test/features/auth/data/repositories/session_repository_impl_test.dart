@@ -98,17 +98,44 @@ void main() {
     expect(revoker.tokens, ['refresh-token']);
     expect(calls.indexOf('revoke'), lessThan(calls.indexOf('delete')));
   });
+
+  test(
+    'sign out still clears the session when the server is unreachable',
+    () async {
+      SharedPreferences.setMockInitialValues({});
+      final storage = MockFlutterSecureStorage();
+      when(() => storage.readAll()).thenAnswer((_) async => {});
+      when(() => storage.read(key: StorageKeys.refreshToken))
+          .thenAnswer((_) async => 'refresh-token');
+      final calls = <String>[];
+      when(() => storage.delete(key: any(named: 'key'))).thenAnswer((_) async {
+        calls.add('delete');
+      });
+      final repository = SessionRepositoryImpl(
+        secureSessionService: SessionStore(storage: storage),
+        preferences: await SharedPreferences.getInstance(),
+        remoteRevoker: _RecordingRevoker(calls, fails: true),
+      );
+
+      final result = await repository.signOut();
+
+      expect(result, const Ok(Session.guest()));
+      expect(calls, contains('delete'));
+    },
+  );
 }
 
 final class _RecordingRevoker implements RemoteSessionRevoker {
-  _RecordingRevoker(this.calls);
+  _RecordingRevoker(this.calls, {this.fails = false});
 
   final List<String> calls;
+  final bool fails;
   final List<String?> tokens = <String?>[];
 
   @override
   Future<void> revoke(String? refreshToken) async {
     calls.add('revoke');
     tokens.add(refreshToken);
+    if (fails) throw StateError('offline');
   }
 }

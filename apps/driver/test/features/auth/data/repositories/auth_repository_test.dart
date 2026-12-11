@@ -1,4 +1,5 @@
 import 'package:driver/src/core/session/session_store.dart';
+import 'package:driver/src/core/session/storage_keys.dart';
 import 'package:driver/src/features/auth/data/datasources/auth_endpoints.dart';
 import 'package:driver/src/features/auth/data/repositories/auth_repository_impl.dart';
 import 'package:driver/src/features/auth/domain/entities/auth_credentials.dart';
@@ -395,5 +396,97 @@ void main() {
       (_) => fail('Expected a conflict failure'),
     );
     verifyNever(() => secureSessionService.saveToken(any()));
+  });
+
+  test('maps a rejected sign-in to InvalidCredentialsFailure', () async {
+    when(
+      () => remoteDataSource.postData(
+        AccountAuthEndpoints.login,
+        requestBody: any(named: 'requestBody'),
+      ),
+    ).thenThrow(
+      const ServerException(message: 'unauthorized', statusCode: 401),
+    );
+
+    final result = await repository.authenticate(
+      email: 'driver@example.com',
+      password: 'wrong-password',
+    );
+
+    expect(
+      result,
+      const Err<AuthCredentials, Failure>(InvalidCredentialsFailure()),
+    );
+  });
+
+  test('reads a session whose data field is not an object', () async {
+    when(
+      () => remoteDataSource.postData(
+        AccountAuthEndpoints.login,
+        requestBody: any(named: 'requestBody'),
+      ),
+    ).thenAnswer(
+      (_) async => <String, dynamic>{
+        'data': 'unexpected',
+        'token': 'jwt-token',
+        'refreshToken': 'refresh-jwt-token',
+        'user': <String, dynamic>{'id': 42, 'name': 'Test Driver'},
+      },
+    );
+
+    final result = await repository.authenticate(
+      email: 'driver@example.com',
+      password: 'secret-password',
+    );
+
+    expect(result.isOk, isTrue);
+    verify(() => secureSessionService.saveDriverId('42')).called(1);
+  });
+
+  test('parses a rating sent as text', () async {
+    when(
+      () => remoteDataSource.postData(
+        AccountAuthEndpoints.login,
+        requestBody: any(named: 'requestBody'),
+      ),
+    ).thenAnswer(
+      (_) async => <String, dynamic>{
+        'token': 'jwt-token',
+        'refreshToken': 'refresh-jwt-token',
+        'user': <String, dynamic>{'id': 42, 'rating': '4.5'},
+      },
+    );
+
+    final result = await repository.authenticate(
+      email: 'driver@example.com',
+      password: 'secret-password',
+    );
+
+    result.fold(
+      (failure) => fail('Expected credentials, got ${failure.message}'),
+      (credentials) => expect(credentials.rating, 4.5),
+    );
+    final saved =
+        verify(() => secureSessionService.saveProfile('42', captureAny()))
+                .captured
+                .single
+            as Map<String, String>;
+    expect(saved[StorageKeys.rating], '4.5');
+  });
+
+  test('treats a declined reset code check as an invalid code', () async {
+    when(
+      () => remoteDataSource.postJson(
+        AccountAuthEndpoints.verifyResetOtp,
+        requestBody: {'email': 'driver@example.com', 'code': '123456'},
+      ),
+    ).thenAnswer((_) async => <String, dynamic>{'success': false});
+
+    final result = await repository.verifyResetOtp(
+      email: 'driver@example.com',
+      code: '123456',
+    );
+
+    expect(result, const Err<void, Failure>(InvalidVerificationCodeFailure()));
   });
 }
