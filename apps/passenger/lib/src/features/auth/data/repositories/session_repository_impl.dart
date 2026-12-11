@@ -1,3 +1,5 @@
+import 'dart:developer' as developer;
+
 import 'package:foundation/foundation.dart';
 import 'package:passenger/src/core/session/session_store.dart';
 import 'package:passenger/src/core/session/storage_keys.dart';
@@ -20,11 +22,10 @@ final class SessionRepositoryImpl implements SessionRepository {
   Future<Result<Session, Failure>> restoreSession() async {
     try {
       await Future.wait(StorageKeys.legacyProfileKeys.map(_preferences.remove));
-      final token = await _secureSessionService.readToken();
-      final passengerId = await _secureSessionService.readPassengerId();
-      final normalizedToken = token?.trim() ?? '';
-      final normalizedPassengerId = passengerId?.trim() ?? '';
-      if (normalizedToken.isEmpty || normalizedPassengerId.isEmpty) {
+      final token = (await _secureSessionService.readToken())?.trim() ?? '';
+      final normalizedPassengerId =
+          (await _secureSessionService.readPassengerId())?.trim() ?? '';
+      if (token.isEmpty || normalizedPassengerId.isEmpty) {
         return const Ok(Session.guest());
       }
       final profile = await _secureSessionService.readProfile(
@@ -49,7 +50,13 @@ final class SessionRepositoryImpl implements SessionRepository {
     if (revoker != null) {
       try {
         await revoker.revoke(await _secureSessionService.readRefreshToken());
-      } catch (_) {}
+      } catch (error, stackTrace) {
+        developer.log(
+          'Unable to end the passenger session on the server during sign out.',
+          error: error,
+          stackTrace: stackTrace,
+        );
+      }
     }
     return clearSession();
   }

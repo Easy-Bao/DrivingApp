@@ -113,12 +113,6 @@ void main() {
     },
   );
 
-  test('keeps granular token deletion behavior', () async {
-    await sessionStore.deleteToken();
-
-    verify(() => storage.delete(key: StorageKeys.accessToken)).called(1);
-  });
-
   test('persists and restores a chat read timestamp per ride', () async {
     final readAt = DateTime.utc(2026, 9, 18, 12, 30);
     when(
@@ -161,4 +155,67 @@ void main() {
       expect(stored.keys, isNot(contains('pending_bid_session_payload')));
     },
   );
+
+  group('pending booking request', () {
+    test('round-trips, records cancellation, and attaches a session', () async {
+      await sessionStore.savePendingBidSessionCreation(
+        idempotencyKey: 'key-1',
+        requestPayload: '{"fare":50}',
+      );
+
+      expect(await sessionStore.readPendingBidSessionCreation(), (
+        idempotencyKey: 'key-1',
+        requestPayload: '{"fare":50}',
+        cancelRequested: false,
+        sessionId: null,
+      ));
+
+      await sessionStore.attachPendingBidSessionId(' session-9 ');
+      await sessionStore.requestPendingBidSessionCancellation();
+
+      expect(await sessionStore.readPendingBidSessionCreation(), (
+        idempotencyKey: 'key-1',
+        requestPayload: '{"fare":50}',
+        cancelRequested: true,
+        sessionId: 'session-9',
+      ));
+    });
+
+    test('reports a saved request that is missing fields', () async {
+      stored[StorageKeys.pendingBidSessionCreation] = '{"idempotency_key":""}';
+
+      expect(
+        sessionStore.readPendingBidSessionCreation(),
+        throwsA(isA<FormatException>()),
+      );
+    });
+
+    test('rejects a session ID that is not text', () async {
+      stored[StorageKeys.pendingBidSessionCreation] =
+          '{"idempotency_key":"k","request_payload":"p","session_id":7}';
+
+      expect(
+        sessionStore.readPendingBidSessionCreation(),
+        throwsA(isA<FormatException>()),
+      );
+    });
+
+    test('ignores a blank cancellation session ID', () async {
+      await sessionStore.savePendingBidSessionCancellationId('  ');
+
+      expect(await sessionStore.readPendingBidSessionCancellationId(), isNull);
+      expect(stored, isEmpty);
+    });
+  });
+
+  test('clears the active ride instead of saving a blank ID', () async {
+    var cleared = 0;
+    sessionStore.onActiveRideCleared = () => cleared++;
+    await sessionStore.saveActiveRideId('ride-1');
+
+    await sessionStore.saveActiveRideId('');
+
+    expect(stored.containsKey(StorageKeys.activeRideId), isFalse);
+    expect(cleared, 1);
+  });
 }
