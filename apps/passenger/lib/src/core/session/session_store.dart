@@ -15,12 +15,6 @@ typedef PendingBidSessionCreation = ({
 class SessionStore({FlutterSecureStorage? storage})
     implements SessionTokenStore {
   static const _defaultStorage = FlutterSecureStorage();
-
-  final FlutterSecureStorage _storage;
-  final Map<String, String> _temporaryValues = {};
-  final List<void Function()> _sessionClearedListeners = [];
-  bool _persistent = true;
-  FutureOr<void> Function()? onActiveRideCleared;
   static const _sessionKeys = [
     StorageKeys.accessToken,
     StorageKeys.refreshToken,
@@ -31,6 +25,12 @@ class SessionStore({FlutterSecureStorage? storage})
     StorageKeys.pendingBidSessionCreation,
     StorageKeys.pendingBidSessionCancellationId,
   ];
+
+  final FlutterSecureStorage _storage;
+  final Map<String, String> _temporaryValues = {};
+  final List<void Function()> _sessionClearedListeners = [];
+  bool _persistent = true;
+  FutureOr<void> Function()? onActiveRideCleared;
 
   this : _storage = storage ?? _defaultStorage;
 
@@ -67,10 +67,6 @@ class SessionStore({FlutterSecureStorage? storage})
     return _readValue(key: StorageKeys.accessToken);
   }
 
-  Future<void> deleteToken() async {
-    await _deleteKeys(const [StorageKeys.accessToken]);
-  }
-
   @override
   Future<void> saveRefreshToken(String token) async {
     await _writeValue(key: StorageKeys.refreshToken, value: token);
@@ -88,9 +84,6 @@ class SessionStore({FlutterSecureStorage? storage})
   Future<String?> readPassengerId() async {
     return _readValue(key: StorageKeys.passengerId);
   }
-
-  Future<String?> readSavedPlaces(String passengerId) =>
-      _readValue(key: StorageKeys.savedPlacesFor(passengerId));
 
   Future<Map<String, dynamic>> readProfile(String passengerId) async {
     final raw = await _readValue(
@@ -111,14 +104,15 @@ class SessionStore({FlutterSecureStorage? storage})
         value: jsonEncode(profile),
       );
 
+  Future<String?> readSavedPlaces(String passengerId) =>
+      _readValue(key: StorageKeys.savedPlacesFor(passengerId));
+
   Future<void> saveSavedPlaces(String passengerId, String value) =>
       _writeValue(key: StorageKeys.savedPlacesFor(passengerId), value: value);
 
   Future<void> saveActiveRideId(String rideId) async {
+    if (rideId.trim().isEmpty) return clearActiveRideId();
     await _writeValue(key: StorageKeys.activeRideId, value: rideId);
-    if (rideId.trim().isEmpty) {
-      await onActiveRideCleared?.call();
-    }
   }
 
   Future<String?> readActiveRideId() async {
@@ -153,10 +147,7 @@ class SessionStore({FlutterSecureStorage? storage})
       'request_payload': requestPayload,
       'cancel_requested': cancelRequested,
     };
-    final normalizedSessionId = sessionId?.trim();
-    if (normalizedSessionId != null && normalizedSessionId.isNotEmpty) {
-      payload['session_id'] = normalizedSessionId;
-    }
+    if (_nonEmpty(sessionId) case final String id) payload['session_id'] = id;
     await _writeValue(
       key: StorageKeys.pendingBidSessionCreation,
       value: jsonEncode(payload),
@@ -164,8 +155,10 @@ class SessionStore({FlutterSecureStorage? storage})
   }
 
   Future<PendingBidSessionCreation?> readPendingBidSessionCreation() async {
-    final stored = await _readValue(key: StorageKeys.pendingBidSessionCreation);
-    if (stored == null || stored.trim().isEmpty) return null;
+    final stored = _nonEmpty(
+      await _readValue(key: StorageKeys.pendingBidSessionCreation),
+    );
+    if (stored == null) return null;
 
     final decoded = jsonDecode(stored);
     if (decoded is! Map) {
@@ -173,81 +166,72 @@ class SessionStore({FlutterSecureStorage? storage})
     }
     final idempotencyKey = decoded['idempotency_key'];
     final requestPayload = decoded['request_payload'];
-    final sessionId = decoded['session_id'];
     if (idempotencyKey is! String ||
-        idempotencyKey.trim().isEmpty ||
+        _nonEmpty(idempotencyKey) == null ||
         requestPayload is! String ||
-        requestPayload.trim().isEmpty) {
+        _nonEmpty(requestPayload) == null) {
       throw const FormatException('Saved booking request is incomplete.');
     }
-    final String? parsedSessionId;
-    if (sessionId == null) {
-      parsedSessionId = null;
-    } else if (sessionId is String) {
-      parsedSessionId = sessionId.trim().isEmpty ? null : sessionId.trim();
-    } else {
-      throw const FormatException('Saved booking request is incomplete.');
-    }
+    final sessionId = switch (decoded['session_id']) {
+      null => null,
+      final String id => _nonEmpty(id),
+      _ => throw const FormatException('Saved booking request is incomplete.'),
+    };
     return (
       idempotencyKey: idempotencyKey,
       requestPayload: requestPayload,
       cancelRequested: decoded['cancel_requested'] == true,
-      sessionId: parsedSessionId,
+      sessionId: sessionId,
     );
   }
 
   Future<void> requestPendingBidSessionCancellation() async {
     final pending = await readPendingBidSessionCreation();
     if (pending == null || pending.cancelRequested) return;
-    await savePendingBidSessionCreation(
-      idempotencyKey: pending.idempotencyKey,
-      requestPayload: pending.requestPayload,
-      cancelRequested: true,
-      sessionId: pending.sessionId,
-    );
+    await _savePending(pending, cancelRequested: true);
   }
 
   Future<void> attachPendingBidSessionId(String sessionId) async {
     final pending = await readPendingBidSessionCreation();
     if (pending == null) return;
-    await savePendingBidSessionCreation(
-      idempotencyKey: pending.idempotencyKey,
-      requestPayload: pending.requestPayload,
-      cancelRequested: pending.cancelRequested,
-      sessionId: sessionId,
-    );
+    await _savePending(pending, sessionId: sessionId);
   }
+
+  Future<void> _savePending(
+    PendingBidSessionCreation pending, {
+    bool? cancelRequested,
+    String? sessionId,
+  }) => savePendingBidSessionCreation(
+    idempotencyKey: pending.idempotencyKey,
+    requestPayload: pending.requestPayload,
+    cancelRequested: cancelRequested ?? pending.cancelRequested,
+    sessionId: sessionId ?? pending.sessionId,
+  );
 
   Future<void> deletePendingBidSessionCreation() async {
     await _deleteKeys(const [StorageKeys.pendingBidSessionCreation]);
   }
 
   Future<void> savePendingBidSessionCancellationId(String sessionId) async {
-    final normalizedSessionId = sessionId.trim();
-    if (normalizedSessionId.isEmpty) return;
+    final normalizedSessionId = _nonEmpty(sessionId);
+    if (normalizedSessionId == null) return;
     await _writeValue(
       key: StorageKeys.pendingBidSessionCancellationId,
       value: normalizedSessionId,
     );
   }
 
-  Future<String?> readPendingBidSessionCancellationId() async {
-    final sessionId = await _readValue(
-      key: StorageKeys.pendingBidSessionCancellationId,
-    );
-    final normalizedSessionId = sessionId?.trim();
-    return normalizedSessionId == null || normalizedSessionId.isEmpty
-        ? null
-        : normalizedSessionId;
-  }
+  Future<String?> readPendingBidSessionCancellationId() async => _nonEmpty(
+    await _readValue(key: StorageKeys.pendingBidSessionCancellationId),
+  );
 
   Future<void> deletePendingBidSessionCancellationId() async {
     await _deleteKeys(const [StorageKeys.pendingBidSessionCancellationId]);
   }
 
   Future<void> saveChatReadAt(String rideId, DateTime readAt) async {
-    final normalizedRideId = rideId.trim();
-    if (normalizedRideId.isEmpty) return;
+    final normalizedRideId = _nonEmpty(rideId);
+    if (normalizedRideId == null) return;
     await _writeValue(
       key: StorageKeys.chatReadAt(normalizedRideId),
       value: readAt.toUtc().toIso8601String(),
@@ -255,13 +239,12 @@ class SessionStore({FlutterSecureStorage? storage})
   }
 
   Future<DateTime?> readChatReadAt(String rideId) async {
-    final normalizedRideId = rideId.trim();
-    if (normalizedRideId.isEmpty) return null;
-    final rawValue = await _readValue(
-      key: StorageKeys.chatReadAt(normalizedRideId),
+    final normalizedRideId = _nonEmpty(rideId);
+    if (normalizedRideId == null) return null;
+    final rawValue = _nonEmpty(
+      await _readValue(key: StorageKeys.chatReadAt(normalizedRideId)),
     );
-    if (rawValue == null || rawValue.trim().isEmpty) return null;
-    return DateTime.tryParse(rawValue)?.toUtc();
+    return rawValue == null ? null : DateTime.tryParse(rawValue)?.toUtc();
   }
 
   void addSessionClearedListener(void Function() listener) {
@@ -298,6 +281,11 @@ class SessionStore({FlutterSecureStorage? storage})
 
   @override
   Future<void> clearSession() => clearAll();
+
+  String? _nonEmpty(String? value) {
+    final trimmed = value?.trim();
+    return trimmed == null || trimmed.isEmpty ? null : trimmed;
+  }
 
   Future<void> _deleteKeys(Iterable<String> keys) async {
     for (final key in keys) {
