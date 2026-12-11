@@ -67,4 +67,50 @@ void main() {
       ),
     ],
   );
+
+  blocTest<ResetPasswordConfirmBloc, ResetPasswordConfirmState>(
+    'checks the code with the server again after it is edited',
+    build: () {
+      when(
+        () => repository.verifyResetOtp(
+          email: 'person@example.com',
+          code: '123456',
+        ),
+      ).thenAnswer((_) async => const Ok(null));
+      return ResetPasswordConfirmBloc(repository);
+    },
+    act: (bloc) async {
+      const verify = ResetPasswordCodeVerifyRequested(
+        email: 'person@example.com',
+        code: '123456',
+      );
+      bloc.add(verify);
+      await Future<void>.delayed(Duration.zero);
+      bloc
+        ..add(const ResetPasswordCodeVerificationReset())
+        ..add(verify);
+    },
+    expect: () => const [
+      ResetPasswordCodeVerifying(),
+      ResetPasswordCodeVerified(),
+      ResetPasswordConfirmInitial(),
+      ResetPasswordCodeVerifying(),
+      ResetPasswordCodeVerified(),
+    ],
+  );
+
+  blocTest<ResetPasswordConfirmBloc, ResetPasswordConfirmState>(
+    'asks for a six-digit code before resetting the password',
+    build: () => ResetPasswordConfirmBloc(_AuthRepository()),
+    act: (bloc) => bloc.add(
+      const ResetPasswordConfirmSubmitted(
+        email: 'person@example.com',
+        code: '12ab56',
+        newPassword: 'new-password',
+      ),
+    ),
+    expect: () => const [
+      ResetPasswordConfirmFailure('Enter the 6-digit verification code.'),
+    ],
+  );
 }

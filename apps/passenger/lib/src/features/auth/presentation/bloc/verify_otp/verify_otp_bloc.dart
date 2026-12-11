@@ -6,15 +6,18 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:foundation/foundation.dart';
 import 'package:passenger/src/features/auth/domain/repositories/auth_repository.dart';
 import 'package:passenger/src/features/auth/presentation/validation/auth_failure_message.dart';
+import 'package:passenger/src/features/auth/presentation/validation/auth_form_validator.dart';
 
 part 'verify_otp_event.dart';
 part 'verify_otp_state.dart';
 
 class VerifyOtpBloc(this._authRepository)
     extends Bloc<VerifyOtpEvent, VerifyOtpState> {
+  static const _resendCooldownSeconds = 60;
+
   final AuthRepository _authRepository;
   Timer? _timer;
-  int _seconds = 60;
+  int _seconds = _resendCooldownSeconds;
 
   this : super(const VerifyOtpInitial()) {
     on<VerifyOtpTimerStarted>(_onVerifyOtpTimerStarted);
@@ -31,8 +34,8 @@ class VerifyOtpBloc(this._authRepository)
     Emitter<VerifyOtpState> emit,
   ) {
     _timer?.cancel();
-    _seconds = 60;
-    emit(const VerifyOtpTimerTicking(60));
+    _seconds = _resendCooldownSeconds;
+    emit(const VerifyOtpTimerTicking(_resendCooldownSeconds));
     _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
       if (isClosed) {
         timer.cancel();
@@ -84,13 +87,9 @@ class VerifyOtpBloc(this._authRepository)
   ) async {
     final normalizedCode = event.code.trim();
     final normalizedEmail = event.email.trim().toLowerCase();
-    if (normalizedCode.length < 6) {
-      emit(
-        VerifyOtpFailure(
-          'Enter the 6-digit code sent to your email.',
-          secondsRemaining: _seconds,
-        ),
-      );
+    final codeError = authFormValidator.verificationCode(normalizedCode);
+    if (codeError != null) {
+      emit(VerifyOtpFailure(codeError, secondsRemaining: _seconds));
       return;
     }
 

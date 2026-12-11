@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:passenger/src/features/auth/domain/validators/phone_number_validator.dart';
 import 'package:passenger/src/features/auth/presentation/validation/auth_form_validator.dart';
 
 void main() {
@@ -34,5 +35,23 @@ void main() {
       authFormValidator.confirmation('password123', 'different'),
       'Passwords do not match.',
     );
+  });
+
+  test('accepts local and international mobile numbers alike', () {
+    for (final number in ['09171234567', '+639171234567', '639171234567']) {
+      expect(authFormValidator.phone(number), isNull, reason: number);
+      expect(normalizePhMobileNumber(number), '+639171234567', reason: number);
+    }
+  });
+
+  test('verification code must be six digits', () {
+    expect(authFormValidator.verificationCode(' 123456 '), isNull);
+    for (final code in ['12345', '12345a', '1234567']) {
+      expect(
+        authFormValidator.verificationCode(code),
+        'Enter the 6-digit verification code.',
+        reason: code,
+      );
+    }
   });
 }
