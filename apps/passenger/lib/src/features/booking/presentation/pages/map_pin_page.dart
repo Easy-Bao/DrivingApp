@@ -54,7 +54,8 @@ class const MapPinPage({
   })?
   searchPlaces;
 
-  final WidgetBuilder? mapBuilder;
+  final Widget Function(BuildContext context, ValueChanged<Place> onPoiTap)?
+  mapBuilder;
 
   @override
   State<MapPinPage> createState() => _MapPinPageState();
@@ -69,6 +70,7 @@ class _MapPinPageState()
   bool _isGeocoding = false;
   bool _isLocatingCurrent = false;
   bool _isOpeningDestinationSearch = false;
+  bool _isSelectingPoi = false;
   bool _isPopping = false;
   bool _hasUserPannedMap = false;
   bool _isProgrammaticCameraMove = false;
@@ -90,6 +92,7 @@ class _MapPinPageState()
   static const _savedPlaceSearchDelay = Duration(milliseconds: 300);
 
   static const _idleGeocodeDelay = Duration(milliseconds: 200);
+  static const _poiAreaTimeout = Duration(milliseconds: 1500);
   late final AnimationController _pinAnimationController;
   late final CurvedAnimation _pinLiftAnimation;
   double? _centerLat;
@@ -268,6 +271,66 @@ class _MapPinPageState()
     }
   }
 
+  Future<void> _selectPoi(Place poi) async {
+    if (!mounted || _isPopping || _isSelectingPoi) return;
+    _isSelectingPoi = true;
+    unawaited(HapticFeedback.selectionClick());
+    _idleGeocodeTimer?.cancel();
+    _savedPlaceSearchFocusNode.unfocus();
+    final requestId = ++_geocodeRequestId;
+    _geocodedPoint = (
+      (poi.latitude * 1e5).roundToDouble() / 1e5,
+      (poi.longitude * 1e5).roundToDouble() / 1e5,
+    );
+    _geocodeFailed = false;
+    _hasUserPannedMap = true;
+    setState(() {
+      _centerLat = poi.latitude;
+      _centerLng = poi.longitude;
+      _address = poi.name;
+      _subAddress = poi.category ?? '';
+      _isGeocoding = false;
+      _showSavedPlaceResults = false;
+    });
+    _settlePin();
+    try {
+      final area = _poiArea(poi);
+      final controller = _mapController;
+      if (controller != null) {
+        _isProgrammaticCameraMove = true;
+        try {
+          await MapProvider.moveCamera(
+            controller,
+            poi.latitude,
+            poi.longitude,
+            zoom: 16.0,
+            animate: true,
+          );
+        } finally {
+          _isProgrammaticCameraMove = false;
+        }
+      }
+      final subtitle = await area.timeout(_poiAreaTimeout, onTimeout: () => '');
+      if (!mounted || requestId != _geocodeRequestId) return;
+      if (subtitle.isNotEmpty) setState(() => _subAddress = subtitle);
+      if (widget.flow == MapPinFlow.destination) _confirmLocation();
+    } finally {
+      _isSelectingPoi = false;
+    }
+  }
+
+  Future<String> _poiArea(Place poi) async {
+    try {
+      final place = await MapProvider.getPlaceFromCoordinates(
+        poi.latitude,
+        poi.longitude,
+      );
+      return formatMapPinSubtitle(place);
+    } catch (_) {
+      return '';
+    }
+  }
+
   Future<void> _initLocation() async {
     if (_centerLat == null || _centerLng == null) {
       final hasLocationAccess =
@@ -323,6 +386,8 @@ class _MapPinPageState()
       }
     }
   }
+
+  void _onPoiTap(Place poi) => unawaited(_selectPoi(poi));
 
   void _onMapCreated(AppMapController controller) {
     _mapController = controller;
@@ -523,7 +588,7 @@ class _MapPinPageState()
   Widget _buildMap(double lat, double lng) {
     final customBuilder = widget.mapBuilder;
     if (customBuilder != null) {
-      return customBuilder(context);
+      return customBuilder(context, _onPoiTap);
     }
     final config = _mapConfig ??= MapPinMapConfig(
       latitude: lat,
@@ -531,6 +596,7 @@ class _MapPinPageState()
       onMapCreated: _onMapCreated,
       onCameraChanged: _onCameraChanged,
       onMapIdle: _onMapIdle,
+      onPoiTap: _onPoiTap,
     );
     return MapPinMap(config: config, retention: widget.mapRetention);
   }

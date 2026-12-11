@@ -50,7 +50,7 @@ void main() {
           path: '/pin',
           builder: (_, _) => MapPinPage(
             flow: MapPinFlow.savedPlace,
-            mapBuilder: (_) => const ColoredBox(color: Colors.transparent),
+            mapBuilder: (_, _) => const ColoredBox(color: Colors.transparent),
           ),
         ),
       ],
