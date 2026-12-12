@@ -253,7 +253,7 @@ void main() {
     final cubit = InboxCubit(inboxRepository: repository);
 
     await cubit.loadNotifications('passenger-1');
-    cubit.dismissNotification(0);
+    cubit.dismissNotificationById('7');
     await Future<void>.delayed(Duration.zero);
 
     expect((cubit.state as InboxLoadedState).notifications, isEmpty);

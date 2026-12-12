@@ -308,26 +308,6 @@ void main() {
       await cubit.close();
     });
 
-    test('syncHomeAddress updates existing Home place address', () async {
-      when(() => mockRepository.savePlaces(any())).thenAnswer((_) async {});
-      final cubit = SavedPlacesCubit(repository: mockRepository);
-      await cubit.addPlace(
-        const SavedPlace(
-          label: 'Home',
-          iconName: 'house',
-          savedAddress: 'Old Address',
-        ),
-      );
-      expect(cubit.state.places.single.savedAddress, 'Old Address');
-
-      await cubit.syncHomeAddress('New Address');
-      expect(cubit.state.places.single.savedAddress, 'New Address');
-
-      await cubit.syncHomeAddress('   ');
-      expect(cubit.state.places.single.savedAddress, 'New Address');
-      await cubit.close();
-    });
-
     test('clear drops stale results from an in-flight load', () async {
       final response = Completer<List<SavedPlace>>();
       when(() => mockRepository.loadPlaces())

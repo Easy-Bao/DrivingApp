@@ -394,15 +394,6 @@ extension BookingStateModernApi on BookingState {
     _ => null,
   };
 
-  DriverId? get selectedDriverId => switch (this) {
-    NearestDriverFound(:final driver) => driver.typedId,
-    BookingOffersReceived(:final offers) when offers.length == 1 =>
-      offers.first.typedDriverId,
-    BookingDriverMatched(matchResult: DriverMatchResult(:final driverId)) =>
-      DriverId.tryParse(driverId),
-    _ => null,
-  };
-
   bool get isBlockingBooking => switch (this) {
     FindingNearestDriver() ||
     BookingFindingNearbyDrivers() ||

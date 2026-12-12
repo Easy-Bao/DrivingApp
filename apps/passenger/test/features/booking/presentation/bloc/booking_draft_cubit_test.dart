@@ -23,7 +23,7 @@ void main() {
     expect(cubit.state.draft, draft);
 
     cubit.clear();
-    expect(cubit.state.hasDraft, isFalse);
+    expect(cubit.state.draft, isNull);
 
     await cubit.close();
   });

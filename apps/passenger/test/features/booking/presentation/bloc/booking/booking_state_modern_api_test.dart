@@ -42,7 +42,7 @@ void main() {
     expect(state.pickupCoordinates, (8.056, 123.742));
   });
 
-  test('exposes typed driver identity without changing the public model', () {
+  test('describes a nearby driver', () {
     const state = NearestDriverFound(
       driver: driver,
       totalTrips: 42,
@@ -54,7 +54,6 @@ void main() {
     );
 
     expect(state.statusMessage, 'Alex is nearby.');
-    expect(state.selectedDriverId?.normalized, 'driver-7');
   });
 
   test('uses the direct target in searching and matched states', () {
@@ -75,7 +74,6 @@ void main() {
 
     expect(searching.statusMessage, 'Waiting for Alex.');
     expect(matched.statusMessage, 'Alex is on the way.');
-    expect(matched.selectedDriverId?.normalized, 'driver-7');
   });
 
   test(

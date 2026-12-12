@@ -46,11 +46,11 @@ void main() {
     });
   });
 
-  group('TrackDriverCubit — cancelTrip()', () {
+  group('TrackDriverCubit — cancelTripRequest()', () {
     blocTest<TrackDriverCubit, TrackDriverState>(
       'emits TrackDriverCanceled when no active ride is stored',
       build: () => _makeCubit(repo, session),
-      act: (cubit) => cubit.cancelTrip(),
+      act: (cubit) => cubit.cancelTripRequest(),
       expect: () => [isA<TrackDriverCanceled>()],
     );
 
@@ -68,7 +68,7 @@ void main() {
         ).thenAnswer((_) async => const Ok(null));
         return _makeCubit(repo, session);
       },
-      act: (cubit) => cubit.cancelTrip(),
+      act: (cubit) => cubit.cancelTripRequest(),
       expect: () => [isA<TrackDriverCanceled>()],
       verify: (_) {
         verify(

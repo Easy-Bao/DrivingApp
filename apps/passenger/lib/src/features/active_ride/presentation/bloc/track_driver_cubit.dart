@@ -220,13 +220,6 @@ class TrackDriverCubit extends Cubit<TrackDriverState> {
     }
   }
 
-  Future<void> cancelTrip({
-    String reason = 'passenger_changed_mind',
-    String details = '',
-  }) async {
-    await cancelTripRequest(reason: reason, details: details);
-  }
-
   Future<bool> cancelTripRequest({
     String reason = 'passenger_changed_mind',
     String details = '',

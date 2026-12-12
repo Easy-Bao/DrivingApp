@@ -5,8 +5,6 @@ import 'package:passenger/src/features/booking/domain/entities/booking_draft.dar
 class const BookingDraftState({this.draft}) extends Equatable {
   final BookingDraft? draft;
 
-  bool get hasDraft => draft != null;
-
   @override
   List<Object?> get props => [draft];
 }

@@ -340,13 +340,6 @@ class InboxCubit({required this.inboxRepository}) extends Cubit<InboxState> {
     }
   }
 
-  void dismissNotification(int index) {
-    final current = state;
-    if (current is! InboxLoadedState) return;
-    if (index < 0 || index >= current.notifications.length) return;
-    dismissNotificationById(current.notifications[index].id);
-  }
-
   void dismissNotificationById(String notificationId, {Duration? deferDelete}) {
     final current = state;
     if (current is! InboxLoadedState) return;

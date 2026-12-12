@@ -20,10 +20,9 @@ class BackgroundTelemetry {
   BackgroundTelemetry({
     required this.apiBaseUri,
     required this.lifecycleCoordinator,
-    required SessionStore sessionStore,
+    required this._sessionStore,
     FlutterBackgroundService? service,
-  }) : _service = service ?? FlutterBackgroundService(),
-       _sessionStore = sessionStore;
+  }) : _service = service ?? FlutterBackgroundService();
 
   final Uri apiBaseUri;
   final FlutterBackgroundService _service;

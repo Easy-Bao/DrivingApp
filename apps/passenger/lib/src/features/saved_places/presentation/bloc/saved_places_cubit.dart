@@ -45,24 +45,6 @@ class SavedPlacesCubit extends Cubit<SavedPlacesState> {
     await loadPlaces();
   }
 
-  Future<void> syncHomeAddress(String newAddress) async {
-    final trimmed = newAddress.trim();
-    if (trimmed.isEmpty) return;
-    final homeIndex = state.places.indexWhere(
-      (p) => p.label.toLowerCase() == 'home',
-    );
-    if (homeIndex != -1) {
-      final currentHome = state.places[homeIndex];
-      if (currentHome.savedAddress?.trim() == trimmed) return;
-      final updated = currentHome.copyWith(savedAddress: trimmed);
-      await replacePlace(homeIndex, updated);
-    } else {
-      await addPlace(
-        SavedPlace(label: 'Home', iconName: 'house', savedAddress: trimmed),
-      );
-    }
-  }
-
   Future<void> _loadOnce() async {
     if (isClosed) return;
     final version = ++_operationVersion;

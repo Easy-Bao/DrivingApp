@@ -169,12 +169,6 @@ extension TrackDriverRideStatePresentation on RideState {
     Idle() || SearchingDriver() || TripCompleted() || RideFailed() => null,
   };
 
-  double get trackingProgress => switch (this) {
-    DriverEnRoute(:final progress) ||
-    TripInProgress(:final progress) => progress,
-    Idle() || SearchingDriver() || TripCompleted() || RideFailed() => 0,
-  };
-
   String get trackingEta => switch (this) {
     DriverEnRoute(:final eta) || TripInProgress(:final eta) => eta,
     Idle() || SearchingDriver() || TripCompleted() || RideFailed() => '',
@@ -210,23 +204,5 @@ extension TrackDriverRideStatePresentation on RideState {
     Idle() || SearchingDriver() => RideStatus.unknown,
     TripCompleted() => RideStatus.completed,
     RideFailed() => RideStatus.cancelled,
-  };
-
-  String? get completedDriverId => switch (this) {
-    TripCompleted(:final driverId) => driverId,
-    Idle() ||
-    SearchingDriver() ||
-    DriverEnRoute() ||
-    TripInProgress() ||
-    RideFailed() => null,
-  };
-
-  String? get completedDriverName => switch (this) {
-    TripCompleted(:final driverName) => driverName,
-    Idle() ||
-    SearchingDriver() ||
-    DriverEnRoute() ||
-    TripInProgress() ||
-    RideFailed() => null,
   };
 }
