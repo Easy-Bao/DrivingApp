@@ -5,4 +5,3 @@ export 'src/ride/identifiers.dart';
 export 'src/ride/ride_counterparty.dart';
 export 'src/ride/ride_snapshot.dart';
 export 'src/ride/ride_status.dart';
-export 'src/ride/session_access.dart';

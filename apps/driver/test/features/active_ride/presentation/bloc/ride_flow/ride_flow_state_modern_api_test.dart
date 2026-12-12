@@ -36,7 +36,6 @@ void main() {
     );
 
     expect(snapshot.typedId?.normalized, 'ride-42');
-    expect(snapshot.typedPassengerId?.normalized, 'passenger-7');
     expect(snapshot.pickupCoordinates, (8.056, 123.742));
     expect(snapshot.dropoffCoordinates, (8.06, 123.746));
     expect(snapshot.routeDistance?.isShortHop, isTrue);

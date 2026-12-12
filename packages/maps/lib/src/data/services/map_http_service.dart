@@ -42,15 +42,6 @@ class MapNativeService({
     double longitude2,
   ) => GeoMath.haversineKm(latitude1, longitude1, latitude2, longitude2);
 
-  Future<double> haversineDistance({
-    required double latitude1,
-    required double longitude1,
-    required double latitude2,
-    required double longitude2,
-  }) async {
-    return calculateHaversine(latitude1, longitude1, latitude2, longitude2);
-  }
-
   Future<Result<List<Place>, PlaceFailure>> searchPlaces({
     required String query,
     double? proximityLatitude,

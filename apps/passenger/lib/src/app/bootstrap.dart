@@ -74,7 +74,6 @@ Future<void> bootstrapApp() async {
               placeServiceBaseUri: apiBaseUri,
               dio: dependencies.dio,
             );
-            LocationService.nativeService = nativeService;
             final mapboxToken = EnvConfig.mapboxPublicToken;
             if (mapboxToken == null) {
               debugPrint(

@@ -125,15 +125,6 @@ extension ChatRepositoryResultApi on ChatRepository {
     );
   }
 
-  Future<Result<List<ChatMessage>, DomainFailure>> fetchRoomMessagesResult(
-    String roomId,
-  ) {
-    return captureResult(
-      () => fetchRoomMessages(roomId),
-      message: 'Unable to load chat history right now.',
-    );
-  }
-
   Future<Result<ChatMessagePage, DomainFailure>> fetchMessagePageResult(
     String roomId, {
     String before = '',

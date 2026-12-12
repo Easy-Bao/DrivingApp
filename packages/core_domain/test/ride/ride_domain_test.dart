@@ -149,24 +149,4 @@ void main() {
       expect(roundingEta.statusMessage, 'Arriving in 2 min.');
     });
   });
-
-  group('ride session access', () {
-    test('promotes the private final token for an authorized action', () {
-      String? receivedToken;
-
-      final executed = const RideSessionAccess('session-token')
-          .executeAuthorizedAction((token, _) => receivedToken = token);
-
-      expect(executed, isTrue);
-      expect(receivedToken, 'session-token');
-    });
-
-    test('rejects missing or blank credentials', () {
-      expect(const RideSessionAccess(null).isAuthenticated, isFalse);
-      expect(
-        const RideSessionAccess('  ').executeAuthorizedAction((_, _) {}),
-        isFalse,
-      );
-    });
-  });
 }

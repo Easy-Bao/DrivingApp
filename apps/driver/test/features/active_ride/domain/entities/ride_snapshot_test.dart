@@ -104,7 +104,6 @@ void main() {
     expect(snapshot.paymentStatus, 'unpaid');
     expect(snapshot.cashOutcome, 'unpaid');
     expect(snapshot.cashReceivedAt, isNull);
-    expect(snapshot.hasCashSettlement, isFalse);
   });
 
   test('recognizes a recorded cash outcome from the server snapshot', () {
@@ -119,7 +118,6 @@ void main() {
       'cash_received_at': '2026-10-05T10:00:00Z',
     });
 
-    expect(snapshot.hasCashSettlement, isTrue);
     expect(snapshot.cashReceivedAt, isNotNull);
   });
 

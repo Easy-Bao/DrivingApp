@@ -31,17 +31,6 @@ extension type const BookingSessionId(String raw) {
   bool get isValid => normalized.isNotEmpty;
 }
 
-extension type const BookingOfferId(String raw) {
-  static BookingOfferId? tryParse(Object? value) {
-    final normalized = _normalizedIdentifier(value);
-    return normalized == null ? null : BookingOfferId(normalized);
-  }
-
-  String get normalized => raw.trim();
-
-  bool get isValid => normalized.isNotEmpty;
-}
-
 extension type const RideId(String raw) {
   static RideId? tryParse(Object? value) {
     final normalized = _normalizedIdentifier(value);

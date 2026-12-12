@@ -4,7 +4,6 @@ import 'package:flutter/foundation.dart' show kReleaseMode;
 import 'package:foundation/foundation.dart';
 import 'package:geolocator/geolocator.dart';
 
-import 'package:maps/src/data/services/map_http_service.dart';
 import 'package:maps/src/domain/entities/location_access_state.dart';
 
 export 'package:maps/src/domain/entities/location_access_state.dart';
@@ -14,12 +13,6 @@ class LocationService._() {
   static Position? _lastStreamPosition;
   static DateTime? _lastStreamReceivedAt;
   static int _streamSampleCount = 0;
-  static MapNativeService? _nativeService;
-
-  static set nativeService(MapNativeService nativeService) {
-    _nativeService = nativeService;
-  }
-
   static Position? get lastPosition => _lastPosition;
 
   static Future<bool> isServiceEnabled() async {
@@ -193,23 +186,5 @@ class LocationService._() {
       LocationPermission.whileInUse ||
       LocationPermission.always => LocationAccessState.ready,
     };
-  }
-
-  static Future<double> distanceBetween(
-    double startLatitude,
-    double startLongitude,
-    double endLatitude,
-    double endLongitude,
-  ) async {
-    final nativeService = _nativeService;
-    if (nativeService == null) {
-      throw StateError('LocationService not initialized.');
-    }
-    return await nativeService.haversineDistance(
-      latitude1: startLatitude,
-      longitude1: startLongitude,
-      latitude2: endLatitude,
-      longitude2: endLongitude,
-    );
   }
 }

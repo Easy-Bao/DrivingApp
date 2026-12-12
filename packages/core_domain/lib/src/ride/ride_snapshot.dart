@@ -172,8 +172,6 @@ final class const RideSnapshot({
 
   RideId? get typedId => RideId.tryParse(id);
 
-  PassengerId? get typedPassengerId => PassengerId.tryParse(passengerId);
-
   RideCoordinates? get pickupCoordinates =>
       _coordinatesOrNull(pickupLatitude, pickupLongitude);
 
@@ -228,10 +226,6 @@ final class const RideSnapshot({
     return current.difference(started) >=
         Duration(minutes: minutes < 60 ? 60 : minutes);
   }
-
-  bool get hasCashSettlement =>
-      cashReceivedAt != null ||
-      (paymentStatus == 'paid' && cashOutcome == 'paid');
 
   @override
   List<Object?> get props => [
