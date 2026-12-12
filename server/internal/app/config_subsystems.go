@@ -166,9 +166,6 @@ func loadRideLifecycleConfig(getenv environmentReader) (rideapplication.Lifecycl
 	if config.ArrivalRadiusMeters, err = optionalPositiveFloat(getenv, "RIDE_ARRIVAL_RADIUS_METERS", config.ArrivalRadiusMeters); err != nil {
 		return rideapplication.LifecycleConfig{}, err
 	}
-	if config.CompletionRadiusMeters, err = optionalPositiveFloat(getenv, "RIDE_COMPLETION_RADIUS_METERS", config.CompletionRadiusMeters); err != nil {
-		return rideapplication.LifecycleConfig{}, err
-	}
 	return config, nil
 }
 

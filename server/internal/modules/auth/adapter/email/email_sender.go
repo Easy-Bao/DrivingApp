@@ -17,11 +17,12 @@ import (
 	mail "github.com/wneessen/go-mail"
 )
 
+const _headerAutoSubmitted mail.Header = "Auto-Submitted"
+
 const (
-	_headerAutoSubmitted       mail.Header = "Auto-Submitted"
-	_autoSubmittedGenerated                = "auto-generated"
-	_autoResponseSuppressValue             = "OOF, AutoReply"
-	_messageIDRandomBytes                  = 16
+	_autoSubmittedGenerated    = "auto-generated"
+	_autoResponseSuppressValue = "OOF, AutoReply"
+	_messageIDRandomBytes      = 16
 )
 
 type Delivery func(

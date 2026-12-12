@@ -39,13 +39,7 @@ func NewRouter(
 	options ...RouterOption,
 ) *Router {
 	router := &Router{
-		handler: NewHandler(Dependencies{
-			Register:      dependencies.Register,
-			Authenticate:  dependencies.Authenticate,
-			OTP:           dependencies.OTP,
-			Verifier:      dependencies.Verifier,
-			RouteSecurity: dependencies.RouteSecurity,
-		}),
+		handler:       NewHandler(Dependencies(dependencies)),
 		routeSecurity: dependencies.RouteSecurity,
 	}
 	for _, option := range options {

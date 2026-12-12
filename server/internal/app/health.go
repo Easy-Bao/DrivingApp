@@ -26,15 +26,6 @@ type subscriberReadinessChecker interface {
 	Connected() bool
 }
 
-func registerHealthRoutes(
-	router chi.Router,
-	redisClient *redisclient.Client,
-	postgresPool *pgxpool.Pool,
-	routeSecurity ...*middleware.RouteSecurity,
-) {
-	registerHealthRoutesWithSubscriber(router, redisClient, postgresPool, nil, nil, routeSecurity...)
-}
-
 func registerHealthRoutesWithSubscriber(
 	router chi.Router,
 	redisClient *redisclient.Client,

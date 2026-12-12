@@ -13,7 +13,6 @@ type reviewRepositoryStub struct {
 	ride                  domain.ReviewableRide
 	review                domain.Review
 	passengerReview       domain.PassengerReview
-	requestedDriverID     int
 	requestedReviewRideID int
 }
 

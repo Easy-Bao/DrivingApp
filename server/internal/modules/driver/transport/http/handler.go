@@ -152,7 +152,7 @@ func readMultipartDocument(request *http.Request, limit int64) ([]byte, string, 
 }
 
 func limitWithLookahead(limit int64) int64 {
-	if limit >= math.MaxInt64 {
+	if limit == math.MaxInt64 {
 		return limit
 	}
 	return limit + 1

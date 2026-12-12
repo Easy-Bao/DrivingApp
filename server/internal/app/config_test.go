@@ -92,7 +92,6 @@ func TestLoadApplicationReadsOverrides(t *testing.T) {
 		"PASSENGER_NO_SHOW_WAIT":                  "10m",
 		"DRIVER_LOCATION_MAX_AGE":                 "60s",
 		"RIDE_ARRIVAL_RADIUS_METERS":              "180.5",
-		"RIDE_COMPLETION_RADIUS_METERS":           "100.25",
 		"BID_SESSION_DURATION":                    "9m",
 		"REPORTING_TIMEZONE":                      "Asia/Manila",
 	})
@@ -124,7 +123,7 @@ func TestLoadApplicationReadsOverrides(t *testing.T) {
 	}
 	if !config.MinIO.Secure || config.RideLifecycle.PassengerWaitDuration != 10*time.Minute ||
 		config.RideLifecycle.DriverLocationMaxAge != 60*time.Second || config.RideLifecycle.ArrivalRadiusMeters != 180.5 ||
-		config.RideLifecycle.CompletionRadiusMeters != 100.25 || config.Bidding.SessionDuration != 9*time.Minute {
+		config.Bidding.SessionDuration != 9*time.Minute {
 		t.Fatalf("MinIO/ride overrides = secure %t, lifecycle %#v, bidding %#v",
 			config.MinIO.Secure, config.RideLifecycle, config.Bidding)
 	}
