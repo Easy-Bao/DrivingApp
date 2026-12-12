@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
 abstract final class AppPalette {
-  static const emerald = Color(0xFF059669);
   static const green100 = Color(0xFFE6F4EE);
   static const green800 = Color(0xFF145339);
 
@@ -20,10 +19,8 @@ abstract final class AppPalette {
   static const softWhite = Color(0xFFF8FAFC);
   static const subtleWhite = Color(0xFFF1F5F9);
 
-  static const gray50 = Color(0xFFF8FAFC);
   static const gray100 = Color(0xFFF1F5F9);
   static const gray200 = Color(0xFFE2E8F0);
-  static const gray300 = Color(0xFFCBD5E1);
   static const gray400 = Color(0xFF94A3B8);
   static const gray500 = Color(0xFF78889B);
   static const gray600 = Color(0xFF5A697D);
