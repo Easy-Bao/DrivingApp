@@ -877,7 +877,6 @@ class _DashboardPageState extends State<DashboardPage>
 
     final resumed = await rideFlowCubit.resumeRide(
       rideId: rideId,
-      bookingReference: resolvedTrip.bookingReference,
       status: resolvedTrip.status.isEmpty ? 'accepted' : resolvedTrip.status,
       passengerName: resolvedTrip.passengerName ?? 'Passenger',
       passengerId: resolvedTrip.passengerId,

@@ -219,16 +219,6 @@ extension RideStatePresentation on RideState {
     TripInProgress(:final destinationLongitude) => destinationLongitude,
   };
 
-  RideCoordinates? get destinationCoordinates => switch (this) {
-    DriverEnRoute(:final destinationLatitude, :final destinationLongitude)
-        when destinationLatitude != null && destinationLongitude != null =>
-      (destinationLatitude, destinationLongitude),
-    TripInProgress(:final destinationLatitude, :final destinationLongitude)
-        when destinationLatitude != null && destinationLongitude != null =>
-      (destinationLatitude, destinationLongitude),
-    _ => null,
-  };
-
   DistanceKm? get routeDistance => switch (this) {
     TripInProgress(:final distanceKm) when distanceKm != null => DistanceKm(
       distanceKm,

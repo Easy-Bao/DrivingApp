@@ -124,7 +124,6 @@ void main() {
     when(() => map.stream).thenAnswer((_) => const Stream.empty());
     when(() => session.readDriverId()).thenAnswer((_) async => '');
     when(() => ride.activeRideId).thenReturn('trip');
-    when(() => ride.activeBookingReference).thenReturn('reference');
     when(() => ride.canMarkPassengerNoShow).thenReturn(false);
     when(() => ride.passengerNoShowTimeRemaining).thenReturn(null);
     when(() => ride.refreshPassengerLocation())

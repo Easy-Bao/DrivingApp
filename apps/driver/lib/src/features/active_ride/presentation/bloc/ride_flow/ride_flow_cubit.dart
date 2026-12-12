@@ -20,7 +20,6 @@ class RideFlowCubit({
   final RideFlowWaitTracker _waitTracker = RideFlowWaitTracker();
 
   String? _activeRideId;
-  String? _activeBookingReference;
   String? _activePassengerId;
   ({String rideId, Uri? callUri})? _passengerContact;
   String? _activePassengerName;
@@ -42,7 +41,6 @@ class RideFlowCubit({
   String? get lastActionFailureMessage => _lastActionFailureMessage;
 
   String? get activeRideId => _activeRideId;
-  String? get activeBookingReference => _activeBookingReference;
   String? get activePassengerId => _activePassengerId;
   String get activePassengerName => _activePassengerName ?? 'Passenger';
 
@@ -183,7 +181,6 @@ class RideFlowCubit({
 
   Future<bool> resumeRide({
     required String rideId,
-    String? bookingReference,
     required String status,
     required String passengerName,
     String? passengerId,
@@ -220,7 +217,6 @@ class RideFlowCubit({
     _waitTracker.cancelTimer();
     _isActionInFlight = true;
     _activeRideId = typedRideId.normalized;
-    _activeBookingReference = bookingReference;
     _activePassengerId = passengerId;
     _activePassengerName = passengerName;
     await _sessionCoordinator.saveActiveRideSession(typedRideId.normalized);
@@ -729,7 +725,6 @@ class RideFlowCubit({
     _stopRideStatusSyncTimer();
     _isRideCompletionPending = false;
     _activeRideId = null;
-    _activeBookingReference = null;
     _activePassengerId = null;
     _activePassengerName = null;
     _passengerContact = null;

@@ -105,7 +105,6 @@ void main() {
           when(
             () => flow.resumeRide(
               rideId: any(named: 'rideId'),
-              bookingReference: any(named: 'bookingReference'),
               status: any(named: 'status'),
               passengerName: any(named: 'passengerName'),
               passengerId: any(named: 'passengerId'),
@@ -329,7 +328,6 @@ void main() {
       when(
         () => flow.resumeRide(
           rideId: any(named: 'rideId'),
-          bookingReference: any(named: 'bookingReference'),
           status: any(named: 'status'),
           passengerName: any(named: 'passengerName'),
           passengerId: any(named: 'passengerId'),
@@ -504,7 +502,6 @@ void main() {
       verifyNever(
         () => flow.resumeRide(
           rideId: any(named: 'rideId'),
-          bookingReference: any(named: 'bookingReference'),
           status: any(named: 'status'),
           passengerName: any(named: 'passengerName'),
           passengerId: any(named: 'passengerId'),

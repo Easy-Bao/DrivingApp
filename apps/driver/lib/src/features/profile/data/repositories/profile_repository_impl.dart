@@ -119,8 +119,9 @@ final class ProfileRepositoryImpl({
         lifetimeEarnings: currentAccount.lifetimeEarnings,
         averageRating: currentAccount.averageRating,
       );
-      if (driverId != null && driverId.isNotEmpty)
+      if (driverId != null && driverId.isNotEmpty) {
         await _cacheAccount(driverId, updated);
+      }
       return Ok(updated);
     } catch (error) {
       return Err(_mapFailure(error));

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:developer' as developer;
 import 'dart:io';
 
 import 'package:design_system/design_system.dart';
@@ -111,7 +112,9 @@ class _DocumentUploadPageState extends State<DocumentUploadPage> {
     } finally {
       try {
         await pickerCopy?.delete();
-      } on FileSystemException {}
+      } on FileSystemException catch (error) {
+        developer.log('Unable to delete the picked photo copy.', error: error);
+      }
       _isPickingPhoto = false;
     }
   }

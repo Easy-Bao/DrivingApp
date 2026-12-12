@@ -25,8 +25,6 @@ class TripHistoryCubit({
     return _loadTrips();
   }
 
-  Future<void> clearFilters() => setFilter(DriverTripHistoryFilter.all);
-
   void _resetFor(DriverTripHistoryFilter filter) {
     _generation++;
     emit(TripHistoryState(filter: filter));

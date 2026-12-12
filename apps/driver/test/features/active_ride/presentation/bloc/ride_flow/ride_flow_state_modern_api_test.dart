@@ -20,17 +20,6 @@ void main() {
     expect(states[3].routeDistance?.value, 1.2);
   });
 
-  test('uses record coordinates for active destination data', () {
-    const state = RideFlowInTransit(
-      passengerName: 'Alex',
-      destinationLatitude: 8.06,
-      destinationLongitude: 123.746,
-      distanceKm: 1.2,
-    );
-
-    expect(state.destinationCoordinates, (8.06, 123.746));
-  });
-
   test('exposes typed snapshot identifiers and values', () {
     const snapshot = RideSnapshot(
       id: 'ride-42',

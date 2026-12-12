@@ -37,8 +37,6 @@ class BackgroundTelemetry({
     : _service = service ?? FlutterBackgroundService(),
       _isEnabled = enabled ?? false;
 
-  bool get isEnabled => _isEnabled;
-
   static Future<void> stopIdleServiceForStartup(SessionStore session) async {
     await stopIdleService(
       service: FlutterBackgroundService(),

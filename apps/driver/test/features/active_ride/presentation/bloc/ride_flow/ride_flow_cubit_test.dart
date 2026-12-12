@@ -845,7 +845,6 @@ void main() {
       final cubit = _makeCubit(mockRideRepository, mockSessionService);
       await cubit.resumeRide(
         rideId: 'test-ride-id',
-        bookingReference: 'BOOK-42',
         status: 'arrived',
         passengerName: 'Juan Dela Cruz',
         passengerId: 'passenger-1',
@@ -855,7 +854,6 @@ void main() {
 
       expect(marked, isTrue);
       expect(cubit.activeRideId, isNull);
-      expect(cubit.activeBookingReference, isNull);
       expect(cubit.activePassengerId, isNull);
       expect(cubit.state, isA<RideFlowInitial>());
       verify(() => mockSessionService.clearActiveRideId()).called(1);
