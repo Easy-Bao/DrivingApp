@@ -5,7 +5,6 @@ import 'package:driver/src/features/notifications/domain/entities/driver_notific
 import 'package:driver/src/features/notifications/presentation/bloc/notifications_cubit.dart';
 import 'package:driver/src/features/notifications/presentation/bloc/notifications_state.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:skeletonizer/skeletonizer.dart';
@@ -102,8 +101,8 @@ class const NotificationsPage({super.key, this.now}) extends StatelessWidget {
                                   shape: BoxShape.circle,
                                 ),
                                 alignment: Alignment.center,
-                                child: Icon(
-                                  LucideIcons.bell,
+                                child: AppIcon(
+                                  AppIcons.bell,
                                   size: 22,
                                   color: colorScheme.onSurfaceVariant,
                                 ),

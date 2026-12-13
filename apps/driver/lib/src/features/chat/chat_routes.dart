@@ -94,7 +94,7 @@ class const _ChatUnavailablePage() extends StatelessWidget {
           tooltip: MaterialLocalizations.of(context).backButtonTooltip,
           style: AppQuietInteraction.iconButtonStyle(context.colorScheme),
           onPressed: () => _popOrDashboard(context),
-          icon: const Icon(Icons.arrow_back),
+          icon: const AppIcon(AppIcons.arrowLeft),
         ),
       ),
       body: Center(

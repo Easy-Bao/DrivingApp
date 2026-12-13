@@ -7,7 +7,6 @@ import 'package:driver/src/features/dashboard/dashboard_routes.dart';
 import 'package:driver/src/features/profile/profile_routes.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -251,10 +250,8 @@ class _SignUpFormState extends State<_SignUpForm> {
                           : () => setState(
                               () => _isPasswordVisible = !_isPasswordVisible,
                             ),
-                      icon: Icon(
-                        _isPasswordVisible
-                            ? LucideIcons.eye
-                            : LucideIcons.eye_off,
+                      icon: AppIcon(
+                        _isPasswordVisible ? AppIcons.eye : AppIcons.eyeOff,
                         size: 18,
                       ),
                     ),

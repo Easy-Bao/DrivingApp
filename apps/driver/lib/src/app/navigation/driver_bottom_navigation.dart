@@ -1,6 +1,5 @@
 import 'package:design_system/design_system.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:material_ui/material_ui.dart';
 
 class const DriverBottomNavigation({
@@ -13,10 +12,10 @@ class const DriverBottomNavigation({
   static const height = AppFloatingTabBar.height;
 
   static const destinations = <AppTabDestination>[
-    AppTabDestination(icon: LucideIcons.layout_dashboard, label: 'Dashboard'),
-    AppTabDestination(icon: LucideIcons.history, label: 'Trips'),
-    AppTabDestination(icon: LucideIcons.wallet, label: 'Earnings'),
-    AppTabDestination(icon: LucideIcons.user, label: 'Account'),
+    AppTabDestination(icon: AppIcons.dashboard, label: 'Dashboard'),
+    AppTabDestination(icon: AppIcons.activity, label: 'Trips'),
+    AppTabDestination(icon: AppIcons.wallet, label: 'Earnings'),
+    AppTabDestination(icon: AppIcons.account, label: 'Account'),
   ];
 
   final int selectedIndex;

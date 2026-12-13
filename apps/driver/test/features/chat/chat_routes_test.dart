@@ -36,7 +36,7 @@ void main() {
         findsOneWidget,
       );
 
-      await tester.tap(find.byIcon(Icons.arrow_back));
+      await tester.tap(find.byIcon(AppIcons.arrowLeft));
       await tester.pumpAndSettle();
 
       expect(find.text('Driver Dashboard'), findsOneWidget);
@@ -82,7 +82,7 @@ void main() {
       await tester.tap(find.text('Open Chat'));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byIcon(Icons.arrow_back));
+      await tester.tap(find.byIcon(AppIcons.arrowLeft));
       await tester.pumpAndSettle();
 
       expect(find.text('Open Chat'), findsOneWidget);

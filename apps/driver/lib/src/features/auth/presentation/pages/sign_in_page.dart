@@ -8,7 +8,6 @@ import 'package:driver/src/features/dashboard/dashboard_routes.dart';
 import 'package:driver/src/features/settings/settings_routes.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:material_ui/material_ui.dart';
 
 class SignInPage extends StatelessWidget {
@@ -237,10 +236,8 @@ class _SigninPageContentState extends State<_SigninPageContent> {
                             : () => setState(
                                 () => _isPasswordVisible = !_isPasswordVisible,
                               ),
-                        icon: Icon(
-                          _isPasswordVisible
-                              ? LucideIcons.eye
-                              : LucideIcons.eye_off,
+                        icon: AppIcon(
+                          _isPasswordVisible ? AppIcons.eye : AppIcons.eyeOff,
                           size: 18,
                         ),
                       ),
