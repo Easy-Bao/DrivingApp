@@ -433,10 +433,8 @@ class const _PasswordInput({
               suffixIcon: IconButton(
                 tooltip: toggleTooltip,
                 onPressed: enabled ? onToggle : null,
-                icon: Icon(
-                  visible
-                      ? Icons.visibility_outlined
-                      : Icons.visibility_off_outlined,
+                icon: AppIcon(
+                  visible ? AppIcons.eye : AppIcons.eyeOff,
                   size: 18,
                 ),
               ),
