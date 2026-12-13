@@ -1,6 +1,5 @@
 import 'package:design_system/design_system.dart';
 import 'package:flutter/semantics.dart';
-import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:passenger/src/features/inbox/domain/entities/inbox_notification.dart';
 import 'package:passenger/src/features/inbox/presentation/formatters/inbox_presenter.dart';
@@ -43,10 +42,10 @@ class InboxNotificationCard extends StatelessWidget {
     final colorScheme = context.colorScheme;
     final textStyles = context.textStyles;
     final icon = switch (category) {
-      InboxNotificationCategory.message => LucideIcons.message_circle,
-      InboxNotificationCategory.receipt => LucideIcons.receipt,
-      InboxNotificationCategory.ride => LucideIcons.navigation,
-      InboxNotificationCategory.general => LucideIcons.bell,
+      InboxNotificationCategory.message => AppIcons.messageCircle,
+      InboxNotificationCategory.receipt => AppIcons.receipt,
+      InboxNotificationCategory.ride => AppIcons.navigation,
+      InboxNotificationCategory.general => AppIcons.bell,
     };
 
     final animationDuration = AppMotion.resolveDuration(
@@ -169,7 +168,7 @@ class InboxNotificationCard extends StatelessWidget {
                             ),
                           ),
                           alignment: Alignment.center,
-                          child: Icon(
+                          child: AppIcon(
                             icon,
                             size: 17,
                             color: isUnread
@@ -223,8 +222,8 @@ class InboxNotificationCard extends StatelessWidget {
                                 ExcludeSemantics(
                                   child: Padding(
                                     padding: const EdgeInsets.only(bottom: 2),
-                                    child: Icon(
-                                      LucideIcons.chevron_right,
+                                    child: AppIcon(
+                                      AppIcons.chevronRight,
                                       size: 16,
                                       color: colorScheme.onSurfaceVariant,
                                     ),
@@ -299,8 +298,8 @@ class InboxNotificationCard extends StatelessWidget {
                                                           colorScheme.error,
                                                         ),
                                                   ),
-                                              icon: const Icon(
-                                                LucideIcons.trash_2,
+                                              icon: const AppIcon(
+                                                AppIcons.trash,
                                                 size: 14,
                                               ),
                                               label: const Text('Delete'),

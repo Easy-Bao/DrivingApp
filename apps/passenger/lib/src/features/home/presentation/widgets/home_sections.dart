@@ -1,6 +1,5 @@
 import 'package:design_system/design_system.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:passenger/src/features/booking/booking_routes.dart';
 import 'package:passenger/src/features/booking/presentation/widgets/search_bar_hero_surface.dart';
@@ -120,8 +119,8 @@ class HomeSearchBar extends StatelessWidget {
                     child: Row(
                       children: [
                         ExcludeSemantics(
-                          child: Icon(
-                            LucideIcons.search,
+                          child: AppIcon(
+                            AppIcons.search,
                             color: colors.onSurface,
                             size: 19,
                           ),
@@ -134,8 +133,8 @@ class HomeSearchBar extends StatelessWidget {
                         ),
                         const SizedBox(width: AppSpacing.sm),
                         ExcludeSemantics(
-                          child: Icon(
-                            LucideIcons.arrow_right,
+                          child: AppIcon(
+                            AppIcons.arrowRight,
                             color: colors.onSurfaceVariant,
                             size: 16,
                           ),
@@ -315,8 +314,8 @@ class HomeRecentActivitySection extends StatelessWidget {
       message: state.message,
       actionLabel: 'Retry activity',
       icon: state.failureKind == RideHistoryFailureKind.connection
-          ? LucideIcons.wifi_off
-          : LucideIcons.circle_alert,
+          ? AppIcons.wifiOff
+          : AppIcons.alertCircle,
       onRetry: onRetry,
     );
   }

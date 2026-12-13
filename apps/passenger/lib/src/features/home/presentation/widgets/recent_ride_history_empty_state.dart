@@ -1,5 +1,4 @@
 import 'package:design_system/design_system.dart';
-import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:material_ui/material_ui.dart';
 
 class const RecentRideHistoryEmptyState({required this.isGuest, super.key})
@@ -30,8 +29,8 @@ class const RecentRideHistoryEmptyState({required this.isGuest, super.key})
                     border: Border.all(color: colors.outlineVariant),
                   ),
                   alignment: Alignment.center,
-                  child: Icon(
-                    isGuest ? LucideIcons.compass : LucideIcons.clock,
+                  child: AppIcon(
+                    isGuest ? AppIcons.compass : AppIcons.clock,
                     size: 21,
                     color: colors.onSurfaceVariant,
                   ),

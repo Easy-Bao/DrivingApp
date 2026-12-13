@@ -1,5 +1,4 @@
 import 'package:design_system/design_system.dart';
-import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:passenger/src/features/booking/presentation/bloc/booking/booking_bloc.dart';
 
@@ -193,8 +192,8 @@ Future<void> showSavedPlaceChipOptionsSheet(
                             shape: BoxShape.circle,
                           ),
                           alignment: Alignment.center,
-                          child: Icon(
-                            LucideIcons.trash_2,
+                          child: AppIcon(
+                            AppIcons.trash,
                             color: colors.error,
                             size: 16,
                           ),

@@ -1,5 +1,4 @@
 import 'package:design_system/design_system.dart';
-import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:passenger/src/features/ride_history/ride_history.dart';
 
@@ -55,7 +54,7 @@ class const RecentRideHistoryPreview({
                       border: Border.all(color: colors.outlineVariant),
                     ),
                     alignment: Alignment.center,
-                    child: Icon(
+                    child: AppIcon(
                       AppIcons.pin,
                       color: colors.onSurface,
                       size: 17,
@@ -90,8 +89,8 @@ class const RecentRideHistoryPreview({
                     ),
                   ),
                   const SizedBox(width: AppSpacing.sm),
-                  Icon(
-                    LucideIcons.chevron_right,
+                  AppIcon(
+                    AppIcons.chevronRight,
                     size: 16,
                     color: colors.onSurfaceVariant,
                   ),

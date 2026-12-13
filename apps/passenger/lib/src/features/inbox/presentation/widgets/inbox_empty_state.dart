@@ -1,5 +1,4 @@
 import 'package:design_system/design_system.dart';
-import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:passenger/src/features/inbox/presentation/formatters/inbox_presenter.dart';
 
@@ -37,15 +36,15 @@ class InboxEmptyState extends StatelessWidget {
           title = 'No notifications yet';
           description = "We'll notify you about rides and account activity.";
         case InboxFilter.unread:
-          icon = LucideIcons.check;
+          icon = AppIcons.check;
           title = 'All caught up';
           description = 'You have read all of your notifications.';
         case InboxFilter.messages:
-          icon = LucideIcons.message_circle;
+          icon = AppIcons.messageCircle;
           title = 'No messages yet';
           description = 'Messages from your driver will appear here.';
         case InboxFilter.rides:
-          icon = LucideIcons.receipt;
+          icon = AppIcons.receipt;
           title = 'No ride updates yet';
           description = 'Ride updates and receipts will appear here.';
       }
@@ -72,7 +71,7 @@ class InboxEmptyState extends StatelessWidget {
                   border: Border.all(color: colorScheme.outlineVariant),
                 ),
                 alignment: Alignment.center,
-                child: Icon(
+                child: AppIcon(
                   icon,
                   size: 22,
                   color: colorScheme.onSurfaceVariant,

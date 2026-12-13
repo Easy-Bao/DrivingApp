@@ -1,5 +1,4 @@
 import 'package:design_system/design_system.dart';
-import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:passenger/src/features/saved_places/domain/entities/saved_place.dart';
 import 'package:passenger/src/features/saved_places/domain/entities/saved_place_defaults.dart';
@@ -104,7 +103,7 @@ class _SavedPlaceChip extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(
+          AppIcon(
             savedPlaceIconFromName(place.iconName),
             size: 15,
             color: showActiveStyle ? colors.onPrimary : colors.onSurface,
@@ -164,8 +163,8 @@ class _AddPlaceChip extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(
-                  LucideIcons.plus,
+                AppIcon(
+                  AppIcons.plus,
                   size: 15,
                   color: colors.onSurfaceVariant,
                 ),

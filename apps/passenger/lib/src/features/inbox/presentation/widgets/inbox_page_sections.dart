@@ -1,5 +1,4 @@
 import 'package:design_system/design_system.dart';
-import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:passenger/src/features/inbox/domain/entities/inbox_notification.dart';
 import 'package:passenger/src/features/inbox/presentation/bloc/inbox_state.dart';
@@ -218,8 +217,8 @@ class InboxDismissBackground extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(
-            LucideIcons.trash_2,
+          AppIcon(
+            AppIcons.trash,
             color: colorScheme.onErrorContainer,
             size: 18,
           ),
@@ -294,8 +293,8 @@ class InboxFooter extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           ExcludeSemantics(
-            child: Icon(
-              LucideIcons.check,
+            child: AppIcon(
+              AppIcons.check,
               size: 14,
               color: context.colorScheme.onSurfaceVariant,
             ),
