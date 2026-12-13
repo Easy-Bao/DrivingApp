@@ -1,6 +1,5 @@
 import 'package:design_system/design_system.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:material_ui/material_ui.dart';
 
 int? remainingCountdownSeconds(DateTime? expiry, DateTime now) {
@@ -52,8 +51,8 @@ class const IncomingRequestCountdownBadge({
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(
-                  LucideIcons.clock,
+                AppIcon(
+                  AppIcons.clock,
                   size: 13,
                   color: isUrgent
                       ? colorScheme.error

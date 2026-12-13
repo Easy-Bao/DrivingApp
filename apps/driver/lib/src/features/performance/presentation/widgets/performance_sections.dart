@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:design_system/design_system.dart';
 import 'package:driver/src/features/performance/domain/entities/performance_stats.dart';
-import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:foundation/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -53,8 +52,8 @@ class const PerformanceSummarySection({super.key, required this.stats})
               ),
               const SizedBox(width: AppSpacing.sm),
               ExcludeSemantics(
-                child: Icon(
-                  Icons.star_rounded,
+                child: AppIcon(
+                  AppIcons.starFilled,
                   size: 26,
                   color: context.semanticColors.rating,
                 ),
@@ -124,12 +123,12 @@ class const PerformanceMetricsSection({super.key, required this.stats})
                 constraints.maxWidth < 260 ||
                 MediaQuery.textScalerOf(context).scale(14) > 20;
             final completed = _MetricColumn(
-              icon: LucideIcons.circle_check,
+              icon: AppIcons.checkCircle,
               label: 'Completed trips',
               value: '${stats.completedTrips}',
             );
             final total = _MetricColumn(
-              icon: LucideIcons.route,
+              icon: AppIcons.route,
               label: 'Total trips',
               value: '${stats.totalTrips}',
             );
@@ -189,8 +188,8 @@ class const PerformanceMetricsSection({super.key, required this.stats})
                   border: Border.all(color: colorScheme.outlineVariant),
                 ),
                 alignment: Alignment.center,
-                child: Icon(
-                  LucideIcons.wallet_cards,
+                child: AppIcon(
+                  AppIcons.walletCards,
                   size: 17,
                   color: colorScheme.onSurface,
                 ),
@@ -246,7 +245,11 @@ class const _MetricColumn({
         Row(
           children: [
             ExcludeSemantics(
-              child: Icon(icon, size: 15, color: colorScheme.onSurfaceVariant),
+              child: AppIcon(
+                icon,
+                size: 15,
+                color: colorScheme.onSurfaceVariant,
+              ),
             ),
             const SizedBox(width: AppSpacing.xs + 2),
             Expanded(
@@ -526,8 +529,8 @@ class _PerformanceRatingDistributionState
                           turns: _isExpanded ? 0.5 : 0.0,
                           duration: animationDuration,
                           curve: AppMotion.easeOut,
-                          child: Icon(
-                            LucideIcons.chevron_down,
+                          child: AppIcon(
+                            AppIcons.chevronDown,
                             size: 17,
                             color: colorScheme.onSurfaceVariant,
                           ),

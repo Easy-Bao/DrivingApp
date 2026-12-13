@@ -1,5 +1,4 @@
 import 'package:design_system/design_system.dart';
-import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:material_ui/material_ui.dart';
 
 class DashboardAppBar extends StatelessWidget implements PreferredSizeWidget {
@@ -100,8 +99,8 @@ class const DashboardStatusIndicator({
                     duration: motion,
                     switchInCurve: AppMotion.easeOut,
                     switchOutCurve: AppMotion.easeOutReverse,
-                    child: Icon(
-                      isOnline ? LucideIcons.radio : LucideIcons.car_front,
+                    child: AppIcon(
+                      isOnline ? AppIcons.radio : AppIcons.carFront,
                       key: ValueKey<bool>(isOnline),
                       size: 22,
                       color: isOnline

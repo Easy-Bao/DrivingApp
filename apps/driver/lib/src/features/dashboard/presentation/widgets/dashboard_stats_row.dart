@@ -1,5 +1,4 @@
 import 'package:design_system/design_system.dart';
-import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:foundation/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:skeletonizer/skeletonizer.dart';
@@ -46,7 +45,7 @@ class DashboardStatsRow extends StatelessWidget {
                   value: hasError && !hasExistingStats
                       ? '—'
                       : formatPesoAmount(earnings),
-                  icon: LucideIcons.wallet,
+                  icon: AppIcons.wallet,
                 ),
               ),
               const SizedBox(width: AppSpacing.md),
@@ -57,7 +56,7 @@ class DashboardStatsRow extends StatelessWidget {
                   value: hasError && !hasExistingStats
                       ? '—'
                       : '$completedTrips',
-                  icon: LucideIcons.car,
+                  icon: AppIcons.car,
                 ),
               ),
             ],
@@ -79,8 +78,8 @@ class DashboardStatsRow extends StatelessWidget {
       child: Row(
         children: [
           ExcludeSemantics(
-            child: Icon(
-              LucideIcons.circle_alert,
+            child: AppIcon(
+              AppIcons.alertCircle,
               size: 15,
               color: colorScheme.onSurfaceVariant,
             ),
@@ -161,7 +160,7 @@ class DashboardStatsRow extends StatelessWidget {
                     border: Border.all(color: colorScheme.outlineVariant),
                   ),
                   alignment: Alignment.center,
-                  child: Icon(
+                  child: AppIcon(
                     icon,
                     size: 13,
                     color: colorScheme.onSurfaceVariant,

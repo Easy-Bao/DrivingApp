@@ -1,6 +1,5 @@
 import 'package:design_system/design_system.dart';
 import 'package:driver/src/features/earnings/domain/entities/earnings_summary.dart';
-import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:foundation/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -87,8 +86,8 @@ class const EarningsSummaryHeader({
                 Padding(
                   padding: const EdgeInsets.only(top: 2),
                   child: ExcludeSemantics(
-                    child: Icon(
-                      LucideIcons.circle_alert,
+                    child: AppIcon(
+                      AppIcons.alertCircle,
                       size: 16,
                       color: colorScheme.error,
                     ),
@@ -368,8 +367,8 @@ class const _EarningsRecentRow({
                 ),
               ),
               alignment: Alignment.center,
-              child: Icon(
-                isNegative ? LucideIcons.minus : LucideIcons.arrow_up_right,
+              child: AppIcon(
+                isNegative ? AppIcons.minus : AppIcons.arrowUpRight,
                 size: 16,
                 color: isNegative ? colorScheme.error : colorScheme.onSurface,
               ),

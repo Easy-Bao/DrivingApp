@@ -1,7 +1,6 @@
 import 'package:core_domain/core_domain.dart';
 import 'package:design_system/design_system.dart';
 import 'package:driver/src/features/dashboard/presentation/bloc/dashboard/dashboard_state.dart';
-import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:material_ui/material_ui.dart';
 
 class ActiveBookingsList extends StatelessWidget {
@@ -66,8 +65,8 @@ class ActiveBookingsList extends StatelessWidget {
               child: Row(
                 children: [
                   ExcludeSemantics(
-                    child: Icon(
-                      LucideIcons.circle_alert,
+                    child: AppIcon(
+                      AppIcons.alertCircle,
                       size: 16,
                       color: colorScheme.error,
                     ),
@@ -200,10 +199,8 @@ class const _ActiveBookingRow({
                       ),
                     ),
                     alignment: Alignment.center,
-                    child: Icon(
-                      isInTransit
-                          ? LucideIcons.navigation
-                          : LucideIcons.map_pin,
+                    child: AppIcon(
+                      isInTransit ? AppIcons.navigation : AppIcons.pin,
                       size: 17,
                       color: isInTransit
                           ? context.semanticColors.success
@@ -250,8 +247,8 @@ class const _ActiveBookingRow({
                   )
                 else
                   ExcludeSemantics(
-                    child: Icon(
-                      LucideIcons.chevron_right,
+                    child: AppIcon(
+                      AppIcons.chevronRight,
                       size: 17,
                       color: colorScheme.onSurfaceVariant,
                     ),
