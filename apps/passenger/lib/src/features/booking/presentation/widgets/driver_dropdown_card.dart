@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:design_system/design_system.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:passenger/src/features/booking/booking.dart';
 import 'package:passenger/src/features/booking/presentation/bloc/booking/booking_bloc.dart';
@@ -248,8 +247,8 @@ class _DriverDropdownCardState()
               children: [
                 ...List.generate(5, (index) {
                   final filled = rating >= index + 1;
-                  return Icon(
-                    filled ? Icons.star_rounded : Icons.star_border_rounded,
+                  return AppIcon(
+                    filled ? AppIcons.starFilled : AppIcons.star,
                     size: 12,
                     color: filled
                         ? context.semanticColors.rating
@@ -390,8 +389,8 @@ class _DriverDropdownCardState()
                                       ),
                                     ),
                                     alignment: Alignment.center,
-                                    child: Icon(
-                                      LucideIcons.user,
+                                    child: AppIcon(
+                                      AppIcons.account,
                                       color: colors.onSurface,
                                       size: 20.0,
                                     ),
@@ -477,7 +476,10 @@ class _DriverDropdownCardState()
                                       colors,
                                       foregroundColor: colors.onSurfaceVariant,
                                     ),
-                                    icon: const Icon(LucideIcons.x, size: 19.0),
+                                    icon: const AppIcon(
+                                      AppIcons.close,
+                                      size: 19.0,
+                                    ),
                                   ),
                                 ],
                               ),
@@ -505,10 +507,10 @@ class _DriverDropdownCardState()
                                     child: Row(
                                       mainAxisSize: MainAxisSize.min,
                                       children: [
-                                        Icon(
+                                        AppIcon(
                                           widget.driver.hasPassengerOnboard
-                                              ? LucideIcons.users
-                                              : LucideIcons.user_check,
+                                              ? AppIcons.users
+                                              : AppIcons.accountCheck,
                                           size: 13.0,
                                           color:
                                               widget.driver.hasPassengerOnboard
@@ -556,8 +558,8 @@ class _DriverDropdownCardState()
                                     child: Row(
                                       mainAxisSize: MainAxisSize.min,
                                       children: [
-                                        Icon(
-                                          Icons.star_rounded,
+                                        AppIcon(
+                                          AppIcons.starFilled,
                                           color: context.semanticColors.rating,
                                           size: 14.0,
                                         ),
@@ -663,9 +665,9 @@ class const _DriverVehicleBadge({required this.driver})
       return AppIcons.tuktuk;
     }
     if (vehicleType.contains('suv') || vehicleType.contains('sedan')) {
-      return LucideIcons.car_front;
+      return AppIcons.carFront;
     }
-    return LucideIcons.car;
+    return AppIcons.car;
   }
 
   @override
@@ -684,7 +686,7 @@ class const _DriverVehicleBadge({required this.driver})
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(_icon, size: 13, color: colors.onSurfaceVariant),
+          AppIcon(_icon, size: 13, color: colors.onSurfaceVariant),
           const SizedBox(width: 5),
           Text(
             label,

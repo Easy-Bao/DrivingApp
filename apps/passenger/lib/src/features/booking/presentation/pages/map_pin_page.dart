@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:design_system/design_system.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:foundation/foundation.dart';
 import 'package:go_router/go_router.dart';
 import 'package:maps/maps.dart';
@@ -780,8 +779,8 @@ class _MapPinPageState()
                       width: AppSize.minimumTouchTarget,
                       height: AppSize.minimumTouchTarget,
                       child: Center(
-                        child: Icon(
-                          LucideIcons.search,
+                        child: AppIcon(
+                          AppIcons.search,
                           color: colors.onSurface,
                           size: 20,
                         ),

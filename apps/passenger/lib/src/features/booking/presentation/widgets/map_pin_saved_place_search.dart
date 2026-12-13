@@ -1,5 +1,4 @@
 import 'package:design_system/design_system.dart';
-import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:maps/maps.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -58,8 +57,8 @@ class MapPinSavedPlaceSearchBar extends StatelessWidget {
                     children: [
                       const SizedBox(width: 14),
                       ExcludeSemantics(
-                        child: Icon(
-                          LucideIcons.search,
+                        child: AppIcon(
+                          AppIcons.search,
                           size: 18,
                           color: colors.onSurfaceVariant,
                         ),
@@ -114,7 +113,7 @@ class MapPinSavedPlaceSearchBar extends StatelessWidget {
                             colors,
                             foregroundColor: colors.onSurfaceVariant,
                           ),
-                          icon: const Icon(LucideIcons.x, size: 16),
+                          icon: const AppIcon(AppIcons.close, size: 16),
                         )
                       else
                         const SizedBox(width: 12),
@@ -239,7 +238,7 @@ class MapPinSavedPlaceSearchBar extends StatelessWidget {
                       shape: BoxShape.circle,
                     ),
                     alignment: Alignment.center,
-                    child: Icon(
+                    child: AppIcon(
                       AppIcons.pin,
                       size: 15,
                       color: colors.onSurfaceVariant,

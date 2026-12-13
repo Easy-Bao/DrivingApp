@@ -1,5 +1,4 @@
 import 'package:design_system/design_system.dart';
-import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:maps/maps.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:passenger/src/features/booking/presentation/formatters/search_destination_formatters.dart';
@@ -80,7 +79,7 @@ class const SearchDestinationResults({
                 shape: BoxShape.circle,
               ),
               child: Center(
-                child: Icon(
+                child: AppIcon(
                   _determinePlaceIcon(place.name),
                   color: context.colorScheme.onSurface,
                   size: 20,
@@ -107,7 +106,7 @@ class const SearchDestinationResults({
             ),
           ),
           trailing: ExcludeSemantics(
-            child: Icon(
+            child: AppIcon(
               AppIcons.pin,
               size: 18,
               color: context.colorScheme.onSurface,
@@ -188,38 +187,38 @@ class const SearchDestinationResults({
         lower.contains('university') ||
         lower.contains('college') ||
         lower.contains('high')) {
-      return LucideIcons.graduation_cap;
+      return AppIcons.graduationCap;
     }
 
     if (lower.contains('hospital') ||
         lower.contains('clinic') ||
         lower.contains('doctor')) {
-      return LucideIcons.hospital;
+      return AppIcons.hospital;
     }
 
     if (lower.contains('resort') ||
         lower.contains('hotel') ||
         lower.contains('casa') ||
         lower.contains('hostel')) {
-      return LucideIcons.building;
+      return AppIcons.building;
     }
 
     if (lower.contains('bank') ||
         lower.contains('bpi') ||
         lower.contains('bdo')) {
-      return LucideIcons.landmark;
+      return AppIcons.landmark;
     }
 
     if (lower.contains('cafe') ||
         lower.contains('coffee') ||
         lower.contains('tea')) {
-      return LucideIcons.coffee;
+      return AppIcons.coffee;
     }
 
     if (lower.contains('store') ||
         lower.contains('robinsons') ||
         lower.contains('mall')) {
-      return LucideIcons.store;
+      return AppIcons.store;
     }
 
     return AppIcons.pin;

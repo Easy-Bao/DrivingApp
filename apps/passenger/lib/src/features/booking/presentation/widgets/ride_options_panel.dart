@@ -1,6 +1,5 @@
 import 'package:design_system/design_system.dart';
 import 'package:flutter/widget_previews.dart';
-import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:foundation/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:passenger/src/features/booking/booking.dart';
@@ -252,8 +251,8 @@ class _RideOptionsPanelState extends State<RideOptionsPanel> {
                             color: colors.onSurfaceVariant,
                           ),
                         ),
-                        Icon(
-                          LucideIcons.banknote,
+                        AppIcon(
+                          AppIcons.banknote,
                           size: 14,
                           color: colors.onSurfaceVariant,
                         ),
@@ -322,8 +321,8 @@ class _RideOptionsPanelState extends State<RideOptionsPanel> {
                               ),
                             ),
                             const SizedBox(width: AppSpacing.xs),
-                            Icon(
-                              LucideIcons.chevron_up,
+                            AppIcon(
+                              AppIcons.chevronUp,
                               size: 15,
                               color: colors.onSurface,
                             ),

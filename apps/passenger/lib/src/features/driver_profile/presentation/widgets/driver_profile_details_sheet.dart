@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:design_system/design_system.dart';
-import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:passenger/src/features/driver_profile/domain/entities/driver_review.dart';
 import 'package:passenger/src/features/driver_profile/domain/repositories/driver_profile_repository.dart';
@@ -210,7 +209,7 @@ class _DriverProfileDetailsSheetState extends State<DriverProfileDetailsSheet> {
                   colors,
                   foregroundColor: colors.onSurface,
                 ),
-                icon: const Icon(LucideIcons.arrow_left, size: 19),
+                icon: const AppIcon(AppIcons.arrowLeft, size: 19),
                 tooltip: 'Back',
               ),
               const SizedBox(width: AppSpacing.xs),
@@ -231,7 +230,7 @@ class _DriverProfileDetailsSheetState extends State<DriverProfileDetailsSheet> {
                 radius: 26,
                 backgroundColor: colors.surfaceContainerHigh,
                 foregroundColor: colors.onSurfaceVariant,
-                child: const Icon(LucideIcons.user_round, size: 22),
+                child: const AppIcon(AppIcons.account, size: 22),
               ),
             ),
             const SizedBox(width: AppSpacing.lg),
@@ -364,8 +363,8 @@ class _DriverProfileDetailsSheetState extends State<DriverProfileDetailsSheet> {
                   border: Border.all(color: colors.outlineVariant),
                 ),
                 alignment: Alignment.center,
-                child: Icon(
-                  LucideIcons.message_square,
+                child: AppIcon(
+                  AppIcons.messageSquare,
                   size: 18,
                   color: colors.onSurfaceVariant,
                 ),
@@ -476,20 +475,20 @@ class _DriverProfileDetailsSheetState extends State<DriverProfileDetailsSheet> {
                 ...List.generate(5, (starIndex) {
                   final ratingValue = reviewItem.rating;
                   if (ratingValue >= starIndex + 1) {
-                    return Icon(
-                      Icons.star_rounded,
+                    return AppIcon(
+                      AppIcons.starFilled,
                       color: context.semanticColors.rating,
                       size: 14,
                     );
                   } else if (ratingValue >= starIndex + 0.5) {
-                    return Icon(
-                      Icons.star_half_rounded,
+                    return AppIcon(
+                      AppIcons.starHalf,
                       color: context.semanticColors.rating,
                       size: 14,
                     );
                   }
-                  return Icon(
-                    Icons.star_rounded,
+                  return AppIcon(
+                    AppIcons.starFilled,
                     color: colors.outlineVariant,
                     size: 14,
                   );

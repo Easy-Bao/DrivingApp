@@ -613,7 +613,7 @@ class _RideSelectionPageState extends State<RideSelectionPage> {
                 const HomeRoute().go(context);
               }
             },
-            icon: const Icon(Icons.arrow_back),
+            icon: const AppIcon(AppIcons.arrowLeft),
           ),
         ),
         body: Center(

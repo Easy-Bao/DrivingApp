@@ -1,5 +1,4 @@
 import 'package:design_system/design_system.dart';
-import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maps/maps.dart';
 import 'package:material_ui/material_ui.dart';
@@ -90,7 +89,7 @@ void main() {
         ),
       );
 
-      expect(find.byIcon(LucideIcons.banknote), findsNothing);
+      expect(find.byIcon(AppIcons.banknote), findsNothing);
       expect(find.text('Total · Cash'), findsOneWidget);
       expect(find.text('₱27.57'), findsOneWidget);
       expect(find.textContaining('Tip'), findsNothing);
@@ -149,7 +148,7 @@ void main() {
       ),
     );
 
-    expect(find.byIcon(LucideIcons.banknote), findsNothing);
+    expect(find.byIcon(AppIcons.banknote), findsNothing);
     expect(find.text('Fare ₱27.57 · Tip ₱10.00'), findsOneWidget);
     expect(find.text('₱37.57'), findsOneWidget);
     expect(find.textContaining('Solo'), findsNothing);

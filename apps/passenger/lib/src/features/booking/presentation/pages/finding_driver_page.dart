@@ -4,7 +4,6 @@ import 'package:design_system/design_system.dart';
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:foundation/foundation.dart';
 import 'package:maps/maps.dart';
 import 'package:material_ui/material_ui.dart';
@@ -873,7 +872,7 @@ class _FindingDriverPageContentState() extends State<FindingDriverPageContent> {
           leading: IconButton(
             tooltip: MaterialLocalizations.of(context).backButtonTooltip,
             onPressed: _returnHome,
-            icon: const Icon(Icons.arrow_back),
+            icon: const AppIcon(AppIcons.arrowLeft),
           ),
         ),
         body: const Center(
@@ -1026,8 +1025,8 @@ class const _DriverMatchedTransitionSheet({this.driverName})
                     shape: BoxShape.circle,
                   ),
                   alignment: Alignment.center,
-                  child: Icon(
-                    LucideIcons.check,
+                  child: AppIcon(
+                    AppIcons.check,
                     size: 22,
                     color: semanticColors.onSuccessContainer,
                   ),

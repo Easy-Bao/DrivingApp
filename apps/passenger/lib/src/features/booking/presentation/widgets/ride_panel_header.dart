@@ -1,5 +1,4 @@
 import 'package:design_system/design_system.dart';
-import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:material_ui/material_ui.dart';
 
 class RidePanelHeader extends StatelessWidget {
@@ -44,8 +43,8 @@ class RidePanelHeader extends StatelessWidget {
                   BorderSide(color: colors.outlineVariant),
                 ),
               ),
-          icon: Icon(
-            LucideIcons.chevron_down,
+          icon: AppIcon(
+            AppIcons.chevronDown,
             color: colors.onSurface,
             size: 18,
           ),

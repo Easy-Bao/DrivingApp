@@ -1,6 +1,5 @@
 import 'package:design_system/design_system.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:foundation/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:passenger/src/features/booking/domain/entities/fare_discount.dart';
@@ -424,7 +423,7 @@ class RideFareStatusCard extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(LucideIcons.circle_alert, color: colors.error, size: 18),
+              AppIcon(AppIcons.alertCircle, color: colors.error, size: 18),
               const SizedBox(width: AppSpacing.sm),
               Expanded(
                 child: Text(

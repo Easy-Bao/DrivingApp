@@ -1,5 +1,4 @@
 import 'package:design_system/design_system.dart';
-import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:foundation/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:passenger/src/features/booking/domain/entities/booking_offer.dart';
@@ -442,7 +441,7 @@ class const _DriverRow({
               width: 44,
               height: 44,
               borderRadius: BorderRadius.circular(22),
-              fallbackIcon: LucideIcons.user_round,
+              fallbackIcon: AppIcons.account,
             ),
             const SizedBox(width: AppSpacing.md),
             Expanded(
@@ -472,8 +471,8 @@ class const _DriverRow({
             if (canSelect) ...[
               const SizedBox(width: AppSpacing.sm),
               ExcludeSemantics(
-                child: Icon(
-                  isSelected ? LucideIcons.circle_check : LucideIcons.circle,
+                child: AppIcon(
+                  isSelected ? AppIcons.checkCircle : AppIcons.circleEmpty,
                   size: 22,
                   color: isSelected ? colors.primary : colors.outlineVariant,
                 ),

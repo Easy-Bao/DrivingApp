@@ -1,6 +1,5 @@
 import 'package:design_system/design_system.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:foundation/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:passenger/src/features/booking/domain/entities/driver.dart';
@@ -124,9 +123,9 @@ class const _NearbyDriverSelectionChip({
       return AppIcons.tuktuk;
     }
     if (vehicleType.contains('suv') || vehicleType.contains('sedan')) {
-      return LucideIcons.car_front;
+      return AppIcons.carFront;
     }
-    return LucideIcons.car;
+    return AppIcons.car;
   }
 
   @override
@@ -170,7 +169,7 @@ class const _NearbyDriverSelectionChip({
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(_vehicleIcon, size: 17, color: foregroundColor),
+                AppIcon(_vehicleIcon, size: 17, color: foregroundColor),
                 const SizedBox(width: AppSpacing.sm),
                 Column(
                   mainAxisSize: MainAxisSize.min,
@@ -189,8 +188,8 @@ class const _NearbyDriverSelectionChip({
                     Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(
-                          Icons.star_rounded,
+                        AppIcon(
+                          AppIcons.starFilled,
                           size: 13,
                           color: isSelected
                               ? scheme.onPrimary

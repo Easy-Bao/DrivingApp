@@ -1,6 +1,5 @@
 import 'package:design_system/design_system.dart';
 import 'package:flutter/semantics.dart';
-import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:passenger/src/features/booking/booking.dart';
@@ -532,7 +531,7 @@ void main() {
     await tester.pumpAndSettle();
     final detailsHeight = tester.getSize(panel).height;
     expect(detailsHeight, greaterThan(summaryHeight));
-    expect(find.byIcon(LucideIcons.chevron_down), findsOneWidget);
+    expect(find.byIcon(AppIcons.chevronDown), findsOneWidget);
 
     await tester.tap(find.byTooltip('Back to trip summary'));
     await tester.pump();

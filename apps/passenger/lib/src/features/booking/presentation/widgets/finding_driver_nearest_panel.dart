@@ -1,5 +1,4 @@
 import 'package:design_system/design_system.dart';
-import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:foundation/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:passenger/src/features/booking/presentation/bloc/booking/booking_bloc.dart';
@@ -57,7 +56,7 @@ class const FindingDriverNearestPanel({
                     width: 48,
                     height: 48,
                     borderRadius: BorderRadius.circular(24),
-                    fallbackIcon: LucideIcons.user_round,
+                    fallbackIcon: AppIcons.account,
                   ),
                   const SizedBox(width: AppSpacing.md),
                   Expanded(

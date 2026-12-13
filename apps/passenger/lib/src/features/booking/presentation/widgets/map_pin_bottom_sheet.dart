@@ -179,7 +179,11 @@ class const _LocateButton({required this.isLocating, required this.onPressed})
                           color: colors.onSurface,
                         ),
                       )
-                    : Icon(AppIcons.locate, size: 20, color: colors.onSurface),
+                    : AppIcon(
+                        AppIcons.locate,
+                        size: 20,
+                        color: colors.onSurface,
+                      ),
               ),
             ),
           ),

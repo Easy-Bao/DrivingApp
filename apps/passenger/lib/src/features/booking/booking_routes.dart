@@ -387,7 +387,7 @@ class _BookingUnavailablePage extends StatelessWidget {
               const HomeRoute().go(context);
             }
           },
-          icon: const Icon(Icons.arrow_back),
+          icon: const AppIcon(AppIcons.arrowLeft),
         ),
       ),
       body: Center(

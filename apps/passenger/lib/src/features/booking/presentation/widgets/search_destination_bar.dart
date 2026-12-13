@@ -1,7 +1,6 @@
 import 'dart:ui' show lerpDouble;
 
 import 'package:design_system/design_system.dart';
-import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:passenger/src/features/booking/booking_routes.dart';
 import 'package:passenger/src/features/booking/presentation/widgets/search_bar_hero_surface.dart';
@@ -122,10 +121,10 @@ class SearchDestinationBar extends StatelessWidget {
                                                         child: child,
                                                       ),
                                                     ),
-                                            child: Icon(
+                                            child: AppIcon(
                                               t > 0.4
-                                                  ? LucideIcons.arrow_left
-                                                  : LucideIcons.search,
+                                                  ? AppIcons.arrowLeft
+                                                  : AppIcons.search,
                                               key: ValueKey(t > 0.4),
                                               color: colors.onSurface,
                                               size: 20,
@@ -191,8 +190,8 @@ class SearchDestinationBar extends StatelessWidget {
                                           width: AppSize.minimumTouchTarget,
                                           height: AppSize.minimumTouchTarget,
                                           child: Center(
-                                            child: Icon(
-                                              LucideIcons.x,
+                                            child: AppIcon(
+                                              AppIcons.close,
                                               size: 18,
                                               color: colors.onSurfaceVariant,
                                             ),
@@ -249,7 +248,7 @@ class SearchDestinationBar extends StatelessWidget {
                                                           .surfaceContainerHighest,
                                                       shape: BoxShape.circle,
                                                     ),
-                                                    child: Icon(
+                                                    child: AppIcon(
                                                       AppIcons.pin,
                                                       color: colors.onSurface,
                                                       size: 18,
@@ -342,7 +341,7 @@ class SearchDestinationBar extends StatelessWidget {
                                             ],
                                           ),
                                           child: Center(
-                                            child: Icon(
+                                            child: AppIcon(
                                               AppIcons.pin,
                                               color: colors.onSurface,
                                               size: 20,
@@ -431,8 +430,8 @@ class SearchDestinationBar extends StatelessWidget {
                 SizedBox(
                   width: iconExtent,
                   child: Center(
-                    child: Icon(
-                      LucideIcons.search,
+                    child: AppIcon(
+                      AppIcons.search,
                       color: colors.onSurface,
                       size: iconSize,
                     ),
@@ -455,8 +454,8 @@ class SearchDestinationBar extends StatelessWidget {
                   const SizedBox(width: AppSpacing.sm),
                   Opacity(
                     opacity: trailingArrowOpacity,
-                    child: Icon(
-                      LucideIcons.arrow_right,
+                    child: AppIcon(
+                      AppIcons.arrowRight,
                       color: colors.onSurfaceVariant,
                       size: 16,
                     ),
