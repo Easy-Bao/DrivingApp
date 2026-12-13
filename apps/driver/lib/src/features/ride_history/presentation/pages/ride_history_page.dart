@@ -8,7 +8,6 @@ import 'package:driver/src/features/ride_history/presentation/widgets/ride_histo
 import 'package:driver/src/features/ride_history/presentation/widgets/ride_history_trip_row.dart';
 import 'package:driver/src/features/ride_history/ride_history_routes.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:material_ui/material_ui.dart';
 
 class const TripHistoryPage({super.key}) extends StatefulWidget {
@@ -202,7 +201,7 @@ class _TripHistoryPageState extends State<TripHistoryPage>
         horizontalPadding: horizontalPadding,
         title: 'You are offline',
         message: 'Your trips will load when you are back online.',
-        icon: LucideIcons.wifi_off,
+        icon: AppIcons.wifiOff,
         actionLabel: 'Try again',
         onAction: () => BlocProvider.of<TripHistoryCubit>(context).load(),
         onRefresh: () => BlocProvider.of<TripHistoryCubit>(context).load(),
@@ -213,7 +212,7 @@ class _TripHistoryPageState extends State<TripHistoryPage>
         horizontalPadding: horizontalPadding,
         title: 'Couldn’t load trips',
         message: errorMessage,
-        icon: LucideIcons.circle_alert,
+        icon: AppIcons.alertCircle,
         actionLabel: 'Try again',
         onAction: () => BlocProvider.of<TripHistoryCubit>(context).load(),
         onRefresh: () => BlocProvider.of<TripHistoryCubit>(context).load(),
@@ -363,17 +362,17 @@ class _TripHistoryPageState extends State<TripHistoryPage>
       DriverTripHistoryFilter.all => (
         'No trips yet',
         'Completed and canceled trips will appear here.',
-        LucideIcons.history,
+        AppIcons.activity,
       ),
       DriverTripHistoryFilter.completed => (
         'No completed trips yet',
         'Completed trips will appear here.',
-        LucideIcons.circle_check,
+        AppIcons.checkCircle,
       ),
       DriverTripHistoryFilter.cancelled => (
         'No canceled trips',
         'Canceled trips will appear here.',
-        LucideIcons.circle_x,
+        AppIcons.closeCircle,
       ),
     };
     final isFiltered = filter != DriverTripHistoryFilter.all;

@@ -7,7 +7,6 @@ import 'package:driver/src/features/active_ride/domain/repositories/ride_reposit
 import 'package:driver/src/features/active_ride/presentation/widgets/safety_report_sheet.dart';
 import 'package:driver/src/features/chat/chat_routes.dart';
 import 'package:driver/src/features/ride_history/domain/repositories/ride_history_repository.dart';
-import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:foundation/foundation.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -208,8 +207,8 @@ class _TripDetailPageState extends State<TripDetailPage> {
                         border: Border.all(color: colorScheme.outlineVariant),
                       ),
                       alignment: Alignment.center,
-                      child: Icon(
-                        LucideIcons.user_round,
+                      child: AppIcon(
+                        AppIcons.account,
                         size: 18,
                         color: colorScheme.onSurface,
                       ),
@@ -253,7 +252,7 @@ class _TripDetailPageState extends State<TripDetailPage> {
                                 semanticsLabel: 'Opening chat',
                               ),
                             )
-                          : const Icon(LucideIcons.message_circle, size: 18),
+                          : const AppIcon(AppIcons.messageCircle, size: 18),
                     ),
                 ],
               ),
@@ -365,8 +364,8 @@ class _TripDetailPageState extends State<TripDetailPage> {
                       ),
                       const SizedBox(width: AppSpacing.xs),
                       ExcludeSemantics(
-                        child: Icon(
-                          Icons.star_rounded,
+                        child: AppIcon(
+                          AppIcons.starFilled,
                           size: 18,
                           color: context.semanticColors.rating,
                         ),

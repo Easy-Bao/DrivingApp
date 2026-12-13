@@ -11,7 +11,6 @@ import 'package:driver/src/features/profile/presentation/widgets/account_profile
 import 'package:driver/src/features/profile/profile_routes.dart';
 import 'package:driver/src/features/settings/settings_routes.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
@@ -122,7 +121,7 @@ class _AccountPageState extends State<AccountPage> {
                               label: 'Driver details',
                               children: [
                                 AppSettingsNavigationTile(
-                                  icon: LucideIcons.car_front,
+                                  icon: AppIcons.carFront,
                                   title: 'Vehicle information',
                                   subtitle: _vehicleSummary(state.account),
                                   onTap: () => unawaited(
@@ -130,7 +129,7 @@ class _AccountPageState extends State<AccountPage> {
                                   ),
                                 ),
                                 AppSettingsNavigationTile(
-                                  icon: LucideIcons.file_check,
+                                  icon: AppIcons.fileCheck,
                                   title: 'Documents',
                                   subtitle:
                                       'License, registration, insurance, ID',
@@ -141,7 +140,7 @@ class _AccountPageState extends State<AccountPage> {
                                   ),
                                 ),
                                 AppSettingsNavigationTile(
-                                  icon: LucideIcons.trending_up,
+                                  icon: AppIcons.trendingUp,
                                   title: 'Performance',
                                   subtitle: 'Ratings and trip reliability',
                                   onTap: () => unawaited(
@@ -151,7 +150,7 @@ class _AccountPageState extends State<AccountPage> {
                                   ),
                                 ),
                                 AppSettingsNavigationTile(
-                                  icon: LucideIcons.bell,
+                                  icon: AppIcons.bell,
                                   title: 'Notifications',
                                   subtitle:
                                       'Document reviews and account updates',
@@ -168,7 +167,7 @@ class _AccountPageState extends State<AccountPage> {
                               label: 'Security',
                               children: [
                                 AppSettingsNavigationTile(
-                                  icon: LucideIcons.lock,
+                                  icon: AppIcons.lock,
                                   title: 'Change password',
                                   subtitle: 'Other devices will be signed out',
                                   onTap: () => unawaited(
@@ -177,7 +176,7 @@ class _AccountPageState extends State<AccountPage> {
                                   ),
                                 ),
                                 AppSettingsNavigationTile(
-                                  icon: LucideIcons.user_x,
+                                  icon: AppIcons.accountOff,
                                   title: 'Delete account',
                                   subtitle: 'Remove your account and details',
                                   onTap: () => unawaited(
@@ -193,7 +192,7 @@ class _AccountPageState extends State<AccountPage> {
                               label: 'Help and legal',
                               children: [
                                 AppSettingsNavigationTile(
-                                  icon: LucideIcons.life_buoy,
+                                  icon: AppIcons.lifeBuoy,
                                   title: 'Help and support',
                                   subtitle: 'Common questions and contact',
                                   onTap: () => unawaited(
@@ -202,7 +201,7 @@ class _AccountPageState extends State<AccountPage> {
                                   ),
                                 ),
                                 AppSettingsNavigationTile(
-                                  icon: LucideIcons.file_text,
+                                  icon: AppIcons.fileText,
                                   title: 'Terms of Service',
                                   subtitle: 'Rules for using EasyRide',
                                   onTap: () => unawaited(
@@ -211,7 +210,7 @@ class _AccountPageState extends State<AccountPage> {
                                   ),
                                 ),
                                 AppSettingsNavigationTile(
-                                  icon: LucideIcons.shield,
+                                  icon: AppIcons.shield,
                                   title: 'Privacy Policy',
                                   subtitle: 'What is collected and why',
                                   onTap: () => unawaited(

@@ -2,7 +2,6 @@ import 'package:design_system/design_system.dart';
 import 'package:driver/src/core/formatters/value_formatters.dart';
 import 'package:driver/src/features/ride_history/presentation/bloc/ride_history_state.dart';
 import 'package:driver/src/features/ride_history/presentation/formatters/trip_history_grouper.dart';
-import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:foundation/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:skeletonizer/skeletonizer.dart';
@@ -130,8 +129,8 @@ class const TripHistoryRow({super.key, required this.trip, required this.onTap})
                     ),
                     const SizedBox(width: AppSpacing.xs),
                     ExcludeSemantics(
-                      child: Icon(
-                        LucideIcons.chevron_right,
+                      child: AppIcon(
+                        AppIcons.chevronRight,
                         size: 16,
                         color: colorScheme.onSurfaceVariant,
                       ),
@@ -252,7 +251,7 @@ class const TripHistoryMessageState({
                   border: Border.all(color: colorScheme.outlineVariant),
                 ),
                 alignment: Alignment.center,
-                child: Icon(
+                child: AppIcon(
                   icon,
                   size: 20,
                   color: colorScheme.onSurfaceVariant,
@@ -344,7 +343,7 @@ class const TripHistoryLoadMoreFooter({
           TextButton.icon(
             onPressed: onLoadMore,
             style: AppQuietInteraction.textButtonStyle(colorScheme),
-            icon: const Icon(LucideIcons.chevron_down, size: 16),
+            icon: const AppIcon(AppIcons.chevronDown, size: 16),
             label: Text(loadMoreError == null ? 'Load more trips' : 'Retry'),
           ),
         ],

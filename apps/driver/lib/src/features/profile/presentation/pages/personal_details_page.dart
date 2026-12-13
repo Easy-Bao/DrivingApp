@@ -3,7 +3,6 @@ import 'package:driver/src/features/profile/domain/entities/account_snapshot.dar
 import 'package:driver/src/features/profile/presentation/bloc/account/account_cubit.dart';
 import 'package:driver/src/features/profile/presentation/bloc/account/account_state.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:skeletonizer/skeletonizer.dart';
@@ -86,20 +85,20 @@ class const PersonalDetailsPage({super.key, this.onBack})
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           _ContactDetailRow(
-                            icon: LucideIcons.user_round,
+                            icon: AppIcons.account,
                             label: 'Full name',
                             value: displayedAccount.name,
                           ),
                           insetHairline,
                           _ContactDetailRow(
-                            icon: LucideIcons.phone,
+                            icon: AppIcons.phone,
                             label: 'Mobile number',
                             value: displayedAccount.phone,
                             useTabular: true,
                           ),
                           insetHairline,
                           _ContactDetailRow(
-                            icon: LucideIcons.mail,
+                            icon: AppIcons.mail,
                             label: 'Email',
                             value: displayedAccount.email,
                           ),
@@ -233,7 +232,7 @@ class const _ContactDetailRow({
             Padding(
               padding: const EdgeInsets.only(top: 2),
               child: ExcludeSemantics(
-                child: Icon(
+                child: AppIcon(
                   icon,
                   size: 18,
                   color: colorScheme.onSurfaceVariant,

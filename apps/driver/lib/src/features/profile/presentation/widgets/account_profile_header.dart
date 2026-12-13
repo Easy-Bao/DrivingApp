@@ -1,6 +1,5 @@
 import 'package:design_system/design_system.dart';
 import 'package:driver/src/features/profile/domain/entities/account_snapshot.dart';
-import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:material_ui/material_ui.dart';
 
 class const AccountProfileHeader({
@@ -112,8 +111,8 @@ class const AccountProfileHeader({
                   ),
                   const SizedBox(width: AppSpacing.sm),
                   ExcludeSemantics(
-                    child: Icon(
-                      LucideIcons.chevron_right,
+                    child: AppIcon(
+                      AppIcons.chevronRight,
                       size: 18,
                       color: colorScheme.onSurfaceVariant,
                     ),

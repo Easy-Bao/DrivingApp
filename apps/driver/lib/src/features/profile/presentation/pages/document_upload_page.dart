@@ -8,7 +8,6 @@ import 'package:driver/src/features/profile/presentation/bloc/document_upload/do
 import 'package:driver/src/features/profile/presentation/widgets/document_upload_widgets.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
@@ -420,7 +419,7 @@ class _DocumentUploadPageState extends State<DocumentUploadPage> {
           ? null
           : () => _choosePhoto(source: ImageSource.camera),
       style: buttonStyle,
-      icon: const Icon(LucideIcons.camera, size: 16),
+      icon: const AppIcon(AppIcons.camera, size: 16),
       label: Text(
         _draftBytes == null ? 'Camera' : 'Retake',
         textAlign: TextAlign.center,
@@ -432,7 +431,7 @@ class _DocumentUploadPageState extends State<DocumentUploadPage> {
           ? null
           : () => _choosePhoto(source: ImageSource.gallery),
       style: buttonStyle,
-      icon: const Icon(LucideIcons.image, size: 16),
+      icon: const AppIcon(AppIcons.image, size: 16),
       label: const Text('Gallery', textAlign: TextAlign.center),
     );
 

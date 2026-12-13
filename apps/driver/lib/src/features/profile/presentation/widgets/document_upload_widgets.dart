@@ -2,7 +2,6 @@ import 'dart:typed_data';
 
 import 'package:design_system/design_system.dart';
 import 'package:driver/src/features/profile/domain/entities/driver_document.dart';
-import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:material_ui/material_ui.dart';
 
 class const DocumentPhotoPreview({
@@ -59,8 +58,8 @@ class const DocumentPhotoPreview({
                       border: Border.all(color: colorScheme.outlineVariant),
                     ),
                     alignment: Alignment.center,
-                    child: Icon(
-                      LucideIcons.camera,
+                    child: AppIcon(
+                      AppIcons.camera,
                       size: 20,
                       color: colorScheme.onSurfaceVariant,
                     ),

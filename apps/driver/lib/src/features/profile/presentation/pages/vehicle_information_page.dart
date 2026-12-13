@@ -5,7 +5,6 @@ import 'package:driver/src/features/profile/domain/entities/account_snapshot.dar
 import 'package:driver/src/features/profile/presentation/bloc/account/account_cubit.dart';
 import 'package:driver/src/features/profile/presentation/bloc/account/account_state.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -136,8 +135,8 @@ class _VehicleInformationPageState extends State<VehicleInformationPage> {
                             ),
                           ),
                           alignment: Alignment.center,
-                          child: Icon(
-                            LucideIcons.car_front,
+                          child: AppIcon(
+                            AppIcons.carFront,
                             size: 28,
                             color: colorScheme.onSurface,
                           ),
@@ -164,7 +163,7 @@ class _VehicleInformationPageState extends State<VehicleInformationPage> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         _VehicleField(
-                          icon: LucideIcons.car_front,
+                          icon: AppIcons.carFront,
                           label: 'Vehicle Type',
                           hintText: 'e.g. Sedan, Motorcycle',
                           controller: _vehicleTypeController,
@@ -181,7 +180,7 @@ class _VehicleInformationPageState extends State<VehicleInformationPage> {
                           ),
                         ),
                         _VehicleField(
-                          icon: LucideIcons.hash,
+                          icon: AppIcons.hash,
                           label: 'Plate Number',
                           hintText: 'e.g. ABC-1234',
                           controller: _plateNumberController,
@@ -227,8 +226,8 @@ class _VehicleInformationPageState extends State<VehicleInformationPage> {
                                   Padding(
                                     padding: const EdgeInsets.only(top: 2),
                                     child: ExcludeSemantics(
-                                      child: Icon(
-                                        LucideIcons.circle_alert,
+                                      child: AppIcon(
+                                        AppIcons.alertCircle,
                                         size: 15,
                                         color: colorScheme.error,
                                       ),
@@ -364,7 +363,7 @@ class _VehicleFieldState extends State<_VehicleField> {
           Padding(
             padding: const EdgeInsets.only(top: 2),
             child: ExcludeSemantics(
-              child: Icon(
+              child: AppIcon(
                 widget.icon,
                 size: 18,
                 color: _hasFocus
