@@ -9,28 +9,98 @@ void main() {
     File('assets/fonts/AppIcons.ttf').readAsBytesSync(),
   );
 
-  test('every icon source has a constant and every constant a source', () {
-    final sources =
-        Directory('icons')
-            .listSync()
-            .whereType<File>()
-            .where((file) => file.path.endsWith('.svg'))
-            .map((file) => file.uri.pathSegments.last.replaceAll('.svg', ''))
-            .toList()
-          ..sort();
+  test(
+    'every categorized SVG source has a constant and every constant a source',
+    () {
+      final rootDir = Directory('icons');
+      final uncategorized = rootDir
+          .listSync()
+          .whereType<File>()
+          .where((file) => file.path.endsWith('.svg'))
+          .toList();
+      expect(
+        uncategorized,
+        isEmpty,
+        reason: 'SVGs must live under category folders',
+      );
 
-    expect(AppIcons.all.keys.toList()..sort(), sources);
-  });
+      final byCategory = <String, List<String>>{};
+      final allSources = <String>[];
 
-  test('every constant points at a drawn glyph in the bundled font', () {
-    for (final MapEntry(key: name, value: icon) in AppIcons.all.entries) {
-      expect(icon.fontFamily, AppIcons.fontFamily, reason: name);
-      expect(icon.fontPackage, 'design_system', reason: name);
-      final glyph = font.glyphFor(icon.codePoint);
-      expect(glyph, isNot(0), reason: '$name has no glyph');
-      expect(font.hasOutline(glyph), isTrue, reason: '$name is empty');
-    }
-  });
+      for (final entity in rootDir.listSync().whereType<Directory>()) {
+        final category = entity.uri.pathSegments
+            .where((segment) => segment.isNotEmpty)
+            .last;
+        final names =
+            entity
+                .listSync()
+                .whereType<File>()
+                .where((file) => file.path.endsWith('.svg'))
+                .map(
+                  (file) => file.uri.pathSegments.last.replaceAll('.svg', ''),
+                )
+                .toList()
+              ..sort();
+        byCategory[category] = names;
+        allSources.addAll(names);
+      }
+
+      allSources.sort();
+      expect(AppIcons.all.keys.toList()..sort(), allSources);
+      expect(
+        AppIcons.categories.keys.toList()..sort(),
+        byCategory.keys.toList()..sort(),
+      );
+
+      for (final MapEntry(key: category, value: expectedNames)
+          in byCategory.entries) {
+        expect(
+          AppIcons.categories[category]!.keys.toList()..sort(),
+          expectedNames,
+          reason: 'category $category mismatch',
+        );
+      }
+    },
+  );
+
+  test(
+    'every primary and duotone secondary constant maps to a drawn glyph',
+    () {
+      for (final MapEntry(key: name, value: icon) in AppIcons.all.entries) {
+        expect(icon.fontFamily, AppIcons.fontFamily, reason: name);
+        expect(icon.fontPackage, AppIcons.fontPackage, reason: name);
+
+        final primaryGlyph = font.glyphFor(icon.codePoint);
+        expect(primaryGlyph, isNot(0), reason: '$name has no primary glyph');
+        expect(font.hasOutline(primaryGlyph), isTrue, reason: '$name is empty');
+
+        final secondary = AppIcons.secondaryOf(icon);
+        if (secondary != null) {
+          expect(
+            secondary.fontFamily,
+            AppIcons.fontFamily,
+            reason: '$name secondary family',
+          );
+          expect(
+            secondary.fontPackage,
+            AppIcons.fontPackage,
+            reason: '$name secondary package',
+          );
+          final secondaryGlyph = font.glyphFor(secondary.codePoint);
+          expect(
+            secondaryGlyph,
+            isNot(0),
+            reason: '$name has no secondary glyph',
+          );
+          expect(
+            font.hasOutline(secondaryGlyph),
+            isTrue,
+            reason: '$name secondary glyph is empty',
+          );
+        }
+      }
+    },
+  );
 
   test('glyphs fill the em box like other icon fonts', () {
     expect(font.unitsPerEm, 960);
