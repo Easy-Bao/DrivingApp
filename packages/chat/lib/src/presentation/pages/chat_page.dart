@@ -15,7 +15,6 @@ import 'package:chat/src/presentation/widgets/chat_typing_row.dart';
 import 'package:design_system/design_system.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:foundation/foundation.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
@@ -435,8 +434,8 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                     shape: const CircleBorder(),
                     padding: EdgeInsets.zero,
                   ),
-                  icon: Icon(
-                    LucideIcons.arrow_left,
+                  icon: AppIcon(
+                    AppIcons.arrowLeft,
                     color: colors.onSurface,
                     size: 19,
                   ),
@@ -469,7 +468,7 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                                 color: colors.onSurface,
                               ),
                             )
-                          : const Icon(LucideIcons.phone, size: 19),
+                          : const AppIcon(AppIcons.phone, size: 19),
                     ),
                   ),
               ],

@@ -1,5 +1,4 @@
 import 'package:design_system/design_system.dart';
-import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:material_ui/material_ui.dart';
 
 class const ChatComposer({
@@ -142,13 +141,13 @@ class const ChatComposer({
           tooltip: 'Attach photo file',
           onPressed: enabled ? onGalleryPressed : null,
           style: style,
-          icon: const Icon(LucideIcons.image, size: 20),
+          icon: const AppIcon(AppIcons.image, size: 20),
         ),
         IconButton(
           tooltip: 'Take photo',
           onPressed: enabled ? onCameraPressed : null,
           style: style,
-          icon: const Icon(LucideIcons.camera, size: 20),
+          icon: const AppIcon(AppIcons.camera, size: 20),
         ),
       ],
     );
@@ -198,11 +197,7 @@ class const _SendButton({
               turns: emphasized ? 0 : -0.125,
               duration: duration,
               curve: AppMotion.easeOut,
-              child: Icon(
-                LucideIcons.send_horizontal,
-                size: 18,
-                color: foreground,
-              ),
+              child: AppIcon(AppIcons.send, size: 18, color: foreground),
             ),
           ),
         ),
