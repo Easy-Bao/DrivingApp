@@ -1,9 +1,10 @@
 import 'package:design_system/src/theme/quiet_button_style.dart';
 import 'package:design_system/src/theme/theme_context.dart';
+import 'package:design_system/src/tokens/app_icons.dart';
 import 'package:design_system/src/tokens/radius.dart';
 import 'package:design_system/src/tokens/size.dart';
 import 'package:design_system/src/tokens/spacing.dart';
-import 'package:flutter_lucide/flutter_lucide.dart';
+import 'package:design_system/src/widgets/iconography/app_icon.dart';
 import 'package:material_ui/material_ui.dart';
 
 class const AppSettingsSection({
@@ -99,7 +100,11 @@ class const AppSettingsNavigationTile({
                       border: Border.all(color: colorScheme.outlineVariant),
                     ),
                     alignment: Alignment.center,
-                    child: Icon(icon, size: 17, color: colorScheme.onSurface),
+                    child: AppIcon(
+                      icon,
+                      size: 17,
+                      color: colorScheme.onSurface,
+                    ),
                   ),
                 ),
                 const SizedBox(width: 14),
@@ -131,8 +136,8 @@ class const AppSettingsNavigationTile({
                 ),
                 const SizedBox(width: AppSpacing.sm),
                 ExcludeSemantics(
-                  child: Icon(
-                    LucideIcons.chevron_right,
+                  child: AppIcon(
+                    AppIcons.chevronRight,
                     size: 17,
                     color: colorScheme.onSurfaceVariant,
                   ),

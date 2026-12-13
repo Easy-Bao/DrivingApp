@@ -1,8 +1,9 @@
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:design_system/src/tokens/app_icons.dart';
 import 'package:design_system/src/tokens/motion.dart';
 import 'package:design_system/src/tokens/palette.dart';
 import 'package:design_system/src/tokens/radius.dart';
-import 'package:flutter_lucide/flutter_lucide.dart';
+import 'package:design_system/src/widgets/iconography/app_icon.dart';
 import 'package:material_ui/material_ui.dart';
 
 class const AppNetworkImage({
@@ -12,7 +13,7 @@ class const AppNetworkImage({
   this.height = 56,
   this.fit = BoxFit.cover,
   this.borderRadius,
-  this.fallbackIcon = LucideIcons.user,
+  this.fallbackIcon = AppIcons.account,
 }) extends StatelessWidget {
   final String? imageUrl;
   final double width;
@@ -43,10 +44,12 @@ class const AppNetworkImage({
           borderRadius: effectiveRadius,
           border: Border.all(color: AppPalette.imageOutline, width: 1),
         ),
-        child: Icon(
-          fallbackIcon,
-          color: colors.onSurfaceVariant,
-          size: width * 0.45,
+        child: Center(
+          child: AppIcon(
+            fallbackIcon,
+            color: colors.onSurfaceVariant,
+            size: width * 0.45,
+          ),
         ),
       );
     }
@@ -104,10 +107,12 @@ class const AppNetworkImage({
               color: colors.surfaceContainerHighest,
               borderRadius: effectiveRadius,
             ),
-            child: Icon(
-              fallbackIcon,
-              color: colors.onSurfaceVariant,
-              size: width * 0.45,
+            child: Center(
+              child: AppIcon(
+                fallbackIcon,
+                color: colors.onSurfaceVariant,
+                size: width * 0.45,
+              ),
             ),
           ),
         ),

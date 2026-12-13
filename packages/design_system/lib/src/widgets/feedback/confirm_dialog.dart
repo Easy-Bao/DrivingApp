@@ -4,6 +4,7 @@ import 'package:design_system/src/tokens/radius.dart';
 import 'package:design_system/src/tokens/size.dart';
 import 'package:design_system/src/tokens/spacing.dart';
 import 'package:design_system/src/transitions/page_transition.dart';
+import 'package:design_system/src/widgets/iconography/app_icon.dart';
 import 'package:design_system/src/widgets/layout/responsive_action_row.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -218,7 +219,7 @@ class const AppConfirmDialog({
                           borderRadius: BorderRadius.circular(AppRadius.md),
                         ),
                         alignment: Alignment.center,
-                        child: Icon(icon, size: 22, color: badgeFg),
+                        child: AppIcon(icon!, size: 22, color: badgeFg),
                       ),
                     ),
                   ),

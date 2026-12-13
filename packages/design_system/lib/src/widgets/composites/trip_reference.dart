@@ -2,12 +2,13 @@ import 'dart:async';
 
 import 'package:design_system/src/theme/theme_context.dart';
 import 'package:design_system/src/theme/typography.dart';
+import 'package:design_system/src/tokens/app_icons.dart';
 import 'package:design_system/src/tokens/motion.dart';
 import 'package:design_system/src/tokens/radius.dart';
 import 'package:design_system/src/tokens/size.dart';
 import 'package:design_system/src/tokens/spacing.dart';
+import 'package:design_system/src/widgets/iconography/app_icon.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:material_ui/material_ui.dart';
 
 class TripReference extends StatefulWidget {
@@ -142,14 +143,14 @@ class _TripReferenceState extends State<TripReference> {
                     ),
                   ),
                   child: _copied
-                      ? Icon(
-                          LucideIcons.check,
+                      ? AppIcon(
+                          AppIcons.check,
                           key: const ValueKey<String>('trip-reference-copied'),
                           size: 18,
                           color: semanticColors.success,
                         )
-                      : Icon(
-                          LucideIcons.copy,
+                      : AppIcon(
+                          AppIcons.copy,
                           key: const ValueKey<String>('trip-reference-copy'),
                           size: 18,
                           color: colors.onSurfaceVariant,

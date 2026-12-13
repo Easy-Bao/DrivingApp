@@ -1,7 +1,8 @@
 import 'package:design_system/src/theme/quiet_button_style.dart';
 import 'package:design_system/src/theme/theme_context.dart';
+import 'package:design_system/src/tokens/app_icons.dart';
 import 'package:design_system/src/tokens/size.dart';
-import 'package:flutter_lucide/flutter_lucide.dart';
+import 'package:design_system/src/widgets/iconography/app_icon.dart';
 import 'package:material_ui/material_ui.dart';
 
 class const AppMapBackButton({
@@ -9,7 +10,7 @@ class const AppMapBackButton({
   required this.onPressed,
   this.tooltip,
   this.semanticLabel,
-  this.icon = LucideIcons.arrow_left,
+  this.icon = AppIcons.arrowLeft,
 }) extends StatelessWidget {
   final VoidCallback onPressed;
   final String? tooltip;
@@ -43,7 +44,7 @@ class const AppMapBackButton({
               width: AppSize.minimumTouchTarget,
               height: AppSize.minimumTouchTarget,
               child: Center(
-                child: Icon(icon, size: 19, color: colors.onSurface),
+                child: AppIcon(icon, size: 19, color: colors.onSurface),
               ),
             ),
           ),

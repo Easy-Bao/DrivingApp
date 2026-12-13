@@ -1,9 +1,10 @@
 import 'package:design_system/src/theme/theme_context.dart';
+import 'package:design_system/src/tokens/app_icons.dart';
 import 'package:design_system/src/tokens/radius.dart';
 import 'package:design_system/src/tokens/size.dart';
 import 'package:design_system/src/tokens/spacing.dart';
+import 'package:design_system/src/widgets/iconography/app_icon.dart';
 import 'package:design_system/src/widgets/motion/pressable.dart';
-import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:material_ui/material_ui.dart';
 
 enum AppCompletionTone { success, info, warning }
@@ -44,17 +45,17 @@ class const AppCompletionView({
       AppCompletionTone.success => (
         semanticColors.successContainer,
         semanticColors.onSuccessContainer,
-        LucideIcons.check,
+        AppIcons.check,
       ),
       AppCompletionTone.info => (
         semanticColors.infoContainer,
         semanticColors.onInfoContainer,
-        LucideIcons.info,
+        AppIcons.info,
       ),
       AppCompletionTone.warning => (
         semanticColors.warningContainer,
         semanticColors.onWarningContainer,
-        LucideIcons.triangle_alert,
+        AppIcons.alertTriangle,
       ),
     };
 
@@ -78,7 +79,11 @@ class const AppCompletionView({
                     shape: BoxShape.circle,
                   ),
                   alignment: Alignment.center,
-                  child: Icon(icon ?? defaultIcon, size: 30, color: iconColor),
+                  child: AppIcon(
+                    icon ?? defaultIcon,
+                    size: 30,
+                    color: iconColor,
+                  ),
                 ),
               ),
             ),

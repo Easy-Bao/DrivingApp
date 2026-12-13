@@ -2,6 +2,7 @@ import 'dart:developer' as developer;
 import 'dart:ui';
 
 import 'package:design_system/src/tokens/spacing.dart';
+import 'package:design_system/src/widgets/iconography/app_icon.dart';
 import 'package:flutter/foundation.dart';
 import 'package:foundation/foundation.dart';
 import 'package:material_ui/material_ui.dart';
@@ -239,8 +240,8 @@ class AppRetryErrorView extends StatelessWidget {
             children: [
               if (icon != null) ...[
                 ExcludeSemantics(
-                  child: Icon(
-                    icon,
+                  child: AppIcon(
+                    icon!,
                     size: 22,
                     color: colorScheme.onSurfaceVariant,
                   ),

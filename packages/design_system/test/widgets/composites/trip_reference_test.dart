@@ -1,6 +1,5 @@
 import 'package:design_system/design_system.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -50,7 +49,7 @@ void main() {
             ?.fontSize,
       );
       final row = tester.getRect(find.byType(TripReference));
-      final copyButton = find.widgetWithIcon(IconButton, LucideIcons.copy);
+      final copyButton = find.widgetWithIcon(IconButton, AppIcons.copy);
       expect(tester.getRect(copyButton).right, row.right);
       expect(
         tester.widget<SelectableText>(find.byType(SelectableText)).textAlign,
@@ -62,16 +61,16 @@ void main() {
 
       expect(copied, '701629644613868');
       expect(find.byTooltip('Booking ID copied'), findsOneWidget);
-      expect(find.byIcon(LucideIcons.check), findsOneWidget);
+      expect(find.byIcon(AppIcons.check), findsOneWidget);
       expect(
-        tester.widget<Icon>(find.byIcon(LucideIcons.check)).color,
+        tester.widget<Icon>(find.byIcon(AppIcons.check)).color,
         AppSemanticColors.defaults.success,
       );
 
       await tester.pump(TripReference.copiedResetDuration);
       await tester.pump(const Duration(milliseconds: 200));
       expect(find.byTooltip('Copy Booking ID'), findsOneWidget);
-      expect(find.byIcon(LucideIcons.copy), findsOneWidget);
+      expect(find.byIcon(AppIcons.copy), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );

@@ -1,6 +1,8 @@
 import 'package:design_system/src/theme/typography.dart';
+import 'package:design_system/src/tokens/app_icons.dart';
 import 'package:design_system/src/tokens/layout.dart';
 import 'package:design_system/src/tokens/spacing.dart';
+import 'package:design_system/src/widgets/iconography/app_icon.dart';
 import 'package:material_ui/material_ui.dart';
 
 class TripReceiptLayout extends StatelessWidget {
@@ -38,7 +40,7 @@ class TripReceiptLayout extends StatelessWidget {
           leading: IconButton(
             tooltip: MaterialLocalizations.of(context).backButtonTooltip,
             onPressed: onBack,
-            icon: const Icon(Icons.arrow_back, size: 20),
+            icon: const AppIcon(AppIcons.arrowLeft, size: 20),
           ),
           centerTitle: true,
           actions: const [SizedBox(width: kToolbarHeight)],

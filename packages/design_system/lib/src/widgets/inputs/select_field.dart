@@ -1,12 +1,13 @@
 import 'dart:async';
 
+import 'package:design_system/src/tokens/app_icons.dart';
 import 'package:design_system/src/tokens/motion.dart';
 import 'package:design_system/src/tokens/radius.dart';
 import 'package:design_system/src/tokens/size.dart';
 import 'package:design_system/src/tokens/spacing.dart';
+import 'package:design_system/src/widgets/iconography/app_icon.dart';
 import 'package:design_system/src/widgets/layout/bottom_sheet_container.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:material_ui/material_ui.dart';
 
 class const AppSelectOption<T>({required this.value, required this.label}) {
@@ -146,8 +147,8 @@ class _AppSelectFieldState<T> extends State<AppSelectField<T>> {
                 ),
                 if (option.value == widget.value) ...[
                   const SizedBox(width: AppSpacing.sm),
-                  Icon(
-                    LucideIcons.check,
+                  AppIcon(
+                    AppIcons.check,
                     size: 18,
                     color: Theme.of(context).colorScheme.primary,
                   ),
@@ -181,7 +182,7 @@ class _AppSelectFieldState<T> extends State<AppSelectField<T>> {
             turns: _isMenuOpen ? 0.5 : 0.0,
             duration: AppMotion.resolveDuration(context, AppMotion.fast),
             curve: AppMotion.easeOut,
-            child: const Icon(LucideIcons.chevron_down),
+            child: const AppIcon(AppIcons.chevronDown),
           ),
     );
     final border = decoration.border;
@@ -326,8 +327,8 @@ class _AppSelectOptionTile<T> extends StatelessWidget {
                     ),
                   ),
                   if (selected)
-                    Icon(
-                      LucideIcons.check,
+                    AppIcon(
+                      AppIcons.check,
                       size: 20,
                       color: colors.onPrimaryContainer,
                     ),

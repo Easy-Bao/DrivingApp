@@ -2,13 +2,14 @@ import 'dart:async';
 
 import 'package:design_system/src/theme/theme_context.dart';
 import 'package:design_system/src/theme/typography.dart';
+import 'package:design_system/src/tokens/app_icons.dart';
 import 'package:design_system/src/tokens/motion.dart';
 import 'package:design_system/src/tokens/spacing.dart';
 import 'package:design_system/src/widgets/feedback/completion_view.dart';
+import 'package:design_system/src/widgets/iconography/app_icon.dart';
 import 'package:design_system/src/widgets/inputs/verification_code_field.dart';
 import 'package:design_system/src/widgets/layout/auth_layout.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:material_ui/material_ui.dart';
 
 class AppPasswordResetFlow extends StatefulWidget {
@@ -483,10 +484,7 @@ class _AppPasswordResetFlowState extends State<AppPasswordResetFlow> {
                 ? 'Hide password'
                 : 'Show password',
             onPressed: _busy ? null : onToggle,
-            icon: Icon(
-              visible ? LucideIcons.eye : LucideIcons.eye_off,
-              size: 18,
-            ),
+            icon: AppIcon(visible ? AppIcons.eye : AppIcons.eyeOff, size: 18),
           ),
         ),
       ),
@@ -523,8 +521,8 @@ class _AppPasswordResetFlowState extends State<AppPasswordResetFlow> {
               duration: duration,
               switchInCurve: AppMotion.easeOut,
               switchOutCurve: AppMotion.easeOutReverse,
-              child: Icon(
-                met ? LucideIcons.circle_check : LucideIcons.circle,
+              child: AppIcon(
+                met ? AppIcons.checkCircle : AppIcons.circleEmpty,
                 key: ValueKey<bool>(met),
                 size: 18,
                 color: color,

@@ -1,11 +1,12 @@
 import 'package:design_system/src/theme/quiet_button_style.dart';
 import 'package:design_system/src/theme/theme_context.dart';
+import 'package:design_system/src/tokens/app_icons.dart';
 import 'package:design_system/src/tokens/layout.dart';
 import 'package:design_system/src/tokens/radius.dart';
 import 'package:design_system/src/tokens/size.dart';
 import 'package:design_system/src/tokens/spacing.dart';
+import 'package:design_system/src/widgets/iconography/app_icon.dart';
 import 'package:design_system/src/widgets/navigation/floating_tab_bar.dart';
-import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:material_ui/material_ui.dart';
 
 class const AppPageHeader({
@@ -108,8 +109,8 @@ class const AppSecondaryPage({
                   colorScheme.primary,
                 ),
               ),
-          icon: Icon(
-            LucideIcons.arrow_left,
+          icon: AppIcon(
+            AppIcons.arrowLeft,
             size: 20,
             color: colorScheme.onSurface,
           ),
@@ -238,6 +239,6 @@ class const AppNavigationRail({
     Color color,
   ) {
     return iconBuilder?.call(context, index, destination, color) ??
-        Icon(destination.icon, size: AppSize.navigationIcon, color: color);
+        AppIcon(destination.icon, size: AppSize.navigationIcon, color: color);
   }
 }

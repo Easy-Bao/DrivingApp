@@ -87,13 +87,13 @@ void main() {
     }
 
     await tester.pumpWidget(buildStatus());
-    expect(find.byIcon(Icons.schedule), findsOneWidget);
+    expect(find.byIcon(AppIcons.clock), findsOneWidget);
     expect(find.bySemanticsLabel('Sending'), findsOneWidget);
 
     delivered = true;
     await tester.pumpWidget(buildStatus());
     await tester.pump(const Duration(milliseconds: 110));
-    expect(find.byIcon(Icons.done_all), findsOneWidget);
+    expect(find.byIcon(AppIcons.checkDouble), findsOneWidget);
     await tester.pump(const Duration(milliseconds: 110));
     expect(find.bySemanticsLabel('Seen'), findsOneWidget);
   });
@@ -113,7 +113,7 @@ void main() {
         ),
       ),
     );
-    expect(find.byIcon(Icons.done_all), findsOneWidget);
+    expect(find.byIcon(AppIcons.checkDouble), findsOneWidget);
     expect(find.bySemanticsLabel('Delivered'), findsOneWidget);
 
     await tester.pumpWidget(
@@ -129,7 +129,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.byIcon(Icons.error_outline), findsOneWidget);
+    expect(find.byIcon(AppIcons.alertCircle), findsOneWidget);
     expect(find.bySemanticsLabel('Not delivered'), findsOneWidget);
   });
 }

@@ -1,10 +1,11 @@
 import 'package:design_system/src/theme/semantic_colors.dart';
 import 'package:design_system/src/theme/theme_context.dart';
+import 'package:design_system/src/tokens/app_icons.dart';
 import 'package:design_system/src/tokens/motion.dart';
 import 'package:design_system/src/tokens/radius.dart';
 import 'package:design_system/src/tokens/size.dart';
 import 'package:design_system/src/tokens/spacing.dart';
-import 'package:flutter_lucide/flutter_lucide.dart';
+import 'package:design_system/src/widgets/iconography/app_icon.dart';
 import 'package:material_ui/material_ui.dart';
 
 enum LocationAccessOverlayState {
@@ -161,7 +162,7 @@ class const _LocationAccessSheet({
                                     color: badgeFg,
                                   ),
                                 )
-                              : Icon(
+                              : AppIcon(
                                   presentation.icon,
                                   size: 24,
                                   color: badgeFg,
@@ -266,27 +267,27 @@ class const _LocationAccessSheet({
   _LocationAccessPresentation get _presentation {
     return switch (state) {
       LocationAccessOverlayState.checking => const _LocationAccessPresentation(
-        icon: LucideIcons.loader_circle,
+        icon: AppIcons.loader,
         title: 'Checking location',
         message: 'This takes a moment.',
         tone: _LocationAccessTone.neutral,
       ),
       LocationAccessOverlayState.permissionDenied =>
         _LocationAccessPresentation(
-          icon: LucideIcons.map_pin,
+          icon: AppIcons.pin,
           title: 'Location access needed',
           message: 'Allow location so $appName can keep pickups accurate.',
           tone: _LocationAccessTone.primary,
         ),
       LocationAccessOverlayState.serviceDisabled => _LocationAccessPresentation(
-        icon: LucideIcons.map_pin_off,
+        icon: AppIcons.pinOff,
         title: 'Location services are off',
         message: 'Turn on location so $appName can keep pickups accurate.',
         tone: _LocationAccessTone.warning,
       ),
       LocationAccessOverlayState.permissionDeniedForever =>
         _LocationAccessPresentation(
-          icon: LucideIcons.settings,
+          icon: AppIcons.settings,
           title: 'Location is blocked',
           message: 'Allow location in Settings, then return to $appName.',
           tone: _LocationAccessTone.error,

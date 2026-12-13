@@ -1,7 +1,8 @@
 import 'package:design_system/src/theme/theme_context.dart';
+import 'package:design_system/src/tokens/app_icons.dart';
 import 'package:design_system/src/tokens/radius.dart';
 import 'package:design_system/src/tokens/spacing.dart';
-import 'package:flutter_lucide/flutter_lucide.dart';
+import 'package:design_system/src/widgets/iconography/app_icon.dart';
 import 'package:material_ui/material_ui.dart';
 
 class AppAuthLayout extends StatelessWidget {
@@ -58,7 +59,7 @@ class AppAuthLayout extends StatelessWidget {
                 leading: IconButton(
                   tooltip: MaterialLocalizations.of(context).backButtonTooltip,
                   onPressed: onBack,
-                  icon: const Icon(LucideIcons.arrow_left),
+                  icon: const AppIcon(AppIcons.arrowLeft),
                 ),
               ),
         body: SafeArea(

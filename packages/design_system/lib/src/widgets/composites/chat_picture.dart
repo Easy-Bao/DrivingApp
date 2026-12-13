@@ -2,10 +2,12 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:design_system/src/theme/theme_context.dart';
+import 'package:design_system/src/tokens/app_icons.dart';
 import 'package:design_system/src/tokens/motion.dart';
 import 'package:design_system/src/tokens/palette.dart';
 import 'package:design_system/src/tokens/spacing.dart';
 import 'package:design_system/src/transitions/page_transition.dart';
+import 'package:design_system/src/widgets/iconography/app_icon.dart';
 import 'package:material_ui/material_ui.dart';
 
 class ChatPicture extends StatefulWidget {
@@ -204,7 +206,7 @@ class _ChatPictureViewer extends StatelessWidget {
                   backgroundColor: context.colorScheme.scrim,
                   foregroundColor: AppPalette.white,
                 ),
-                icon: const Icon(Icons.close),
+                icon: const AppIcon(AppIcons.close),
               ),
             ),
           ),

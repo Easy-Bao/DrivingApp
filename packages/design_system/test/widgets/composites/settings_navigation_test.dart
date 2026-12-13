@@ -1,5 +1,4 @@
 import 'package:design_system/design_system.dart';
-import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -15,7 +14,7 @@ void main() {
             label: 'Driver details',
             children: [
               AppSettingsNavigationTile(
-                icon: LucideIcons.car_front,
+                icon: AppIcons.carFront,
                 title: 'Vehicle information',
                 subtitle: 'Motorcycle · Plate XYZ-123',
                 onTap: () => tapped = true,

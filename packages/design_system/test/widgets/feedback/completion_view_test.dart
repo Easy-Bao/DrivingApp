@@ -1,5 +1,4 @@
 import 'package:design_system/design_system.dart';
-import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -28,7 +27,7 @@ void main() {
       ),
     );
 
-    expect(find.byIcon(LucideIcons.check), findsOneWidget);
+    expect(find.byIcon(AppIcons.check), findsOneWidget);
     expect(find.text('Trip completed'), findsOneWidget);
     expect(find.text('Cash fare has been recorded.'), findsOneWidget);
     expect(find.text('₱180.00'), findsOneWidget);
@@ -67,6 +66,6 @@ void main() {
 
     expect(find.byType(AppCompletionView), findsOneWidget);
     expect(find.text('Report received'), findsOneWidget);
-    expect(find.byIcon(LucideIcons.check), findsOneWidget);
+    expect(find.byIcon(AppIcons.check), findsOneWidget);
   });
 }

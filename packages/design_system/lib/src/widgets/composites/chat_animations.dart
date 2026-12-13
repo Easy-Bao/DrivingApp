@@ -1,8 +1,10 @@
 import 'dart:async';
 
+import 'package:design_system/src/tokens/app_icons.dart';
 import 'package:design_system/src/tokens/motion.dart';
 import 'package:design_system/src/tokens/radius.dart';
 import 'package:design_system/src/tokens/spacing.dart';
+import 'package:design_system/src/widgets/iconography/app_icon.dart';
 import 'package:material_ui/material_ui.dart';
 
 class const AppChatMessageTransition({
@@ -278,14 +280,14 @@ class const AppChatDeliveryIndicator({
       effectiveSeen,
       isDelivered,
     )) {
-      (true, _, _, _) => (Icons.schedule, 'Sending'),
+      (true, _, _, _) => (AppIcons.clock, 'Sending'),
       (_, true, _, _) => (
-        canRetry ? Icons.refresh : Icons.error_outline,
+        canRetry ? AppIcons.refresh : AppIcons.alertCircle,
         'Not delivered',
       ),
-      (_, _, true, _) => (Icons.done_all, 'Seen'),
-      (_, _, false, true) => (Icons.done_all, 'Delivered'),
-      _ => (Icons.done, 'Sent'),
+      (_, _, true, _) => (AppIcons.checkDouble, 'Seen'),
+      (_, _, false, true) => (AppIcons.checkDouble, 'Delivered'),
+      _ => (AppIcons.check, 'Sent'),
     };
 
     return Semantics(
@@ -305,7 +307,7 @@ class const AppChatDeliveryIndicator({
             child: child,
           ),
         ),
-        child: Icon(
+        child: AppIcon(
           icon,
           key: ValueKey<IconData>(icon),
           size: size,

@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:design_system/design_system.dart';
 import 'package:flutter/rendering.dart';
-import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -23,7 +22,7 @@ void main() {
                   message: 'You will need to sign in again.',
                   confirmLabel: 'Log out',
                   cancelLabel: 'Cancel',
-                  icon: LucideIcons.log_out,
+                  icon: AppIcons.logOut,
                   tone: AppConfirmDialogTone.destructive,
                   isDestructive: true,
                 );

@@ -4,6 +4,7 @@ import 'package:design_system/src/tokens/palette.dart';
 import 'package:design_system/src/tokens/radius.dart';
 import 'package:design_system/src/tokens/size.dart';
 import 'package:design_system/src/tokens/spacing.dart';
+import 'package:design_system/src/widgets/iconography/app_icon.dart';
 import 'package:design_system/src/widgets/navigation/swipe_tab_indicator.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
@@ -273,7 +274,7 @@ class _AppFloatingTabItem extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 iconBuilder?.call(context, index, destination, targetColor) ??
-                    Icon(
+                    AppIcon(
                       destination.icon,
                       size: AppSize.navigationIcon,
                       color: targetColor,

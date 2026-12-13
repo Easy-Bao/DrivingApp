@@ -1,10 +1,11 @@
 import 'package:design_system/src/theme/quiet_button_style.dart';
 import 'package:design_system/src/theme/theme_context.dart';
+import 'package:design_system/src/tokens/app_icons.dart';
 import 'package:design_system/src/tokens/radius.dart';
 import 'package:design_system/src/tokens/size.dart';
 import 'package:design_system/src/tokens/spacing.dart';
 import 'package:design_system/src/widgets/feedback/network_status_scope.dart';
-import 'package:flutter_lucide/flutter_lucide.dart';
+import 'package:design_system/src/widgets/iconography/app_icon.dart';
 import 'package:material_ui/material_ui.dart';
 
 class const AppErrorBanner({
@@ -74,8 +75,8 @@ class const AppErrorBanner({
                   foregroundColor: scheme.onErrorContainer,
                   overlayBaseColor: scheme.onErrorContainer,
                 ),
-                icon: Icon(
-                  LucideIcons.x,
+                icon: AppIcon(
+                  AppIcons.close,
                   size: 18,
                   color: scheme.onErrorContainer,
                 ),
