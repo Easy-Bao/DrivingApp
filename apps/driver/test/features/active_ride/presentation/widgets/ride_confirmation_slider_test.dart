@@ -1,6 +1,6 @@
+import 'package:design_system/design_system.dart';
 import 'package:driver/src/features/active_ride/presentation/widgets/ride_confirmation_slider.dart';
 import 'package:flutter/gestures.dart' show kTouchSlop;
-import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -32,7 +32,7 @@ void main() {
     );
 
     final semantics = tester.ensureSemantics();
-    final thumb = find.byIcon(LucideIcons.chevron_right);
+    final thumb = find.byIcon(AppIcons.chevronRight);
     final slider = find.byKey(
       const ValueKey<String>('ride-confirmation-slider'),
     );
@@ -166,7 +166,7 @@ void main() {
       ),
     );
 
-    final thumb = find.byIcon(LucideIcons.chevron_right);
+    final thumb = find.byIcon(AppIcons.chevronRight);
     final slider = find.byKey(
       const ValueKey<String>('ride-confirmation-slider'),
     );
@@ -227,7 +227,7 @@ void main() {
     ) async {
       final (completions, travel) = await pumpSlider(tester);
       await tester.fling(
-        find.byIcon(LucideIcons.chevron_right),
+        find.byIcon(AppIcons.chevronRight),
         Offset(travel * 0.72 + kTouchSlop, 0),
         1500,
       );
@@ -240,7 +240,7 @@ void main() {
     ) async {
       final (completions, travel) = await pumpSlider(tester);
       await tester.fling(
-        find.byIcon(LucideIcons.chevron_right),
+        find.byIcon(AppIcons.chevronRight),
         Offset(travel * 0.82 + kTouchSlop, 0),
         1500,
       );

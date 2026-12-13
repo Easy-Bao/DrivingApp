@@ -3,7 +3,6 @@ import 'package:driver/src/features/active_ride/presentation/bloc/ride_flow/ride
 import 'package:driver/src/features/active_ride/presentation/widgets/ride_confirmation_slider.dart';
 import 'package:driver/src/features/active_ride/presentation/widgets/ride_passenger_row.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:foundation/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -181,7 +180,7 @@ class const DriverTripPanel({
                         ),
                       ),
                   onPressed: onNavigate,
-                  icon: const Icon(LucideIcons.navigation, size: 18),
+                  icon: const AppIcon(AppIcons.navigation, size: 18),
                   label: Text(
                     inTransit
                         ? 'Navigate to destination'
@@ -436,8 +435,8 @@ class const _TripNotice({required this.message, this.onDismiss})
                   foregroundColor: colors.onErrorContainer,
                   overlayBaseColor: colors.onErrorContainer,
                 ),
-                icon: Icon(
-                  LucideIcons.x,
+                icon: AppIcon(
+                  AppIcons.close,
                   size: 16,
                   color: colors.onErrorContainer,
                 ),

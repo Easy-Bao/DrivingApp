@@ -1,5 +1,4 @@
 import 'package:design_system/design_system.dart';
-import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:material_ui/material_ui.dart';
 
 class const RidePassengerRow({
@@ -48,8 +47,8 @@ class const RidePassengerRow({
               border: Border.all(color: colorScheme.outlineVariant),
             ),
             alignment: Alignment.center,
-            child: Icon(
-              LucideIcons.user_round,
+            child: AppIcon(
+              AppIcons.account,
               size: 18,
               color: colorScheme.onSurface,
             ),
@@ -84,7 +83,7 @@ class const RidePassengerRow({
             tooltip: 'Call passenger',
             onPressed: onCall,
             style: actionStyle,
-            icon: const Icon(LucideIcons.phone, size: 18),
+            icon: const AppIcon(AppIcons.phone, size: 18),
           ),
         ],
         const SizedBox(width: AppSpacing.sm),
@@ -99,7 +98,7 @@ class const RidePassengerRow({
             tooltip: 'Chat with passenger',
             onPressed: onChat,
             style: actionStyle,
-            icon: const Icon(LucideIcons.message_circle, size: 18),
+            icon: const AppIcon(AppIcons.messageCircle, size: 18),
           ),
         ),
       ],

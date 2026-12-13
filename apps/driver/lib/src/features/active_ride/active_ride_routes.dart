@@ -93,7 +93,7 @@ class const _TripUnavailablePage() extends StatelessWidget {
               const DashboardRoute().go(context);
             }
           },
-          icon: const Icon(Icons.arrow_back),
+          icon: const AppIcon(AppIcons.arrowLeft),
         ),
       ),
       body: const Center(

@@ -1,6 +1,5 @@
 import 'package:design_system/design_system.dart';
 import 'package:driver/src/features/active_ride/domain/repositories/ride_repository.dart';
-import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:material_ui/material_ui.dart';
 
 class const SafetyReportButton({
@@ -76,7 +75,7 @@ class _SafetyReportButtonState extends State<SafetyReportButton> {
               message: 'Report a safety issue',
               child: TextButton.icon(
                 onPressed: canReport ? _openReportSheet : null,
-                icon: const Icon(LucideIcons.flag_triangle_right),
+                icon: const AppIcon(AppIcons.flag),
                 label: const Text('Report an issue'),
               ),
             ),

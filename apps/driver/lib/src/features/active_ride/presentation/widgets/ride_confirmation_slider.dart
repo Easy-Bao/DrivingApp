@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:design_system/design_system.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:material_ui/material_ui.dart';
 
 class const RideConfirmationSlider({
@@ -302,8 +301,8 @@ class _RideConfirmationSliderState extends State<RideConfirmationSlider>
                                         color: colors.onPrimary,
                                       ),
                                     )
-                                  : Icon(
-                                      LucideIcons.chevron_right,
+                                  : AppIcon(
+                                      AppIcons.chevronRight,
                                       color: colors.onPrimary,
                                       size: 20,
                                     ),

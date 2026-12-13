@@ -17,7 +17,6 @@ import 'package:driver/src/features/chat/chat_routes.dart';
 import 'package:driver/src/features/dashboard/dashboard_routes.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:foundation/foundation.dart';
 import 'package:go_router/go_router.dart';
 import 'package:maps/maps.dart';
@@ -836,7 +835,7 @@ class _DriverTripPageState extends State<DriverTripPage> {
                             context.colorScheme,
                             shape: const CircleBorder(),
                           ),
-                          icon: const Icon(LucideIcons.arrow_left, size: 20),
+                          icon: const AppIcon(AppIcons.arrowLeft, size: 20),
                         ),
                       ),
                     ),
@@ -894,8 +893,8 @@ class _DriverTripPageState extends State<DriverTripPage> {
                                             context.colorScheme,
                                             shape: const CircleBorder(),
                                           ),
-                                      icon: const Icon(
-                                        LucideIcons.locate_fixed,
+                                      icon: const AppIcon(
+                                        AppIcons.locate,
                                         size: 20,
                                       ),
                                     ),
