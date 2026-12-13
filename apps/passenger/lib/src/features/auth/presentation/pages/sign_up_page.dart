@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:design_system/design_system.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:passenger/src/app/navigation/safe_navigation.dart';
 import 'package:passenger/src/features/auth/auth_routes.dart';
@@ -276,10 +275,10 @@ class _SignupPageContentState extends State<_SignupPageContent> {
                                 () => _isPasswordInputVisible =
                                     !_isPasswordInputVisible,
                               ),
-                        icon: Icon(
+                        icon: AppIcon(
                           _isPasswordInputVisible
-                              ? LucideIcons.eye
-                              : LucideIcons.eye_off,
+                              ? AppIcons.eye
+                              : AppIcons.eyeOff,
                           size: 18,
                         ),
                       ),

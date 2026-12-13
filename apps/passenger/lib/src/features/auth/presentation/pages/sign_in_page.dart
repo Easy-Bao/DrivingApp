@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:design_system/design_system.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:passenger/src/features/auth/auth_routes.dart';
 import 'package:passenger/src/features/auth/presentation/bloc/session/session_bloc.dart';
@@ -200,10 +199,8 @@ class _SigninPageContentState extends State<_SigninPageContent> {
                             : () => setState(
                                 () => _isPasswordVisible = !_isPasswordVisible,
                               ),
-                        icon: Icon(
-                          _isPasswordVisible
-                              ? LucideIcons.eye
-                              : LucideIcons.eye_off,
+                        icon: AppIcon(
+                          _isPasswordVisible ? AppIcons.eye : AppIcons.eyeOff,
                           size: 18,
                         ),
                       ),

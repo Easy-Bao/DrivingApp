@@ -1,5 +1,4 @@
 import 'package:design_system/design_system.dart';
-import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:passenger/src/app/navigation/widgets/shell_status_banner.dart';
 
@@ -24,7 +23,7 @@ class const ActiveRideBanner({
       inkWellKey: const Key('active-ride-banner'),
       title: statusText,
       subtitle: '$driverName$vehicleSummary',
-      icon: LucideIcons.car,
+      icon: AppIcons.car,
       badgeBorderColor: colors.outlineVariant,
       iconColor: colors.onSurface,
       statusDotColor: context.semanticColors.success,

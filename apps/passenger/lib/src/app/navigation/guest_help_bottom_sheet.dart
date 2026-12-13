@@ -1,5 +1,4 @@
 import 'package:design_system/design_system.dart';
-import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:material_ui/material_ui.dart';
 
 enum GuestHelpAction { resetPassword, termsOfService }
@@ -88,7 +87,7 @@ class const GuestHelpBottomSheet({super.key}) extends StatelessWidget {
                       colors,
                       foregroundColor: colors.onSurfaceVariant,
                     ),
-                    icon: const Icon(LucideIcons.x, size: 18),
+                    icon: const AppIcon(AppIcons.close, size: 18),
                   ),
                 ],
               ),
@@ -100,7 +99,7 @@ class const GuestHelpBottomSheet({super.key}) extends StatelessWidget {
               ),
               const SizedBox(height: AppSpacing.xs),
               AppSettingsNavigationTile(
-                icon: LucideIcons.lock,
+                icon: AppIcons.lock,
                 title: 'Reset password',
                 subtitle: 'Recover access to an existing account',
                 onTap: () =>
@@ -113,7 +112,7 @@ class const GuestHelpBottomSheet({super.key}) extends StatelessWidget {
                 color: colors.outlineVariant.withValues(alpha: 0.65),
               ),
               AppSettingsNavigationTile(
-                icon: LucideIcons.file_text,
+                icon: AppIcons.fileText,
                 title: 'Terms of Service',
                 subtitle: 'Rides, payments, and account policies',
                 onTap: () =>
@@ -134,8 +133,8 @@ class const GuestHelpBottomSheet({super.key}) extends StatelessWidget {
                     ExcludeSemantics(
                       child: Padding(
                         padding: const EdgeInsets.only(top: 1),
-                        child: Icon(
-                          LucideIcons.circle_alert,
+                        child: AppIcon(
+                          AppIcons.alertCircle,
                           size: 16,
                           color: colors.onSurfaceVariant,
                         ),

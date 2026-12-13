@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:design_system/design_system.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:passenger/src/app/navigation/floating_tab_bar.dart';
 import 'package:passenger/src/app/navigation/widgets/active_booking_banner.dart';
@@ -191,7 +190,7 @@ class ShellTabBarSection extends StatelessWidget {
           title: 'Driver accepted',
           subtitle: '${matchResult.driverName} is on the way.',
           tone: ActiveBookingBannerTone.matched,
-          icon: LucideIcons.car,
+          icon: AppIcons.car,
           announceLiveRegion: true,
           actionLabel: 'Resume trip',
           onAction: () => unawaited(onResumeMatchedRide(rideId)),
@@ -201,7 +200,7 @@ class ShellTabBarSection extends StatelessWidget {
           title: 'Driver accepted',
           subtitle: 'Your driver is on the way.',
           tone: ActiveBookingBannerTone.matched,
-          icon: LucideIcons.car,
+          icon: AppIcons.car,
           announceLiveRegion: true,
           actionLabel: 'Resume trip',
           onAction: () => unawaited(onResumeMatchedRide(rideId)),
@@ -226,7 +225,7 @@ class ShellTabBarSection extends StatelessWidget {
           title: 'Request needs attention',
           subtitle: message,
           tone: ActiveBookingBannerTone.error,
-          icon: LucideIcons.circle_alert,
+          icon: AppIcons.alertCircle,
           actionLabel: 'Retry',
           onAction: () => bookingBloc.add(const RestoreActiveBookingEvent()),
         );
@@ -281,7 +280,7 @@ class ShellTabBarSection extends StatelessWidget {
           subtitle: subtitle,
           tone: ActiveBookingBannerTone.active,
           isLoading: offers.isEmpty,
-          icon: LucideIcons.car,
+          icon: AppIcons.car,
           actionLabel: activeSearch != null ? 'View' : null,
           onAction: activeSearch == null
               ? null
@@ -293,7 +292,7 @@ class ShellTabBarSection extends StatelessWidget {
             title: 'Nearby drivers ready',
             subtitle: '${drivers.first.displayName} • ${trip.destination.name}',
             tone: ActiveBookingBannerTone.active,
-            icon: LucideIcons.car,
+            icon: AppIcons.car,
             actionLabel: activeSearch != null ? 'View' : null,
             onAction: activeSearch == null
                 ? null
@@ -332,7 +331,7 @@ class ShellTabBarSection extends StatelessWidget {
           title: 'Nearby drivers ready',
           subtitle: '${driver.displayName} • ${trip.destination.name}',
           tone: ActiveBookingBannerTone.active,
-          icon: LucideIcons.car,
+          icon: AppIcons.car,
           actionLabel: activeSearch != null ? 'View' : null,
           onAction: activeSearch == null
               ? null
@@ -354,19 +353,19 @@ class ShellTabBarSection extends StatelessWidget {
           subtitle = destination == null
               ? 'No drivers available nearby. Try again.'
               : 'No drivers available for $destination.';
-          icon = LucideIcons.search_x;
+          icon = AppIcons.searchOff;
           tone = ActiveBookingBannerTone.error;
         } else if (state.isRequestExpired) {
           title = 'Driver timed out';
           subtitle = destination == null
               ? 'No driver accepted your request in time.'
               : 'No driver responded for $destination.';
-          icon = LucideIcons.timer;
+          icon = AppIcons.timer;
           tone = ActiveBookingBannerTone.warning;
         } else {
           title = 'Driver declined';
           subtitle = state.message;
-          icon = LucideIcons.circle_alert;
+          icon = AppIcons.alertCircle;
           tone = ActiveBookingBannerTone.warning;
         }
         return ActiveBookingBanner(

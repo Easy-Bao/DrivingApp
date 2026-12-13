@@ -1,5 +1,4 @@
 import 'package:design_system/design_system.dart';
-import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:passenger/src/app/navigation/widgets/shell_status_banner.dart';
 
@@ -10,7 +9,7 @@ class const ActiveBookingBanner({
   required this.subtitle,
   required this.tone,
   this.isLoading = false,
-  this.icon = LucideIcons.clock,
+  this.icon = AppIcons.clock,
   this.actionLabel,
   this.onAction,
   this.onDismiss,

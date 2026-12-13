@@ -99,7 +99,7 @@ Widget _buildTabIcon({
       fallbackIcon: destination.icon,
     );
   }
-  return Icon(destination.icon, size: AppSize.navigationIcon, color: color);
+  return AppIcon(destination.icon, size: AppSize.navigationIcon, color: color);
 }
 
 class const _InboxTabIcon({required this.color, required this.inboxCubit})
@@ -124,7 +124,11 @@ class const _InboxTabIcon({required this.color, required this.inboxCubit})
             clipBehavior: Clip.none,
             alignment: Alignment.center,
             children: [
-              Icon(AppIcons.inbox, size: AppSize.navigationIcon, color: color),
+              AppIcon(
+                AppIcons.inbox,
+                size: AppSize.navigationIcon,
+                color: color,
+              ),
               if (unreadCount > 0)
                 Positioned(
                   top: -8,

@@ -1,5 +1,4 @@
 import 'package:design_system/design_system.dart';
-import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:material_ui/material_ui.dart';
 
 class const GuestActionBar({
@@ -85,8 +84,8 @@ class const GuestActionBar({
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       ExcludeSemantics(
-                        child: Icon(
-                          LucideIcons.info,
+                        child: AppIcon(
+                          AppIcons.info,
                           size: 14,
                           color: colors.onSurfaceVariant,
                         ),

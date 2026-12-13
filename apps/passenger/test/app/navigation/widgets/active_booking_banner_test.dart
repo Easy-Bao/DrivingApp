@@ -1,5 +1,4 @@
 import 'package:design_system/design_system.dart';
-import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:passenger/src/app/navigation/widgets/active_booking_banner.dart';
@@ -63,7 +62,7 @@ void main() {
                 subtitle: 'To Robinsons',
                 tone: ActiveBookingBannerTone.active,
                 isLoading: true,
-                icon: LucideIcons.clock,
+                icon: AppIcons.clock,
               ),
             ),
           ),
@@ -71,7 +70,7 @@ void main() {
       );
 
       expect(find.byType(CircularProgressIndicator), findsNothing);
-      expect(find.byIcon(LucideIcons.clock), findsOneWidget);
+      expect(find.byIcon(AppIcons.clock), findsOneWidget);
     },
   );
 
@@ -92,7 +91,7 @@ void main() {
                   title: 'Driver timed out',
                   subtitle: 'No driver responded for Robinsons Place Mall.',
                   tone: ActiveBookingBannerTone.warning,
-                  icon: LucideIcons.timer,
+                  icon: AppIcons.timer,
                   actionLabel: 'Retry',
                   announceLiveRegion: true,
                   onAction: () => retryCount++,

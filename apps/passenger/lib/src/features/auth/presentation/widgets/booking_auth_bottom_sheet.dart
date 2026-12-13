@@ -1,5 +1,4 @@
 import 'package:design_system/design_system.dart';
-import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:material_ui/material_ui.dart';
 
 enum BookingAuthAction() {
@@ -68,8 +67,8 @@ class const BookingAuthBottomSheet({
                   border: Border.all(color: colors.outlineVariant),
                 ),
                 alignment: Alignment.center,
-                child: Icon(
-                  LucideIcons.lock,
+                child: AppIcon(
+                  AppIcons.lock,
                   size: 22,
                   color: colors.onSurface,
                 ),

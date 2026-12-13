@@ -1,5 +1,4 @@
 import 'package:design_system/design_system.dart';
-import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:material_ui/material_ui.dart';
 
 class ShellStatusBanner extends StatelessWidget {
@@ -174,7 +173,7 @@ class _ShellBannerBadge extends StatelessWidget {
                 color: colors.onSurface,
               ),
             )
-          : Icon(icon, color: iconColor, size: 17),
+          : AppIcon(icon, color: iconColor, size: 17),
     );
   }
 }
@@ -248,7 +247,7 @@ class _ShellBannerDismissButton extends StatelessWidget {
         colors,
         foregroundColor: colors.onSurfaceVariant,
       ).copyWith(tapTargetSize: MaterialTapTargetSize.shrinkWrap),
-      icon: const Icon(LucideIcons.x, size: 16),
+      icon: const AppIcon(AppIcons.close, size: 16),
     );
   }
 }
