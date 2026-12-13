@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:design_system/design_system.dart';
-import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:foundation/foundation.dart';
 import 'package:material_ui/material_ui.dart';
@@ -72,8 +71,7 @@ void main() {
     expect(find.text('Alex Driver'), findsOneWidget);
     expect(find.text('ABC 2034 · Tricycle'), findsOneWidget);
     expect(find.byType(ChoiceChip), findsNWidgets(10));
-    expect(find.byIcon(LucideIcons.x), findsNothing);
-    expect(find.byIcon(Icons.close), findsNothing);
+    expect(find.byIcon(AppIcons.close), findsNothing);
     expect(find.textContaining('private from'), findsNothing);
     expect(find.textContaining('timeline'), findsNothing);
     expect(

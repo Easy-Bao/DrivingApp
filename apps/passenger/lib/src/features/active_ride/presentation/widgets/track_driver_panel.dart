@@ -1,6 +1,5 @@
 import 'package:core_domain/core_domain.dart';
 import 'package:design_system/design_system.dart';
-import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:foundation/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -186,7 +185,7 @@ class const TrackDriverPanel({
                     radius: 23,
                     backgroundColor: colors.surfaceContainerHigh,
                     foregroundColor: colors.onSurfaceVariant,
-                    child: const Icon(LucideIcons.user_round, size: 22),
+                    child: const AppIcon(AppIcons.account, size: 22),
                   ),
                 ),
                 const SizedBox(width: AppSpacing.md),
@@ -220,8 +219,8 @@ class const TrackDriverPanel({
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(
-                                Icons.star_rounded,
+                              AppIcon(
+                                AppIcons.starFilled,
                                 size: 16,
                                 color: context.semanticColors.rating,
                               ),
@@ -259,7 +258,7 @@ class const TrackDriverPanel({
                               colors.primary,
                             ),
                           ),
-                      icon: const Icon(LucideIcons.phone, size: 19),
+                      icon: const AppIcon(AppIcons.phone, size: 19),
                     ),
                   ],
                   const SizedBox(width: AppSpacing.sm),
@@ -288,7 +287,7 @@ class const TrackDriverPanel({
                               colors.primary,
                             ),
                           ),
-                      icon: const Icon(LucideIcons.message_circle, size: 19),
+                      icon: const AppIcon(AppIcons.messageCircle, size: 19),
                     ),
                   ),
                 ],
@@ -308,7 +307,7 @@ class const TrackDriverPanel({
                     horizontal: AppSpacing.xs,
                   ),
                 ),
-                icon: const Icon(AppIcons.flag, size: 16),
+                icon: const AppIcon(AppIcons.flag, size: 16),
                 label: const Text('Report issue'),
               ),
             ),

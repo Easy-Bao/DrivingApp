@@ -1,5 +1,4 @@
 import 'package:design_system/design_system.dart';
-import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:material_ui/material_ui.dart';
 
 class RideHistoryHeader extends StatelessWidget {
@@ -39,8 +38,8 @@ class RideHistoryHeader extends StatelessWidget {
                           : Colors.transparent,
                     ),
                   ),
-              icon: Icon(
-                LucideIcons.arrow_left,
+              icon: AppIcon(
+                AppIcons.arrowLeft,
                 size: 19,
                 color: colors.onSurface,
               ),

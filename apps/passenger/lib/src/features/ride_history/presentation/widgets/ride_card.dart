@@ -1,5 +1,4 @@
 import 'package:design_system/design_system.dart';
-import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:passenger/src/features/active_ride/active_ride.dart';
 import 'package:passenger/src/features/ride_history/presentation/formatters/ride_history_presenter.dart';
@@ -66,8 +65,8 @@ class ActiveRideCard extends StatelessWidget {
                             border: Border.all(color: colors.outlineVariant),
                           ),
                           alignment: Alignment.center,
-                          child: Icon(
-                            LucideIcons.navigation,
+                          child: AppIcon(
+                            AppIcons.navigation,
                             size: 16,
                             color: colors.onSurface,
                           ),
@@ -94,8 +93,8 @@ class ActiveRideCard extends StatelessWidget {
                       ),
                       const SizedBox(width: AppSpacing.xs),
                       ExcludeSemantics(
-                        child: Icon(
-                          LucideIcons.chevron_right,
+                        child: AppIcon(
+                          AppIcons.chevronRight,
                           color: colors.onSurfaceVariant,
                           size: 16,
                         ),
@@ -192,8 +191,8 @@ class PastRideCard extends StatelessWidget {
                           ),
                         ),
                         alignment: Alignment.center,
-                        child: Icon(
-                          isCancelled ? LucideIcons.x : LucideIcons.check,
+                        child: AppIcon(
+                          isCancelled ? AppIcons.close : AppIcons.check,
                           color: statusColor,
                           size: 16,
                         ),
@@ -244,8 +243,8 @@ class PastRideCard extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: AppSpacing.xs),
-                    Icon(
-                      LucideIcons.chevron_right,
+                    AppIcon(
+                      AppIcons.chevronRight,
                       color: colors.onSurfaceVariant,
                       size: 16,
                     ),

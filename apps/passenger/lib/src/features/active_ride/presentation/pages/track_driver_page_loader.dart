@@ -120,7 +120,7 @@ class _TrackDriverPageLoaderState extends State<TrackDriverPageLoader> {
                 const HomeRoute().go(context);
               }
             },
-            icon: const Icon(Icons.arrow_back),
+            icon: const AppIcon(AppIcons.arrowLeft),
           ),
         ),
         body: Center(
@@ -157,7 +157,7 @@ class _TrackDriverPageLoaderState extends State<TrackDriverPageLoader> {
                 const HomeRoute().go(context);
               }
             },
-            icon: const Icon(Icons.arrow_back),
+            icon: const AppIcon(AppIcons.arrowLeft),
           ),
         ),
         body: AppRetryErrorView(

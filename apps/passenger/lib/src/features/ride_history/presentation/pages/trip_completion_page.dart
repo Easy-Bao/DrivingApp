@@ -4,7 +4,6 @@ import 'package:core_domain/core_domain.dart';
 import 'package:design_system/design_system.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:foundation/foundation.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -158,7 +157,7 @@ class _TripCompletionPageState extends State<TripCompletionPage> {
                   colors,
                   foregroundColor: colors.onSurface,
                 ),
-                icon: const Icon(LucideIcons.x, size: 20),
+                icon: const AppIcon(AppIcons.close, size: 20),
               ),
               title: Text(
                 widget.returnToReceipt ? 'Rate your ride' : 'Ride completed',
@@ -200,10 +199,10 @@ class _TripCompletionPageState extends State<TripCompletionPage> {
                                       : null,
                                 ),
                                 alignment: Alignment.center,
-                                child: Icon(
+                                child: AppIcon(
                                   widget.returnToReceipt
-                                      ? LucideIcons.star
-                                      : LucideIcons.check,
+                                      ? AppIcons.star
+                                      : AppIcons.check,
                                   size: 28,
                                   color: widget.returnToReceipt
                                       ? context.semanticColors.rating
@@ -276,10 +275,10 @@ class _TripCompletionPageState extends State<TripCompletionPage> {
                                             AppMotion.fast,
                                           ),
                                           curve: AppMotion.easeOut,
-                                          child: Icon(
+                                          child: AppIcon(
                                             isSelected
-                                                ? Icons.star_rounded
-                                                : Icons.star_outline_rounded,
+                                                ? AppIcons.starFilled
+                                                : AppIcons.star,
                                             size: 34,
                                             color: isSelected
                                                 ? context.semanticColors.rating

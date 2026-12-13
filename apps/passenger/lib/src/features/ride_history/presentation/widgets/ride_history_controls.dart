@@ -181,7 +181,7 @@ class RideHistoryFilteredEmpty extends StatelessWidget {
                   border: Border.all(color: colors.outlineVariant),
                 ),
                 alignment: Alignment.center,
-                child: Icon(
+                child: AppIcon(
                   AppIcons.route,
                   size: 20,
                   color: colors.onSurfaceVariant,

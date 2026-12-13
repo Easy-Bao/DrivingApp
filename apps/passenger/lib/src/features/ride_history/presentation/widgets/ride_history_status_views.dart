@@ -80,7 +80,7 @@ class RideHistoryMessageView extends StatelessWidget {
                       border: Border.all(color: colors.outlineVariant),
                     ),
                     alignment: Alignment.center,
-                    child: Icon(
+                    child: AppIcon(
                       iconData,
                       size: 24,
                       color: colors.onSurfaceVariant,

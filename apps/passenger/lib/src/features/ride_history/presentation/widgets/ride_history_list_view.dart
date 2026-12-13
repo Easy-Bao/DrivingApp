@@ -1,6 +1,5 @@
 import 'package:design_system/design_system.dart';
 import 'package:flutter/foundation.dart' show listEquals;
-import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:passenger/src/features/active_ride/active_ride.dart';
 import 'package:passenger/src/features/ride_history/presentation/formatters/ride_history_presenter.dart';
@@ -296,7 +295,7 @@ class _RideHistoryListViewState extends State<RideHistoryListView> {
                   ),
                 ),
               ),
-          icon: const Icon(LucideIcons.chevron_down, size: 16),
+          icon: const AppIcon(AppIcons.chevronDown, size: 16),
           label: Text(loadMoreError == null ? 'Load more rides' : 'Retry'),
         ),
       ],

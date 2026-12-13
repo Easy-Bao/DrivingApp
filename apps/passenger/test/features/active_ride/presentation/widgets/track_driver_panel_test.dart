@@ -206,7 +206,7 @@ void main() {
     );
 
     expect(find.text('4.9 (240+)'), findsNothing);
-    expect(find.byIcon(Icons.star_rounded), findsNothing);
+    expect(find.byIcon(AppIcons.starFilled), findsNothing);
   });
 
   testWidgets('displays driver rating badge when provided', (tester) async {
@@ -238,7 +238,7 @@ void main() {
 
     expect(find.text('4.9 (240+)'), findsNothing);
     expect(find.text('4.8'), findsOneWidget);
-    expect(find.byIcon(Icons.star_rounded), findsOneWidget);
+    expect(find.byIcon(AppIcons.starFilled), findsOneWidget);
   });
 
   testWidgets(

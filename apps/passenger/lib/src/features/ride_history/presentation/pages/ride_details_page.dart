@@ -387,8 +387,8 @@ class _RideDetailsPageState extends State<RideDetailsPage> {
                                   ),
                             ),
                             const SizedBox(width: AppSpacing.xs),
-                            Icon(
-                              Icons.star_rounded,
+                            AppIcon(
+                              AppIcons.starFilled,
                               size: 18,
                               color: context.semanticColors.rating,
                             ),
@@ -441,8 +441,8 @@ class _RideDetailsPageState extends State<RideDetailsPage> {
                                     ),
                                   ),
                                 ),
-                            icon: Icon(
-                              Icons.star_outline_rounded,
+                            icon: AppIcon(
+                              AppIcons.star,
                               size: 18,
                               color: colors.onSurface,
                             ),
@@ -554,7 +554,7 @@ class _RideDetailsPageState extends State<RideDetailsPage> {
                                       ),
                                     ),
                                   ),
-                              icon: const Icon(AppIcons.flag, size: 16),
+                              icon: const AppIcon(AppIcons.flag, size: 16),
                               label: const Text('Report an issue'),
                             ),
                     ),

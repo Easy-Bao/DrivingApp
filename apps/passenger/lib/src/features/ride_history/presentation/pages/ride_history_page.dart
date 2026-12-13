@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:design_system/design_system.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:passenger/src/features/active_ride/active_ride.dart';
 import 'package:passenger/src/features/active_ride/active_ride_routes.dart';
@@ -132,8 +131,8 @@ class _RideHistoryPageState extends State<RideHistoryPage> {
                           },
                           message: message,
                           icon: failureKind == RideHistoryFailureKind.connection
-                              ? LucideIcons.wifi_off
-                              : LucideIcons.circle_alert,
+                              ? AppIcons.wifiOff
+                              : AppIcons.alertCircle,
                           actionLabel: 'Retry',
                           onAction: () => unawaited(_loadRideHistory()),
                           showBackButton: widget.showBackButton,

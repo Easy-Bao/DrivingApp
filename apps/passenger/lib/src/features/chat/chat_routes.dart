@@ -1,6 +1,5 @@
 import 'package:chat/chat.dart';
 import 'package:design_system/design_system.dart';
-import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:passenger/src/app/dependencies.dart';
@@ -98,7 +97,7 @@ class const _ChatUnavailablePage() extends StatelessWidget {
             colors,
             foregroundColor: colors.onSurface,
           ),
-          icon: const Icon(Icons.arrow_back),
+          icon: const AppIcon(AppIcons.arrowLeft),
         ),
       ),
       body: SafeArea(
@@ -120,8 +119,8 @@ class const _ChatUnavailablePage() extends StatelessWidget {
                         border: Border.all(color: colors.outlineVariant),
                       ),
                       alignment: Alignment.center,
-                      child: Icon(
-                        LucideIcons.message_circle_off,
+                      child: AppIcon(
+                        AppIcons.messageCircleOff,
                         size: 22,
                         color: colors.onSurfaceVariant,
                       ),

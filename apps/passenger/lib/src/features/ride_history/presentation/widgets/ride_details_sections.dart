@@ -1,5 +1,4 @@
 import 'package:design_system/design_system.dart';
-import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:foundation/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:passenger/src/features/active_ride/active_ride.dart';
@@ -105,7 +104,7 @@ class RideDetailsDriverSection extends StatelessWidget {
               const SizedBox(width: AppSpacing.sm),
               _RideDetailsContactButton(
                 tooltip: 'Message driver',
-                icon: LucideIcons.message_circle,
+                icon: AppIcons.messageCircle,
                 onPressed: onMessageDriver,
               ),
             ],
@@ -113,7 +112,7 @@ class RideDetailsDriverSection extends StatelessWidget {
               const SizedBox(width: AppSpacing.sm),
               _RideDetailsContactButton(
                 tooltip: 'Chat history',
-                icon: LucideIcons.messages_square,
+                icon: AppIcons.messagesSquare,
                 onPressed: onViewChatHistory,
               ),
             ],
@@ -121,7 +120,7 @@ class RideDetailsDriverSection extends StatelessWidget {
               const SizedBox(width: AppSpacing.xs),
               _RideDetailsContactButton(
                 tooltip: 'Call driver',
-                icon: LucideIcons.phone,
+                icon: AppIcons.phone,
                 onPressed: onCallDriver,
               ),
             ],
@@ -183,7 +182,7 @@ class _RideDetailsContactButton extends StatelessWidget {
               BorderSide(color: colors.outlineVariant),
             ),
           ),
-      icon: Icon(icon, size: 18),
+      icon: AppIcon(icon, size: 18),
     );
   }
 }
