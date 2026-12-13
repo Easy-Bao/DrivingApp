@@ -27,7 +27,7 @@ class ProfileTabAvatar extends StatelessWidget {
       builder: (context, avatar) {
         final (path, image) = avatar;
         final bytes = image?.bytes;
-        final fallback = Icon(
+        final fallback = AppIcon(
           fallbackIcon,
           size: AppSize.navigationIcon,
           color: color,

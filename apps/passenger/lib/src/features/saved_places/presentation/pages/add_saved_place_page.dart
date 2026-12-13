@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:design_system/design_system.dart';
-import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:go_router/go_router.dart';
 import 'package:maps/maps.dart';
 import 'package:material_ui/material_ui.dart';
@@ -37,7 +36,7 @@ class const AddCategoryPage({
 class _AddCategoryPageState extends State<AddCategoryPage> {
   final TextEditingController _controller = TextEditingController();
   Place? _place;
-  IconData _selectedIcon = LucideIcons.heart;
+  IconData _selectedIcon = AppIcons.heart;
   bool _isLocationPinned = false;
   bool _isLoadingLocation = true;
   bool _isSaving = false;
@@ -358,7 +357,7 @@ class _AddCategoryPageState extends State<AddCategoryPage> {
           onPressed: () => context.popOrGoRoute(const HomeRoute()),
           tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
           style: AppQuietInteraction.iconButtonStyle(colorScheme),
-          icon: Icon(LucideIcons.x, color: colorScheme.onSurface, size: 20),
+          icon: AppIcon(AppIcons.close, color: colorScheme.onSurface, size: 20),
         ),
         title: Text(
           widget.isEditing ? 'Edit place' : 'Add place',

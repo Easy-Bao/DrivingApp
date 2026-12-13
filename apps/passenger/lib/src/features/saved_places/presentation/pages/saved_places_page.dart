@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:design_system/design_system.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:maps/maps.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:passenger/src/app/navigation/safe_navigation.dart';
@@ -250,8 +249,8 @@ class _SavedPlacePageState extends State<SavedPlacePage> {
           onPressed: () => context.popOrGoRoute(const HomeRoute()),
           tooltip: MaterialLocalizations.of(context).backButtonTooltip,
           style: AppQuietInteraction.iconButtonStyle(colorScheme),
-          icon: Icon(
-            LucideIcons.arrow_left,
+          icon: AppIcon(
+            AppIcons.arrowLeft,
             color: colorScheme.onSurface,
             size: 20,
           ),
@@ -372,7 +371,7 @@ class _SavedPlacePageState extends State<SavedPlacePage> {
               },
             ),
             SavedPlaceTile(
-              icon: LucideIcons.briefcase,
+              icon: AppIcons.briefcase,
               label: 'Work',
               address: workPlace?.savedAddress ?? 'Not set',
               isConfigured: workPlace != null,

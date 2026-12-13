@@ -7,7 +7,6 @@ import 'package:design_system/design_system.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:passenger/src/features/auth/auth_routes.dart';
@@ -301,8 +300,8 @@ class _ProfileInfoPageState extends State<ProfileInfoPage> {
                   ListTile(
                     key: const ValueKey<String>('passenger-photo-view'),
                     leading: ExcludeSemantics(
-                      child: Icon(
-                        LucideIcons.eye,
+                      child: AppIcon(
+                        AppIcons.eye,
                         size: 20,
                         color: colorScheme.onSurface,
                       ),
@@ -315,8 +314,8 @@ class _ProfileInfoPageState extends State<ProfileInfoPage> {
                 ListTile(
                   key: const ValueKey<String>('passenger-photo-take'),
                   leading: ExcludeSemantics(
-                    child: Icon(
-                      LucideIcons.camera,
+                    child: AppIcon(
+                      AppIcons.camera,
                       size: 20,
                       color: colorScheme.onSurface,
                     ),
@@ -329,8 +328,8 @@ class _ProfileInfoPageState extends State<ProfileInfoPage> {
                 ListTile(
                   key: const ValueKey<String>('passenger-photo-library'),
                   leading: ExcludeSemantics(
-                    child: Icon(
-                      LucideIcons.image,
+                    child: AppIcon(
+                      AppIcons.image,
                       size: 20,
                       color: colorScheme.onSurface,
                     ),
@@ -385,8 +384,8 @@ class _ProfileInfoPageState extends State<ProfileInfoPage> {
                 onPressed: () => Navigator.of(context).maybePop(),
                 tooltip: MaterialLocalizations.of(context).backButtonTooltip,
                 style: AppQuietInteraction.iconButtonStyle(colorScheme),
-                icon: Icon(
-                  LucideIcons.arrow_left,
+                icon: AppIcon(
+                  AppIcons.arrowLeft,
                   color: colorScheme.onSurface,
                   size: 20,
                 ),

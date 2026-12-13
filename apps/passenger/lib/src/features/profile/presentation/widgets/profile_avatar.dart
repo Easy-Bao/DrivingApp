@@ -2,7 +2,6 @@ import 'dart:io';
 
 import 'package:core_domain/core_domain.dart';
 import 'package:design_system/design_system.dart';
-import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:material_ui/material_ui.dart';
 
 class ProfileAvatar extends StatelessWidget {
@@ -174,8 +173,8 @@ class ProfileAvatar extends StatelessWidget {
                             ),
                           ),
                           alignment: Alignment.center,
-                          child: Icon(
-                            LucideIcons.camera,
+                          child: AppIcon(
+                            AppIcons.camera,
                             size: cameraIconSize,
                             color: colorScheme.onPrimary,
                           ),

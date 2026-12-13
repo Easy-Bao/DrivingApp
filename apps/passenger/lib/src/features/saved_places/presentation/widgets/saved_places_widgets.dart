@@ -1,5 +1,4 @@
 import 'package:design_system/design_system.dart';
-import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:passenger/src/features/saved_places/domain/entities/saved_place.dart';
 import 'package:passenger/src/features/saved_places/presentation/widgets/saved_place_icon.dart';
@@ -65,7 +64,7 @@ Future<void> showSavedPlaceOptionsSheet(
                       shape: BoxShape.circle,
                     ),
                     alignment: Alignment.center,
-                    child: Icon(
+                    child: AppIcon(
                       savedPlaceIconFromName(place.iconName),
                       size: 18,
                       color: place.isDefault
@@ -133,7 +132,7 @@ Future<void> showSavedPlaceOptionsSheet(
             if (onEditDetails != null) ...[
               const _SavedPlacesDivider(),
               _SavedPlaceSheetAction(
-                icon: LucideIcons.pencil,
+                icon: AppIcons.pencil,
                 title: 'Edit details',
                 onTap: () => closeThen(sheetContext, onEditDetails),
               ),
@@ -146,7 +145,7 @@ Future<void> showSavedPlaceOptionsSheet(
             ),
             const _SavedPlacesDivider(),
             _SavedPlaceSheetAction(
-              icon: LucideIcons.trash_2,
+              icon: AppIcons.trash,
               title: 'Remove',
               isDestructive: true,
               onTap: () => closeThen(sheetContext, onRemove),
@@ -252,7 +251,7 @@ class const SavedPlaceTile({
                 : Border.all(color: colorScheme.outlineVariant),
           ),
           alignment: Alignment.center,
-          child: Icon(
+          child: AppIcon(
             icon,
             size: 18,
             color: !isConfigured
@@ -263,8 +262,8 @@ class const SavedPlaceTile({
           ),
         ),
         trailing: isConfigured
-            ? Icon(
-                LucideIcons.ellipsis,
+            ? AppIcon(
+                AppIcons.ellipsis,
                 size: 17,
                 color: colorScheme.onSurfaceVariant,
               )
@@ -345,14 +344,14 @@ class const SavedPlacesAddTile({super.key, required this.onTap})
             shape: BoxShape.circle,
           ),
           alignment: Alignment.center,
-          child: Icon(
-            LucideIcons.plus,
+          child: AppIcon(
+            AppIcons.plus,
             size: 18,
             color: colorScheme.onPrimaryContainer,
           ),
         ),
-        trailing: Icon(
-          LucideIcons.chevron_right,
+        trailing: AppIcon(
+          AppIcons.chevronRight,
           size: 17,
           color: colorScheme.onSurfaceVariant,
         ),
@@ -523,7 +522,7 @@ class const _SavedPlaceSheetAction({
                       shape: BoxShape.circle,
                     ),
                     alignment: Alignment.center,
-                    child: Icon(icon, size: 16, color: foregroundColor),
+                    child: AppIcon(icon, size: 16, color: foregroundColor),
                   ),
                 ),
                 const SizedBox(width: AppSpacing.md),

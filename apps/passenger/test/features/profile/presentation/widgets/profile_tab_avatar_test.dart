@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:core_domain/core_domain.dart';
 import 'package:design_system/design_system.dart';
-import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
@@ -34,7 +33,7 @@ void main() {
           child: ProfileTabAvatar(
             profileCubit: profileCubit,
             color: Colors.black,
-            fallbackIcon: LucideIcons.user,
+            fallbackIcon: AppIcons.account,
           ),
         ),
       ),
@@ -46,7 +45,7 @@ void main() {
   ) async {
     await pumpAvatar(tester, const ProfileState(name: 'Ana'));
 
-    expect(find.byIcon(LucideIcons.user), findsOneWidget);
+    expect(find.byIcon(AppIcons.account), findsOneWidget);
     expect(
       find.byKey(const ValueKey<String>('passenger-profile-tab-avatar')),
       findsNothing,
@@ -63,6 +62,6 @@ void main() {
       findsOneWidget,
     );
     expect(find.byType(Image), findsOneWidget);
-    expect(find.byIcon(LucideIcons.user), findsNothing);
+    expect(find.byIcon(AppIcons.account), findsNothing);
   });
 }

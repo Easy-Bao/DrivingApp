@@ -1,6 +1,5 @@
 import 'package:core_domain/core_domain.dart';
 import 'package:design_system/design_system.dart';
-import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:passenger/src/features/profile/presentation/widgets/profile_avatar.dart';
 import 'package:passenger/src/features/profile/profile_routes.dart';
@@ -161,8 +160,8 @@ class ProfileInfoEditableCard extends StatelessWidget {
               ),
               decoration: _bareFieldDecoration(
                 context,
-                suffixIcon: Icon(
-                  LucideIcons.chevron_down,
+                suffixIcon: AppIcon(
+                  AppIcons.chevronDown,
                   size: 18,
                   color: colorScheme.onSurfaceVariant,
                 ),

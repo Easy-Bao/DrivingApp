@@ -1,5 +1,4 @@
 import 'package:design_system/design_system.dart';
-import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:material_ui/material_ui.dart';
 
 class const SavedPlaceIconOption({
@@ -25,36 +24,28 @@ class const SavedPlacePreset({
 }
 
 const List<SavedPlaceIconOption> savedPlaceIconOptions = <SavedPlaceIconOption>[
-  SavedPlaceIconOption(
-    name: 'heart',
-    label: 'Favorite',
-    icon: LucideIcons.heart,
-  ),
+  SavedPlaceIconOption(name: 'heart', label: 'Favorite', icon: AppIcons.heart),
   SavedPlaceIconOption(name: 'house', label: 'Home', icon: AppIcons.home),
   SavedPlaceIconOption(
     name: 'briefcase',
     label: 'Work',
-    icon: LucideIcons.briefcase,
+    icon: AppIcons.briefcase,
   ),
-  SavedPlaceIconOption(name: 'users', label: 'Family', icon: LucideIcons.users),
+  SavedPlaceIconOption(name: 'users', label: 'Family', icon: AppIcons.users),
   SavedPlaceIconOption(
     name: 'graduation_cap',
     label: 'School',
-    icon: LucideIcons.graduation_cap,
+    icon: AppIcons.graduationCap,
   ),
-  SavedPlaceIconOption(
-    name: 'dumbbell',
-    label: 'Gym',
-    icon: LucideIcons.dumbbell,
-  ),
-  SavedPlaceIconOption(name: 'coffee', label: 'Cafe', icon: LucideIcons.coffee),
-  SavedPlaceIconOption(name: 'store', label: 'Store', icon: LucideIcons.store),
+  SavedPlaceIconOption(name: 'dumbbell', label: 'Gym', icon: AppIcons.dumbbell),
+  SavedPlaceIconOption(name: 'coffee', label: 'Cafe', icon: AppIcons.coffee),
+  SavedPlaceIconOption(name: 'store', label: 'Store', icon: AppIcons.store),
   SavedPlaceIconOption(
     name: 'shopping_cart',
     label: 'Market',
-    icon: LucideIcons.shopping_cart,
+    icon: AppIcons.shoppingCart,
   ),
-  SavedPlaceIconOption(name: 'star', label: 'Starred', icon: LucideIcons.star),
+  SavedPlaceIconOption(name: 'star', label: 'Starred', icon: AppIcons.star),
   SavedPlaceIconOption(name: 'map_pin', label: 'Pinned', icon: AppIcons.pin),
 ];
 
@@ -69,31 +60,31 @@ const List<SavedPlacePreset> savedPlaceQuickPresets = <SavedPlacePreset>[
     name: 'work',
     label: 'Work',
     iconName: 'briefcase',
-    icon: LucideIcons.briefcase,
+    icon: AppIcons.briefcase,
   ),
   SavedPlacePreset(
     name: 'school',
     label: 'School',
     iconName: 'graduation_cap',
-    icon: LucideIcons.graduation_cap,
+    icon: AppIcons.graduationCap,
   ),
   SavedPlacePreset(
     name: 'gym',
     label: 'Gym',
     iconName: 'dumbbell',
-    icon: LucideIcons.dumbbell,
+    icon: AppIcons.dumbbell,
   ),
   SavedPlacePreset(
     name: 'cafe',
     label: 'Cafe',
     iconName: 'coffee',
-    icon: LucideIcons.coffee,
+    icon: AppIcons.coffee,
   ),
   SavedPlacePreset(
     name: 'market',
     label: 'Market',
     iconName: 'shopping_cart',
-    icon: LucideIcons.shopping_cart,
+    icon: AppIcons.shoppingCart,
   ),
 ];
 
@@ -203,10 +194,8 @@ class SavedPlaceLocationPreviewCard extends StatelessWidget {
                     ),
                     alignment: Alignment.center,
                     child: ExcludeSemantics(
-                      child: Icon(
-                        isLocationPinned
-                            ? selectedIcon
-                            : LucideIcons.map_pin_off,
+                      child: AppIcon(
+                        isLocationPinned ? selectedIcon : AppIcons.pinOff,
                         size: 18,
                         color: isLocationPinned
                             ? colorScheme.onPrimaryContainer
@@ -282,7 +271,7 @@ class SavedPlaceLocationPreviewCard extends StatelessWidget {
                       child: Row(
                         children: [
                           ExcludeSemantics(
-                            child: Icon(
+                            child: AppIcon(
                               AppIcons.pin,
                               size: 16,
                               color: colorScheme.primary,
@@ -299,8 +288,8 @@ class SavedPlaceLocationPreviewCard extends StatelessWidget {
                             ),
                           ),
                           ExcludeSemantics(
-                            child: Icon(
-                              LucideIcons.chevron_right,
+                            child: AppIcon(
+                              AppIcons.chevronRight,
                               size: 16,
                               color: colorScheme.primary,
                             ),
@@ -395,7 +384,7 @@ class SavedPlaceNameCard extends StatelessWidget {
                         colorScheme,
                         foregroundColor: colorScheme.onSurfaceVariant,
                       ),
-                      icon: const Icon(LucideIcons.x, size: 16),
+                      icon: const AppIcon(AppIcons.close, size: 16),
                     )
                   : null,
               enabledBorder: OutlineInputBorder(
@@ -427,8 +416,8 @@ class SavedPlaceNameCard extends StatelessWidget {
                   Padding(
                     padding: const EdgeInsets.only(top: 1),
                     child: ExcludeSemantics(
-                      child: Icon(
-                        LucideIcons.circle_alert,
+                      child: AppIcon(
+                        AppIcons.alertCircle,
                         size: 14,
                         color: colorScheme.error,
                       ),
@@ -540,7 +529,7 @@ class _QuickLabelChip extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 ExcludeSemantics(
-                  child: Icon(
+                  child: AppIcon(
                     preset.icon,
                     size: 14,
                     color: isSelected
@@ -665,7 +654,7 @@ class SavedPlaceIconPicker extends StatelessWidget {
                                 ),
                                 alignment: Alignment.center,
                                 child: ExcludeSemantics(
-                                  child: Icon(
+                                  child: AppIcon(
                                     option.icon,
                                     color: selectedIcon == option.icon
                                         ? colorScheme.onPrimary
@@ -811,8 +800,8 @@ class SavedPlaceLocationUnavailableView extends StatelessWidget {
                   border: Border.all(color: colorScheme.outlineVariant),
                 ),
                 alignment: Alignment.center,
-                child: Icon(
-                  LucideIcons.map_pin_off,
+                child: AppIcon(
+                  AppIcons.pinOff,
                   color: colorScheme.onSurfaceVariant,
                   size: 19,
                 ),
@@ -838,7 +827,7 @@ class SavedPlaceLocationUnavailableView extends StatelessWidget {
             TextButton.icon(
               onPressed: onRetry,
               style: AppQuietInteraction.textButtonStyle(colorScheme),
-              icon: const Icon(LucideIcons.refresh_cw, size: 14),
+              icon: const AppIcon(AppIcons.refresh, size: 14),
               label: const Text('Retry'),
             ),
           ],

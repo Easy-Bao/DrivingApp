@@ -7,7 +7,6 @@ import 'dart:ui' show ImageFilter, lerpDouble;
 import 'package:core_domain/core_domain.dart';
 import 'package:design_system/design_system.dart';
 import 'package:flutter/services.dart' show SystemUiOverlayStyle;
-import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:passenger/src/features/profile/presentation/widgets/profile_avatar.dart';
 
@@ -360,7 +359,7 @@ class ProfilePhotoViewer extends StatelessWidget {
                             Colors.transparent,
                           ),
                         ),
-                    icon: const Icon(LucideIcons.x, size: 22),
+                    icon: const AppIcon(AppIcons.close, size: 22),
                   ),
                 ),
                 const SizedBox(width: AppSpacing.sm),
@@ -615,8 +614,8 @@ class ProfilePhotoViewer extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             ExcludeSemantics(
-              child: Icon(
-                LucideIcons.image_off,
+              child: AppIcon(
+                AppIcons.imageOff,
                 size: 32,
                 color: mutedForeground,
               ),

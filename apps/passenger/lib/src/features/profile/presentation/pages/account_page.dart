@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:design_system/design_system.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:passenger/src/features/auth/presentation/bloc/session/session_bloc.dart';
 import 'package:passenger/src/features/profile/presentation/bloc/profile_cubit.dart';
@@ -108,7 +107,7 @@ class AccountPage extends StatelessWidget {
                           label: 'Security',
                           children: [
                             AppSettingsNavigationTile(
-                              icon: LucideIcons.lock,
+                              icon: AppIcons.lock,
                               title: 'Change password',
                               subtitle: 'Other devices will be signed out',
                               onTap: () => unawaited(
@@ -116,7 +115,7 @@ class AccountPage extends StatelessWidget {
                               ),
                             ),
                             AppSettingsNavigationTile(
-                              icon: LucideIcons.user_x,
+                              icon: AppIcons.accountOff,
                               title: 'Delete account',
                               subtitle: 'Remove your account and details',
                               onTap: () => unawaited(
@@ -131,7 +130,7 @@ class AccountPage extends StatelessWidget {
                         label: 'Help and legal',
                         children: [
                           AppSettingsNavigationTile(
-                            icon: LucideIcons.life_buoy,
+                            icon: AppIcons.lifeBuoy,
                             title: 'Help and support',
                             subtitle: 'Common questions and contact',
                             onTap: () => unawaited(
@@ -139,7 +138,7 @@ class AccountPage extends StatelessWidget {
                             ),
                           ),
                           AppSettingsNavigationTile(
-                            icon: LucideIcons.file_text,
+                            icon: AppIcons.fileText,
                             title: 'Terms of Service',
                             subtitle: 'Rules for using EasyRide',
                             onTap: () => unawaited(
@@ -147,7 +146,7 @@ class AccountPage extends StatelessWidget {
                             ),
                           ),
                           AppSettingsNavigationTile(
-                            icon: LucideIcons.shield,
+                            icon: AppIcons.shield,
                             title: 'Privacy Policy',
                             subtitle: 'What is collected and why',
                             onTap: () => unawaited(
@@ -294,8 +293,8 @@ class _AccountProfileCard extends StatelessWidget {
           ),
           if (onTap != null) ...[
             const SizedBox(width: AppSpacing.sm),
-            Icon(
-              LucideIcons.chevron_right,
+            AppIcon(
+              AppIcons.chevronRight,
               size: 18,
               color: colorScheme.onSurfaceVariant,
             ),
