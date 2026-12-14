@@ -107,6 +107,9 @@ func (service *DocumentService) Upload(
 	if err != nil {
 		return domain.Document{}, err
 	}
+	if !documentType.Accepts(contentType) {
+		return domain.Document{}, domain.ErrUnsupportedContentType
+	}
 	checksum := sha256.Sum256(content)
 	key, err := service.storage.Store(ctx, content)
 	if err != nil {
@@ -162,21 +165,25 @@ func (service *DocumentService) deleteReplaced(ctx context.Context, keys []strin
 	}
 }
 
-func (service *DocumentService) Status(ctx context.Context, driverID int) ([]domain.Document, error) {
+func (service *DocumentService) Status(ctx context.Context, driverID int) (domain.Verification, error) {
 	if service == nil {
-		return nil, ErrServiceUnavailable
+		return domain.Verification{}, ErrServiceUnavailable
 	}
 	if driverID <= 0 {
-		return nil, domain.ErrInvalidDocument
+		return domain.Verification{}, domain.ErrInvalidDocument
 	}
 	if service.repository == nil {
-		return nil, ErrServiceUnavailable
+		return domain.Verification{}, ErrServiceUnavailable
 	}
 	documents, err := service.repository.ListByDriver(ctx, driverID, 20)
 	if err != nil {
-		return nil, fmt.Errorf("load driver document status: %w", err)
+		return domain.Verification{}, fmt.Errorf("load driver document status: %w", err)
 	}
-	return slices.Clone(documents), nil
+	verified, err := service.repository.IsDriverVerified(ctx, driverID)
+	if err != nil {
+		return domain.Verification{}, fmt.Errorf("load driver verification: %w", err)
+	}
+	return domain.Verification{Documents: slices.Clone(documents), Verified: verified}, nil
 }
 
 func (service *DocumentService) ReviewQueue(

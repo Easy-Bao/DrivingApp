@@ -90,6 +90,7 @@ type Querier interface {
 	HasActivePassengerRide(ctx context.Context, passengerID int32) (bool, error)
 	HasPendingBidOffer(ctx context.Context, arg HasPendingBidOfferParams) (bool, error)
 	InsertChatMessage(ctx context.Context, arg InsertChatMessageParams) error
+	IsDriverVerified(ctx context.Context, id int32) (bool, error)
 	ListActiveBidSessions(ctx context.Context, expiresAt pgtype.Timestamptz) ([]BidSession, error)
 	ListActiveRidesForDriver(ctx context.Context, driverID pgtype.Int4) ([]ListActiveRidesForDriverRow, error)
 	ListBidOffersBySession(ctx context.Context, sessionID int32) ([]BidOffer, error)

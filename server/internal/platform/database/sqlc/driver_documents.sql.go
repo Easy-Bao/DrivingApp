@@ -123,6 +123,20 @@ func (q *Queries) GetDriverDocumentByID(ctx context.Context, id int32) (DriverDo
 	return i, err
 }
 
+const isDriverVerified = `-- name: IsDriverVerified :one
+SELECT is_verified
+FROM users
+WHERE id = $1
+  AND role = 'driver'
+`
+
+func (q *Queries) IsDriverVerified(ctx context.Context, id int32) (bool, error) {
+	row := q.db.QueryRow(ctx, isDriverVerified, id)
+	var is_verified bool
+	err := row.Scan(&is_verified)
+	return is_verified, err
+}
+
 const listDriverDocumentsByDriverID = `-- name: ListDriverDocumentsByDriverID :many
 SELECT id, driver_id, document_type, storage_key, status, content_type,
     size_bytes, checksum_sha256, created_at, reviewed_at, reviewed_by

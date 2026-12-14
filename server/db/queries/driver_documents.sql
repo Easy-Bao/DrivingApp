@@ -43,6 +43,12 @@ WHERE id = $1
 RETURNING id, driver_id, document_type, storage_key, status, content_type,
     size_bytes, checksum_sha256, created_at, reviewed_at, reviewed_by;
 
+-- name: IsDriverVerified :one
+SELECT is_verified
+FROM users
+WHERE id = $1
+  AND role = 'driver';
+
 -- name: MarkDriverVerifiedWhenDocumentsApproved :execrows
 UPDATE users AS account
 SET is_verified = true,

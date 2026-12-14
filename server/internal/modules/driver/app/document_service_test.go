@@ -43,6 +43,7 @@ type documentRepositoryFake struct {
 	documents map[int]domain.Document
 	createErr error
 	nextID    int
+	verified  bool
 }
 
 func newDocumentRepositoryFake() *documentRepositoryFake {
@@ -92,6 +93,10 @@ func (repository *documentRepositoryFake) ListByDriver(
 		}
 	}
 	return items, nil
+}
+
+func (repository *documentRepositoryFake) IsDriverVerified(context.Context, int) (bool, error) {
+	return repository.verified, nil
 }
 
 func (repository *documentRepositoryFake) ListForReview(
@@ -373,5 +378,45 @@ func TestUploadCleanupUsesBoundedDetachedContextAndReadPreservesCancellation(t *
 	}
 	if errors.Is(err, domain.ErrDocumentCorrupt) {
 		t.Fatalf("transient storage read error must not be reported as ErrDocumentCorrupt: %v", err)
+	}
+}
+
+func TestFacePhotoUploadMustBeAPicture(t *testing.T) {
+	storage := newDocumentStorageFake()
+	service := newDocumentService(
+		newDocumentRepositoryFake(),
+		storage,
+		documentapp.WithContentTypeDetector(testContentTypeDetector),
+		documentapp.WithMaxDocumentBytes(1024),
+	)
+
+	_, err := service.Upload(context.Background(), 3, "face_photo", "application/pdf", validPDF)
+	if !errors.Is(err, domain.ErrUnsupportedContentType) {
+		t.Fatalf("face photo as PDF error = %v, want ErrUnsupportedContentType", err)
+	}
+	if len(storage.objects) != 0 {
+		t.Fatal("a rejected face photo must not be stored")
+	}
+}
+
+func TestStatusReportsDocumentsAndVerification(t *testing.T) {
+	repository := newDocumentRepositoryFake()
+	repository.verified = true
+	service := newDocumentService(
+		repository,
+		newDocumentStorageFake(),
+		documentapp.WithContentTypeDetector(testContentTypeDetector),
+		documentapp.WithMaxDocumentBytes(1024),
+	)
+	if _, err := service.Upload(context.Background(), 3, "driver_license", "application/pdf", validPDF); err != nil {
+		t.Fatal(err)
+	}
+
+	verification, err := service.Status(context.Background(), 3)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !verification.Verified || len(verification.Documents) != 1 {
+		t.Fatalf("verification = %#v, want one document and verified", verification)
 	}
 }

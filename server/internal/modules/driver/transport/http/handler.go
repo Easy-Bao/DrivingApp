@@ -167,13 +167,14 @@ func (handler *Handler) Status(writer http.ResponseWriter, request *http.Request
 	if !handler.ensureService(writer) {
 		return
 	}
-	items, err := handler.service.Status(request.Context(), driverID)
+	verification, err := handler.service.Status(request.Context(), driverID)
 	if err != nil {
 		writeServiceError(writer, err)
 		return
 	}
 	response.JSON(writer, http.StatusOK, map[string]any{
-		"documents": NewDocumentResponses(items),
+		"documents": NewDocumentResponses(verification.Documents),
+		"verified":  verification.Verified,
 	})
 }
 

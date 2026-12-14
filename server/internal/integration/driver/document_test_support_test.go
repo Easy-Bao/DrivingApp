@@ -36,6 +36,10 @@ func (repository *documentRepositoryFake) Get(_ context.Context, id int) (domain
 	return document, nil
 }
 
+func (repository *documentRepositoryFake) IsDriverVerified(context.Context, int) (bool, error) {
+	return false, nil
+}
+
 func (repository *documentRepositoryFake) ListByDriver(
 	_ context.Context,
 	driverID int,

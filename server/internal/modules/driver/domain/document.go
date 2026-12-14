@@ -19,6 +19,7 @@ type Type string
 const (
 	DriverLicense       Type = "driver_license"
 	VehicleRegistration Type = "vehicle_registration"
+	FacePhoto           Type = "face_photo"
 	VehicleInsurance    Type = "vehicle_insurance"
 	GovernmentID        Type = "government_id"
 )
@@ -33,17 +34,24 @@ var (
 )
 
 func RequiredTypes() []Type {
-	return []Type{DriverLicense, VehicleRegistration, VehicleInsurance, GovernmentID}
+	return []Type{DriverLicense, VehicleRegistration, FacePhoto}
 }
 
 func ParseType(value string) (Type, error) {
 	documentType := Type(strings.TrimSpace(value))
 	switch documentType {
-	case DriverLicense, VehicleRegistration, VehicleInsurance, GovernmentID:
+	case DriverLicense, VehicleRegistration, FacePhoto:
 		return documentType, nil
 	default:
 		return "", ErrInvalidDocumentType
 	}
+}
+
+func (documentType Type) Accepts(contentType string) bool {
+	if documentType == FacePhoto {
+		return contentType == "image/jpeg" || contentType == "image/png"
+	}
+	return true
 }
 
 func ParseReviewStatus(value string) (Status, error) {
@@ -68,6 +76,11 @@ type Document struct {
 	ReviewedBy     *int
 }
 
+type Verification struct {
+	Documents []Document
+	Verified  bool
+}
+
 type Content struct {
 	Document Document
 	Bytes    []byte
@@ -78,7 +91,9 @@ func (documentType Type) Label() string {
 	case DriverLicense:
 		return "driver license"
 	case VehicleRegistration:
-		return "vehicle registration"
+		return "vehicle papers"
+	case FacePhoto:
+		return "face photo"
 	case VehicleInsurance:
 		return "vehicle insurance"
 	case GovernmentID:

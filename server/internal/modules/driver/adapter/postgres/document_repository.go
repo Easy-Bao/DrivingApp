@@ -110,6 +110,24 @@ func (repository *DocumentRepository) Get(ctx context.Context, id int) (domain.D
 	return document, nil
 }
 
+func (repository *DocumentRepository) IsDriverVerified(ctx context.Context, driverID int) (bool, error) {
+	if err := repository.validate(); err != nil {
+		return false, err
+	}
+	dbDriverID, err := pgutil.ToPositiveInt32(driverID, "driver id")
+	if err != nil {
+		return false, err
+	}
+	verified, err := repository.queries.IsDriverVerified(ctx, dbDriverID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return false, nil
+	}
+	if err != nil {
+		return false, fmt.Errorf("read driver verification: %w", err)
+	}
+	return verified, nil
+}
+
 func (repository *DocumentRepository) ListByDriver(
 	ctx context.Context,
 	driverID int,
