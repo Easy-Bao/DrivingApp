@@ -274,7 +274,13 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const ValueKey('custom-offer-input')), findsNothing);
-    expect(find.text('Offer ₱40.00'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('custom-offer-trigger')),
+        matching: find.text('₱40.00'),
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('closes a custom offer view with the downward chevron', (
@@ -373,7 +379,13 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const ValueKey('trip-note-input')), findsNothing);
-    expect(find.text('Note added'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('trip-note-trigger')),
+        matching: find.text('Meet me at the side entrance.'),
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets(
@@ -517,7 +529,13 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Tip your driver'), findsNothing);
-    expect(find.text('Tip ₱20.00'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('tip-trigger')),
+        matching: find.text('₱20.00'),
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('shrinks the sheet during dismissal without a lingering panel', (
@@ -628,7 +646,7 @@ void main() {
     semantics.dispose();
   });
 
-  testWidgets('keeps option chips equal width when long labels wrap', (
+  testWidgets('keeps option tiles equal width with a discount and note set', (
     tester,
   ) async {
     tester.view
@@ -644,7 +662,7 @@ void main() {
     );
 
     expect(find.text('Student'), findsOneWidget);
-    expect(find.text('Note added'), findsOneWidget);
+    expect(find.text('Blue gate'), findsOneWidget);
     final widths = [
       for (final key in const [
         'custom-offer-trigger',

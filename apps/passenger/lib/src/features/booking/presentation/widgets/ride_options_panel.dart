@@ -135,62 +135,168 @@ class _RideOptionsPanelState extends State<RideOptionsPanel> {
     return RideFareStatusCard(error: error, onRetryFare: widget.onRetryFare);
   }
 
-  Widget _buildActionButton({
-    required Key key,
-    required String label,
-    required bool isActive,
-    required VoidCallback onTap,
-  }) {
+  Widget _buildFareBlock(BuildContext context) {
     final colors = context.colorScheme;
-    final radius = BorderRadius.circular(AppRadius.md);
-    return Semantics(
-      button: true,
-      selected: isActive,
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          key: key,
-          onTap: onTap,
-          borderRadius: radius,
-          enableFeedback: false,
-          splashFactory: NoSplash.splashFactory,
-          overlayColor: AppQuietInteraction.focusOverlay(
-            colors.primary,
-            alpha: 0.08,
-          ),
-          child: AnimatedContainer(
-            duration: AppMotion.resolveDuration(context, AppMotion.fast),
-            curve: AppMotion.easeOut,
-            constraints: const BoxConstraints(
-              minHeight: AppSize.minimumTouchTarget,
-            ),
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.md,
-              vertical: AppSpacing.sm,
-            ),
-            decoration: BoxDecoration(
-              color: isActive
-                  ? colors.primary.withValues(alpha: 0.05)
-                  : colors.surfaceContainerLowest,
-              borderRadius: radius,
-              border: Border.all(
-                color: isActive ? colors.primary : colors.outlineVariant,
+    final mutedStyle = context.textStyles.bodySmall?.copyWith(
+      color: colors.onSurfaceVariant,
+    );
+    final openDetails = _hasValidFare
+        ? () => _showView(_RideOptionsView.fareDetails)
+        : null;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Total fare', style: mutedStyle),
+              const SizedBox(height: 2),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  formatPesoAmount(widget.totalFare),
+                  key: const ValueKey('total-fare-amount'),
+                  style: context.textStyles.headlineLarge?.tabular.copyWith(
+                    fontSize: 32,
+                    fontWeight: FontWeight.w600,
+                    color: colors.onSurface,
+                    letterSpacing: -0.8,
+                    height: 1.15,
+                  ),
+                ),
               ),
-            ),
-            alignment: Alignment.center,
-            child: Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.center,
-              style: context.textStyles.labelMedium?.tabular.copyWith(
-                fontWeight: FontWeight.w500,
-                color: colors.onSurface,
+              const SizedBox(height: 2),
+              Text('Pay your driver in cash', style: mutedStyle),
+            ],
+          ),
+        ),
+        const SizedBox(width: AppSpacing.md),
+        Semantics(
+          button: true,
+          label: 'Fare details',
+          onTap: openDetails,
+          excludeSemantics: true,
+          child: Material(
+            type: MaterialType.transparency,
+            child: InkWell(
+              key: const ValueKey('fare-summary'),
+              onTap: openDetails,
+              borderRadius: BorderRadius.circular(AppRadius.pill),
+              enableFeedback: false,
+              splashFactory: NoSplash.splashFactory,
+              overlayColor: AppQuietInteraction.focusOverlay(
+                colors.primary,
+                alpha: 0.08,
+              ),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(
+                  minHeight: AppSize.minimumTouchTarget,
+                ),
+                child: Center(
+                  widthFactor: 1,
+                  child: Container(
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.md,
+                      AppSpacing.sm,
+                      AppSpacing.sm,
+                      AppSpacing.sm,
+                    ),
+                    decoration: BoxDecoration(
+                      color: colors.surfaceContainerLow,
+                      borderRadius: BorderRadius.circular(AppRadius.pill),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          'Details',
+                          style: context.textStyles.labelLarge?.copyWith(
+                            fontWeight: FontWeight.w500,
+                            color: colors.onSurface,
+                          ),
+                        ),
+                        const SizedBox(width: 2),
+                        AppIcon(
+                          AppIcons.chevronRight,
+                          size: 16,
+                          color: colors.onSurface,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
               ),
             ),
           ),
         ),
-      ),
+      ],
+    );
+  }
+
+  Widget _buildOptionGrid({
+    required bool hasCustomOffer,
+    required double? enteredFare,
+    required String note,
+  }) {
+    final hasTip = widget.selectedTipAmount > 0;
+    final hasDiscount = widget.selectedDiscount.applies;
+    const gap = SizedBox(width: AppSpacing.sm);
+    return Column(
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: _RideOptionTile(
+                triggerKey: const ValueKey('custom-offer-trigger'),
+                label: 'Offer',
+                value: hasCustomOffer && enteredFare != null
+                    ? formatPesoAmount(enteredFare)
+                    : 'Standard',
+                isActive: hasCustomOffer,
+                onTap: () => _showView(_RideOptionsView.offer),
+              ),
+            ),
+            gap,
+            Expanded(
+              child: _RideOptionTile(
+                triggerKey: const ValueKey('tip-trigger'),
+                label: 'Tip',
+                value: hasTip
+                    ? formatPesoAmount(widget.selectedTipAmount.toDouble())
+                    : 'None',
+                isActive: hasTip,
+                onTap: () => _showView(_RideOptionsView.tip),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        Row(
+          children: [
+            Expanded(
+              child: _RideOptionTile(
+                triggerKey: const ValueKey('fare-discount-trigger'),
+                label: 'Discount',
+                value: hasDiscount ? widget.selectedDiscount.label : 'None',
+                isActive: hasDiscount,
+                onTap: () => _showView(_RideOptionsView.discount),
+              ),
+            ),
+            gap,
+            Expanded(
+              child: _RideOptionTile(
+                triggerKey: const ValueKey('trip-note-trigger'),
+                label: 'Note',
+                value: note.isNotEmpty ? note : 'Add',
+                isActive: note.isNotEmpty,
+                onTap: () => _showView(_RideOptionsView.note),
+              ),
+            ),
+          ],
+        ),
+      ],
     );
   }
 
@@ -228,195 +334,14 @@ class _RideOptionsPanelState extends State<RideOptionsPanel> {
         else if (fareResult == null)
           _buildFareStatus()
         else ...[
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Wrap(
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        Text(
-                          'Total fare',
-                          style: context.textStyles.bodySmall?.copyWith(
-                            color: colors.onSurfaceVariant,
-                          ),
-                        ),
-                        Text(
-                          ' · ',
-                          style: context.textStyles.bodySmall?.copyWith(
-                            color: colors.onSurfaceVariant,
-                          ),
-                        ),
-                        AppIcon(
-                          AppIcons.banknote,
-                          size: 14,
-                          color: colors.onSurfaceVariant,
-                        ),
-                        const SizedBox(width: 4),
-                        Text(
-                          'Cash',
-                          style: context.textStyles.bodySmall?.copyWith(
-                            color: colors.onSurfaceVariant,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      formatPesoAmount(widget.totalFare),
-                      key: const ValueKey('total-fare-amount'),
-                      style: context.textStyles.headlineLarge?.tabular.copyWith(
-                        fontSize: 32,
-                        fontWeight: FontWeight.w600,
-                        color: colors.onSurface,
-                        letterSpacing: -0.8,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Semantics(
-                button: true,
-                label: 'Fare details',
-                onTap: _hasValidFare
-                    ? () => _showView(_RideOptionsView.fareDetails)
-                    : null,
-                excludeSemantics: true,
-                child: Material(
-                  type: MaterialType.transparency,
-                  child: InkWell(
-                    key: const ValueKey('fare-summary'),
-                    onTap: _hasValidFare
-                        ? () => _showView(_RideOptionsView.fareDetails)
-                        : null,
-                    borderRadius: BorderRadius.circular(AppRadius.sm),
-                    enableFeedback: false,
-                    splashFactory: NoSplash.splashFactory,
-                    overlayColor: AppQuietInteraction.focusOverlay(
-                      colors.primary,
-                      alpha: 0.08,
-                    ),
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(
-                        minHeight: AppSize.minimumTouchTarget,
-                      ),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: AppSpacing.sm,
-                          vertical: AppSpacing.md,
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              'Fare details',
-                              style: context.textStyles.labelLarge?.copyWith(
-                                fontWeight: FontWeight.w500,
-                                color: colors.onSurface,
-                                decoration: TextDecoration.underline,
-                              ),
-                            ),
-                            const SizedBox(width: AppSpacing.xs),
-                            AppIcon(
-                              AppIcons.chevronUp,
-                              size: 15,
-                              color: colors.onSurface,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
+          _buildFareBlock(context),
           const SizedBox(height: AppSpacing.lg),
-          LayoutBuilder(
-            builder: (context, constraints) {
-              final offerLabel = hasCustomOffer
-                  ? 'Offer ${formatPesoAmount(enteredFare)}'
-                  : 'Offer';
-              final tipLabel = widget.selectedTipAmount > 0
-                  ? 'Tip ${formatPesoAmount(widget.selectedTipAmount.toDouble())}'
-                  : 'Tip';
-              final noteLabel = note.isNotEmpty ? 'Note added' : 'Note';
-              final hasDiscount = widget.selectedDiscount.applies;
-              final discountLabel = hasDiscount
-                  ? widget.selectedDiscount.label
-                  : 'Discount';
-              final optionTextStyle = context.textStyles.labelMedium?.tabular
-                  .copyWith(fontWeight: FontWeight.w500);
-              final fitsInRow = appLabelsFitSingleLine(
-                context,
-                labels: [offerLabel, tipLabel, discountLabel, noteLabel],
-                maxCellWidth: (constraints.maxWidth - 30) / 4,
-                style: optionTextStyle,
-                horizontalAllowance: AppSpacing.md * 2 + 4,
-              );
-              final offerButton = _buildActionButton(
-                key: const ValueKey('custom-offer-trigger'),
-                label: offerLabel,
-                isActive: hasCustomOffer,
-                onTap: () => _showView(_RideOptionsView.offer),
-              );
-              final tipButton = _buildActionButton(
-                key: const ValueKey('tip-trigger'),
-                label: tipLabel,
-                isActive: widget.selectedTipAmount > 0,
-                onTap: () => _showView(_RideOptionsView.tip),
-              );
-              final discountButton = _buildActionButton(
-                key: const ValueKey('fare-discount-trigger'),
-                label: discountLabel,
-                isActive: hasDiscount,
-                onTap: () => _showView(_RideOptionsView.discount),
-              );
-              final noteButton = _buildActionButton(
-                key: const ValueKey('trip-note-trigger'),
-                label: noteLabel,
-                isActive: note.isNotEmpty,
-                onTap: () => _showView(_RideOptionsView.note),
-              );
-              if (fitsInRow) {
-                return Row(
-                  children: [
-                    Expanded(child: offerButton),
-                    const SizedBox(width: 10),
-                    Expanded(child: tipButton),
-                    const SizedBox(width: 10),
-                    Expanded(child: discountButton),
-                    const SizedBox(width: 10),
-                    Expanded(child: noteButton),
-                  ],
-                );
-              }
-              return Column(
-                children: [
-                  Row(
-                    children: [
-                      Expanded(child: offerButton),
-                      const SizedBox(width: 10),
-                      Expanded(child: tipButton),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  Row(
-                    children: [
-                      Expanded(child: discountButton),
-                      const SizedBox(width: 10),
-                      Expanded(child: noteButton),
-                    ],
-                  ),
-                ],
-              );
-            },
+          _buildOptionGrid(
+            hasCustomOffer: hasCustomOffer,
+            enteredFare: enteredFare,
+            note: note,
           ),
-          const SizedBox(height: AppSpacing.lg),
+          const SizedBox(height: AppSpacing.xl),
         ],
         SizedBox(
           width: double.infinity,
@@ -630,6 +555,89 @@ class _RideOptionsPanelState extends State<RideOptionsPanel> {
                         ),
                       ),
                     ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class const _RideOptionTile({
+  required this.triggerKey,
+  required this.label,
+  required this.value,
+  required this.isActive,
+  required this.onTap,
+}) extends StatelessWidget {
+  final Key triggerKey;
+  final String label;
+  final String value;
+  final bool isActive;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colorScheme;
+    final radius = BorderRadius.circular(AppRadius.lg);
+    return Semantics(
+      button: true,
+      selected: isActive,
+      label: '$label, $value',
+      excludeSemantics: true,
+      onTap: onTap,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          key: triggerKey,
+          onTap: onTap,
+          borderRadius: radius,
+          enableFeedback: false,
+          splashFactory: NoSplash.splashFactory,
+          overlayColor: AppQuietInteraction.focusOverlay(
+            colors.primary,
+            alpha: 0.08,
+          ),
+          child: AnimatedContainer(
+            duration: AppMotion.resolveDuration(context, AppMotion.fast),
+            curve: AppMotion.easeOut,
+            constraints: const BoxConstraints(minHeight: 60),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            decoration: BoxDecoration(
+              color: isActive
+                  ? colors.surfaceContainerLow
+                  : colors.surfaceContainerLowest,
+              borderRadius: radius,
+              border: Border.all(
+                color: isActive ? colors.onSurface : colors.outlineVariant,
+              ),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: context.textStyles.labelMedium?.copyWith(
+                    color: colors.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  value,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: context.textStyles.titleSmall?.tabular.copyWith(
+                    color: isActive
+                        ? colors.onSurface
+                        : colors.onSurfaceVariant,
+                    fontWeight: isActive ? FontWeight.w600 : FontWeight.w500,
                   ),
                 ),
               ],
