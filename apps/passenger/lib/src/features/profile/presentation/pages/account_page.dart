@@ -250,7 +250,6 @@ class _AccountProfileCard extends StatelessWidget {
             imagePath: state.avatarPath,
             image: state.avatar,
             size: 60,
-            heroTag: ProfileRoutes.avatarHeroTag,
           ),
           const SizedBox(width: AppSpacing.lg),
           Expanded(

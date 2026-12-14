@@ -2,7 +2,6 @@ import 'package:core_domain/core_domain.dart';
 import 'package:design_system/design_system.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:passenger/src/features/profile/presentation/widgets/profile_avatar.dart';
-import 'package:passenger/src/features/profile/profile_routes.dart';
 
 class ProfileInfoHero extends StatelessWidget {
   const ProfileInfoHero({
@@ -35,7 +34,6 @@ class ProfileInfoHero extends StatelessWidget {
           imagePath: avatarPath,
           image: avatar,
           size: avatarSize,
-          heroTag: ProfileRoutes.avatarHeroTag,
           hidePhoto: hidePhoto,
           onCameraTap: onPickPhoto,
         ),
