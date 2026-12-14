@@ -149,7 +149,7 @@ Future<void> bootstrapApp() async {
 
 Future<bool> _hasSession(SessionStore sessionService) async {
   try {
-    return await sessionService.hasValidSession();
+    return await sessionService.restoreSessionOnLaunch();
   } catch (_) {
     return false;
   }

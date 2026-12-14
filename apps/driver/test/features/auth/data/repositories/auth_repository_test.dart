@@ -36,6 +36,8 @@ void main() {
         .thenAnswer((_) async {});
     when(() => secureSessionService.saveProfile(any(), any()))
         .thenAnswer((_) async {});
+    when(() => secureSessionService.saveRememberSession(any()))
+        .thenAnswer((_) async {});
   });
 
   test('normalizes numeric driver IDs before persisting the session', () async {
@@ -84,6 +86,34 @@ void main() {
     verify(() => secureSessionService.saveRefreshToken('refresh-jwt-token'))
         .called(1);
     verify(() => secureSessionService.saveDriverId('42')).called(1);
+  });
+
+  test('remembers the session only when asked', () async {
+    when(
+      () => remoteDataSource.postData(
+        AccountAuthEndpoints.login,
+        requestBody: any(named: 'requestBody'),
+      ),
+    ).thenAnswer(
+      (_) async => <String, dynamic>{
+        'token': 'jwt-token',
+        'refreshToken': 'refresh-jwt-token',
+        'user': <String, dynamic>{'id': 42, 'name': 'Test Driver'},
+      },
+    );
+
+    await repository.authenticate(
+      email: 'driver@example.com',
+      password: 'secret-password',
+    );
+    verify(() => secureSessionService.saveRememberSession(false)).called(1);
+
+    await repository.authenticate(
+      email: 'driver@example.com',
+      password: 'secret-password',
+      rememberMe: true,
+    );
+    verify(() => secureSessionService.saveRememberSession(true)).called(1);
   });
 
   test('restarts session handling once a new session is stored', () async {

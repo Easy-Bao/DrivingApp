@@ -6,6 +6,7 @@ abstract interface class AuthRepository {
   Future<Result<AuthCredentials, Failure>> authenticate({
     required String email,
     required String password,
+    bool rememberMe = false,
   });
 
   Future<Result<SignUpResult, Failure>> register({

@@ -37,8 +37,8 @@ void main() {
         ),
       );
 
-      expect(find.text('Remember me'), findsNothing);
-      expect(find.byType(Checkbox), findsNothing);
+      expect(find.text('Remember me'), findsOneWidget);
+      expect(tester.widget<Checkbox>(find.byType(Checkbox)).value, isFalse);
 
       await tester.tap(find.text('Sign in'));
       await tester.pumpAndSettle();
@@ -228,4 +228,39 @@ void main() {
       expect(find.byType(AppErrorBanner), findsOneWidget);
     },
   );
+
+  testWidgets('signs in with remember me when it is ticked', (tester) async {
+    when(
+      () => repository.authenticate(
+        email: 'driver@example.com',
+        password: 'password123',
+        rememberMe: true,
+      ),
+    ).thenAnswer((_) async => const Err(InvalidCredentialsFailure()));
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.main,
+        home: SignInPage(signInBloc: SignInBloc(repository)),
+      ),
+    );
+
+    await tester.enterText(find.byType(TextField).first, 'driver@example.com');
+    await tester.enterText(find.byType(TextField).last, 'password123');
+    await tester.tap(
+      find.byKey(const ValueKey<String>('driver-signin-remember-me')),
+    );
+    await tester.pump();
+    expect(tester.widget<Checkbox>(find.byType(Checkbox)).value, isTrue);
+
+    await tester.tap(find.text('Sign in'));
+    await tester.pumpAndSettle();
+
+    verify(
+      () => repository.authenticate(
+        email: 'driver@example.com',
+        password: 'password123',
+        rememberMe: true,
+      ),
+    ).called(1);
+  });
 }

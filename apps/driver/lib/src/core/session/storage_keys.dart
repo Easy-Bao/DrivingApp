@@ -14,6 +14,7 @@ abstract final class StorageKeys {
   static const String driverLastActive = 'driver_last_active';
   static const String passengerId = 'passenger_id';
   static const String activeRideId = 'active_ride_id';
+  static const String rememberSession = 'remember_session';
   static const String welcomeSeen = 'driver_welcome_seen_v1';
 
   static const List<String> signedInKeys = [
@@ -26,6 +27,7 @@ abstract final class StorageKeys {
     driverLastActive,
     passengerId,
     activeRideId,
+    rememberSession,
   ];
 
   static const List<String> profileCacheKeys = [

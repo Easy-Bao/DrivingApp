@@ -96,6 +96,28 @@ class SessionStore({FlutterSecureStorage? storage, this._preferences})
     await Future.wait(StorageKeys.profileCacheKeys.map(preferences.remove));
   }
 
+  Future<void> saveRememberSession(bool remember) async {
+    await _storage.write(
+      key: StorageKeys.rememberSession,
+      value: remember.toString(),
+    );
+  }
+
+  Future<bool> readRememberSession() async {
+    final value = await _storage.read(key: StorageKeys.rememberSession);
+    return value?.toLowerCase() != 'false';
+  }
+
+  Future<bool> restoreSessionOnLaunch() async {
+    if (!await hasValidSession()) return false;
+    if (await readRememberSession()) return true;
+    final activeRideId = (await readActiveRideId())?.trim() ?? '';
+    if (activeRideId.isNotEmpty) return true;
+    if (await readDriverOnlineStatus() == true) return true;
+    await clearSession();
+    return false;
+  }
+
   Future<bool> hasValidSession() async {
     final token = await readToken();
     final driverId = await readDriverId();

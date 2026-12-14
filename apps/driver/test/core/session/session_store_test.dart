@@ -189,4 +189,73 @@ void main() {
       verify(() => storage.delete(key: key)).called(1);
     }
   });
+
+  group('restoring the session on launch', () {
+    void stubSession({String? remember, String? activeRideId, String? online}) {
+      when(() => storage.read(key: StorageKeys.accessToken))
+          .thenAnswer((_) async => 'jwt-token');
+      when(() => storage.read(key: StorageKeys.driverId))
+          .thenAnswer((_) async => 'driver-1');
+      when(() => storage.read(key: StorageKeys.rememberSession))
+          .thenAnswer((_) async => remember);
+      when(() => storage.read(key: StorageKeys.activeRideId))
+          .thenAnswer((_) async => activeRideId);
+      when(() => storage.read(key: StorageKeys.driverOnlineStatus))
+          .thenAnswer((_) async => online);
+    }
+
+    test('keeps a remembered session', () async {
+      stubSession(remember: 'true');
+
+      expect(await sessionService.restoreSessionOnLaunch(), isTrue);
+      verifyNever(() => storage.delete(key: StorageKeys.accessToken));
+    });
+
+    test('treats sessions saved before remember me as remembered', () async {
+      stubSession();
+
+      expect(await sessionService.restoreSessionOnLaunch(), isTrue);
+      verifyNever(() => storage.delete(key: StorageKeys.accessToken));
+    });
+
+    test('signs out a session that was not remembered', () async {
+      stubSession(remember: 'false');
+
+      expect(await sessionService.restoreSessionOnLaunch(), isFalse);
+      for (final key in StorageKeys.signedInKeys) {
+        verify(() => storage.delete(key: key)).called(1);
+      }
+    });
+
+    test('keeps a forgotten session during a trip', () async {
+      stubSession(remember: 'false', activeRideId: 'ride-1');
+
+      expect(await sessionService.restoreSessionOnLaunch(), isTrue);
+      verifyNever(() => storage.delete(key: StorageKeys.accessToken));
+    });
+
+    test('keeps a forgotten session while the driver is online', () async {
+      stubSession(remember: 'false', online: 'true');
+
+      expect(await sessionService.restoreSessionOnLaunch(), isTrue);
+      verifyNever(() => storage.delete(key: StorageKeys.accessToken));
+    });
+
+    test('reports no session when nothing is stored', () async {
+      when(() => storage.read(key: StorageKeys.accessToken))
+          .thenAnswer((_) async => null);
+      when(() => storage.read(key: StorageKeys.driverId))
+          .thenAnswer((_) async => null);
+
+      expect(await sessionService.restoreSessionOnLaunch(), isFalse);
+    });
+  });
+
+  test('saves the remember me choice', () async {
+    await sessionService.saveRememberSession(false);
+
+    verify(
+      () => storage.write(key: StorageKeys.rememberSession, value: 'false'),
+    ).called(1);
+  });
 }

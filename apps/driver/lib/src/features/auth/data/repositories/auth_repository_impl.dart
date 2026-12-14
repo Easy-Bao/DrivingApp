@@ -33,13 +33,14 @@ final class AuthRepositoryImpl({
   Future<Result<AuthCredentials, Failure>> authenticate({
     required String email,
     required String password,
+    bool rememberMe = false,
   }) async {
     try {
       final response = await _remoteDataSource.postData(
         AccountAuthEndpoints.login,
         requestBody: {'email': email, 'password': password, 'role': 'driver'},
       );
-      return Ok(await _startSession(response));
+      return Ok(await _startSession(response, remember: rememberMe));
     } catch (error) {
       if (error case ServerException(statusCode: 401 || 403)) {
         return const Err(InvalidCredentialsFailure());
@@ -79,7 +80,9 @@ final class AuthRepositoryImpl({
           ),
         );
       }
-      return Ok(SignUpAuthenticated(await _startSession(response)));
+      return Ok(
+        SignUpAuthenticated(await _startSession(response, remember: true)),
+      );
     } catch (error) {
       if (error case ServerException(statusCode: 409)) {
         return const Err(ValidationFailure(_alreadyRegistered));
@@ -107,7 +110,7 @@ final class AuthRepositoryImpl({
         AccountAuthEndpoints.verifyOtp,
         requestBody: {'email': email, 'code': code},
       );
-      return Ok(await _startSession(response));
+      return Ok(await _startSession(response, remember: true));
     } catch (error) {
       final failure = FailureMapper.fromException(
         error,
@@ -188,9 +191,13 @@ final class AuthRepositoryImpl({
     }
   }
 
-  Future<AuthCredentials> _startSession(Map<String, dynamic> response) async {
+  Future<AuthCredentials> _startSession(
+    Map<String, dynamic> response, {
+    required bool remember,
+  }) async {
     final session = _sessionFrom(response);
     await _persistSession(session);
+    await _secureSessionService.saveRememberSession(remember);
     _onSessionStarted?.call();
     return session.credentials;
   }

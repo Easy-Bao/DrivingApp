@@ -46,6 +46,7 @@ class _SigninPageContentState extends State<_SigninPageContent> {
   final _passwordFocus = FocusNode();
 
   bool _isPasswordVisible = false;
+  bool _rememberMe = false;
   late bool _showSessionExpiredNotice = widget.sessionExpired;
   String? _emailError;
   String? _passwordError;
@@ -87,8 +88,13 @@ class _SigninPageContentState extends State<_SigninPageContent> {
       setState(() => _showSessionExpiredNotice = false);
     }
 
-    BlocProvider.of<SignInBloc>(context)
-        .add(SignInSubmitted(email: email, password: password));
+    BlocProvider.of<SignInBloc>(context).add(
+      SignInSubmitted(
+        email: email,
+        password: password,
+        rememberMe: _rememberMe,
+      ),
+    );
   }
 
   @override
@@ -241,17 +247,7 @@ class _SigninPageContentState extends State<_SigninPageContent> {
               ),
             ),
             const SizedBox(height: AppSpacing.xs),
-            Align(
-              alignment: Alignment.centerRight,
-              child: TextButton(
-                onPressed: isLoading
-                    ? null
-                    : () => unawaited(
-                        const ForgotPasswordRoute().push<void>(context),
-                      ),
-                child: const Text('Forgot password?'),
-              ),
-            ),
+            _buildSignInOptions(context, isLoading),
             const SizedBox(height: AppSpacing.lg),
             FilledButton(
               onPressed: isLoading ? null : () => _submitSignIn(context),
@@ -291,6 +287,73 @@ class _SigninPageContentState extends State<_SigninPageContent> {
           ],
         );
       },
+    );
+  }
+
+  Widget _buildSignInOptions(BuildContext context, bool isLoading) {
+    final remember = Semantics(
+      checked: _rememberMe,
+      child: TextButton(
+        key: const ValueKey<String>('driver-signin-remember-me'),
+        onPressed: isLoading
+            ? null
+            : () => setState(() => _rememberMe = !_rememberMe),
+        style:
+            TextButton.styleFrom(
+              padding: EdgeInsets.zero,
+              minimumSize: const Size(0, AppSize.minimumTouchTarget),
+              splashFactory: NoSplash.splashFactory,
+            ).copyWith(
+              overlayColor: AppQuietInteraction.focusOverlay(
+                context.colorScheme.primary,
+              ),
+            ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ExcludeSemantics(
+              child: ExcludeFocus(
+                child: IgnorePointer(
+                  child: Checkbox(
+                    value: _rememberMe,
+                    onChanged: isLoading
+                        ? null
+                        : (value) =>
+                              setState(() => _rememberMe = value ?? false),
+                  ),
+                ),
+              ),
+            ),
+            const Flexible(child: Text('Remember me')),
+          ],
+        ),
+      ),
+    );
+    final forgot = TextButton(
+      onPressed: isLoading
+          ? null
+          : () => unawaited(const ForgotPasswordRoute().push<void>(context)),
+      child: const Text('Forgot password?'),
+    );
+    if (MediaQuery.sizeOf(context).width < 348 ||
+        MediaQuery.textScalerOf(context).scale(14) > 20) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Align(alignment: Alignment.centerLeft, child: remember),
+          Align(alignment: Alignment.centerRight, child: forgot),
+        ],
+      );
+    }
+    return Row(
+      children: [
+        Expanded(
+          child: Align(alignment: Alignment.centerLeft, child: remember),
+        ),
+        Expanded(
+          child: Align(alignment: Alignment.centerRight, child: forgot),
+        ),
+      ],
     );
   }
 }
