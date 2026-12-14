@@ -118,7 +118,7 @@ class _AccountPageState extends State<AccountPage> {
                             ),
                             const SizedBox(height: AppSpacing.xxl),
                             AppSettingsSection(
-                              label: 'Driver details',
+                              label: 'Driving',
                               children: [
                                 AppSettingsNavigationTile(
                                   icon: AppIcons.carFront,
@@ -131,8 +131,6 @@ class _AccountPageState extends State<AccountPage> {
                                 AppSettingsNavigationTile(
                                   icon: AppIcons.fileCheck,
                                   title: 'Documents',
-                                  subtitle:
-                                      'License, registration, insurance, ID',
                                   onTap: () => unawaited(
                                     const DriverDocumentsRoute().push<void>(
                                       context,
@@ -142,20 +140,8 @@ class _AccountPageState extends State<AccountPage> {
                                 AppSettingsNavigationTile(
                                   icon: AppIcons.trendingUp,
                                   title: 'Performance',
-                                  subtitle: 'Ratings and trip reliability',
                                   onTap: () => unawaited(
                                     const DriverPerformanceRoute().push<void>(
-                                      context,
-                                    ),
-                                  ),
-                                ),
-                                AppSettingsNavigationTile(
-                                  icon: AppIcons.bell,
-                                  title: 'Notifications',
-                                  subtitle:
-                                      'Document reviews and account updates',
-                                  onTap: () => unawaited(
-                                    const DriverNotificationsRoute().push<void>(
                                       context,
                                     ),
                                   ),
@@ -164,12 +150,20 @@ class _AccountPageState extends State<AccountPage> {
                             ),
                             const SizedBox(height: AppSpacing.xxl),
                             AppSettingsSection(
-                              label: 'Security',
+                              label: 'Account',
                               children: [
+                                AppSettingsNavigationTile(
+                                  icon: AppIcons.bell,
+                                  title: 'Notifications',
+                                  onTap: () => unawaited(
+                                    const DriverNotificationsRoute().push<void>(
+                                      context,
+                                    ),
+                                  ),
+                                ),
                                 AppSettingsNavigationTile(
                                   icon: AppIcons.lock,
                                   title: 'Change password',
-                                  subtitle: 'Other devices will be signed out',
                                   onTap: () => unawaited(
                                     const DriverChangePasswordRoute()
                                         .push<void>(context),
@@ -178,7 +172,6 @@ class _AccountPageState extends State<AccountPage> {
                                 AppSettingsNavigationTile(
                                   icon: AppIcons.accountOff,
                                   title: 'Delete account',
-                                  subtitle: 'Remove your account and details',
                                   onTap: () => unawaited(
                                     const DriverDeleteAccountRoute().push<void>(
                                       context,
@@ -194,7 +187,6 @@ class _AccountPageState extends State<AccountPage> {
                                 AppSettingsNavigationTile(
                                   icon: AppIcons.lifeBuoy,
                                   title: 'Help and support',
-                                  subtitle: 'Common questions and contact',
                                   onTap: () => unawaited(
                                     const DriverHelpAndSupportRoute()
                                         .push<void>(context),
@@ -203,7 +195,6 @@ class _AccountPageState extends State<AccountPage> {
                                 AppSettingsNavigationTile(
                                   icon: AppIcons.fileText,
                                   title: 'Terms of Service',
-                                  subtitle: 'Rules for using EasyRide',
                                   onTap: () => unawaited(
                                     const DriverTermsOfServiceRoute()
                                         .push<void>(context),
@@ -212,7 +203,6 @@ class _AccountPageState extends State<AccountPage> {
                                 AppSettingsNavigationTile(
                                   icon: AppIcons.shield,
                                   title: 'Privacy Policy',
-                                  subtitle: 'What is collected and why',
                                   onTap: () => unawaited(
                                     const DriverPrivacyPolicyRoute().push<void>(
                                       context,

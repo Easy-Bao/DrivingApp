@@ -33,4 +33,29 @@ void main() {
     await tester.tap(destination);
     expect(tapped, isTrue);
   });
+
+  testWidgets('a destination without a subtitle reads only its title', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ThemeData(useMaterial3: true),
+        home: Scaffold(
+          body: AppSettingsNavigationTile(
+            icon: AppIcons.lock,
+            title: 'Change password',
+            onTap: () {},
+          ),
+        ),
+      ),
+    );
+
+    final destination = find.byKey(
+      const ValueKey<String>('settings-destination-Change password'),
+    );
+    expect(tester.getSize(destination).height, greaterThanOrEqualTo(48));
+    expect(find.bySemanticsLabel('Change password'), findsOneWidget);
+    semantics.dispose();
+  });
 }

@@ -57,22 +57,23 @@ class const AppSettingsNavigationTile({
   super.key,
   required this.icon,
   required this.title,
-  required this.subtitle,
+  this.subtitle,
   required this.onTap,
 }) extends StatelessWidget {
   final IconData icon;
   final String title;
-  final String subtitle;
+  final String? subtitle;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final colorScheme = context.colorScheme;
     final textTheme = Theme.of(context).textTheme;
+    final subtitle = this.subtitle;
 
     return Semantics(
       button: true,
-      label: '$title. $subtitle',
+      label: subtitle == null ? title : '$title. $subtitle',
       child: InkWell(
         key: ValueKey<String>('settings-destination-$title'),
         onTap: onTap,
@@ -84,11 +85,11 @@ class const AppSettingsNavigationTile({
         overlayColor: AppQuietInteraction.focusOverlay(colorScheme.primary),
         borderRadius: BorderRadius.circular(AppRadius.md),
         child: ConstrainedBox(
-          constraints: const BoxConstraints(
-            minHeight: AppSize.minimumTouchTarget + 18,
+          constraints: BoxConstraints(
+            minHeight: AppSize.minimumTouchTarget + (subtitle == null ? 8 : 18),
           ),
           child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 14),
+            padding: EdgeInsets.symmetric(vertical: subtitle == null ? 10 : 14),
             child: Row(
               children: [
                 ExcludeSemantics(
@@ -122,14 +123,16 @@ class const AppSettingsNavigationTile({
                             color: colorScheme.onSurface,
                           ),
                         ),
-                        const SizedBox(height: 2),
-                        Text(
-                          subtitle,
-                          style: textTheme.bodySmall?.copyWith(
-                            color: colorScheme.onSurfaceVariant,
-                            height: 1.4,
+                        if (subtitle != null) ...[
+                          const SizedBox(height: 2),
+                          Text(
+                            subtitle,
+                            style: textTheme.bodySmall?.copyWith(
+                              color: colorScheme.onSurfaceVariant,
+                              height: 1.4,
+                            ),
                           ),
-                        ),
+                        ],
                       ],
                     ),
                   ),

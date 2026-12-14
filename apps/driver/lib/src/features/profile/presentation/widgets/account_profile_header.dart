@@ -88,14 +88,6 @@ class const AccountProfileHeader({
                             ),
                           ),
                         ],
-                        const SizedBox(height: AppSpacing.sm),
-                        Text(
-                          'Personal details',
-                          style: textStyles.labelLarge?.copyWith(
-                            fontWeight: FontWeight.w500,
-                            color: colorScheme.primary,
-                          ),
-                        ),
                       ],
                     ),
                   ),

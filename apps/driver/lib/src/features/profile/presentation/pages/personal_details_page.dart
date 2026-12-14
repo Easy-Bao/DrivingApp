@@ -157,16 +157,6 @@ class const _PersonalDetailsHeader({required this.account})
     extends StatelessWidget {
   final AccountSnapshot account;
 
-  String _initials(String name) {
-    final trimmed = name.trim();
-    if (trimmed.isEmpty) return 'D';
-    final parts = trimmed.split(RegExp(r'\s+'));
-    if (parts.length >= 2) {
-      return '${parts.first[0]}${parts.last[0]}'.toUpperCase();
-    }
-    return parts.first[0].toUpperCase();
-  }
-
   @override
   Widget build(BuildContext context) {
     final colorScheme = context.colorScheme;
@@ -184,7 +174,7 @@ class const _PersonalDetailsHeader({required this.account})
           ),
           alignment: Alignment.center,
           child: Text(
-            _initials(account.name),
+            account.initials.isEmpty ? 'D' : account.initials,
             style: textStyles.headlineSmall?.copyWith(
               color: colorScheme.onSurface,
               fontWeight: FontWeight.w600,
