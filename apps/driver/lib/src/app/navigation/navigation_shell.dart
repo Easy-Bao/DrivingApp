@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:design_system/design_system.dart';
 import 'package:driver/src/app/navigation/driver_bottom_navigation.dart';
+import 'package:driver/src/features/profile/presentation/bloc/account/account_cubit.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -31,9 +34,11 @@ class const ShellLayout({
   super.key,
   required this.navigationShell,
   required this.navigationCoordinator,
+  this.accountCubit,
 }) extends StatefulWidget {
   final StatefulNavigationShell navigationShell;
   final TabNavigationCoordinator navigationCoordinator;
+  final AccountCubit? accountCubit;
 
   @override
   State<ShellLayout> createState() => _ShellLayoutState();
@@ -47,6 +52,10 @@ class _ShellLayoutState extends State<ShellLayout> {
       widget.navigationShell.currentIndex,
     );
     widget.navigationCoordinator.addListener(_onNavigationChanged);
+    final accountCubit = widget.accountCubit;
+    if (accountCubit != null && accountCubit.state.account.isEmpty) {
+      unawaited(accountCubit.load());
+    }
   }
 
   @override
@@ -80,6 +89,7 @@ class _ShellLayoutState extends State<ShellLayout> {
                   ShellNavigationRail(
                     selectedIndex: selectedIndex,
                     onDestinationSelected: _onItemTapped,
+                    accountCubit: widget.accountCubit,
                   ),
                   const VerticalDivider(width: 1),
                   Expanded(child: widget.navigationShell),
@@ -92,6 +102,7 @@ class _ShellLayoutState extends State<ShellLayout> {
                 selectedIndex: selectedIndex,
                 onDestinationSelected: _onItemTapped,
                 pagePosition: widget.navigationCoordinator.pagePosition,
+                accountCubit: widget.accountCubit,
               ),
       ),
     );

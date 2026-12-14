@@ -10,16 +10,6 @@ class const AccountProfileHeader({
   final AccountSnapshot account;
   final VoidCallback onTap;
 
-  String _initials(String name) {
-    final trimmedName = name.trim();
-    if (trimmedName.isEmpty) return 'D';
-    final parts = trimmedName.split(RegExp(r'\s+'));
-    if (parts.length >= 2) {
-      return '${parts.first[0]}${parts.last[0]}'.toUpperCase();
-    }
-    return parts.first[0].toUpperCase();
-  }
-
   @override
   Widget build(BuildContext context) {
     final displayName = account.name.isEmpty ? 'Driver' : account.name;
@@ -63,7 +53,7 @@ class const AccountProfileHeader({
                       ),
                       alignment: Alignment.center,
                       child: Text(
-                        _initials(displayName),
+                        account.initials.isEmpty ? 'D' : account.initials,
                         style: textStyles.titleLarge?.copyWith(
                           color: colorScheme.onSurface,
                           fontWeight: FontWeight.w600,

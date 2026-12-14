@@ -58,6 +58,7 @@ class DriverShellRouteData extends StatefulShellRouteData {
   ) => ShellLayout(
     navigationShell: navigationShell,
     navigationCoordinator: context.dependencies.tabNavigationCoordinator,
+    accountCubit: context.dependencies.profile.accountCubit,
   );
 
   static Widget $navigatorContainerBuilder(
