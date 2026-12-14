@@ -69,72 +69,35 @@ class const NotificationsPage({super.key, this.now}) extends StatelessWidget {
                       curve: AppMotion.easeOut,
                       alignment: Alignment.topCenter,
                       child: (state.hasUnread || state.hasMore)
-                          ? Align(
-                              alignment: Alignment.centerRight,
-                              child: TextButton(
-                                key: const ValueKey<String>(
-                                  'driver-notifications-read-all',
-                                ),
-                                style: AppQuietInteraction.textButtonStyle(
-                                  colorScheme,
-                                ),
-                                onPressed: () => unawaited(cubit.markAllRead()),
-                                child: const Text('Mark all read'),
-                              ),
+                          ? _UnreadBar(
+                              unreadCount: state.items
+                                  .where((item) => !item.isRead)
+                                  .length,
+                              onMarkAllRead: () =>
+                                  unawaited(cubit.markAllRead()),
                             )
                           : const SizedBox.shrink(),
                     ),
                     if (state.isLoading && state.items.isEmpty)
                       const _NotificationsLoadingSkeleton()
                     else if (state.hasLoaded && state.items.isEmpty)
-                      Padding(
-                        padding: const EdgeInsets.only(top: AppSpacing.xxxl),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            ExcludeSemantics(
-                              child: Container(
-                                width: 52,
-                                height: 52,
-                                decoration: BoxDecoration(
-                                  color: colorScheme.surfaceContainerHighest,
-                                  shape: BoxShape.circle,
-                                ),
-                                alignment: Alignment.center,
-                                child: AppIcon(
-                                  AppIcons.bell,
-                                  size: 22,
-                                  color: colorScheme.onSurfaceVariant,
-                                ),
-                              ),
+                      const _NotificationsEmpty(),
+                    for (final group in groupNotificationsByDay(
+                      state.items,
+                      clock,
+                    )) ...[
+                      _GroupLabel(group.label),
+                      for (final notification in group.items)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                          child: _NotificationRow(
+                            notification: notification,
+                            timeLabel: notificationTimeLabel(
+                              notification.createdAt,
+                              clock,
                             ),
-                            const SizedBox(height: AppSpacing.md),
-                            Text(
-                              'No notifications yet.',
-                              textAlign: TextAlign.center,
-                              style: context.textStyles.bodyMedium?.copyWith(
-                                color: colorScheme.onSurfaceVariant,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    for (var i = 0; i < state.items.length; i++) ...[
-                      _NotificationRow(
-                        notification: state.items[i],
-                        timeLabel: notificationTimeLabel(
-                          state.items[i].createdAt,
-                          clock,
-                        ),
-                        onTap: () =>
-                            unawaited(cubit.markRead(state.items[i].id)),
-                      ),
-                      if (i != state.items.length - 1)
-                        Divider(
-                          height: 1,
-                          thickness: 1,
-                          color: colorScheme.outlineVariant.withValues(
-                            alpha: 0.65,
+                            onTap: () =>
+                                unawaited(cubit.markRead(notification.id)),
                           ),
                         ),
                     ],
@@ -198,6 +161,128 @@ String notificationTimeLabel(DateTime? at, DateTime now) {
   return at.year == now.year ? day : '$day, ${at.year}';
 }
 
+typedef NotificationGroup = ({String label, List<DriverNotification> items});
+
+List<NotificationGroup> groupNotificationsByDay(
+  List<DriverNotification> items,
+  DateTime now,
+) {
+  final today = <DriverNotification>[];
+  final earlier = <DriverNotification>[];
+  for (final item in items) {
+    final at = item.createdAt?.toLocal();
+    final isToday =
+        at != null &&
+        at.year == now.year &&
+        at.month == now.month &&
+        at.day == now.day;
+    (isToday ? today : earlier).add(item);
+  }
+  return [
+    if (today.isNotEmpty) (label: 'Today', items: today),
+    if (earlier.isNotEmpty) (label: 'Earlier', items: earlier),
+  ];
+}
+
+class const _UnreadBar({required this.unreadCount, required this.onMarkAllRead})
+    extends StatelessWidget {
+  final int unreadCount;
+  final VoidCallback onMarkAllRead;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = context.colorScheme;
+    return Row(
+      children: [
+        Expanded(
+          child: Text(
+            unreadCount == 0 ? '' : '$unreadCount unread',
+            style: context.textStyles.bodyMedium?.tabular.copyWith(
+              color: colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ),
+        TextButton(
+          key: const ValueKey<String>('driver-notifications-read-all'),
+          style: AppQuietInteraction.textButtonStyle(colorScheme),
+          onPressed: onMarkAllRead,
+          child: const Text('Mark all read'),
+        ),
+      ],
+    );
+  }
+}
+
+class const _GroupLabel(this.label) extends StatelessWidget {
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(top: AppSpacing.md, bottom: AppSpacing.sm),
+      child: Semantics(
+        header: true,
+        child: Text(
+          label,
+          style: context.textStyles.titleSmall?.copyWith(
+            fontWeight: FontWeight.w600,
+            color: context.colorScheme.onSurface,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class const _NotificationsEmpty() extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = context.colorScheme;
+    final textStyles = context.textStyles;
+    return Padding(
+      padding: const EdgeInsets.only(top: AppSpacing.xxxl),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ExcludeSemantics(
+            child: Container(
+              width: 52,
+              height: 52,
+              decoration: BoxDecoration(
+                color: colorScheme.surfaceContainerHighest,
+                shape: BoxShape.circle,
+              ),
+              alignment: Alignment.center,
+              child: AppIcon(
+                AppIcons.bell,
+                size: 22,
+                color: colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          Text(
+            'No notifications yet',
+            textAlign: TextAlign.center,
+            style: textStyles.titleMedium?.copyWith(
+              fontWeight: FontWeight.w500,
+              color: colorScheme.onSurface,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            'Document reviews and account updates will show up here.',
+            textAlign: TextAlign.center,
+            style: textStyles.bodyMedium?.copyWith(
+              color: colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class const _NotificationRow({
   required this.notification,
   required this.timeLabel,
@@ -212,82 +297,93 @@ class const _NotificationRow({
     final colorScheme = context.colorScheme;
     final textStyles = context.textStyles;
     final unread = !notification.isRead;
+    final radius = BorderRadius.circular(AppRadius.lg);
     return Semantics(
       button: unread,
       label: unread ? 'Unread' : null,
-      child: InkWell(
-        onTap: unread ? onTap : null,
-        enableFeedback: false,
-        splashFactory: NoSplash.splashFactory,
-        overlayColor: AppQuietInteraction.focusOverlay(colorScheme.primary),
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(
-            minHeight: AppSize.minimumTouchTarget,
+      child: AnimatedContainer(
+        duration: AppMotion.resolveDuration(context, AppMotion.fast),
+        curve: AppMotion.easeOut,
+        decoration: BoxDecoration(
+          color: unread
+              ? colorScheme.primary.withValues(alpha: 0.06)
+              : colorScheme.surfaceContainerLowest,
+          borderRadius: radius,
+          border: Border.all(
+            color: unread
+                ? colorScheme.primary.withValues(alpha: 0.25)
+                : colorScheme.outlineVariant.withValues(alpha: 0.65),
           ),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.xs,
-              vertical: AppSpacing.md,
-            ),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.only(top: 6),
-                  child: ExcludeSemantics(
-                    child: AnimatedOpacity(
-                      opacity: unread ? 1.0 : 0.0,
-                      duration: AppMotion.resolveDuration(
-                        context,
-                        AppMotion.fast,
-                      ),
-                      curve: AppMotion.easeOut,
-                      child: Container(
-                        width: 8,
-                        height: 8,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: colorScheme.primary,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.md),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        notification.title,
-                        style: textStyles.titleSmall?.copyWith(
-                          fontWeight: unread
-                              ? FontWeight.w600
-                              : FontWeight.w500,
-                          color: colorScheme.onSurface,
-                        ),
-                      ),
-                      const SizedBox(height: AppSpacing.xs),
-                      Text(
-                        notification.body,
-                        style: textStyles.bodyMedium?.copyWith(
-                          color: colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                      if (timeLabel.isNotEmpty) ...[
-                        const SizedBox(height: AppSpacing.xs),
-                        Text(
-                          timeLabel,
-                          style: textStyles.bodySmall?.tabular.copyWith(
-                            color: colorScheme.onSurfaceVariant,
+        ),
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            onTap: unread ? onTap : null,
+            enableFeedback: false,
+            splashFactory: NoSplash.splashFactory,
+            overlayColor: AppQuietInteraction.focusOverlay(colorScheme.primary),
+            borderRadius: radius,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(
+                minHeight: AppSize.minimumTouchTarget,
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(AppSpacing.md),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (unread) ...[
+                          Padding(
+                            padding: const EdgeInsets.only(top: 6),
+                            child: ExcludeSemantics(
+                              child: Container(
+                                width: 8,
+                                height: 8,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: colorScheme.primary,
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: AppSpacing.sm),
+                        ],
+                        Expanded(
+                          child: Text(
+                            notification.title,
+                            style: textStyles.titleSmall?.copyWith(
+                              fontWeight: unread
+                                  ? FontWeight.w600
+                                  : FontWeight.w500,
+                              color: colorScheme.onSurface,
+                            ),
                           ),
                         ),
+                        if (timeLabel.isNotEmpty) ...[
+                          const SizedBox(width: AppSpacing.sm),
+                          Text(
+                            timeLabel,
+                            style: textStyles.bodySmall?.tabular.copyWith(
+                              color: colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
                       ],
-                    ],
-                  ),
+                    ),
+                    const SizedBox(height: AppSpacing.xs),
+                    Text(
+                      notification.body,
+                      style: textStyles.bodyMedium?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                        height: 1.4,
+                      ),
+                    ),
+                  ],
                 ),
-              ],
+              ),
             ),
           ),
         ),
@@ -299,47 +395,45 @@ class const _NotificationRow({
 class const _NotificationsLoadingSkeleton() extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
-    final hairlineColor = context.colorScheme.outlineVariant.withValues(
-      alpha: 0.65,
-    );
+    final colorScheme = context.colorScheme;
     return ExcludeSemantics(
       child: Skeletonizer.zone(
         key: const ValueKey<String>('driver-notifications-loading-skeleton'),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            for (var index = 0; index < 3; index++) ...[
-              const Padding(
-                padding: EdgeInsets.symmetric(
-                  horizontal: AppSpacing.xs,
-                  vertical: AppSpacing.md,
+            const Padding(
+              padding: EdgeInsets.only(
+                top: AppSpacing.md,
+                bottom: AppSpacing.sm,
+              ),
+              child: Bone.text(width: 56, fontSize: 14),
+            ),
+            for (var index = 0; index < 3; index++)
+              Container(
+                margin: const EdgeInsets.only(bottom: AppSpacing.sm),
+                padding: const EdgeInsets.all(AppSpacing.md),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(AppRadius.lg),
+                  border: Border.all(
+                    color: colorScheme.outlineVariant.withValues(alpha: 0.65),
+                  ),
                 ),
-                child: Row(
+                child: const Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Padding(
-                      padding: EdgeInsets.only(top: 6),
-                      child: Bone.circle(size: 8),
+                    Row(
+                      children: [
+                        Expanded(child: Bone.text(width: 150, fontSize: 14)),
+                        SizedBox(width: AppSpacing.sm),
+                        Bone.text(width: 48, fontSize: 12),
+                      ],
                     ),
-                    SizedBox(width: AppSpacing.md),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Bone.text(width: 150, fontSize: 14),
-                          SizedBox(height: AppSpacing.xs),
-                          Bone.multiText(lines: 2, fontSize: 13),
-                          SizedBox(height: AppSpacing.xs),
-                          Bone.text(width: 64, fontSize: 12),
-                        ],
-                      ),
-                    ),
+                    SizedBox(height: AppSpacing.xs),
+                    Bone.multiText(lines: 2, fontSize: 13),
                   ],
                 ),
               ),
-              if (index != 2)
-                Divider(height: 1, thickness: 1, color: hairlineColor),
-            ],
           ],
         ),
       ),

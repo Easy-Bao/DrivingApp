@@ -42,7 +42,11 @@ void main() {
   testWidgets('says when there are no notifications', (tester) async {
     await show(tester, const []);
 
-    expect(find.text('No notifications yet.'), findsOneWidget);
+    expect(find.text('No notifications yet'), findsOneWidget);
+    expect(
+      find.text('Document reviews and account updates will show up here.'),
+      findsOneWidget,
+    );
     expect(find.text('Mark all read'), findsNothing);
   });
 
@@ -58,12 +62,53 @@ void main() {
     ]);
 
     expect(find.text('5 min ago'), findsOneWidget);
+    expect(find.text('1 unread'), findsOneWidget);
     expect(find.text('Mark all read'), findsOneWidget);
     await tester.tap(find.text('Document approved'));
     await tester.pump();
 
     expect(cubit.state.items.single.isRead, isTrue);
     expect(find.text('Mark all read'), findsNothing);
+    expect(find.text('1 unread'), findsNothing);
+  });
+
+  testWidgets('groups notifications into today and earlier', (tester) async {
+    await show(tester, [
+      DriverNotification(
+        id: 2,
+        title: 'Document approved',
+        body: 'Your face photo was approved.',
+        isRead: false,
+        createdAt: DateTime(2026, 12, 3, 9),
+      ),
+      DriverNotification(
+        id: 1,
+        title: 'Document rejected',
+        body: 'Upload clearer vehicle papers.',
+        isRead: true,
+        createdAt: DateTime(2026, 12, 1, 18),
+      ),
+    ]);
+
+    expect(find.text('Today'), findsOneWidget);
+    expect(find.text('Earlier'), findsOneWidget);
+    expect(find.text('Dec 1'), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.text('Today')).dy,
+      lessThan(tester.getTopLeft(find.text('Document approved')).dy),
+    );
+    expect(
+      tester.getTopLeft(find.text('Earlier')).dy,
+      lessThan(tester.getTopLeft(find.text('Document rejected')).dy),
+    );
+  });
+
+  test('a notification without a time is grouped as earlier', () {
+    final groups = groupNotificationsByDay(const [
+      DriverNotification(id: 1, title: 'Hi', body: 'Body', isRead: true),
+    ], DateTime(2026, 12, 3));
+
+    expect(groups.single.label, 'Earlier');
   });
 
   testWidgets('shows skeleton placeholders while notifications load', (
