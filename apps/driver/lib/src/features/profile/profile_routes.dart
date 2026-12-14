@@ -106,7 +106,7 @@ class DriverVehicleInformationRoute extends GoRouteData
           builder: (context) => VehicleInformationPage(
             onVehicleChanged: () {
               unawaited(profile.verificationCubit.load());
-              const DriverVerificationRoute().go(context);
+              const DriverDocumentsRoute().pushReplacement(context);
             },
           ),
         ),

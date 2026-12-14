@@ -71,6 +71,7 @@ class _DashboardPageState extends State<DashboardPage>
   bool _isCheckingLocationAccess = false;
   bool _isForcingOfflineForLocationLoss = false;
   bool _isForeground = true;
+  bool _verificationGateDone = false;
   bool _isHandlingRideTerminal = false;
 
   static const _locationAccessPollInterval = Duration(seconds: 5);
@@ -157,10 +158,14 @@ class _DashboardPageState extends State<DashboardPage>
 
   void _checkVerification() {
     final verification = BlocProvider.of<DriverVerificationCubit>(context);
-    if (verification.state == DriverVerification.needsDocuments) {
-      _openVerification();
-    }
+    _gateVerification(verification.state);
     unawaited(verification.load());
+  }
+
+  void _gateVerification(DriverVerification state) {
+    if (_verificationGateDone || state == DriverVerification.unknown) return;
+    _verificationGateDone = true;
+    if (state == DriverVerification.needsDocuments) _openVerification();
   }
 
   void _openVerification() {
@@ -183,7 +188,7 @@ class _DashboardPageState extends State<DashboardPage>
 
     if (_isForeground || !mounted) return;
     _isForeground = true;
-    _checkVerification();
+    unawaited(BlocProvider.of<DriverVerificationCubit>(context).load());
     final dashboardState = BlocProvider.of<DashboardCubit>(context).state;
     _syncPulseAnimation(dashboardState.isOnline);
     _syncRequestCountdownTimer(dashboardState);
@@ -938,9 +943,8 @@ class _DashboardPageState extends State<DashboardPage>
     return MultiBlocListener(
       listeners: [
         BlocListener<DriverVerificationCubit, DriverVerification>(
-          listenWhen: (previous, current) =>
-              current == DriverVerification.needsDocuments,
-          listener: (context, _) => _openVerification(),
+          listenWhen: (_, _) => !_verificationGateDone,
+          listener: (context, state) => _gateVerification(state),
         ),
         BlocListener<DashboardCubit, DashboardState>(
           listenWhen: (previous, current) => current.activeRides.any(
@@ -1123,22 +1127,23 @@ class _DashboardPageState extends State<DashboardPage>
     final locationReady = context.select<LocationAccessCubit, bool>(
       (cubit) => cubit.state is LocationAccessReady,
     );
-    final awaitingApproval = context.select<DriverVerificationCubit, bool>(
-      (cubit) => switch (cubit.state) {
-        DriverVerification.needsDocuments ||
-        DriverVerification.underReview => true,
-        DriverVerification.unknown || DriverVerification.verified => false,
-      },
-    );
+    final verificationMessage = context
+        .select<DriverVerificationCubit, String?>(
+          (cubit) => switch (cubit.state) {
+            DriverVerification.needsDocuments =>
+              'Upload your missing documents from Account to go online.',
+            DriverVerification.underReview => 'Your documents are under review. You can go online once they are approved.',
+            DriverVerification.unknown || DriverVerification.verified => null,
+          },
+        );
+    final awaitingApproval = verificationMessage != null;
     final canGoOnline = locationReady && !awaitingApproval;
     return AvailabilityCard(
       isOnline: isOnline,
       isToggling: _isTogglingOnline,
       hasActiveRide: state.activeRide != null,
       statusPulse: _pulseAnimationController,
-      offlineMessage: awaitingApproval
-          ? 'Your documents are under review. You can go online once they are approved.'
-          : null,
+      offlineMessage: verificationMessage,
       onChanged: (canGoOnline || isOnline)
           ? (value) => unawaited(_toggleOnline(context, value))
           : null,
