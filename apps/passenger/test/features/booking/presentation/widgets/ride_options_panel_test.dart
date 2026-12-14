@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:passenger/src/features/booking/booking.dart';
 import 'package:passenger/src/features/booking/presentation/widgets/ride_options_panel.dart';
+import 'package:passenger/src/features/booking/presentation/widgets/ride_options_sub_views.dart';
 
 void main() {
   const fareResult = FareEstimate(
@@ -426,6 +427,51 @@ void main() {
     await tester.tap(find.text('Wait at lobby').last);
     await tester.pump();
     expect(controller.text, 'Have luggage');
+  });
+
+  testWidgets('removes punctuated note presets without stray punctuation', (
+    tester,
+  ) async {
+    final controller = TextEditingController();
+    await tester.pumpWidget(buildPanel(notesController: controller));
+
+    await tester.tap(find.byKey(const ValueKey('trip-note-trigger')));
+    await tester.pumpAndSettle();
+
+    final noteInput = find.byKey(const ValueKey('trip-note-input'));
+    await tester.enterText(noteInput, 'Wait at lobby.');
+    await tester.pump();
+    await tester.tap(find.text('Wait at lobby'));
+    await tester.pump();
+    expect(controller.text, isEmpty);
+
+    await tester.enterText(noteInput, 'Wait at lobby. Call on arrival.');
+    await tester.pump();
+    await tester.tap(find.text('Call on arrival'));
+    await tester.pump();
+    expect(controller.text, 'Wait at lobby.');
+
+    await tester.tap(find.text('Have luggage'));
+    await tester.pump();
+    expect(controller.text, 'Wait at lobby. Have luggage');
+  });
+
+  test('keeps free note text when toggling presets', () {
+    expect(
+      RideNoteSubView.togglePreset('Gate 3.5 near the ramp', 'Have luggage'),
+      'Gate 3.5 near the ramp. Have luggage',
+    );
+    expect(
+      RideNoteSubView.togglePreset(
+        'Gate 3.5 near the ramp. Have luggage',
+        'Have luggage',
+      ),
+      'Gate 3.5 near the ramp',
+    );
+    expect(
+      RideNoteSubView.hasPreset('Please wait at lobby gate', 'Wait at lobby'),
+      isFalse,
+    );
   });
 
   testWidgets('shows a dynamic passenger and transparent fare calculation', (

@@ -207,19 +207,45 @@ class RideNoteSubView extends StatelessWidget {
   final ValueChanged<String> onNotesChanged;
   final VoidCallback onBackToSummary;
 
-  void _togglePreset(String preset) {
-    final current = notesController.text.trim();
-    final String next;
-    if (current.contains(preset)) {
-      next = current
-          .split('. ')
-          .where((part) => part.trim() != preset)
-          .join('. ')
-          .replaceAll(preset, '')
-          .trim();
-    } else {
-      next = current.isEmpty ? preset : '$current. $preset';
+  static final RegExp _sentenceBreak = RegExp(r'(?<=[.!?])\s+');
+  static final RegExp _terminal = RegExp(r'[.!?]+$');
+
+  static List<String> _sentences(String note) => [
+    for (final sentence in note.trim().split(_sentenceBreak))
+      if (sentence.trim().isNotEmpty) sentence.trim(),
+  ];
+
+  static bool _isPreset(String sentence, String preset) =>
+      sentence.replaceFirst(_terminal, '').trim() == preset;
+
+  static bool hasPreset(String note, String preset) =>
+      _sentences(note).any((sentence) => _isPreset(sentence, preset));
+
+  static String togglePreset(String note, String preset) {
+    final current = note.trim();
+    if (!hasPreset(current, preset)) {
+      if (current.isEmpty) return preset;
+      return _terminal.hasMatch(current)
+          ? '$current $preset'
+          : '$current. $preset';
     }
+    final sentences = _sentences(current);
+    final kept = [
+      for (final sentence in sentences)
+        if (!_isPreset(sentence, preset)) sentence,
+    ];
+    final last = sentences.last;
+    if (kept.isNotEmpty &&
+        _isPreset(last, preset) &&
+        !_terminal.hasMatch(last) &&
+        kept.last.endsWith('.')) {
+      kept.last = kept.last.substring(0, kept.last.length - 1);
+    }
+    return kept.join(' ');
+  }
+
+  void _togglePreset(String preset) {
+    final next = togglePreset(notesController.text, preset);
     notesController.text = next.length > rideNoteMaxLength
         ? next.substring(0, rideNoteMaxLength)
         : next;
@@ -271,7 +297,7 @@ class RideNoteSubView extends StatelessWidget {
                   RideChoiceTile(
                     label: preset,
                     pill: true,
-                    selected: note.contains(preset),
+                    selected: hasPreset(note, preset),
                     onTap: () => _togglePreset(preset),
                   ),
               ],
