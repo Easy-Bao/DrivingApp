@@ -117,6 +117,9 @@ void main() {
     await _chooseVehicle(tester, 'Tricycle');
     await tester.tap(find.byKey(_saveKey));
     await tester.pumpAndSettle();
+    expect(find.text('Change your vehicle?'), findsOneWidget);
+    await tester.tap(find.text('Change vehicle'));
+    await tester.pumpAndSettle();
 
     expect(find.byType(SnackBar), findsNothing);
     expect(cubit.state.account.vehicleType, 'Tricycle');
@@ -186,5 +189,51 @@ void main() {
       'Tricycle',
     );
     expect(tester.widget<FilledButton>(find.byKey(_saveKey)).onPressed, isNull);
+  });
+
+  testWidgets('a vehicle change asks first, then leads to new papers', (
+    tester,
+  ) async {
+    const saved = AccountSnapshot(
+      name: 'Bao Driver',
+      phone: '+639170000001',
+      email: 'bao@example.com',
+      vehicleType: 'Tricycle',
+      plateNumber: 'ABC-1234',
+    );
+    final repository = _FakeProfileRepository(saved);
+    final cubit = AccountCubit(repository: repository)
+      ..emit(const AccountState(account: saved));
+    addTearDown(cubit.close);
+    var vehicleChanged = 0;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.main,
+        home: BlocProvider<AccountCubit>.value(
+          value: cubit,
+          child: VehicleInformationPage(
+            onBack: () {},
+            onVehicleChanged: () => vehicleChanged++,
+          ),
+        ),
+      ),
+    );
+    await _chooseVehicle(tester, 'Bao Bao');
+    await tester.tap(find.byKey(_saveKey));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+
+    expect(repository.account.vehicleType, 'Tricycle');
+    expect(vehicleChanged, 0);
+
+    await tester.tap(find.byKey(_saveKey));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Change vehicle'));
+    await tester.pumpAndSettle();
+
+    expect(repository.account.vehicleType, 'Bao Bao');
+    expect(vehicleChanged, 1);
   });
 }

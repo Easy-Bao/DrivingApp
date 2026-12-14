@@ -94,14 +94,22 @@ class DriverVehicleInformationRoute extends GoRouteData
 
   @override
   Page<void> buildPage(BuildContext context, GoRouterState state) {
-    final cubit = context.dependencies.profile.accountCubit;
+    final profile = context.dependencies.profile;
+    final cubit = profile.accountCubit;
     unawaited(cubit.load());
     return AppTransitionPage<void>.push(
       key: state.pageKey,
       name: state.name,
       child: BlocProvider<AccountCubit>.value(
         value: cubit,
-        child: const VehicleInformationPage(),
+        child: Builder(
+          builder: (context) => VehicleInformationPage(
+            onVehicleChanged: () {
+              unawaited(profile.verificationCubit.load());
+              const DriverVerificationRoute().go(context);
+            },
+          ),
+        ),
       ),
     );
   }

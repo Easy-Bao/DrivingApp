@@ -9,9 +9,13 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-class const VehicleInformationPage({super.key, this.onBack})
-    extends StatefulWidget {
+class const VehicleInformationPage({
+  super.key,
+  this.onBack,
+  this.onVehicleChanged,
+}) extends StatefulWidget {
   final VoidCallback? onBack;
+  final VoidCallback? onVehicleChanged;
 
   @override
   State<VehicleInformationPage> createState() => _VehicleInformationPageState();
@@ -73,6 +77,19 @@ class _VehicleInformationPageState extends State<VehicleInformationPage> {
       return;
     }
     if (!_hasChanges) return;
+    final vehicleChanged =
+        vehicleType != _initialVehicleType ||
+        plateNumber != _initialPlateNumber;
+    if (vehicleChanged) {
+      final confirmed = await showAppConfirmDialog(
+        context,
+        title: 'Change your vehicle?',
+        message: 'You will need to upload new vehicle papers, and you can go online again once they are approved.',
+        confirmLabel: 'Change vehicle',
+        cancelLabel: 'Cancel',
+      );
+      if (!confirmed || !mounted) return;
+    }
 
     final cubit = BlocProvider.of<AccountCubit>(context);
     final currentAccount = cubit.state.account;
@@ -82,6 +99,10 @@ class _VehicleInformationPageState extends State<VehicleInformationPage> {
       plateNumber: plateNumber,
     );
     if (!mounted || !context.mounted) return;
+    if (success && vehicleChanged && widget.onVehicleChanged != null) {
+      widget.onVehicleChanged!();
+      return;
+    }
     if (success) {
       final onBack = widget.onBack;
       if (onBack != null) {
@@ -200,7 +221,7 @@ class _VehicleInformationPageState extends State<VehicleInformationPage> {
                       horizontal: AppSpacing.xs,
                     ),
                     child: Text(
-                      'Vehicle information is updated in your active driver profile.',
+                      'Changing your vehicle type or plate needs new vehicle papers before you can go online again.',
                       style: textStyles.bodySmall?.copyWith(
                         color: colorScheme.onSurfaceVariant,
                         height: 1.45,
