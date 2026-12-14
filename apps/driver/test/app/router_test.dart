@@ -143,9 +143,5 @@ void main() {
       router.namedLocation(SettingsRoutes.changePassword),
       const DriverChangePasswordRoute().location,
     );
-    expect(
-      router.namedLocation(SettingsRoutes.deleteAccount),
-      const DriverDeleteAccountRoute().location,
-    );
   });
 }

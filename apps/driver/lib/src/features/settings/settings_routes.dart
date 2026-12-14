@@ -2,7 +2,6 @@ import 'package:design_system/design_system.dart';
 import 'package:driver/src/app/dependencies.dart';
 import 'package:driver/src/app/navigation/app_routes.dart';
 import 'package:driver/src/core/config/env_config.dart';
-import 'package:driver/src/features/auth/auth_routes.dart';
 import 'package:driver/src/features/settings/presentation/driver_help_topics.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -28,11 +27,6 @@ abstract final class SettingsRoutes {
   static const String changePasswordPath = '${pathPrefix}security/password';
   static const String fullChangePasswordPath =
       '${AppRoutes.driverModulePath}$changePasswordPath';
-  static const String deleteAccount = 'DriverDeleteAccount';
-  static const String deleteAccountPath =
-      '${pathPrefix}security/delete-account';
-  static const String fullDeleteAccountPath =
-      '${AppRoutes.driverModulePath}$deleteAccountPath';
 }
 
 List<RouteBase> get settingsRoutes => $appRoutes;
@@ -122,33 +116,6 @@ class DriverChangePasswordRoute extends GoRouteData
               newPassword: newPassword,
             ),
         onChanged: () => context.pop(),
-      ),
-    );
-  }
-}
-
-@TypedGoRoute<DriverDeleteAccountRoute>(
-  path: SettingsRoutes.fullDeleteAccountPath,
-  name: SettingsRoutes.deleteAccount,
-)
-class DriverDeleteAccountRoute extends GoRouteData
-    with $DriverDeleteAccountRoute {
-  const DriverDeleteAccountRoute();
-
-  @override
-  Page<void> buildPage(BuildContext context, GoRouterState state) {
-    final dependencies = context.dependencies;
-    return AppTransitionPage<void>.push(
-      key: state.pageKey,
-      name: state.name,
-      child: AppDeleteAccountPage(
-        onBack: () => context.pop(),
-        onSubmit: (password) => dependencies.settings.accountSecurityRepository
-            .deleteAccount(password: password),
-        onDeleted: () async {
-          await dependencies.logoutCoordinator.logout();
-          if (context.mounted) const SignInRoute().go(context);
-        },
       ),
     );
   }

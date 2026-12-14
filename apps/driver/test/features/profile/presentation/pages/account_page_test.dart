@@ -82,7 +82,7 @@ void main() {
     expect(find.text('About EasyRide'), findsNothing);
     expect(find.text('ACCOUNT', skipOffstage: false), findsOneWidget);
     expect(find.text('Change password', skipOffstage: false), findsOneWidget);
-    expect(find.text('Delete account', skipOffstage: false), findsOneWidget);
+    expect(find.text('Delete account', skipOffstage: false), findsNothing);
     expect(find.text('HELP AND LEGAL', skipOffstage: false), findsOneWidget);
     expect(find.text('Help and support', skipOffstage: false), findsOneWidget);
     expect(find.text('Terms of Service', skipOffstage: false), findsOneWidget);

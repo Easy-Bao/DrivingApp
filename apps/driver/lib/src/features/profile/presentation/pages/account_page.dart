@@ -169,15 +169,6 @@ class _AccountPageState extends State<AccountPage> {
                                         .push<void>(context),
                                   ),
                                 ),
-                                AppSettingsNavigationTile(
-                                  icon: AppIcons.accountOff,
-                                  title: 'Delete account',
-                                  onTap: () => unawaited(
-                                    const DriverDeleteAccountRoute().push<void>(
-                                      context,
-                                    ),
-                                  ),
-                                ),
                               ],
                             ),
                             const SizedBox(height: AppSpacing.xxl),

@@ -11,7 +11,6 @@ List<RouteBase> get $appRoutes => [
   $driverPrivacyPolicyRoute,
   $driverHelpAndSupportRoute,
   $driverChangePasswordRoute,
-  $driverDeleteAccountRoute,
 ];
 
 RouteBase get $driverTermsOfServiceRoute => GoRouteData.$route(
@@ -114,35 +113,6 @@ mixin $DriverChangePasswordRoute on GoRouteData {
   @override
   String get location =>
       GoRouteData.$location('/driver/account/settings/security/password');
-
-  @override
-  void go(BuildContext context) => context.go(location);
-
-  @override
-  Future<T?> push<T>(BuildContext context) => context.push<T>(location);
-
-  @override
-  void pushReplacement(BuildContext context) =>
-      context.pushReplacement(location);
-
-  @override
-  void replace(BuildContext context) => context.replace(location);
-}
-
-RouteBase get $driverDeleteAccountRoute => GoRouteData.$route(
-  path: '/driver/account/settings/security/delete-account',
-  name: 'DriverDeleteAccount',
-  hasOverriddenOnExit: false,
-  factory: $DriverDeleteAccountRoute._fromState,
-);
-
-mixin $DriverDeleteAccountRoute on GoRouteData {
-  static DriverDeleteAccountRoute _fromState(GoRouterState state) =>
-      const DriverDeleteAccountRoute();
-
-  @override
-  String get location =>
-      GoRouteData.$location('/driver/account/settings/security/delete-account');
 
   @override
   void go(BuildContext context) => context.go(location);

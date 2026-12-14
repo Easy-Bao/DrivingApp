@@ -79,13 +79,4 @@ void main() {
     expect(failure, 'Your current password is incorrect.');
     verifyNever(() => store.saveToken(any()));
   });
-
-  test('deletion reports what blocks it', () async {
-    final repository = _repository(store, 409, {'message': 'ride'});
-
-    expect(
-      await repository.deleteAccount(password: 'secret-pw'),
-      'Finish or cancel your current ride or request first.',
-    );
-  });
 }

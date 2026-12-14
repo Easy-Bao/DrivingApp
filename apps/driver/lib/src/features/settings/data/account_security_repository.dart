@@ -26,13 +26,4 @@ final class AccountSecurityRepository {
       return error.message;
     }
   }
-
-  Future<String?> deleteAccount({required String password}) async {
-    try {
-      await _client.deleteAccount(password: password);
-      return null;
-    } on AccountSecurityException catch (error) {
-      return error.message;
-    }
-  }
 }

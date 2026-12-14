@@ -33,7 +33,6 @@ void main() {
       SettingsRoutes.privacyPath,
       SettingsRoutes.helpPath,
       SettingsRoutes.changePasswordPath,
-      SettingsRoutes.deleteAccountPath,
     ]) {
       expect(
         driverRouteRequiresLocationAccess('/driver/$settingsPath'),
