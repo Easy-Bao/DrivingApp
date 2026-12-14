@@ -98,7 +98,7 @@ class AppFailure {
     if (error is ValidationFailure) {
       return createFailure(
         title: 'Invalid input',
-        userMessage: 'Check the highlighted fields.',
+        userMessage: error.message,
         actionText: 'Review',
         type: ErrorType.validation,
       );
@@ -327,7 +327,9 @@ class NetworkFailure extends Failure {
 }
 
 class ValidationFailure extends Failure {
-  const ValidationFailure([super.message = 'Check the highlighted fields.']);
+  const ValidationFailure([
+    super.message = 'Check your details and try again.',
+  ]);
 }
 
 class CacheFailure extends Failure {
@@ -374,7 +376,7 @@ describeHttpStatusFailure(int statusCode) => switch (statusCode) {
   ),
   400 || 422 => (
     title: 'Invalid request',
-    userMessage: 'Check the highlighted fields.',
+    userMessage: 'Check your details and try again.',
     actionText: 'Review',
     type: ErrorType.validation,
   ),

@@ -51,20 +51,41 @@ void main() {
       ),
       'Check your internet and try again.',
     );
+  });
+
+  test('shows the reason the app gave for a refused request', () {
     expect(
       ErrorHandler.getErrorMessage(
-        const ValidationFailure('unexpected field passenger_internal_id'),
+        const ValidationFailure('Choose a profile photo under 2 MB.'),
       ),
-      'Check the highlighted fields.',
+      'Choose a profile photo under 2 MB.',
     );
+    expect(
+      ErrorHandler.getErrorMessage(const ValidationFailure()),
+      'Check your details and try again.',
+    );
+  });
+
+  test('keeps the server reason out of a refused request', () {
+    final failure = FailureMapper.fromException(
+      const ServerException(
+        message: 'unexpected field passenger_internal_id',
+        statusCode: 422,
+      ),
+    );
+
+    final message = ErrorHandler.getErrorMessage(failure);
+
+    expect(message, 'Check your details and try again.');
+    expect(message, isNot(contains('passenger_internal_id')));
   });
 
   test('maps HTTP statuses to the official safe message dictionary', () {
     final expectedMessages = <int, String>{
       401: 'Your session has expired. Sign in again.',
       403: "You don't have permission to do that.",
-      400: 'Check the highlighted fields.',
-      422: 'Check the highlighted fields.',
+      400: 'Check your details and try again.',
+      422: 'Check your details and try again.',
       404: 'This is no longer available.',
       408: 'The request took too long. Try again.',
       409: 'This was updated. Refresh and try again.',
