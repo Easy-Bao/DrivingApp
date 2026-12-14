@@ -16,6 +16,24 @@ func (service *OTPService) RegisterPassenger(
 	ctx context.Context,
 	input RegisterInput,
 ) (domain.PendingRegistration, error) {
+	return service.RegisterPending(ctx, input, domain.Passenger)
+}
+
+func (service *OTPService) RegisterDriver(
+	ctx context.Context,
+	input RegisterInput,
+) (domain.PendingRegistration, error) {
+	return service.RegisterPending(ctx, input, domain.Driver)
+}
+
+func (service *OTPService) RegisterPending(
+	ctx context.Context,
+	input RegisterInput,
+	role domain.Role,
+) (domain.PendingRegistration, error) {
+	if role != domain.Passenger && role != domain.Driver {
+		return domain.PendingRegistration{}, domain.ErrInvalidCredentials
+	}
 	if service == nil || service.pending == nil || service.registrations == nil ||
 		service.store == nil || service.gateway == nil {
 		return domain.PendingRegistration{}, domain.ErrOTPUnavailable
@@ -24,7 +42,8 @@ func (service *OTPService) RegisterPassenger(
 	if service.users != nil {
 		account, err := service.users.FindByEmail(ctx, email)
 		if err == nil && account.ID != 0 {
-			if account.Role != domain.Passenger || account.IsVerified || !account.IsActive() {
+			if role != domain.Passenger || account.Role != domain.Passenger ||
+				account.IsVerified || !account.IsActive() {
 				return domain.PendingRegistration{}, domain.ErrEmailTaken
 			}
 			if err := service.allowRequest(ctx, "verification", account.Email); err != nil {
@@ -36,14 +55,20 @@ func (service *OTPService) RegisterPassenger(
 			return domain.PendingRegistration{Email: account.Email, Role: domain.Passenger}, nil
 		}
 		if err != nil && !errors.Is(err, domain.ErrUserNotFound) {
-			service.log().WarnContext(ctx, "find account for passenger registration failed", "error", err)
+			service.log().WarnContext(ctx, "find account for registration failed", "role", role, "error", err)
 			return domain.PendingRegistration{}, domain.ErrOTPUnavailable
 		}
 	}
 
-	registration, err := service.registrations.PreparePassenger(ctx, input)
+	var registration domain.PendingRegistration
+	var err error
+	if role == domain.Driver {
+		registration, err = service.registrations.PrepareDriver(ctx, input)
+	} else {
+		registration, err = service.registrations.PreparePassenger(ctx, input)
+	}
 	if err != nil {
-		return domain.PendingRegistration{}, fmt.Errorf("prepare passenger registration: %w", err)
+		return domain.PendingRegistration{}, fmt.Errorf("prepare %s registration: %w", role, err)
 	}
 	if err := service.allowRequest(ctx, "verification", registration.Email); err != nil {
 		return domain.PendingRegistration{}, err
@@ -51,14 +76,15 @@ func (service *OTPService) RegisterPassenger(
 	previous, err := service.pending.Get(ctx, registration.Email)
 	hasPrevious := err == nil
 	if err != nil && !errors.Is(err, domain.ErrPendingRegistrationNotFound) {
-		service.log().WarnContext(ctx, "find pending passenger registration failed", "error", err)
+		service.log().WarnContext(ctx, "find pending registration failed", "role", role, "error", err)
 		return domain.PendingRegistration{}, domain.ErrOTPUnavailable
 	}
 	if err := service.pending.Put(ctx, registration, _otpLifetime); err != nil {
-		service.log().WarnContext(ctx, "store pending passenger registration failed", "error", err)
+		service.log().WarnContext(ctx, "store pending registration failed", "role", role, "error", err)
 		return domain.PendingRegistration{}, fmt.Errorf(
-			"%w: store pending passenger registration: %w",
+			"%w: store pending %s registration: %w",
 			domain.ErrOTPUnavailable,
+			role,
 			err,
 		)
 	}
@@ -83,11 +109,15 @@ func (service *OTPService) restorePending(
 		err = service.pending.Delete(ctx, email)
 	}
 	if err != nil {
-		service.log().WarnContext(ctx, "restore pending passenger registration failed", "error", err)
+		service.log().WarnContext(ctx, "restore pending registration failed", "error", err)
 	}
 }
 
 func (service *OTPService) RequestVerification(ctx context.Context, email string) error {
+	return service.RequestVerificationFor(ctx, email, domain.Passenger)
+}
+
+func (service *OTPService) RequestVerificationFor(ctx context.Context, email string, role domain.Role) error {
 	email = strings.ToLower(strings.TrimSpace(email))
 	if service == nil || service.users == nil {
 		return domain.ErrOTPUnavailable
@@ -97,7 +127,7 @@ func (service *OTPService) RequestVerification(ctx context.Context, email string
 	}
 	account, err := service.users.FindByEmail(ctx, email)
 	if err == nil && account.ID != 0 {
-		if account.Role != domain.Passenger || account.IsVerified {
+		if role != domain.Passenger || account.Role != domain.Passenger || account.IsVerified {
 			return nil
 		}
 		if !account.IsActive() {
@@ -112,7 +142,7 @@ func (service *OTPService) RequestVerification(ctx context.Context, email string
 	}
 	if service.pending != nil {
 		registration, pendingErr := service.pending.Get(ctx, email)
-		if pendingErr == nil && registration.Role == domain.Passenger {
+		if pendingErr == nil && registration.Role == role {
 			if refreshErr := service.pending.RefreshTTL(ctx, registration.Email, _otpLifetime); refreshErr != nil {
 				if errors.Is(refreshErr, domain.ErrPendingRegistrationNotFound) {
 					return nil
@@ -136,13 +166,27 @@ func (service *OTPService) VerifyPassenger(ctx context.Context, email, code stri
 }
 
 func (service *OTPService) VerifyPassengerSession(ctx context.Context, email, code string) (domain.User, SessionTokens, error) {
-	return service.verifyPassenger(ctx, email, code, true)
+	return service.verifyPending(ctx, email, code, domain.Passenger, true)
+}
+
+func (service *OTPService) VerifyDriverSession(ctx context.Context, email, code string) (domain.User, SessionTokens, error) {
+	return service.verifyPending(ctx, email, code, domain.Driver, true)
 }
 
 func (service *OTPService) verifyPassenger(
 	ctx context.Context,
 	email string,
 	code string,
+	withSession bool,
+) (domain.User, SessionTokens, error) {
+	return service.verifyPending(ctx, email, code, domain.Passenger, withSession)
+}
+
+func (service *OTPService) verifyPending(
+	ctx context.Context,
+	email string,
+	code string,
+	role domain.Role,
 	withSession bool,
 ) (domain.User, SessionTokens, error) {
 	email = strings.ToLower(strings.TrimSpace(email))
@@ -158,7 +202,7 @@ func (service *OTPService) verifyPassenger(
 	}
 	account, err := service.users.FindByEmail(ctx, email)
 	if err == nil && account.ID != 0 {
-		if account.Role != domain.Passenger || account.IsVerified {
+		if role != domain.Passenger || account.Role != domain.Passenger || account.IsVerified {
 			return domain.User{}, SessionTokens{}, domain.ErrInvalidOTP
 		}
 		if err := service.consumePassengerVerification(ctx, "verification", email, code); err != nil {
@@ -203,7 +247,7 @@ func (service *OTPService) verifyPassenger(
 		service.log().WarnContext(ctx, "find pending registration for passenger verification failed", "error", err)
 		return domain.User{}, SessionTokens{}, domain.ErrOTPUnavailable
 	}
-	if registration.Role != domain.Passenger {
+	if registration.Role != role {
 		return domain.User{}, SessionTokens{}, domain.ErrInvalidOTP
 	}
 	if err := service.consumePassengerVerification(ctx, pendingVerificationPurpose(registration), email, code); err != nil {
@@ -211,10 +255,12 @@ func (service *OTPService) verifyPassenger(
 	}
 	var tokens SessionTokens
 	if withSession {
-		account, tokens, err = service.registrations.CommitPendingPassengerSession(ctx, registration)
+		account, tokens, err = service.registrations.CommitPendingSession(ctx, registration, role)
 		if err != nil {
-			return domain.User{}, SessionTokens{}, fmt.Errorf("commit pending passenger registration with session: %w", err)
+			return domain.User{}, SessionTokens{}, fmt.Errorf("commit pending %s registration with session: %w", role, err)
 		}
+	} else if role != domain.Passenger {
+		return domain.User{}, SessionTokens{}, domain.ErrRefreshSessionUnavailable
 	} else {
 		var accessToken string
 		account, accessToken, err = service.registrations.CommitPendingPassenger(ctx, registration)
@@ -224,7 +270,7 @@ func (service *OTPService) verifyPassenger(
 		tokens.AccessToken = accessToken
 	}
 	if err := service.pending.Delete(ctx, registration.Email); err != nil {
-		service.log().WarnContext(ctx, "remove verified passenger registration cleanup", "error", err)
+		service.log().WarnContext(ctx, "remove verified registration cleanup", "role", role, "error", err)
 	}
 	return account, tokens, nil
 }

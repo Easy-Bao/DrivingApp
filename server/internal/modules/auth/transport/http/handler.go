@@ -75,42 +75,25 @@ func (handler *Handler) registerDecoded(
 		response.Error(w, http.StatusBadRequest, "role must be passenger or driver")
 		return
 	}
-	if role == domain.Passenger {
-		if handler.otp == nil {
-			response.Error(w, http.StatusServiceUnavailable, "passenger verification is unavailable")
-			return
-		}
-		pending, err := handler.otp.RegisterPassenger(r.Context(), toRegisterInput(input))
-		if err != nil {
-			if errors.Is(err, domain.ErrOTPRequestTooSoon) {
-				w.Header().Set("Retry-After", "60")
-			}
-			response.Error(w, registrationErrorStatus(err), safeAuthError(err))
-			return
-		}
-		response.JSON(w, http.StatusAccepted, map[string]any{
-			"success": true,
-			"data": map[string]any{
-				"email":             pending.Email,
-				"needsVerification": true,
-			},
-		})
+	if handler.otp == nil {
+		response.Error(w, http.StatusServiceUnavailable, "account verification is unavailable")
 		return
 	}
-	account, tokens, err := handler.register.DriverSession(
-		r.Context(),
-		toRegisterInput(input),
-	)
+	pending, err := handler.otp.RegisterPending(r.Context(), toRegisterInput(input), role)
 	if err != nil {
+		if errors.Is(err, domain.ErrOTPRequestTooSoon) {
+			w.Header().Set("Retry-After", "60")
+		}
 		response.Error(w, registrationErrorStatus(err), safeAuthError(err))
 		return
 	}
-	response.JSON(w, http.StatusCreated, authSessionResponse(
-		account,
-		tokens,
-		!account.IsVerified,
-		false,
-	))
+	response.JSON(w, http.StatusAccepted, map[string]any{
+		"success": true,
+		"data": map[string]any{
+			"email":             pending.Email,
+			"needsVerification": true,
+		},
+	})
 }
 func (handler *Handler) Login(w http.ResponseWriter, r *http.Request) {
 	handler.login(w, r, "")
@@ -221,6 +204,14 @@ func (handler *Handler) respondVerificationRequired(w http.ResponseWriter, r *ht
 }
 
 func (handler *Handler) RequestOTP(w http.ResponseWriter, r *http.Request) {
+	handler.requestOTPForRole(w, r, domain.Passenger)
+}
+
+func (handler *Handler) DriverRequestOTP(w http.ResponseWriter, r *http.Request) {
+	handler.requestOTPForRole(w, r, domain.Driver)
+}
+
+func (handler *Handler) requestOTPForRole(w http.ResponseWriter, r *http.Request, role domain.Role) {
 	if handler.otp == nil {
 		response.Error(w, http.StatusServiceUnavailable, "otp delivery is unavailable")
 		return
@@ -229,7 +220,7 @@ func (handler *Handler) RequestOTP(w http.ResponseWriter, r *http.Request) {
 	if !decode(w, r, &input) {
 		return
 	}
-	if err := handler.otp.RequestVerification(r.Context(), input.Email); err != nil {
+	if err := handler.otp.RequestVerificationFor(r.Context(), input.Email, role); err != nil {
 		writeOTPError(w, err)
 		return
 	}
@@ -237,6 +228,14 @@ func (handler *Handler) RequestOTP(w http.ResponseWriter, r *http.Request) {
 }
 
 func (handler *Handler) VerifyOTP(w http.ResponseWriter, r *http.Request) {
+	handler.verifyOTPForRole(w, r, domain.Passenger)
+}
+
+func (handler *Handler) DriverVerifyOTP(w http.ResponseWriter, r *http.Request) {
+	handler.verifyOTPForRole(w, r, domain.Driver)
+}
+
+func (handler *Handler) verifyOTPForRole(w http.ResponseWriter, r *http.Request, role domain.Role) {
 	if handler.otp == nil {
 		response.Error(w, http.StatusServiceUnavailable, "otp delivery is unavailable")
 		return
@@ -246,7 +245,11 @@ func (handler *Handler) VerifyOTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	account, tokens, err := handler.otp.VerifyPassengerSession(r.Context(), input.Email, input.Code)
+	verify := handler.otp.VerifyPassengerSession
+	if role == domain.Driver {
+		verify = handler.otp.VerifyDriverSession
+	}
+	account, tokens, err := verify(r.Context(), input.Email, input.Code)
 	if err != nil {
 		writeOTPError(w, err)
 		return

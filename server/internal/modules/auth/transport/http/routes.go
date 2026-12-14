@@ -81,6 +81,12 @@ func (router *Router) RegisterRoutes(mux chi.Router) {
 		api.V1Prefix+"/auth/passenger/verify-otp",
 		router.limitOTPAttempts(router.handler.VerifyOTP),
 	)
+	mux.With(authentication).Post(api.V1Prefix+"/auth/driver/otp", router.handler.DriverRequestOTP)
+	mux.With(authentication).Method(
+		http.MethodPost,
+		api.V1Prefix+"/auth/driver/verify-otp",
+		router.limitOTPAttempts(router.handler.DriverVerifyOTP),
+	)
 	mux.With(authentication).Post(api.V1Prefix+"/auth/passenger/forgot-password", router.handler.ForgotPassword)
 	mux.With(authentication).Method(
 		http.MethodPost,

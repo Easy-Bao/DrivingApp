@@ -255,3 +255,37 @@ func TestDeleteAccountRouteRequiresSignIn(t *testing.T) {
 		t.Fatalf("status = %d, want 401", recorder.Code)
 	}
 }
+
+func TestDriverVerificationRoutesAreRegistered(t *testing.T) {
+	router := chi.NewRouter()
+	NewRouter(RouterDependencies{}).RegisterRoutes(router)
+	for _, path := range []string{"driver/otp", "driver/verify-otp"} {
+		request := httptest.NewRequest(
+			http.MethodPost,
+			"/api/v1/auth/"+path,
+			strings.NewReader(`{"email":"driver@example.test","code":"123456"}`),
+		)
+		request.Header.Set("Content-Type", "application/json")
+		recorder := httptest.NewRecorder()
+		router.ServeHTTP(recorder, request)
+		if recorder.Code != http.StatusServiceUnavailable {
+			t.Fatalf("%s: status = %d, want %d without a code service", path, recorder.Code, http.StatusServiceUnavailable)
+		}
+	}
+}
+
+func TestDriverRegistrationWaitsForVerificationService(t *testing.T) {
+	router := chi.NewRouter()
+	NewRouter(RouterDependencies{}).RegisterRoutes(router)
+	request := httptest.NewRequest(
+		http.MethodPost,
+		"/api/v1/auth/register",
+		strings.NewReader(`{"email":"driver@example.test","phone":"+639171234568","name":"Driver","password":"secret123","vehicle_type":"Tricycle","plate_number":"ABC-1234","role":"driver"}`),
+	)
+	request.Header.Set("Content-Type", "application/json")
+	recorder := httptest.NewRecorder()
+	router.ServeHTTP(recorder, request)
+	if recorder.Code != http.StatusServiceUnavailable {
+		t.Fatalf("driver registration status = %d, want %d without a code service", recorder.Code, http.StatusServiceUnavailable)
+	}
+}

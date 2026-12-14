@@ -506,3 +506,134 @@ func TestVerifyPassengerSessionPreservesPendingWhenSessionFails(t *testing.T) {
 		t.Fatalf("expected pending registration to remain preserved, got %v", pendingErr)
 	}
 }
+
+func newDriverOTPService(t *testing.T) (*authapp.OTPService, *pendingUserRepository, *pendingRegistrationStore, *otpGateway) {
+	t.Helper()
+	repository := newPendingUserRepository()
+	pending := &pendingRegistrationStore{}
+	gateway := &otpGateway{}
+	sessions := newTestRefreshSessionStore()
+	register := newTestRegisterService(authapp.RegisterDependencies{
+		Repository: repository,
+		Tokens:     otpIssuer{},
+		Sessions:   sessions,
+	})
+	service := authapp.NewOTPService(
+		authapp.OTPDependencies{
+			Users:    repository,
+			Store:    &otpMemoryStore{values: map[string]string{}},
+			Gateway:  gateway,
+			Tokens:   otpIssuer{},
+			Sessions: sessions,
+		},
+		authapp.WithPendingRegistration(pending, register),
+	)
+	return service, repository, pending, gateway
+}
+
+func driverInput(email string) authapp.RegisterInput {
+	return authapp.RegisterInput{
+		Email:       email,
+		Phone:       "+639171234521",
+		Name:        "Driver",
+		Password:    "secret-8",
+		VehicleType: "Tricycle",
+		PlateNumber: "ABC 1234",
+	}
+}
+
+func TestDriverRegistrationCreatesAccountOnlyAfterOTP(t *testing.T) {
+	service, repository, pending, gateway := newDriverOTPService(t)
+
+	registration, err := service.RegisterDriver(t.Context(), driverInput("driver@example.test"))
+	if err != nil {
+		t.Fatalf("register driver: %v", err)
+	}
+	if registration.Role != domain.Driver || len(repository.users) != 0 {
+		t.Fatalf("pending = %#v, users = %d; want a pending driver and no account", registration, len(repository.users))
+	}
+
+	account, tokens, err := service.VerifyDriverSession(t.Context(), registration.Email, gateway.sent)
+	if err != nil {
+		t.Fatalf("verify driver: %v", err)
+	}
+	if account.Role != domain.Driver || !account.IsVerified ||
+		account.VehicleType != "Tricycle" || account.PlateNumber != "ABC 1234" {
+		t.Fatalf("verified driver = %#v", account)
+	}
+	if tokens.AccessToken == "" || tokens.RefreshToken == "" {
+		t.Fatalf("tokens = %#v, want access and refresh tokens", tokens)
+	}
+	if _, err := pending.Get(t.Context(), registration.Email); !errors.Is(err, domain.ErrPendingRegistrationNotFound) {
+		t.Fatalf("pending registration should be deleted, got %v", err)
+	}
+}
+
+func TestDriverAndPassengerVerificationStayInTheirOwnRole(t *testing.T) {
+	service, repository, _, gateway := newDriverOTPService(t)
+
+	registration, err := service.RegisterDriver(t.Context(), driverInput("role@example.test"))
+	if err != nil {
+		t.Fatalf("register driver: %v", err)
+	}
+	code := gateway.sent
+	if _, _, err := service.VerifyPassengerSession(t.Context(), registration.Email, code); !errors.Is(err, domain.ErrInvalidOTP) {
+		t.Fatalf("passenger verify of a driver sign-up error = %v, want ErrInvalidOTP", err)
+	}
+	if len(repository.users) != 0 {
+		t.Fatal("a passenger verify must not create the pending driver")
+	}
+	account, _, err := service.VerifyDriverSession(t.Context(), registration.Email, code)
+	if err != nil || account.Role != domain.Driver {
+		t.Fatalf("driver verify = %#v, %v; want the driver account", account, err)
+	}
+}
+
+func TestDriverRegistrationRequiresVehicleDetails(t *testing.T) {
+	service, repository, _, _ := newDriverOTPService(t)
+	input := driverInput("novehicle@example.test")
+	input.PlateNumber = " "
+
+	if _, err := service.RegisterDriver(t.Context(), input); !errors.Is(err, domain.ErrInvalidCredentials) {
+		t.Fatalf("register driver without plate error = %v, want ErrInvalidCredentials", err)
+	}
+	if len(repository.users) != 0 {
+		t.Fatal("invalid driver registration must not create an account")
+	}
+}
+
+func TestDriverVerificationResendKeepsPendingSignUp(t *testing.T) {
+	service, _, _, gateway := newDriverOTPService(t)
+
+	registration, err := service.RegisterDriver(t.Context(), driverInput("resend@example.test"))
+	if err != nil {
+		t.Fatalf("register driver: %v", err)
+	}
+	gateway.sent = ""
+	if err := service.RequestVerificationFor(t.Context(), registration.Email, domain.Passenger); err != nil {
+		t.Fatalf("passenger resend error = %v", err)
+	}
+	if gateway.sent != "" {
+		t.Fatal("a passenger resend must not send a code for a driver sign-up")
+	}
+}
+
+func TestVerifyDriverSessionPreservesPendingWhenSessionFails(t *testing.T) {
+	service, repository, pending, gateway := newDriverOTPService(t)
+
+	registration, err := service.RegisterDriver(t.Context(), driverInput("atomic-driver@example.test"))
+	if err != nil {
+		t.Fatalf("register driver: %v", err)
+	}
+	repository.createWithSessionErr = domain.ErrRefreshSessionUnavailable
+
+	if _, _, err := service.VerifyDriverSession(t.Context(), registration.Email, gateway.sent); !errors.Is(err, domain.ErrRefreshSessionUnavailable) {
+		t.Fatalf("VerifyDriverSession() error = %v, want ErrRefreshSessionUnavailable", err)
+	}
+	if len(repository.users) != 0 {
+		t.Fatalf("expected atomic rollback leaving 0 users, got %d", len(repository.users))
+	}
+	if _, err := pending.Get(t.Context(), registration.Email); err != nil {
+		t.Fatalf("expected pending driver registration to remain, got %v", err)
+	}
+}

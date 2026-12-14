@@ -60,38 +60,6 @@ func (service *RegisterService) Driver(ctx context.Context, input RegisterInput)
 	return service.register(ctx, input, domain.Driver)
 }
 
-func (service *RegisterService) DriverSession(ctx context.Context, input RegisterInput) (domain.User, SessionTokens, error) {
-	if service == nil || service.repository == nil {
-		return domain.User{}, SessionTokens{}, ErrRegistrationUnavailable
-	}
-	if service.sessions == nil {
-		return domain.User{}, SessionTokens{}, domain.ErrRefreshSessionUnavailable
-	}
-	if service.tokens == nil {
-		return domain.User{}, SessionTokens{}, ErrRegistrationUnavailable
-	}
-	normalized, err := normalizeInput(input, domain.Driver, service.hashPassword)
-	if err != nil {
-		return domain.User{}, SessionTokens{}, fmt.Errorf("normalize driver registration input: %w", err)
-	}
-	existing, err := service.repository.FindByEmail(ctx, normalized.Email)
-	if err == nil && existing.ID != 0 {
-		return domain.User{}, SessionTokens{}, domain.ErrEmailTaken
-	}
-	if err != nil && !errors.Is(err, domain.ErrUserNotFound) {
-		return domain.User{}, SessionTokens{}, fmt.Errorf("check existing driver account: %w", err)
-	}
-	return service.createWithSession(ctx, domain.User{
-		Email:        normalized.Email,
-		Phone:        normalized.Phone,
-		Name:         normalized.Name,
-		Role:         normalized.Role,
-		PasswordHash: normalized.PasswordHash,
-		VehicleType:  normalized.VehicleType,
-		PlateNumber:  normalized.PlateNumber,
-	})
-}
-
 func (service *RegisterService) IssueRefreshToken(ctx context.Context, account domain.User) (string, error) {
 	if service == nil {
 		return "", ErrRegistrationUnavailable
@@ -108,19 +76,34 @@ func (service *RegisterService) PreparePassenger(
 	ctx context.Context,
 	input RegisterInput,
 ) (domain.PendingRegistration, error) {
+	return service.preparePending(ctx, input, domain.Passenger)
+}
+
+func (service *RegisterService) PrepareDriver(
+	ctx context.Context,
+	input RegisterInput,
+) (domain.PendingRegistration, error) {
+	return service.preparePending(ctx, input, domain.Driver)
+}
+
+func (service *RegisterService) preparePending(
+	ctx context.Context,
+	input RegisterInput,
+	role domain.Role,
+) (domain.PendingRegistration, error) {
 	if service == nil || service.repository == nil {
 		return domain.PendingRegistration{}, ErrRegistrationUnavailable
 	}
-	normalized, err := normalizeInput(input, domain.Passenger, service.hashPassword)
+	normalized, err := normalizeInput(input, role, service.hashPassword)
 	if err != nil {
-		return domain.PendingRegistration{}, fmt.Errorf("normalize passenger registration input: %w", err)
+		return domain.PendingRegistration{}, fmt.Errorf("normalize %s registration input: %w", role, err)
 	}
 	existing, err := service.repository.FindByEmail(ctx, normalized.Email)
 	if err == nil && existing.ID != 0 {
 		return domain.PendingRegistration{}, domain.ErrEmailTaken
 	}
 	if err != nil && !errors.Is(err, domain.ErrUserNotFound) {
-		return domain.PendingRegistration{}, fmt.Errorf("check existing passenger account: %w", err)
+		return domain.PendingRegistration{}, fmt.Errorf("check existing %s account: %w", role, err)
 	}
 	return domain.PendingRegistration{
 		Email:        normalized.Email,
@@ -137,7 +120,7 @@ func (service *RegisterService) CommitPendingPassenger(
 	ctx context.Context,
 	pending domain.PendingRegistration,
 ) (domain.User, string, error) {
-	account, err := service.prepareCommitPendingPassenger(ctx, pending)
+	account, err := service.prepareCommitPending(ctx, pending, domain.Passenger)
 	if err != nil {
 		return domain.User{}, "", err
 	}
@@ -148,6 +131,14 @@ func (service *RegisterService) CommitPendingPassengerSession(
 	ctx context.Context,
 	pending domain.PendingRegistration,
 ) (domain.User, SessionTokens, error) {
+	return service.CommitPendingSession(ctx, pending, domain.Passenger)
+}
+
+func (service *RegisterService) CommitPendingSession(
+	ctx context.Context,
+	pending domain.PendingRegistration,
+	role domain.Role,
+) (domain.User, SessionTokens, error) {
 	if service == nil || service.repository == nil {
 		return domain.User{}, SessionTokens{}, ErrRegistrationUnavailable
 	}
@@ -157,24 +148,27 @@ func (service *RegisterService) CommitPendingPassengerSession(
 	if service.tokens == nil {
 		return domain.User{}, SessionTokens{}, ErrRegistrationUnavailable
 	}
-	account, err := service.prepareCommitPendingPassenger(ctx, pending)
+	account, err := service.prepareCommitPending(ctx, pending, role)
 	if err != nil {
 		return domain.User{}, SessionTokens{}, err
 	}
 	return service.createWithSession(ctx, account)
 }
 
-func (service *RegisterService) prepareCommitPendingPassenger(
+func (service *RegisterService) prepareCommitPending(
 	ctx context.Context,
 	pending domain.PendingRegistration,
+	role domain.Role,
 ) (domain.User, error) {
 	if service == nil || service.repository == nil {
 		return domain.User{}, ErrRegistrationUnavailable
 	}
-	invalidRole := pending.Role != domain.Passenger
+	invalidRole := pending.Role != role
 	missingEmail := pending.Email == ""
 	missingPasswordHash := pending.PasswordHash == ""
-	if invalidRole || missingEmail || missingPasswordHash {
+	missingVehicle := role == domain.Driver &&
+		(strings.TrimSpace(pending.VehicleType) == "" || strings.TrimSpace(pending.PlateNumber) == "")
+	if invalidRole || missingEmail || missingPasswordHash || missingVehicle {
 		return domain.User{}, domain.ErrInvalidCredentials
 	}
 	existing, err := service.repository.FindByEmail(ctx, pending.Email)
@@ -182,7 +176,7 @@ func (service *RegisterService) prepareCommitPendingPassenger(
 		return domain.User{}, domain.ErrEmailTaken
 	}
 	if err != nil && !errors.Is(err, domain.ErrUserNotFound) {
-		return domain.User{}, fmt.Errorf("check existing passenger account: %w", err)
+		return domain.User{}, fmt.Errorf("check existing %s account: %w", role, err)
 	}
 	return domain.User{
 		Email:        pending.Email,

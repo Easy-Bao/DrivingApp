@@ -368,36 +368,6 @@ func (r *repository) UpgradePasswordHash(_ context.Context, id int, expectedHash
 	return false, nil
 }
 
-func TestDriverSessionDoesNotCreateUserWhenSessionFails(t *testing.T) {
-	repo := &repository{
-		users:                map[string]domain.User{},
-		createWithSessionErr: domain.ErrRefreshSessionUnavailable,
-	}
-	service := newTestRegisterService(authapp.RegisterDependencies{
-		Repository: repo,
-		Tokens:     issuer{},
-		Sessions:   newTestRefreshSessionStore(),
-	})
-
-	_, _, err := service.DriverSession(
-		context.Background(),
-		authapp.RegisterInput{
-			Email:       "driver@example.test",
-			Phone:       "+639171234502",
-			Name:        "Driver",
-			Password:    "secret-8",
-			VehicleType: "Sedan",
-			PlateNumber: "ABC 123",
-		},
-	)
-	if !errors.Is(err, domain.ErrRefreshSessionUnavailable) {
-		t.Fatalf("DriverSession() error = %v, want ErrRefreshSessionUnavailable", err)
-	}
-	if len(repo.users) != 0 {
-		t.Fatalf("expected atomic rollback leaving 0 users, got %d", len(repo.users))
-	}
-}
-
 func TestSessionLoginWithholdsTokensFromUnverifiedPassengers(t *testing.T) {
 	sessions := newTestRefreshSessionStore()
 	repository := &repository{users: map[string]domain.User{
