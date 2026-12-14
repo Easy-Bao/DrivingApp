@@ -1,4 +1,5 @@
 import 'package:driver/src/features/auth/domain/entities/auth_credentials.dart';
+import 'package:driver/src/features/auth/domain/entities/sign_up_result.dart';
 import 'package:driver/src/features/auth/domain/repositories/auth_repository.dart';
 import 'package:driver/src/features/auth/presentation/validation/auth_form_validator.dart';
 import 'package:equatable/equatable.dart';
@@ -18,6 +19,12 @@ final class const SignUpSuccess(final AuthCredentials credentials)
     extends SignUpState {
   @override
   List<Object?> get props => [credentials];
+}
+
+final class const SignUpNeedsVerification(final String email)
+    extends SignUpState {
+  @override
+  List<Object?> get props => [email];
 }
 
 final class const SignUpFailure(final String message) extends SignUpState {
@@ -64,7 +71,12 @@ class SignUpCubit extends Cubit<SignUpState> {
     if (isClosed) return;
     result.fold(
       (failure) => emit(SignUpFailure(ErrorHandler.getErrorMessage(failure))),
-      (credentials) => emit(SignUpSuccess(credentials)),
+      (result) => emit(switch (result) {
+        SignUpVerificationRequired(:final email) => SignUpNeedsVerification(
+          email,
+        ),
+        SignUpAuthenticated(:final credentials) => SignUpSuccess(credentials),
+      }),
     );
   }
 }

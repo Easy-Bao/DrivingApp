@@ -3,6 +3,7 @@ import 'package:driver/src/core/session/storage_keys.dart';
 import 'package:driver/src/features/auth/data/datasources/auth_endpoints.dart';
 import 'package:driver/src/features/auth/data/repositories/auth_repository_impl.dart';
 import 'package:driver/src/features/auth/domain/entities/auth_credentials.dart';
+import 'package:driver/src/features/auth/domain/entities/sign_up_result.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:foundation/foundation.dart';
 import 'package:mocktail/mocktail.dart';
@@ -350,7 +351,6 @@ void main() {
         'data': <String, dynamic>{
           'token': 'jwt-token',
           'refreshToken': 'refresh-jwt-token',
-          'needsVerification': true,
           'user': <String, dynamic>{'id': 7, 'name': 'New Driver'},
         },
       },
@@ -366,9 +366,104 @@ void main() {
     );
 
     expect(result.isOk, isTrue);
+    result.fold(
+      (failure) => fail('Expected a session, got $failure'),
+      (signUp) => expect(signUp, isA<SignUpAuthenticated>()),
+    );
     verify(() => secureSessionService.saveDriverId('7')).called(1);
     verify(() => secureSessionService.saveRefreshToken('refresh-jwt-token'))
         .called(1);
+  });
+
+  test('holds a new driver until the emailed code is confirmed', () async {
+    when(
+      () => remoteDataSource.postData(
+        AccountAuthEndpoints.register,
+        requestBody: any(named: 'requestBody'),
+      ),
+    ).thenAnswer(
+      (_) async => <String, dynamic>{
+        'success': true,
+        'data': <String, dynamic>{
+          'email': 'new@example.com',
+          'needsVerification': true,
+        },
+      },
+    );
+
+    final result = await repository.register(
+      name: 'New Driver',
+      email: 'New@Example.com',
+      phone: '+639171234567',
+      password: 'secret-password',
+      vehicleType: 'Sedan',
+      plateNumber: 'ABC 1234',
+    );
+
+    result.fold(
+      (failure) => fail('Expected verification, got $failure'),
+      (signUp) => expect(
+        signUp,
+        const SignUpVerificationRequired(email: 'new@example.com'),
+      ),
+    );
+    verifyNever(() => secureSessionService.saveToken(any()));
+  });
+
+  test(
+    'starts the driver session once the emailed code is confirmed',
+    () async {
+      when(
+        () => remoteDataSource.postData(
+          AccountAuthEndpoints.verifyOtp,
+          requestBody: {'email': 'new@example.com', 'code': '123456'},
+        ),
+      ).thenAnswer(
+        (_) async => <String, dynamic>{
+          'success': true,
+          'data': <String, dynamic>{
+            'token': 'jwt-token',
+            'refreshToken': 'refresh-jwt-token',
+            'user': <String, dynamic>{
+              'id': 9,
+              'name': 'New Driver',
+              'email': 'new@example.com',
+              'vehicleType': 'Sedan',
+              'plateNumber': 'ABC 1234',
+            },
+          },
+        },
+      );
+
+      final result = await repository.verifyEmailCode(
+        email: 'new@example.com',
+        code: '123456',
+      );
+
+      expect(result.isOk, isTrue);
+      verify(() => secureSessionService.saveDriverId('9')).called(1);
+      verify(() => secureSessionService.saveToken('jwt-token')).called(1);
+    },
+  );
+
+  test('treats a rejected sign-up code as an invalid code', () async {
+    when(
+      () => remoteDataSource.postData(
+        AccountAuthEndpoints.verifyOtp,
+        requestBody: any(named: 'requestBody'),
+      ),
+    ).thenThrow(const ServerException(message: 'invalid', statusCode: 400));
+
+    final result = await repository.verifyEmailCode(
+      email: 'new@example.com',
+      code: '000000',
+    );
+
+    result.fold(
+      (failure) => expect(failure, isA<InvalidVerificationCodeFailure>()),
+      (_) => fail('Expected an invalid code failure'),
+    );
+    verifyNever(() => secureSessionService.saveToken(any()));
   });
 
   test('maps a registration conflict to a clear message', () async {

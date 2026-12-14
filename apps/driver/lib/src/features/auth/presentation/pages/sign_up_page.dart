@@ -1,11 +1,13 @@
 import 'dart:async';
 
 import 'package:design_system/design_system.dart';
+import 'package:driver/src/features/auth/auth_routes.dart';
 import 'package:driver/src/features/auth/domain/validators/phone_number_validator.dart';
 import 'package:driver/src/features/auth/presentation/bloc/sign_up/sign_up_cubit.dart';
 import 'package:driver/src/features/auth/presentation/validation/auth_form_validator.dart';
 import 'package:driver/src/features/dashboard/dashboard_routes.dart';
 import 'package:driver/src/features/profile/profile_routes.dart';
+import 'package:driver/src/features/settings/settings_routes.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -29,7 +31,7 @@ class const _SignUpForm() extends StatefulWidget {
   State<_SignUpForm> createState() => _SignUpFormState();
 }
 
-enum _Field { name, email, phone, password, vehicleType, plateNumber }
+enum _Field { name, phone, email, password, vehicleType, plateNumber }
 
 class _SignUpFormState extends State<_SignUpForm> {
   final Map<_Field, TextEditingController> _controllers = {
@@ -39,6 +41,7 @@ class _SignUpFormState extends State<_SignUpForm> {
     for (final field in _Field.values) field: FocusNode(),
   };
   final Map<_Field, String?> _errors = {};
+  String? _submissionError;
   bool _isPasswordVisible = false;
 
   @override
@@ -73,6 +76,7 @@ class _SignUpFormState extends State<_SignUpForm> {
     if (cubit.state is SignUpLoading) return;
     FocusScope.of(context).unfocus();
     setState(() {
+      _submissionError = null;
       for (final field in _Field.values) {
         _errors[field] = _validate(field);
       }
@@ -97,6 +101,7 @@ class _SignUpFormState extends State<_SignUpForm> {
 
   void _onSuccess() {
     TextInput.finishAutofillContext();
+    unawaited(HapticFeedback.lightImpact());
     const DashboardRoute().go(context);
     unawaited(const DriverDocumentsRoute().push<void>(context));
   }
@@ -111,6 +116,8 @@ class _SignUpFormState extends State<_SignUpForm> {
     TextCapitalization capitalization = TextCapitalization.none,
     bool obscure = false,
     bool useTabular = false,
+    List<TextInputFormatter>? inputFormatters,
+    String? helper,
     Widget? suffix,
   }) {
     final isLast = field == _Field.values.last;
@@ -128,6 +135,7 @@ class _SignUpFormState extends State<_SignUpForm> {
             focusNode: _focusNodes[field],
             keyboardType: keyboardType,
             autofillHints: autofillHints,
+            inputFormatters: inputFormatters,
             textCapitalization: capitalization,
             textInputAction: isLast
                 ? TextInputAction.done
@@ -138,13 +146,18 @@ class _SignUpFormState extends State<_SignUpForm> {
             style: useTabular ? context.textStyles.bodyLarge?.tabular : null,
             onSubmitted: isLast ? (_) => _submit() : null,
             onChanged: (_) {
-              if (_errors[field] != null) {
-                setState(() => _errors[field] = null);
+              if (_errors[field] != null || _submissionError != null) {
+                setState(() {
+                  _errors[field] = null;
+                  _submissionError = null;
+                });
               }
             },
             decoration: InputDecoration(
               hintText: hint,
               errorText: _errors[field],
+              helperText: helper,
+              helperMaxLines: 2,
               suffixIcon: suffix,
             ),
           ),
@@ -157,7 +170,16 @@ class _SignUpFormState extends State<_SignUpForm> {
   Widget build(BuildContext context) {
     return BlocConsumer<SignUpCubit, SignUpState>(
       listener: (context, state) {
-        if (state is SignUpSuccess) _onSuccess();
+        if (state is SignUpSuccess) {
+          _onSuccess();
+        } else if (state is SignUpNeedsVerification) {
+          unawaited(
+            VerifyEmailRoute($extra: VerifyEmailRouteExtra(email: state.email))
+                .push<void>(context),
+          );
+        } else if (state is SignUpFailure) {
+          setState(() => _submissionError = state.message);
+        }
       },
       builder: (context, state) {
         final isLoading = state is SignUpLoading;
@@ -168,16 +190,39 @@ class _SignUpFormState extends State<_SignUpForm> {
           onBack: () {
             if (!isLoading) context.pop();
           },
+          footer: TextButton(
+            onPressed: () => unawaited(
+              const DriverTermsOfServiceRoute().push<void>(context),
+            ),
+            child: Text.rich(
+              TextSpan(
+                text: 'By creating an account, you agree to the EasyRide ',
+                children: [
+                  TextSpan(
+                    text: 'Terms of Service.',
+                    style: context.textStyles.bodySmall?.copyWith(
+                      color: context.colorScheme.onSurfaceVariant,
+                      decoration: TextDecoration.underline,
+                    ),
+                  ),
+                ],
+              ),
+              textAlign: TextAlign.center,
+              style: context.textStyles.bodySmall?.copyWith(
+                color: context.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ),
           children: [
             AnimatedSize(
               duration: AppMotion.resolveDuration(context, AppMotion.fast),
               curve: AppMotion.easeOut,
               alignment: Alignment.topCenter,
-              child: state is SignUpFailure
+              child: _submissionError != null
                   ? Padding(
                       padding: const EdgeInsets.only(bottom: AppSpacing.lg),
                       child: AppErrorBanner(
-                        message: state.message,
+                        message: _submissionError!,
                         onRetry: _submit,
                       ),
                     )
@@ -197,6 +242,18 @@ class _SignUpFormState extends State<_SignUpForm> {
                     capitalization: TextCapitalization.words,
                   ),
                   _field(
+                    field: _Field.phone,
+                    label: 'Mobile number',
+                    hint: '09171234567',
+                    enabled: !isLoading,
+                    keyboardType: TextInputType.phone,
+                    autofillHints: const [
+                      AutofillHints.telephoneNumberNational,
+                    ],
+                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                    useTabular: true,
+                  ),
+                  _field(
                     field: _Field.email,
                     label: 'Email',
                     hint: 'you@example.com',
@@ -205,18 +262,10 @@ class _SignUpFormState extends State<_SignUpForm> {
                     autofillHints: const [AutofillHints.email],
                   ),
                   _field(
-                    field: _Field.phone,
-                    label: 'Mobile number',
-                    hint: '09171234567',
-                    enabled: !isLoading,
-                    keyboardType: TextInputType.phone,
-                    autofillHints: const [AutofillHints.telephoneNumber],
-                    useTabular: true,
-                  ),
-                  _field(
                     field: _Field.password,
                     label: 'Password',
-                    hint: 'At least 8 characters',
+                    hint: 'Create a password',
+                    helper: 'Use at least 8 characters.',
                     enabled: !isLoading,
                     autofillHints: const [AutofillHints.newPassword],
                     obscure: !_isPasswordVisible,
@@ -238,7 +287,7 @@ class _SignUpFormState extends State<_SignUpForm> {
                   _field(
                     field: _Field.vehicleType,
                     label: 'Vehicle type',
-                    hint: 'e.g. Sedan, Motorcycle',
+                    hint: 'e.g. Tricycle',
                     enabled: !isLoading,
                     capitalization: TextCapitalization.words,
                   ),
@@ -261,12 +310,34 @@ class _SignUpFormState extends State<_SignUpForm> {
                   ? SizedBox.square(
                       dimension: 20,
                       child: CircularProgressIndicator(
-                        color: context.colorScheme.primary,
+                        color: context.colorScheme.onSurfaceVariant,
                         strokeWidth: 2,
                         semanticsLabel: 'Creating account',
                       ),
                     )
                   : const Text('Create account'),
+            ),
+            const SizedBox(height: AppSpacing.lg),
+            Wrap(
+              alignment: WrapAlignment.center,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Text(
+                  'Already have an account?',
+                  style: context.textStyles.bodySmall?.copyWith(
+                    color: context.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                TextButton(
+                  key: const ValueKey<String>('driver-signup-sign-in'),
+                  onPressed: isLoading
+                      ? null
+                      : () => context.canPop()
+                            ? context.pop()
+                            : const SignInRoute().go(context),
+                  child: const Text('Sign in'),
+                ),
+              ],
             ),
           ],
         );

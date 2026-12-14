@@ -103,7 +103,7 @@ class _SigninPageContentState extends State<_SigninPageContent> {
       builder: (context, state) {
         final isLoading = state is SignInLoading;
         return AppAuthLayout(
-          title: 'Driver Portal',
+          title: 'Sign in to drive',
           description: 'Sign in to manage your rides and earnings.',
           footer: TextButton(
             onPressed: () => unawaited(
@@ -260,20 +260,33 @@ class _SigninPageContentState extends State<_SigninPageContent> {
                       width: 20,
                       height: 20,
                       child: CircularProgressIndicator(
-                        color: context.colorScheme.primary,
+                        color: context.colorScheme.onSurfaceVariant,
                         strokeWidth: 2,
                         semanticsLabel: 'Signing in',
                       ),
                     )
                   : const Text('Sign in'),
             ),
-            const SizedBox(height: AppSpacing.sm),
-            TextButton(
-              key: const ValueKey<String>('driver-signin-create-account'),
-              onPressed: isLoading
-                  ? null
-                  : () => unawaited(const SignUpRoute().push<void>(context)),
-              child: const Text('New driver? Create an account'),
+            const SizedBox(height: AppSpacing.lg),
+            Wrap(
+              alignment: WrapAlignment.center,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Text(
+                  'Don’t have an account?',
+                  style: context.textStyles.bodySmall?.copyWith(
+                    color: context.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                TextButton(
+                  key: const ValueKey<String>('driver-signin-create-account'),
+                  onPressed: isLoading
+                      ? null
+                      : () =>
+                            unawaited(const SignUpRoute().push<void>(context)),
+                  child: const Text('Sign up'),
+                ),
+              ],
             ),
           ],
         );

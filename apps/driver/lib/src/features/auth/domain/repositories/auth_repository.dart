@@ -1,4 +1,5 @@
 import 'package:driver/src/features/auth/domain/entities/auth_credentials.dart';
+import 'package:driver/src/features/auth/domain/entities/sign_up_result.dart';
 import 'package:foundation/foundation.dart';
 
 abstract interface class AuthRepository {
@@ -7,13 +8,22 @@ abstract interface class AuthRepository {
     required String password,
   });
 
-  Future<Result<AuthCredentials, Failure>> register({
+  Future<Result<SignUpResult, Failure>> register({
     required String name,
     required String email,
     required String phone,
     required String password,
     required String vehicleType,
     required String plateNumber,
+  });
+
+  Future<Result<AuthCredentials, Failure>> verifyEmailCode({
+    required String email,
+    required String code,
+  });
+
+  Future<Result<void, Failure>> requestVerificationCode({
+    required String email,
   });
 
   Future<Result<void, Failure>> resetPassword({required String email});

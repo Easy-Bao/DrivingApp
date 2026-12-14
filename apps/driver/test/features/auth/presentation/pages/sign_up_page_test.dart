@@ -86,4 +86,60 @@ void main() {
       findsOneWidget,
     );
   });
+
+  testWidgets('clears the failure banner once a field is edited', (
+    tester,
+  ) async {
+    when(
+      () => repository.register(
+        name: any(named: 'name'),
+        email: any(named: 'email'),
+        phone: any(named: 'phone'),
+        password: any(named: 'password'),
+        vehicleType: any(named: 'vehicleType'),
+        plateNumber: any(named: 'plateNumber'),
+      ),
+    ).thenAnswer(
+      (_) async => const Err(BusinessRuleFailure('Already registered.')),
+    );
+
+    await pumpPage(tester);
+    await tester.enterText(_field('name'), 'Juan Driver');
+    await tester.enterText(_field('phone'), '09171234567');
+    await tester.enterText(_field('email'), 'juan@example.com');
+    await tester.enterText(_field('password'), 'secret-password');
+    await tester.enterText(_field('vehicleType'), 'Tricycle');
+    await tester.enterText(_field('plateNumber'), 'ABC 1234');
+    await _submit(tester);
+    expect(find.text('Already registered.'), findsOneWidget);
+
+    await tester.enterText(_field('email'), 'juan2@example.com');
+    await tester.pumpAndSettle();
+
+    expect(find.text('Already registered.'), findsNothing);
+  });
+
+  testWidgets('keeps only digits in the mobile number', (tester) async {
+    await pumpPage(tester);
+    await tester.enterText(_field('phone'), '0917-123 4567');
+
+    expect(
+      tester.widget<TextField>(_field('phone')).controller!.text,
+      '09171234567',
+    );
+  });
+
+  testWidgets('offers terms and a way back to sign in', (tester) async {
+    await pumpPage(tester);
+
+    expect(
+      find.textContaining('Terms of Service.', skipOffstage: false),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey<String>('driver-signup-sign-in')),
+      findsOneWidget,
+    );
+    expect(find.text('Use at least 8 characters.'), findsOneWidget);
+  });
 }

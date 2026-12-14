@@ -2,6 +2,7 @@ import 'package:driver/src/core/session/session_store.dart';
 import 'package:driver/src/core/session/storage_keys.dart';
 import 'package:driver/src/features/auth/data/datasources/auth_endpoints.dart';
 import 'package:driver/src/features/auth/domain/entities/auth_credentials.dart';
+import 'package:driver/src/features/auth/domain/entities/sign_up_result.dart';
 import 'package:driver/src/features/auth/domain/repositories/auth_repository.dart';
 import 'package:foundation/foundation.dart';
 
@@ -12,6 +13,9 @@ const _alreadyRegistered = 'This email or phone number is already registered.';
 const _resetRequestFailed =
     'Could not send the verification code. Check your email and try again.';
 const _verifyFailed = 'Could not verify your code. Try again.';
+const _invalidSignUpCode =
+    'That code is invalid or expired. Request a new code and try again.';
+const _resendFailed = 'Could not send a new code. Try again.';
 const _resetFailed = 'Could not reset your password. Try again.';
 const _expiredResetCode =
     'That verification code is invalid or expired. Request a new code and try again.';
@@ -47,7 +51,7 @@ final class AuthRepositoryImpl({
   }
 
   @override
-  Future<Result<AuthCredentials, Failure>> register({
+  Future<Result<SignUpResult, Failure>> register({
     required String name,
     required String email,
     required String phone,
@@ -68,7 +72,14 @@ final class AuthRepositoryImpl({
           'plate_number': plateNumber,
         },
       );
-      return Ok(await _startSession(response));
+      if (_needsVerification(response)) {
+        return Ok(
+          SignUpVerificationRequired(
+            email: _responseEmail(response, fallback: email),
+          ),
+        );
+      }
+      return Ok(SignUpAuthenticated(await _startSession(response)));
     } catch (error) {
       if (error case ServerException(statusCode: 409)) {
         return const Err(ValidationFailure(_alreadyRegistered));
@@ -85,6 +96,37 @@ final class AuthRepositoryImpl({
       );
     }
   }
+
+  @override
+  Future<Result<AuthCredentials, Failure>> verifyEmailCode({
+    required String email,
+    required String code,
+  }) async {
+    try {
+      final response = await _remoteDataSource.postData(
+        AccountAuthEndpoints.verifyOtp,
+        requestBody: {'email': email, 'code': code},
+      );
+      return Ok(await _startSession(response));
+    } catch (error) {
+      final failure = FailureMapper.fromException(
+        error,
+        serverMessage: _verifyFailed,
+      );
+      return Err(
+        failure is ValidationFailure
+            ? const InvalidVerificationCodeFailure(_invalidSignUpCode)
+            : failure,
+      );
+    }
+  }
+
+  @override
+  Future<Result<void, Failure>> requestVerificationCode({
+    required String email,
+  }) => _postExpectingSuccess(AccountAuthEndpoints.requestOtp, {
+    'email': email,
+  }, failureMessage: _resendFailed);
 
   @override
   Future<Result<void, Failure>> resetPassword({required String email}) =>
@@ -202,6 +244,23 @@ final class AuthRepositoryImpl({
       StorageKeys.plateNumber: credentials.plateNumber,
       StorageKeys.rating: rating > 0 ? rating.toStringAsFixed(1) : '—',
     });
+  }
+
+  Map<String, dynamic> _body(Map<String, dynamic> response) =>
+      switch (response['data']) {
+        final Map<String, dynamic> data => data,
+        _ => response,
+      };
+
+  bool _needsVerification(Map<String, dynamic> response) =>
+      _body(response)['needsVerification'] == true;
+
+  String _responseEmail(
+    Map<String, dynamic> response, {
+    required String fallback,
+  }) {
+    final email = _text(_body(response)['email']).trim();
+    return email.isEmpty ? fallback : email;
   }
 
   String _text(Object? value) => value?.toString() ?? '';

@@ -6,6 +6,7 @@ import 'package:driver/src/features/auth/presentation/bloc/forgot_password/forgo
 import 'package:driver/src/features/auth/presentation/bloc/reset_password/reset_password_bloc.dart';
 import 'package:driver/src/features/auth/presentation/bloc/sign_in/sign_in_bloc.dart';
 import 'package:driver/src/features/auth/presentation/bloc/sign_up/sign_up_cubit.dart';
+import 'package:driver/src/features/auth/presentation/bloc/verify_email/verify_email_bloc.dart';
 import 'package:foundation/foundation.dart';
 
 final class AuthDependencies {
@@ -32,6 +33,8 @@ final class AuthDependencies {
   SignInBloc createSignInBloc() => SignInBloc(repository);
 
   SignUpCubit createSignUpCubit() => SignUpCubit(repository);
+
+  VerifyEmailBloc createVerifyEmailBloc() => VerifyEmailBloc(repository);
 
   ForgotPasswordBloc createForgotPasswordBloc() =>
       ForgotPasswordBloc(repository);

@@ -9,6 +9,7 @@ part of 'auth_routes.dart';
 List<RouteBase> get $appRoutes => [
   $signInRoute,
   $signUpRoute,
+  $verifyEmailRoute,
   $forgotPasswordRoute,
   $resetPasswordRoute,
 ];
@@ -79,6 +80,38 @@ mixin $SignUpRoute on GoRouteData {
 
   @override
   void replace(BuildContext context) => context.replace(location);
+}
+
+RouteBase get $verifyEmailRoute => GoRouteData.$route(
+  path: '/auth/verifyemail',
+  name: 'DriverVerifyEmail',
+  hasOverriddenOnExit: false,
+  factory: $VerifyEmailRoute._fromState,
+);
+
+mixin $VerifyEmailRoute on GoRouteData {
+  static VerifyEmailRoute _fromState(GoRouterState state) =>
+      VerifyEmailRoute($extra: state.extra as VerifyEmailRouteExtra?);
+
+  VerifyEmailRoute get _self => this as VerifyEmailRoute;
+
+  @override
+  String get location => GoRouteData.$location('/auth/verifyemail');
+
+  @override
+  void go(BuildContext context) => context.go(location, extra: _self.$extra);
+
+  @override
+  Future<T?> push<T>(BuildContext context) =>
+      context.push<T>(location, extra: _self.$extra);
+
+  @override
+  void pushReplacement(BuildContext context) =>
+      context.pushReplacement(location, extra: _self.$extra);
+
+  @override
+  void replace(BuildContext context) =>
+      context.replace(location, extra: _self.$extra);
 }
 
 RouteBase get $forgotPasswordRoute => GoRouteData.$route(

@@ -1,4 +1,5 @@
 import 'package:driver/src/features/auth/domain/entities/auth_credentials.dart';
+import 'package:driver/src/features/auth/domain/entities/sign_up_result.dart';
 import 'package:driver/src/features/auth/domain/repositories/auth_repository.dart';
 import 'package:driver/src/features/auth/presentation/bloc/sign_up/sign_up_cubit.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -52,7 +53,7 @@ void main() {
         vehicleType: any(named: 'vehicleType'),
         plateNumber: any(named: 'plateNumber'),
       ),
-    ).thenAnswer((_) async => const Ok(credentials));
+    ).thenAnswer((_) async => const Ok(SignUpAuthenticated(credentials)));
     final cubit = SignUpCubit(repository);
     addTearDown(cubit.close);
 
@@ -69,5 +70,27 @@ void main() {
         plateNumber: 'ABC 1234',
       ),
     ).called(1);
+  });
+
+  test('asks for the emailed code when the account is pending', () async {
+    when(
+      () => repository.register(
+        name: any(named: 'name'),
+        email: any(named: 'email'),
+        phone: any(named: 'phone'),
+        password: any(named: 'password'),
+        vehicleType: any(named: 'vehicleType'),
+        plateNumber: any(named: 'plateNumber'),
+      ),
+    ).thenAnswer(
+      (_) async =>
+          const Ok(SignUpVerificationRequired(email: 'driver@example.com')),
+    );
+    final cubit = SignUpCubit(repository);
+    addTearDown(cubit.close);
+
+    await submit(cubit);
+
+    expect(cubit.state, const SignUpNeedsVerification('driver@example.com'));
   });
 }
