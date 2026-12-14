@@ -37,34 +37,42 @@ class const _MapSelectionMarkerPainter({
 
   @override
   void paint(Canvas canvas, Size size) {
-    final scale = size.width / 64;
+    final scale = size.width / MapSelectionMarker.width;
     canvas
       ..save()
       ..scale(scale, scale);
 
-    const center = Offset(32, 26);
-    final outerTail = Path()
-      ..moveTo(center.dx - 10, 41)
-      ..lineTo(center.dx, 74)
-      ..lineTo(center.dx + 10, 41)
+    final halo = Path()
+      ..moveTo(6, 0)
+      ..lineTo(26, 0)
+      ..lineTo(32, 6)
+      ..lineTo(32, 23)
+      ..lineTo(16, 38)
+      ..lineTo(0, 23)
+      ..lineTo(0, 6)
       ..close();
-    final innerTail = Path()
-      ..moveTo(center.dx - 6, 40)
-      ..lineTo(center.dx, 67)
-      ..lineTo(center.dx + 6, 40)
+    final body = Path()
+      ..moveTo(7.04, 2.5)
+      ..lineTo(24.96, 2.5)
+      ..lineTo(29.5, 7.04)
+      ..lineTo(29.5, 21.92)
+      ..lineTo(16, 34.57)
+      ..lineTo(2.5, 21.92)
+      ..lineTo(2.5, 7.04)
       ..close();
-    final shadowPath = Path()
-      ..addOval(Rect.fromCircle(center: center, radius: 23))
-      ..addPath(outerTail, Offset.zero);
+    final diamond = Path()
+      ..moveTo(16, 8)
+      ..lineTo(22, 14)
+      ..lineTo(16, 20)
+      ..lineTo(10, 14)
+      ..close();
 
-    canvas.drawShadow(shadowPath, shadowColor, 5, true);
-    canvas.drawPath(outerTail, Paint()..color = surfaceColor);
-    canvas.drawPath(innerTail, Paint()..color = markerColor);
-    canvas.drawCircle(center, 23, Paint()..color = surfaceColor);
-    canvas.drawCircle(center, 18, Paint()..color = markerColor);
-    canvas.drawCircle(center, 9, Paint()..color = surfaceColor);
-    canvas.drawCircle(center, 4, Paint()..color = markerColor);
-    canvas.restore();
+    canvas
+      ..drawShadow(halo, shadowColor, 4, true)
+      ..drawPath(halo, Paint()..color = surfaceColor)
+      ..drawPath(body, Paint()..color = markerColor)
+      ..drawPath(diamond, Paint()..color = surfaceColor)
+      ..restore();
   }
 
   @override
