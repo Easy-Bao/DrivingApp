@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:design_system/design_system.dart';
 import 'package:driver/src/features/auth/presentation/bloc/verify_email/verify_email_bloc.dart';
-import 'package:driver/src/features/dashboard/dashboard_routes.dart';
 import 'package:driver/src/features/profile/profile_routes.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -63,8 +62,7 @@ class _VerifyEmailContentState extends State<_VerifyEmailContent> {
   void _onVerified() {
     unawaited(HapticFeedback.lightImpact());
     TextInput.finishAutofillContext();
-    const DashboardRoute().go(context);
-    unawaited(const DriverDocumentsRoute().push<void>(context));
+    const DriverVerificationRoute().go(context);
   }
 
   @override

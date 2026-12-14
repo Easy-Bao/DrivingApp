@@ -6,7 +6,6 @@ import 'package:driver/src/features/auth/auth_routes.dart';
 import 'package:driver/src/features/auth/domain/validators/phone_number_validator.dart';
 import 'package:driver/src/features/auth/presentation/bloc/sign_up/sign_up_cubit.dart';
 import 'package:driver/src/features/auth/presentation/validation/auth_form_validator.dart';
-import 'package:driver/src/features/dashboard/dashboard_routes.dart';
 import 'package:driver/src/features/profile/profile_routes.dart';
 import 'package:driver/src/features/settings/settings_routes.dart';
 import 'package:flutter/services.dart';
@@ -108,8 +107,7 @@ class _SignUpFormState extends State<_SignUpForm> {
   void _onSuccess() {
     TextInput.finishAutofillContext();
     unawaited(HapticFeedback.lightImpact());
-    const DashboardRoute().go(context);
-    unawaited(const DriverDocumentsRoute().push<void>(context));
+    const DriverVerificationRoute().go(context);
   }
 
   Widget _field({

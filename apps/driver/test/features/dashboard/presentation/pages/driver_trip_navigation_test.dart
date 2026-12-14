@@ -9,6 +9,7 @@ import 'package:driver/src/features/active_ride/presentation/bloc/ride_flow/ride
 import 'package:driver/src/features/dashboard/presentation/bloc/dashboard/dashboard_cubit.dart';
 import 'package:driver/src/features/dashboard/presentation/bloc/dashboard/dashboard_state.dart';
 import 'package:driver/src/features/dashboard/presentation/pages/dashboard_page.dart';
+import 'package:driver/src/features/profile/presentation/bloc/verification/driver_verification_cubit.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:foundation/foundation.dart';
@@ -23,6 +24,16 @@ class _RideFlow extends MockCubit<RideFlowState> implements RideFlowCubit {}
 
 class _Location extends MockCubit<LocationAccessViewState>
     implements LocationAccessCubit {}
+
+class _Verification extends MockCubit<DriverVerification>
+    implements DriverVerificationCubit {}
+
+DriverVerificationCubit _verifiedDriver() {
+  final verification = _Verification();
+  when(() => verification.state).thenReturn(DriverVerification.verified);
+  when(verification.load).thenAnswer((_) async {});
+  return verification;
+}
 
 class _TripObserver extends NavigatorObserver {
   int pushes = 0;
@@ -156,6 +167,9 @@ void main() {
             MultiBlocProvider(
               providers: [
                 BlocProvider<DashboardCubit>.value(value: dashboard),
+                BlocProvider<DriverVerificationCubit>.value(
+                  value: _verifiedDriver(),
+                ),
                 BlocProvider<RideFlowCubit>.value(value: flow),
                 BlocProvider<LocationAccessCubit>.value(value: location),
               ],
@@ -367,6 +381,9 @@ void main() {
         MultiBlocProvider(
           providers: [
             BlocProvider<DashboardCubit>.value(value: dashboard),
+            BlocProvider<DriverVerificationCubit>.value(
+              value: _verifiedDriver(),
+            ),
             BlocProvider<RideFlowCubit>.value(value: flow),
             BlocProvider<LocationAccessCubit>.value(value: location),
           ],
@@ -476,6 +493,9 @@ void main() {
         MultiBlocProvider(
           providers: [
             BlocProvider<DashboardCubit>.value(value: dashboard),
+            BlocProvider<DriverVerificationCubit>.value(
+              value: _verifiedDriver(),
+            ),
             BlocProvider<RideFlowCubit>.value(value: flow),
             BlocProvider<LocationAccessCubit>.value(value: location),
           ],

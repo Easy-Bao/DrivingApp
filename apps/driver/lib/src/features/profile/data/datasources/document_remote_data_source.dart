@@ -9,7 +9,7 @@ abstract interface class DocumentRemoteDataSource {
     required String contentType,
   });
 
-  Future<List<DriverDocument>> fetchStatus();
+  Future<DriverDocumentSummary> fetchStatus();
 }
 
 final class DocumentRemoteDataSourceImpl implements DocumentRemoteDataSource {
@@ -55,15 +55,15 @@ final class DocumentRemoteDataSourceImpl implements DocumentRemoteDataSource {
   }
 
   @override
-  Future<List<DriverDocument>> fetchStatus() async {
+  Future<DriverDocumentSummary> fetchStatus() async {
     final response = await _dio.get<Map<String, dynamic>>(
       _path(const <String>['status']),
     );
     final items = response.data?['documents'];
-    if (items is! List) return const <DriverDocument>[];
-    return <DriverDocument>[
-      for (final item in items)
-        if (item is Map<String, dynamic>) ?DriverDocument.tryFromJson(item),
-    ];
+    return DriverDocumentSummary.fromDocuments(<DriverDocument>[
+      if (items is List)
+        for (final item in items)
+          if (item is Map<String, dynamic>) ?DriverDocument.tryFromJson(item),
+    ], verified: response.data?['verified'] == true);
   }
 }

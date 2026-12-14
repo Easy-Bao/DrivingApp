@@ -9,6 +9,7 @@ class AvailabilityCard extends StatelessWidget {
     required this.hasActiveRide,
     required this.statusPulse,
     required this.onChanged,
+    this.offlineMessage,
   });
 
   final bool isOnline;
@@ -16,6 +17,7 @@ class AvailabilityCard extends StatelessWidget {
   final bool hasActiveRide;
   final Animation<double> statusPulse;
   final ValueChanged<bool>? onChanged;
+  final String? offlineMessage;
 
   @override
   Widget build(BuildContext context) {
@@ -64,7 +66,8 @@ class AvailabilityCard extends StatelessWidget {
                         Text(
                           isOnline
                               ? 'Available for ride requests nearby'
-                              : 'Switch online to start receiving rides',
+                              : offlineMessage ??
+                                    'Switch online to start receiving rides',
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: context.textStyles.bodySmall?.copyWith(

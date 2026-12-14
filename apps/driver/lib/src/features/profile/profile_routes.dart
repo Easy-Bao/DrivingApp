@@ -4,6 +4,8 @@ import 'package:design_system/design_system.dart';
 import 'package:driver/src/app/dependencies.dart';
 import 'package:driver/src/app/navigation/app_routes.dart';
 import 'package:driver/src/app/navigation/shell_routes.dart';
+import 'package:driver/src/features/auth/auth_routes.dart';
+import 'package:driver/src/features/dashboard/dashboard_routes.dart';
 import 'package:driver/src/features/profile/presentation/bloc/account/account_cubit.dart';
 import 'package:driver/src/features/profile/presentation/pages/account_page.dart';
 import 'package:driver/src/features/profile/presentation/pages/document_upload_page.dart';
@@ -32,6 +34,10 @@ abstract final class ProfileRoutes {
   static const String documentsPath = 'account/documents';
   static const String fullDocumentsPath =
       '${AppRoutes.driverModulePath}$documentsPath';
+  static const String verification = 'DriverVerification';
+  static const String verificationPath = 'verification';
+  static const String fullVerificationPath =
+      '${AppRoutes.driverModulePath}$verificationPath';
 }
 
 List<RouteBase> get profileRoutes => $appRoutes;
@@ -119,4 +125,39 @@ class DriverDocumentsRoute extends GoRouteData with $DriverDocumentsRoute {
           child: const DocumentUploadPage(),
         ),
       );
+}
+
+@TypedGoRoute<DriverVerificationRoute>(
+  path: ProfileRoutes.fullVerificationPath,
+  name: ProfileRoutes.verification,
+)
+class DriverVerificationRoute extends GoRouteData
+    with $DriverVerificationRoute {
+  const DriverVerificationRoute();
+
+  @override
+  Page<void> buildPage(BuildContext context, GoRouterState state) {
+    final dependencies = context.dependencies;
+    final verification = dependencies.profile.verificationCubit;
+    return AppTransitionPage<void>.none(
+      key: state.pageKey,
+      name: state.name,
+      child: BlocProvider(
+        create: (_) => dependencies.profile.createDocumentUploadCubit(),
+        child: Builder(
+          builder: (context) => DocumentUploadPage(
+            onSignOut: () async {
+              await dependencies.logoutCoordinator.logout();
+              if (context.mounted) const SignInRoute().go(context);
+            },
+            onContinue: () {
+              verification.documentsSubmitted();
+              unawaited(verification.load());
+              const DashboardRoute().go(context);
+            },
+          ),
+        ),
+      ),
+    );
+  }
 }

@@ -1,25 +1,24 @@
 import 'package:equatable/equatable.dart';
 
-enum DriverDocumentType {
-  driverLicense,
-  vehicleRegistration,
-  vehicleInsurance,
-  governmentId,
-}
+enum DriverDocumentType { driverLicense, vehicleRegistration, facePhoto }
 
 extension DriverDocumentTypeValues on DriverDocumentType {
   String get apiValue => switch (this) {
     DriverDocumentType.driverLicense => 'driver_license',
     DriverDocumentType.vehicleRegistration => 'vehicle_registration',
-    DriverDocumentType.vehicleInsurance => 'vehicle_insurance',
-    DriverDocumentType.governmentId => 'government_id',
+    DriverDocumentType.facePhoto => 'face_photo',
   };
 
   String get label => switch (this) {
     DriverDocumentType.driverLicense => 'Driver license',
-    DriverDocumentType.vehicleRegistration => 'Vehicle registration',
-    DriverDocumentType.vehicleInsurance => 'Vehicle insurance',
-    DriverDocumentType.governmentId => 'Government ID',
+    DriverDocumentType.vehicleRegistration => 'Vehicle papers',
+    DriverDocumentType.facePhoto => 'Face photo',
+  };
+
+  String get guidance => switch (this) {
+    DriverDocumentType.driverLicense => 'Photograph the front of your license so every edge and line of text is clear.',
+    DriverDocumentType.vehicleRegistration => 'Photograph the OR/CR of your Bao Bao or Tricycle so every edge and line of text is clear.',
+    DriverDocumentType.facePhoto => 'Face the front camera in good light, without sunglasses, a cap or a mask.',
   };
 
   static DriverDocumentType? fromApiValue(Object? value) {
@@ -76,15 +75,20 @@ class const DriverDocument({
   List<Object> get props => [id, type, status, contentType];
 }
 
-class const DriverDocumentSummary(this.latest) extends Equatable {
+class const DriverDocumentSummary(this.latest, {this.verified = false})
+    extends Equatable {
   final Map<DriverDocumentType, DriverDocument> latest;
+  final bool verified;
 
-  factory DriverDocumentSummary.fromDocuments(Iterable<DriverDocument> items) {
+  factory DriverDocumentSummary.fromDocuments(
+    Iterable<DriverDocument> items, {
+    bool verified = false,
+  }) {
     final latest = <DriverDocumentType, DriverDocument>{};
     for (final document in items) {
       latest.putIfAbsent(document.type, () => document);
     }
-    return DriverDocumentSummary(Map.unmodifiable(latest));
+    return DriverDocumentSummary(Map.unmodifiable(latest), verified: verified);
   }
 
   DriverDocumentStatus statusOf(DriverDocumentType type) =>
@@ -94,7 +98,20 @@ class const DriverDocumentSummary(this.latest) extends Equatable {
       .where((type) => statusOf(type) == DriverDocumentStatus.approved)
       .length;
 
-  bool get isComplete => approvedCount == DriverDocumentType.values.length;
+  bool get isComplete =>
+      verified || approvedCount == DriverDocumentType.values.length;
+
+  bool get needsUpload =>
+      !verified &&
+      DriverDocumentType.values.any(
+        (type) => switch (statusOf(type)) {
+          DriverDocumentStatus.missing || DriverDocumentStatus.rejected => true,
+          DriverDocumentStatus.pending ||
+          DriverDocumentStatus.approved => false,
+        },
+      );
+
+  bool get isUnderReview => !verified && !needsUpload;
 
   DriverDocumentSummary withUpload(DriverDocument document) =>
       DriverDocumentSummary(
@@ -102,8 +119,9 @@ class const DriverDocumentSummary(this.latest) extends Equatable {
           ...latest,
           document.type: document,
         }),
+        verified: verified,
       );
 
   @override
-  List<Object> get props => [latest];
+  List<Object> get props => [latest, verified];
 }

@@ -52,4 +52,37 @@ void main() {
       'application/pdf',
     );
   });
+
+  test('reads verification and skips retired document types', () async {
+    final dio = _MockDio();
+    final dataSource = DocumentRemoteDataSourceImpl(dio);
+    when(() => dio.get<Map<String, dynamic>>(any())).thenAnswer(
+      (_) async => Response<Map<String, dynamic>>(
+        requestOptions: RequestOptions(
+          path: '/api/v1/drivers/me/documents/status',
+        ),
+        statusCode: 200,
+        data: const <String, dynamic>{
+          'verified': true,
+          'documents': <Map<String, dynamic>>[
+            {'id': 1, 'document_type': 'face_photo', 'status': 'pending'},
+            {
+              'id': 2,
+              'document_type': 'vehicle_insurance',
+              'status': 'approved',
+            },
+          ],
+        },
+      ),
+    );
+
+    final summary = await dataSource.fetchStatus();
+
+    expect(summary.verified, isTrue);
+    expect(
+      summary.statusOf(DriverDocumentType.facePhoto),
+      DriverDocumentStatus.pending,
+    );
+    expect(summary.latest, hasLength(1));
+  });
 }

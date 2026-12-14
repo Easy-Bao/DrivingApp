@@ -245,9 +245,9 @@ void main() {
 
     expect(find.text('Approved'), findsOneWidget);
     expect(find.text('Needs resubmission'), findsOneWidget);
-    expect(find.text('Not submitted'), findsNWidgets(2));
-    expect(find.text('Vehicle insurance'), findsOneWidget);
-    expect(find.text('Government ID'), findsOneWidget);
+    expect(find.text('Not submitted'), findsOneWidget);
+    expect(find.text('Vehicle papers'), findsOneWidget);
+    expect(find.text('Face photo'), findsOneWidget);
 
     await _tapChoosePhoto(tester);
     await tester.pumpAndSettle();
@@ -256,11 +256,11 @@ void main() {
       findsOneWidget,
     );
 
-    final insurance = find.byKey(
-      const ValueKey<String>('driver-document-type-insurance'),
+    final facePhoto = find.byKey(
+      const ValueKey<String>('driver-document-type-face-photo'),
     );
-    await tester.ensureVisible(insurance);
-    await tester.tap(insurance);
+    await tester.ensureVisible(facePhoto);
+    await tester.tap(facePhoto);
     await tester.pumpAndSettle();
     expect(
       find.byKey(const ValueKey('driver-document-photo-preview')),
@@ -331,6 +331,113 @@ void main() {
       find.byKey(const ValueKey<String>('driver-document-summary-skeleton')),
     );
     expect(loadedSkeleton.enabled, isFalse);
+  });
+
+  testWidgets('takes the face photo with the camera only', (tester) async {
+    final cubit = DocumentUploadCubit(_FakeDocumentRepository());
+    addTearDown(cubit.close);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.main,
+        home: BlocProvider.value(
+          value: cubit,
+          child: const DocumentUploadPage(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('driver-document-choose-gallery')),
+      findsOneWidget,
+    );
+
+    final facePhoto = find.byKey(
+      const ValueKey<String>('driver-document-type-face-photo'),
+    );
+    await tester.ensureVisible(facePhoto);
+    await tester.tap(facePhoto);
+    await tester.pumpAndSettle();
+
+    expect(
+      find.byKey(const ValueKey('driver-document-choose-gallery')),
+      findsNothing,
+    );
+    expect(
+      find.byKey(const ValueKey('driver-document-choose-photo')),
+      findsOneWidget,
+    );
+    expect(find.textContaining('front camera'), findsOneWidget);
+  });
+
+  testWidgets('as a required step, back offers to sign out', (tester) async {
+    final cubit = DocumentUploadCubit(_FakeDocumentRepository());
+    addTearDown(cubit.close);
+    var signedOut = false;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.main,
+        home: BlocProvider.value(
+          value: cubit,
+          child: DocumentUploadPage(
+            onSignOut: () async => signedOut = true,
+            onContinue: () {},
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Verify your account'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('driver-documents-all-submitted')),
+      findsNothing,
+    );
+
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
+    expect(find.text('Sign out?'), findsOneWidget);
+    await tester.tap(find.text('Sign out').last);
+    await tester.pumpAndSettle();
+
+    expect(signedOut, isTrue);
+  });
+
+  testWidgets('as a required step, continues once everything is submitted', (
+    tester,
+  ) async {
+    final cubit = DocumentUploadCubit(
+      _FakeDocumentRepository(
+        documents: <DriverDocument>[
+          for (final (index, type) in DriverDocumentType.values.indexed)
+            DriverDocument(
+              id: index + 1,
+              type: type,
+              status: DriverDocumentStatus.pending,
+              contentType: 'image/jpeg',
+            ),
+        ],
+      ),
+    );
+    addTearDown(cubit.close);
+    var continued = false;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.main,
+        home: BlocProvider.value(
+          value: cubit,
+          child: DocumentUploadPage(
+            onSignOut: () async {},
+            onContinue: () => continued = true,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('driver-documents-continue')));
+    expect(continued, isTrue);
   });
 }
 

@@ -8,6 +8,7 @@ import 'package:driver/src/features/profile/domain/repositories/document_reposit
 import 'package:driver/src/features/profile/domain/repositories/profile_repository.dart';
 import 'package:driver/src/features/profile/presentation/bloc/account/account_cubit.dart';
 import 'package:driver/src/features/profile/presentation/bloc/document_upload/document_upload_cubit.dart';
+import 'package:driver/src/features/profile/presentation/bloc/verification/driver_verification_cubit.dart';
 
 final class ProfileDependencies {
   ProfileDependencies({required this._dio, required this._sessionStore});
@@ -38,7 +39,11 @@ final class ProfileDependencies {
   DocumentUploadCubit createDocumentUploadCubit() =>
       DocumentUploadCubit(documentRepository);
 
+  late final DriverVerificationCubit verificationCubit =
+      DriverVerificationCubit(documentRepository);
+
   void resetForSignOut() {
     _accountCubit?.reset();
+    verificationCubit.reset();
   }
 }

@@ -38,9 +38,7 @@ final class DocumentRepositoryImpl implements DocumentRepository {
   @override
   Future<Result<DriverDocumentSummary, Failure>> fetchSummary() async {
     try {
-      return Ok(
-        DriverDocumentSummary.fromDocuments(await _dataSource.fetchStatus()),
-      );
+      return Ok(await _dataSource.fetchStatus());
     } catch (error) {
       return Err(
         FailureMapper.fromException(

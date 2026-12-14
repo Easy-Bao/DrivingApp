@@ -19,6 +19,8 @@ import 'package:driver/src/features/dashboard/presentation/widgets/dashboard_sta
 import 'package:driver/src/features/dashboard/presentation/widgets/dashboard_status_indicator.dart';
 import 'package:driver/src/features/dashboard/presentation/widgets/trip_ended_dialog.dart';
 import 'package:driver/src/features/dashboard/presentation/widgets/trip_recovery_review_dialog.dart';
+import 'package:driver/src/features/profile/presentation/bloc/verification/driver_verification_cubit.dart';
+import 'package:driver/src/features/profile/profile_routes.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:foundation/foundation.dart';
 import 'package:geolocator/geolocator.dart';
@@ -95,6 +97,7 @@ class _DashboardPageState extends State<DashboardPage>
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
+        _checkVerification();
         final dashboardState = BlocProvider.of<DashboardCubit>(context).state;
         _scheduleActiveTripNavigation();
         unawaited(_showIncomingRequest());
@@ -152,6 +155,21 @@ class _DashboardPageState extends State<DashboardPage>
     }
   }
 
+  void _checkVerification() {
+    final verification = BlocProvider.of<DriverVerificationCubit>(context);
+    if (verification.state == DriverVerification.needsDocuments) {
+      _openVerification();
+    }
+    unawaited(verification.load());
+  }
+
+  void _openVerification() {
+    if (!mounted || BlocProvider.of<DashboardCubit>(context).state.isOnline) {
+      return;
+    }
+    const DriverVerificationRoute().go(context);
+  }
+
   void _onLifecycleChanged(AppLifecycleStatus status) {
     final isForeground = status == AppLifecycleStatus.foreground;
     if (!isForeground) {
@@ -165,6 +183,7 @@ class _DashboardPageState extends State<DashboardPage>
 
     if (_isForeground || !mounted) return;
     _isForeground = true;
+    _checkVerification();
     final dashboardState = BlocProvider.of<DashboardCubit>(context).state;
     _syncPulseAnimation(dashboardState.isOnline);
     _syncRequestCountdownTimer(dashboardState);
@@ -918,6 +937,11 @@ class _DashboardPageState extends State<DashboardPage>
   Widget build(BuildContext context) {
     return MultiBlocListener(
       listeners: [
+        BlocListener<DriverVerificationCubit, DriverVerification>(
+          listenWhen: (previous, current) =>
+              current == DriverVerification.needsDocuments,
+          listener: (context, _) => _openVerification(),
+        ),
         BlocListener<DashboardCubit, DashboardState>(
           listenWhen: (previous, current) => current.activeRides.any(
             (ride) => !previous.activeRides.any((old) => old.id == ride.id),
@@ -1099,12 +1123,23 @@ class _DashboardPageState extends State<DashboardPage>
     final locationReady = context.select<LocationAccessCubit, bool>(
       (cubit) => cubit.state is LocationAccessReady,
     );
+    final awaitingApproval = context.select<DriverVerificationCubit, bool>(
+      (cubit) => switch (cubit.state) {
+        DriverVerification.needsDocuments ||
+        DriverVerification.underReview => true,
+        DriverVerification.unknown || DriverVerification.verified => false,
+      },
+    );
+    final canGoOnline = locationReady && !awaitingApproval;
     return AvailabilityCard(
       isOnline: isOnline,
       isToggling: _isTogglingOnline,
       hasActiveRide: state.activeRide != null,
       statusPulse: _pulseAnimationController,
-      onChanged: (locationReady || isOnline)
+      offlineMessage: awaitingApproval
+          ? 'Your documents are under review. You can go online once they are approved.'
+          : null,
+      onChanged: (canGoOnline || isOnline)
           ? (value) => unawaited(_toggleOnline(context, value))
           : null,
     );

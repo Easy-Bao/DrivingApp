@@ -10,6 +10,7 @@ List<RouteBase> get $appRoutes => [
   $driverPersonalDetailsRoute,
   $driverVehicleInformationRoute,
   $driverDocumentsRoute,
+  $driverVerificationRoute,
 ];
 
 RouteBase get $driverPersonalDetailsRoute => GoRouteData.$route(
@@ -83,6 +84,34 @@ mixin $DriverDocumentsRoute on GoRouteData {
 
   @override
   String get location => GoRouteData.$location('/driver/account/documents');
+
+  @override
+  void go(BuildContext context) => context.go(location);
+
+  @override
+  Future<T?> push<T>(BuildContext context) => context.push<T>(location);
+
+  @override
+  void pushReplacement(BuildContext context) =>
+      context.pushReplacement(location);
+
+  @override
+  void replace(BuildContext context) => context.replace(location);
+}
+
+RouteBase get $driverVerificationRoute => GoRouteData.$route(
+  path: '/driver/verification',
+  name: 'DriverVerification',
+  hasOverriddenOnExit: false,
+  factory: $DriverVerificationRoute._fromState,
+);
+
+mixin $DriverVerificationRoute on GoRouteData {
+  static DriverVerificationRoute _fromState(GoRouterState state) =>
+      const DriverVerificationRoute();
+
+  @override
+  String get location => GoRouteData.$location('/driver/verification');
 
   @override
   void go(BuildContext context) => context.go(location);

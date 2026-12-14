@@ -13,10 +13,19 @@ import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
-class const DocumentUploadPage({super.key, this.pickPhoto, this.onBack})
-    extends StatefulWidget {
+class const DocumentUploadPage({
+  super.key,
+  this.pickPhoto,
+  this.onBack,
+  this.onSignOut,
+  this.onContinue,
+}) extends StatefulWidget {
   final Future<XFile?> Function()? pickPhoto;
   final VoidCallback? onBack;
+  final Future<void> Function()? onSignOut;
+  final VoidCallback? onContinue;
+
+  bool get isRequiredStep => onSignOut != null;
 
   @override
   State<DocumentUploadPage> createState() => _DocumentUploadPageState();
@@ -70,6 +79,9 @@ class _DocumentUploadPageState extends State<DocumentUploadPage> {
               source: source,
               maxWidth: source == ImageSource.camera ? 1800 : null,
               imageQuality: source == ImageSource.camera ? 90 : null,
+              preferredCameraDevice: _type == DriverDocumentType.facePhoto
+                  ? CameraDevice.front
+                  : CameraDevice.rear,
               requestFullMetadata: false,
             );
       if (picked == null) return;
@@ -151,7 +163,42 @@ class _DocumentUploadPageState extends State<DocumentUploadPage> {
     return null;
   }
 
+  bool _isSigningOut = false;
+
+  Future<void> _leaveRequiredStep() async {
+    final onSignOut = widget.onSignOut;
+    if (onSignOut == null || _isSigningOut) return;
+    final confirmed = await showAppConfirmDialog(
+      context,
+      title: 'Sign out?',
+      message: 'Sign in again any time to finish verifying your account.',
+      confirmLabel: 'Sign out',
+      cancelLabel: 'Stay',
+      tone: AppConfirmDialogTone.destructive,
+      isDestructive: true,
+    );
+    if (!confirmed || !mounted) return;
+    _isSigningOut = true;
+    try {
+      await onSignOut();
+    } catch (_) {
+      if (mounted) {
+        AppSnackBar.show(
+          context,
+          'Unable to sign out. Try again.',
+          isError: true,
+        );
+      }
+    } finally {
+      _isSigningOut = false;
+    }
+  }
+
   void _handleBack() {
+    if (widget.isRequiredStep) {
+      unawaited(_leaveRequiredStep());
+      return;
+    }
     final onBack = widget.onBack;
     if (onBack != null) {
       onBack();
@@ -161,15 +208,24 @@ class _DocumentUploadPageState extends State<DocumentUploadPage> {
   }
 
   void _uploadAnother() {
+    final cubit = BlocProvider.of<DocumentUploadCubit>(context);
     setState(() {
       _draftBytes = null;
       _draftError = null;
+      _typeChosen = false;
     });
-    BlocProvider.of<DocumentUploadCubit>(context).reset();
+    _selectFirstOpenType(cubit.state.summary);
+    cubit.reset();
   }
 
-  Widget _buildCompletionView(BuildContext context, DriverDocument document) {
+  Widget _buildCompletionView(
+    BuildContext context,
+    DriverDocument document,
+    DriverDocumentSummary summary,
+  ) {
     final colors = context.colorScheme;
+    final requiredStep = widget.isRequiredStep;
+    final hasMoreToUpload = summary.needsUpload;
     return Center(
       child: SingleChildScrollView(
         physics: const ClampingScrollPhysics(),
@@ -208,10 +264,14 @@ class _DocumentUploadPageState extends State<DocumentUploadPage> {
             ),
           ),
           footnote: 'We will notify you once your document review is complete.',
-          primaryActionLabel: 'Done',
-          onPrimaryAction: _handleBack,
-          secondaryActionLabel: 'Upload another',
-          onSecondaryAction: _uploadAnother,
+          primaryActionLabel: requiredStep
+              ? (hasMoreToUpload ? 'Next document' : 'Continue')
+              : 'Done',
+          onPrimaryAction: requiredStep
+              ? (hasMoreToUpload ? _uploadAnother : widget.onContinue)
+              : _handleBack,
+          secondaryActionLabel: requiredStep ? null : 'Upload another',
+          onSecondaryAction: requiredStep ? null : _uploadAnother,
         ),
       ),
     );
@@ -241,9 +301,16 @@ class _DocumentUploadPageState extends State<DocumentUploadPage> {
         buildWhen: (previous, current) =>
             previous.isUploading != current.isUploading,
         builder: (context, state) => PopScope(
-          canPop: !state.isUploading,
+          canPop: !state.isUploading && !widget.isRequiredStep,
+          onPopInvokedWithResult: (didPop, _) {
+            if (!didPop && !state.isUploading && widget.isRequiredStep) {
+              _handleBack();
+            }
+          },
           child: AppSecondaryPage(
-            title: 'Driver Documents',
+            title: widget.isRequiredStep
+                ? 'Verify your account'
+                : 'Driver Documents',
             onBack: () {
               if (!state.isUploading) _handleBack();
             },
@@ -262,7 +329,7 @@ class _DocumentUploadPageState extends State<DocumentUploadPage> {
       builder: (context, state) {
         if (state.status == DocumentUploadStatus.succeeded &&
             state.document != null) {
-          return _buildCompletionView(context, state.document!);
+          return _buildCompletionView(context, state.document!, state.summary);
         }
         return LayoutBuilder(
           builder: (context, constraints) {
@@ -289,7 +356,7 @@ class _DocumentUploadPageState extends State<DocumentUploadPage> {
                   ),
                   const SizedBox(height: AppSpacing.xs),
                   Text(
-                    state.summary.isComplete ? 'All documents are approved.' : 'You can go online once all four documents are approved.',
+                    state.summary.isComplete ? 'All documents are approved.' : 'Upload your driver license, vehicle papers and a face photo. You can go online once all three are approved.',
                     style: textStyles.bodySmall?.copyWith(
                       color: colorScheme.onSurfaceVariant,
                       height: 1.45,
@@ -331,7 +398,14 @@ class _DocumentUploadPageState extends State<DocumentUploadPage> {
                     ),
                   ),
                   const SizedBox(height: AppSpacing.lg),
+                  if (widget.isRequiredStep &&
+                      state.hasLoadedSummary &&
+                      !state.summary.needsUpload) ...[
+                    _AllSubmittedNotice(onContinue: widget.onContinue),
+                    const SizedBox(height: AppSpacing.lg),
+                  ],
                   DocumentPhotoPreview(
+                    guidance: _type.guidance,
                     bytes: _draftBytes,
                     isUploading: state.isUploading,
                     onChoosePhoto: _choosePhoto,
@@ -435,6 +509,8 @@ class _DocumentUploadPageState extends State<DocumentUploadPage> {
       label: const Text('Gallery', textAlign: TextAlign.center),
     );
 
+    if (_type == DriverDocumentType.facePhoto) return cameraButton;
+
     if (stackButtons) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -452,6 +528,49 @@ class _DocumentUploadPageState extends State<DocumentUploadPage> {
         const SizedBox(width: AppSpacing.sm),
         Expanded(child: galleryButton),
       ],
+    );
+  }
+}
+
+class const _AllSubmittedNotice({required this.onContinue})
+    extends StatelessWidget {
+  final VoidCallback? onContinue;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colorScheme;
+    final textStyles = context.textStyles;
+    return Container(
+      key: const ValueKey('driver-documents-all-submitted'),
+      padding: const EdgeInsets.all(AppSpacing.lg),
+      decoration: BoxDecoration(
+        color: colors.surfaceContainerLowest,
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        border: Border.all(color: colors.outlineVariant),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            'All documents submitted',
+            style: textStyles.titleSmall?.copyWith(fontWeight: FontWeight.w600),
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            'We are reviewing them. You can go online once they are approved.',
+            style: textStyles.bodySmall?.copyWith(
+              color: colors.onSurfaceVariant,
+              height: 1.45,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          FilledButton(
+            key: const ValueKey('driver-documents-continue'),
+            onPressed: onContinue,
+            child: const Text('Continue'),
+          ),
+        ],
+      ),
     );
   }
 }

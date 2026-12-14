@@ -27,8 +27,11 @@ class DashboardRoute extends GoRouteData with $DashboardRoute {
     return AppTransitionPage<void>.none(
       key: state.pageKey,
       name: state.name,
-      child: BlocProvider.value(
-        value: cubit,
+      child: MultiBlocProvider(
+        providers: [
+          BlocProvider.value(value: cubit),
+          BlocProvider.value(value: dependencies.profile.verificationCubit),
+        ],
         child: DashboardPage(
           lifecycleCoordinator: dependencies.lifecycleCoordinator,
           realtimeClient: dependencies.realtimeClient,

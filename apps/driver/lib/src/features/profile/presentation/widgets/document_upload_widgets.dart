@@ -9,7 +9,9 @@ class const DocumentPhotoPreview({
   required this.bytes,
   required this.isUploading,
   required this.onChoosePhoto,
+  required this.guidance,
 }) extends StatelessWidget {
+  final String guidance;
   final Uint8List? bytes;
   final bool isUploading;
   final VoidCallback onChoosePhoto;
@@ -75,7 +77,7 @@ class const DocumentPhotoPreview({
                 ),
                 const SizedBox(height: AppSpacing.xs),
                 Text(
-                  'Use good lighting so all edges and text stay legible.',
+                  guidance,
                   textAlign: TextAlign.center,
                   style: textStyles.bodySmall?.copyWith(
                     color: colorScheme.onSurfaceVariant,
@@ -133,8 +135,7 @@ class const DocumentTypeSelector({
     DriverDocumentType.driverLicense => 'driver-document-type-license',
     DriverDocumentType.vehicleRegistration =>
       'driver-document-type-registration',
-    DriverDocumentType.vehicleInsurance => 'driver-document-type-insurance',
-    DriverDocumentType.governmentId => 'driver-document-type-government-id',
+    DriverDocumentType.facePhoto => 'driver-document-type-face-photo',
   };
 
   @override
