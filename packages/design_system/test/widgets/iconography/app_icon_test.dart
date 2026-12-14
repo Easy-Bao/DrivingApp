@@ -3,31 +3,25 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  testWidgets(
-    'AppIcon renders primary Icon and 30% opacity duotone secondary layer',
-    (tester) async {
-      const tint = Color(0xFF1E293B);
-      await tester.pumpWidget(
-        const Directionality(
-          textDirection: TextDirection.ltr,
-          child: AppIcon(AppIcons.tuktuk, size: 28, color: tint),
-        ),
-      );
+  testWidgets('AppIcon renders one solid glyph without a backing layer', (
+    tester,
+  ) async {
+    const tint = Color(0xFF1E293B);
+    await tester.pumpWidget(
+      const Directionality(
+        textDirection: TextDirection.ltr,
+        child: AppIcon(AppIcons.tuktuk, size: 28, color: tint),
+      ),
+    );
 
-      expect(find.byIcon(AppIcons.tuktuk), findsOneWidget);
-      expect(find.byType(Icon), findsOneWidget);
+    expect(find.byIcon(AppIcons.tuktuk), findsOneWidget);
+    expect(find.byType(Stack), findsNothing);
+    expect(find.byType(RichText), findsOneWidget);
 
-      final secondary = AppIcons.secondaryOf(AppIcons.tuktuk)!;
-      final secondaryChar = String.fromCharCode(secondary.codePoint);
-      final secondaryRichText = tester
-          .widgetList<RichText>(find.byType(RichText))
-          .firstWhere((w) => (w.text as TextSpan).text == secondaryChar);
-
-      final span = secondaryRichText.text as TextSpan;
-      expect(span.style?.fontSize, 28);
-      expect(span.style?.color?.a, closeTo(0.30, 0.01));
-    },
-  );
+    final icon = tester.widget<Icon>(find.byType(Icon));
+    expect(icon.size, 28);
+    expect(icon.color, tint);
+  });
 
   testWidgets('AppIcon inherits color and size from IconTheme', (tester) async {
     const themeColor = Color(0xFFF59E0B);
@@ -41,29 +35,15 @@ void main() {
       ),
     );
 
-    final secondary = AppIcons.secondaryOf(AppIcons.route)!;
-    final secondaryChar = String.fromCharCode(secondary.codePoint);
-    final secondaryRichText = tester
-        .widgetList<RichText>(find.byType(RichText))
-        .firstWhere((w) => (w.text as TextSpan).text == secondaryChar);
-
-    final span = secondaryRichText.text as TextSpan;
-    expect(span.style?.fontSize, 22);
-    expect(span.style?.color?.a, closeTo(0.30, 0.01));
+    final text = tester.widget<RichText>(find.byType(RichText));
+    final style = (text.text as TextSpan).style;
+    expect(style?.fontSize, 22);
+    expect(style?.color, themeColor);
   });
 
-  testWidgets('AppIcon falls back to plain Icon for non-AppIcons IconData', (
-    tester,
-  ) async {
-    const customIcon = IconData(0xe999, fontFamily: 'Custom');
-    await tester.pumpWidget(
-      const Directionality(
-        textDirection: TextDirection.ltr,
-        child: AppIcon(customIcon, size: 20),
-      ),
-    );
-
-    expect(find.byIcon(customIcon), findsOneWidget);
-    expect(find.byType(Stack), findsNothing);
+  test('no icon ships a duotone secondary glyph', () {
+    for (final MapEntry(key: name, value: icon) in AppIcons.all.entries) {
+      expect(AppIcons.secondaryOf(icon), isNull, reason: name);
+    }
   });
 }
