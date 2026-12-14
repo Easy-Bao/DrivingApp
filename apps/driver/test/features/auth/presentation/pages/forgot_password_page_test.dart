@@ -124,7 +124,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Send code'));
+    await tester.ensureVisible(find.text('Send code', skipOffstage: false));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
   });

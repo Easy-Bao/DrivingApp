@@ -185,7 +185,9 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
-        await tester.ensureVisible(find.byType(FilledButton));
+        await tester.ensureVisible(
+          find.byType(FilledButton, skipOffstage: false),
+        );
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
       },

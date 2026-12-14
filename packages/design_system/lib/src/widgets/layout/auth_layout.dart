@@ -74,15 +74,14 @@ class AppAuthLayout extends StatelessWidget {
                 keyboardDismissBehavior:
                     ScrollViewKeyboardDismissBehavior.onDrag,
                 slivers: [
-                  SliverFillRemaining(
-                    hasScrollBody: false,
-                    child: Padding(
-                      padding: EdgeInsets.fromLTRB(
-                        gutter,
-                        AppSpacing.xxl,
-                        gutter,
-                        AppSpacing.lg,
-                      ),
+                  SliverPadding(
+                    padding: EdgeInsets.fromLTRB(
+                      gutter,
+                      AppSpacing.xxl,
+                      gutter,
+                      0,
+                    ),
+                    sliver: SliverToBoxAdapter(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
@@ -99,12 +98,22 @@ class AppAuthLayout extends StatelessWidget {
                           _buildDescription(context),
                           const SizedBox(height: AppSpacing.xxxl),
                           ...children,
-                          if (footer != null) ...[
-                            const SizedBox(height: AppSpacing.xxl),
-                            const Spacer(),
-                            footer!,
-                          ],
                         ],
+                      ),
+                    ),
+                  ),
+                  SliverFillRemaining(
+                    hasScrollBody: false,
+                    child: Padding(
+                      padding: EdgeInsets.fromLTRB(
+                        gutter,
+                        footer == null ? 0 : AppSpacing.xxl,
+                        gutter,
+                        AppSpacing.lg,
+                      ),
+                      child: Align(
+                        alignment: Alignment.bottomCenter,
+                        child: footer,
                       ),
                     ),
                   ),

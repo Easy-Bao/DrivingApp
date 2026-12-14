@@ -121,12 +121,12 @@ void main() {
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), '123456');
     await tester.pump();
-    await tester.ensureVisible(find.text('Continue'));
+    await tester.ensureVisible(find.text('Continue', skipOffstage: false));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Continue'));
     await tester.pumpAndSettle();
     await tester.ensureVisible(
-      find.widgetWithText(FilledButton, 'Reset password'),
+      find.widgetWithText(FilledButton, 'Reset password', skipOffstage: false),
     );
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
