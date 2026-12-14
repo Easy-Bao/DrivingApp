@@ -4,6 +4,13 @@ VALUES ($1, $2, $3, $4, $5, $6)
 RETURNING id, name, phone, email, password_hash, role, is_verified,
     account_status, created_at, updated_at;
 
+-- name: DeleteUnverifiedDriver :execrows
+DELETE FROM users
+WHERE id = $1
+  AND role = 'driver'
+  AND is_verified = false
+  AND account_status = 'active';
+
 -- name: MarkUserVerified :execrows
 UPDATE users
 SET is_verified = true,

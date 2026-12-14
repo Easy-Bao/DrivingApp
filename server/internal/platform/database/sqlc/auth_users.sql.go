@@ -89,6 +89,22 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, e
 	return i, err
 }
 
+const deleteUnverifiedDriver = `-- name: DeleteUnverifiedDriver :execrows
+DELETE FROM users
+WHERE id = $1
+  AND role = 'driver'
+  AND is_verified = false
+  AND account_status = 'active'
+`
+
+func (q *Queries) DeleteUnverifiedDriver(ctx context.Context, id int32) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteUnverifiedDriver, id)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const getDriverProfileByUserID = `-- name: GetDriverProfileByUserID :one
 SELECT name, vehicle_type, plate_number
 FROM driver_profiles

@@ -41,7 +41,7 @@ func (service *OTPService) RegisterPending(
 	email := strings.ToLower(strings.TrimSpace(input.Email))
 	if service.users != nil {
 		account, err := service.users.FindByEmail(ctx, email)
-		if err == nil && account.ID != 0 {
+		if err == nil && account.ID != 0 && !replaceableDriver(account, role) {
 			if role != domain.Passenger || account.Role != domain.Passenger ||
 				account.IsVerified || !account.IsActive() {
 				return domain.PendingRegistration{}, domain.ErrEmailTaken
@@ -126,7 +126,7 @@ func (service *OTPService) RequestVerificationFor(ctx context.Context, email str
 		return err
 	}
 	account, err := service.users.FindByEmail(ctx, email)
-	if err == nil && account.ID != 0 {
+	if err == nil && account.ID != 0 && !replaceableDriver(account, role) {
 		if role != domain.Passenger || account.Role != domain.Passenger || account.IsVerified {
 			return nil
 		}
@@ -201,7 +201,7 @@ func (service *OTPService) verifyPending(
 		return domain.User{}, SessionTokens{}, domain.ErrOTPRequired
 	}
 	account, err := service.users.FindByEmail(ctx, email)
-	if err == nil && account.ID != 0 {
+	if err == nil && account.ID != 0 && !replaceableDriver(account, role) {
 		if role != domain.Passenger || account.Role != domain.Passenger || account.IsVerified {
 			return domain.User{}, SessionTokens{}, domain.ErrInvalidOTP
 		}

@@ -22,6 +22,14 @@ func (repository *otpRepository) Create(context.Context, domain.User) (domain.Us
 func (repository *otpRepository) CreateWithSession(_ context.Context, _ domain.User, _ domain.RefreshSession) (domain.User, error) {
 	return repository.account, nil
 }
+func (repository *otpRepository) ReplaceUnverifiedDriverWithSession(
+	context.Context,
+	int,
+	domain.User,
+	domain.RefreshSession,
+) (domain.User, error) {
+	return repository.account, nil
+}
 func (repository *otpRepository) FindByEmail(context.Context, string) (domain.User, error) {
 	return repository.account, nil
 }

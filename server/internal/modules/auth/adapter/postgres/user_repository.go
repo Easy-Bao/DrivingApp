@@ -34,7 +34,7 @@ func NewUserRepository(pool *pgxpool.Pool) (*UserRepository, error) {
 }
 
 func (repository *UserRepository) Create(ctx context.Context, account domain.User) (domain.User, error) {
-	return repository.createAccount(ctx, account, nil)
+	return repository.createAccount(ctx, account, nil, 0)
 }
 
 func (repository *UserRepository) CreateWithSession(
@@ -42,13 +42,26 @@ func (repository *UserRepository) CreateWithSession(
 	account domain.User,
 	session domain.RefreshSession,
 ) (domain.User, error) {
-	return repository.createAccount(ctx, account, &session)
+	return repository.createAccount(ctx, account, &session, 0)
+}
+
+func (repository *UserRepository) ReplaceUnverifiedDriverWithSession(
+	ctx context.Context,
+	staleUserID int,
+	account domain.User,
+	session domain.RefreshSession,
+) (domain.User, error) {
+	if staleUserID <= 0 || account.Role != domain.Driver {
+		return domain.User{}, domain.ErrAccountConflict
+	}
+	return repository.createAccount(ctx, account, &session, staleUserID)
 }
 
 func (repository *UserRepository) createAccount(
 	ctx context.Context,
 	account domain.User,
 	session *domain.RefreshSession,
+	staleUserID int,
 ) (domain.User, error) {
 	if err := repository.validate(); err != nil {
 		return domain.User{}, fmt.Errorf("validate user repository: %w", err)
@@ -69,6 +82,11 @@ func (repository *UserRepository) createAccount(
 	}()
 
 	transactionQueries := repository.queries.WithTx(transaction)
+	if staleUserID > 0 {
+		if err := deleteUnverifiedDriver(ctx, transactionQueries, staleUserID); err != nil {
+			return domain.User{}, err
+		}
+	}
 	created, err := transactionQueries.CreateUser(ctx, databasepostgres.CreateUserParams{
 		Name:         pgutil.ToText(account.Name),
 		Phone:        account.Phone,
@@ -121,6 +139,24 @@ func (repository *UserRepository) createAccount(
 	result.VehicleType = account.VehicleType
 	result.PlateNumber = account.PlateNumber
 	return result, nil
+}
+
+func deleteUnverifiedDriver(ctx context.Context, queries *databasepostgres.Queries, userID int) error {
+	dbUserID, err := pgutil.ToInt32(userID, "stale driver id")
+	if err != nil {
+		return fmt.Errorf("convert stale driver id: %w", err)
+	}
+	rows, err := queries.DeleteUnverifiedDriver(ctx, dbUserID)
+	if err != nil {
+		if pgutil.IsForeignKeyViolation(err) {
+			return domain.ErrAccountConflict
+		}
+		return fmt.Errorf("delete unverified driver %d: %w", userID, err)
+	}
+	if rows == 0 {
+		return domain.ErrAccountConflict
+	}
+	return nil
 }
 
 func (repository *UserRepository) MarkVerified(ctx context.Context, userID int) error {

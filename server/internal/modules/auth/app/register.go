@@ -99,7 +99,7 @@ func (service *RegisterService) preparePending(
 		return domain.PendingRegistration{}, fmt.Errorf("normalize %s registration input: %w", role, err)
 	}
 	existing, err := service.repository.FindByEmail(ctx, normalized.Email)
-	if err == nil && existing.ID != 0 {
+	if err == nil && existing.ID != 0 && !replaceableDriver(existing, role) {
 		return domain.PendingRegistration{}, domain.ErrEmailTaken
 	}
 	if err != nil && !errors.Is(err, domain.ErrUserNotFound) {
@@ -120,7 +120,7 @@ func (service *RegisterService) CommitPendingPassenger(
 	ctx context.Context,
 	pending domain.PendingRegistration,
 ) (domain.User, string, error) {
-	account, err := service.prepareCommitPending(ctx, pending, domain.Passenger)
+	account, _, err := service.prepareCommitPending(ctx, pending, domain.Passenger)
 	if err != nil {
 		return domain.User{}, "", err
 	}
@@ -148,20 +148,20 @@ func (service *RegisterService) CommitPendingSession(
 	if service.tokens == nil {
 		return domain.User{}, SessionTokens{}, ErrRegistrationUnavailable
 	}
-	account, err := service.prepareCommitPending(ctx, pending, role)
+	account, staleUserID, err := service.prepareCommitPending(ctx, pending, role)
 	if err != nil {
 		return domain.User{}, SessionTokens{}, err
 	}
-	return service.createWithSession(ctx, account)
+	return service.createWithSession(ctx, account, staleUserID)
 }
 
 func (service *RegisterService) prepareCommitPending(
 	ctx context.Context,
 	pending domain.PendingRegistration,
 	role domain.Role,
-) (domain.User, error) {
+) (domain.User, int, error) {
 	if service == nil || service.repository == nil {
-		return domain.User{}, ErrRegistrationUnavailable
+		return domain.User{}, 0, ErrRegistrationUnavailable
 	}
 	invalidRole := pending.Role != role
 	missingEmail := pending.Email == ""
@@ -169,14 +169,18 @@ func (service *RegisterService) prepareCommitPending(
 	missingVehicle := role == domain.Driver &&
 		(strings.TrimSpace(pending.VehicleType) == "" || strings.TrimSpace(pending.PlateNumber) == "")
 	if invalidRole || missingEmail || missingPasswordHash || missingVehicle {
-		return domain.User{}, domain.ErrInvalidCredentials
+		return domain.User{}, 0, domain.ErrInvalidCredentials
 	}
+	staleUserID := 0
 	existing, err := service.repository.FindByEmail(ctx, pending.Email)
 	if err == nil && existing.ID != 0 {
-		return domain.User{}, domain.ErrEmailTaken
+		if !replaceableDriver(existing, role) {
+			return domain.User{}, 0, domain.ErrEmailTaken
+		}
+		staleUserID = existing.ID
 	}
 	if err != nil && !errors.Is(err, domain.ErrUserNotFound) {
-		return domain.User{}, fmt.Errorf("check existing %s account: %w", role, err)
+		return domain.User{}, 0, fmt.Errorf("check existing %s account: %w", role, err)
 	}
 	return domain.User{
 		Email:        pending.Email,
@@ -187,7 +191,14 @@ func (service *RegisterService) prepareCommitPending(
 		IsVerified:   true,
 		VehicleType:  pending.VehicleType,
 		PlateNumber:  pending.PlateNumber,
-	}, nil
+	}, staleUserID, nil
+}
+
+func replaceableDriver(existing domain.User, role domain.Role) bool {
+	return role == domain.Driver &&
+		existing.Role == domain.Driver &&
+		!existing.IsVerified &&
+		existing.IsActive()
 }
 
 func (service *RegisterService) register(
@@ -281,7 +292,11 @@ func (service *RegisterService) create(ctx context.Context, account domain.User)
 	return created, token, nil
 }
 
-func (service *RegisterService) createWithSession(ctx context.Context, account domain.User) (domain.User, SessionTokens, error) {
+func (service *RegisterService) createWithSession(
+	ctx context.Context,
+	account domain.User,
+	staleUserID int,
+) (domain.User, SessionTokens, error) {
 	if service == nil || service.repository == nil {
 		return domain.User{}, SessionTokens{}, ErrRegistrationUnavailable
 	}
@@ -292,7 +307,12 @@ func (service *RegisterService) createWithSession(ctx context.Context, account d
 	if err != nil {
 		return domain.User{}, SessionTokens{}, UnavailableError(err)
 	}
-	created, err := service.repository.CreateWithSession(ctx, account, session)
+	var created domain.User
+	if staleUserID > 0 {
+		created, err = service.repository.ReplaceUnverifiedDriverWithSession(ctx, staleUserID, account, session)
+	} else {
+		created, err = service.repository.CreateWithSession(ctx, account, session)
+	}
 	if err != nil {
 		return domain.User{}, SessionTokens{}, fmt.Errorf("create account with session: %w", err)
 	}

@@ -10,7 +10,10 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-const _uniqueViolationCode = "23505"
+const (
+	_uniqueViolationCode     = "23505"
+	_foreignKeyViolationCode = "23503"
+)
 
 func ToPositiveInt32(value int, field string) (int32, error) {
 	if value <= 0 || int64(value) > math.MaxInt32 {
@@ -78,4 +81,9 @@ func UniqueConstraint(err error) (string, bool) {
 func IsUniqueViolation(err error) bool {
 	_, ok := UniqueConstraint(err)
 	return ok
+}
+
+func IsForeignKeyViolation(err error) bool {
+	databaseError, ok := errors.AsType[*pgconn.PgError](err)
+	return ok && databaseError.Code == _foreignKeyViolationCode
 }

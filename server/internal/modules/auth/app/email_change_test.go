@@ -30,6 +30,15 @@ func (store *emailChangeUsers) CreateWithSession(
 	return store.Create(ctx, account)
 }
 
+func (store *emailChangeUsers) ReplaceUnverifiedDriverWithSession(
+	ctx context.Context,
+	_ int,
+	account domain.User,
+	_ domain.RefreshSession,
+) (domain.User, error) {
+	return store.Create(ctx, account)
+}
+
 func (store *emailChangeUsers) FindByEmail(_ context.Context, email string) (domain.User, error) {
 	for _, account := range store.accounts {
 		if strings.EqualFold(account.Email, email) {

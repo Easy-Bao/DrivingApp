@@ -49,6 +49,7 @@ type Querier interface {
 	DeleteOrphanedPrivateObject(ctx context.Context, arg DeleteOrphanedPrivateObjectParams) (string, error)
 	DeletePendingDriverDocumentsOfType(ctx context.Context, arg DeletePendingDriverDocumentsOfTypeParams) ([]string, error)
 	DeletePrivateObjectByStorageKey(ctx context.Context, storageKey string) error
+	DeleteUnverifiedDriver(ctx context.Context, id int32) (int64, error)
 	DeleteUserNotifications(ctx context.Context, userID int32) error
 	DriverWalletBalance(ctx context.Context, driverID int32) (int64, error)
 	ExpireAllElapsedBidSessions(ctx context.Context, arg ExpireAllElapsedBidSessionsParams) ([]ExpireAllElapsedBidSessionsRow, error)

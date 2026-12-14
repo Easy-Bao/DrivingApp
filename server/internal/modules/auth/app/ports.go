@@ -60,6 +60,12 @@ type TokenIssuer interface {
 type UserStore interface {
 	Create(ctx context.Context, user domain.User) (domain.User, error)
 	CreateWithSession(ctx context.Context, user domain.User, session domain.RefreshSession) (domain.User, error)
+	ReplaceUnverifiedDriverWithSession(
+		ctx context.Context,
+		staleUserID int,
+		user domain.User,
+		session domain.RefreshSession,
+	) (domain.User, error)
 	FindByEmail(ctx context.Context, email string) (domain.User, error)
 	FindByID(ctx context.Context, id int) (domain.User, error)
 	UpdatePasswordAndRevokeSessions(ctx context.Context, expected domain.User, passwordHash string) error

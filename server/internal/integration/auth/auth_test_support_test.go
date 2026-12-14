@@ -35,6 +35,15 @@ func (repository *repository) CreateWithSession(
 	return repository.Create(ctx, account)
 }
 
+func (repository *repository) ReplaceUnverifiedDriverWithSession(
+	ctx context.Context,
+	_ int,
+	account domain.User,
+	_ domain.RefreshSession,
+) (domain.User, error) {
+	return repository.Create(ctx, account)
+}
+
 func (repository *repository) FindByEmail(_ context.Context, email string) (domain.User, error) {
 	return repository.users[email], nil
 }

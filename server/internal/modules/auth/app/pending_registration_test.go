@@ -338,6 +338,8 @@ type pendingUserRepository struct {
 	sessions             []domain.RefreshSession
 	next                 int
 	createWithSessionErr error
+	replaceErr           error
+	replaced             []int
 }
 
 func newPendingUserRepository() *pendingUserRepository {
@@ -366,6 +368,24 @@ func (repository *pendingUserRepository) CreateWithSession(
 	session.UserID = created.ID
 	repository.sessions = append(repository.sessions, session)
 	return created, nil
+}
+
+func (repository *pendingUserRepository) ReplaceUnverifiedDriverWithSession(
+	ctx context.Context,
+	staleUserID int,
+	account domain.User,
+	session domain.RefreshSession,
+) (domain.User, error) {
+	if repository.replaceErr != nil {
+		return domain.User{}, repository.replaceErr
+	}
+	stale, ok := repository.users[account.Email]
+	if !ok || stale.ID != staleUserID || stale.Role != domain.Driver || stale.IsVerified {
+		return domain.User{}, domain.ErrAccountConflict
+	}
+	delete(repository.users, account.Email)
+	repository.replaced = append(repository.replaced, staleUserID)
+	return repository.CreateWithSession(ctx, account, session)
 }
 
 func (repository *pendingUserRepository) FindByEmail(_ context.Context, email string) (domain.User, error) {
@@ -635,5 +655,102 @@ func TestVerifyDriverSessionPreservesPendingWhenSessionFails(t *testing.T) {
 	}
 	if _, err := pending.Get(t.Context(), registration.Email); err != nil {
 		t.Fatalf("expected pending driver registration to remain, got %v", err)
+	}
+}
+
+func TestDriverSignUpReplacesNeverVerifiedDriverAfterOTP(t *testing.T) {
+	service, repository, _, gateway := newDriverOTPService(t)
+	repository.next = 50
+	repository.users["stale@example.test"] = domain.User{
+		ID:         50,
+		Email:      "stale@example.test",
+		Role:       domain.Driver,
+		IsVerified: false,
+	}
+
+	registration, err := service.RegisterDriver(t.Context(), driverInput("stale@example.test"))
+	if err != nil {
+		t.Fatalf("register over a never-verified driver: %v", err)
+	}
+	if gateway.sent == "" {
+		t.Fatal("a verification code should be sent")
+	}
+	if stale := repository.users["stale@example.test"]; stale.ID != 50 || len(repository.replaced) != 0 {
+		t.Fatal("the old account must stay until the code is confirmed")
+	}
+
+	account, _, err := service.VerifyDriverSession(t.Context(), registration.Email, gateway.sent)
+	if err != nil {
+		t.Fatalf("verify driver: %v", err)
+	}
+	if len(repository.replaced) != 1 || repository.replaced[0] != 50 {
+		t.Fatalf("replaced = %v, want the never-verified account 50", repository.replaced)
+	}
+	if account.ID == 50 || !account.IsVerified || account.VehicleType != "Tricycle" {
+		t.Fatalf("account = %#v, want a new verified driver", account)
+	}
+}
+
+func TestDriverSignUpKeepsAccountsItMayNotReplace(t *testing.T) {
+	cases := map[string]domain.User{
+		"verified driver":             {ID: 7, Role: domain.Driver, IsVerified: true},
+		"suspended unverified driver": {ID: 7, Role: domain.Driver, AccountStatus: "suspended"},
+		"unverified passenger":        {ID: 7, Role: domain.Passenger},
+	}
+	for name, existing := range cases {
+		t.Run(name, func(t *testing.T) {
+			service, repository, _, gateway := newDriverOTPService(t)
+			existing.Email = "taken@example.test"
+			repository.users[existing.Email] = existing
+
+			if _, err := service.RegisterDriver(t.Context(), driverInput(existing.Email)); !errors.Is(err, domain.ErrEmailTaken) {
+				t.Fatalf("register driver error = %v, want ErrEmailTaken", err)
+			}
+			if gateway.sent != "" || len(repository.replaced) != 0 {
+				t.Fatal("no code may be sent and nothing replaced")
+			}
+		})
+	}
+}
+
+func TestDriverSignUpStopsWhenTheOldAccountHasHistory(t *testing.T) {
+	service, repository, _, gateway := newDriverOTPService(t)
+	repository.users["used@example.test"] = domain.User{
+		ID:    9,
+		Email: "used@example.test",
+		Role:  domain.Driver,
+	}
+	repository.replaceErr = domain.ErrAccountConflict
+
+	registration, err := service.RegisterDriver(t.Context(), driverInput("used@example.test"))
+	if err != nil {
+		t.Fatalf("register driver: %v", err)
+	}
+	if _, _, err := service.VerifyDriverSession(t.Context(), registration.Email, gateway.sent); !errors.Is(err, domain.ErrAccountConflict) {
+		t.Fatalf("verify driver error = %v, want ErrAccountConflict", err)
+	}
+	if stale := repository.users["used@example.test"]; stale.ID != 9 {
+		t.Fatal("an account with history must be kept")
+	}
+}
+
+func TestDriverResendReachesSignUpOverNeverVerifiedDriver(t *testing.T) {
+	service, repository, _, gateway := newDriverOTPService(t)
+	repository.users["resend-stale@example.test"] = domain.User{
+		ID:    11,
+		Email: "resend-stale@example.test",
+		Role:  domain.Driver,
+	}
+	registration, err := service.RegisterDriver(t.Context(), driverInput("resend-stale@example.test"))
+	if err != nil {
+		t.Fatalf("register driver: %v", err)
+	}
+	gateway.sent = ""
+
+	if err := service.RequestVerificationFor(t.Context(), registration.Email, domain.Driver); err != nil {
+		t.Fatalf("driver resend error = %v", err)
+	}
+	if gateway.sent == "" {
+		t.Fatal("a driver resend should send a new code")
 	}
 }
