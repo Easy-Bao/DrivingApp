@@ -43,6 +43,24 @@ class _FakeProfileRepository(this.account) implements ProfileRepository {
   }
 }
 
+const _vehicleKey = ValueKey<String>('driver-account-field-Vehicle Type');
+const _saveKey = ValueKey<String>('driver-account-details-save');
+
+Future<void> _chooseVehicle(WidgetTester tester, String type) async {
+  await tester.tap(find.byKey(_vehicleKey));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text(type).last);
+  await tester.pumpAndSettle();
+}
+
+Widget _page(AccountCubit cubit) => MaterialApp(
+  theme: AppTheme.main,
+  home: BlocProvider<AccountCubit>.value(
+    value: cubit,
+    child: VehicleInformationPage(onBack: () {}),
+  ),
+);
+
 void main() {
   testWidgets('updates vehicle information without exposing personal fields', (
     tester,
@@ -73,14 +91,8 @@ void main() {
     expect(find.text('Vehicle Information'), findsOneWidget);
     expect(find.text('Full Name'), findsNothing);
     expect(
-      tester
-          .widget<TextField>(
-            find.byKey(
-              const ValueKey<String>('driver-account-field-Vehicle Type'),
-            ),
-          )
-          .readOnly,
-      isFalse,
+      tester.widget<AppSelectField<String>>(find.byKey(_vehicleKey)).value,
+      isNull,
     );
     expect(
       tester
@@ -102,22 +114,16 @@ void main() {
     expect(saveButton.style?.enableFeedback, isFalse);
     expect(saveButton.style?.splashFactory, NoSplash.splashFactory);
 
-    await tester.enterText(
-      find.byKey(const ValueKey<String>('driver-account-field-Vehicle Type')),
-      'SUV',
-    );
-    await tester.pump();
-    await tester.tap(
-      find.byKey(const ValueKey<String>('driver-account-details-save')),
-    );
+    await _chooseVehicle(tester, 'Tricycle');
+    await tester.tap(find.byKey(_saveKey));
     await tester.pumpAndSettle();
 
     expect(find.byType(SnackBar), findsNothing);
-    expect(cubit.state.account.vehicleType, 'SUV');
+    expect(cubit.state.account.vehicleType, 'Tricycle');
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('keeps typed changes when the account refreshes', (tester) async {
+  testWidgets('keeps edits when the account refreshes', (tester) async {
     const saved = AccountSnapshot(
       name: 'Bao Driver',
       phone: '+639170000001',
@@ -138,11 +144,7 @@ void main() {
         ),
       ),
     );
-    final vehicleField = find.byKey(
-      const ValueKey<String>('driver-account-field-Vehicle Type'),
-    );
-    await tester.enterText(vehicleField, 'SUV');
-    await tester.pump();
+    await _chooseVehicle(tester, 'Bao Bao');
 
     cubit.emit(
       const AccountState(
@@ -157,6 +159,32 @@ void main() {
     );
     await tester.pump();
 
-    expect(tester.widget<TextField>(vehicleField).controller?.text, 'SUV');
+    expect(
+      tester.widget<AppSelectField<String>>(find.byKey(_vehicleKey)).value,
+      'Bao Bao',
+    );
+  });
+
+  testWidgets('shows a saved vehicle type written another way as chosen', (
+    tester,
+  ) async {
+    const saved = AccountSnapshot(
+      name: 'Bao Driver',
+      phone: '+639170000001',
+      email: 'bao@example.com',
+      vehicleType: 'tricycle',
+      plateNumber: 'ABC-1234',
+    );
+    final cubit = AccountCubit(repository: _FakeProfileRepository(saved))
+      ..emit(const AccountState(account: saved));
+    addTearDown(cubit.close);
+
+    await tester.pumpWidget(_page(cubit));
+
+    expect(
+      tester.widget<AppSelectField<String>>(find.byKey(_vehicleKey)).value,
+      'Tricycle',
+    );
+    expect(tester.widget<FilledButton>(find.byKey(_saveKey)).onPressed, isNull);
   });
 }

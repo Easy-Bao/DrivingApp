@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:design_system/design_system.dart';
+import 'package:driver/src/core/vehicle/vehicle_types.dart';
 import 'package:driver/src/features/profile/domain/entities/account_snapshot.dart';
 import 'package:driver/src/features/profile/presentation/bloc/account/account_cubit.dart';
 import 'package:driver/src/features/profile/presentation/bloc/account/account_state.dart';
@@ -17,29 +18,26 @@ class const VehicleInformationPage({super.key, this.onBack})
 }
 
 class _VehicleInformationPageState extends State<VehicleInformationPage> {
-  final _vehicleTypeController = TextEditingController();
   final _plateNumberController = TextEditingController();
-  String _initialVehicleType = '';
+  String? _vehicleType;
+  String? _initialVehicleType;
   String _initialPlateNumber = '';
   String? _validationError;
 
   bool get _hasChanges =>
-      _vehicleTypeController.text.trim() != _initialVehicleType ||
+      _vehicleType != _initialVehicleType ||
       _plateNumberController.text.trim() != _initialPlateNumber;
 
   @override
   void initState() {
     super.initState();
     _applyAccount(BlocProvider.of<AccountCubit>(context).state.account);
-    _vehicleTypeController.addListener(_handleFieldChanged);
     _plateNumberController.addListener(_handleFieldChanged);
   }
 
   @override
   void dispose() {
-    _vehicleTypeController.removeListener(_handleFieldChanged);
     _plateNumberController.removeListener(_handleFieldChanged);
-    _vehicleTypeController.dispose();
     _plateNumberController.dispose();
     super.dispose();
   }
@@ -56,18 +54,18 @@ class _VehicleInformationPageState extends State<VehicleInformationPage> {
   void _applyAccount(AccountSnapshot account) {
     // A background refresh must not replace what the driver is typing.
     final keepEdits = _hasChanges;
-    _initialVehicleType = account.vehicleType.trim();
+    _initialVehicleType = matchDriverVehicleType(account.vehicleType);
     _initialPlateNumber = account.plateNumber.trim();
     if (keepEdits) return;
-    _vehicleTypeController.text = account.vehicleType;
+    _vehicleType = _initialVehicleType;
     _plateNumberController.text = account.plateNumber;
   }
 
   Future<void> _submitSave() async {
-    final vehicleType = _vehicleTypeController.text.trim();
+    final vehicleType = _vehicleType;
     final plateNumber = _plateNumberController.text.trim();
-    if (vehicleType.isEmpty) {
-      setState(() => _validationError = 'Enter your vehicle type.');
+    if (vehicleType == null) {
+      setState(() => _validationError = 'Choose your vehicle type.');
       return;
     }
     if (plateNumber.isEmpty) {
@@ -162,13 +160,14 @@ class _VehicleInformationPageState extends State<VehicleInformationPage> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        _VehicleField(
-                          icon: AppIcons.carFront,
-                          label: 'Vehicle Type',
-                          hintText: 'e.g. Sedan, Motorcycle',
-                          controller: _vehicleTypeController,
-                          readOnly: state.isSaving,
-                          textInputAction: TextInputAction.next,
+                        _VehicleTypeField(
+                          value: _vehicleType,
+                          onChanged: state.isSaving
+                              ? null
+                              : (value) {
+                                  _vehicleType = value;
+                                  _handleFieldChanged();
+                                },
                         ),
                         Divider(
                           height: 1,
@@ -279,6 +278,95 @@ class _VehicleInformationPageState extends State<VehicleInformationPage> {
             },
           );
         },
+      ),
+    );
+  }
+}
+
+class const _VehicleTypeField({required this.value, required this.onChanged})
+    extends StatelessWidget {
+  final String? value;
+  final ValueChanged<String?>? onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = context.colorScheme;
+    final textStyles = context.textStyles;
+    return Padding(
+      padding: const EdgeInsets.all(AppSpacing.lg),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: ExcludeSemantics(
+              child: AppIcon(
+                AppIcons.carFront,
+                size: 18,
+                color: colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+          const SizedBox(width: AppSpacing.lg),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ExcludeSemantics(
+                  child: Text(
+                    'Vehicle Type',
+                    style: textStyles.labelMedium?.copyWith(
+                      fontWeight: FontWeight.w500,
+                      color: colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.xs),
+                AppSelectField<String>.anchored(
+                  key: const ValueKey<String>(
+                    'driver-account-field-Vehicle Type',
+                  ),
+                  value: value,
+                  menuTitle: 'Vehicle Type',
+                  onChanged: onChanged,
+                  style: textStyles.bodyLarge?.copyWith(
+                    fontWeight: FontWeight.w500,
+                    color: colorScheme.onSurface,
+                  ),
+                  decoration: InputDecoration(
+                    labelText: 'Vehicle Type',
+                    floatingLabelBehavior: FloatingLabelBehavior.never,
+                    isDense: true,
+                    filled: false,
+                    hintText: 'Choose your vehicle',
+                    hintStyle: textStyles.bodyMedium?.copyWith(
+                      color: colorScheme.onSurfaceVariant,
+                    ),
+                    border: InputBorder.none,
+                    enabledBorder: InputBorder.none,
+                    focusedBorder: InputBorder.none,
+                    disabledBorder: InputBorder.none,
+                    contentPadding: EdgeInsets.zero,
+                    suffixIcon: AppIcon(
+                      AppIcons.chevronDown,
+                      size: 18,
+                      color: colorScheme.onSurfaceVariant,
+                    ),
+                    suffixIconConstraints: const BoxConstraints(
+                      minWidth: 20,
+                      minHeight: 20,
+                    ),
+                  ),
+                  options: [
+                    for (final type in driverVehicleTypes)
+                      AppSelectOption<String>(value: type, label: type),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
