@@ -1,4 +1,5 @@
 import 'dart:collection';
+import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
@@ -132,52 +133,52 @@ class MarkerBitmapRenderer._() {
 
   static Future<Uint8List> _createPinImage(Color color) async {
     const width = 64.0;
-    const height = 76.0;
+    const height = 68.0;
+    const center = Offset(width / 2, 30);
+    const haloRadius = 26.0;
+    const tipReach = haloRadius * 1.375;
+    const inset = 4.0;
     final recorder = ui.PictureRecorder();
     final canvas = Canvas(recorder);
-    const center = Offset(width / 2, 26);
-    final outerTail = Path()
-      ..moveTo(center.dx - 10, 41)
-      ..lineTo(center.dx, height - 2)
-      ..lineTo(center.dx + 10, 41)
-      ..close();
-    final innerTail = Path()
-      ..moveTo(center.dx - 6, 40)
-      ..lineTo(center.dx, height - 9)
-      ..lineTo(center.dx + 6, 40)
-      ..close();
-    final shadowPath = Path()
-      ..addOval(Rect.fromCircle(center: center, radius: 23))
-      ..addPath(outerTail, Offset.zero);
+    final halo = _teardrop(center, haloRadius, center.dy + tipReach);
+    final body = _teardrop(
+      center,
+      haloRadius - inset,
+      center.dy + tipReach - inset * tipReach / haloRadius,
+    );
 
-    canvas.drawShadow(
-      shadowPath,
-      TripMapMarkerStyle.labelForeground.withValues(alpha: 0.26),
-      5,
-      true,
-    );
-    canvas.drawPath(
-      outerTail,
-      Paint()..color = TripMapMarkerStyle.markerSurface,
-    );
-    canvas.drawPath(innerTail, Paint()..color = color);
-    canvas.drawCircle(
-      center,
-      23,
-      Paint()..color = TripMapMarkerStyle.markerSurface,
-    );
-    canvas.drawCircle(center, 18, Paint()..color = color);
-    canvas.drawCircle(
-      center,
-      9,
-      Paint()..color = TripMapMarkerStyle.markerSurface,
-    );
-    canvas.drawCircle(center, 4, Paint()..color = color);
+    canvas
+      ..drawShadow(
+        halo,
+        TripMapMarkerStyle.labelForeground.withValues(alpha: 0.26),
+        5,
+        true,
+      )
+      ..drawPath(halo, Paint()..color = TripMapMarkerStyle.markerSurface)
+      ..drawPath(body, Paint()..color = color)
+      ..drawCircle(
+        center,
+        8,
+        Paint()..color = TripMapMarkerStyle.markerSurface,
+      );
     return _encodePictureAsPng(
       recorder.endRecording(),
       width: width.toInt(),
       height: height.toInt(),
     );
+  }
+
+  static Path _teardrop(Offset center, double radius, double tipY) {
+    final reach = math.acos(radius / (tipY - center.dy));
+    return Path()
+      ..moveTo(center.dx, tipY)
+      ..arcTo(
+        Rect.fromCircle(center: center, radius: radius),
+        math.pi / 2 + reach,
+        2 * math.pi - 2 * reach,
+        false,
+      )
+      ..close();
   }
 
   static Future<Uint8List> _encodePictureAsPng(
