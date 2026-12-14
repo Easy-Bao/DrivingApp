@@ -523,6 +523,29 @@ void main() {
     verifyNever(() => secureSessionService.saveToken(any()));
   });
 
+  test('says the email is taken when a confirmed sign-up conflicts', () async {
+    when(
+      () => remoteDataSource.postData(
+        AccountAuthEndpoints.verifyOtp,
+        requestBody: any(named: 'requestBody'),
+      ),
+    ).thenThrow(const ServerException(message: 'conflict', statusCode: 409));
+
+    final result = await repository.verifyEmailCode(
+      email: 'taken@example.com',
+      code: '123456',
+    );
+
+    result.fold(
+      (failure) => expect(
+        ErrorHandler.getErrorMessage(failure),
+        'This email or phone number is already registered.',
+      ),
+      (_) => fail('Expected a conflict failure'),
+    );
+    verifyNever(() => secureSessionService.saveToken(any()));
+  });
+
   test('shows a clear message when sign-in details are rejected', () async {
     when(
       () => remoteDataSource.postData(

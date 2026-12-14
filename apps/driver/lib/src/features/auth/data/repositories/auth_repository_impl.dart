@@ -119,6 +119,9 @@ final class AuthRepositoryImpl({
       );
       return Ok(await _startSession(response, remember: true));
     } catch (error) {
+      if (error case ServerException(statusCode: 409)) {
+        return const Err(BusinessRuleFailure(_alreadyRegistered));
+      }
       final failure = FailureMapper.fromException(
         error,
         serverMessage: _verifyFailed,
