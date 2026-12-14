@@ -111,9 +111,10 @@ class AppAuthLayout extends StatelessWidget {
                         gutter,
                         AppSpacing.lg,
                       ),
-                      child: Align(
-                        alignment: Alignment.bottomCenter,
-                        child: footer,
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [?footer],
                       ),
                     ),
                   ),

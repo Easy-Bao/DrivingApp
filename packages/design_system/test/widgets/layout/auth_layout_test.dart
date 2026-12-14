@@ -1,0 +1,55 @@
+import 'package:design_system/design_system.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+void main() {
+  Future<void> pumpLayout(WidgetTester tester, {int fields = 1}) async {
+    await tester.binding.setSurfaceSize(const Size(360, 640));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.main,
+        home: AppAuthLayout(
+          title: 'Reset password',
+          description: 'Enter your email.',
+          footer: FilledButton(
+            key: const ValueKey<String>('footer'),
+            onPressed: () {},
+            child: const Text('Send code'),
+          ),
+          children: [
+            for (var i = 0; i < fields; i++)
+              const Padding(
+                padding: EdgeInsets.only(bottom: 16),
+                child: TextField(),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  testWidgets('the footer spans the content width at the bottom', (
+    tester,
+  ) async {
+    await pumpLayout(tester);
+    final footer = tester.getRect(find.byKey(const ValueKey('footer')));
+    final field = tester.getRect(find.byType(TextField));
+
+    expect(footer.width, field.width);
+    expect(footer.left, field.left);
+    expect(footer.bottom, greaterThan(560));
+  });
+
+  testWidgets('the footer keeps its width below a long form', (tester) async {
+    await pumpLayout(tester, fields: 12);
+    final footer = find.byKey(const ValueKey('footer'), skipOffstage: false);
+    await tester.ensureVisible(footer);
+    await tester.pumpAndSettle();
+
+    expect(
+      tester.getRect(footer).width,
+      tester.getRect(find.byType(TextField).first).width,
+    );
+  });
+}
