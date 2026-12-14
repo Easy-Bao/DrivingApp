@@ -11,7 +11,6 @@ class ProfileAvatar extends StatelessWidget {
     this.imagePath,
     this.image,
     this.size = 72,
-    this.heroTag,
     this.hidePhoto = false,
     this.onCameraTap,
   });
@@ -20,7 +19,6 @@ class ProfileAvatar extends StatelessWidget {
   final String? imagePath;
   final AvatarImage? image;
   final double size;
-  final Object? heroTag;
   final bool hidePhoto;
   final VoidCallback? onCameraTap;
 
@@ -63,45 +61,13 @@ class ProfileAvatar extends StatelessWidget {
       child: ClipOval(child: SizedBox.expand(child: avatar)),
     );
 
-    final heroTag = this.heroTag;
-    final framedAvatar = heroTag == null
-        ? avatarCircle
-        : HeroMode(
-            enabled: !AppMotion.reduceMotion(context),
-            child: Hero(
-              tag: heroTag,
-              createRectTween: (begin, end) =>
-                  MaterialRectCenterArcTween(begin: begin, end: end),
-              flightShuttleBuilder:
-                  (
-                    flightContext,
-                    animation,
-                    flightDirection,
-                    fromHeroContext,
-                    toHeroContext,
-                  ) {
-                    final targetHero = toHeroContext.widget as Hero;
-                    return Material(
-                      type: MaterialType.transparency,
-                      child: FittedBox(
-                        child: SizedBox.square(
-                          dimension: size,
-                          child: targetHero.child,
-                        ),
-                      ),
-                    );
-                  },
-              child: avatarCircle,
-            ),
-          );
-
     final photo = Visibility(
       key: const ValueKey<String>('passenger-profile-avatar-photo'),
       visible: !hidePhoto,
       maintainSize: true,
       maintainAnimation: true,
       maintainState: true,
-      child: framedAvatar,
+      child: avatarCircle,
     );
 
     final onCameraTap = this.onCameraTap;
