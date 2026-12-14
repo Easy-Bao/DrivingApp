@@ -4,6 +4,7 @@ import 'package:design_system/design_system.dart';
 import 'package:driver/src/app/app.dart';
 import 'package:driver/src/app/dependencies.dart';
 import 'package:driver/src/app/router.dart';
+import 'package:driver/src/core/brand/brand_mark.dart';
 import 'package:driver/src/core/config/env_config.dart';
 import 'package:driver/src/core/session/session_store.dart';
 import 'package:driver/src/core/telemetry/background_telemetry.dart';
@@ -113,8 +114,21 @@ Future<void> bootstrapApp() async {
               ),
             );
 
+            currentStage = 'loading launch animation';
+            final launchMark = await traceTimelineStage(
+              'driver.startup.load_launch_animation',
+              loadBrandMark,
+            );
+
             captureFirstFrameTiming();
-            runApp(App(dependencies: dependencies, router: router));
+            runApp(
+              App(
+                dependencies: dependencies,
+                router: router,
+                launchMark: launchMark,
+                signedIn: hasSession,
+              ),
+            );
           },
         ),
       );

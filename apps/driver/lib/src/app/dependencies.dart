@@ -26,6 +26,7 @@ import 'package:driver/src/features/performance/performance_dependencies.dart';
 import 'package:driver/src/features/profile/profile_dependencies.dart';
 import 'package:driver/src/features/ride_history/ride_history_dependencies.dart';
 import 'package:driver/src/features/settings/settings_dependencies.dart';
+import 'package:driver/src/features/welcome/welcome_dependencies.dart';
 import 'package:flutter/foundation.dart';
 import 'package:foundation/foundation.dart';
 import 'package:maps/maps.dart';
@@ -138,6 +139,10 @@ final class AppDependencies {
     dashboard.resetForSignOut,
     profile.resetForSignOut,
   ]);
+
+  late final WelcomeDependencies welcome = WelcomeDependencies(
+    preferences: preferences,
+  );
 
   late final AuthDependencies auth = AuthDependencies(
     dio: () => dio,

@@ -2,20 +2,33 @@ import 'dart:async';
 
 import 'package:design_system/design_system.dart';
 import 'package:driver/src/app/dependencies.dart';
+import 'package:driver/src/app/launch/launch_splash_overlay.dart';
 import 'package:driver/src/app/navigation/app_routes.dart';
 import 'package:driver/src/features/active_ride/presentation/bloc/ride_flow/ride_flow_cubit.dart';
+import 'package:driver/src/features/auth/auth_routes.dart';
 import 'package:driver/src/features/settings/settings_routes.dart';
+import 'package:driver/src/features/welcome/presentation/bloc/welcome_cubit.dart';
+import 'package:driver/src/features/welcome/presentation/bloc/welcome_state.dart';
+import 'package:driver/src/features/welcome/presentation/widgets/welcome_overlay.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:foundation/foundation.dart';
 import 'package:go_router/go_router.dart';
+import 'package:lottie/lottie.dart';
 import 'package:maps/maps.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
-class const App({super.key, required this.dependencies, required this.router})
-    extends StatefulWidget {
+class const App({
+  super.key,
+  required this.dependencies,
+  required this.router,
+  this.launchMark,
+  this.signedIn = false,
+}) extends StatefulWidget {
   final AppDependencies dependencies;
   final GoRouter router;
+  final LottieComposition? launchMark;
+  final bool signedIn;
 
   @override
   State<App> createState() => _AppState();
@@ -26,6 +39,8 @@ class _AppState extends State<App> with WidgetsBindingObserver {
   late final LocationAccessCubit _locationAccessCubit;
   late final AppLifecycleCoordinator _lifecycleCoordinator;
   late final RideFlowCubit _rideFlowCubit;
+  late final WelcomeCubit _welcomeCubit;
+  late bool _showLaunchSplash;
   void Function()? _removeRideFlowReset;
   bool _locationMonitoringRequested = false;
   bool _showLocationOverlay = false;
@@ -36,6 +51,9 @@ class _AppState extends State<App> with WidgetsBindingObserver {
     final dependencies = widget.dependencies;
     _router = widget.router;
     _locationAccessCubit = dependencies.locationAccessCubit;
+    _welcomeCubit = dependencies.welcome.welcomeCubit;
+    _showLaunchSplash = widget.launchMark != null;
+    unawaited(_welcomeCubit.sessionResolved(isGuest: !widget.signedIn));
     _lifecycleCoordinator = dependencies.lifecycleCoordinator;
     _rideFlowCubit = RideFlowCubit(
       rideRepository: dependencies.rideRepository,
@@ -68,6 +86,20 @@ class _AppState extends State<App> with WidgetsBindingObserver {
     _router.routerDelegate.removeListener(_onRouteChanged);
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
+  }
+
+  @override
+  Future<bool> didPopRoute() async {
+    if (_welcomeCubit.state is! WelcomeVisible || _showLaunchSplash) {
+      return false;
+    }
+    _welcomeCubit.dismiss();
+    return true;
+  }
+
+  void _signUpFromWelcome() {
+    _welcomeCubit.dismiss();
+    unawaited(_router.push<void>(const SignUpRoute().location));
   }
 
   @override
@@ -131,9 +163,30 @@ class _AppState extends State<App> with WidgetsBindingObserver {
                 child: child ?? const SizedBox.shrink(),
               ),
             );
-            return AppNetworkStatusHost(
-              coordinator: dependencies.networkAvailability,
-              child: content,
+            final launchMark = widget.launchMark;
+            return Stack(
+              fit: StackFit.expand,
+              children: [
+                AppNetworkStatusHost(
+                  coordinator: dependencies.networkAvailability,
+                  child: content,
+                ),
+                BlocBuilder<WelcomeCubit, WelcomeState>(
+                  bloc: _welcomeCubit,
+                  builder: (context, welcomeState) => WelcomeOverlay(
+                    visible:
+                        welcomeState is WelcomeVisible && !_showLaunchSplash,
+                    mark: launchMark,
+                    onDismiss: _welcomeCubit.dismiss,
+                    onSignUp: _signUpFromWelcome,
+                  ),
+                ),
+                if (_showLaunchSplash && launchMark != null)
+                  LaunchSplashOverlay(
+                    composition: launchMark,
+                    onFinished: () => setState(() => _showLaunchSplash = false),
+                  ),
+              ],
             );
           },
         ),
