@@ -304,6 +304,28 @@ func (q *Queries) MarkNotificationRead(ctx context.Context, arg MarkNotification
 	return result.RowsAffected(), nil
 }
 
+const requireDriverVehicleReview = `-- name: RequireDriverVehicleReview :exec
+WITH unverified AS (
+    UPDATE users
+    SET is_verified = false,
+        updated_at = CURRENT_TIMESTAMP
+    WHERE id = $1
+      AND role = 'driver'
+)
+UPDATE driver_documents
+SET status = 'rejected',
+    reviewed_at = CURRENT_TIMESTAMP,
+    reviewed_by = NULL
+WHERE driver_id = $1
+  AND document_type = 'vehicle_registration'
+  AND status IN ('pending', 'approved')
+`
+
+func (q *Queries) RequireDriverVehicleReview(ctx context.Context, driverID int32) error {
+	_, err := q.db.Exec(ctx, requireDriverVehicleReview, driverID)
+	return err
+}
+
 const touchDriverOnlineLastSeen = `-- name: TouchDriverOnlineLastSeen :execrows
 UPDATE driver_profiles
 SET online_last_seen_at = CURRENT_TIMESTAMP

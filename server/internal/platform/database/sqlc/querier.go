@@ -145,6 +145,7 @@ type Querier interface {
 	// other's sessions take row locks in the same order instead of deadlocking.
 	RejectCompetingBidOffers(ctx context.Context, arg RejectCompetingBidOffersParams) ([]RejectCompetingBidOffersRow, error)
 	RejectDriverPendingBidOffers(ctx context.Context, arg RejectDriverPendingBidOffersParams) ([]RejectDriverPendingBidOffersRow, error)
+	RequireDriverVehicleReview(ctx context.Context, driverID int32) error
 	ReviewDriverDocument(ctx context.Context, arg ReviewDriverDocumentParams) (DriverDocument, error)
 	// A rotation leaves one live session per family. Siblings minted by a
 	// concurrent retry inside the grace window keep a short grace of their own,

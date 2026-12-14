@@ -205,10 +205,15 @@ func (repository *ProfileRepository) Save(ctx context.Context, profile domain.Pr
 			}
 			return domain.Profile{}, fmt.Errorf("lock driver profile: %w", lockErr)
 		}
-		if currentDriver.IsOnline &&
-			(currentDriver.VehicleType != profile.VehicleType ||
-				currentDriver.PlateNumber != profile.PlateNumber) {
+		vehicleChanged := currentDriver.VehicleType != profile.VehicleType ||
+			currentDriver.PlateNumber != profile.PlateNumber
+		if currentDriver.IsOnline && vehicleChanged {
 			return domain.Profile{}, domain.ErrDriverVehicleChangeWhileOnline
+		}
+		if vehicleChanged {
+			if err := transactionQueries.RequireDriverVehicleReview(ctx, dbUserID); err != nil {
+				return domain.Profile{}, fmt.Errorf("require driver vehicle review: %w", err)
+			}
 		}
 		driverProfile, updateErr := transactionQueries.UpdateDriverProfile(ctx, databasepostgres.UpdateDriverProfileParams{
 			ID:          dbProfileID,
@@ -314,10 +319,15 @@ func (repository *ProfileRepository) Patch(
 		if patch.PlateNumber != nil {
 			plateNumber = *patch.PlateNumber
 		}
-		if currentDriver.IsOnline &&
-			(currentDriver.VehicleType != vehicleType ||
-				currentDriver.PlateNumber != plateNumber) {
+		vehicleChanged := currentDriver.VehicleType != vehicleType ||
+			currentDriver.PlateNumber != plateNumber
+		if currentDriver.IsOnline && vehicleChanged {
 			return domain.Profile{}, domain.ErrDriverVehicleChangeWhileOnline
+		}
+		if vehicleChanged {
+			if err := transactionQueries.RequireDriverVehicleReview(ctx, dbUserID); err != nil {
+				return domain.Profile{}, fmt.Errorf("require driver vehicle review: %w", err)
+			}
 		}
 		updatedAccount, userErr := transactionQueries.UpdateUserProfile(ctx, databasepostgres.UpdateUserProfileParams{
 			ID:   dbUserID,

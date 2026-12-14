@@ -159,3 +159,19 @@ UPDATE driver_profiles
 SET online_last_seen_at = CURRENT_TIMESTAMP
 WHERE user_id = sqlc.arg('user_id')
   AND is_online = true;
+
+-- name: RequireDriverVehicleReview :exec
+WITH unverified AS (
+    UPDATE users
+    SET is_verified = false,
+        updated_at = CURRENT_TIMESTAMP
+    WHERE id = sqlc.arg(driver_id)
+      AND role = 'driver'
+)
+UPDATE driver_documents
+SET status = 'rejected',
+    reviewed_at = CURRENT_TIMESTAMP,
+    reviewed_by = NULL
+WHERE driver_id = sqlc.arg(driver_id)
+  AND document_type = 'vehicle_registration'
+  AND status IN ('pending', 'approved');
