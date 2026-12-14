@@ -7,6 +7,7 @@ import 'package:driver/src/features/auth/domain/repositories/auth_repository.dar
 import 'package:foundation/foundation.dart';
 
 const _signInFailed = 'Could not sign in. Try again.';
+const _signInInvalid = 'Check your email and password and try again.';
 const _signUpFailed = 'Could not create your account. Try again.';
 const _signUpInvalid = 'Check your details and try again.';
 const _alreadyRegistered = 'This email or phone number is already registered.';
@@ -45,8 +46,14 @@ final class AuthRepositoryImpl({
       if (error case ServerException(statusCode: 401 || 403)) {
         return const Err(InvalidCredentialsFailure());
       }
+      final failure = FailureMapper.fromException(
+        error,
+        serverMessage: _signInFailed,
+      );
       return Err(
-        FailureMapper.fromException(error, serverMessage: _signInFailed),
+        failure is ValidationFailure
+            ? const BusinessRuleFailure(_signInInvalid)
+            : failure,
       );
     }
   }
@@ -85,7 +92,7 @@ final class AuthRepositoryImpl({
       );
     } catch (error) {
       if (error case ServerException(statusCode: 409)) {
-        return const Err(ValidationFailure(_alreadyRegistered));
+        return const Err(BusinessRuleFailure(_alreadyRegistered));
       }
       final failure = FailureMapper.fromException(
         error,
@@ -184,8 +191,8 @@ final class AuthRepositoryImpl({
         serverMessage: failureMessage,
         validationMessage: failureMessage,
       );
-      if (failure is ValidationFailure && invalidRequest != null) {
-        return Err(invalidRequest);
+      if (failure is ValidationFailure) {
+        return Err(invalidRequest ?? BusinessRuleFailure(failureMessage));
       }
       return Err(failure);
     }

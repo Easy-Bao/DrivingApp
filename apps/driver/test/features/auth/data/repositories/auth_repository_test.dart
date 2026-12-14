@@ -515,12 +515,55 @@ void main() {
 
     result.fold(
       (failure) => expect(
-        failure.message,
+        ErrorHandler.getErrorMessage(failure),
         'This email or phone number is already registered.',
       ),
       (_) => fail('Expected a conflict failure'),
     );
     verifyNever(() => secureSessionService.saveToken(any()));
+  });
+
+  test('shows a clear message when sign-in details are rejected', () async {
+    when(
+      () => remoteDataSource.postData(
+        AccountAuthEndpoints.login,
+        requestBody: any(named: 'requestBody'),
+      ),
+    ).thenThrow(const ServerException(message: 'bad request', statusCode: 400));
+
+    final result = await repository.authenticate(
+      email: 'driver@example.com',
+      password: 'secret-password',
+    );
+
+    result.fold(
+      (failure) => expect(
+        ErrorHandler.getErrorMessage(failure),
+        'Check your email and password and try again.',
+      ),
+      (_) => fail('Expected a sign-in failure'),
+    );
+  });
+
+  test('shows a clear message when a new code cannot be sent', () async {
+    when(
+      () => remoteDataSource.postJson(
+        AccountAuthEndpoints.requestOtp,
+        requestBody: {'email': 'driver@example.com'},
+      ),
+    ).thenThrow(const ServerException(message: 'bad request', statusCode: 422));
+
+    final result = await repository.requestVerificationCode(
+      email: 'driver@example.com',
+    );
+
+    result.fold(
+      (failure) => expect(
+        ErrorHandler.getErrorMessage(failure),
+        'Could not send a new code. Try again.',
+      ),
+      (_) => fail('Expected a resend failure'),
+    );
   });
 
   test('maps a rejected sign-in to InvalidCredentialsFailure', () async {
