@@ -4,8 +4,8 @@
 Each SVG under packages/design_system/icons/<category>/<name>.svg uses:
 - A strict 24x24 optical grid (viewBox="0 0 24 24")
 - 2px outlines with round curves, softly rounded joins, and line ends cut flush
-  to the pixel grid, all expanded into filled paths built from line, quadratic or
-  cubic segments (arc commands are not supported)
+  to the pixel grid, all expanded into filled paths that use only the M, L, H, V,
+  Q, C and Z commands or their relative forms (no A, S or T commands)
 - Single currentColor fill with optional fill-opacity="0.3" duotone secondary layers
 
 Primary solid layers are compiled into Unicode PUA code points starting at 0xE000.
@@ -322,7 +322,7 @@ def parse_svg_file(
     if "stroke-linecap=\"round\"" in raw or "stroke-linejoin=\"round\"" in raw:
         raise ValueError(f"{svg_path}: rounded stroke caps/joins are forbidden")
     if "<circle" in raw or "<ellipse" in raw:
-        raise ValueError(f"{svg_path}: circle primitives are unsupported; draw circles as filled paths of line or cubic segments, not arc commands")
+        raise ValueError(f"{svg_path}: circle primitives are unsupported; draw circles as filled paths with L, Q or C segments, not A, S or T commands")
 
     root = ET.fromstring(raw)
     view_box = root.attrib.get("viewBox")
