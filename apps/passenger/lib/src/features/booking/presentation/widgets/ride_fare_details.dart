@@ -44,37 +44,33 @@ class RideFareDetails extends StatelessWidget {
     bool emphasize = false,
   }) {
     final colors = context.colorScheme;
-    final valueStyle =
-        (emphasize
-                ? context.textStyles.titleSmall
-                : context.textStyles.bodyMedium)
-            ?.tabular
-            .copyWith(
-              color: colors.onSurface,
-              fontWeight: emphasize ? FontWeight.w600 : FontWeight.w500,
-            );
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 7),
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Expanded(
+            flex: 3,
             child: Text(
               label,
-              style: context.textStyles.bodyMedium?.tabular.copyWith(
+              style: context.textStyles.bodyMedium?.copyWith(
                 color: emphasize ? colors.onSurface : colors.onSurfaceVariant,
-                fontWeight: emphasize ? FontWeight.w500 : FontWeight.w400,
+                fontWeight: emphasize ? FontWeight.w600 : FontWeight.w400,
               ),
             ),
           ),
-          const SizedBox(width: AppSpacing.lg),
-          Flexible(
+          const SizedBox(width: AppSpacing.md),
+          Expanded(
+            flex: 2,
             child: Text(
               value,
               textAlign: TextAlign.end,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: valueStyle,
+              style: context.textStyles.bodyMedium?.tabular.copyWith(
+                color: colors.onSurface,
+                fontWeight: emphasize ? FontWeight.w600 : FontWeight.w500,
+              ),
             ),
           ),
         ],
@@ -82,94 +78,126 @@ class RideFareDetails extends StatelessWidget {
     );
   }
 
+  Widget _section(BuildContext context, String title, List<Widget> rows) {
+    final colors = context.colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(left: 4, bottom: AppSpacing.sm),
+          child: Semantics(
+            header: true,
+            child: Text(
+              title,
+              style: context.textStyles.labelMedium?.copyWith(
+                color: colors.onSurfaceVariant,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ),
+        ),
+        Container(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.lg,
+            vertical: AppSpacing.xs,
+          ),
+          decoration: BoxDecoration(
+            color: colors.surfaceContainerLowest,
+            borderRadius: BorderRadius.circular(AppRadius.lg),
+            border: Border.all(color: colors.outlineVariant),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: rows,
+          ),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = context.colorScheme;
-    final hairline = colors.outlineVariant.withValues(alpha: 0.7);
+    final hairline = Divider(
+      height: AppSpacing.sm,
+      color: colors.outlineVariant.withValues(alpha: 0.7),
+    );
     final normalizedPassengerName = passengerName.trim();
     return Padding(
       key: const ValueKey('fare-details'),
-      padding: const EdgeInsets.fromLTRB(4, 2, 4, 4),
+      padding: const EdgeInsets.only(bottom: AppSpacing.xs),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           RidePanelHeader(
             title: 'Fare details',
             details: 'How your total is calculated',
             onClose: onBackPressed,
           ),
-          const SizedBox(height: AppSpacing.lg),
-          Divider(height: 1, color: hairline),
+          const SizedBox(height: AppSpacing.xl),
           if (normalizedPassengerName.isNotEmpty) ...[
-            const SizedBox(height: AppSpacing.xs),
-            _amountRow(context, 'Passenger', normalizedPassengerName),
-            const SizedBox(height: AppSpacing.xs),
-            Divider(height: 1, color: hairline),
+            _section(context, 'Passenger', [
+              _amountRow(context, 'Name', normalizedPassengerName),
+            ]),
+            const SizedBox(height: AppSpacing.lg),
           ],
-          const SizedBox(height: AppSpacing.lg),
-          Semantics(
-            header: true,
-            child: Text(
-              'FARE CALCULATION',
-              style: context.textStyles.labelSmall?.copyWith(
-                color: colors.onSurfaceVariant,
-                fontWeight: FontWeight.w500,
-                letterSpacing: 0.9,
+          _section(context, 'Fare', [
+            _amountRow(context, 'Base fare', _currency(fareResult.baseFare)),
+            _amountRow(
+              context,
+              'Distance',
+              _currency(fareResult.distanceCharge),
+            ),
+            if (fareResult.timeCharge > 0)
+              _amountRow(context, 'Time', _currency(fareResult.timeCharge)),
+            if (fareResult.airportSurcharge > 0)
+              _amountRow(
+                context,
+                'Airport pickup',
+                '+${_currency(fareResult.airportSurcharge)}',
               ),
-            ),
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          _amountRow(context, 'Base fare', _currency(fareResult.baseFare)),
-          _amountRow(context, 'Distance', _currency(fareResult.distanceCharge)),
-          if (fareResult.timeCharge > 0)
-            _amountRow(context, 'Time', _currency(fareResult.timeCharge)),
-          if (fareResult.airportSurcharge > 0)
+            if (fareResult.fareDiscount > 0)
+              _amountRow(
+                context,
+                discount.applies
+                    ? '${discount.label} discount'
+                    : 'Fare discount',
+                '-${_currency(fareResult.fareDiscount)}',
+              ),
+            if (fareResult.surgeCharge > 0)
+              _amountRow(
+                context,
+                'Dynamic surge (${_surgeMultiplier.toStringAsFixed(1)}x)',
+                _currency(fareResult.surgeCharge),
+              ),
+            hairline,
             _amountRow(
               context,
-              'Airport pickup',
-              '+${_currency(fareResult.airportSurcharge)}',
+              'Calculated fare',
+              _currency(fareResult.totalFare),
+              emphasize: true,
             ),
-          if (fareResult.fareDiscount > 0)
+          ]),
+          const SizedBox(height: AppSpacing.lg),
+          _section(context, 'Extras', [
+            if (_customOfferAdjustment > 0)
+              _amountRow(
+                context,
+                'Custom offer adjustment',
+                '+${_currency(_customOfferAdjustment)}',
+              ),
             _amountRow(
               context,
-              discount.applies ? '${discount.label} discount' : 'Fare discount',
-              '-${_currency(fareResult.fareDiscount)}',
+              'Tip',
+              tipAmount == 0 ? 'No tip added' : _currency(tipAmount.toDouble()),
             ),
-          if (fareResult.surgeCharge > 0)
-            _amountRow(
-              context,
-              'Dynamic surge (${_surgeMultiplier.toStringAsFixed(1)}x)',
-              _currency(fareResult.surgeCharge),
-            ),
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
-            child: Divider(height: 1, color: hairline),
-          ),
-          _amountRow(
-            context,
-            'Calculated fare',
-            _currency(fareResult.totalFare),
-            emphasize: true,
-          ),
-          if (_customOfferAdjustment > 0)
-            _amountRow(
-              context,
-              'Custom offer adjustment',
-              '+${_currency(_customOfferAdjustment)}',
-            ),
-          _amountRow(
-            context,
-            'Tip',
-            tipAmount == 0 ? 'No tip added' : _currency(tipAmount.toDouble()),
-          ),
+          ]),
           const SizedBox(height: AppSpacing.lg),
           Container(
-            width: double.infinity,
             padding: const EdgeInsets.all(AppSpacing.lg),
             decoration: BoxDecoration(
-              color: colors.surfaceContainerLowest,
+              color: colors.surfaceContainerLow,
               borderRadius: BorderRadius.circular(AppRadius.lg),
-              border: Border.all(color: colors.outlineVariant),
             ),
             child: Row(
               children: [
@@ -181,7 +209,7 @@ class RideFareDetails extends StatelessWidget {
                         'Total fare',
                         style: context.textStyles.titleSmall?.copyWith(
                           color: colors.onSurface,
-                          fontWeight: FontWeight.w500,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                       const SizedBox(height: 2),
