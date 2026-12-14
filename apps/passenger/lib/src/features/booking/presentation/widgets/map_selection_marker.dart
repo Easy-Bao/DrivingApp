@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:design_system/design_system.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -42,37 +44,31 @@ class const _MapSelectionMarkerPainter({
       ..save()
       ..scale(scale, scale);
 
-    final halo = Path()
-      ..moveTo(6, 0)
-      ..lineTo(26, 0)
-      ..lineTo(32, 6)
-      ..lineTo(32, 23)
-      ..lineTo(16, 38)
-      ..lineTo(0, 23)
-      ..lineTo(0, 6)
-      ..close();
-    final body = Path()
-      ..moveTo(7.04, 2.5)
-      ..lineTo(24.96, 2.5)
-      ..lineTo(29.5, 7.04)
-      ..lineTo(29.5, 21.92)
-      ..lineTo(16, 34.57)
-      ..lineTo(2.5, 21.92)
-      ..lineTo(2.5, 7.04)
-      ..close();
-    final diamond = Path()
-      ..moveTo(16, 8)
-      ..lineTo(22, 14)
-      ..lineTo(16, 20)
-      ..lineTo(10, 14)
-      ..close();
+    const center = Offset(16, 16);
+    final halo = _teardrop(center, 16, 38);
+    final body = _teardrop(center, 13.5, 34.56);
+    final hole = Path()..addOval(Rect.fromCircle(center: center, radius: 5));
 
     canvas
       ..drawShadow(halo, shadowColor, 4, true)
       ..drawPath(halo, Paint()..color = surfaceColor)
       ..drawPath(body, Paint()..color = markerColor)
-      ..drawPath(diamond, Paint()..color = surfaceColor)
+      ..drawPath(hole, Paint()..color = surfaceColor)
       ..restore();
+  }
+
+  Path _teardrop(Offset center, double radius, double tipY) {
+    final reach = math.acos(radius / (tipY - center.dy));
+    final start = math.pi / 2 + reach;
+    return Path()
+      ..moveTo(center.dx, tipY)
+      ..arcTo(
+        Rect.fromCircle(center: center, radius: radius),
+        start,
+        2 * math.pi - 2 * reach,
+        false,
+      )
+      ..close();
   }
 
   @override

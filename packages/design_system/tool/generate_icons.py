@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
-"""Compiles categorized 24x24 Neo-industrial HUD SVGs into AppIcons.ttf and modular icon files.
+"""Compiles categorized 24x24 icon SVGs into AppIcons.ttf and modular icon files.
 
 Each SVG under packages/design_system/icons/<category>/<name>.svg uses:
 - A strict 24x24 optical grid (viewBox="0 0 24 24")
-- Sharp 45-degree and 90-degree chamfered filled geometry (zero rounded caps/joins)
+- 2px outlines with round curves, softly rounded joins, and line ends cut flush
+  to the pixel grid, all expanded into filled paths that use only the M, L, H, V,
+  Q, C and Z commands or their relative forms (no A, S or T commands)
 - Single currentColor fill with optional fill-opacity="0.3" duotone secondary layers
 
 Primary solid layers are compiled into Unicode PUA code points starting at 0xE000.
@@ -237,7 +239,7 @@ def parse_polygon_points(points: str) -> list[list[tuple[float, float]]]:
 
 def parse_rect(elem: ET.Element) -> list[list[tuple[float, float]]]:
     if elem.attrib.get("rx") or elem.attrib.get("ry"):
-        raise ValueError("Rounded <rect rx/ry> is forbidden by HUD icon rules")
+        raise ValueError("Rounded <rect rx/ry> is unsupported; draw the corners as path geometry")
     x = float(elem.attrib.get("x", "0"))
     y = float(elem.attrib.get("y", "0"))
     w = float(elem.attrib["width"])
@@ -320,7 +322,7 @@ def parse_svg_file(
     if "stroke-linecap=\"round\"" in raw or "stroke-linejoin=\"round\"" in raw:
         raise ValueError(f"{svg_path}: rounded stroke caps/joins are forbidden")
     if "<circle" in raw or "<ellipse" in raw:
-        raise ValueError(f"{svg_path}: circular primitives are forbidden; use chamfered geometry")
+        raise ValueError(f"{svg_path}: circle primitives are unsupported; draw circles as filled paths with L, Q or C segments, not A, S or T commands")
 
     root = ET.fromstring(raw)
     view_box = root.attrib.get("viewBox")
@@ -345,11 +347,11 @@ def parse_svg_file(
 
         fill = node.attrib.get("fill", root.attrib.get("fill", "currentColor"))
         if fill == "none":
-            raise ValueError(f"{svg_path}: unfilled stroked elements are disallowed; use filled HUD paths")
+            raise ValueError(f"{svg_path}: unfilled stroked elements are disallowed; expand strokes into filled paths")
         if fill != "currentColor":
             raise ValueError(f"{svg_path}: fill must be currentColor, got {fill!r}")
         if "stroke" in node.attrib and node.attrib["stroke"] != "none":
-            raise ValueError(f"{svg_path}: stroked paths are disallowed; use filled HUD paths")
+            raise ValueError(f"{svg_path}: stroked paths are disallowed; expand strokes into filled paths")
 
         if tag == "path":
             subpaths = parse_path_d(node.attrib["d"])
@@ -1022,7 +1024,7 @@ def main() -> int:
 
     duotone_count = sum(1 for i in icons if i.secondary_codepoint is not None)
     print(
-        f"Compiled {len(icons)} Neo-industrial HUD icons "
+        f"Compiled {len(icons)} icons "
         f"({duotone_count} duotone) -> {font_out.name} ({len(ttf_bytes)} bytes)"
     )
     return 0

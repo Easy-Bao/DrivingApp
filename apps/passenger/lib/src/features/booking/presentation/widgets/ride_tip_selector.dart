@@ -1,5 +1,5 @@
-import 'package:design_system/design_system.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:passenger/src/features/booking/presentation/widgets/ride_choice_tile.dart';
 
 class const RideTipSelector({
   super.key,
@@ -17,63 +17,19 @@ class const RideTipSelector({
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colorScheme;
     return LayoutBuilder(
       builder: (context, constraints) {
-        final columns = constraints.maxWidth < 280 ? 2 : 3;
-        final width = (constraints.maxWidth - (columns - 1) * 8) / columns;
-        return Theme(
-          data: Theme.of(context).copyWith(
-            splashFactory: NoSplash.splashFactory,
-            splashColor: Colors.transparent,
-            highlightColor: Colors.transparent,
-            hoverColor: Colors.transparent,
-          ),
-          child: Wrap(
-            spacing: AppSpacing.sm,
-            runSpacing: AppSpacing.sm,
-            children: [
-              for (final amount in tipOptions)
-                SizedBox(
-                  width: width,
-                  child: ChoiceChip(
-                    elevation: 0,
-                    pressElevation: 0,
-                    label: SizedBox(
-                      width: double.infinity,
-                      child: Text(
-                        _labelFor(amount),
-                        textAlign: TextAlign.center,
-                      ),
-                    ),
-                    selected: selectedTipAmount == amount,
-                    onSelected: (_) => onTipSelected(amount),
-                    selectedColor: colors.primary,
-                    backgroundColor: colors.surfaceContainerLowest,
-                    side: BorderSide(
-                      color: selectedTipAmount == amount
-                          ? colors.primary
-                          : colors.outlineVariant,
-                    ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(AppRadius.lg),
-                    ),
-                    materialTapTargetSize: MaterialTapTargetSize.padded,
-                    labelStyle: context.textStyles.titleSmall?.tabular.copyWith(
-                      color: selectedTipAmount == amount
-                          ? colors.onPrimary
-                          : colors.onSurface,
-                      fontWeight: FontWeight.w500,
-                    ),
-                    showCheckmark: false,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.sm,
-                      vertical: 14,
-                    ),
-                  ),
-                ),
-            ],
-          ),
+        return RideChoiceGrid(
+          columns: constraints.maxWidth < 280 ? 2 : 3,
+          children: [
+            for (final amount in tipOptions)
+              RideChoiceTile(
+                label: _labelFor(amount),
+                tabular: true,
+                selected: selectedTipAmount == amount,
+                onTap: () => onTipSelected(amount),
+              ),
+          ],
         );
       },
     );

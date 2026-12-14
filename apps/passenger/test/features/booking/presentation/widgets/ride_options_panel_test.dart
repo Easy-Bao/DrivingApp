@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:passenger/src/features/booking/booking.dart';
 import 'package:passenger/src/features/booking/presentation/widgets/ride_options_panel.dart';
+import 'package:passenger/src/features/booking/presentation/widgets/ride_options_sub_views.dart';
 
 void main() {
   const fareResult = FareEstimate(
@@ -274,7 +275,13 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const ValueKey('custom-offer-input')), findsNothing);
-    expect(find.text('Offer ₱40.00'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('custom-offer-trigger')),
+        matching: find.text('₱40.00'),
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('closes a custom offer view with the downward chevron', (
@@ -373,7 +380,13 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const ValueKey('trip-note-input')), findsNothing);
-    expect(find.text('Note added'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('trip-note-trigger')),
+        matching: find.text('Meet me at the side entrance.'),
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets(
@@ -398,6 +411,68 @@ void main() {
       expect(controller.text.length, 160);
     },
   );
+
+  testWidgets('toggles note presets on and off', (tester) async {
+    final controller = TextEditingController();
+    await tester.pumpWidget(buildPanel(notesController: controller));
+
+    await tester.tap(find.byKey(const ValueKey('trip-note-trigger')));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Wait at lobby'));
+    await tester.tap(find.text('Have luggage'));
+    await tester.pump();
+    expect(controller.text, 'Wait at lobby. Have luggage');
+
+    await tester.tap(find.text('Wait at lobby').last);
+    await tester.pump();
+    expect(controller.text, 'Have luggage');
+  });
+
+  testWidgets('removes punctuated note presets without stray punctuation', (
+    tester,
+  ) async {
+    final controller = TextEditingController();
+    await tester.pumpWidget(buildPanel(notesController: controller));
+
+    await tester.tap(find.byKey(const ValueKey('trip-note-trigger')));
+    await tester.pumpAndSettle();
+
+    final noteInput = find.byKey(const ValueKey('trip-note-input'));
+    await tester.enterText(noteInput, 'Wait at lobby.');
+    await tester.pump();
+    await tester.tap(find.text('Wait at lobby'));
+    await tester.pump();
+    expect(controller.text, isEmpty);
+
+    await tester.enterText(noteInput, 'Wait at lobby. Call on arrival.');
+    await tester.pump();
+    await tester.tap(find.text('Call on arrival'));
+    await tester.pump();
+    expect(controller.text, 'Wait at lobby.');
+
+    await tester.tap(find.text('Have luggage'));
+    await tester.pump();
+    expect(controller.text, 'Wait at lobby. Have luggage');
+  });
+
+  test('keeps free note text when toggling presets', () {
+    expect(
+      RideNoteSubView.togglePreset('Gate 3.5 near the ramp', 'Have luggage'),
+      'Gate 3.5 near the ramp. Have luggage',
+    );
+    expect(
+      RideNoteSubView.togglePreset(
+        'Gate 3.5 near the ramp. Have luggage',
+        'Have luggage',
+      ),
+      'Gate 3.5 near the ramp',
+    );
+    expect(
+      RideNoteSubView.hasPreset('Please wait at lobby gate', 'Wait at lobby'),
+      isFalse,
+    );
+  });
 
   testWidgets('shows a dynamic passenger and transparent fare calculation', (
     tester,
@@ -517,7 +592,13 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Tip your driver'), findsNothing);
-    expect(find.text('Tip ₱20.00'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('tip-trigger')),
+        matching: find.text('₱20.00'),
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('shrinks the sheet during dismissal without a lingering panel', (
@@ -531,7 +612,7 @@ void main() {
     await tester.pumpAndSettle();
     final detailsHeight = tester.getSize(panel).height;
     expect(detailsHeight, greaterThan(summaryHeight));
-    expect(find.byIcon(AppIcons.chevronDown), findsOneWidget);
+    expect(find.byIcon(AppIcons.arrowLeft), findsOneWidget);
 
     await tester.tap(find.byTooltip('Back to trip summary'));
     await tester.pump();
@@ -628,7 +709,7 @@ void main() {
     semantics.dispose();
   });
 
-  testWidgets('keeps option chips equal width when long labels wrap', (
+  testWidgets('keeps option tiles equal width with a discount and note set', (
     tester,
   ) async {
     tester.view
@@ -644,7 +725,7 @@ void main() {
     );
 
     expect(find.text('Student'), findsOneWidget);
-    expect(find.text('Note added'), findsOneWidget);
+    expect(find.text('Blue gate'), findsOneWidget);
     final widths = [
       for (final key in const [
         'custom-offer-trigger',
