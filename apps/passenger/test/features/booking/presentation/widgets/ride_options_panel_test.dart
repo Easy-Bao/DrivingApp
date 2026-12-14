@@ -127,11 +127,11 @@ void main() {
     );
     expect(button.onPressed, isNull);
     expect(find.text('Updating fare…'), findsOneWidget);
-    expect(find.text('Choose driver'), findsNothing);
+    expect(find.text('Book'), findsNothing);
     expect(find.byKey(const ValueKey('fare-discount-trigger')), findsOneWidget);
 
     await tester.pumpWidget(buildPanel());
-    expect(find.text('Choose driver'), findsOneWidget);
+    expect(find.text('Book'), findsOneWidget);
   });
 
   testWidgets('a failed discount refresh closes the discount picker', (
@@ -246,7 +246,7 @@ void main() {
       );
       expect(marker, findsOneWidget);
     }
-    expect(find.text('Choose driver'), findsOneWidget);
+    expect(find.text('Book'), findsOneWidget);
     expect(find.text('Solo Ride'), findsNothing);
     expect(find.text('4.2 km'), findsNothing);
     expect(find.text('12 min'), findsNothing);
@@ -658,7 +658,7 @@ void main() {
     await tester.pumpWidget(buildPanel());
 
     expect(find.byKey(const ValueKey('book-directly-button')), findsOneWidget);
-    expect(find.text('Choose driver'), findsOneWidget);
+    expect(find.text('Book'), findsOneWidget);
     expect(find.byKey(const ValueKey('trip-summary-card')), findsOneWidget);
     expect(find.byKey(const ValueKey('total-fare-amount')), findsOneWidget);
 

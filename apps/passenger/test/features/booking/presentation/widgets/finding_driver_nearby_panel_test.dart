@@ -156,7 +156,7 @@ void main() {
       await tester.ensureVisible(find.text('Request driver'));
       await tester.tap(find.text('Request driver'));
       expect(selected, same(_driver));
-      expect(find.text('Choose driver'), findsNothing);
+      expect(find.text('Book'), findsNothing);
       expect(find.text('₱27.88'), findsOneWidget);
 
       final driverInk = tester.widget<InkWell>(

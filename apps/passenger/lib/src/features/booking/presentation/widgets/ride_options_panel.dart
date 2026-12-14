@@ -360,7 +360,7 @@ class _RideOptionsPanelState extends State<RideOptionsPanel> {
                           : 'Fare unavailable'
                     : widget.isRefreshingFare
                     ? 'Updating fare…'
-                    : 'Choose driver',
+                    : 'Book',
               ),
             ),
           ),

@@ -73,7 +73,6 @@ class _MapPinPageState()
   bool _isGeocoding = false;
   bool _isLocatingCurrent = false;
   bool _isOpeningDestinationSearch = false;
-  bool _isSelectingPoi = false;
   int _poiSelectionId = 0;
   bool _isPopping = false;
   bool _hasUserPannedMap = false;
@@ -96,7 +95,6 @@ class _MapPinPageState()
   static const _savedPlaceSearchDelay = Duration(milliseconds: 300);
 
   static const _idleGeocodeDelay = Duration(milliseconds: 200);
-  static const _poiAreaTimeout = Duration(milliseconds: 1500);
   late final AnimationController _pinAnimationController;
   late final CurvedAnimation _pinLiftAnimation;
   double? _centerLat;
@@ -277,8 +275,7 @@ class _MapPinPageState()
   }
 
   Future<void> _selectPoi(Place poi) async {
-    if (!mounted || _isPopping || _isSelectingPoi) return;
-    _isSelectingPoi = true;
+    if (!mounted || _isPopping) return;
     unawaited(HapticFeedback.selectionClick());
     _idleGeocodeTimer?.cancel();
     _savedPlaceSearchFocusNode.unfocus();
@@ -303,17 +300,12 @@ class _MapPinPageState()
       _showSavedPlaceResults = false;
     });
     _settlePin();
-    try {
-      final area = _poiArea(poi);
-      await _moveCameraToPoi(poi);
-      if (!isCurrent()) return;
-      final subtitle = await area.timeout(_poiAreaTimeout, onTimeout: () => '');
-      if (!isCurrent()) return;
-      if (subtitle.isNotEmpty) setState(() => _subAddress = subtitle);
-      if (widget.flow == MapPinFlow.destination) _confirmLocation();
-    } finally {
-      _isSelectingPoi = false;
-    }
+    final area = _poiArea(poi);
+    await _moveCameraToPoi(poi);
+    if (!isCurrent()) return;
+    final subtitle = await area;
+    if (!isCurrent()) return;
+    if (subtitle.isNotEmpty) setState(() => _subAddress = subtitle);
   }
 
   Future<void> _moveCameraToPoi(Place poi) async {

@@ -120,15 +120,20 @@ Future<Place?> Function() _pumpPinPage(
 }
 
 void main() {
-  testWidgets('tapping a POI picks it as the destination right away', (
+  testWidgets('tapping a POI selects the destination without booking it', (
     tester,
   ) async {
-    final picked = await _pumpPinPage(tester, MapPinFlow.destination)();
+    final result = _pumpPinPage(tester, MapPinFlow.destination);
+    expect(await result(), isNull);
+    expect(find.text('Open pin'), findsNothing);
+    expect(find.text('Harbor Coffee'), findsOneWidget);
 
-    expect(picked, isNotNull);
-    expect(picked!.name, 'Harbor Coffee');
-    expect(picked.latitude, 7.8312);
-    expect(picked.longitude, 123.4375);
+    await tester.tap(find.byKey(const ValueKey<String>('fake-poi')));
+    await tester.pumpAndSettle(const Duration(seconds: 2));
+    expect(find.text('Open pin'), findsNothing);
+
+    await tester.tap(find.byKey(const ValueKey<String>('map-pin-confirm')));
+    await tester.pumpAndSettle();
     expect(find.text('Open pin'), findsOneWidget);
   });
 
@@ -144,6 +149,43 @@ void main() {
     await tester.tap(find.byKey(const ValueKey<String>('map-pin-confirm')));
     await tester.pumpAndSettle();
     expect(find.text('Open pin'), findsOneWidget);
+  });
+
+  testWidgets('a newer POI tap is not blocked by a slow area lookup', (
+    tester,
+  ) async {
+    final slowLookup = Completer<Place?>();
+    var lookups = 0;
+    await _pumpPinPage(
+      tester,
+      MapPinFlow.savedPlace,
+      placeFromCoordinates: (latitude, longitude) {
+        if (latitude != _poi.latitude) return Future<Place?>.value();
+        lookups++;
+        return lookups == 1
+            ? slowLookup.future
+            : Future<Place?>.value(
+                const Place(
+                  id: 'fresh',
+                  name: '',
+                  fullAddress: '',
+                  latitude: 7.8312,
+                  longitude: 123.4375,
+                  context: {'city': 'Fresh City', 'barangay': 'Fresh Barangay'},
+                ),
+              );
+      },
+    )();
+
+    await tester.tap(find.byKey(const ValueKey<String>('fake-poi')));
+    await tester.pumpAndSettle();
+    expect(lookups, 2);
+    expect(find.text('Fresh City, Fresh Barangay'), findsOneWidget);
+
+    slowLookup.complete(_staleArea);
+    await tester.pumpAndSettle();
+    expect(find.text('Fresh City, Fresh Barangay'), findsOneWidget);
+    expect(find.text('Stale City, Stale Barangay'), findsNothing);
   });
 
   testWidgets('a pending place lookup does not overwrite a newer search pick', (
