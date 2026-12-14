@@ -19,6 +19,7 @@ class const PerformancePage({super.key, this.onBack, this.onRefresh})
     completedTrips: 44,
     totalEarningsAmount: 1850000,
     averageRating: 4.9,
+    ratingDistribution: [0, 0, 1, 4, 30],
     standing: DriverStanding(
       settledTrips: 48,
       driverFaultCancellations: 1,
@@ -47,13 +48,6 @@ class const PerformancePage({super.key, this.onBack, this.onRefresh})
               final horizontalPadding = constraints.maxWidth < 360
                   ? AppLayout.pagePadding
                   : AppLayout.pagePaddingWide;
-              final hairline = Divider(
-                height: 1,
-                thickness: 1,
-                color: context.colorScheme.outlineVariant.withValues(
-                  alpha: 0.7,
-                ),
-              );
               final stats = state.stats;
 
               return ListView(
@@ -62,7 +56,7 @@ class const PerformancePage({super.key, this.onBack, this.onRefresh})
                 ),
                 padding: EdgeInsets.fromLTRB(
                   horizontalPadding,
-                  AppSpacing.md,
+                  AppSpacing.lg,
                   horizontalPadding,
                   AppSpacing.xxxl,
                 ),
@@ -94,7 +88,7 @@ class const PerformancePage({super.key, this.onBack, this.onRefresh})
                           : const SizedBox.shrink(),
                     ),
                   if (stats != null)
-                    ..._buildStatsSections(stats, hairline)
+                    ..._buildStatsSections(stats)
                   else if (state.isLoading)
                     ExcludeSemantics(
                       child: Skeletonizer(
@@ -103,10 +97,7 @@ class const PerformancePage({super.key, this.onBack, this.onRefresh})
                         ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: _buildStatsSections(
-                            _loadingStats,
-                            hairline,
-                          ),
+                          children: _buildStatsSections(_loadingStats),
                         ),
                       ),
                     )
@@ -134,22 +125,15 @@ class const PerformancePage({super.key, this.onBack, this.onRefresh})
     );
   }
 
-  List<Widget> _buildStatsSections(PerformanceStats stats, Widget hairline) {
-    final hasDistribution = stats.ratingDistribution.any((count) => count > 0);
+  List<Widget> _buildStatsSections(PerformanceStats stats) {
+    final hasRatings = stats.ratingDistribution.any((count) => count > 0);
     return [
-      PerformanceSummarySection(stats: stats),
+      PerformanceRatingSummary(stats: stats),
       const SizedBox(height: AppSpacing.xxl),
-      hairline,
-      const SizedBox(height: AppSpacing.xl),
-      PerformanceMetricsSection(stats: stats),
-      const SizedBox(height: AppSpacing.xl),
-      hairline,
-      const SizedBox(height: AppSpacing.xxl),
-      PerformanceStandingSection(stats: stats),
-      if (hasDistribution) ...[
+      PerformanceTripStats(stats: stats),
+      if (hasRatings) ...[
         const SizedBox(height: AppSpacing.xxl),
-        hairline,
-        PerformanceRatingDistribution(stats: stats),
+        PerformanceRatingBreakdown(stats: stats),
       ],
     ];
   }
@@ -183,7 +167,7 @@ class const PerformancePage({super.key, this.onBack, this.onRefresh})
               ),
               const SizedBox(height: AppSpacing.xs),
               Text(
-                'Complete trips to see your rating and reliability summary.',
+                'Finish trips to see your rating and completion here.',
                 textAlign: TextAlign.center,
                 style: textStyles.bodySmall?.copyWith(
                   color: colorScheme.onSurfaceVariant,

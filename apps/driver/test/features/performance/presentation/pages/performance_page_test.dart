@@ -67,21 +67,15 @@ void main() {
 
     expect(find.text('Performance'), findsOneWidget);
     expect(find.text('4.8'), findsOneWidget);
-    expect(find.text('90% trip completion'), findsOneWidget);
-    expect(find.text('Completed trips'), findsOneWidget);
+    expect(find.text('Your average rating'), findsOneWidget);
+    expect(find.text('Completed'), findsOneWidget);
     expect(find.text('18'), findsOneWidget);
-    expect(find.text('Total trips'), findsOneWidget);
-    expect(find.text('20'), findsOneWidget);
-    expect(find.text('Lifetime earnings'), findsOneWidget);
-    expect(find.text('Rating breakdown'), findsNothing);
-    expect(find.text('Pending review: 0'), findsNothing);
-
-    await tester.drag(find.byType(ListView), const Offset(0, -360));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Trip reliability'), findsOneWidget);
-    expect(find.text('Driver-attributed cancellations'), findsOneWidget);
-    expect(find.text('Passenger attributed: 1'), findsOneWidget);
+    expect(find.text('90%'), findsOneWidget);
+    expect(find.text('You cancelled'), findsOneWidget);
+    expect(find.text('1'), findsOneWidget);
+    expect(find.text('Lifetime earnings'), findsNothing);
+    expect(find.text('Ratings'), findsNothing);
+    expect(find.textContaining('being reviewed'), findsNothing);
     expect(tester.takeException(), isNull);
   });
   testWidgets('keeps real rating details usable with large text', (
@@ -134,19 +128,13 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-    await tester.scrollUntilVisible(find.text('Pending review: 1'), 200);
-    expect(find.text('Pending review: 1'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('Rating breakdown'), 200);
-    await tester.pumpAndSettle();
-    expect(find.text('5 star'), findsNothing);
-    final ratingToggle = tester.widget<InkWell>(
-      find.byKey(const ValueKey<String>('driver-performance-rating-toggle')),
+    expect(find.text('From 1 rating'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('1 cancellation is being reviewed.'),
+      200,
     );
-    expect(ratingToggle.enableFeedback, isFalse);
-    expect(ratingToggle.splashFactory, NoSplash.splashFactory);
-    await tester.tap(find.text('Rating breakdown'));
-    await tester.pumpAndSettle();
-    expect(find.text('5 star'), findsOneWidget);
+    await tester.scrollUntilVisible(find.bySemanticsLabel('5 stars: 1'), 200);
+    expect(find.text('Ratings'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
