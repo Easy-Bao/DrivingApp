@@ -72,7 +72,7 @@ final class RideRepositoryImpl({
           ride.arrivedAt == null ||
           ride.waitingUntil == null) {
         return const Err(
-          ValidationFailure('The arrival response is missing the wait timer.'),
+          ValidationFailure('Unable to confirm arrival. Try again.'),
         );
       }
       return Ok(ride);
@@ -90,7 +90,9 @@ final class RideRepositoryImpl({
       final ride = RideDto.fromJson(data, fallbackId: rideId).toDomain();
       if (ride.id.isEmpty || ride.status != RideStatus.cancelled.value) {
         return const Err(
-          ValidationFailure('The no-show response is incomplete.'),
+          ValidationFailure(
+            'Unable to mark the passenger as a no-show. Try again.',
+          ),
         );
       }
       return Ok(ride);
@@ -114,7 +116,7 @@ final class RideRepositoryImpl({
       final ride = RideDto.fromJson(data, fallbackId: rideId).toDomain();
       if (ride.id.isEmpty || ride.status != RideStatus.cancelled.value) {
         return const Err(
-          ValidationFailure('The cancellation response is incomplete.'),
+          ValidationFailure('Unable to cancel the trip. Try again.'),
         );
       }
       return Ok(ride);
@@ -147,7 +149,7 @@ final class RideRepositoryImpl({
           responseReason != reason.trim().toLowerCase() ||
           responsibility != 'safety_related') {
         return const Err(
-          ValidationFailure('The emergency-stop response is incomplete.'),
+          ValidationFailure('Unable to send the emergency stop. Try again.'),
         );
       }
       return Ok(ride);
@@ -172,7 +174,7 @@ final class RideRepositoryImpl({
       final status = SafeParse.toStringValue(data['status']).toLowerCase();
       if (reportId == null || reportId <= 0 || status != 'submitted') {
         return const Err(
-          ValidationFailure('The safety report response is incomplete.'),
+          ValidationFailure('Unable to send the safety report. Try again.'),
         );
       }
       return const Ok(null);
@@ -206,7 +208,7 @@ final class RideRepositoryImpl({
       final ride = RideDto.fromJson(data, fallbackId: rideId).toDomain();
       if (ride.id.isEmpty || ride.status != RideStatus.inTransit.value) {
         return const Err(
-          ValidationFailure('The trip start response is incomplete.'),
+          ValidationFailure('Unable to start the trip. Try again.'),
         );
       }
       return Ok(ride);
@@ -237,7 +239,7 @@ final class RideRepositoryImpl({
       final ride = RideDto.fromJson(data, fallbackId: rideId).toDomain();
       if (ride.id.isEmpty || ride.status != RideStatus.completed.value) {
         return const Err(
-          ValidationFailure('The trip completion response is incomplete.'),
+          ValidationFailure('Unable to complete the trip. Try again.'),
         );
       }
       return Ok(ride);
@@ -252,7 +254,9 @@ final class RideRepositoryImpl({
       final data = await _rideDataSource.getRideStatus(rideId);
       final ride = RideDto.fromJson(data, fallbackId: rideId).toDomain();
       if (ride.id.isEmpty || ride.status.isEmpty) {
-        return const Err(ValidationFailure('The ride response is incomplete.'));
+        return const Err(
+          ValidationFailure('Unable to load the trip. Try again.'),
+        );
       }
       return Ok(ride);
     } catch (error) {
@@ -466,7 +470,7 @@ Failure _mapFailure(Object error, {required _RideOperation operation}) {
       );
     }
     if (statusCode == 400 || statusCode == 404 || statusCode == 422) {
-      return ValidationFailure('Unable to $action with the supplied ride.');
+      return ValidationFailure('Unable to $action. Try again.');
     }
     if (statusCode == null) {
       if (error.type == DioExceptionType.connectionTimeout ||
@@ -491,11 +495,11 @@ Failure _mapFailure(Object error, {required _RideOperation operation}) {
     return FailureMapper.fromException(
       error,
       serverMessage: 'Unable to $action right now.',
-      validationMessage: 'Unable to $action with the supplied ride.',
+      validationMessage: 'Unable to $action. Try again.',
     );
   }
   if (error is FormatException || error is DataParsingException) {
-    return ValidationFailure('Unable to $action because the data is invalid.');
+    return ValidationFailure('Unable to $action. Try again.');
   }
   return ServerFailure('Unable to $action right now.');
 }

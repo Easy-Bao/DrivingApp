@@ -117,7 +117,9 @@ final class DashboardRepositoryImpl implements DashboardRepository {
           'Driver availability access is restricted.',
           403,
         ),
-        400 || 422 => const ValidationFailure('Invalid request data.'),
+        400 || 422 => const ValidationFailure(
+          'Unable to update your driver availability. Please try again.',
+        ),
         _ => FailureMapper.fromException(
           error,
           serverMessage:
@@ -440,7 +442,9 @@ final class DashboardRepositoryImpl implements DashboardRepository {
     required double farePesos,
   }) async {
     if (sessionId.trim().isEmpty || !farePesos.isFinite || farePesos <= 0) {
-      return const Err(ValidationFailure('The ride offer is invalid.'));
+      return const Err(
+        ValidationFailure('Unable to send your offer. Try again.'),
+      );
     }
     try {
       final driverId = await _sessionService.readDriverId();
@@ -482,7 +486,9 @@ final class DashboardRepositoryImpl implements DashboardRepository {
   @override
   Future<Result<void, Failure>> withdrawRideOffer(String sessionId) async {
     if (sessionId.trim().isEmpty) {
-      return const Err(ValidationFailure('The ride request is invalid.'));
+      return const Err(
+        ValidationFailure('This ride request is no longer available.'),
+      );
     }
     try {
       await _rideOfferDataSource.withdrawOffer(sessionId);
@@ -500,7 +506,9 @@ final class DashboardRepositoryImpl implements DashboardRepository {
   @override
   Future<Result<void, Failure>> declineRideRequest(String sessionId) async {
     if (sessionId.trim().isEmpty) {
-      return const Err(ValidationFailure('The ride request is invalid.'));
+      return const Err(
+        ValidationFailure('This ride request is no longer available.'),
+      );
     }
     try {
       await _rideOfferDataSource.declineRequest(sessionId);

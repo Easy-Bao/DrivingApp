@@ -37,7 +37,7 @@ final class PerformanceRepositoryImpl({required this._dataSource})
   Failure _mapExceptionToFailure(Object error) {
     if (error is DataParsingException) {
       return const ValidationFailure(
-        'Driver performance data is invalid. Please try again.',
+        'Unable to load your performance. Try again.',
       );
     }
     return FailureMapper.fromException(

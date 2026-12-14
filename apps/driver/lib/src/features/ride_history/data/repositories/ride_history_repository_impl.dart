@@ -46,9 +46,7 @@ final class RideHistoryRepositoryImpl({required this._dataSource})
 
   Failure _mapExceptionToFailure(Object error) {
     if (error is DataParsingException) {
-      return const ValidationFailure(
-        'Driver trip history data is invalid. Please try again.',
-      );
+      return const ValidationFailure('Unable to load your trips. Try again.');
     }
     return FailureMapper.fromException(
       error,
