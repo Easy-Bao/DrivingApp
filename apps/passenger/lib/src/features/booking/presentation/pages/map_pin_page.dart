@@ -96,7 +96,6 @@ class _MapPinPageState()
   static const _savedPlaceSearchDelay = Duration(milliseconds: 300);
 
   static const _idleGeocodeDelay = Duration(milliseconds: 200);
-  static const _poiAreaTimeout = Duration(milliseconds: 1500);
   late final AnimationController _pinAnimationController;
   late final CurvedAnimation _pinLiftAnimation;
   double? _centerLat;
@@ -307,10 +306,9 @@ class _MapPinPageState()
       final area = _poiArea(poi);
       await _moveCameraToPoi(poi);
       if (!isCurrent()) return;
-      final subtitle = await area.timeout(_poiAreaTimeout, onTimeout: () => '');
+      final subtitle = await area;
       if (!isCurrent()) return;
       if (subtitle.isNotEmpty) setState(() => _subAddress = subtitle);
-      if (widget.flow == MapPinFlow.destination) _confirmLocation();
     } finally {
       _isSelectingPoi = false;
     }
