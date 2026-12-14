@@ -73,7 +73,6 @@ class _MapPinPageState()
   bool _isGeocoding = false;
   bool _isLocatingCurrent = false;
   bool _isOpeningDestinationSearch = false;
-  bool _isSelectingPoi = false;
   int _poiSelectionId = 0;
   bool _isPopping = false;
   bool _hasUserPannedMap = false;
@@ -276,8 +275,7 @@ class _MapPinPageState()
   }
 
   Future<void> _selectPoi(Place poi) async {
-    if (!mounted || _isPopping || _isSelectingPoi) return;
-    _isSelectingPoi = true;
+    if (!mounted || _isPopping) return;
     unawaited(HapticFeedback.selectionClick());
     _idleGeocodeTimer?.cancel();
     _savedPlaceSearchFocusNode.unfocus();
@@ -302,16 +300,12 @@ class _MapPinPageState()
       _showSavedPlaceResults = false;
     });
     _settlePin();
-    try {
-      final area = _poiArea(poi);
-      await _moveCameraToPoi(poi);
-      if (!isCurrent()) return;
-      final subtitle = await area;
-      if (!isCurrent()) return;
-      if (subtitle.isNotEmpty) setState(() => _subAddress = subtitle);
-    } finally {
-      _isSelectingPoi = false;
-    }
+    final area = _poiArea(poi);
+    await _moveCameraToPoi(poi);
+    if (!isCurrent()) return;
+    final subtitle = await area;
+    if (!isCurrent()) return;
+    if (subtitle.isNotEmpty) setState(() => _subAddress = subtitle);
   }
 
   Future<void> _moveCameraToPoi(Place poi) async {
