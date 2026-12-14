@@ -188,7 +188,7 @@ func (service *RegisterService) prepareCommitPending(
 		Name:         pending.Name,
 		Role:         pending.Role,
 		PasswordHash: pending.PasswordHash,
-		IsVerified:   true,
+		IsVerified:   role == domain.Passenger,
 		VehicleType:  pending.VehicleType,
 		PlateNumber:  pending.PlateNumber,
 	}, staleUserID, nil

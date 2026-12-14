@@ -577,9 +577,9 @@ func TestDriverRegistrationCreatesAccountOnlyAfterOTP(t *testing.T) {
 	if err != nil {
 		t.Fatalf("verify driver: %v", err)
 	}
-	if account.Role != domain.Driver || !account.IsVerified ||
+	if account.Role != domain.Driver || account.IsVerified ||
 		account.VehicleType != "Tricycle" || account.PlateNumber != "ABC 1234" {
-		t.Fatalf("verified driver = %#v", account)
+		t.Fatalf("driver = %#v, want vehicle details and documents still to review", account)
 	}
 	if tokens.AccessToken == "" || tokens.RefreshToken == "" {
 		t.Fatalf("tokens = %#v, want access and refresh tokens", tokens)
@@ -686,8 +686,8 @@ func TestDriverSignUpReplacesNeverVerifiedDriverAfterOTP(t *testing.T) {
 	if len(repository.replaced) != 1 || repository.replaced[0] != 50 {
 		t.Fatalf("replaced = %v, want the never-verified account 50", repository.replaced)
 	}
-	if account.ID == 50 || !account.IsVerified || account.VehicleType != "Tricycle" {
-		t.Fatalf("account = %#v, want a new verified driver", account)
+	if account.ID == 50 || account.IsVerified || account.VehicleType != "Tricycle" {
+		t.Fatalf("account = %#v, want a new driver awaiting document review", account)
 	}
 }
 
