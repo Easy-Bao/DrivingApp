@@ -1,3 +1,4 @@
+import 'package:driver/src/core/vehicle/vehicle_types.dart';
 import 'package:driver/src/features/auth/domain/validators/phone_number_validator.dart';
 
 final class const AuthFormValidator() {
@@ -36,8 +37,9 @@ final class const AuthFormValidator() {
       ? 'Use at least $minimumPasswordLength characters.'
       : null;
 
-  String? vehicleType(String value) =>
-      value.trim().isEmpty ? 'Enter your vehicle type.' : null;
+  String? vehicleType(String value) => matchDriverVehicleType(value) == null
+      ? 'Choose your vehicle type.'
+      : null;
 
   String? plateNumber(String value) =>
       value.trim().isEmpty ? 'Enter your plate number.' : null;

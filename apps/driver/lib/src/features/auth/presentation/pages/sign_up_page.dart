@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:design_system/design_system.dart';
+import 'package:driver/src/core/vehicle/vehicle_types.dart';
 import 'package:driver/src/features/auth/auth_routes.dart';
 import 'package:driver/src/features/auth/domain/validators/phone_number_validator.dart';
 import 'package:driver/src/features/auth/presentation/bloc/sign_up/sign_up_cubit.dart';
@@ -35,11 +36,14 @@ enum _Field { name, phone, email, password, vehicleType, plateNumber }
 
 class _SignUpFormState extends State<_SignUpForm> {
   final Map<_Field, TextEditingController> _controllers = {
-    for (final field in _Field.values) field: TextEditingController(),
+    for (final field in _Field.values)
+      if (field != _Field.vehicleType) field: TextEditingController(),
   };
   final Map<_Field, FocusNode> _focusNodes = {
-    for (final field in _Field.values) field: FocusNode(),
+    for (final field in _Field.values)
+      if (field != _Field.vehicleType) field: FocusNode(),
   };
+  String? _vehicleType;
   final Map<_Field, String?> _errors = {};
   String? _submissionError;
   bool _isPasswordVisible = false;
@@ -55,7 +59,9 @@ class _SignUpFormState extends State<_SignUpForm> {
     super.dispose();
   }
 
-  String _text(_Field field) => _controllers[field]!.text.trim();
+  String _text(_Field field) => field == _Field.vehicleType
+      ? _vehicleType ?? ''
+      : _controllers[field]!.text.trim();
 
   String? _validate(_Field field) {
     final value = _text(field);
@@ -83,7 +89,7 @@ class _SignUpFormState extends State<_SignUpForm> {
     });
     for (final field in _Field.values) {
       if (_errors[field] != null) {
-        _focusNodes[field]!.requestFocus();
+        _focusNodes[field]?.requestFocus();
         return;
       }
     }
@@ -160,6 +166,39 @@ class _SignUpFormState extends State<_SignUpForm> {
               helperMaxLines: 2,
               suffixIcon: suffix,
             ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _vehicleTypeField({required bool enabled}) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.lg),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text('Vehicle type', style: context.textStyles.labelMedium),
+          const SizedBox(height: AppSpacing.sm),
+          AppSelectField<String>.anchored(
+            key: const ValueKey<String>('driver-signup-vehicleType'),
+            value: _vehicleType,
+            menuTitle: 'Vehicle type',
+            decoration: InputDecoration(
+              hintText: 'Choose your vehicle',
+              errorText: _errors[_Field.vehicleType],
+            ),
+            options: [
+              for (final type in driverVehicleTypes)
+                AppSelectOption<String>(value: type, label: type),
+            ],
+            onChanged: enabled
+                ? (value) => setState(() {
+                    _vehicleType = value;
+                    _errors[_Field.vehicleType] = null;
+                    _submissionError = null;
+                  })
+                : null,
           ),
         ],
       ),
@@ -284,13 +323,7 @@ class _SignUpFormState extends State<_SignUpForm> {
                       ),
                     ),
                   ),
-                  _field(
-                    field: _Field.vehicleType,
-                    label: 'Vehicle type',
-                    hint: 'e.g. Tricycle',
-                    enabled: !isLoading,
-                    capitalization: TextCapitalization.words,
-                  ),
+                  _vehicleTypeField(enabled: !isLoading),
                   _field(
                     field: _Field.plateNumber,
                     label: 'Plate number',

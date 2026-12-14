@@ -46,7 +46,10 @@ void main() {
   });
 
   test('vehicle details are required', () {
-    expect(authFormValidator.vehicleType(' '), 'Enter your vehicle type.');
+    expect(authFormValidator.vehicleType(' '), 'Choose your vehicle type.');
+    expect(authFormValidator.vehicleType('Sedan'), 'Choose your vehicle type.');
+    expect(authFormValidator.vehicleType('Bao Bao'), isNull);
+    expect(authFormValidator.vehicleType('tricycle'), isNull);
     expect(authFormValidator.plateNumber(''), 'Enter your plate number.');
     expect(authFormValidator.plateNumber('ABC 1234'), isNull);
   });

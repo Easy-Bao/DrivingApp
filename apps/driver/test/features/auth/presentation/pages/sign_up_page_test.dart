@@ -12,6 +12,15 @@ class _MockAuthRepository extends Mock implements AuthRepository {}
 Finder _field(String name) =>
     find.byKey(ValueKey<String>('driver-signup-$name'));
 
+Future<void> _chooseVehicle(WidgetTester tester, String type) async {
+  await tester.ensureVisible(_field('vehicleType'));
+  await tester.pumpAndSettle();
+  await tester.tap(_field('vehicleType'));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text(type).last);
+  await tester.pumpAndSettle();
+}
+
 Future<void> _submit(WidgetTester tester) async {
   final button = find.byKey(const ValueKey<String>('driver-signup-submit'));
   await tester.ensureVisible(button);
@@ -40,6 +49,7 @@ void main() {
 
     expect(find.text('Enter your full name.'), findsOneWidget);
     expect(find.text('Use at least 8 characters.'), findsOneWidget);
+    expect(find.text('Choose your vehicle type.'), findsOneWidget);
     verifyNever(
       () => repository.register(
         name: any(named: 'name'),
@@ -61,7 +71,7 @@ void main() {
         email: 'juan@example.com',
         phone: '+639171234567',
         password: 'secret-password',
-        vehicleType: 'Sedan',
+        vehicleType: 'Bao Bao',
         plateNumber: 'ABC 1234',
       ),
     ).thenAnswer(
@@ -77,7 +87,7 @@ void main() {
     await tester.enterText(_field('email'), 'Juan@Example.com');
     await tester.enterText(_field('phone'), '0917 123 4567');
     await tester.enterText(_field('password'), 'secret-password');
-    await tester.enterText(_field('vehicleType'), 'Sedan');
+    await _chooseVehicle(tester, 'Bao Bao');
     await tester.enterText(_field('plateNumber'), 'abc 1234');
     await _submit(tester);
 
@@ -108,7 +118,7 @@ void main() {
     await tester.enterText(_field('phone'), '09171234567');
     await tester.enterText(_field('email'), 'juan@example.com');
     await tester.enterText(_field('password'), 'secret-password');
-    await tester.enterText(_field('vehicleType'), 'Tricycle');
+    await _chooseVehicle(tester, 'Tricycle');
     await tester.enterText(_field('plateNumber'), 'ABC 1234');
     await _submit(tester);
     expect(find.text('Already registered.'), findsOneWidget);
@@ -117,6 +127,32 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Already registered.'), findsNothing);
+  });
+
+  testWidgets('offers only Bao Bao and Tricycle as vehicle types', (
+    tester,
+  ) async {
+    await pumpPage(tester);
+    await tester.ensureVisible(_field('vehicleType'));
+    await tester.pumpAndSettle();
+    await tester.tap(_field('vehicleType'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(PopupMenuItem<String>), findsNWidgets(2));
+    expect(
+      find.descendant(
+        of: find.byType(PopupMenuItem<String>),
+        matching: find.text('Bao Bao'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byType(PopupMenuItem<String>),
+        matching: find.text('Tricycle'),
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('keeps only digits in the mobile number', (tester) async {
