@@ -63,7 +63,9 @@ final class TrackRepositoryImpl({required this._remoteDataSource})
       }
       final ride = RideDto.fromJson(data, fallbackId: rideId).toDomain();
       if (ride.id.isEmpty || ride.status.isEmpty) {
-        return const Err(ValidationFailure('The ride response is incomplete.'));
+        return const Err(
+          ValidationFailure('Unable to load your ride. Try again.'),
+        );
       }
       return Ok(ride);
     } catch (error) {
@@ -209,7 +211,7 @@ final class TrackRepositoryImpl({required this._remoteDataSource})
           responseReason != reason.trim().toLowerCase() ||
           responsibility != 'safety_related') {
         return const Err(
-          ValidationFailure('The emergency-stop response is incomplete.'),
+          ValidationFailure('Unable to send the emergency stop. Try again.'),
         );
       }
       return const Ok(null);
@@ -239,7 +241,7 @@ final class TrackRepositoryImpl({required this._remoteDataSource})
       final status = SafeParse.toStringValue(data['status']).toLowerCase();
       if (reportId == null || reportId <= 0 || status != 'submitted') {
         return const Err(
-          ValidationFailure('The safety report response is incomplete.'),
+          ValidationFailure('Unable to send the safety report. Try again.'),
         );
       }
       return const Ok(null);

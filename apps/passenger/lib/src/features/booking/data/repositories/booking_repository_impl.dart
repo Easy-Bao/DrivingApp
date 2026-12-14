@@ -18,7 +18,9 @@ final class BookingRepositoryImpl implements BookingRepository {
     BookingSessionRequest request,
   ) async {
     if (!request.isValid) {
-      return const Err(ValidationFailure('The booking request is invalid.'));
+      return const Err(
+        ValidationFailure('Unable to request this ride. Try again.'),
+      );
     }
     try {
       final response = await _dataSource.createSession(
@@ -65,7 +67,7 @@ final class BookingRepositoryImpl implements BookingRepository {
       );
       if (session.id.isEmpty || session.status.isEmpty) {
         return const Err(
-          ValidationFailure('The booking status response is incomplete.'),
+          ValidationFailure('Unable to check your ride request. Try again.'),
         );
       }
       return Ok(session);
@@ -93,7 +95,7 @@ final class BookingRepositoryImpl implements BookingRepository {
       );
       if (rideId == null) {
         return const Err(
-          ValidationFailure('The accepted offer has no ride ID.'),
+          ValidationFailure('Unable to accept this offer. Try again.'),
         );
       }
       final fare = SafeParse.toNullableDouble(ride['fare_amount']);
@@ -125,7 +127,7 @@ Failure _mapFailure(Object error) => mapBookingFailure(
   networkMessage: 'Unable to load booking. Check your connection.',
   serverMessage: 'Booking is unavailable. Try again shortly.',
   validationFailure: const ValidationFailure(
-    'The booking request was rejected.',
+    'Unable to request this ride. Try again.',
   ),
   conflictMessage: 'The request is already being processed. Please retry.',
   parsingMessage: 'The booking response is invalid.',

@@ -27,7 +27,7 @@ final class DriverProfileRepositoryImpl({required this._dataSource})
       );
       if (completedTrips == null || completedTrips < 0) {
         return const Err(
-          ValidationFailure('Driver statistics are incomplete.'),
+          ValidationFailure('Unable to load driver details. Try again.'),
         );
       }
       return Ok(DriverProfileStats(completedTrips: completedTrips.toInt()));
@@ -76,7 +76,7 @@ final class DriverProfileRepositoryImpl({required this._dataSource})
       final review = DriverReview.fromJson(raw);
       if (review.rating < 1 || review.rating > 5) {
         return const Err(
-          ValidationFailure('The saved ride rating is invalid.'),
+          ValidationFailure('Unable to load your rating. Try again.'),
         );
       }
       return Ok(review);
@@ -126,7 +126,7 @@ Failure _mapFailure(Object error) {
       );
     }
     if (statusCode == 400 || statusCode == 409 || statusCode == 422) {
-      return const ValidationFailure('The driver review request is invalid.');
+      return const ValidationFailure('Unable to send your rating. Try again.');
     }
     if (statusCode == null) {
       return const NetworkFailure(
@@ -145,7 +145,7 @@ Failure _mapFailure(Object error) {
     );
   }
   if (error is FormatException || error is DataParsingException) {
-    return const ValidationFailure('Driver profile data is invalid.');
+    return const ValidationFailure('Unable to load driver details. Try again.');
   }
   return const ServerFailure('Driver profiles are temporarily unavailable.');
 }

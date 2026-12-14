@@ -24,7 +24,9 @@ final class FareRepositoryImpl({required this._remoteDataSource})
         distanceKm <= 0 ||
         !durationMinutes.isFinite ||
         durationMinutes <= 0) {
-      return const Err(ValidationFailure('The trip route is invalid.'));
+      return const Err(
+        ValidationFailure('Set your pickup and drop-off and try again.'),
+      );
     }
     try {
       final fare = await _remoteDataSource.fetchEstimate(
@@ -37,7 +39,7 @@ final class FareRepositoryImpl({required this._remoteDataSource})
         discount: discount,
       );
       if (!fare.totalFare.isFinite || fare.totalFare <= 0) {
-        return const Err(ValidationFailure('The fare response is invalid.'));
+        return const Err(ValidationFailure('Unable to get a fare. Try again.'));
       }
       return Ok(fare);
     } catch (error) {

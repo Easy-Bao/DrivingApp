@@ -21,7 +21,9 @@ final class DriverRepositoryImpl({
     timeoutMessage: 'Driver availability request timed out.',
     networkMessage: 'Unable to check nearby drivers. Check your connection.',
     serverMessage: 'Unable to check drivers. Try again.',
-    validationFailure: const ValidationFailure('Invalid request data.'),
+    validationFailure: const ValidationFailure(
+      'Unable to load nearby drivers. Try again.',
+    ),
     parsingMessage: 'Unable to load nearby drivers. Try again.',
     handleCache: true,
   );
@@ -32,7 +34,9 @@ final class DriverRepositoryImpl({
     required double lng,
   }) async {
     if (!_isValidCoordinate(lat, lng)) {
-      return const Err(ValidationFailure('Pickup location is invalid.'));
+      return const Err(
+        ValidationFailure('Set your pickup location and try again.'),
+      );
     }
 
     final activeLookup = _activeNearbyLookup;

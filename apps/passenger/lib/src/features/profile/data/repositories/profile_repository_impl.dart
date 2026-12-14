@@ -122,7 +122,7 @@ final class ProfileRepositoryImpl implements ProfileRepository {
   }) async {
     final normalizedName = name.trim();
     if (normalizedName.isEmpty) {
-      return const Err(ValidationFailure('Profile values are invalid.'));
+      return const Err(ValidationFailure('Check your details and try again.'));
     }
     try {
       final passengerId = await _passengerId();
@@ -228,7 +228,7 @@ Failure _mapFailure(Object error) {
       return const ValidationFailure('Choose a profile photo under 2 MB.');
     }
     if (statusCode == 400 || statusCode == 422) {
-      return const ValidationFailure('Profile values are invalid.');
+      return const ValidationFailure('Check your details and try again.');
     }
     if (statusCode == null) {
       if (error.type == DioExceptionType.connectionTimeout ||
@@ -264,7 +264,7 @@ Failure _mapFailure(Object error) {
       );
     }
     if (error.statusCode == 400 || error.statusCode == 422) {
-      return const ValidationFailure('Profile values are invalid.');
+      return const ValidationFailure('Check your details and try again.');
     }
     return ServerFailure.withStatusCode(
       'Your profile is temporarily unavailable.',
