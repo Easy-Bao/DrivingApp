@@ -395,14 +395,23 @@ class _RideOptionsPanelState extends State<RideOptionsPanel> {
                   ],
                 );
               }
-              return Wrap(
-                spacing: 10,
-                runSpacing: AppSpacing.sm,
+              return Column(
                 children: [
-                  IntrinsicWidth(child: offerButton),
-                  IntrinsicWidth(child: tipButton),
-                  IntrinsicWidth(child: discountButton),
-                  IntrinsicWidth(child: noteButton),
+                  Row(
+                    children: [
+                      Expanded(child: offerButton),
+                      const SizedBox(width: 10),
+                      Expanded(child: tipButton),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Expanded(child: discountButton),
+                      const SizedBox(width: 10),
+                      Expanded(child: noteButton),
+                    ],
+                  ),
                 ],
               );
             },

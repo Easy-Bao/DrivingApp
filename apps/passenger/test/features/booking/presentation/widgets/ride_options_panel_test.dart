@@ -627,4 +627,33 @@ void main() {
 
     semantics.dispose();
   });
+
+  testWidgets('keeps option chips equal width when long labels wrap', (
+    tester,
+  ) async {
+    tester.view
+      ..physicalSize = const Size(360, 800)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      buildPanel(
+        selectedDiscount: FareDiscount.student,
+        notesController: TextEditingController(text: 'Blue gate'),
+      ),
+    );
+
+    expect(find.text('Student'), findsOneWidget);
+    expect(find.text('Note added'), findsOneWidget);
+    final widths = [
+      for (final key in const [
+        'custom-offer-trigger',
+        'tip-trigger',
+        'fare-discount-trigger',
+        'trip-note-trigger',
+      ])
+        tester.getSize(find.byKey(ValueKey(key))).width,
+    ];
+    expect(widths.toSet(), hasLength(1));
+  });
 }
