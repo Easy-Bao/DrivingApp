@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:foundation/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:passenger/src/features/booking/domain/entities/fare_discount.dart';
+import 'package:passenger/src/features/booking/presentation/widgets/ride_choice_tile.dart';
 import 'package:passenger/src/features/booking/presentation/widgets/ride_discount_selector.dart';
 import 'package:passenger/src/features/booking/presentation/widgets/ride_panel_header.dart';
 import 'package:passenger/src/features/booking/presentation/widgets/ride_tip_selector.dart';
@@ -61,25 +62,35 @@ class RideOfferSubView extends StatelessWidget {
           onSubmitted: (_) {
             if (hasValidFare) onBackToSummary();
           },
-          style: context.textStyles.headlineMedium?.tabular.copyWith(
+          style: context.textStyles.displaySmall?.tabular.copyWith(
             fontWeight: FontWeight.w600,
             color: colors.onSurface,
+            letterSpacing: -0.8,
           ),
           decoration: InputDecoration(
             prefixText: '₱ ',
+            prefixStyle: context.textStyles.displaySmall?.copyWith(
+              fontWeight: FontWeight.w600,
+              color: colors.onSurfaceVariant,
+            ),
             hintText: '0.00',
             errorText: customFareError,
             errorMaxLines: 2,
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.lg,
+              vertical: AppSpacing.lg,
+            ),
           ),
         ),
         const SizedBox(height: AppSpacing.md),
-        _QuietChipRow(
+        RideChoiceGrid(
+          columns: 3,
           children: [
             for (final increment in const [10, 20, 50])
-              _QuietChip(
+              RideChoiceTile(
                 label: '+₱$increment',
                 tabular: true,
-                onPressed: () => _raiseBy(increment),
+                onTap: () => _raiseBy(increment),
               ),
           ],
         ),
@@ -196,13 +207,19 @@ class RideNoteSubView extends StatelessWidget {
   final ValueChanged<String> onNotesChanged;
   final VoidCallback onBackToSummary;
 
-  void _addPreset(String preset) {
+  void _togglePreset(String preset) {
     final current = notesController.text.trim();
-    final next = current.isEmpty
-        ? preset
-        : current.contains(preset)
-        ? current
-        : '$current. $preset';
+    final String next;
+    if (current.contains(preset)) {
+      next = current
+          .split('. ')
+          .where((part) => part.trim() != preset)
+          .join('. ')
+          .replaceAll(preset, '')
+          .trim();
+    } else {
+      next = current.isEmpty ? preset : '$current. $preset';
+    }
     notesController.text = next.length > rideNoteMaxLength
         ? next.substring(0, rideNoteMaxLength)
         : next;
@@ -242,11 +259,24 @@ class RideNoteSubView extends StatelessWidget {
           ),
         ),
         const SizedBox(height: AppSpacing.sm),
-        _QuietChipRow(
-          children: [
-            for (final preset in presets)
-              _QuietChip(label: preset, onPressed: () => _addPreset(preset)),
-          ],
+        ListenableBuilder(
+          listenable: notesController,
+          builder: (context, _) {
+            final note = notesController.text;
+            return Wrap(
+              spacing: AppSpacing.sm,
+              runSpacing: AppSpacing.sm,
+              children: [
+                for (final preset in presets)
+                  RideChoiceTile(
+                    label: preset,
+                    pill: true,
+                    selected: note.contains(preset),
+                    onTap: () => _togglePreset(preset),
+                  ),
+              ],
+            );
+          },
         ),
         const SizedBox(height: AppSpacing.xl),
         FilledButton(
@@ -256,58 +286,6 @@ class RideNoteSubView extends StatelessWidget {
           child: const Text('Done'),
         ),
       ],
-    );
-  }
-}
-
-class const _QuietChipRow({required this.children}) extends StatelessWidget {
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) {
-    return Theme(
-      data: Theme.of(context).copyWith(
-        splashFactory: NoSplash.splashFactory,
-        splashColor: Colors.transparent,
-        highlightColor: Colors.transparent,
-        hoverColor: Colors.transparent,
-      ),
-      child: Wrap(
-        spacing: AppSpacing.sm,
-        runSpacing: AppSpacing.sm,
-        children: children,
-      ),
-    );
-  }
-}
-
-class const _QuietChip({
-  required this.label,
-  required this.onPressed,
-  this.tabular = false,
-}) extends StatelessWidget {
-  final String label;
-  final VoidCallback onPressed;
-  final bool tabular;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colorScheme;
-    final style = context.textStyles.labelMedium?.copyWith(
-      color: colors.onSurface,
-      fontWeight: FontWeight.w500,
-    );
-    return ActionChip(
-      elevation: 0,
-      pressElevation: 0,
-      backgroundColor: colors.surfaceContainerLowest,
-      side: BorderSide(color: colors.outlineVariant),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppRadius.pill),
-      ),
-      label: Text(label, style: tabular ? style?.tabular : style),
-      materialTapTargetSize: MaterialTapTargetSize.padded,
-      onPressed: onPressed,
     );
   }
 }

@@ -411,6 +411,23 @@ void main() {
     },
   );
 
+  testWidgets('toggles note presets on and off', (tester) async {
+    final controller = TextEditingController();
+    await tester.pumpWidget(buildPanel(notesController: controller));
+
+    await tester.tap(find.byKey(const ValueKey('trip-note-trigger')));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Wait at lobby'));
+    await tester.tap(find.text('Have luggage'));
+    await tester.pump();
+    expect(controller.text, 'Wait at lobby. Have luggage');
+
+    await tester.tap(find.text('Wait at lobby').last);
+    await tester.pump();
+    expect(controller.text, 'Have luggage');
+  });
+
   testWidgets('shows a dynamic passenger and transparent fare calculation', (
     tester,
   ) async {
@@ -549,7 +566,7 @@ void main() {
     await tester.pumpAndSettle();
     final detailsHeight = tester.getSize(panel).height;
     expect(detailsHeight, greaterThan(summaryHeight));
-    expect(find.byIcon(AppIcons.chevronDown), findsOneWidget);
+    expect(find.byIcon(AppIcons.arrowLeft), findsOneWidget);
 
     await tester.tap(find.byTooltip('Back to trip summary'));
     await tester.pump();
