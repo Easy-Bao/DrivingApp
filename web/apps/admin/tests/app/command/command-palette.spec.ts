@@ -3,7 +3,7 @@ import { mount } from '@vue/test-utils'
 import { reactive } from 'vue'
 import CommandPalette from '@/app/command/CommandPalette.vue'
 import { useRecentPages } from '@/app/command/use-recent-pages'
-import { loginOperator } from '@/core/auth/auth-session'
+import { startSessionForTesting } from '@/core/auth/auth-session'
 
 const mockPush = vi.fn()
 const mockRoute = reactive({ path: '/dashboard/overview' })
@@ -74,7 +74,7 @@ describe('CommandPalette', () => {
   })
 
   it('hides pages outside the operator role and shows a no-match message', async () => {
-    loginOperator('support', '1234')
+    startSessionForTesting('support')
     const wrapper = mountPalette()
     const input = wrapper.find('input[role="combobox"]')
 

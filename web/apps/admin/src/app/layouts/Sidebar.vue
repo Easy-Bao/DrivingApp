@@ -16,7 +16,7 @@ import {
   type NavSectionId,
 } from '@/app/navigation/menu'
 import { useNavigationBadges } from '@/app/navigation/use-navigation-badges'
-import { ROLE_PROFILES, canRoleAccessPath, lockAuthSession, useAuthSession } from '@/core'
+import { ROLE_PROFILES, canRoleAccessPath, signOut, useAuthSession } from '@/core'
 import { ConfirmDialog, getInitials, useEscapeKey } from '@/shared'
 
 const props = withDefaults(
@@ -212,7 +212,7 @@ function navigateTo(path: string) {
 
 function confirmSignOut() {
   showSignOutConfirm.value = false
-  lockAuthSession()
+  void signOut()
   emit('closeMobile')
   void router.push({ name: '/auth/login', query: { redirect: route.fullPath } })
 }

@@ -2,8 +2,7 @@
 import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { Icon } from '@iconify/vue'
-import { ROLE_PROFILES, loginOperator, sanitizeRedirectPath, type OperatorRole } from '@/core'
-import { BaseSelect } from '@/shared'
+import { sanitizeRedirectPath, signInWithPassword } from '@/core'
 
 definePage({
   meta: { public: true, hideChrome: true },
@@ -12,29 +11,33 @@ definePage({
 const route = useRoute()
 const router = useRouter()
 
-const selectedRole = ref<OperatorRole>('admin')
-const securityPin = ref('7016')
-const showPin = ref(false)
+const email = ref('')
+const password = ref('')
+const showPassword = ref(false)
 const errorMessage = ref('')
+const submitting = ref(false)
 
-const roleOptions = [
-  { label: 'Admin', value: 'admin' as OperatorRole },
-  { label: 'Fleet', value: 'fleet' as OperatorRole },
-  { label: 'Finance', value: 'finance' as OperatorRole },
-  { label: 'Support', value: 'support' as OperatorRole },
-]
-
-const activeProfile = computed(() => ROLE_PROFILES[selectedRole.value])
 const redirectTarget = computed(() => sanitizeRedirectPath(route.query.redirect))
 
-function submitSignIn() {
+function clearError() {
   errorMessage.value = ''
-  const result = loginOperator(selectedRole.value, securityPin.value)
-  if (!result.ok) {
-    errorMessage.value = result.error
-    return
+}
+
+async function submitSignIn() {
+  if (submitting.value) return
+  errorMessage.value = ''
+  submitting.value = true
+  try {
+    const result = await signInWithPassword(email.value, password.value)
+    if (!result.ok) {
+      errorMessage.value = result.error
+      return
+    }
+    password.value = ''
+    await router.replace(redirectTarget.value)
+  } finally {
+    submitting.value = false
   }
-  void router.replace(redirectTarget.value)
 }
 </script>
 
@@ -50,53 +53,48 @@ function submitSignIn() {
           v-if="route.query.redirect"
           class="p-3 bg-neutral-50 border border-neutral-300 text-neutral-800 text-xs rounded-lg"
         >
-          Locked. Sign in for
+          Sign in to continue to
           <span class="font-mono font-semibold">{{ redirectTarget }}</span
           >.
         </div>
 
         <div class="space-y-1.5">
-          <div class="font-semibold text-neutral-800">Role</div>
-          <BaseSelect
-            v-model="selectedRole"
-            aria-label="Select operator role"
-            :full-width="true"
-            :options="roleOptions"
+          <label for="operator-email" class="block font-semibold text-neutral-800">Email</label>
+          <input
+            id="operator-email"
+            v-model="email"
+            type="email"
+            autocomplete="username"
+            placeholder="you@example.com"
+            :disabled="submitting"
+            class="w-full px-3 py-2 bg-white border border-neutral-300 text-xs text-neutral-900 focus:outline-none focus:border-neutral-900 focus:ring-1 focus:ring-neutral-900"
+            @input="clearError"
           />
-          <p class="text-[11px] text-neutral-500">
-            {{ activeProfile.operatorName }} ·
-            <span class="font-mono">{{ activeProfile.operatorEmail }}</span>
-          </p>
-        </div>
-
-        <div class="p-3 bg-neutral-50 border border-neutral-200 space-y-1 rounded-lg">
-          <div class="text-[11px] font-semibold uppercase tracking-wide text-neutral-500">
-            Access Scope
-          </div>
-          <p class="text-xs text-neutral-700">{{ activeProfile.scopeSummary }}</p>
         </div>
 
         <div class="space-y-1.5">
-          <label for="operator-pin" class="block font-semibold text-neutral-800">
-            Security PIN
+          <label for="operator-password" class="block font-semibold text-neutral-800">
+            Password
           </label>
           <div class="relative">
             <input
-              id="operator-pin"
-              v-model="securityPin"
-              :type="showPin ? 'text' : 'password'"
+              id="operator-password"
+              v-model="password"
+              :type="showPassword ? 'text' : 'password'"
               autocomplete="current-password"
-              placeholder="4+ digit PIN"
+              placeholder="Your password"
+              :disabled="submitting"
               class="w-full px-3 pr-9 py-2 bg-white border border-neutral-300 text-xs text-neutral-900 focus:outline-none focus:border-neutral-900 focus:ring-1 focus:ring-neutral-900"
+              @input="clearError"
             />
             <button
               type="button"
-              :aria-label="showPin ? 'Hide security PIN' : 'Show security PIN'"
+              :aria-label="showPassword ? 'Hide password' : 'Show password'"
               class="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-neutral-500 hover:text-neutral-900 transition-colors cursor-pointer"
-              @click="showPin = !showPin"
+              @click="showPassword = !showPassword"
             >
               <Icon
-                :icon="showPin ? 'lucide:eye-off' : 'lucide:eye'"
+                :icon="showPassword ? 'lucide:eye-off' : 'lucide:eye'"
                 class="text-sm"
                 aria-hidden="true"
               />
@@ -114,9 +112,10 @@ function submitSignIn() {
 
         <button
           type="submit"
-          class="w-full py-2.5 px-4 bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-semibold cursor-pointer press"
+          :disabled="submitting"
+          class="w-full py-2.5 px-4 bg-neutral-900 hover:bg-neutral-800 disabled:opacity-60 disabled:cursor-wait text-white text-xs font-semibold cursor-pointer press"
         >
-          Unlock Session
+          {{ submitting ? 'Signing in…' : 'Sign in' }}
         </button>
       </form>
     </div>

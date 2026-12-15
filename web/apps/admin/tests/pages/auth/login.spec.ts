@@ -1,8 +1,9 @@
 import { reactive } from 'vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 import LoginPage from '@/pages/auth/login.vue'
 import { getAuthSession, isSessionAuthenticated, lockAuthSession } from '@/core/auth/auth-session'
+import { installFakeAuthServer } from '../../support/fake-auth-server'
 
 const mockReplace = vi.fn()
 const mockRoute = reactive({
@@ -21,33 +22,43 @@ describe('LoginPage', () => {
     lockAuthSession()
   })
 
-  it('rejects invalid security PINs and blocks unsafe open redirects on sign in', async () => {
+  it('shows the server answer for a wrong password and blocks unsafe redirects', async () => {
+    installFakeAuthServer({ loginStatus: 401 })
     const wrapper = mount(LoginPage)
 
     expect(wrapper.text()).toContain('EasyRide Admin')
-
-    const pinInput = wrapper.find('input[placeholder*="4+ digit PIN"]')
-    await pinInput.setValue('12')
+    await wrapper.find('#operator-email').setValue('ops@example.test')
+    await wrapper.find('#operator-password').setValue('wrong')
     await wrapper.find('form').trigger('submit')
+    await flushPromises()
 
+    expect(wrapper.text()).toContain('Email or password is incorrect.')
     expect(isSessionAuthenticated()).toBe(false)
     expect(mockReplace).not.toHaveBeenCalled()
 
+    await wrapper.find('#operator-password').setValue('wron')
+    expect(wrapper.text()).not.toContain('Email or password is incorrect.')
+
+    installFakeAuthServer()
     mockRoute.query = { redirect: 'https://evil.example/phish' }
-    await pinInput.setValue('7016')
+    await wrapper.find('#operator-password').setValue('secret-8')
     await wrapper.find('form').trigger('submit')
+    await flushPromises()
 
     expect(isSessionAuthenticated()).toBe(true)
-    expect(getAuthSession().role).toBe('admin')
+    expect(getAuthSession().operatorEmail).toBe('ops@example.test')
     expect(mockReplace).toHaveBeenCalledWith('/dashboard/overview')
   })
 
   it('redirects to validated internal routes after sign in', async () => {
+    installFakeAuthServer()
     mockRoute.query = { redirect: '/payments/topups?tab=pending' }
     const wrapper = mount(LoginPage)
 
-    await wrapper.find('input[placeholder*="4+ digit PIN"]').setValue('7016')
+    await wrapper.find('#operator-email').setValue('ops@example.test')
+    await wrapper.find('#operator-password').setValue('secret-8')
     await wrapper.find('form').trigger('submit')
+    await flushPromises()
 
     expect(mockReplace).toHaveBeenCalledWith('/payments/topups?tab=pending')
   })

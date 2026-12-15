@@ -4,14 +4,13 @@ import { allNavigationItems } from '@/app/navigation/menu'
 import { sanitizeRedirectPath } from '@/app/router/guards'
 import {
   lockAuthSession,
-  loginOperator,
-  restoreDefaultDemoSession,
+  startSessionForTesting,
   setAuthSessionForTesting,
 } from '@/core/auth/auth-session'
 
 describe('router security guards', () => {
   beforeEach(() => {
-    restoreDefaultDemoSession()
+    startSessionForTesting()
   })
 
   it('resolves every sidebar navigation item path to a valid named route for admin', () => {
@@ -67,14 +66,14 @@ describe('router security guards', () => {
     expect(router.currentRoute.value.path).toBe('/dashboard/overview')
   })
 
-  it('blocks protected routes when session is locked or expired and preserves safe redirect targets', async () => {
+  it('blocks protected routes when the session is locked or has no refresh token', async () => {
     lockAuthSession()
     await router.push('/payments/topups')
     expect(router.currentRoute.value.name).toBe('/auth/login')
     expect(router.currentRoute.value.query.redirect).toBe('/payments/topups')
 
-    restoreDefaultDemoSession()
-    setAuthSessionForTesting({ expiresAt: Date.now() - 10_000 })
+    startSessionForTesting()
+    setAuthSessionForTesting({ refreshToken: null })
     await router.push('/config/app-system')
     expect(router.currentRoute.value.name).toBe('/auth/login')
   })
@@ -100,8 +99,7 @@ describe('router security guards', () => {
   })
 
   it('enforces role-based authorization boundaries across operations, configuration, and governance', async () => {
-    const fin = loginOperator('finance', '7016')
-    expect(fin.ok).toBe(true)
+    startSessionForTesting('finance')
 
     await router.push('/config/fare-pricing')
     expect(router.currentRoute.value.name).toBe('/config/fare-pricing')
@@ -113,8 +111,7 @@ describe('router security guards', () => {
     expect(router.currentRoute.value.name).toBe('/unauthorized')
     expect(router.currentRoute.value.query.from).toBe('/config/app-system')
 
-    const support = loginOperator('support', '7016')
-    expect(support.ok).toBe(true)
+    startSessionForTesting('support')
 
     await router.push('/config/safety-sos')
     expect(router.currentRoute.value.name).toBe('/config/safety-sos')
@@ -122,8 +119,7 @@ describe('router security guards', () => {
     await router.push('/payments/topups')
     expect(router.currentRoute.value.name).toBe('/unauthorized')
 
-    const fleet = loginOperator('fleet', '7016')
-    expect(fleet.ok).toBe(true)
+    startSessionForTesting('fleet')
 
     await router.push('/config/dispatch-policy')
     expect(router.currentRoute.value.name).toBe('/config/dispatch-policy')

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { loginOperator } from '@/core'
+import { startSessionForTesting } from '@/core'
 import {
   DEFAULT_APP_SYSTEM_CONFIG,
   DEFAULT_COMPLIANCE_POLICY,
@@ -100,7 +100,7 @@ describe('features/settings domain & composables', () => {
   })
 
   it('commits valid runtime config changes and keeps sub-policies synchronized', () => {
-    loginOperator('finance', '7016')
+    startSessionForTesting('finance')
     const { config, commitConfig, resetToDefaults } = usePlatformConfig()
     const { policy: walletPolicy } = useWalletPolicy()
     const { policy: pricingPolicy } = usePricingPolicy()
@@ -126,7 +126,7 @@ describe('features/settings domain & composables', () => {
     expect(pricingPolicy.value.ratingBonusThreshold).toBe(4.8)
     expect(logs.value).toHaveLength(initialCount + 1)
     expect(logs.value[0]?.action).toBe('RUNTIME_CONFIG_UPDATED')
-    expect(logs.value[0]?.actor).toBe('Clarisse Mendoza')
+    expect(logs.value[0]?.actor).toBe('Finance Operator')
     expect(logs.value[0]?.payloadDiff).toContain('7500')
 
     resetToDefaults()

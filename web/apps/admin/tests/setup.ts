@@ -1,7 +1,7 @@
 import { defineComponent, h } from 'vue'
 import { config } from '@vue/test-utils'
 import { afterEach, beforeEach, vi } from 'vitest'
-import { restoreDefaultDemoSession } from '@/core/auth/auth-session'
+import { startSessionForTesting } from '@/core/auth/auth-session'
 
 const RouterLinkStub = defineComponent({
   name: 'RouterLink',
@@ -57,7 +57,7 @@ const originalRevokeObjectURL = URL.revokeObjectURL
 
 beforeEach(() => {
   window.sessionStorage.clear()
-  restoreDefaultDemoSession()
+  startSessionForTesting()
   scrollToSpy.mockClear()
   anchorClickSpy.mockClear()
   objectUrlCreateSpy.mockClear()

@@ -3,7 +3,7 @@ import { mount } from '@vue/test-utils'
 import { nextTick } from 'vue'
 import NotificationCenter from '@/app/layouts/NotificationCenter.vue'
 import { useAttentionQueue } from '@/app/navigation/use-attention-queue'
-import { loginOperator } from '@/core/auth/auth-session'
+import { startSessionForTesting } from '@/core/auth/auth-session'
 import { resetDocumentsForTesting } from '@/features/documents'
 import { resetPaymentsForTesting } from '@/features/payments'
 import { resetSettingsForTesting } from '@/features/settings'
@@ -63,7 +63,7 @@ describe('NotificationCenter', () => {
   })
 
   it('omits queues the signed-in role cannot open', async () => {
-    loginOperator('support', '1234')
+    startSessionForTesting('support')
     const wrapper = mountCenter()
 
     await wrapper.find('[data-test="notification-trigger"]').trigger('click')

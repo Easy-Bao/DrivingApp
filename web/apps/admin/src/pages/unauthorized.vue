@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ROLE_PROFILES, lockAuthSession, useAuthSession } from '@/core'
+import { ROLE_PROFILES, signOut, useAuthSession } from '@/core'
 
 definePage({
   meta: { hideChrome: false },
@@ -35,7 +35,7 @@ const requiredRoles = computed(() => {
 function switchOperatorRole() {
   const redirectTarget =
     typeof route.query.from === 'string' ? route.query.from : '/dashboard/overview'
-  lockAuthSession()
+  void signOut()
   void router.push({ name: '/auth/login', query: { redirect: redirectTarget } })
 }
 </script>

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { loginOperator } from '@/core'
+import { startSessionForTesting } from '@/core'
 import { resetSettingsForTesting, useAuditLogs, usePlatformConfig } from '@/features/settings'
 import {
   resetUsersForTesting,
@@ -38,7 +38,7 @@ describe('features/users domain & composables', () => {
   })
 
   it('enforces pending-only transitions and audit trails for driver applications', () => {
-    loginOperator('fleet', '7016')
+    startSessionForTesting('fleet')
     const { applications, approveApplication, rejectApplication } = useDriverApplications()
     const { logs } = useAuditLogs()
 
@@ -46,7 +46,7 @@ describe('features/users domain & composables', () => {
     expect(approveOk.ok).toBe(true)
     expect(applications.value.find((a) => a.id === 'APP-901')?.status).toBe('Approved')
     expect(logs.value[0]?.action).toBe('DRIVER_APPLICATION_APPROVED')
-    expect(logs.value[0]?.actor).toBe('Ramon Villanueva')
+    expect(logs.value[0]?.actor).toBe('Fleet Operator')
 
     const doubleApprove = approveApplication('APP-901')
     expect(doubleApprove.ok).toBe(false)

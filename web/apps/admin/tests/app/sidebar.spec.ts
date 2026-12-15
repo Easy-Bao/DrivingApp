@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import Sidebar from '@/app/layouts/Sidebar.vue'
-import { loginOperator } from '@/core/auth/auth-session'
+import { startSessionForTesting } from '@/core/auth/auth-session'
 import { resetDocumentsForTesting } from '@/features/documents'
 import { resetPaymentsForTesting } from '@/features/payments'
 import { resetSettingsForTesting } from '@/features/settings'
@@ -158,7 +158,7 @@ describe('Sidebar', () => {
   })
 
   it('hides navigation groups and configuration modules unauthorized for the signed-in role', async () => {
-    loginOperator('finance', '7016')
+    startSessionForTesting('finance')
     const wrapper = mount(Sidebar)
 
     expect(wrapper.text()).toContain('Finance')
@@ -171,7 +171,7 @@ describe('Sidebar', () => {
     expect(wrapper.text()).not.toContain('Dispatch & Coverage')
     expect(wrapper.text()).not.toContain('Compliance')
 
-    loginOperator('support', '7016')
+    startSessionForTesting('support')
     const supportWrapper = mount(Sidebar)
     const expandAll = supportWrapper.find('button[aria-label="Expand all navigation groups"]')
     await expandAll.trigger('click')

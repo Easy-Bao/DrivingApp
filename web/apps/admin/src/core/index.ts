@@ -1,18 +1,21 @@
 export { env } from '@/core/config/env'
-export { HttpClientError, httpClient, resolveApiUrl } from '@/core/http/http-client'
+export { HttpClientError, httpClient, httpRequest, resolveApiUrl } from '@/core/http/http-client'
 export {
   ROLE_PROFILES,
   getAuthSession,
   isSessionAuthenticated,
   lockAuthSession,
-  loginOperator,
-  restoreDefaultDemoSession,
+  refreshAuthSession,
   setAuthSessionForTesting,
+  signInWithPassword,
+  signOut,
+  startSessionForTesting,
   updateOperatorProfile,
   useAuthSession,
   type AuthSession,
   type OperatorRole,
   type RoleProfile,
+  type SignInResult,
 } from '@/core/auth/auth-session'
 export {
   ROUTE_ACCESS_POLICY,

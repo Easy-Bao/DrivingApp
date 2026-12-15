@@ -2,7 +2,7 @@ import { reactive } from 'vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import UnauthorizedPage from '@/pages/unauthorized.vue'
-import { isSessionAuthenticated, loginOperator } from '@/core/auth/auth-session'
+import { isSessionAuthenticated, startSessionForTesting } from '@/core/auth/auth-session'
 
 const mockPush = vi.fn()
 const mockRoute = reactive({
@@ -22,7 +22,7 @@ describe('UnauthorizedPage', () => {
   beforeEach(() => {
     mockPush.mockClear()
     mockRoute.query = { from: '/settings/app-settings', required: 'admin,fleet' }
-    loginOperator('finance', '7016')
+    startSessionForTesting('finance')
   })
 
   it('displays blocked role labels and locks session when switching role', async () => {

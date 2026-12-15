@@ -88,7 +88,7 @@ function resolveActiveOperator(): { actor: string; role: string } {
   const session = getAuthSession()
   const roleLabel = session.role ? ROLE_PROFILES[session.role].label : ROLE_PROFILES.admin.label
   return {
-    actor: session.operatorName || ROLE_PROFILES.admin.operatorName,
+    actor: session.operatorName || session.operatorEmail,
     role: roleLabel,
   }
 }

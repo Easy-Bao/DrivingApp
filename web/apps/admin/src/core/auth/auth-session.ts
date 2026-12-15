@@ -1,9 +1,11 @@
 import { readonly, ref } from 'vue'
+import { resolveApiUrl } from '@/core/http/api-url'
 
 export type OperatorRole = 'admin' | 'fleet' | 'finance' | 'support'
 
 export interface AuthSession {
   token: string | null
+  refreshToken: string | null
   userId: string | null
   operatorName: string
   operatorEmail: string
@@ -15,9 +17,6 @@ export interface AuthSession {
 export interface RoleProfile {
   role: OperatorRole
   label: string
-  operatorName: string
-  operatorEmail: string
-  userId: string
   scopeSummary: string
 }
 
@@ -25,125 +24,92 @@ export const ROLE_PROFILES: Record<OperatorRole, RoleProfile> = {
   admin: {
     role: 'admin',
     label: 'Admin',
-    operatorName: 'System Admin',
-    operatorEmail: 'admin@easyride.ph',
-    userId: 'ADM-001',
-    scopeSummary: 'All operations, independent configurations, access control, and audit logs.',
+    scopeSummary: 'All operations, configuration, access control, and audit logs.',
   },
   fleet: {
     role: 'fleet',
     label: 'Fleet',
-    operatorName: 'Ramon Villanueva',
-    operatorEmail: 'dispatch@easyride.ph',
-    userId: 'ADM-002',
     scopeSummary: 'Trips, dispatch policy, service zones, vehicle classes, documents, and safety.',
   },
   finance: {
     role: 'finance',
     label: 'Finance',
-    operatorName: 'Clarisse Mendoza',
-    operatorEmail: 'treasury@easyride.ph',
-    userId: 'ADM-003',
     scopeSummary: 'Top-ups, settlements, fare config, commissions, wallet rules, and channels.',
   },
   support: {
     role: 'support',
     label: 'Support',
-    operatorName: 'Marisol Lim',
-    operatorEmail: 'safety@easyride.ph',
-    userId: 'ADM-004',
     scopeSummary: 'Tickets, disputes, safety reports, SOS hotlines, help center, and refunds.',
   },
 }
 
-const STORAGE_KEY = 'easyride_console_session_v1'
-const SESSION_DURATION_MS = 8 * 60 * 60 * 1000
+export type SignInResult = { ok: true } | { ok: false; error: string }
+
+const STORAGE_KEY = 'easyride_console_session_v2'
+const LEGACY_STORAGE_KEYS = ['easyride_console_session_v1']
+const DEFAULT_ACCESS_LIFETIME_MS = 15 * 60 * 1000
+const REFRESH_MARGIN_MS = 30 * 1000
 const VALID_ROLES = new Set<OperatorRole>(['admin', 'fleet', 'finance', 'support'])
 
-function createActiveSession(role: OperatorRole, now = Date.now()): AuthSession {
-  const profile = ROLE_PROFILES[role]
-  return {
-    token: `ezr-${role}-7016-${now.toString(36)}`,
-    userId: profile.userId,
-    operatorName: profile.operatorName,
-    operatorEmail: profile.operatorEmail,
-    role,
-    expiresAt: now + SESSION_DURATION_MS,
-    locked: false,
-  }
-}
-
-function nonEmptyString(value: unknown, fallback: string): string {
-  return typeof value === 'string' && value.trim().length > 0 ? value.trim() : fallback
-}
-
-function createLockedSession(previous?: Partial<AuthSession>): AuthSession {
+function emptySession(previous?: Partial<AuthSession>): AuthSession {
   return {
     token: null,
+    refreshToken: null,
     userId: null,
-    operatorName: nonEmptyString(previous?.operatorName, ROLE_PROFILES.admin.operatorName),
-    operatorEmail: nonEmptyString(previous?.operatorEmail, ROLE_PROFILES.admin.operatorEmail),
+    operatorName: typeof previous?.operatorName === 'string' ? previous.operatorName : '',
+    operatorEmail: typeof previous?.operatorEmail === 'string' ? previous.operatorEmail : '',
     role: null,
     expiresAt: 0,
     locked: true,
   }
 }
 
+function storage(): Storage | null {
+  if (typeof window === 'undefined' || typeof window.sessionStorage === 'undefined') return null
+  return window.sessionStorage
+}
+
 function persistSession(session: AuthSession): void {
-  if (typeof window === 'undefined' || typeof window.sessionStorage === 'undefined') return
   try {
-    window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify(session))
+    storage()?.setItem(STORAGE_KEY, JSON.stringify(session))
   } catch {
-    // Ignore storage quota or private browsing errors
+    return
   }
 }
 
-function clearPersistedSession(): void {
-  if (typeof window === 'undefined' || typeof window.sessionStorage === 'undefined') return
-  try {
-    window.sessionStorage.removeItem(STORAGE_KEY)
-  } catch {
-    // Ignore storage errors
-  }
+function nonEmpty(value: unknown): value is string {
+  return typeof value === 'string' && value.trim().length > 0
 }
 
 function loadInitialSession(): AuthSession {
-  if (typeof window === 'undefined' || typeof window.sessionStorage === 'undefined') {
-    return createActiveSession('admin')
-  }
+  const store = storage()
+  if (!store) return emptySession()
   try {
-    const raw = window.sessionStorage.getItem(STORAGE_KEY)
-    if (!raw) {
-      const initial = createActiveSession('admin')
-      persistSession(initial)
-      return initial
-    }
+    for (const key of LEGACY_STORAGE_KEYS) store.removeItem(key)
+    const raw = store.getItem(STORAGE_KEY)
+    if (!raw) return emptySession()
     const parsed = JSON.parse(raw) as unknown
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-      clearPersistedSession()
-      return createLockedSession()
+      store.removeItem(STORAGE_KEY)
+      return emptySession()
     }
     const record = parsed as Partial<AuthSession>
-    if (record.locked === true) {
-      return createLockedSession(record)
-    }
     if (
-      typeof record.token === 'string' &&
-      record.token.trim().length >= 8 &&
-      typeof record.userId === 'string' &&
-      record.userId.trim().length > 0 &&
+      record.locked !== true &&
+      nonEmpty(record.token) &&
+      record.token.trim().length >= 16 &&
+      nonEmpty(record.refreshToken) &&
+      nonEmpty(record.userId) &&
+      nonEmpty(record.operatorEmail) &&
       typeof record.operatorName === 'string' &&
-      record.operatorName.trim().length > 0 &&
-      typeof record.operatorEmail === 'string' &&
-      record.operatorEmail.trim().length > 0 &&
       typeof record.role === 'string' &&
       VALID_ROLES.has(record.role as OperatorRole) &&
       typeof record.expiresAt === 'number' &&
-      Number.isFinite(record.expiresAt) &&
-      record.expiresAt > Date.now()
+      Number.isFinite(record.expiresAt)
     ) {
       return {
         token: record.token.trim(),
+        refreshToken: record.refreshToken.trim(),
         userId: record.userId.trim(),
         operatorName: record.operatorName.trim(),
         operatorEmail: record.operatorEmail.trim(),
@@ -152,16 +118,15 @@ function loadInitialSession(): AuthSession {
         locked: false,
       }
     }
-    const expired = createLockedSession(record)
-    persistSession(expired)
-    return expired
+    return emptySession(record)
   } catch {
-    clearPersistedSession()
-    return createLockedSession()
+    store.removeItem(STORAGE_KEY)
+    return emptySession()
   }
 }
 
 const sessionState = ref<AuthSession>(loadInitialSession())
+let refreshInFlight: Promise<boolean> | null = null
 
 export function getAuthSession(): AuthSession {
   return sessionState.value
@@ -171,62 +136,227 @@ export function useAuthSession() {
   return readonly(sessionState)
 }
 
-export function isSessionAuthenticated(now = Date.now()): boolean {
+export function isSessionAuthenticated(): boolean {
   const current = sessionState.value
-  if (current.locked || !current.token || !current.userId || !current.role) {
-    return false
-  }
-  if (!VALID_ROLES.has(current.role)) {
-    return false
-  }
-  if (current.expiresAt <= now) {
-    lockAuthSession()
-    return false
-  }
-  return true
+  return (
+    !current.locked &&
+    !!current.token &&
+    !!current.refreshToken &&
+    !!current.userId &&
+    !!current.role &&
+    VALID_ROLES.has(current.role)
+  )
 }
 
-export function loginOperator(
-  role: OperatorRole,
-  pin: string,
-): { ok: true; session: AuthSession } | { ok: false; error: string } {
-  const normalizedPin = pin.trim()
-  if (normalizedPin.length < 4) {
-    return { ok: false, error: 'PIN must be at least 4 characters.' }
-  }
-  const next = createActiveSession(role)
-  sessionState.value = next
-  persistSession(next)
-  return { ok: true, session: next }
+export function accessTokenNeedsRefresh(now = Date.now()): boolean {
+  return isSessionAuthenticated() && sessionState.value.expiresAt - REFRESH_MARGIN_MS <= now
 }
 
-export function setAuthSessionForTesting(session: Partial<AuthSession>): void {
-  const next: AuthSession = {
-    ...sessionState.value,
-    ...session,
+export function tokenExpiry(token: string, now = Date.now()): number {
+  const payload = token.split('.')[1]
+  if (!payload) return now + DEFAULT_ACCESS_LIFETIME_MS
+  try {
+    const normalized = payload.replace(/-/g, '+').replace(/_/g, '/')
+    const padded = normalized.padEnd(normalized.length + ((4 - (normalized.length % 4)) % 4), '=')
+    const claims = JSON.parse(atob(padded)) as { exp?: unknown }
+    if (typeof claims.exp === 'number' && Number.isFinite(claims.exp)) {
+      return claims.exp * 1000
+    }
+  } catch {
+    return now + DEFAULT_ACCESS_LIFETIME_MS
   }
-  sessionState.value = next
-  persistSession(next)
+  return now + DEFAULT_ACCESS_LIFETIME_MS
 }
 
-export function restoreDefaultDemoSession(): void {
-  const next = createActiveSession('admin')
+function setSession(next: AuthSession): void {
   sessionState.value = next
   persistSession(next)
 }
 
 export function lockAuthSession(): void {
-  const locked = createLockedSession(sessionState.value)
-  sessionState.value = locked
-  persistSession(locked)
+  refreshInFlight = null
+  setSession(emptySession(sessionState.value))
+}
+
+async function postJson(endpoint: string, body: unknown, token?: string): Promise<Response> {
+  const headers: Record<string, string> = {
+    Accept: 'application/json',
+    'Content-Type': 'application/json',
+  }
+  if (token) headers.Authorization = `Bearer ${token}`
+  return fetch(resolveApiUrl(endpoint), {
+    method: 'POST',
+    headers,
+    body: JSON.stringify(body),
+  })
+}
+
+async function readJson(response: Response): Promise<Record<string, unknown>> {
+  try {
+    const parsed = (await response.json()) as unknown
+    return parsed && typeof parsed === 'object' ? (parsed as Record<string, unknown>) : {}
+  } catch {
+    return {}
+  }
+}
+
+function sessionTokens(
+  payload: Record<string, unknown>,
+): { token: string; refreshToken: string } | null {
+  const data = payload.data
+  if (!data || typeof data !== 'object') return null
+  const record = data as Record<string, unknown>
+  if (!nonEmpty(record.token) || !nonEmpty(record.refreshToken)) return null
+  return { token: record.token, refreshToken: record.refreshToken }
+}
+
+function serverMessage(payload: Record<string, unknown>): string | null {
+  const message = payload.message ?? payload.error
+  return nonEmpty(message) ? message.trim() : null
+}
+
+async function loadOperator(token: string): Promise<{
+  id: string
+  name: string
+  email: string
+  role: OperatorRole
+} | null> {
+  const response = await fetch(resolveApiUrl('/v1/admin/me'), {
+    headers: { Accept: 'application/json', Authorization: `Bearer ${token}` },
+  })
+  if (!response.ok) return null
+  const payload = await readJson(response)
+  const role = payload.role === 'admin' ? 'admin' : payload.role
+  if (
+    (typeof payload.id !== 'number' && typeof payload.id !== 'string') ||
+    !nonEmpty(payload.email) ||
+    typeof role !== 'string' ||
+    !VALID_ROLES.has(role as OperatorRole)
+  ) {
+    return null
+  }
+  return {
+    id: String(payload.id),
+    name: typeof payload.name === 'string' ? payload.name.trim() : '',
+    email: payload.email.trim(),
+    role: role as OperatorRole,
+  }
+}
+
+export async function signInWithPassword(email: string, password: string): Promise<SignInResult> {
+  const normalizedEmail = email.trim().toLowerCase()
+  if (!normalizedEmail.includes('@')) {
+    return { ok: false, error: 'Enter your admin email address.' }
+  }
+  if (!password) {
+    return { ok: false, error: 'Enter your password.' }
+  }
+  let response: Response
+  try {
+    response = await postJson('/v1/auth/admin/login', {
+      email: normalizedEmail,
+      password,
+    })
+  } catch {
+    return { ok: false, error: 'Unable to reach the server. Check your connection and try again.' }
+  }
+  const payload = await readJson(response)
+  if (!response.ok) {
+    if (response.status === 401) return { ok: false, error: 'Email or password is incorrect.' }
+    if (response.status === 429) {
+      return { ok: false, error: 'Too many attempts. Wait a moment and try again.' }
+    }
+    return { ok: false, error: serverMessage(payload) ?? 'Unable to sign in. Try again.' }
+  }
+  const tokens = sessionTokens(payload)
+  if (!tokens) return { ok: false, error: 'Unable to sign in. Try again.' }
+  let operator: Awaited<ReturnType<typeof loadOperator>>
+  try {
+    operator = await loadOperator(tokens.token)
+  } catch {
+    operator = null
+  }
+  if (!operator) {
+    return { ok: false, error: 'This account does not have admin access.' }
+  }
+  setSession({
+    token: tokens.token,
+    refreshToken: tokens.refreshToken,
+    userId: operator.id,
+    operatorName: operator.name,
+    operatorEmail: operator.email,
+    role: operator.role,
+    expiresAt: tokenExpiry(tokens.token),
+    locked: false,
+  })
+  return { ok: true }
+}
+
+export function refreshAuthSession(): Promise<boolean> {
+  const current = sessionState.value
+  if (!isSessionAuthenticated() || !current.refreshToken) return Promise.resolve(false)
+  if (refreshInFlight) return refreshInFlight
+  const refreshToken = current.refreshToken
+  refreshInFlight = (async () => {
+    try {
+      const response = await postJson('/v1/auth/refresh', { refreshToken })
+      const payload = await readJson(response)
+      const tokens = response.ok ? sessionTokens(payload) : null
+      if (!tokens) {
+        if (response.status === 401 || response.status === 403) lockAuthSession()
+        return false
+      }
+      if (sessionState.value.refreshToken !== refreshToken) return isSessionAuthenticated()
+      setSession({
+        ...sessionState.value,
+        token: tokens.token,
+        refreshToken: tokens.refreshToken,
+        expiresAt: tokenExpiry(tokens.token),
+      })
+      return true
+    } catch {
+      return false
+    } finally {
+      refreshInFlight = null
+    }
+  })()
+  return refreshInFlight
+}
+
+export async function signOut(): Promise<void> {
+  const { token, refreshToken } = sessionState.value
+  lockAuthSession()
+  if (!refreshToken) return
+  try {
+    await postJson('/v1/auth/logout', { refreshToken }, token ?? undefined)
+  } catch {
+    return
+  }
+}
+
+export function setAuthSessionForTesting(session: Partial<AuthSession>): void {
+  setSession({ ...sessionState.value, ...session })
+}
+
+export function startSessionForTesting(role: OperatorRole = 'admin'): void {
+  setSession({
+    token: `test-access-token-${role}`,
+    refreshToken: `test-refresh-token-${role}`,
+    userId: '1',
+    operatorName: `${ROLE_PROFILES[role].label} Operator`,
+    operatorEmail: `${role}@example.test`,
+    role,
+    expiresAt: Date.now() + DEFAULT_ACCESS_LIFETIME_MS,
+    locked: false,
+  })
 }
 
 export function updateOperatorProfile(patch: {
   operatorName: string
   operatorEmail: string
 }): { ok: true; session: AuthSession } | { ok: false; error: string } {
-  if (sessionState.value.locked || !sessionState.value.role) {
-    return { ok: false, error: 'Unlock session before updating profile.' }
+  if (!isSessionAuthenticated()) {
+    return { ok: false, error: 'Sign in before updating your profile.' }
   }
   const nextName = patch.operatorName.trim()
   const nextEmail = patch.operatorEmail.trim()
@@ -238,7 +368,6 @@ export function updateOperatorProfile(patch: {
     operatorName: nextName,
     operatorEmail: nextEmail,
   }
-  sessionState.value = updated
-  persistSession(updated)
+  setSession(updated)
   return { ok: true, session: updated }
 }

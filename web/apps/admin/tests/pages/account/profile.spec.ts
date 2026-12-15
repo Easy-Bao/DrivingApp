@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import ProfilePage from '@/pages/account/profile.vue'
-import { loginOperator } from '@/core/auth/auth-session'
+import { startSessionForTesting } from '@/core/auth/auth-session'
 
 const mockPush = vi.fn()
 
@@ -11,11 +11,11 @@ vi.mock('vue-router', () => ({
 
 describe('ProfilePage', () => {
   it('binds displayed operator identity to the active authenticated role and locks via router', async () => {
-    loginOperator('finance', '7016')
+    startSessionForTesting('finance')
     const wrapper = mount(ProfilePage)
 
-    expect(wrapper.text()).toContain('Clarisse Mendoza')
-    expect(wrapper.text()).toContain('treasury@easyride.ph')
+    expect(wrapper.text()).toContain('Finance Operator')
+    expect(wrapper.text()).toContain('finance@example.test')
     expect(wrapper.text()).toContain('Finance')
     expect(wrapper.text()).not.toContain('Root Access')
 

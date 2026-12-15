@@ -18,7 +18,7 @@ function formatPhpNumber(centavos: number): string {
 export const INITIAL_AUDIT_LOGS: readonly AuditLogEntry[] = [
   {
     id: 'AUD-7016-8904',
-    actor: ROLE_PROFILES.admin.operatorName,
+    actor: 'System Admin',
     role: ROLE_PROFILES.admin.label,
     action: 'WALLET_TOPUP_VERIFIED',
     targetEntity: 'TOP-8921 (Rodelio Cruz · +₱500.00)',
@@ -30,7 +30,7 @@ export const INITIAL_AUDIT_LOGS: readonly AuditLogEntry[] = [
   },
   {
     id: 'AUD-7016-8903',
-    actor: ROLE_PROFILES.fleet.operatorName,
+    actor: 'Ramon Villanueva',
     role: ROLE_PROFILES.fleet.label,
     action: 'DRIVER_SUSPENDED',
     targetEntity: 'DRV-7016-501 (Lito Evangelista)',
@@ -42,7 +42,7 @@ export const INITIAL_AUDIT_LOGS: readonly AuditLogEntry[] = [
   },
   {
     id: 'AUD-7016-8902',
-    actor: ROLE_PROFILES.finance.operatorName,
+    actor: 'Clarisse Mendoza',
     role: ROLE_PROFILES.finance.label,
     action: 'SURGE_OVERRIDE_UPDATED',
     targetEntity: 'ZN-PAG-02 (Integrated Bus Terminal)',
@@ -53,7 +53,7 @@ export const INITIAL_AUDIT_LOGS: readonly AuditLogEntry[] = [
   },
   {
     id: 'AUD-7016-8901',
-    actor: ROLE_PROFILES.admin.operatorName,
+    actor: 'System Admin',
     role: ROLE_PROFILES.admin.label,
     action: 'QRPH_IMAGE_ROTATED',
     targetEntity: 'ACC-QR-GCASH (QRPH-PAG-8801)',

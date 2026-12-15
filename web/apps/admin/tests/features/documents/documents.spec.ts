@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { loginOperator } from '@/core'
+import { startSessionForTesting } from '@/core'
 import { resetSettingsForTesting, useAuditLogs } from '@/features/settings'
 import { escapeXml } from '@/shared'
 import {
@@ -49,7 +49,7 @@ describe('features/documents domain & composables', () => {
   })
 
   it('enforces state guards, updates rejected queue on rejection, and logs audit events', () => {
-    loginOperator('fleet', '7016')
+    startSessionForTesting('fleet')
     const { pendingDocs, verifyDocument, rejectDocument } = useVerificationDocuments()
     const { rejectedDocs } = useRejectedDocuments()
     const { logs } = useAuditLogs()
@@ -63,7 +63,7 @@ describe('features/documents domain & composables', () => {
     expect(pendingDocs.value).toHaveLength(initialPending - 1)
     expect(logs.value).toHaveLength(initialLogs + 1)
     expect(logs.value[0]?.action).toBe('DOCUMENT_APPROVED')
-    expect(logs.value[0]?.actor).toBe('Ramon Villanueva')
+    expect(logs.value[0]?.actor).toBe('Fleet Operator')
 
     const duplicateApprove = verifyDocument('DOC-901')
     expect(duplicateApprove.ok).toBe(false)

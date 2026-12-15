@@ -1,5 +1,13 @@
-import { env } from '@/core/config/env'
-import { getAuthSession, isSessionAuthenticated, lockAuthSession } from '@/core/auth/auth-session'
+import {
+  accessTokenNeedsRefresh,
+  getAuthSession,
+  isSessionAuthenticated,
+  lockAuthSession,
+  refreshAuthSession,
+} from '@/core/auth/auth-session'
+import { resolveApiUrl } from '@/core/http/api-url'
+
+export { resolveApiUrl }
 
 export class HttpClientError extends Error {
   status: number
@@ -11,15 +19,6 @@ export class HttpClientError extends Error {
     this.status = status
     this.details = details
   }
-}
-
-export function resolveApiUrl(endpoint: string): string {
-  if (/^https?:\/\//i.test(endpoint)) {
-    return endpoint
-  }
-  const base = env.apiBaseUrl.replace(/\/+$/, '')
-  const normalizedPath = endpoint.startsWith('/') ? endpoint : `/${endpoint}`
-  return `${base}${normalizedPath}`
 }
 
 async function readResponsePayload(
@@ -59,7 +58,7 @@ function extractErrorMessage(payload: unknown, rawText: string, status: number):
   return `HTTP error: ${status}`
 }
 
-export async function httpClient<T>(endpoint: string, options?: RequestInit): Promise<T> {
+async function send(endpoint: string, options: RequestInit | undefined): Promise<Response> {
   const headers = new Headers(options?.headers)
   if (!headers.has('Accept')) {
     headers.set('Accept', 'application/json')
@@ -75,18 +74,30 @@ export async function httpClient<T>(endpoint: string, options?: RequestInit): Pr
   if (!headers.has('Authorization') && isSessionAuthenticated() && session.token) {
     headers.set('Authorization', `Bearer ${session.token}`)
   }
+  return fetch(resolveApiUrl(endpoint), { ...options, headers })
+}
 
-  const response = await fetch(resolveApiUrl(endpoint), {
-    ...options,
-    headers,
-  })
+export async function httpRequest(endpoint: string, options?: RequestInit): Promise<Response> {
+  if (accessTokenNeedsRefresh()) {
+    await refreshAuthSession()
+  }
+  let response = await send(endpoint, options)
+  if (response.status === 401 && isSessionAuthenticated()) {
+    if (await refreshAuthSession()) {
+      response = await send(endpoint, options)
+    }
+  }
+  if (response.status === 401) {
+    lockAuthSession()
+  }
+  return response
+}
 
+export async function httpClient<T>(endpoint: string, options?: RequestInit): Promise<T> {
+  const response = await httpRequest(endpoint, options)
   const { parsed, rawText } = await readResponsePayload(response)
 
   if (!response.ok) {
-    if (response.status === 401) {
-      lockAuthSession()
-    }
     throw new HttpClientError(
       extractErrorMessage(parsed, rawText, response.status),
       response.status,

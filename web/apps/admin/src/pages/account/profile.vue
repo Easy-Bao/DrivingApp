@@ -1,14 +1,14 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { ROLE_PROFILES, lockAuthSession, updateOperatorProfile, useAuthSession } from '@/core'
+import { ROLE_PROFILES, signOut, updateOperatorProfile, useAuthSession } from '@/core'
 import { ModalDialog, PageHeader, StatusBadge, ToastBanner, getInitials, useToast } from '@/shared'
 
 const router = useRouter()
 const authSession = useAuthSession()
 
 const lockConsoleSession = () => {
-  lockAuthSession()
+  void signOut()
   void router.push({ name: '/auth/login', query: { redirect: '/account/profile' } })
 }
 
