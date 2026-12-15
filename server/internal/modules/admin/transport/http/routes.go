@@ -34,4 +34,5 @@ func (router *Router) RegisterRoutes(mux chi.Router) {
 	)
 	admin.Get(api.V1Prefix+"/admin/me", router.handler.Me)
 	admin.Get(api.V1Prefix+"/admin/stats", router.handler.Stats)
+	admin.Get(api.V1Prefix+"/admin/overview", router.handler.Overview)
 }

@@ -10,15 +10,21 @@ import (
 type Services struct {
 	Stats    *adminapp.StatsService
 	Accounts *adminapp.AccountService
+	Overview *adminapp.OverviewService
 }
 
 type Handler struct {
 	service  *adminapp.StatsService
 	accounts *adminapp.AccountService
+	overview *adminapp.OverviewService
 }
 
 func NewHandler(services Services) *Handler {
-	return &Handler{service: services.Stats, accounts: services.Accounts}
+	return &Handler{
+		service:  services.Stats,
+		accounts: services.Accounts,
+		overview: services.Overview,
+	}
 }
 
 func (handler *Handler) Stats(w http.ResponseWriter, r *http.Request) {

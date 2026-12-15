@@ -13,4 +13,5 @@ type StatsReader interface {
 type Store interface {
 	StatsReader
 	AccountReader
+	OverviewReader
 }
