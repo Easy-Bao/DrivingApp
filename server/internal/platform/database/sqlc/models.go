@@ -216,6 +216,13 @@ type Ride struct {
 	BidSessionID               pgtype.Int4        `db:"bid_session_id"`
 }
 
+type RideEmergencyReview struct {
+	EventID    int64              `db:"event_id"`
+	Summary    string             `db:"summary"`
+	ResolvedBy pgtype.Int4        `db:"resolved_by"`
+	ResolvedAt pgtype.Timestamptz `db:"resolved_at"`
+}
+
 type RideEvent struct {
 	ID             int64              `db:"id"`
 	RideID         int32              `db:"ride_id"`
@@ -241,6 +248,13 @@ type RideReport struct {
 	Description    string             `db:"description"`
 	Status         string             `db:"status"`
 	CreatedAt      pgtype.Timestamptz `db:"created_at"`
+}
+
+type RideReportReview struct {
+	ReportID   int32              `db:"report_id"`
+	Note       string             `db:"note"`
+	ReviewedBy pgtype.Int4        `db:"reviewed_by"`
+	ReviewedAt pgtype.Timestamptz `db:"reviewed_at"`
 }
 
 type RideSettlement struct {

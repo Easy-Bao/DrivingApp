@@ -25,11 +25,19 @@ type partyResponse struct {
 	Phone string `json:"phone"`
 }
 
-type cancellationResponse struct {
-	Reason         string `json:"reason"`
+type cancellationReviewResponse struct {
 	Responsibility string `json:"responsibility"`
-	Details        string `json:"details"`
-	CancelledBy    string `json:"cancelled_by"`
+	Note           string `json:"note"`
+	ReviewerName   string `json:"reviewer_name"`
+	ReviewedAt     string `json:"reviewed_at"`
+}
+
+type cancellationResponse struct {
+	Reason         string                      `json:"reason"`
+	Responsibility string                      `json:"responsibility"`
+	Details        string                      `json:"details"`
+	CancelledBy    string                      `json:"cancelled_by"`
+	Review         *cancellationReviewResponse `json:"review"`
 }
 
 type tripResponse struct {
@@ -139,6 +147,14 @@ func newTrip(trip domain.Trip) tripResponse {
 			Responsibility: trip.Cancellation.Responsibility,
 			Details:        trip.Cancellation.Details,
 			CancelledBy:    trip.Cancellation.CancelledBy,
+		}
+		if review := trip.Cancellation.Review; review != nil {
+			item.Cancellation.Review = &cancellationReviewResponse{
+				Responsibility: review.Responsibility,
+				Note:           review.Note,
+				ReviewerName:   review.ReviewerName,
+				ReviewedAt:     review.ReviewedAt.UTC().Format(time.RFC3339),
+			}
 		}
 	}
 	return item

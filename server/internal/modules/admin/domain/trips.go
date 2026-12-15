@@ -70,6 +70,7 @@ type TripCancellation struct {
 	Responsibility string
 	Details        string
 	CancelledBy    string
+	Review         *CancellationReview
 }
 
 type Trip struct {

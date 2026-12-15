@@ -85,8 +85,21 @@ func (reader *StatsReader) Trips(
 		return nil, fmt.Errorf("read trips: %w", err)
 	}
 	trips := make([]domain.Trip, 0, len(rows))
+	cancelled := make([]int32, 0, len(rows))
 	for _, row := range rows {
 		trips = append(trips, tripFromRow(row))
+		if row.Status == "cancelled" {
+			cancelled = append(cancelled, row.ID)
+		}
+	}
+	reviews, err := reader.cancellationReviews(ctx, cancelled)
+	if err != nil {
+		return nil, err
+	}
+	for index := range trips {
+		if review, ok := reviews[int32(trips[index].ID)]; ok && trips[index].Cancellation != nil {
+			trips[index].Cancellation.Review = &review
+		}
 	}
 	return trips, nil
 }

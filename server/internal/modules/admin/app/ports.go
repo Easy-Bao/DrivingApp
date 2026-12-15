@@ -18,4 +18,5 @@ type Store interface {
 	ApplicationReader
 	UserStore
 	TripReader
+	SafetyStore
 }
