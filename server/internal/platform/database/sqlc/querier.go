@@ -134,7 +134,9 @@ type Querier interface {
 	MarkBidOfferAccepted(ctx context.Context, id int32) (BidOffer, error)
 	MarkBidSessionAccepted(ctx context.Context, arg MarkBidSessionAcceptedParams) (BidSession, error)
 	MarkChatRoomRead(ctx context.Context, arg MarkChatRoomReadParams) error
+	MarkDriverDocumentExpiryReminded(ctx context.Context, arg MarkDriverDocumentExpiryRemindedParams) (DriverDocument, error)
 	MarkDriverVerifiedWhenDocumentsApproved(ctx context.Context, arg MarkDriverVerifiedWhenDocumentsApprovedParams) (int64, error)
+	MarkDueDriverDocumentExpiryReminders(ctx context.Context, arg MarkDueDriverDocumentExpiryRemindersParams) ([]DriverDocument, error)
 	MarkNotificationRead(ctx context.Context, arg MarkNotificationReadParams) (int64, error)
 	MarkRideArrived(ctx context.Context, arg MarkRideArrivedParams) (Ride, error)
 	MarkRidePassengerNoShow(ctx context.Context, arg MarkRidePassengerNoShowParams) (Ride, error)
@@ -149,6 +151,7 @@ type Querier interface {
 	// other's sessions take row locks in the same order instead of deadlocking.
 	RejectCompetingBidOffers(ctx context.Context, arg RejectCompetingBidOffersParams) ([]RejectCompetingBidOffersRow, error)
 	RejectDriverPendingBidOffers(ctx context.Context, arg RejectDriverPendingBidOffersParams) ([]RejectDriverPendingBidOffersRow, error)
+	ReopenRejectedDriverDocument(ctx context.Context, id int32) (DriverDocument, error)
 	RequireDriverVehicleReview(ctx context.Context, driverID int32) error
 	ReviewDriverDocument(ctx context.Context, arg ReviewDriverDocumentParams) (DriverDocument, error)
 	// A rotation leaves one live session per family. Siblings minted by a

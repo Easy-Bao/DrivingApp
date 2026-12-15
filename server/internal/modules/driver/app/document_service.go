@@ -20,7 +20,13 @@ type DocumentService struct {
 	storage           ObjectStore
 	detectContentType ContentTypeDetector
 	maxDocumentBytes  int64
+	now               func() time.Time
 }
+
+const (
+	ExpiryReminderWindow   = 14 * 24 * time.Hour
+	ExpiryReminderCooldown = 7 * 24 * time.Hour
+)
 
 var ErrServiceUnavailable = errors.New("driver document service is unavailable")
 
@@ -46,6 +52,14 @@ func WithContentTypeDetector(detector ContentTypeDetector) DocumentServiceOption
 	}
 }
 
+func WithClock(now func() time.Time) DocumentServiceOption {
+	return func(service *DocumentService) {
+		if now != nil {
+			service.now = now
+		}
+	}
+}
+
 func WithMaxDocumentBytes(limit int64) DocumentServiceOption {
 	return func(service *DocumentService) {
 		if limit > 0 {
@@ -62,6 +76,7 @@ func NewDocumentService(
 		repository:       dependencies.Repository,
 		storage:          dependencies.Storage,
 		maxDocumentBytes: _defaultMaxDocumentBytes,
+		now:              time.Now,
 	}
 	for _, option := range options {
 		if option != nil {
@@ -219,33 +234,83 @@ func (service *DocumentService) ReviewQueue(
 	return slices.Clone(documents), nil
 }
 
+func (service *DocumentService) Today() time.Time {
+	if service == nil || service.now == nil {
+		return time.Now()
+	}
+	return service.now()
+}
+
 func (service *DocumentService) Review(
 	ctx context.Context,
 	id int,
 	reviewerID int,
-	status domain.Status,
+	decision domain.ReviewDecision,
 ) (domain.Document, error) {
 	if service == nil {
 		return domain.Document{}, ErrServiceUnavailable
 	}
 	invalidIdentity := id <= 0 || reviewerID <= 0
-	invalidStatus := status != domain.Approved && status != domain.Rejected
+	invalidStatus := decision.Status != domain.Approved && decision.Status != domain.Rejected
 	if invalidIdentity || invalidStatus {
 		return domain.Document{}, domain.ErrInvalidDocument
+	}
+	if decision.Status == domain.Rejected && strings.TrimSpace(decision.Reason) == "" {
+		return domain.Document{}, domain.ErrRejectionReasonRequired
 	}
 	if service.repository == nil {
 		return domain.Document{}, ErrServiceUnavailable
 	}
-	document, err := service.repository.Review(
-		ctx,
-		id,
-		reviewerID,
-		status,
-	)
+	document, err := service.repository.Review(ctx, id, reviewerID, decision)
 	if err != nil {
 		return domain.Document{}, fmt.Errorf("review driver document: %w", err)
 	}
 	return document, nil
+}
+
+func (service *DocumentService) Reopen(ctx context.Context, id int) (domain.Document, error) {
+	if service == nil || service.repository == nil {
+		return domain.Document{}, ErrServiceUnavailable
+	}
+	if id <= 0 {
+		return domain.Document{}, domain.ErrInvalidDocument
+	}
+	document, err := service.repository.Reopen(ctx, id)
+	if err != nil {
+		return domain.Document{}, fmt.Errorf("reopen driver document: %w", err)
+	}
+	return document, nil
+}
+
+func (service *DocumentService) RemindExpiry(ctx context.Context, id int) (domain.Document, error) {
+	if service == nil || service.repository == nil {
+		return domain.Document{}, ErrServiceUnavailable
+	}
+	if id <= 0 {
+		return domain.Document{}, domain.ErrInvalidDocument
+	}
+	document, err := service.repository.RemindExpiry(ctx, id, service.Today().UTC())
+	if err != nil {
+		return domain.Document{}, fmt.Errorf("remind driver of document expiry: %w", err)
+	}
+	return document, nil
+}
+
+func (service *DocumentService) RemindDueExpiries(ctx context.Context) (int, error) {
+	if service == nil || service.repository == nil {
+		return 0, ErrServiceUnavailable
+	}
+	now := service.Today().UTC()
+	count, err := service.repository.RemindDueExpiries(
+		ctx,
+		now.Add(ExpiryReminderWindow),
+		now.Add(-ExpiryReminderCooldown),
+		now,
+	)
+	if err != nil {
+		return 0, fmt.Errorf("remind drivers of document expiry: %w", err)
+	}
+	return count, nil
 }
 
 func (service *DocumentService) DriverContent(ctx context.Context, driverID, documentID int) (domain.Content, error) {

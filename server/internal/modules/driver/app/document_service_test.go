@@ -44,6 +44,9 @@ type documentRepositoryFake struct {
 	createErr error
 	nextID    int
 	verified  bool
+
+	dueBy        time.Time
+	remindBefore time.Time
 }
 
 func newDocumentRepositoryFake() *documentRepositoryFake {
@@ -125,7 +128,7 @@ func (repository *documentRepositoryFake) Review(
 	_ context.Context,
 	id int,
 	reviewerID int,
-	status domain.Status,
+	decision domain.ReviewDecision,
 ) (domain.Document, error) {
 	document, ok := repository.documents[id]
 	if !ok {
@@ -135,11 +138,57 @@ func (repository *documentRepositoryFake) Review(
 		return domain.Document{}, domain.ErrDocumentFinalized
 	}
 	now := time.Now().UTC()
-	document.Status = status
+	document.Status = decision.Status
 	document.ReviewedAt = &now
 	document.ReviewedBy = &reviewerID
+	document.Reason = decision.Reason
+	document.ExpiresOn = decision.ExpiresOn
 	repository.documents[id] = document
 	return document, nil
+}
+
+func (repository *documentRepositoryFake) Reopen(_ context.Context, id int) (domain.Document, error) {
+	document, ok := repository.documents[id]
+	if !ok {
+		return domain.Document{}, domain.ErrDocumentNotFound
+	}
+	if document.Status != domain.Rejected {
+		return domain.Document{}, domain.ErrNotReopenable
+	}
+	document.Status = domain.Pending
+	document.ReviewedAt = nil
+	document.ReviewedBy = nil
+	document.Reason = ""
+	repository.documents[id] = document
+	return document, nil
+}
+
+func (repository *documentRepositoryFake) RemindExpiry(_ context.Context, id int, sentAt time.Time) (domain.Document, error) {
+	document, ok := repository.documents[id]
+	if !ok {
+		return domain.Document{}, domain.ErrDocumentNotFound
+	}
+	if document.Status != domain.Approved || document.ExpiresOn == nil {
+		return domain.Document{}, domain.ErrNoExpiryDate
+	}
+	document.RemindedAt = &sentAt
+	repository.documents[id] = document
+	return document, nil
+}
+
+func (repository *documentRepositoryFake) RemindDueExpiries(_ context.Context, dueBy, remindBefore, sentAt time.Time) (int, error) {
+	repository.dueBy, repository.remindBefore = dueBy, remindBefore
+	count := 0
+	for id, document := range repository.documents {
+		due := document.Status == domain.Approved && document.ExpiresOn != nil && !document.ExpiresOn.After(dueBy)
+		recentlyReminded := document.RemindedAt != nil && !document.RemindedAt.Before(remindBefore)
+		if due && !recentlyReminded {
+			document.RemindedAt = &sentAt
+			repository.documents[id] = document
+			count++
+		}
+	}
+	return count, nil
 }
 
 type documentStorageFake struct {
@@ -323,14 +372,14 @@ func TestReviewCannotRewriteAFinalDecision(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := service.Review(context.Background(), document.ID, 42, domain.Approved); err != nil {
+	if _, err := service.Review(context.Background(), document.ID, 42, domain.ReviewDecision{Status: domain.Approved}); err != nil {
 		t.Fatal(err)
 	}
 	_, err = service.Review(
 		context.Background(),
 		document.ID,
 		42,
-		domain.Rejected,
+		domain.ReviewDecision{Status: domain.Rejected, Reason: "Blurry"},
 	)
 	if !errors.Is(err, domain.ErrDocumentFinalized) {
 		t.Fatalf("second review error = %v", err)
@@ -418,5 +467,54 @@ func TestStatusReportsDocumentsAndVerification(t *testing.T) {
 	}
 	if !verification.Verified || len(verification.Documents) != 1 {
 		t.Fatalf("verification = %#v, want one document and verified", verification)
+	}
+}
+
+func TestRejectingNeedsAReasonAndReopenAndRemindersFollowTheDocumentState(t *testing.T) {
+	repository := newDocumentRepositoryFake()
+	now := time.Date(2026, 12, 15, 4, 0, 0, 0, time.UTC)
+	service := newDocumentService(
+		repository,
+		newDocumentStorageFake(),
+		documentapp.WithContentTypeDetector(testContentTypeDetector),
+		documentapp.WithMaxDocumentBytes(1024),
+		documentapp.WithClock(func() time.Time { return now }),
+	)
+	document, err := service.Upload(context.Background(), 3, "driver_license", "application/pdf", validPDF)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := service.Review(context.Background(), document.ID, 42, domain.ReviewDecision{Status: domain.Rejected}); !errors.Is(err, domain.ErrRejectionReasonRequired) {
+		t.Fatalf("reject without reason err = %v", err)
+	}
+	if _, err := service.RemindExpiry(context.Background(), document.ID); !errors.Is(err, domain.ErrNoExpiryDate) {
+		t.Fatalf("remind pending err = %v", err)
+	}
+	if _, err := service.Review(context.Background(), document.ID, 42, domain.ReviewDecision{Status: domain.Rejected, Reason: "Blurry"}); err != nil {
+		t.Fatal(err)
+	}
+	reopened, err := service.Reopen(context.Background(), document.ID)
+	if err != nil || reopened.Status != domain.Pending || reopened.Reason != "" {
+		t.Fatalf("reopened = %+v, %v", reopened, err)
+	}
+
+	expiresOn := now.AddDate(0, 0, 10)
+	if _, err := service.Review(context.Background(), document.ID, 42, domain.ReviewDecision{Status: domain.Approved, ExpiresOn: &expiresOn}); err != nil {
+		t.Fatal(err)
+	}
+	count, err := service.RemindDueExpiries(context.Background())
+	if err != nil || count != 1 {
+		t.Fatalf("due reminders = %d, %v", count, err)
+	}
+	if !repository.dueBy.Equal(now.Add(14*24*time.Hour)) || !repository.remindBefore.Equal(now.Add(-7*24*time.Hour)) {
+		t.Fatalf("window = %v / %v", repository.dueBy, repository.remindBefore)
+	}
+	if count, _ := service.RemindDueExpiries(context.Background()); count != 0 {
+		t.Fatalf("second run reminded %d again", count)
+	}
+	reminded, err := service.RemindExpiry(context.Background(), document.ID)
+	if err != nil || reminded.RemindedAt == nil || !reminded.RemindedAt.Equal(now) {
+		t.Fatalf("reminded = %+v, %v", reminded, err)
 	}
 }

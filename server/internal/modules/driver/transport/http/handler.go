@@ -243,15 +243,20 @@ func (handler *Handler) Review(writer http.ResponseWriter, request *http.Request
 		response.Error(writer, http.StatusBadRequest, "invalid review payload")
 		return
 	}
-	status, err := domain.ParseReviewStatus(payload.Status)
-	if err != nil {
-		response.Error(writer, http.StatusUnprocessableEntity, "invalid review status")
-		return
-	}
 	if !handler.ensureService(writer) {
 		return
 	}
-	item, err := handler.service.Review(request.Context(), documentID, reviewerID, status)
+	decision, err := domain.NewReviewDecision(
+		payload.Status,
+		payload.Reason,
+		payload.ExpiresOn,
+		handler.service.Today(),
+	)
+	if err != nil {
+		writeReviewDecisionError(writer, err)
+		return
+	}
+	item, err := handler.service.Review(request.Context(), documentID, reviewerID, decision)
 	if err != nil {
 		writeServiceError(writer, err)
 		return
@@ -322,8 +327,75 @@ func documentFilename(document domain.Document) string {
 	return string(document.Type) + extension
 }
 
+func writeReviewDecisionError(writer http.ResponseWriter, err error) {
+	switch {
+	case errors.Is(err, domain.ErrRejectionReasonRequired):
+		response.Error(writer, http.StatusUnprocessableEntity, "Add a reason for the rejection.")
+	case errors.Is(err, domain.ErrRejectionReasonTooLong):
+		response.Error(writer, http.StatusUnprocessableEntity, "Keep the reason under 500 characters.")
+	case errors.Is(err, domain.ErrInvalidExpiryDate):
+		response.Error(writer, http.StatusUnprocessableEntity, "Enter the expiry date as YYYY-MM-DD.")
+	case errors.Is(err, domain.ErrExpiryDateInPast):
+		response.Error(writer, http.StatusUnprocessableEntity, "This document has already expired.")
+	default:
+		response.Error(writer, http.StatusUnprocessableEntity, "invalid review status")
+	}
+}
+
+func (handler *Handler) Reopen(writer http.ResponseWriter, request *http.Request) {
+	documentID, err := documentID(request)
+	if err != nil {
+		response.Error(writer, http.StatusBadRequest, "invalid document id")
+		return
+	}
+	if !handler.ensureService(writer) {
+		return
+	}
+	item, err := handler.service.Reopen(request.Context(), documentID)
+	if err != nil {
+		writeServiceError(writer, err)
+		return
+	}
+	response.JSON(writer, http.StatusOK, NewDocumentResponse(item))
+}
+
+func (handler *Handler) RemindExpiry(writer http.ResponseWriter, request *http.Request) {
+	documentID, err := documentID(request)
+	if err != nil {
+		response.Error(writer, http.StatusBadRequest, "invalid document id")
+		return
+	}
+	if !handler.ensureService(writer) {
+		return
+	}
+	item, err := handler.service.RemindExpiry(request.Context(), documentID)
+	if err != nil {
+		writeServiceError(writer, err)
+		return
+	}
+	response.JSON(writer, http.StatusOK, NewDocumentResponse(item))
+}
+
+func (handler *Handler) RemindDueExpiries(writer http.ResponseWriter, request *http.Request) {
+	if !handler.ensureService(writer) {
+		return
+	}
+	count, err := handler.service.RemindDueExpiries(request.Context())
+	if err != nil {
+		writeServiceError(writer, err)
+		return
+	}
+	response.JSON(writer, http.StatusOK, map[string]int{"reminded": count})
+}
+
 func writeServiceError(writer http.ResponseWriter, err error) {
 	switch {
+	case errors.Is(err, domain.ErrRejectionReasonRequired):
+		response.Error(writer, http.StatusUnprocessableEntity, "Add a reason for the rejection.")
+	case errors.Is(err, domain.ErrNotReopenable):
+		response.Error(writer, http.StatusConflict, "Only the latest rejected upload can be reopened.")
+	case errors.Is(err, domain.ErrNoExpiryDate):
+		response.Error(writer, http.StatusConflict, "Only approved documents with an expiry date can be reminded.")
 	case errors.Is(err, domain.ErrInvalidDocumentType), errors.Is(err, domain.ErrInvalidDocument):
 		response.Error(writer, http.StatusUnprocessableEntity, "The document request is invalid.")
 	case errors.Is(err, domain.ErrUnsupportedContentType):

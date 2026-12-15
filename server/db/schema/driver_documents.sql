@@ -10,6 +10,9 @@ CREATE TABLE driver_documents (
     created_at timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP,
     reviewed_at timestamptz,
     reviewed_by integer,
+    rejection_reason text NOT NULL DEFAULT '',
+    expires_on date,
+    expiry_reminder_sent_at timestamptz,
     CONSTRAINT driver_documents_status_check
         CHECK (status IN ('pending', 'approved', 'rejected')),
     CONSTRAINT driver_documents_type_check
@@ -26,6 +29,8 @@ CREATE TABLE driver_documents (
             (status = 'pending' AND reviewed_at IS NULL AND reviewed_by IS NULL)
             OR (status IN ('approved', 'rejected') AND reviewed_at IS NOT NULL)
         ),
+    CONSTRAINT driver_documents_rejection_reason_check
+        CHECK (char_length(rejection_reason) <= 500),
     CONSTRAINT driver_documents_driver_fk
         FOREIGN KEY (driver_id) REFERENCES users (id) ON DELETE RESTRICT,
     CONSTRAINT driver_documents_reviewer_fk
@@ -45,3 +50,7 @@ CREATE INDEX driver_document_reviewer_id_idx
 CREATE INDEX driver_documents_storage_key_idx
 
     ON driver_documents (storage_key);
+
+CREATE INDEX driver_document_approved_expiry
+    ON driver_documents (expires_on, driver_id)
+    WHERE status = 'approved' AND expires_on IS NOT NULL;

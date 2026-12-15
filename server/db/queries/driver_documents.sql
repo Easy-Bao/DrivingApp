@@ -10,18 +10,21 @@ INSERT INTO driver_documents (
 )
 VALUES ($1, $2, $3, $4, $5, $6, $7)
 RETURNING id, driver_id, document_type, storage_key, status, content_type,
-    size_bytes, checksum_sha256, created_at, reviewed_at, reviewed_by;
+    size_bytes, checksum_sha256, created_at, reviewed_at, reviewed_by,
+    rejection_reason, expires_on, expiry_reminder_sent_at;
 
 -- name: GetDriverDocumentByID :one
 SELECT id, driver_id, document_type, storage_key, status, content_type,
-    size_bytes, checksum_sha256, created_at, reviewed_at, reviewed_by
+    size_bytes, checksum_sha256, created_at, reviewed_at, reviewed_by,
+    rejection_reason, expires_on, expiry_reminder_sent_at
 FROM driver_documents
 WHERE id = $1
 LIMIT 1;
 
 -- name: ListDriverDocumentsByDriverID :many
 SELECT id, driver_id, document_type, storage_key, status, content_type,
-    size_bytes, checksum_sha256, created_at, reviewed_at, reviewed_by
+    size_bytes, checksum_sha256, created_at, reviewed_at, reviewed_by,
+    rejection_reason, expires_on, expiry_reminder_sent_at
 FROM driver_documents
 WHERE driver_id = $1
 ORDER BY created_at DESC, id DESC
@@ -29,7 +32,8 @@ LIMIT $2;
 
 -- name: ListDriverDocumentsForReview :many
 SELECT id, driver_id, document_type, storage_key, status, content_type,
-    size_bytes, checksum_sha256, created_at, reviewed_at, reviewed_by
+    size_bytes, checksum_sha256, created_at, reviewed_at, reviewed_by,
+    rejection_reason, expires_on, expiry_reminder_sent_at
 FROM driver_documents
 WHERE status = $1
 ORDER BY created_at ASC, id ASC
@@ -37,11 +41,16 @@ LIMIT $2 OFFSET $3;
 
 -- name: ReviewDriverDocument :one
 UPDATE driver_documents
-SET status = $2, reviewed_at = $3, reviewed_by = $4
+SET status = $2,
+    reviewed_at = $3,
+    reviewed_by = $4,
+    rejection_reason = sqlc.arg(rejection_reason),
+    expires_on = sqlc.narg(expires_on)
 WHERE id = $1
   AND status = 'pending'
 RETURNING id, driver_id, document_type, storage_key, status, content_type,
-    size_bytes, checksum_sha256, created_at, reviewed_at, reviewed_by;
+    size_bytes, checksum_sha256, created_at, reviewed_at, reviewed_by,
+    rejection_reason, expires_on, expiry_reminder_sent_at;
 
 -- name: IsDriverVerified :one
 SELECT is_verified
@@ -81,3 +90,58 @@ RETURNING storage_key;
 -- name: NotifyDriverDocumentReviewed :exec
 INSERT INTO notifications (user_id, type, title, body)
 VALUES ($1, 'document', $2, $3);
+
+-- name: ReopenRejectedDriverDocument :one
+UPDATE driver_documents AS document
+SET status = 'pending',
+    reviewed_at = NULL,
+    reviewed_by = NULL,
+    rejection_reason = ''
+WHERE document.id = sqlc.arg(id)
+  AND document.status = 'rejected'
+  AND NOT EXISTS (
+      SELECT 1
+      FROM driver_documents AS newer
+      WHERE newer.driver_id = document.driver_id
+        AND newer.document_type = document.document_type
+        AND (newer.created_at, newer.id) > (document.created_at, document.id)
+  )
+RETURNING id, driver_id, document_type, storage_key, status, content_type,
+    size_bytes, checksum_sha256, created_at, reviewed_at, reviewed_by,
+    rejection_reason, expires_on, expiry_reminder_sent_at;
+
+-- name: MarkDriverDocumentExpiryReminded :one
+UPDATE driver_documents
+SET expiry_reminder_sent_at = sqlc.arg(sent_at)
+WHERE id = sqlc.arg(id)
+  AND status = 'approved'
+  AND expires_on IS NOT NULL
+RETURNING id, driver_id, document_type, storage_key, status, content_type,
+    size_bytes, checksum_sha256, created_at, reviewed_at, reviewed_by,
+    rejection_reason, expires_on, expiry_reminder_sent_at;
+
+-- name: MarkDueDriverDocumentExpiryReminders :many
+WITH latest AS (
+    SELECT DISTINCT ON (document.driver_id, document.document_type)
+        document.id,
+        document.status,
+        document.expires_on,
+        document.expiry_reminder_sent_at
+    FROM driver_documents AS document
+    ORDER BY document.driver_id, document.document_type, document.created_at DESC, document.id DESC
+)
+UPDATE driver_documents AS document
+SET expiry_reminder_sent_at = sqlc.arg(sent_at)
+FROM latest
+WHERE document.id = latest.id
+  AND latest.status = 'approved'
+  AND latest.expires_on IS NOT NULL
+  AND latest.expires_on <= sqlc.arg(due_by)::date
+  AND (
+      latest.expiry_reminder_sent_at IS NULL
+      OR latest.expiry_reminder_sent_at < sqlc.arg(remind_before)::timestamptz
+  )
+RETURNING document.id, document.driver_id, document.document_type, document.storage_key,
+    document.status, document.content_type, document.size_bytes, document.checksum_sha256,
+    document.created_at, document.reviewed_at, document.reviewed_by,
+    document.rejection_reason, document.expires_on, document.expiry_reminder_sent_at;

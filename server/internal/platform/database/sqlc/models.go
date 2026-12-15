@@ -80,17 +80,20 @@ type ChatRoom struct {
 }
 
 type DriverDocument struct {
-	ID             int32              `db:"id"`
-	DriverID       int32              `db:"driver_id"`
-	DocumentType   string             `db:"document_type"`
-	StorageKey     string             `db:"storage_key"`
-	Status         string             `db:"status"`
-	ContentType    string             `db:"content_type"`
-	SizeBytes      int64              `db:"size_bytes"`
-	ChecksumSha256 string             `db:"checksum_sha256"`
-	CreatedAt      pgtype.Timestamptz `db:"created_at"`
-	ReviewedAt     pgtype.Timestamptz `db:"reviewed_at"`
-	ReviewedBy     pgtype.Int4        `db:"reviewed_by"`
+	ID                   int32              `db:"id"`
+	DriverID             int32              `db:"driver_id"`
+	DocumentType         string             `db:"document_type"`
+	StorageKey           string             `db:"storage_key"`
+	Status               string             `db:"status"`
+	ContentType          string             `db:"content_type"`
+	SizeBytes            int64              `db:"size_bytes"`
+	ChecksumSha256       string             `db:"checksum_sha256"`
+	CreatedAt            pgtype.Timestamptz `db:"created_at"`
+	ReviewedAt           pgtype.Timestamptz `db:"reviewed_at"`
+	ReviewedBy           pgtype.Int4        `db:"reviewed_by"`
+	RejectionReason      string             `db:"rejection_reason"`
+	ExpiresOn            pgtype.Date        `db:"expires_on"`
+	ExpiryReminderSentAt pgtype.Timestamptz `db:"expiry_reminder_sent_at"`
 }
 
 type DriverProfile struct {

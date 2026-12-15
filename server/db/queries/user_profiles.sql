@@ -171,7 +171,8 @@ WITH unverified AS (
 UPDATE driver_documents
 SET status = 'rejected',
     reviewed_at = CURRENT_TIMESTAMP,
-    reviewed_by = NULL
+    reviewed_by = NULL,
+    rejection_reason = 'Vehicle details changed.'
 WHERE driver_id = sqlc.arg(driver_id)
   AND document_type = 'vehicle_registration'
   AND status IN ('pending', 'approved');

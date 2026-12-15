@@ -23,7 +23,8 @@ INSERT INTO driver_documents (
 )
 VALUES ($1, $2, $3, $4, $5, $6, $7)
 RETURNING id, driver_id, document_type, storage_key, status, content_type,
-    size_bytes, checksum_sha256, created_at, reviewed_at, reviewed_by
+    size_bytes, checksum_sha256, created_at, reviewed_at, reviewed_by,
+    rejection_reason, expires_on, expiry_reminder_sent_at
 `
 
 type CreateDriverDocumentParams struct {
@@ -59,6 +60,9 @@ func (q *Queries) CreateDriverDocument(ctx context.Context, arg CreateDriverDocu
 		&i.CreatedAt,
 		&i.ReviewedAt,
 		&i.ReviewedBy,
+		&i.RejectionReason,
+		&i.ExpiresOn,
+		&i.ExpiryReminderSentAt,
 	)
 	return i, err
 }
@@ -98,7 +102,8 @@ func (q *Queries) DeletePendingDriverDocumentsOfType(ctx context.Context, arg De
 
 const getDriverDocumentByID = `-- name: GetDriverDocumentByID :one
 SELECT id, driver_id, document_type, storage_key, status, content_type,
-    size_bytes, checksum_sha256, created_at, reviewed_at, reviewed_by
+    size_bytes, checksum_sha256, created_at, reviewed_at, reviewed_by,
+    rejection_reason, expires_on, expiry_reminder_sent_at
 FROM driver_documents
 WHERE id = $1
 LIMIT 1
@@ -119,6 +124,9 @@ func (q *Queries) GetDriverDocumentByID(ctx context.Context, id int32) (DriverDo
 		&i.CreatedAt,
 		&i.ReviewedAt,
 		&i.ReviewedBy,
+		&i.RejectionReason,
+		&i.ExpiresOn,
+		&i.ExpiryReminderSentAt,
 	)
 	return i, err
 }
@@ -139,7 +147,8 @@ func (q *Queries) IsDriverVerified(ctx context.Context, id int32) (bool, error) 
 
 const listDriverDocumentsByDriverID = `-- name: ListDriverDocumentsByDriverID :many
 SELECT id, driver_id, document_type, storage_key, status, content_type,
-    size_bytes, checksum_sha256, created_at, reviewed_at, reviewed_by
+    size_bytes, checksum_sha256, created_at, reviewed_at, reviewed_by,
+    rejection_reason, expires_on, expiry_reminder_sent_at
 FROM driver_documents
 WHERE driver_id = $1
 ORDER BY created_at DESC, id DESC
@@ -172,6 +181,9 @@ func (q *Queries) ListDriverDocumentsByDriverID(ctx context.Context, arg ListDri
 			&i.CreatedAt,
 			&i.ReviewedAt,
 			&i.ReviewedBy,
+			&i.RejectionReason,
+			&i.ExpiresOn,
+			&i.ExpiryReminderSentAt,
 		); err != nil {
 			return nil, err
 		}
@@ -185,7 +197,8 @@ func (q *Queries) ListDriverDocumentsByDriverID(ctx context.Context, arg ListDri
 
 const listDriverDocumentsForReview = `-- name: ListDriverDocumentsForReview :many
 SELECT id, driver_id, document_type, storage_key, status, content_type,
-    size_bytes, checksum_sha256, created_at, reviewed_at, reviewed_by
+    size_bytes, checksum_sha256, created_at, reviewed_at, reviewed_by,
+    rejection_reason, expires_on, expiry_reminder_sent_at
 FROM driver_documents
 WHERE status = $1
 ORDER BY created_at ASC, id ASC
@@ -219,6 +232,9 @@ func (q *Queries) ListDriverDocumentsForReview(ctx context.Context, arg ListDriv
 			&i.CreatedAt,
 			&i.ReviewedAt,
 			&i.ReviewedBy,
+			&i.RejectionReason,
+			&i.ExpiresOn,
+			&i.ExpiryReminderSentAt,
 		); err != nil {
 			return nil, err
 		}
@@ -237,6 +253,44 @@ SELECT pg_advisory_xact_lock(hashtext('driver-document-upload'), $1::int)
 func (q *Queries) LockDriverDocumentUploads(ctx context.Context, driverID int32) error {
 	_, err := q.db.Exec(ctx, lockDriverDocumentUploads, driverID)
 	return err
+}
+
+const markDriverDocumentExpiryReminded = `-- name: MarkDriverDocumentExpiryReminded :one
+UPDATE driver_documents
+SET expiry_reminder_sent_at = $1
+WHERE id = $2
+  AND status = 'approved'
+  AND expires_on IS NOT NULL
+RETURNING id, driver_id, document_type, storage_key, status, content_type,
+    size_bytes, checksum_sha256, created_at, reviewed_at, reviewed_by,
+    rejection_reason, expires_on, expiry_reminder_sent_at
+`
+
+type MarkDriverDocumentExpiryRemindedParams struct {
+	SentAt pgtype.Timestamptz `db:"sent_at"`
+	ID     int32              `db:"id"`
+}
+
+func (q *Queries) MarkDriverDocumentExpiryReminded(ctx context.Context, arg MarkDriverDocumentExpiryRemindedParams) (DriverDocument, error) {
+	row := q.db.QueryRow(ctx, markDriverDocumentExpiryReminded, arg.SentAt, arg.ID)
+	var i DriverDocument
+	err := row.Scan(
+		&i.ID,
+		&i.DriverID,
+		&i.DocumentType,
+		&i.StorageKey,
+		&i.Status,
+		&i.ContentType,
+		&i.SizeBytes,
+		&i.ChecksumSha256,
+		&i.CreatedAt,
+		&i.ReviewedAt,
+		&i.ReviewedBy,
+		&i.RejectionReason,
+		&i.ExpiresOn,
+		&i.ExpiryReminderSentAt,
+	)
+	return i, err
 }
 
 const markDriverVerifiedWhenDocumentsApproved = `-- name: MarkDriverVerifiedWhenDocumentsApproved :execrows
@@ -272,6 +326,74 @@ func (q *Queries) MarkDriverVerifiedWhenDocumentsApproved(ctx context.Context, a
 	return result.RowsAffected(), nil
 }
 
+const markDueDriverDocumentExpiryReminders = `-- name: MarkDueDriverDocumentExpiryReminders :many
+WITH latest AS (
+    SELECT DISTINCT ON (document.driver_id, document.document_type)
+        document.id,
+        document.status,
+        document.expires_on,
+        document.expiry_reminder_sent_at
+    FROM driver_documents AS document
+    ORDER BY document.driver_id, document.document_type, document.created_at DESC, document.id DESC
+)
+UPDATE driver_documents AS document
+SET expiry_reminder_sent_at = $1
+FROM latest
+WHERE document.id = latest.id
+  AND latest.status = 'approved'
+  AND latest.expires_on IS NOT NULL
+  AND latest.expires_on <= $2::date
+  AND (
+      latest.expiry_reminder_sent_at IS NULL
+      OR latest.expiry_reminder_sent_at < $3::timestamptz
+  )
+RETURNING document.id, document.driver_id, document.document_type, document.storage_key,
+    document.status, document.content_type, document.size_bytes, document.checksum_sha256,
+    document.created_at, document.reviewed_at, document.reviewed_by,
+    document.rejection_reason, document.expires_on, document.expiry_reminder_sent_at
+`
+
+type MarkDueDriverDocumentExpiryRemindersParams struct {
+	SentAt       pgtype.Timestamptz `db:"sent_at"`
+	DueBy        pgtype.Date        `db:"due_by"`
+	RemindBefore pgtype.Timestamptz `db:"remind_before"`
+}
+
+func (q *Queries) MarkDueDriverDocumentExpiryReminders(ctx context.Context, arg MarkDueDriverDocumentExpiryRemindersParams) ([]DriverDocument, error) {
+	rows, err := q.db.Query(ctx, markDueDriverDocumentExpiryReminders, arg.SentAt, arg.DueBy, arg.RemindBefore)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []DriverDocument{}
+	for rows.Next() {
+		var i DriverDocument
+		if err := rows.Scan(
+			&i.ID,
+			&i.DriverID,
+			&i.DocumentType,
+			&i.StorageKey,
+			&i.Status,
+			&i.ContentType,
+			&i.SizeBytes,
+			&i.ChecksumSha256,
+			&i.CreatedAt,
+			&i.ReviewedAt,
+			&i.ReviewedBy,
+			&i.RejectionReason,
+			&i.ExpiresOn,
+			&i.ExpiryReminderSentAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const notifyDriverDocumentReviewed = `-- name: NotifyDriverDocumentReviewed :exec
 INSERT INTO notifications (user_id, type, title, body)
 VALUES ($1, 'document', $2, $3)
@@ -288,20 +410,69 @@ func (q *Queries) NotifyDriverDocumentReviewed(ctx context.Context, arg NotifyDr
 	return err
 }
 
+const reopenRejectedDriverDocument = `-- name: ReopenRejectedDriverDocument :one
+UPDATE driver_documents AS document
+SET status = 'pending',
+    reviewed_at = NULL,
+    reviewed_by = NULL,
+    rejection_reason = ''
+WHERE document.id = $1
+  AND document.status = 'rejected'
+  AND NOT EXISTS (
+      SELECT 1
+      FROM driver_documents AS newer
+      WHERE newer.driver_id = document.driver_id
+        AND newer.document_type = document.document_type
+        AND (newer.created_at, newer.id) > (document.created_at, document.id)
+  )
+RETURNING id, driver_id, document_type, storage_key, status, content_type,
+    size_bytes, checksum_sha256, created_at, reviewed_at, reviewed_by,
+    rejection_reason, expires_on, expiry_reminder_sent_at
+`
+
+func (q *Queries) ReopenRejectedDriverDocument(ctx context.Context, id int32) (DriverDocument, error) {
+	row := q.db.QueryRow(ctx, reopenRejectedDriverDocument, id)
+	var i DriverDocument
+	err := row.Scan(
+		&i.ID,
+		&i.DriverID,
+		&i.DocumentType,
+		&i.StorageKey,
+		&i.Status,
+		&i.ContentType,
+		&i.SizeBytes,
+		&i.ChecksumSha256,
+		&i.CreatedAt,
+		&i.ReviewedAt,
+		&i.ReviewedBy,
+		&i.RejectionReason,
+		&i.ExpiresOn,
+		&i.ExpiryReminderSentAt,
+	)
+	return i, err
+}
+
 const reviewDriverDocument = `-- name: ReviewDriverDocument :one
 UPDATE driver_documents
-SET status = $2, reviewed_at = $3, reviewed_by = $4
+SET status = $2,
+    reviewed_at = $3,
+    reviewed_by = $4,
+    rejection_reason = $5,
+    expires_on = $6
 WHERE id = $1
   AND status = 'pending'
 RETURNING id, driver_id, document_type, storage_key, status, content_type,
-    size_bytes, checksum_sha256, created_at, reviewed_at, reviewed_by
+    size_bytes, checksum_sha256, created_at, reviewed_at, reviewed_by,
+    rejection_reason, expires_on, expiry_reminder_sent_at
 `
 
 type ReviewDriverDocumentParams struct {
-	ID         int32              `db:"id"`
-	Status     string             `db:"status"`
-	ReviewedAt pgtype.Timestamptz `db:"reviewed_at"`
-	ReviewedBy pgtype.Int4        `db:"reviewed_by"`
+	ID              int32              `db:"id"`
+	Status          string             `db:"status"`
+	ReviewedAt      pgtype.Timestamptz `db:"reviewed_at"`
+	ReviewedBy      pgtype.Int4        `db:"reviewed_by"`
+	RejectionReason string             `db:"rejection_reason"`
+	ExpiresOn       pgtype.Date        `db:"expires_on"`
 }
 
 func (q *Queries) ReviewDriverDocument(ctx context.Context, arg ReviewDriverDocumentParams) (DriverDocument, error) {
@@ -310,6 +481,8 @@ func (q *Queries) ReviewDriverDocument(ctx context.Context, arg ReviewDriverDocu
 		arg.Status,
 		arg.ReviewedAt,
 		arg.ReviewedBy,
+		arg.RejectionReason,
+		arg.ExpiresOn,
 	)
 	var i DriverDocument
 	err := row.Scan(
@@ -324,6 +497,9 @@ func (q *Queries) ReviewDriverDocument(ctx context.Context, arg ReviewDriverDocu
 		&i.CreatedAt,
 		&i.ReviewedAt,
 		&i.ReviewedBy,
+		&i.RejectionReason,
+		&i.ExpiresOn,
+		&i.ExpiryReminderSentAt,
 	)
 	return i, err
 }

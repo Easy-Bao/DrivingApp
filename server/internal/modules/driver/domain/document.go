@@ -74,6 +74,9 @@ type Document struct {
 	CreatedAt      time.Time
 	ReviewedAt     *time.Time
 	ReviewedBy     *int
+	Reason         string
+	ExpiresOn      *time.Time
+	RemindedAt     *time.Time
 }
 
 type Verification struct {
@@ -103,10 +106,14 @@ func (documentType Type) Label() string {
 	}
 }
 
-func ReviewNotice(documentType Type, status Status) (title, body string) {
+func ReviewNotice(documentType Type, status Status, reason string) (title, body string) {
 	label := documentType.Label()
 	if status == Approved {
-		return "Document approved", "Your " + label + " was approved."
+		return "Document approved", "Your " + label + " " + documentType.pastBe() + " approved."
 	}
-	return "Document needs attention", "Your " + label + " was not approved. Upload a clear, current copy from Documents."
+	body = "Your " + label + " " + documentType.pastBe() + " not approved."
+	if trimmed := strings.TrimSpace(reason); trimmed != "" {
+		body += " Reason: " + strings.TrimSuffix(trimmed, ".") + "."
+	}
+	return "Document needs attention", body + " Upload a clear, current copy from Documents."
 }

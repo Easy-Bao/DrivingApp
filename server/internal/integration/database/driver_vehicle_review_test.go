@@ -28,7 +28,8 @@ CREATE TABLE driver_documents (
     document_type text NOT NULL,
     status text NOT NULL,
     reviewed_at timestamptz,
-    reviewed_by integer
+    reviewed_by integer,
+    rejection_reason text NOT NULL DEFAULT ''
 );
 INSERT INTO users (id, role, is_verified) VALUES (1, 'driver', true), (2, 'driver', true);
 INSERT INTO driver_documents (id, driver_id, document_type, status, reviewed_at, reviewed_by) VALUES

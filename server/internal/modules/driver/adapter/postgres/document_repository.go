@@ -200,8 +200,9 @@ func (repository *DocumentRepository) Review(
 	ctx context.Context,
 	id int,
 	reviewerID int,
-	status domain.Status,
+	decision domain.ReviewDecision,
 ) (domain.Document, error) {
+	status := decision.Status
 	if err := repository.validate(); err != nil {
 		return domain.Document{}, err
 	}
@@ -220,10 +221,12 @@ func (repository *DocumentRepository) Review(
 	defer platformdatabase.Rollback(ctx, transaction)
 	txQueries := repository.queries.WithTx(transaction)
 	updated, err := txQueries.ReviewDriverDocument(ctx, databasepostgres.ReviewDriverDocumentParams{
-		ID:         documentID,
-		Status:     string(status),
-		ReviewedAt: pgutil.ToTimestamptz(time.Now().UTC()),
-		ReviewedBy: pgtype.Int4{Int32: dbReviewerID, Valid: true},
+		ID:              documentID,
+		Status:          string(status),
+		ReviewedAt:      pgutil.ToTimestamptz(time.Now().UTC()),
+		ReviewedBy:      pgtype.Int4{Int32: dbReviewerID, Valid: true},
+		RejectionReason: decision.Reason,
+		ExpiresOn:       toDate(decision.ExpiresOn),
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return repository.reviewMiss(ctx, documentID)
@@ -243,7 +246,7 @@ func (repository *DocumentRepository) Review(
 		}
 	}
 	reviewedType := domain.Type(updated.DocumentType)
-	title, body := domain.ReviewNotice(reviewedType, status)
+	title, body := domain.ReviewNotice(reviewedType, status, decision.Reason)
 	if err := txQueries.NotifyDriverDocumentReviewed(ctx, databasepostgres.NotifyDriverDocumentReviewedParams{
 		UserID: updated.DriverID,
 		Title:  title,
@@ -326,5 +329,155 @@ func fromPostgresDocument(item databasepostgres.DriverDocument) (domain.Document
 		reviewedBy := int(item.ReviewedBy.Int32)
 		document.ReviewedBy = &reviewedBy
 	}
+	document.Reason = item.RejectionReason
+	if item.ExpiresOn.Valid {
+		expiresOn := item.ExpiresOn.Time
+		document.ExpiresOn = &expiresOn
+	}
+	if item.ExpiryReminderSentAt.Valid {
+		remindedAt := item.ExpiryReminderSentAt.Time
+		document.RemindedAt = &remindedAt
+	}
 	return document, nil
+}
+
+func toDate(value *time.Time) pgtype.Date {
+	if value == nil {
+		return pgtype.Date{}
+	}
+	return pgtype.Date{Time: *value, Valid: true}
+}
+
+func (repository *DocumentRepository) Reopen(ctx context.Context, id int) (domain.Document, error) {
+	if err := repository.validate(); err != nil {
+		return domain.Document{}, err
+	}
+	documentID, err := pgutil.ToPositiveInt32(id, "document id")
+	if err != nil {
+		return domain.Document{}, err
+	}
+	current, err := repository.queries.GetDriverDocumentByID(ctx, documentID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return domain.Document{}, domain.ErrDocumentNotFound
+	}
+	if err != nil {
+		return domain.Document{}, fmt.Errorf("load driver document to reopen: %w", err)
+	}
+	transaction, err := repository.pool.Begin(ctx)
+	if err != nil {
+		return domain.Document{}, fmt.Errorf("begin driver document reopen transaction: %w", err)
+	}
+	defer platformdatabase.Rollback(ctx, transaction)
+	txQueries := repository.queries.WithTx(transaction)
+	if err := txQueries.LockDriverDocumentUploads(ctx, current.DriverID); err != nil {
+		return domain.Document{}, fmt.Errorf("lock driver document uploads: %w", err)
+	}
+	reopened, err := txQueries.ReopenRejectedDriverDocument(ctx, documentID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return domain.Document{}, domain.ErrNotReopenable
+	}
+	if err != nil {
+		return domain.Document{}, fmt.Errorf("reopen driver document: %w", err)
+	}
+	if err := transaction.Commit(ctx); err != nil {
+		return domain.Document{}, fmt.Errorf("commit driver document reopen: %w", err)
+	}
+	return fromPostgresDocument(reopened)
+}
+
+func (repository *DocumentRepository) RemindExpiry(
+	ctx context.Context,
+	id int,
+	sentAt time.Time,
+) (domain.Document, error) {
+	if err := repository.validate(); err != nil {
+		return domain.Document{}, err
+	}
+	documentID, err := pgutil.ToPositiveInt32(id, "document id")
+	if err != nil {
+		return domain.Document{}, err
+	}
+	transaction, err := repository.pool.Begin(ctx)
+	if err != nil {
+		return domain.Document{}, fmt.Errorf("begin expiry reminder transaction: %w", err)
+	}
+	defer platformdatabase.Rollback(ctx, transaction)
+	txQueries := repository.queries.WithTx(transaction)
+	reminded, err := txQueries.MarkDriverDocumentExpiryReminded(
+		ctx,
+		databasepostgres.MarkDriverDocumentExpiryRemindedParams{ID: documentID, SentAt: pgutil.ToTimestamptz(sentAt)},
+	)
+	if errors.Is(err, pgx.ErrNoRows) {
+		if _, lookupErr := repository.queries.GetDriverDocumentByID(ctx, documentID); errors.Is(lookupErr, pgx.ErrNoRows) {
+			return domain.Document{}, domain.ErrDocumentNotFound
+		}
+		return domain.Document{}, domain.ErrNoExpiryDate
+	}
+	if err != nil {
+		return domain.Document{}, fmt.Errorf("mark expiry reminder: %w", err)
+	}
+	if err := notifyExpiry(ctx, txQueries, reminded, sentAt); err != nil {
+		return domain.Document{}, err
+	}
+	if err := transaction.Commit(ctx); err != nil {
+		return domain.Document{}, fmt.Errorf("commit expiry reminder: %w", err)
+	}
+	return fromPostgresDocument(reminded)
+}
+
+func (repository *DocumentRepository) RemindDueExpiries(
+	ctx context.Context,
+	dueBy time.Time,
+	remindBefore time.Time,
+	sentAt time.Time,
+) (int, error) {
+	if err := repository.validate(); err != nil {
+		return 0, err
+	}
+	transaction, err := repository.pool.Begin(ctx)
+	if err != nil {
+		return 0, fmt.Errorf("begin expiry reminders transaction: %w", err)
+	}
+	defer platformdatabase.Rollback(ctx, transaction)
+	txQueries := repository.queries.WithTx(transaction)
+	reminded, err := txQueries.MarkDueDriverDocumentExpiryReminders(
+		ctx,
+		databasepostgres.MarkDueDriverDocumentExpiryRemindersParams{
+			SentAt:       pgutil.ToTimestamptz(sentAt),
+			DueBy:        pgtype.Date{Time: dueBy, Valid: true},
+			RemindBefore: pgutil.ToTimestamptz(remindBefore),
+		},
+	)
+	if err != nil {
+		return 0, fmt.Errorf("mark due expiry reminders: %w", err)
+	}
+	for _, document := range reminded {
+		if err := notifyExpiry(ctx, txQueries, document, sentAt); err != nil {
+			return 0, err
+		}
+	}
+	if err := transaction.Commit(ctx); err != nil {
+		return 0, fmt.Errorf("commit expiry reminders: %w", err)
+	}
+	return len(reminded), nil
+}
+
+func notifyExpiry(
+	ctx context.Context,
+	queries *databasepostgres.Queries,
+	document databasepostgres.DriverDocument,
+	today time.Time,
+) error {
+	if !document.ExpiresOn.Valid {
+		return domain.ErrNoExpiryDate
+	}
+	title, body := domain.ExpiryNotice(domain.Type(document.DocumentType), document.ExpiresOn.Time, today)
+	if err := queries.NotifyDriverDocumentReviewed(ctx, databasepostgres.NotifyDriverDocumentReviewedParams{
+		UserID: document.DriverID,
+		Title:  title,
+		Body:   body,
+	}); err != nil {
+		return fmt.Errorf("notify driver of document expiry: %w", err)
+	}
+	return nil
 }

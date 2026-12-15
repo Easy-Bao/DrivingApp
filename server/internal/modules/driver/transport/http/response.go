@@ -15,6 +15,9 @@ type DocumentResponse struct {
 	SizeBytes   int64         `json:"size_bytes"`
 	CreatedAt   time.Time     `json:"created_at"`
 	ReviewedAt  *time.Time    `json:"reviewed_at,omitempty"`
+	Reason      string        `json:"rejection_reason,omitempty"`
+	ExpiresOn   string        `json:"expires_on,omitempty"`
+	RemindedAt  *time.Time    `json:"expiry_reminder_sent_at,omitempty"`
 }
 
 func NewDocumentResponse(document domain.Document) DocumentResponse {
@@ -27,6 +30,9 @@ func NewDocumentResponse(document domain.Document) DocumentResponse {
 		SizeBytes:   document.SizeBytes,
 		CreatedAt:   document.CreatedAt,
 		ReviewedAt:  document.ReviewedAt,
+		Reason:      document.Reason,
+		ExpiresOn:   formatDate(document.ExpiresOn),
+		RemindedAt:  document.RemindedAt,
 	}
 }
 
@@ -40,4 +46,11 @@ func NewDocumentResponses(documents []domain.Document) []DocumentResponse {
 		responses = append(responses, NewDocumentResponse(document))
 	}
 	return responses
+}
+
+func formatDate(date *time.Time) string {
+	if date == nil {
+		return ""
+	}
+	return date.Format(time.DateOnly)
 }

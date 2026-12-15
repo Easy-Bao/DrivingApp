@@ -80,7 +80,7 @@ func (repository *documentRepositoryFake) Review(
 	_ context.Context,
 	id int,
 	reviewerID int,
-	status domain.Status,
+	decision domain.ReviewDecision,
 ) (domain.Document, error) {
 	document, ok := repository.documents[id]
 	if !ok {
@@ -90,11 +90,46 @@ func (repository *documentRepositoryFake) Review(
 		return domain.Document{}, domain.ErrDocumentFinalized
 	}
 	now := time.Now().UTC()
-	document.Status = status
+	document.Status = decision.Status
 	document.ReviewedAt = &now
 	document.ReviewedBy = &reviewerID
+	document.Reason = decision.Reason
+	document.ExpiresOn = decision.ExpiresOn
 	repository.documents[id] = document
 	return document, nil
+}
+
+func (repository *documentRepositoryFake) Reopen(_ context.Context, id int) (domain.Document, error) {
+	document, ok := repository.documents[id]
+	if !ok {
+		return domain.Document{}, domain.ErrDocumentNotFound
+	}
+	if document.Status != domain.Rejected {
+		return domain.Document{}, domain.ErrNotReopenable
+	}
+	document.Status = domain.Pending
+	document.ReviewedAt = nil
+	document.ReviewedBy = nil
+	document.Reason = ""
+	repository.documents[id] = document
+	return document, nil
+}
+
+func (repository *documentRepositoryFake) RemindExpiry(_ context.Context, id int, sentAt time.Time) (domain.Document, error) {
+	document, ok := repository.documents[id]
+	if !ok {
+		return domain.Document{}, domain.ErrDocumentNotFound
+	}
+	if document.Status != domain.Approved || document.ExpiresOn == nil {
+		return domain.Document{}, domain.ErrNoExpiryDate
+	}
+	document.RemindedAt = &sentAt
+	repository.documents[id] = document
+	return document, nil
+}
+
+func (repository *documentRepositoryFake) RemindDueExpiries(context.Context, time.Time, time.Time, time.Time) (int, error) {
+	return 0, nil
 }
 
 type documentStorageFake struct {
