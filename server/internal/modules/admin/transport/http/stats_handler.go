@@ -13,6 +13,7 @@ type Services struct {
 	Overview     *adminapp.OverviewService
 	Documents    *adminapp.DocumentService
 	Applications *adminapp.ApplicationService
+	Users        *adminapp.UserService
 }
 
 type Handler struct {
@@ -21,6 +22,7 @@ type Handler struct {
 	overview     *adminapp.OverviewService
 	documents    *adminapp.DocumentService
 	applications *adminapp.ApplicationService
+	users        *adminapp.UserService
 }
 
 func NewHandler(services Services) *Handler {
@@ -30,6 +32,7 @@ func NewHandler(services Services) *Handler {
 		overview:     services.Overview,
 		documents:    services.Documents,
 		applications: services.Applications,
+		users:        services.Users,
 	}
 }
 

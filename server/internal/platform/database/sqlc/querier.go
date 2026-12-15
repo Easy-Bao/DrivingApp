@@ -18,6 +18,7 @@ type Querier interface {
 	CancelBidSession(ctx context.Context, arg CancelBidSessionParams) (CancelBidSessionRow, error)
 	CancelPendingBidOffer(ctx context.Context, arg CancelPendingBidOfferParams) (BidOffer, error)
 	ClearReviewerName(ctx context.Context, passengerID int32) error
+	ClearUserSuspension(ctx context.Context, userID int32) error
 	CompleteRide(ctx context.Context, arg CompleteRideParams) (Ride, error)
 	CountActiveRidesForAcceptance(ctx context.Context, driverID pgtype.Int4) (int64, error)
 	CountActiveRidesForDriver(ctx context.Context, driverID pgtype.Int4) (int64, error)
@@ -72,6 +73,7 @@ type Querier interface {
 	GetDriverRealtimeAccess(ctx context.Context, arg GetDriverRealtimeAccessParams) (GetDriverRealtimeAccessRow, error)
 	GetDriverReviewByRideAndPassenger(ctx context.Context, arg GetDriverReviewByRideAndPassengerParams) (Review, error)
 	GetDriverStats(ctx context.Context, arg GetDriverStatsParams) (GetDriverStatsRow, error)
+	GetManagedUserState(ctx context.Context, arg GetManagedUserStateParams) (string, error)
 	GetNextExternalPrivateObjectForVerification(ctx context.Context, afterID int64) (GetNextExternalPrivateObjectForVerificationRow, error)
 	GetNextPrivateObjectForExternalStorageMigration(ctx context.Context) (GetNextPrivateObjectForExternalStorageMigrationRow, error)
 	GetOnlineDriverProfileForBidding(ctx context.Context, arg GetOnlineDriverProfileForBiddingParams) (GetOnlineDriverProfileForBiddingRow, error)
@@ -98,7 +100,9 @@ type Querier interface {
 	ListActiveRidesForDriver(ctx context.Context, driverID pgtype.Int4) ([]ListActiveRidesForDriverRow, error)
 	ListAdminDriverApplicants(ctx context.Context, arg ListAdminDriverApplicantsParams) ([]ListAdminDriverApplicantsRow, error)
 	ListAdminDriverDocuments(ctx context.Context, arg ListAdminDriverDocumentsParams) ([]ListAdminDriverDocumentsRow, error)
+	ListAdminDrivers(ctx context.Context, arg ListAdminDriversParams) ([]ListAdminDriversRow, error)
 	ListAdminOverviewBuckets(ctx context.Context, arg ListAdminOverviewBucketsParams) ([]ListAdminOverviewBucketsRow, error)
+	ListAdminRiders(ctx context.Context, rowLimit int32) ([]ListAdminRidersRow, error)
 	ListBidOffersBySession(ctx context.Context, sessionID int32) ([]BidOffer, error)
 	ListChatMessagesBefore(ctx context.Context, arg ListChatMessagesBeforeParams) ([]ChatMessage, error)
 	ListChatMessagesByRoom(ctx context.Context, arg ListChatMessagesByRoomParams) ([]ChatMessage, error)
@@ -148,6 +152,8 @@ type Querier interface {
 	MigrateChatRoomState(ctx context.Context, arg MigrateChatRoomStateParams) error
 	NotifyDriverDocumentReviewed(ctx context.Context, arg NotifyDriverDocumentReviewedParams) error
 	PassengerAvatarStorageKey(ctx context.Context, userID int32) (string, error)
+	ReactivateManagedUser(ctx context.Context, arg ReactivateManagedUserParams) (int32, error)
+	RecordUserSuspension(ctx context.Context, arg RecordUserSuspensionParams) error
 	RefreshDriverProfileRating(ctx context.Context, driverID int32) error
 	// One ordered statement locks the session's competing offers and, at
 	// capacity, the driver's offers elsewhere, so two acceptances that touch each
@@ -169,6 +175,8 @@ type Querier interface {
 	SetPrivateObjectExternalStorageKey(ctx context.Context, arg SetPrivateObjectExternalStorageKeyParams) (int64, error)
 	SetPrivateObjectExternalStorageVerifiedAt(ctx context.Context, arg SetPrivateObjectExternalStorageVerifiedAtParams) (int64, error)
 	StartRide(ctx context.Context, arg StartRideParams) (Ride, error)
+	SuspendManagedUser(ctx context.Context, arg SuspendManagedUserParams) (int32, error)
+	TakeSuspendedDriverOffline(ctx context.Context, driverID int32) error
 	TouchDriverOnlineLastSeen(ctx context.Context, userID int32) (int64, error)
 	UpdateDriverOnlineStatus(ctx context.Context, arg UpdateDriverOnlineStatusParams) (DriverProfile, error)
 	UpdateDriverProfile(ctx context.Context, arg UpdateDriverProfileParams) (DriverProfile, error)

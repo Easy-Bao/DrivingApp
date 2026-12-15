@@ -329,6 +329,7 @@ func buildApplicationModules(dependencies httpRouterDependencies) applicationMod
 			Overview:     adminapp.NewOverviewService(statsReader, config.ReportingLocation),
 			Documents:    adminapp.NewDocumentService(statsReader),
 			Applications: adminapp.NewApplicationService(statsReader),
+			Users:        adminapp.NewUserService(statsReader),
 		},
 		Verifier:   verifier,
 		Authorizer: adminAuthorizer,

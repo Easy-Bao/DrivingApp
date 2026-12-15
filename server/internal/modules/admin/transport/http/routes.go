@@ -1,6 +1,7 @@
 package http
 
 import (
+	"github.com/Easy-Bao/DrivingApp/server/internal/modules/admin/domain"
 	"github.com/Easy-Bao/DrivingApp/server/internal/platform/api"
 	"github.com/Easy-Bao/DrivingApp/server/internal/platform/httpx/middleware"
 	"github.com/Easy-Bao/DrivingApp/server/internal/platform/security"
@@ -38,4 +39,10 @@ func (router *Router) RegisterRoutes(mux chi.Router) {
 	admin.Get(api.V1Prefix+"/admin/documents/queue", router.handler.DriverDocuments)
 	admin.Get(api.V1Prefix+"/admin/driver-applications", router.handler.DriverApplications)
 	admin.Get(api.V1Prefix+"/admin/driver-applications/{id}", router.handler.DriverApplication)
+	admin.Get(api.V1Prefix+"/admin/drivers", router.handler.Drivers)
+	admin.Get(api.V1Prefix+"/admin/riders", router.handler.Riders)
+	admin.Post(api.V1Prefix+"/admin/drivers/{id}/suspend", router.handler.suspend(domain.ManagedDriverRole))
+	admin.Post(api.V1Prefix+"/admin/drivers/{id}/reactivate", router.handler.reactivate(domain.ManagedDriverRole))
+	admin.Post(api.V1Prefix+"/admin/riders/{id}/suspend", router.handler.suspend(domain.ManagedRiderRole))
+	admin.Post(api.V1Prefix+"/admin/riders/{id}/reactivate", router.handler.reactivate(domain.ManagedRiderRole))
 }

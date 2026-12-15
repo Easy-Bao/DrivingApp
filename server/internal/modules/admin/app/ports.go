@@ -16,4 +16,5 @@ type Store interface {
 	OverviewReader
 	DocumentReader
 	ApplicationReader
+	UserStore
 }

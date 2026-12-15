@@ -273,6 +273,13 @@ type User struct {
 	UpdatedAt     pgtype.Timestamptz `db:"updated_at"`
 }
 
+type UserSuspension struct {
+	UserID      int32              `db:"user_id"`
+	Reason      string             `db:"reason"`
+	SuspendedAt pgtype.Timestamptz `db:"suspended_at"`
+	SuspendedBy pgtype.Int4        `db:"suspended_by"`
+}
+
 type WalletLedger struct {
 	ID               int32              `db:"id"`
 	DriverID         int32              `db:"driver_id"`
