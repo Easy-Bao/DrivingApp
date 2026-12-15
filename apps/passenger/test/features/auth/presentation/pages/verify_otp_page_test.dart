@@ -101,4 +101,40 @@ void main() {
       expect(find.text('Email verified.'), findsNothing);
     },
   );
+
+  testWidgets('hides a wrong code message once the code is edited', (
+    tester,
+  ) async {
+    final authRepository = _AuthRepository();
+    when(
+      () => authRepository.verifyOtp(
+        email: 'passenger@example.com',
+        code: '123456',
+      ),
+    ).thenAnswer(
+      (_) async => const Err(InvalidVerificationCodeFailure('Wrong code.')),
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.main,
+        home: VerifyOtpPage(
+          email: 'passenger@example.com',
+          verifyOtpBloc: VerifyOtpBloc(authRepository),
+        ),
+      ),
+    );
+    await tester.pump();
+    final codeInput = find.byType(EditableText);
+
+    await tester.enterText(codeInput, '123456');
+    await tester.pump();
+    await tester.tap(find.text('Verify code'));
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Wrong code.'), findsOneWidget);
+
+    await tester.enterText(codeInput, '12345');
+    await tester.pump();
+    expect(find.text('Wrong code.'), findsNothing);
+  });
 }

@@ -62,5 +62,16 @@ void main() {
     await tester.pump();
 
     expect(find.text('Wrong code.'), findsOneWidget);
+
+    await tester.enterText(
+      find.descendant(
+        of: find.byKey(const ValueKey<String>('driver-verify-code')),
+        matching: find.byType(EditableText),
+      ),
+      '12345',
+    );
+    await tester.pump();
+
+    expect(find.text('Wrong code.'), findsNothing);
   });
 }

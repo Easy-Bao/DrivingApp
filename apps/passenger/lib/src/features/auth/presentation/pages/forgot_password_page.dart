@@ -34,6 +34,7 @@ class _ForgotPasswordPageContentState
 
   final _emailFocus = FocusNode();
   String? _emailError;
+  String? _dismissedError;
   String _submittedEmail = '';
 
   @override
@@ -43,11 +44,20 @@ class _ForgotPasswordPageContentState
     super.dispose();
   }
 
+  void _clearResetError(BuildContext context) {
+    final state = BlocProvider.of<ForgotPasswordBloc>(context).state;
+    if (state is ForgotPasswordFailure &&
+        state.errorMessage != _dismissedError) {
+      setState(() => _dismissedError = state.errorMessage);
+    }
+  }
+
   void _submitResetLink(BuildContext context) {
     if (BlocProvider.of<ForgotPasswordBloc>(context).state
         is ForgotPasswordLoading) {
       return;
     }
+    _dismissedError = null;
     final email = _emailController.text.trim();
     setState(() => _emailError = authFormValidator.email(email));
     if (_emailError != null) {
@@ -105,6 +115,7 @@ class _ForgotPasswordPageContentState
                 if (_emailError != null) {
                   setState(() => _emailError = null);
                 }
+                _clearResetError(context);
               },
               onSubmitted: (_) => _submitResetLink(context),
               decoration: InputDecoration(
@@ -116,12 +127,15 @@ class _ForgotPasswordPageContentState
               duration: AppMotion.resolveDuration(context, AppMotion.fast),
               curve: AppMotion.easeOut,
               alignment: Alignment.topCenter,
-              child: state is ForgotPasswordFailure
+              child:
+                  state is ForgotPasswordFailure &&
+                      state.errorMessage != _dismissedError
                   ? Padding(
                       padding: const EdgeInsets.only(top: AppSpacing.md),
                       child: AppErrorBanner(
                         message: state.errorMessage,
                         onRetry: () => _submitResetLink(context),
+                        onDismiss: () => _clearResetError(context),
                       ),
                     )
                   : const SizedBox.shrink(),

@@ -36,6 +36,11 @@ void main() {
       greaterThan(tester.getBottomLeft(find.byType(TextField)).dy),
     );
     expect(tester.takeException(), isNull);
+
+    await tester.enterText(find.byType(TextField), 'driver@example.co');
+    await tester.pumpAndSettle();
+
+    expect(find.text('Something went wrong. Try again.'), findsNothing);
   });
   testWidgets('rejects malformed email addresses without calling repository', (
     tester,

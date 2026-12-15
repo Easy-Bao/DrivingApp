@@ -35,6 +35,7 @@ class const _VerifyEmailContent({required this.email}) extends StatefulWidget {
 class _VerifyEmailContentState extends State<_VerifyEmailContent> {
   final TextEditingController _codeController = TextEditingController();
   final FocusNode _focusNode = FocusNode();
+  String? _dismissedError;
 
   @override
   void initState() {
@@ -51,9 +52,18 @@ class _VerifyEmailContentState extends State<_VerifyEmailContent> {
     super.dispose();
   }
 
-  void _onCodeChanged() => setState(() {});
+  static String? _errorOf(VerifyEmailState state) => switch (state) {
+    VerifyEmailFailure(:final message) => message,
+    VerifyEmailResendFailure(:final message) => message,
+    _ => null,
+  };
+
+  void _onCodeChanged() => setState(() {
+    _dismissedError = _errorOf(BlocProvider.of<VerifyEmailBloc>(context).state);
+  });
 
   void _verify(String code) {
+    _dismissedError = null;
     FocusScope.of(context).unfocus();
     BlocProvider.of<VerifyEmailBloc>(context)
         .add(VerifyEmailSubmitted(email: widget.email, code: code));
@@ -85,11 +95,8 @@ class _VerifyEmailContentState extends State<_VerifyEmailContent> {
       builder: (context, state) {
         final isVerifying = state is VerifyEmailVerifying;
         final busy = isVerifying || state is VerifyEmailResending;
-        final error = switch (state) {
-          VerifyEmailFailure(:final message) => message,
-          VerifyEmailResendFailure(:final message) => message,
-          _ => null,
-        };
+        final stateError = _errorOf(state);
+        final error = stateError == _dismissedError ? null : stateError;
         final seconds = state.secondsRemaining;
         final canResend = state.canResend;
         final hasFullCode = _codeController.text.length == 6;
@@ -141,9 +148,11 @@ class _VerifyEmailContentState extends State<_VerifyEmailContent> {
                 TextButton(
                   key: const ValueKey<String>('driver-verify-resend'),
                   onPressed: canResend && !busy
-                      ? () =>
-                            BlocProvider.of<VerifyEmailBloc>(context)
-                                .add(VerifyEmailResendRequested(widget.email))
+                      ? () {
+                          _dismissedError = null;
+                          BlocProvider.of<VerifyEmailBloc>(context)
+                              .add(VerifyEmailResendRequested(widget.email));
+                        }
                       : null,
                   child: Text(
                     state is VerifyEmailResending

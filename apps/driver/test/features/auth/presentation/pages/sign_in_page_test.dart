@@ -70,6 +70,17 @@ void main() {
       expect(find.byType(AppErrorBanner), findsOneWidget);
       expect(find.text('Incorrect email or password.'), findsOneWidget);
 
+      await tester.enterText(find.byType(TextField).last, 'password12');
+      await tester.pumpAndSettle();
+
+      expect(find.byType(AppErrorBanner), findsNothing);
+
+      await tester.enterText(find.byType(TextField).last, 'password123');
+      await tester.tap(find.text('Sign in'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Incorrect email or password.'), findsOneWidget);
+
       await bloc.close();
     },
   );

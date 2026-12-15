@@ -101,4 +101,41 @@ void main() {
       },
     );
   }
+
+  testWidgets('hides the sign in error once the details are edited', (
+    tester,
+  ) async {
+    final repository = _AuthRepository();
+    when(
+      () => repository.authenticate(
+        email: any(named: 'email'),
+        password: any(named: 'password'),
+        rememberMe: any(named: 'rememberMe'),
+      ),
+    ).thenAnswer((_) async => const Err(InvalidCredentialsFailure()));
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.main,
+        home: SignInPage(signInBloc: SignInBloc(repository)),
+      ),
+    );
+    await tester.enterText(
+      find.byType(TextField).at(0),
+      'passenger@example.com',
+    );
+    await tester.enterText(find.byType(TextField).at(1), 'test-password');
+    await tester.ensureVisible(find.text('Sign in'));
+    await tester.tap(find.text('Sign in'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AppErrorBanner), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField).at(1), 'test-passwor');
+    await tester.pumpAndSettle();
+    expect(find.byType(AppErrorBanner), findsNothing);
+
+    await tester.ensureVisible(find.text('Sign in'));
+    await tester.tap(find.text('Sign in'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AppErrorBanner), findsOneWidget);
+  });
 }

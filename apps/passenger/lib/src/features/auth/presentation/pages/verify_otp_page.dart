@@ -46,6 +46,7 @@ class const _VerifyOtpPageContent({
 class _VerifyOtpPageContentState extends State<_VerifyOtpPageContent> {
   final TextEditingController _otpController = TextEditingController();
   final FocusNode _focusNode = FocusNode();
+  String? _dismissedError;
 
   @override
   void initState() {
@@ -61,11 +62,20 @@ class _VerifyOtpPageContentState extends State<_VerifyOtpPageContent> {
     super.dispose();
   }
 
+  static String? _errorOf(VerifyOtpState state) => switch (state) {
+    VerifyOtpFailure(:final errorMessage) => errorMessage,
+    VerifyOtpResendFailure(:final errorMessage) => errorMessage,
+    _ => null,
+  };
+
   void _onOtpChanged() {
-    setState(() {});
+    setState(() {
+      _dismissedError = _errorOf(BlocProvider.of<VerifyOtpBloc>(context).state);
+    });
   }
 
   void _triggerVerify(String code) {
+    _dismissedError = null;
     FocusScope.of(context).unfocus();
     BlocProvider.of<VerifyOtpBloc>(context)
         .add(VerifyOtpSubmitted(email: widget.email, code: code));
@@ -102,11 +112,8 @@ class _VerifyOtpPageContentState extends State<_VerifyOtpPageContent> {
       },
       builder: (context, state) {
         final busy = state is VerifyOtpLoading || state is VerifyOtpResending;
-        final error = state is VerifyOtpFailure
-            ? state.errorMessage
-            : state is VerifyOtpResendFailure
-            ? state.errorMessage
-            : null;
+        final stateError = _errorOf(state);
+        final error = stateError == _dismissedError ? null : stateError;
         final seconds = state.secondsRemaining;
         final canResend = state.canResend;
         return AppAuthLayout(
@@ -156,8 +163,12 @@ class _VerifyOtpPageContentState extends State<_VerifyOtpPageContent> {
                 ),
                 TextButton(
                   onPressed: canResend && !busy
-                      ? () => BlocProvider.of<VerifyOtpBloc>(context)
-                            .add(VerifyOtpResendRequested(email: widget.email))
+                      ? () {
+                          _dismissedError = null;
+                          BlocProvider.of<VerifyOtpBloc>(
+                            context,
+                          ).add(VerifyOtpResendRequested(email: widget.email));
+                        }
                       : null,
                   child: Text(
                     state is VerifyOtpResending

@@ -50,6 +50,7 @@ class _SigninPageContentState extends State<_SigninPageContent> {
   late bool _showSessionExpiredNotice = widget.sessionExpired;
   String? _emailError;
   String? _passwordError;
+  String? _dismissedError;
 
   @override
   void didUpdateWidget(covariant _SigninPageContent oldWidget) {
@@ -68,8 +69,16 @@ class _SigninPageContentState extends State<_SigninPageContent> {
     super.dispose();
   }
 
+  void _clearSignInError(BuildContext context) {
+    final state = BlocProvider.of<SignInBloc>(context).state;
+    if (state is SignInFailure && state.errorMessage != _dismissedError) {
+      setState(() => _dismissedError = state.errorMessage);
+    }
+  }
+
   void _submitSignIn(BuildContext context) {
     if (BlocProvider.of<SignInBloc>(context).state is SignInLoading) return;
+    _dismissedError = null;
     FocusScope.of(context).unfocus();
     final email = _emailController.text.trim();
     final password = _passwordController.text;
@@ -168,10 +177,12 @@ class _SigninPageContentState extends State<_SigninPageContent> {
                     ),
                     const SizedBox(height: AppSpacing.lg),
                   ],
-                  if (state is SignInFailure) ...[
+                  if (state is SignInFailure &&
+                      state.errorMessage != _dismissedError) ...[
                     AppErrorBanner(
                       message: state.errorMessage,
                       onRetry: () => _submitSignIn(context),
+                      onDismiss: () => _clearSignInError(context),
                     ),
                     const SizedBox(height: AppSpacing.lg),
                   ],
@@ -200,6 +211,7 @@ class _SigninPageContentState extends State<_SigninPageContent> {
                       if (_emailError != null) {
                         setState(() => _emailError = null);
                       }
+                      _clearSignInError(context);
                     },
                     decoration: InputDecoration(
                       hintText: 'you@example.com',
@@ -223,6 +235,7 @@ class _SigninPageContentState extends State<_SigninPageContent> {
                       if (_passwordError != null) {
                         setState(() => _passwordError = null);
                       }
+                      _clearSignInError(context);
                     },
                     decoration: InputDecoration(
                       hintText: 'Enter your password',

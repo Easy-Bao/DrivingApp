@@ -43,6 +43,7 @@ class _SigninPageContentState extends State<_SigninPageContent> {
   bool _rememberMe = false;
   String? _emailError;
   String? _passwordError;
+  String? _dismissedError;
 
   @override
   void dispose() {
@@ -53,8 +54,16 @@ class _SigninPageContentState extends State<_SigninPageContent> {
     super.dispose();
   }
 
+  void _clearSignInError(BuildContext context) {
+    final state = BlocProvider.of<SignInBloc>(context).state;
+    if (state is SignInFailure && state.errorMessage != _dismissedError) {
+      setState(() => _dismissedError = state.errorMessage);
+    }
+  }
+
   void _submitSignIn(BuildContext context) {
     if (BlocProvider.of<SignInBloc>(context).state is SignInLoading) return;
+    _dismissedError = null;
     FocusScope.of(context).unfocus();
     final email = _emailController.text.trim();
     final password = _passwordController.text;
@@ -131,12 +140,15 @@ class _SigninPageContentState extends State<_SigninPageContent> {
               duration: AppMotion.resolveDuration(context, AppMotion.fast),
               curve: AppMotion.easeOut,
               alignment: Alignment.topCenter,
-              child: state is SignInFailure
+              child:
+                  state is SignInFailure &&
+                      state.errorMessage != _dismissedError
                   ? Padding(
                       padding: const EdgeInsets.only(bottom: AppSpacing.lg),
                       child: AppErrorBanner(
                         message: state.errorMessage,
                         onRetry: () => _submitSignIn(context),
+                        onDismiss: () => _clearSignInError(context),
                       ),
                     )
                   : const SizedBox.shrink(),
@@ -163,6 +175,7 @@ class _SigninPageContentState extends State<_SigninPageContent> {
                       if (_emailError != null) {
                         setState(() => _emailError = null);
                       }
+                      _clearSignInError(context);
                     },
                     decoration: InputDecoration(
                       hintText: 'you@example.com',
@@ -186,6 +199,7 @@ class _SigninPageContentState extends State<_SigninPageContent> {
                       if (_passwordError != null) {
                         setState(() => _passwordError = null);
                       }
+                      _clearSignInError(context);
                     },
                     decoration: InputDecoration(
                       hintText: 'Enter your password',
