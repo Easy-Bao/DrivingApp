@@ -4,26 +4,33 @@ import { useRouter } from 'vue-router'
 import {
   BaseSelect,
   EmptyTableRow,
+  LoadErrorBanner,
   PageHeader,
   SearchField,
   StatusBadge,
   TablePagination,
+  formatTimestamp,
   useDataTable,
   type BadgeTone,
 } from '@/shared'
-import { useDriverApplications, type DriverApplication } from '@/features/users'
+import {
+  useDriverApplications,
+  type ApplicationStatus,
+  type DriverApplication,
+} from '@/features/users'
 
 const router = useRouter()
-const { applications } = useDriverApplications()
+const { applications, hasMore, loaded, loading, error, refresh } = useDriverApplications()
 
 const searchQuery = ref('')
-const statusFilter = ref<'ALL' | 'Pending Review' | 'Approved' | 'Rejected'>('ALL')
+const statusFilter = ref<'ALL' | ApplicationStatus>('ALL')
 
 const statusOptions = [
   { label: 'All Statuses', value: 'ALL' },
   { label: 'Pending Review', value: 'Pending Review' },
+  { label: 'Needs Re-upload', value: 'Needs Re-upload' },
+  { label: 'Incomplete', value: 'Incomplete' },
   { label: 'Approved', value: 'Approved' },
-  { label: 'Rejected', value: 'Rejected' },
 ]
 
 const filteredApplications = computed(() => {
@@ -32,13 +39,12 @@ const filteredApplications = computed(() => {
     const matchesStatus = statusFilter.value === 'ALL' || application.status === statusFilter.value
     const matchesQuery =
       !query ||
-      application.id.toLowerCase().includes(query) ||
+      application.ref.toLowerCase().includes(query) ||
       application.applicant.toLowerCase().includes(query) ||
+      application.email.toLowerCase().includes(query) ||
       application.phone.toLowerCase().includes(query) ||
-      application.city.toLowerCase().includes(query) ||
-      application.barangay.toLowerCase().includes(query) ||
-      application.vehicle.plate.toLowerCase().includes(query) ||
-      application.vehicle.model.toLowerCase().includes(query)
+      application.plate.toLowerCase().includes(query) ||
+      application.vehicleType.toLowerCase().includes(query)
     return matchesStatus && matchesQuery
   })
 })
@@ -65,7 +71,8 @@ function resetFilters() {
 
 function getStatusTone(status: DriverApplication['status']): BadgeTone {
   if (status === 'Approved') return 'success'
-  if (status === 'Rejected') return 'danger'
+  if (status === 'Needs Re-upload') return 'danger'
+  if (status === 'Incomplete') return 'neutral'
   return 'warning'
 }
 
@@ -78,8 +85,10 @@ function navigateToDetails(id: string) {
   <div class="space-y-6">
     <PageHeader
       title="Driver Applications"
-      description="Review and verify pending driver onboarding and document updates."
+      description="New drivers and their licence, vehicle papers and face photo."
     />
+
+    <LoadErrorBanner :message="error" :retrying="loading" @retry="refresh()" />
 
     <div class="bg-white border border-neutral-200 overflow-hidden rounded-xl shadow-card">
       <div
@@ -89,7 +98,7 @@ function navigateToDetails(id: string) {
           <div class="w-full sm:w-64">
             <SearchField
               v-model="searchQuery"
-              placeholder="Search applicant, plate, barangay..."
+              placeholder="Search name, email, plate..."
               aria-label="Search driver applications"
             />
           </div>
@@ -102,19 +111,19 @@ function navigateToDetails(id: string) {
         <span
           class="px-2.5 py-1.5 bg-neutral-50 border border-neutral-300 text-xs font-semibold tabular-nums text-neutral-800 self-start lg:self-auto rounded-lg"
         >
-          Pending: {{ pendingCount }}
+          Pending: {{ pendingCount }}{{ hasMore ? '+' : '' }}
         </span>
       </div>
 
       <div class="overflow-x-auto">
-        <table class="w-full min-w-[840px] text-left text-xs">
+        <table class="w-full min-w-[840px] text-left text-xs" :aria-busy="loading && !loaded">
           <thead class="bg-neutral-50 text-neutral-500 uppercase border-b border-neutral-100">
             <tr>
-              <th class="py-3 px-4">Application ID</th>
+              <th class="py-3 px-4">Driver ID</th>
               <th class="py-3 px-4">Applicant</th>
-              <th class="py-3 px-4">Submitted</th>
-              <th class="py-3 px-4">Service Area</th>
-              <th class="py-3 px-4">Vehicle &amp; Body No.</th>
+              <th class="py-3 px-4">Signed Up</th>
+              <th class="py-3 px-4">Vehicle</th>
+              <th class="py-3 px-4">Documents</th>
               <th class="py-3 px-4">Status</th>
               <th class="py-3 px-4 text-right">Action</th>
             </tr>
@@ -126,42 +135,25 @@ function navigateToDetails(id: string) {
               class="hover:bg-neutral-50/50 transition-colors"
             >
               <td class="py-3 px-4 font-mono font-bold text-neutral-900 whitespace-nowrap">
-                {{ application.id }}
+                {{ application.ref }}
               </td>
               <td class="py-3 px-4">
-                <div class="flex items-center space-x-2.5">
-                  <img
-                    :src="application.facePhotoUrl"
-                    :alt="application.applicant"
-                    class="w-7 h-7 object-cover bg-neutral-900 border border-neutral-300 shrink-0 rounded-lg"
-                  />
-                  <div>
-                    <span class="font-semibold text-neutral-900 block">{{
-                      application.applicant
-                    }}</span>
-                    <span class="text-[11px] text-neutral-500 font-mono">{{
-                      application.phone
-                    }}</span>
-                  </div>
-                </div>
+                <span class="font-semibold text-neutral-900 block">{{
+                  application.applicant
+                }}</span>
+                <span class="text-[11px] text-neutral-500 font-mono">{{ application.phone }}</span>
               </td>
-              <td class="py-3 px-4 whitespace-nowrap">
-                <div class="font-medium text-neutral-900">{{ application.appliedDate }}</div>
-                <div class="text-[11px] text-neutral-500">{{ application.appliedTime }}</div>
-              </td>
-              <td class="py-3 px-4">
-                <div class="font-semibold text-neutral-900">{{ application.city }}</div>
-                <div class="text-[11px] text-neutral-500">
-                  {{ application.barangay }}, {{ application.province }}
-                </div>
+              <td class="py-3 px-4 whitespace-nowrap text-neutral-600">
+                {{ formatTimestamp(application.appliedAt) }}
               </td>
               <td class="py-3 px-4">
                 <div class="font-semibold text-neutral-900">
-                  {{ application.vehicle.make }} {{ application.vehicle.model }}
+                  {{ application.vehicleType || '—' }}
                 </div>
-                <div class="text-[11px] text-neutral-500 font-mono">
-                  {{ application.vehicle.plate }} · {{ application.vehicle.bodyNumber }}
-                </div>
+                <div class="text-[11px] text-neutral-500 font-mono">{{ application.plate }}</div>
+              </td>
+              <td class="py-3 px-4 tabular-nums text-neutral-700">
+                {{ application.approvedCount }} of 3 approved
               </td>
               <td class="py-3 px-4 whitespace-nowrap">
                 <StatusBadge
@@ -189,7 +181,7 @@ function navigateToDetails(id: string) {
             <EmptyTableRow
               v-if="paginatedApplications.length === 0"
               :colspan="7"
-              title="No matching driver applications"
+              :title="loaded ? 'No matching driver applications' : 'Loading applications…'"
               :show-reset="hasActiveFilters"
               @reset="resetFilters"
             />

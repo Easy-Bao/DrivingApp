@@ -1,95 +1,90 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { mount } from '@vue/test-utils'
-import { resetSettingsForTesting, useAuditLogs } from '@/features/settings'
-import { resetUsersForTesting } from '@/features/users'
+import { flushPromises, mount } from '@vue/test-utils'
+import { resetSettingsForTesting } from '@/features/settings'
 import DriverApplicationDetailsPage from '@/pages/users/driver-applications/[id].vue'
+import {
+  applicationPayload,
+  installFakeApplicationServer,
+} from '../../../support/fake-application-server'
 
-const routeState = { params: { id: 'APP-901' } }
+const routeState = { params: { id: '32' } }
 
 vi.mock('vue-router', () => ({
   useRoute: () => routeState,
-  useRouter: () => ({
-    back: vi.fn(),
-    push: vi.fn(),
-  }),
+  useRouter: () => ({ back: vi.fn(), push: vi.fn() }),
   RouterLink: true,
 }))
 
+function button(wrapper: ReturnType<typeof mount>, text: string) {
+  return wrapper.findAll('button').find((candidate) => candidate.text() === text)
+}
+
 describe('DriverApplicationDetailsPage', () => {
   beforeEach(() => {
-    routeState.params.id = 'APP-901'
+    routeState.params.id = '32'
     resetSettingsForTesting()
-    resetUsersForTesting()
   })
 
-  it('renders driver application details, back button, vehicle info, and allows approval via modal', async () => {
+  it('shows the applicant and documents and approves with expiry dates', async () => {
+    const server = installFakeApplicationServer([applicationPayload()])
     const wrapper = mount(DriverApplicationDetailsPage)
-    const { logs } = useAuditLogs()
+    await flushPromises()
 
-    expect(wrapper.text()).toContain('Back')
-    expect(wrapper.text()).toContain('Application APP-901')
+    expect(wrapper.text()).toContain('DRV-32')
     expect(wrapper.text()).toContain('Brandon Lee')
-    expect(wrapper.text()).toContain('+63 917 111 2233')
-    expect(wrapper.text()).toContain('6184-ND')
-    expect(wrapper.text()).toContain('Bajaj')
-    expect(wrapper.text()).toContain('Bao-Bao')
-    expect(wrapper.text()).toContain('A1')
-    expect(wrapper.text()).toContain('View License')
-    expect(wrapper.text()).toContain('NBI')
+    expect(wrapper.text()).toContain('Tricycle')
+    expect(wrapper.text()).toContain('Driver license')
+    expect(wrapper.text()).toContain('Face photo')
 
-    const approveBtn = wrapper
+    await wrapper
       .findAll('button')
-      .find((b) => b.text().includes('Approve & Activate Driver'))
-    expect(approveBtn).toBeDefined()
-    await approveBtn!.trigger('click')
-    expect(wrapper.text()).toContain('Approve Driver Application')
+      .filter((b) => b.text() === 'View')[0]!
+      .trigger('click')
+    await flushPromises()
+    expect(wrapper.find('img[alt="Driver license from Brandon Lee"]').exists()).toBe(true)
 
-    const confirmBtn = wrapper
-      .findAll('button')
-      .find((b) => b.text().includes('Confirm & Activate Driver'))
-    expect(confirmBtn).toBeDefined()
-    await confirmBtn!.trigger('click')
+    await button(wrapper, 'Approve Application')!.trigger('click')
+    expect(button(wrapper, 'Approve and Verify')!.attributes('disabled')).toBeDefined()
+    await wrapper.find('[data-test="expiry-driver_license"]').setValue('2029-08-15')
+    await wrapper.find('[data-test="expiry-vehicle_registration"]').setValue('2027-03-01')
+    await button(wrapper, 'Approve and Verify')!.trigger('click')
+    await flushPromises()
 
-    expect(wrapper.text()).toContain(
-      'Application approved. Driver credentials and dispatch access active.',
-    )
-    expect(logs.value[0]?.action).toBe('DRIVER_APPLICATION_APPROVED')
+    expect(server.reviews).toHaveLength(3)
+    expect(wrapper.text()).toContain('Brandon Lee is verified and can go online.')
+    expect(wrapper.text()).toContain('Verified. This driver can go online.')
+    expect(button(wrapper, 'Approve Application')).toBeUndefined()
   })
 
-  it('opens front/back license viewer, rejects application with reason, and handles unknown IDs', async () => {
+  it('rejects one document with a reason', async () => {
+    const server = installFakeApplicationServer([applicationPayload()])
     const wrapper = mount(DriverApplicationDetailsPage)
-    const { logs } = useAuditLogs()
+    await flushPromises()
 
-    const viewLicenseBtn = wrapper.findAll('button').find((b) => b.text().includes('View License'))
-    expect(viewLicenseBtn).toBeDefined()
-    await viewLicenseBtn!.trigger('click')
-    expect(wrapper.text()).toContain('Front Side')
-
-    const backSideBtn = wrapper.findAll('button').find((b) => b.text().includes('Back Side'))
-    expect(backSideBtn).toBeDefined()
-    await backSideBtn!.trigger('click')
-    expect(wrapper.text()).toContain('lto_license_back_brandon_lee.png')
-
-    const closeModalBtn = wrapper
+    await wrapper
       .findAll('button')
-      .find((b) => b.attributes('aria-label') === 'Close')
-    await closeModalBtn?.trigger('click')
+      .filter((b) => b.text() === 'Reject')[2]!
+      .trigger('click')
+    expect(button(wrapper, 'Confirm Rejection')!.attributes('disabled')).toBeDefined()
+    await wrapper.find('#application-rejection-note').setValue('Remove sunglasses')
+    await button(wrapper, 'Confirm Rejection')!.trigger('click')
+    await flushPromises()
 
-    const rejectBtn = wrapper.findAll('button').find((b) => b.text().includes('Reject Application'))
-    expect(rejectBtn).toBeDefined()
-    await rejectBtn!.trigger('click')
+    expect(server.reviews[0]).toEqual({
+      id: 3,
+      body: { status: 'rejected', reason: 'Remove sunglasses' },
+    })
+    expect(wrapper.text()).toContain('Remove sunglasses')
+    expect(wrapper.text()).toContain('Waiting for the driver to upload a new copy.')
+  })
 
-    const confirmRejectBtn = wrapper
-      .findAll('button')
-      .find((b) => b.text().includes('Confirm Rejection'))
-    expect(confirmRejectBtn).toBeDefined()
-    await confirmRejectBtn!.trigger('click')
+  it('says when no driver matches the id', async () => {
+    routeState.params.id = '999'
+    installFakeApplicationServer([applicationPayload()])
+    const wrapper = mount(DriverApplicationDetailsPage)
+    await flushPromises()
 
-    expect(wrapper.text()).toContain('Application rejected:')
-    expect(logs.value[0]?.action).toBe('DRIVER_APPLICATION_REJECTED')
-
-    routeState.params.id = 'APP-DOES-NOT-EXIST'
-    const missingWrapper = mount(DriverApplicationDetailsPage)
-    expect(missingWrapper.text()).toContain('Application Not Found')
+    expect(wrapper.text()).toContain('Application Not Found')
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false)
   })
 })

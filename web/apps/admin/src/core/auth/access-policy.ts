@@ -53,7 +53,7 @@ export const ROUTE_ACCESS_POLICY: readonly RoutePolicyRule[] = [
   },
 ]
 
-const SAFE_PARAM_PATTERN = /^[A-Za-z0-9_-]{3,48}$/
+const SAFE_PARAM_PATTERN = /^[A-Za-z0-9_-]{1,48}$/
 const CONTROL_CHAR_PATTERN = /[\u0000-\u001F\u007F]/
 
 export function sanitizeRedirectPath(candidate: unknown, fallback = '/dashboard/overview'): string {

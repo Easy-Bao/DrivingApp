@@ -16,20 +16,12 @@ import {
   useToast,
 } from '@/shared'
 import {
+  REJECTION_GROUNDS,
   useDocumentContent,
   useVerificationDocuments,
   type DriverDocumentRecord,
   type VerificationChecklist,
 } from '@/features/documents'
-
-const REJECTION_GROUNDS = [
-  'Photo is blurry or hard to read',
-  'Name does not match the driver',
-  'Document has expired',
-  'Wrong document uploaded',
-  'Plate number does not match the vehicle',
-  'Face is not clearly visible',
-]
 
 const { pendingDocs, hasMore, loaded, loading, error, refresh, verifyDocument, rejectDocument } =
   useVerificationDocuments()

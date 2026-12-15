@@ -96,6 +96,9 @@ describe('router security guards', () => {
 
     await router.push('/users/driver-applications/<script>')
     expect(router.currentRoute.value.name).toBe('/[...path]')
+
+    await router.push('/users/driver-applications/32')
+    expect(router.currentRoute.value.name).toBe('/users/driver-applications/[id]')
   })
 
   it('enforces role-based authorization boundaries across operations, configuration, and governance', async () => {

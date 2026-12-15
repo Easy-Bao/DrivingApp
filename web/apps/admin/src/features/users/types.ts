@@ -1,47 +1,39 @@
+export type ApplicationStatus = 'Pending Review' | 'Needs Re-upload' | 'Incomplete' | 'Approved'
+
+export type ApplicationDocumentStatus = 'pending' | 'approved' | 'rejected'
+
+export interface ApplicationDocument {
+  id: number
+  type: string
+  docType: string
+  status: ApplicationDocumentStatus
+  contentType: string
+  submittedAt: string
+  rejectionReason: string
+  expiresOn: string | null
+  needsExpiry: boolean
+}
+
+export interface ApplicationDocumentSlot {
+  type: string
+  docType: string
+  document: ApplicationDocument | null
+}
+
 export interface DriverApplication {
   id: string
+  driverId: number
+  ref: string
   applicant: string
   email: string
   phone: string
-  appliedDate: string
-  appliedTime: string
-  city: string
-  province: string
-  barangay: string
-  facePhotoUrl: string
-  licenseNumber: string
-  licenseType: string
-  licenseExpiry: string
-  licenseCodes: string
-  licenseFrontDoc: string
-  licenseBackDoc: string
-  vehicle: {
-    type: string
-    make: string
-    model: string
-    year: number
-    plate: string
-    color: string
-    bodyNumber: string
-    todaFranchise: string
-    mtopNumber: string
-    engineNumber: string
-    chassisNumber: string
-    orNumber: string
-    crNumber: string
-    orDoc: string
-    crDoc: string
-    insurancePolicy: string
-    inspectionDoc: string
-  }
-  backgroundStatus: 'Passed' | 'Pending' | 'Review Required'
-  clearanceType: string
-  clearanceNumber: string
-  clearanceDoc: string
-  backgroundProvider: string
-  backgroundNotes: string
-  rejectionReason?: string
-  status: 'Pending Review' | 'Approved' | 'Rejected'
+  vehicleType: string
+  plate: string
+  appliedAt: string
+  accountStatus: string
+  status: ApplicationStatus
+  slots: ApplicationDocumentSlot[]
+  approvedCount: number
 }
 
 export type DriverStatus = 'Active' | 'Low Balance (Locked)' | 'Suspended'

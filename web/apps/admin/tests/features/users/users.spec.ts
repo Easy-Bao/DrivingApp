@@ -3,7 +3,6 @@ import { startSessionForTesting } from '@/core'
 import { resetSettingsForTesting, useAuditLogs, usePlatformConfig } from '@/features/settings'
 import {
   resetUsersForTesting,
-  useDriverApplications,
   useDrivers,
   useOperators,
   useRiders,
@@ -14,50 +13,6 @@ describe('features/users domain & composables', () => {
   beforeEach(() => {
     resetSettingsForTesting()
     resetUsersForTesting()
-  })
-
-  it('prevents plate number collisions between pending applicants and active fleet drivers', () => {
-    const { applications } = useDriverApplications()
-    const { drivers } = useDrivers()
-
-    const app901 = applications.value.find((item) => item.id === 'APP-901')
-    const drv101 = drivers.value.find((item) => item.id === 'DRV-101')
-    expect(app901?.vehicle.plate).toBe('6184-ND')
-    expect(drv101?.vehicle).toContain('1284-ND')
-
-    const extractPlate = (vehicleText: string) =>
-      /Plate:\s*([A-Z0-9-]+)/i.exec(vehicleText)?.[1] ?? ''
-    const activePlates = new Set(drivers.value.map((d) => extractPlate(d.vehicle)).filter(Boolean))
-    const pendingPlates = applications.value
-      .filter((app) => app.status === 'Pending Review')
-      .map((app) => app.vehicle.plate)
-
-    for (const plate of pendingPlates) {
-      expect(activePlates.has(plate)).toBe(false)
-    }
-  })
-
-  it('enforces pending-only transitions and audit trails for driver applications', () => {
-    startSessionForTesting('fleet')
-    const { applications, approveApplication, rejectApplication } = useDriverApplications()
-    const { logs } = useAuditLogs()
-
-    const approveOk = approveApplication('APP-901')
-    expect(approveOk.ok).toBe(true)
-    expect(applications.value.find((a) => a.id === 'APP-901')?.status).toBe('Approved')
-    expect(logs.value[0]?.action).toBe('DRIVER_APPLICATION_APPROVED')
-    expect(logs.value[0]?.actor).toBe('Fleet Operator')
-
-    const doubleApprove = approveApplication('APP-901')
-    expect(doubleApprove.ok).toBe(false)
-
-    const blankReject = rejectApplication('APP-902', '  ')
-    expect(blankReject.ok).toBe(false)
-
-    const rejectOk = rejectApplication('APP-902', 'Expired LTO Official Receipt')
-    expect(rejectOk.ok).toBe(true)
-    expect(applications.value.find((a) => a.id === 'APP-902')?.status).toBe('Rejected')
-    expect(logs.value[0]?.action).toBe('DRIVER_APPLICATION_REJECTED')
   })
 
   it('tracks integer centavo wallets against live platform threshold and logs driver suspensions', () => {

@@ -1,6 +1,6 @@
-export { buildDocumentPreviewSvg } from '@/features/documents/domain/document-preview'
 export { isDocumentExpired } from '@/features/documents/domain/expiry'
 export {
+  REJECTION_GROUNDS,
   REMINDER_COOLDOWN_DAYS,
   documentLabel,
   toDocumentRecord,
@@ -13,6 +13,7 @@ export {
   useRejectedDocuments,
   useVerificationDocuments,
 } from '@/features/documents/composables/use-documents'
+export { submitDocumentReview } from '@/features/documents/data/documents-api'
 export type {
   DriverDocumentListPayload,
   DriverDocumentPayload,

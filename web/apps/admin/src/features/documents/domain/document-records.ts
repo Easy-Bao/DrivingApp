@@ -8,6 +8,15 @@ import { getDaysUntilIsoDate } from '@/shared'
 
 export const REMINDER_COOLDOWN_DAYS = 7
 
+export const REJECTION_GROUNDS = [
+  'Photo is blurry or hard to read',
+  'Name does not match the driver',
+  'Document has expired',
+  'Wrong document uploaded',
+  'Plate number does not match the vehicle',
+  'Face is not clearly visible',
+]
+
 const DOCUMENT_LABELS: Record<string, string> = {
   driver_license: 'Driver license',
   vehicle_registration: 'Vehicle papers (OR/CR)',

@@ -39,13 +39,3 @@ export interface VerificationChecklist {
 export type DocumentActionResult =
   | { ok: true; message: string; count?: number }
   | { ok: false; error: string }
-
-export interface DocumentPreviewInput {
-  docId: string
-  title: string
-  holder: string
-  authority: string
-  plateOrRef: string
-  side?: 'Front' | 'Back'
-  subtitle?: string
-}

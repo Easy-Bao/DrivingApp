@@ -1,19 +1,30 @@
-import { resetDriverApplicationsForTesting } from '@/features/users/composables/use-driver-applications'
 import { resetDriversForTesting } from '@/features/users/composables/use-drivers'
 import { resetRidersForTesting } from '@/features/users/composables/use-riders'
 import { resetStaffForTesting } from '@/features/users/composables/use-staff'
 
 export {
-  default as ApplicationDocumentViewerModal,
-  type ApplicationViewerDocument,
-} from '@/features/users/components/ApplicationDocumentViewerModal.vue'
-export { default as ApplicationDecisionModals } from '@/features/users/components/ApplicationDecisionModals.vue'
-export { default as ApplicationProfileSections } from '@/features/users/components/ApplicationProfileSections.vue'
-export { useDriverApplications } from '@/features/users/composables/use-driver-applications'
+  APPLICATIONS_REFRESH_MS,
+  useDriverApplication,
+  useDriverApplications,
+} from '@/features/users/composables/use-driver-applications'
+export {
+  REQUIRED_APPLICATION_DOCUMENTS,
+  pendingDocuments,
+  toDriverApplication,
+} from '@/features/users/domain/applications'
+export type {
+  ApplicationDocumentPayload,
+  DriverApplicationListPayload,
+  DriverApplicationPayload,
+} from '@/features/users/data/applications-api'
 export { useDrivers } from '@/features/users/composables/use-drivers'
 export { useRiders } from '@/features/users/composables/use-riders'
 export { useOperators, useRoles } from '@/features/users/composables/use-staff'
 export type {
+  ApplicationDocument,
+  ApplicationDocumentSlot,
+  ApplicationDocumentStatus,
+  ApplicationStatus,
   DriverApplication,
   DriverRecord,
   DriverStatus,
@@ -27,7 +38,6 @@ export type {
 } from '@/features/users/types'
 
 export function resetUsersForTesting(): void {
-  resetDriverApplicationsForTesting()
   resetDriversForTesting()
   resetRidersForTesting()
   resetStaffForTesting()
