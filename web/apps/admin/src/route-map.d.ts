@@ -199,13 +199,6 @@ declare module 'vue-router/auto-routes' {
       Record<never, never>,
       | never
     >,
-    '/payments/refunds': RouteRecordInfo<
-      '/payments/refunds',
-      '/payments/refunds',
-      Record<never, never>,
-      Record<never, never>,
-      | never
-    >,
     '/payments/settlements/': RouteRecordInfo<
       '/payments/settlements/',
       '/payments/settlements',
@@ -216,20 +209,6 @@ declare module 'vue-router/auto-routes' {
     '/payments/settlements/[id]': RouteRecordInfo<
       '/payments/settlements/[id]',
       '/payments/settlements/:id',
-      { id: ParamValue<true> },
-      { id: ParamValue<false> },
-      | never
-    >,
-    '/payments/topups/': RouteRecordInfo<
-      '/payments/topups/',
-      '/payments/topups',
-      Record<never, never>,
-      Record<never, never>,
-      | never
-    >,
-    '/payments/topups/[id]': RouteRecordInfo<
-      '/payments/topups/[id]',
-      '/payments/topups/:id',
       { id: ParamValue<true> },
       { id: ParamValue<false> },
       | never
@@ -607,14 +586,6 @@ declare module 'vue-router/auto-routes' {
       pathParamNames:
         | never
     }
-    'src/pages/payments/refunds.vue': {
-      routes:
-        | '/payments/refunds'
-      views:
-        | never
-      pathParamNames:
-        | never
-    }
     'src/pages/payments/settlements/index.vue': {
       routes:
         | '/payments/settlements/'
@@ -626,22 +597,6 @@ declare module 'vue-router/auto-routes' {
     'src/pages/payments/settlements/[id].vue': {
       routes:
         | '/payments/settlements/[id]'
-      views:
-        | never
-      pathParamNames:
-        | 'id'
-    }
-    'src/pages/payments/topups/index.vue': {
-      routes:
-        | '/payments/topups/'
-      views:
-        | never
-      pathParamNames:
-        | never
-    }
-    'src/pages/payments/topups/[id].vue': {
-      routes:
-        | '/payments/topups/[id]'
       views:
         | never
       pathParamNames:

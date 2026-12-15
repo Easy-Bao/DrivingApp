@@ -96,13 +96,3 @@ export function validateMerchantReference(reference: string): string | null {
   }
   return null
 }
-
-export function validateWalletAdjustment(amountCentavos: number, reason: string): string | null {
-  if (!Number.isFinite(amountCentavos) || amountCentavos <= 0) {
-    return 'Adjustment amount must be greater than zero.'
-  }
-  if (!reason.trim()) {
-    return 'Provide a mandatory ledger audit note before applying adjustment.'
-  }
-  return null
-}

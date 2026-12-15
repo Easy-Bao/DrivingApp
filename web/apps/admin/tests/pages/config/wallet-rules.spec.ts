@@ -3,7 +3,6 @@ import { mount } from '@vue/test-utils'
 import { resetSettingsForTesting, useAuditLogs, usePlatformConfig } from '@/features/settings'
 import { resetPaymentsForTesting } from '@/features/payments'
 import WalletRulesPage from '@/pages/config/wallet-rules.vue'
-import WalletPage from '@/pages/payments/wallet.vue'
 
 describe('config/wallet-rules page', () => {
   beforeEach(() => {
@@ -11,7 +10,7 @@ describe('config/wallet-rules page', () => {
     resetPaymentsForTesting()
   })
 
-  it('validates thresholds, saves wallet rules with audit trail, and syncs live into Wallets', async () => {
+  it('validates thresholds and saves wallet rules with an audit trail', async () => {
     const wrapper = mount(WalletRulesPage)
     const { config } = usePlatformConfig()
     const { logs } = useAuditLogs()
@@ -36,10 +35,6 @@ describe('config/wallet-rules page', () => {
 
     expect(config.value.minWalletBalanceCentavos).toBe(20000)
     expect(logs.value[0]?.action).toBe('WALLET_POLICY_UPDATED')
-
-    const walletPage = mount(WalletPage)
-    expect(walletPage.text()).toContain('₱200.00 dispatch threshold')
-    expect(walletPage.text()).toContain('₱100.00')
   })
 
   it('restores default wallet thresholds cleanly', async () => {

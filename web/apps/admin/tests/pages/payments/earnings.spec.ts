@@ -1,29 +1,46 @@
-import { beforeEach, describe, expect, it } from 'vitest'
-import { mount } from '@vue/test-utils'
-import { resetPaymentsForTesting } from '@/features/payments'
+import { describe, expect, it } from 'vitest'
+import { flushPromises, mount } from '@vue/test-utils'
 import EarningsPage from '@/pages/payments/earnings.vue'
+import {
+  driverEarningsPayload,
+  installFakePaymentsServer,
+} from '../../support/fake-payments-server'
 
 describe('payments/earnings page', () => {
-  beforeEach(() => {
-    resetPaymentsForTesting()
-  })
-
-  it('renders basis-point commission rates, filters by driver, and exports CSV', async () => {
+  it('shows live earnings for drivers with trips by default', async () => {
+    installFakePaymentsServer({
+      earnings: [
+        driverEarningsPayload(),
+        driverEarningsPayload({
+          driver_id: 32,
+          name: 'Nora Santos',
+          completed_trips: 0,
+          paid_trips: 0,
+          gross_paid: 0,
+          commission_paid: 0,
+          payout_paid: 0,
+          unconfirmed_trips: 0,
+          unconfirmed_amount: 0,
+          last_trip_at: null,
+        }),
+      ],
+    })
     const wrapper = mount(EarningsPage)
+    await flushPromises()
 
-    expect(wrapper.text()).toContain('Rodelio Cruz')
-    expect(wrapper.text()).toContain('₱4,680.00')
-    expect(wrapper.text()).toContain('(15%)')
-    expect(wrapper.text()).toContain('(12%)')
+    expect(wrapper.text()).toContain('Brandon Lee')
+    expect(wrapper.text()).not.toContain('Nora Santos')
+    expect(wrapper.text()).toContain('6 / 17')
+    expect(wrapper.text()).toContain('₱171.68')
+    expect(wrapper.text()).toContain('₱145.96')
+    expect(wrapper.text()).toContain('11 · ₱323.32')
 
-    await wrapper.find('input[aria-label="Search driver earnings"]').setValue('Bautista')
-    expect(wrapper.text()).toContain('Reynaldo Bautista')
-    expect(wrapper.text()).not.toContain('Rodelio Cruz')
-
+    await wrapper.find('button[aria-label="Filter drivers by trip activity"]').trigger('click')
     await wrapper
-      .findAll('button')
-      .find((b) => b.text().includes('Export CSV'))!
+      .findAll('[role="option"]')
+      .find((option) => option.text() === 'All Drivers')!
       .trigger('click')
-    expect(HTMLAnchorElement.prototype.click).toHaveBeenCalledTimes(1)
+    expect(wrapper.text()).toContain('Nora Santos')
+    expect(wrapper.text()).toContain('No trips yet')
   })
 })

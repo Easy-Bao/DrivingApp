@@ -4,88 +4,89 @@ import {
   BaseSelect,
   EmptyTableRow,
   exportToCsv,
-  formatBpsAsPercent,
   formatCentavos,
+  formatTimestamp,
+  LoadErrorBanner,
   PageHeader,
   SearchField,
   StatusBadge,
   TablePagination,
   useDataTable,
 } from '@/shared'
-import {
-  computeDriverTakeHomeCentavos,
-  computePlatformCommissionCentavos,
-  useDriverEarnings,
-} from '@/features/payments'
-import type { DriverWalletStanding } from '@/features/payments'
+import { useDriverEarnings } from '@/features/payments'
 
-const { earnings } = useDriverEarnings()
+const { earnings, hasMore, loaded, loading, error, refresh } = useDriverEarnings()
 
 const searchQuery = ref('')
-const standingFilter = ref<'All' | DriverWalletStanding>('All')
+const activityFilter = ref<'all' | 'active' | 'unconfirmed'>('active')
 
 const filteredEarnings = computed(() => {
   const query = searchQuery.value.trim().toLowerCase()
   return earnings.value.filter((row) => {
     const matchesQuery =
       !query ||
+      row.name.toLowerCase().includes(query) ||
       row.id.toLowerCase().includes(query) ||
-      row.driver.toLowerCase().includes(query) ||
+      row.phone.toLowerCase().includes(query) ||
       row.plateNumber.toLowerCase().includes(query)
-    const matchesStanding =
-      standingFilter.value === 'All' || row.walletStatus === standingFilter.value
-    return matchesQuery && matchesStanding
+    const matchesActivity =
+      activityFilter.value === 'all' ||
+      (activityFilter.value === 'active' && row.completedTrips > 0) ||
+      (activityFilter.value === 'unconfirmed' && row.unconfirmedTrips > 0)
+    return matchesQuery && matchesActivity
   })
 })
 
 const hasActiveFilters = computed(
-  () => searchQuery.value.trim().length > 0 || standingFilter.value !== 'All',
+  () => searchQuery.value.trim().length > 0 || activityFilter.value !== 'all',
 )
 
 const { currentPage, itemsPerPage, paginatedItems } = useDataTable(filteredEarnings, {
   initialPageSize: 10,
-  resetDeps: [searchQuery, standingFilter],
+  resetDeps: [searchQuery, activityFilter],
 })
 
 const totalGrossCentavos = computed(() =>
-  filteredEarnings.value.reduce((sum, row) => sum + row.cashGrossCentavos, 0),
+  filteredEarnings.value.reduce((sum, row) => sum + row.grossPaidCentavos, 0),
 )
 const totalCommissionCentavos = computed(() =>
-  filteredEarnings.value.reduce((sum, row) => sum + computePlatformCommissionCentavos(row), 0),
+  filteredEarnings.value.reduce((sum, row) => sum + row.commissionPaidCentavos, 0),
 )
-const totalDriverTakeHomeCentavos = computed(() =>
-  filteredEarnings.value.reduce((sum, row) => sum + computeDriverTakeHomeCentavos(row), 0),
+const totalPayoutCentavos = computed(() =>
+  filteredEarnings.value.reduce((sum, row) => sum + row.payoutPaidCentavos, 0),
 )
 
 function resetFilters() {
   searchQuery.value = ''
-  standingFilter.value = 'All'
+  activityFilter.value = 'all'
 }
 
-function exportEarningsCsv() {
+function exportCsv() {
   exportToCsv(
     'easyride-driver-earnings',
     [
-      'ID',
+      'Driver ID',
       'Driver',
-      'Plate / TODA',
-      'Trips',
-      'Cash Gross PHP',
-      'Commission Rate',
-      'Platform Commission PHP',
-      'Driver Take-Home PHP',
-      'Wallet Standing',
+      'Plate',
+      'Completed Trips',
+      'Paid Trips',
+      'Fares Paid PHP',
+      'Commission PHP',
+      'Driver Earnings PHP',
+      'Unconfirmed Trips',
+      'Unconfirmed PHP',
     ],
     filteredEarnings.value.map((row) => [
       row.id,
-      row.driver,
+      row.name,
       row.plateNumber,
-      String(row.trips),
-      (row.cashGrossCentavos / 100).toFixed(2),
-      formatBpsAsPercent(row.commissionBps),
-      (computePlatformCommissionCentavos(row) / 100).toFixed(2),
-      (computeDriverTakeHomeCentavos(row) / 100).toFixed(2),
-      row.walletStatus,
+      row.completedTrips,
+      row.paidTrips,
+      (row.grossPaidCentavos / 100).toFixed(2),
+      (row.commissionPaidCentavos / 100).toFixed(2),
+      (row.payoutPaidCentavos / 100).toFixed(2),
+      row.unconfirmedTrips,
+      (row.unconfirmedCentavos / 100).toFixed(2),
     ]),
   )
 }
@@ -94,27 +95,29 @@ function exportEarningsCsv() {
 <template>
   <div class="space-y-6">
     <PageHeader
-      title="Driver Earnings & Take-Home"
-      description="Track driver-retained cash fares versus prepaid platform commission deductions by TODA tier."
+      title="Driver Earnings"
+      description="Fares, commission and take-home for each driver, from trips with confirmed cash."
     />
+
+    <LoadErrorBanner :message="error" :retrying="loading" @retry="refresh()" />
 
     <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
       <div class="bg-white border border-neutral-200 p-4 rounded-xl shadow-card">
-        <span class="text-xs font-medium text-neutral-500">Cash Gross Collected</span>
+        <span class="text-xs font-medium text-neutral-500">Fares Paid</span>
         <div class="text-xl font-bold font-mono tabular-nums text-neutral-900 mt-1">
           {{ formatCentavos(totalGrossCentavos) }}
         </div>
       </div>
       <div class="bg-white border border-neutral-200 p-4 rounded-xl shadow-card">
-        <span class="text-xs font-medium text-neutral-500">Platform Commission Deducted</span>
+        <span class="text-xs font-medium text-neutral-500">Commission</span>
         <div class="text-xl font-bold font-mono tabular-nums text-neutral-900 mt-1">
           {{ formatCentavos(totalCommissionCentavos) }}
         </div>
       </div>
       <div class="bg-white border border-neutral-200 p-4 rounded-xl shadow-card">
-        <span class="text-xs font-medium text-neutral-500">Net Driver Cash Retained</span>
+        <span class="text-xs font-medium text-neutral-500">Driver Take-Home</span>
         <div class="text-xl font-bold font-mono tabular-nums text-neutral-900 mt-1">
-          {{ formatCentavos(totalDriverTakeHomeCentavos) }}
+          {{ formatCentavos(totalPayoutCentavos) }}
         </div>
       </div>
     </div>
@@ -125,19 +128,18 @@ function exportEarningsCsv() {
       >
         <SearchField
           v-model="searchQuery"
-          placeholder="Search driver, ID, or plate..."
+          placeholder="Search driver, ID, phone or plate..."
           aria-label="Search driver earnings"
           class="md:w-80"
         />
-
         <div class="flex flex-wrap items-center gap-2">
           <BaseSelect
-            v-model="standingFilter"
-            aria-label="Filter by wallet standing"
+            v-model="activityFilter"
+            aria-label="Filter drivers by trip activity"
             :options="[
-              { label: 'All Wallet Standings', value: 'All' },
-              { label: 'Prepaid Credit Active', value: 'Prepaid Credit Active' },
-              { label: 'Low Prepaid Wallet', value: 'Low Prepaid Wallet' },
+              { label: 'All Drivers', value: 'all' },
+              { label: 'With Trips', value: 'active' },
+              { label: 'Unconfirmed Cash', value: 'unconfirmed' },
             ]"
           />
           <button
@@ -151,7 +153,7 @@ function exportEarningsCsv() {
           <button
             type="button"
             class="px-3 py-1.5 border border-neutral-300 bg-white text-neutral-700 text-xs font-medium hover:bg-neutral-50 cursor-pointer press"
-            @click="exportEarningsCsv"
+            @click="exportCsv"
           >
             Export CSV
           </button>
@@ -159,17 +161,18 @@ function exportEarningsCsv() {
       </div>
 
       <div class="overflow-x-auto">
-        <table class="min-w-[840px] w-full text-left text-xs">
+        <table class="min-w-[900px] w-full text-left text-xs" :aria-busy="loading && !loaded">
           <thead
             class="bg-neutral-50 text-neutral-500 uppercase border-b border-neutral-100 font-semibold"
           >
             <tr>
-              <th class="py-3 px-4">Driver &amp; Unit</th>
-              <th class="py-3 px-4">Trips</th>
-              <th class="py-3 px-4">Cash Gross Collected</th>
-              <th class="py-3 px-4">Platform Commission</th>
-              <th class="py-3 px-4">Driver Net Take-Home</th>
-              <th class="py-3 px-4">Wallet Standing</th>
+              <th class="py-3 px-4">Driver</th>
+              <th class="py-3 px-4 text-right">Trips</th>
+              <th class="py-3 px-4 text-right">Fares Paid</th>
+              <th class="py-3 px-4 text-right">Commission</th>
+              <th class="py-3 px-4 text-right">Take-Home</th>
+              <th class="py-3 px-4">Unconfirmed</th>
+              <th class="py-3 px-4">Last Trip</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-neutral-100">
@@ -179,34 +182,40 @@ function exportEarningsCsv() {
               class="hover:bg-neutral-50/70 transition-colors"
             >
               <td class="py-3 px-4">
-                <div class="font-semibold text-neutral-900">{{ row.driver }}</div>
+                <div class="font-semibold text-neutral-900">{{ row.name }}</div>
                 <div class="text-[11px] font-mono text-neutral-500">
-                  {{ row.id }} · {{ row.plateNumber }}
+                  {{ [row.id, row.plateNumber].filter(Boolean).join(' · ') }}
                 </div>
               </td>
-              <td class="py-3 px-4 font-mono tabular-nums text-neutral-800">{{ row.trips }}</td>
-              <td class="py-3 px-4 font-mono font-bold tabular-nums text-neutral-900">
-                {{ formatCentavos(row.cashGrossCentavos) }}
+              <td class="py-3 px-4 text-right font-mono tabular-nums text-neutral-700">
+                {{ row.paidTrips }} / {{ row.completedTrips }}
               </td>
-              <td class="py-3 px-4 font-mono tabular-nums text-neutral-700">
-                {{ formatCentavos(computePlatformCommissionCentavos(row)) }}
-                <span class="text-neutral-500">({{ formatBpsAsPercent(row.commissionBps) }})</span>
+              <td class="py-3 px-4 text-right font-mono font-bold tabular-nums text-neutral-900">
+                {{ formatCentavos(row.grossPaidCentavos) }}
               </td>
-              <td class="py-3 px-4 font-mono font-bold tabular-nums text-neutral-900">
-                {{ formatCentavos(computeDriverTakeHomeCentavos(row)) }}
+              <td class="py-3 px-4 text-right font-mono tabular-nums text-neutral-700">
+                {{ formatCentavos(row.commissionPaidCentavos) }}
+              </td>
+              <td class="py-3 px-4 text-right font-mono font-bold tabular-nums text-neutral-900">
+                {{ formatCentavos(row.payoutPaidCentavos) }}
               </td>
               <td class="py-3 px-4">
                 <StatusBadge
-                  :label="row.walletStatus"
-                  :tone="row.walletStatus === 'Prepaid Credit Active' ? 'success' : 'warning'"
+                  v-if="row.unconfirmedTrips > 0"
+                  :label="`${row.unconfirmedTrips} · ${formatCentavos(row.unconfirmedCentavos)}`"
+                  tone="warning"
                 />
+                <span v-else class="text-neutral-400">None</span>
+              </td>
+              <td class="py-3 px-4 text-neutral-600">
+                {{ formatTimestamp(row.lastTripAt) || 'No trips yet' }}
               </td>
             </tr>
             <EmptyTableRow
               v-if="paginatedItems.length === 0"
-              :colspan="6"
-              title="No matching earnings summaries"
-              description="No driver earnings records match the current search or wallet status."
+              :colspan="7"
+              :title="loading && !loaded ? 'Loading driver earnings...' : 'No matching drivers'"
+              :description="loading && !loaded ? '' : 'Change the filters to see other drivers.'"
               :show-reset="hasActiveFilters"
               @reset="resetFilters"
             />
@@ -219,6 +228,9 @@ function exportEarningsCsv() {
         :total-items="filteredEarnings.length"
         :items-per-page="itemsPerPage"
       />
+      <p v-if="hasMore" class="px-4 pb-3 text-[11px] text-neutral-500">
+        Showing the 200 most recently active drivers.
+      </p>
     </div>
   </div>
 </template>

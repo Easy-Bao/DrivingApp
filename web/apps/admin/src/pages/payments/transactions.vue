@@ -1,69 +1,58 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import {
-  BaseSelect,
   EmptyTableRow,
   exportToCsv,
   formatCentavos,
+  formatTimestamp,
+  LoadErrorBanner,
   PageHeader,
   SearchField,
-  StatusBadge,
   TablePagination,
   useDataTable,
 } from '@/shared'
-import { useWalletTransactions } from '@/features/payments'
-import type { LedgerEntryType } from '@/features/payments'
+import { useWalletLedger } from '@/features/payments'
 
-const { transactions } = useWalletTransactions()
+const { entries, hasMore, loaded, loading, error, refresh } = useWalletLedger()
 
 const searchQuery = ref('')
-const typeFilter = ref<'All' | LedgerEntryType>('All')
 
-const filteredTransactions = computed(() => {
+const filteredEntries = computed(() => {
   const query = searchQuery.value.trim().toLowerCase()
-  return transactions.value.filter((entry) => {
-    const matchesQuery =
-      !query ||
+  if (!query) return entries.value
+  return entries.value.filter(
+    (entry) =>
       entry.id.toLowerCase().includes(query) ||
-      entry.referenceId.toLowerCase().includes(query) ||
-      entry.driver.toLowerCase().includes(query) ||
-      entry.method.toLowerCase().includes(query)
-    const matchesType = typeFilter.value === 'All' || entry.type === typeFilter.value
-    return matchesQuery && matchesType
-  })
+      entry.tripId.toLowerCase().includes(query) ||
+      entry.driverId.toLowerCase().includes(query) ||
+      entry.driverName.toLowerCase().includes(query),
+  )
 })
 
-const hasActiveFilters = computed(
-  () => searchQuery.value.trim().length > 0 || typeFilter.value !== 'All',
+const { currentPage, itemsPerPage, paginatedItems } = useDataTable(filteredEntries, {
+  initialPageSize: 15,
+  resetDeps: [searchQuery],
+})
+
+const totalCreditedCentavos = computed(() =>
+  entries.value.reduce((sum, entry) => sum + entry.amountCentavos, 0),
+)
+const totalCommissionCentavos = computed(() =>
+  entries.value.reduce((sum, entry) => sum + entry.commissionCentavos, 0),
 )
 
-const { currentPage, itemsPerPage, paginatedItems } = useDataTable(filteredTransactions, {
-  initialPageSize: 10,
-  resetDeps: [searchQuery, typeFilter],
-})
-
-function resetFilters() {
-  searchQuery.value = ''
-  typeFilter.value = 'All'
-}
-
-function formatSignedCentavos(direction: 'credit' | 'debit', amountCentavos: number): string {
-  return `${direction === 'credit' ? '+' : '-'}${formatCentavos(amountCentavos)}`
-}
-
-function exportTransactionsCsv() {
+function exportCsv() {
   exportToCsv(
-    'easyride-wallet-ledger-transactions',
-    ['Entry ID', 'Reference ID', 'Driver', 'Type', 'Method', 'Signed PHP', 'Status', 'Timestamp'],
-    filteredTransactions.value.map((entry) => [
+    'easyride-wallet-ledger',
+    ['Entry', 'Trip', 'Driver', 'Kind', 'Driver Credit PHP', 'Commission PHP', 'Recorded'],
+    filteredEntries.value.map((entry) => [
       entry.id,
-      entry.referenceId,
-      entry.driver,
-      entry.type,
-      entry.method,
-      `${entry.direction === 'credit' ? '+' : '-'}${(entry.amountCentavos / 100).toFixed(2)}`,
-      entry.status,
-      entry.timestamp,
+      entry.tripId,
+      `${entry.driverName} (${entry.driverId})`,
+      entry.kind,
+      (entry.amountCentavos / 100).toFixed(2),
+      (entry.commissionCentavos / 100).toFixed(2),
+      entry.createdAt,
     ]),
   )
 }
@@ -72,9 +61,26 @@ function exportTransactionsCsv() {
 <template>
   <div class="space-y-6">
     <PageHeader
-      title="Transactions Ledger"
-      description="Inspect every prepaid driver commission deduction, QRPh top-up settlement, and operator override."
+      title="Wallet Ledger"
+      description="Every credit to a driver wallet, with the commission kept on that trip."
     />
+
+    <LoadErrorBanner :message="error" :retrying="loading" @retry="refresh()" />
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div class="bg-white border border-neutral-200 p-4 rounded-xl shadow-card">
+        <span class="text-xs font-medium text-neutral-500">Credited to Drivers</span>
+        <div class="text-xl font-bold font-mono tabular-nums text-neutral-900 mt-1">
+          {{ formatCentavos(totalCreditedCentavos) }}
+        </div>
+      </div>
+      <div class="bg-white border border-neutral-200 p-4 rounded-xl shadow-card">
+        <span class="text-xs font-medium text-neutral-500">Commission Kept</span>
+        <div class="text-xl font-bold font-mono tabular-nums text-neutral-900 mt-1">
+          {{ formatCentavos(totalCommissionCentavos) }}
+        </div>
+      </div>
+    </div>
 
     <div class="bg-white border border-neutral-200 overflow-hidden rounded-xl shadow-card">
       <div
@@ -82,55 +88,31 @@ function exportTransactionsCsv() {
       >
         <SearchField
           v-model="searchQuery"
-          placeholder="Search entry ID, reference, driver, or rail..."
-          aria-label="Search wallet ledger transactions"
+          placeholder="Search entry, trip or driver..."
+          aria-label="Search wallet ledger"
           class="md:w-80"
         />
-
-        <div class="flex flex-wrap items-center gap-2">
-          <BaseSelect
-            v-model="typeFilter"
-            aria-label="Filter by ledger entry type"
-            :options="[
-              { label: 'All Ledger Types', value: 'All' },
-              { label: 'Commission Deduction', value: 'Commission Deduction' },
-              { label: 'QRPh Wallet Top-Up', value: 'QRPh Wallet Top-Up' },
-              { label: 'Bank Top-Up', value: 'Bank Top-Up' },
-              { label: 'Settlement Fee Waiver', value: 'Settlement Fee Waiver' },
-              { label: 'Operator Wallet Adjustment', value: 'Operator Wallet Adjustment' },
-            ]"
-          />
-          <button
-            v-if="hasActiveFilters"
-            type="button"
-            class="px-3 py-1.5 border border-neutral-300 bg-white text-neutral-700 text-xs font-medium hover:bg-neutral-50 cursor-pointer press"
-            @click="resetFilters"
-          >
-            Reset
-          </button>
-          <button
-            type="button"
-            class="px-3 py-1.5 border border-neutral-300 bg-white text-neutral-700 text-xs font-medium hover:bg-neutral-50 cursor-pointer press"
-            @click="exportTransactionsCsv"
-          >
-            Export CSV
-          </button>
-        </div>
+        <button
+          type="button"
+          class="px-3 py-1.5 border border-neutral-300 bg-white text-neutral-700 text-xs font-medium hover:bg-neutral-50 cursor-pointer press self-start md:self-auto"
+          @click="exportCsv"
+        >
+          Export CSV
+        </button>
       </div>
 
       <div class="overflow-x-auto">
-        <table class="min-w-[880px] w-full text-left text-xs">
+        <table class="min-w-[760px] w-full text-left text-xs" :aria-busy="loading && !loaded">
           <thead
             class="bg-neutral-50 text-neutral-500 uppercase border-b border-neutral-100 font-semibold"
           >
             <tr>
-              <th class="py-3 px-4">Ledger ID</th>
-              <th class="py-3 px-4">Reference</th>
+              <th class="py-3 px-4">Entry &amp; Trip</th>
               <th class="py-3 px-4">Driver</th>
-              <th class="py-3 px-4">Type &amp; Rail</th>
-              <th class="py-3 px-4">Amount</th>
-              <th class="py-3 px-4">Status</th>
-              <th class="py-3 px-4">Timestamp</th>
+              <th class="py-3 px-4">Kind</th>
+              <th class="py-3 px-4 text-right">Driver Credit</th>
+              <th class="py-3 px-4 text-right">Commission</th>
+              <th class="py-3 px-4">Recorded</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-neutral-100">
@@ -139,34 +121,42 @@ function exportTransactionsCsv() {
               :key="entry.id"
               class="hover:bg-neutral-50/70 transition-colors"
             >
-              <td class="py-3 px-4 font-mono font-bold text-neutral-900">{{ entry.id }}</td>
-              <td class="py-3 px-4 font-mono text-neutral-700">{{ entry.referenceId }}</td>
-              <td class="py-3 px-4 font-semibold text-neutral-900">{{ entry.driver }}</td>
               <td class="py-3 px-4">
-                <div class="font-medium text-neutral-900">{{ entry.type }}</div>
-                <div class="text-[11px] font-mono text-neutral-500">{{ entry.method }}</div>
-              </td>
-              <td
-                class="py-3 px-4 font-mono font-bold tabular-nums"
-                :class="entry.direction === 'credit' ? 'text-emerald-700' : 'text-neutral-900'"
-              >
-                {{ formatSignedCentavos(entry.direction, entry.amountCentavos) }}
+                <div class="font-mono font-bold text-neutral-900">{{ entry.id }}</div>
+                <div class="text-[11px] font-mono text-neutral-500">{{ entry.tripId }}</div>
               </td>
               <td class="py-3 px-4">
-                <StatusBadge
-                  :label="entry.status"
-                  :tone="entry.status === 'Settled' ? 'success' : 'warning'"
-                />
+                <div class="font-semibold text-neutral-900">{{ entry.driverName }}</div>
+                <div class="text-[11px] font-mono text-neutral-500">{{ entry.driverId }}</div>
               </td>
-              <td class="py-3 px-4 text-neutral-500">{{ entry.timestamp }}</td>
+              <td class="py-3 px-4 text-neutral-700">{{ entry.kind }}</td>
+              <td class="py-3 px-4 text-right font-mono font-bold tabular-nums text-neutral-900">
+                +{{ formatCentavos(entry.amountCentavos) }}
+              </td>
+              <td class="py-3 px-4 text-right font-mono tabular-nums text-neutral-700">
+                {{ formatCentavos(entry.commissionCentavos) }}
+              </td>
+              <td class="py-3 px-4 text-neutral-600">{{ formatTimestamp(entry.createdAt) }}</td>
             </tr>
             <EmptyTableRow
               v-if="paginatedItems.length === 0"
-              :colspan="7"
-              title="No matching ledger transactions"
-              description="No ledger entries match the current search or transaction filter."
-              :show-reset="hasActiveFilters"
-              @reset="resetFilters"
+              :colspan="6"
+              :title="
+                loading && !loaded
+                  ? 'Loading wallet entries...'
+                  : searchQuery
+                    ? 'No matching wallet entries'
+                    : 'No wallet entries yet'
+              "
+              :description="
+                loading && !loaded
+                  ? ''
+                  : searchQuery
+                    ? 'Try another search.'
+                    : 'Entries appear once a driver confirms cash payment for a trip.'
+              "
+              :show-reset="Boolean(searchQuery)"
+              @reset="searchQuery = ''"
             />
           </tbody>
         </table>
@@ -174,9 +164,12 @@ function exportTransactionsCsv() {
 
       <TablePagination
         v-model:current-page="currentPage"
-        :total-items="filteredTransactions.length"
+        :total-items="filteredEntries.length"
         :items-per-page="itemsPerPage"
       />
+      <p v-if="hasMore" class="px-4 pb-3 text-[11px] text-neutral-500">
+        Showing the newest 200 entries.
+      </p>
     </div>
   </div>
 </template>

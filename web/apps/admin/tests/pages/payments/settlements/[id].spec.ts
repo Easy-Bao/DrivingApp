@@ -1,53 +1,78 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 import { resetSettingsForTesting, useAuditLogs } from '@/features/settings'
-import { resetPaymentsForTesting, useSettlements } from '@/features/payments'
 import SettlementDetailPage from '@/pages/payments/settlements/[id].vue'
+import { installFakePaymentsServer, settlementPayload } from '../../../support/fake-payments-server'
 
-let routeId = 'STL-9401'
+let routeId = '16'
 
 vi.mock('vue-router', () => ({
-  useRoute: () => ({
-    params: { id: routeId },
-  }),
-  useRouter: () => ({
-    back: vi.fn(),
-    push: vi.fn(),
-  }),
+  useRoute: () => ({ params: { id: routeId } }),
+  useRouter: () => ({ back: vi.fn(), push: vi.fn() }),
 }))
+
+function findButton(wrapper: ReturnType<typeof mount>, label: string) {
+  return wrapper.findAll('button').find((button) => button.text() === label)
+}
 
 describe('payments/settlements/[id] page', () => {
   beforeEach(() => {
     resetSettingsForTesting()
-    resetPaymentsForTesting()
-    routeId = 'STL-9401'
+    routeId = '16'
   })
 
-  it('reconciles a pending cash settlement and records an audit entry', async () => {
-    const wrapper = mount(SettlementDetailPage)
+  it('waives an unconfirmed fare with a note and shows the decision', async () => {
+    const server = installFakePaymentsServer({ settlements: [settlementPayload()] })
+    const wrapper = mount(SettlementDetailPage, { attachTo: document.body })
+    await flushPromises()
     const { logs } = useAuditLogs()
 
-    expect(wrapper.text()).toContain('Settlement STL-9401')
-    expect(wrapper.text()).toContain('₱20.00')
+    expect(wrapper.text()).toContain('Settlement STL-16')
+    expect(wrapper.text()).toContain('Needs Review')
+    expect(wrapper.text()).toContain('₱30.00')
 
-    await wrapper
-      .findAll('button')
-      .find((b) => b.text().includes('Mark Full Fare Settled'))!
-      .trigger('click')
+    await findButton(wrapper, 'Waive Unpaid Fare')!.trigger('click')
+    const note = document.body.querySelector('textarea') as HTMLTextAreaElement
+    note.value = 'Rider paid less after a detour.'
+    note.dispatchEvent(new Event('input'))
+    await flushPromises()
+    const confirm = Array.from(document.body.querySelectorAll('button')).find(
+      (button) => button.textContent?.trim() === 'Waive',
+    ) as HTMLButtonElement
+    confirm.click()
+    await flushPromises()
 
-    await wrapper
-      .findAll('button')
-      .find((b) => b.text().includes('Confirm Paid & Reconcile'))!
-      .trigger('click')
-
-    expect(wrapper.text()).toContain('STL-9401 marked paid and commission ledger reconciled')
-    expect(useSettlements().getSettlementById('STL-9401')?.resolutionState).toBe('reconciled')
-    expect(logs.value[0]?.action).toBe('SETTLEMENT_RECONCILED')
+    expect(server.requests.find((request) => request.method === 'POST')).toMatchObject({
+      path: '/v1/admin/settlements/16/resolve',
+      body: { resolution: 'waived', note: 'Rider paid less after a detour.' },
+    })
+    expect(wrapper.text()).toContain('Unpaid fare waived.')
+    expect(wrapper.text()).toContain('Rider paid less after a detour.')
+    expect(findButton(wrapper, 'Waive Unpaid Fare')).toBeUndefined()
+    expect(findButton(wrapper, 'Mark as Paid')).toBeDefined()
+    expect(logs.value[0]?.action).toBe('SETTLEMENT_WAIVED')
+    wrapper.unmount()
   })
 
-  it('shows safe not-found state for invalid route identifiers', () => {
-    routeId = '../bad'
+  it('has no actions for a paid settlement', async () => {
+    installFakePaymentsServer({
+      settlements: [settlementPayload({ cash_outcome: 'paid', payment_status: 'paid' })],
+    })
     const wrapper = mount(SettlementDetailPage)
-    expect(wrapper.text()).toContain('Settlement Record Not Found')
+    await flushPromises()
+    expect(wrapper.text()).toContain('Nothing to review')
+    expect(findButton(wrapper, 'Mark as Paid')).toBeUndefined()
+  })
+
+  it('shows not found for an unknown or invalid settlement', async () => {
+    installFakePaymentsServer({ settlements: [] })
+    const wrapper = mount(SettlementDetailPage)
+    await flushPromises()
+    expect(wrapper.text()).toContain('Settlement Not Found')
+
+    routeId = '../../etc'
+    const invalid = mount(SettlementDetailPage)
+    await flushPromises()
+    expect(invalid.text()).toContain('Settlement Not Found')
   })
 })

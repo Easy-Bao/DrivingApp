@@ -1,27 +1,40 @@
-import { beforeEach, describe, expect, it } from 'vitest'
-import { mount } from '@vue/test-utils'
-import { resetPaymentsForTesting } from '@/features/payments'
+import { describe, expect, it } from 'vitest'
+import { flushPromises, mount } from '@vue/test-utils'
 import TransactionsPage from '@/pages/payments/transactions.vue'
+import { installFakePaymentsServer, walletLedgerPayload } from '../../support/fake-payments-server'
 
 describe('payments/transactions page', () => {
-  beforeEach(() => {
-    resetPaymentsForTesting()
+  it('lists live wallet entries with totals and search', async () => {
+    installFakePaymentsServer({
+      ledger: [
+        walletLedgerPayload(),
+        walletLedgerPayload({
+          id: 7,
+          driver_id: 9,
+          driver_name: 'Ramon Diaz',
+          reference: '7016-0050',
+          amount: 1000,
+          commission_amount: 200,
+        }),
+      ],
+    })
+    const wrapper = mount(TransactionsPage)
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('LED-6')
+    expect(wrapper.text()).toContain('Cash Trip')
+    expect(wrapper.text()).toContain('₱33.44')
+    expect(wrapper.text()).toContain('₱6.13')
+
+    await wrapper.find('input[aria-label="Search wallet ledger"]').setValue('ramon')
+    expect(wrapper.text()).toContain('LED-7')
+    expect(wrapper.text()).not.toContain('LED-6')
   })
 
-  it('aligns ledger TOP-8921 with ₱500.00 and supports type filter & CSV export', async () => {
+  it('explains an empty ledger', async () => {
+    installFakePaymentsServer({ ledger: [] })
     const wrapper = mount(TransactionsPage)
-
-    expect(wrapper.text()).toContain('TXN-7016-9400')
-    expect(wrapper.text()).toContain('+₱500.00')
-
-    await wrapper.find('input[aria-label="Search wallet ledger transactions"]').setValue('9401')
-    expect(wrapper.text()).toContain('TRP-7016-8921')
-    expect(wrapper.text()).not.toContain('TOP-8921')
-
-    await wrapper
-      .findAll('button')
-      .find((b) => b.text().includes('Export CSV'))!
-      .trigger('click')
-    expect(HTMLAnchorElement.prototype.click).toHaveBeenCalledTimes(1)
+    await flushPromises()
+    expect(wrapper.text()).toContain('No wallet entries yet')
   })
 })

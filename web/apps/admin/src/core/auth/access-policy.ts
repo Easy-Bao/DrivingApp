@@ -34,7 +34,6 @@ export const ROUTE_ACCESS_POLICY: readonly RoutePolicyRule[] = [
 
   // Daily Operations
   { prefix: '/documents', roles: ['admin', 'fleet'] },
-  { prefix: '/payments/refunds', roles: ['admin', 'finance', 'support'] },
   { prefix: '/payments', roles: ['admin', 'finance'] },
   { prefix: '/trips', roles: ['admin', 'fleet', 'support'] },
   { prefix: '/users', roles: ['admin', 'fleet', 'support'] },

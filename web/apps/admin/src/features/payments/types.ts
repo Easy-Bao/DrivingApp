@@ -1,34 +1,12 @@
-export type TopUpPaymentMethod = 'Company QR Code' | 'Company Bank Transfer'
-export type TopUpStatus = 'Pending' | 'Verified' | 'Rejected'
-
-export interface TopUpRequest {
-  id: string
-  driverName: string
-  driverPhone: string
-  vehiclePlate: string
-  bodyUnit: string
-  currentBalanceCentavos: number
-  amountCentavos: number
-  paymentMethod: TopUpPaymentMethod
-  channelProvider: string
-  senderAccount: string
-  referenceCode: string
-  submittedAt: string
-  transactionTimestamp: string
-  companyAccountPaid: string
-  proofNote: string
-  receiptFileName: string
-  receiptPreviewUrl: string
-  rejectionReason?: string
-  status: TopUpStatus
-}
-
 export type CashOutcome = 'paid' | 'partial' | 'refused' | 'unpaid' | 'disputed'
-export type SettlementResolutionState = 'reconciled' | 'pending_review' | 'waived'
+export type SettlementState = 'settled' | 'needs_review' | 'reconciled' | 'waived' | 'cancelled'
+export type SettlementResolution = 'reconciled' | 'waived'
 
-export interface RideSettlementRecord {
+export interface SettlementRecord {
   id: string
-  rideId: string
+  settlementId: number
+  rideId: number
+  tripId: string
   driverId: string
   driverName: string
   driverPhone: string
@@ -38,15 +16,55 @@ export interface RideSettlementRecord {
   routeSummary: string
   grossFareCentavos: number
   commissionBps: number
-  tipCentavos: number
+  commissionCentavos: number
+  driverPayoutCentavos: number
   cashReceivedCentavos: number
   cashChangeCentavos: number
+  shortfallCentavos: number
   cashOutcome: CashOutcome
-  resolutionState: SettlementResolutionState
-  reportedAt: string
-  notes: string
-  resolutionNotes: string
-  resolvedAt?: string
+  state: SettlementState
+  recordedAt: string
+  completedAt: string
+  settledAt: string
+  resolutionNote: string
+  reviewedAt: string
+  reviewerName: string
+}
+
+export interface WalletLedgerEntry {
+  id: string
+  driverId: string
+  driverName: string
+  tripId: string
+  rideId: number
+  kind: string
+  amountCentavos: number
+  commissionCentavos: number
+  createdAt: string
+}
+
+export interface DriverEarningsRecord {
+  id: string
+  userId: number
+  name: string
+  phone: string
+  plateNumber: string
+  suspended: boolean
+  balanceCentavos: number
+  balanceUpdatedAt: string
+  completedTrips: number
+  paidTrips: number
+  grossPaidCentavos: number
+  commissionPaidCentavos: number
+  payoutPaidCentavos: number
+  unconfirmedTrips: number
+  unconfirmedCentavos: number
+  lastTripAt: string
+}
+
+export interface PaymentActionResult {
+  ok: boolean
+  error?: string
 }
 
 export interface CommissionTier {
@@ -91,48 +109,6 @@ export interface FareTierRule {
 
 export type CreateFareTierRuleInput = Omit<FareTierRule, 'id' | 'isActive'>
 
-export type DriverWalletStanding = 'Prepaid Credit Active' | 'Low Prepaid Wallet'
-
-export interface DriverEarningSummary {
-  id: string
-  driver: string
-  plateNumber: string
-  trips: number
-  cashGrossCentavos: number
-  commissionBps: number
-  walletStatus: DriverWalletStanding
-}
-
-export type LedgerEntryType =
-  | 'Commission Deduction'
-  | 'QRPh Wallet Top-Up'
-  | 'Bank Top-Up'
-  | 'Settlement Fee Waiver'
-  | 'Operator Wallet Adjustment'
-
-export interface WalletLedgerEntry {
-  id: string
-  referenceId: string
-  driver: string
-  type: LedgerEntryType
-  method: string
-  amountCentavos: number
-  direction: 'credit' | 'debit'
-  status: 'Settled' | 'Pending Review'
-  timestamp: string
-}
-
-export interface DriverWalletRow {
-  driverId: string
-  driver: string
-  phone: string
-  plateNumber: string
-  balanceCentavos: number
-  totalTopupsCentavos: number
-  totalCommissionPaidCentavos: number
-  lastTopupAt: string
-}
-
 export type ChannelKind = 'QRPh Wallet' | 'Corporate Bank'
 
 export interface CompanyCollectionAccount {
@@ -163,20 +139,6 @@ export interface UpdateCompanyAccountInput {
   accountNumber: string
   accountHolder: string
   branchOrMerchantId: string
-}
-
-export type AdjustmentClaimType = 'Passenger Cash Rebate' | 'Driver Commission Waiver'
-export type AdjustmentClaimStatus = 'Pending Approval' | 'Approved & Credited' | 'Declined'
-
-export interface FareAdjustmentClaim {
-  id: string
-  tripId: string
-  claimant: string
-  claimType: AdjustmentClaimType
-  amountCentavos: number
-  reason: string
-  status: AdjustmentClaimStatus
-  resolutionNote?: string
 }
 
 export type PaymentMutationResult = { ok: true; message?: string } | { ok: false; error: string }

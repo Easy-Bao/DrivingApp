@@ -56,8 +56,8 @@ describe('Sidebar', () => {
     const searchInput = wrapper.find('input[type="text"]')
     expect(searchInput.exists()).toBe(true)
 
-    await searchInput.setValue('Top-Ups')
-    expect(wrapper.text()).toContain('Top-Ups')
+    await searchInput.setValue('Settlements')
+    expect(wrapper.text()).toContain('Settlements')
     expect(wrapper.text()).toContain('Finance')
 
     await searchInput.setValue('surge')
@@ -70,6 +70,7 @@ describe('Sidebar', () => {
 
   it('toggles collapse state, displays notification counts, and shows hover flyout dropdown', async () => {
     const wrapper = mount(Sidebar)
+    await flushPromises()
 
     const toggleButton = wrapper.find('button[aria-label="Collapse sidebar"]')
     expect(toggleButton.exists()).toBe(true)
@@ -184,10 +185,9 @@ describe('Sidebar', () => {
 
     expect(supportWrapper.text()).toContain('Tickets')
     expect(supportWrapper.text()).toContain('Safety Reports')
-    expect(supportWrapper.text()).toContain('Refunds')
     expect(supportWrapper.text()).toContain('Safety & SOS Config')
     expect(supportWrapper.text()).toContain('Help Center')
-    expect(supportWrapper.text()).not.toContain('Top-Ups')
+    expect(supportWrapper.text()).not.toContain('Settlements')
     expect(supportWrapper.text()).not.toContain('Cities & Markets')
     expect(supportWrapper.text()).not.toContain('App & System')
   })

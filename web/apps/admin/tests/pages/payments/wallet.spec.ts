@@ -1,58 +1,35 @@
-import { beforeEach, describe, expect, it } from 'vitest'
-import { mount } from '@vue/test-utils'
-import { resetSettingsForTesting, useAuditLogs, usePlatformConfig } from '@/features/settings'
-import { resetPaymentsForTesting, useWalletTransactions } from '@/features/payments'
+import { describe, expect, it } from 'vitest'
+import { flushPromises, mount } from '@vue/test-utils'
 import WalletPage from '@/pages/payments/wallet.vue'
+import {
+  driverEarningsPayload,
+  installFakePaymentsServer,
+} from '../../support/fake-payments-server'
 
 describe('payments/wallet page', () => {
-  beforeEach(() => {
-    resetSettingsForTesting()
-    resetPaymentsForTesting()
-  })
+  it('lists live wallet balances, highest first', async () => {
+    installFakePaymentsServer({
+      earnings: [
+        driverEarningsPayload({
+          driver_id: 32,
+          name: 'Nora Santos',
+          balance: 0,
+          balance_updated_at: null,
+        }),
+        driverEarningsPayload({ account_status: 'suspended' }),
+      ],
+    })
+    const wrapper = mount(WalletPage, { global: { stubs: { RouterLink: true } } })
+    await flushPromises()
 
-  it('tracks live platform minimum dispatch balance and credits driver wallet with audit trail', async () => {
-    const { config, commitConfig } = usePlatformConfig()
-    commitConfig(
-      { ...config.value, minWalletBalanceCentavos: 20000 },
-      'Increase prepaid reserve test threshold.',
-    )
+    const rows = wrapper.findAll('tbody tr')
+    expect(rows[0]!.text()).toContain('Brandon Lee')
+    expect(rows[0]!.text()).toContain('₱145.96')
+    expect(rows[0]!.text()).toContain('Suspended')
+    expect(rows[1]!.text()).toContain('Never')
+    expect(wrapper.text()).toContain('1 / 2')
 
-    const wrapper = mount(WalletPage)
-    const { transactions } = useWalletTransactions()
-    const { logs } = useAuditLogs()
-
-    expect(wrapper.text()).toContain('₱200.00 dispatch threshold')
-    expect(wrapper.text()).toContain('Dispatch Locked (< ₱200.00 min)')
-
-    await wrapper
-      .findAll('button')
-      .find((b) => b.text().includes('Adjust Credit'))!
-      .trigger('click')
-
-    await wrapper.find('#wallet-adjustment-amount').setValue('200')
-    await wrapper
-      .findAll('button')
-      .find((b) => b.text().includes('Continue to Audit Note'))!
-      .trigger('click')
-
-    await wrapper.find('textarea').setValue('Operator reserve bonus credit.')
-    await wrapper
-      .findAll('button')
-      .find((b) => b.text().includes('Apply Adjustment'))!
-      .trigger('click')
-
-    expect(wrapper.text()).toContain('Credited ₱200.00 for Rodelio Cruz')
-    expect(wrapper.text()).toContain('₱218.50')
-    expect(transactions.value[0]?.amountCentavos).toBe(20000)
-    expect(logs.value[0]?.action).toBe('WALLET_ADJUSTED')
-  })
-
-  it('exports CSV rows using canonical threshold', async () => {
-    const wrapper = mount(WalletPage)
-    await wrapper
-      .findAll('button')
-      .find((b) => b.text().includes('Export CSV'))!
-      .trigger('click')
-    expect(HTMLAnchorElement.prototype.click).toHaveBeenCalledTimes(1)
+    await wrapper.find('input[aria-label="Search driver wallets"]').setValue('nora')
+    expect(wrapper.findAll('tbody tr')).toHaveLength(1)
   })
 })

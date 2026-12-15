@@ -11,10 +11,10 @@ describe('command search', () => {
 
   it('flattens pinned and grouped navigation items with their group titles', () => {
     expect(entries[0]).toMatchObject({ id: 'overview', group: 'Pinned' })
-    expect(entries.find((entry) => entry.id === 'topups')).toMatchObject({
-      label: 'Top-Ups',
+    expect(entries.find((entry) => entry.id === 'settlements')).toMatchObject({
+      label: 'Settlements',
       group: 'Finance',
-      path: '/payments/topups',
+      path: '/payments/settlements',
     })
   })
 

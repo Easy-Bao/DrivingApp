@@ -1,6 +1,6 @@
 import { computed } from 'vue'
 import { useExpiringDocuments, useVerificationDocuments } from '@/features/documents'
-import { useSettlements, useTopups } from '@/features/payments'
+import { useSettlements } from '@/features/payments'
 import { useSupportTickets } from '@/features/support'
 import { useSafetyReports, useSosAlerts } from '@/features/trips'
 import { useDriverApplications } from '@/features/users'
@@ -20,7 +20,6 @@ export function useAttentionQueue() {
   const { applications } = useDriverApplications()
   const { pendingDocs } = useVerificationDocuments()
   const { expiringDocs } = useExpiringDocuments()
-  const { pendingTopups } = useTopups()
   const { pendingSettlements } = useSettlements()
   const { openTicketCount } = useSupportTickets()
   const { activeAlertsCount } = useSosAlerts()
@@ -69,16 +68,8 @@ export function useAttentionQueue() {
       tone: 'warning',
     },
     {
-      navId: 'topups',
-      label: 'Top-ups to verify',
-      icon: 'lucide:wallet',
-      path: '/payments/topups',
-      count: pendingTopups.value.length,
-      tone: 'neutral',
-    },
-    {
       navId: 'settlements',
-      label: 'Settlements to release',
+      label: 'Unconfirmed cash to review',
       icon: 'lucide:coins',
       path: '/payments/settlements',
       count: pendingSettlements.value.length,

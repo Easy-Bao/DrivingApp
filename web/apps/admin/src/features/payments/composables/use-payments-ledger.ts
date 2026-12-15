@@ -1,22 +1,16 @@
 import { computed, ref } from 'vue'
-import { formatCentavos } from '@/shared'
-import { useAuditLogs, usePlatformConfig, useWalletPolicy } from '@/features/settings'
+import { useAuditLogs, usePlatformConfig } from '@/features/settings'
 import { buildQrSvg } from '@/features/payments/domain/svg-receipt'
 import {
   validateCommissionTierInput,
   validateCompanyAccountInput,
   validateFareRuleInput,
   validateMerchantReference,
-  validateWalletAdjustment,
 } from '@/features/payments/domain/validation'
 import {
   INITIAL_COLLECTION_ACCOUNTS,
   INITIAL_COMMISSION_TIERS,
-  INITIAL_DRIVER_EARNINGS,
-  INITIAL_DRIVER_WALLETS,
   INITIAL_FARE_RULES,
-  INITIAL_REFUND_CLAIMS,
-  INITIAL_WALLET_TRANSACTIONS,
 } from '@/features/payments/data/payments.seed'
 import type {
   CommissionTier,
@@ -24,162 +18,24 @@ import type {
   CreateCommissionTierInput,
   CreateCompanyAccountInput,
   CreateFareTierRuleInput,
-  DriverEarningSummary,
-  DriverWalletRow,
-  FareAdjustmentClaim,
   FareTierRule,
   PaymentMutationResult,
   SaveCommissionTierInput,
-  TopUpRequest,
   UpdateCompanyAccountInput,
-  WalletLedgerEntry,
 } from '@/features/payments/types'
 
 function cloneList<T>(items: readonly T[]): T[] {
   return items.map((item) => ({ ...item }))
 }
 
-const transactions = ref<WalletLedgerEntry[]>(cloneList(INITIAL_WALLET_TRANSACTIONS))
-const wallets = ref<DriverWalletRow[]>(cloneList(INITIAL_DRIVER_WALLETS))
-const earnings = ref<DriverEarningSummary[]>(cloneList(INITIAL_DRIVER_EARNINGS))
 const commissionTiers = ref<CommissionTier[]>(cloneList(INITIAL_COMMISSION_TIERS))
 const fareRules = ref<FareTierRule[]>(cloneList(INITIAL_FARE_RULES))
 const collectionAccounts = ref<CompanyCollectionAccount[]>(cloneList(INITIAL_COLLECTION_ACCOUNTS))
-const refundClaims = ref<FareAdjustmentClaim[]>(cloneList(INITIAL_REFUND_CLAIMS))
-let nextLedgerSequence = 9402
-
-function syncDriverEarningStanding(driverName: string, balanceCentavos: number) {
-  const { config } = usePlatformConfig()
-  const earningRow = earnings.value.find((row) => row.driver === driverName)
-  if (!earningRow) return
-  earningRow.walletStatus =
-    balanceCentavos >= config.value.minWalletBalanceCentavos
-      ? 'Prepaid Credit Active'
-      : 'Low Prepaid Wallet'
-}
 
 export function resetPaymentsLedgerForTesting() {
-  transactions.value = cloneList(INITIAL_WALLET_TRANSACTIONS)
-  wallets.value = cloneList(INITIAL_DRIVER_WALLETS)
-  earnings.value = cloneList(INITIAL_DRIVER_EARNINGS)
   commissionTiers.value = cloneList(INITIAL_COMMISSION_TIERS)
   fareRules.value = cloneList(INITIAL_FARE_RULES)
   collectionAccounts.value = cloneList(INITIAL_COLLECTION_ACCOUNTS)
-  refundClaims.value = cloneList(INITIAL_REFUND_CLAIMS)
-  nextLedgerSequence = 9402
-}
-
-export function syncTopupCreditToLedger(topup: TopUpRequest) {
-  const wallet = wallets.value.find((row) => row.driver === topup.driverName)
-  if (wallet) {
-    wallet.balanceCentavos += topup.amountCentavos
-    wallet.totalTopupsCentavos += topup.amountCentavos
-    wallet.lastTopupAt = 'Just now'
-    syncDriverEarningStanding(topup.driverName, wallet.balanceCentavos)
-  }
-
-  const existingEntry = transactions.value.find((entry) => entry.referenceId === topup.id)
-  if (existingEntry) {
-    existingEntry.status = 'Settled'
-    existingEntry.timestamp = 'Just now'
-    return
-  }
-
-  transactions.value.unshift({
-    id: `TXN-7016-${nextLedgerSequence++}`,
-    referenceId: topup.id,
-    driver: topup.driverName,
-    type: topup.paymentMethod === 'Company QR Code' ? 'QRPh Wallet Top-Up' : 'Bank Top-Up',
-    method: `${topup.channelProvider} · ${topup.referenceCode}`,
-    amountCentavos: topup.amountCentavos,
-    direction: 'credit',
-    status: 'Settled',
-    timestamp: 'Just now',
-  })
-}
-
-export function useWalletTransactions() {
-  return {
-    transactions: computed(() => transactions.value),
-  }
-}
-
-export function useWalletAccounts() {
-  const { config } = usePlatformConfig()
-  const { policy: walletPolicy } = useWalletPolicy()
-  const { appendAuditLog } = useAuditLogs()
-
-  const minDispatchBalanceCentavos = computed(() => config.value.minWalletBalanceCentavos)
-  const minTopUpAmountCentavos = computed(() => walletPolicy.value.minTopUpAmountCentavos)
-
-  function adjustDriverWallet(
-    driverId: string,
-    input: { direction: 'credit' | 'debit'; amountCentavos: number; reason: string },
-  ): PaymentMutationResult {
-    const validationError = validateWalletAdjustment(input.amountCentavos, input.reason)
-    if (validationError) {
-      return { ok: false, error: validationError }
-    }
-
-    const wallet = wallets.value.find((row) => row.driverId === driverId)
-    if (!wallet) {
-      return { ok: false, error: `Driver wallet ${driverId} was not found.` }
-    }
-
-    if (input.direction === 'debit' && wallet.balanceCentavos < input.amountCentavos) {
-      return {
-        ok: false,
-        error: `Cannot debit ${formatCentavos(input.amountCentavos)} from ${wallet.driver}; available balance is ${formatCentavos(wallet.balanceCentavos)}.`,
-      }
-    }
-
-    const signedCentavos =
-      input.direction === 'credit' ? input.amountCentavos : -input.amountCentavos
-    wallet.balanceCentavos += signedCentavos
-    if (input.direction === 'credit') {
-      wallet.totalTopupsCentavos += input.amountCentavos
-      wallet.lastTopupAt = 'Just now'
-    }
-    syncDriverEarningStanding(wallet.driver, wallet.balanceCentavos)
-
-    const trimmedReason = input.reason.trim()
-    transactions.value.unshift({
-      id: `TXN-7016-${nextLedgerSequence++}`,
-      referenceId: wallet.driverId,
-      driver: wallet.driver,
-      type: 'Operator Wallet Adjustment',
-      method: input.direction === 'credit' ? 'Operator Manual Credit' : 'Operator Manual Debit',
-      amountCentavos: input.amountCentavos,
-      direction: input.direction,
-      status: 'Settled',
-      timestamp: 'Just now',
-    })
-
-    appendAuditLog({
-      action: 'WALLET_ADJUSTED',
-      targetEntity: `${wallet.driverId} (${wallet.driver})`,
-      severity: input.direction === 'debit' ? 'Warning' : 'Info',
-      payload: {
-        direction: input.direction,
-        amountCentavos: input.amountCentavos,
-        newBalanceCentavos: wallet.balanceCentavos,
-        reason: trimmedReason,
-      },
-    })
-
-    const verb = input.direction === 'credit' ? 'Credited' : 'Debited'
-    return {
-      ok: true,
-      message: `${verb} ${formatCentavos(input.amountCentavos)} for ${wallet.driver}`,
-    }
-  }
-
-  return {
-    wallets: computed(() => wallets.value),
-    minDispatchBalanceCentavos,
-    minTopUpAmountCentavos,
-    adjustDriverWallet,
-  }
 }
 
 export function useCommissionTiers() {
@@ -412,12 +268,6 @@ export function useFarePricing() {
   }
 }
 
-export function useDriverEarnings() {
-  return {
-    earnings: computed(() => earnings.value),
-  }
-}
-
 export function useCollectionAccounts() {
   const { appendAuditLog } = useAuditLogs()
 
@@ -554,53 +404,5 @@ export function useCollectionAccounts() {
     updateAccount,
     rotateQrCode,
     toggleAccountActive,
-  }
-}
-
-export function useRefundClaims() {
-  const { appendAuditLog } = useAuditLogs()
-
-  function resolveClaim(
-    id: string,
-    decision: 'approve' | 'decline',
-    note: string,
-  ): PaymentMutationResult {
-    const claim = refundClaims.value.find((row) => row.id === id)
-    if (!claim) {
-      return { ok: false, error: `Claim ${id} was not found.` }
-    }
-
-    if (claim.status !== 'Pending Approval') {
-      return { ok: false, error: `Claim ${id} has already been resolved.` }
-    }
-
-    const trimmedNote = note.trim()
-    if (!trimmedNote) {
-      return { ok: false, error: 'Provide a mandatory audit note before resolving claim.' }
-    }
-
-    claim.status = decision === 'approve' ? 'Approved & Credited' : 'Declined'
-    claim.resolutionNote = trimmedNote
-
-    appendAuditLog({
-      action: decision === 'approve' ? 'REFUND_CLAIM_APPROVED' : 'REFUND_CLAIM_DECLINED',
-      targetEntity: `${claim.id} (${claim.tripId})`,
-      severity: 'Warning',
-      payload: {
-        amountCentavos: claim.amountCentavos,
-        claimType: claim.claimType,
-        resolutionNote: trimmedNote,
-      },
-    })
-
-    return {
-      ok: true,
-      message: `${claim.id} marked ${claim.status}`,
-    }
-  }
-
-  return {
-    claims: computed(() => refundClaims.value),
-    resolveClaim,
   }
 }

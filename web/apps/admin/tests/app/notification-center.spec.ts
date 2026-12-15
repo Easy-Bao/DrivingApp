@@ -9,6 +9,7 @@ import { resetSettingsForTesting } from '@/features/settings'
 import { resetSupportForTesting } from '@/features/support'
 import { useSosAlerts } from '@/features/trips'
 import { resetUsersForTesting } from '@/features/users'
+import { settlementPayload } from '../support/fake-payments-server'
 import { emergencyPayload, installFakeTripsServer } from '../support/fake-trips-server'
 
 vi.mock('vue-router', () => ({
@@ -27,7 +28,10 @@ describe('NotificationCenter', () => {
     resetSettingsForTesting()
     resetUsersForTesting()
     resetPaymentsForTesting()
-    installFakeTripsServer({ emergencies: [emergencyPayload()] })
+    installFakeTripsServer({
+      emergencies: [emergencyPayload()],
+      settlements: [settlementPayload()],
+    })
     resetSupportForTesting()
   })
 
@@ -54,7 +58,7 @@ describe('NotificationCenter', () => {
       .findAll('a')
       .map((anchor) => ({ text: anchor.text(), href: anchor.attributes('href') }))
     expect(links.some((link) => link.href === '/trips/sos-alerts')).toBe(true)
-    expect(links.some((link) => link.href === '/payments/topups')).toBe(true)
+    expect(links.some((link) => link.href === '/payments/settlements')).toBe(true)
 
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
     await nextTick()
@@ -69,7 +73,6 @@ describe('NotificationCenter', () => {
 
     await wrapper.find('[data-test="notification-trigger"]').trigger('click')
     const hrefs = wrapper.findAll('a').map((anchor) => anchor.attributes('href'))
-    expect(hrefs).not.toContain('/payments/topups')
     expect(hrefs).not.toContain('/payments/settlements')
     expect(hrefs).toContain('/support/tickets')
     wrapper.unmount()

@@ -45,11 +45,7 @@ describe('router security guards', () => {
   })
 
   it('marks detail routes with detail transition metadata and sends unknown paths to not-found', () => {
-    const detailPaths = [
-      '/users/driver-applications/APP-901',
-      '/payments/topups/TOP-8921',
-      '/payments/settlements/STL-9401',
-    ]
+    const detailPaths = ['/users/driver-applications/APP-901', '/payments/settlements/16']
 
     for (const path of detailPaths) {
       const resolved = router.resolve(path)
@@ -68,9 +64,9 @@ describe('router security guards', () => {
 
   it('blocks protected routes when the session is locked or has no refresh token', async () => {
     lockAuthSession()
-    await router.push('/payments/topups')
+    await router.push('/payments/settlements')
     expect(router.currentRoute.value.name).toBe('/auth/login')
-    expect(router.currentRoute.value.query.redirect).toBe('/payments/topups')
+    expect(router.currentRoute.value.query.redirect).toBe('/payments/settlements')
 
     startSessionForTesting()
     setAuthSessionForTesting({ refreshToken: null })
@@ -84,14 +80,14 @@ describe('router security guards', () => {
     expect(sanitizeRedirectPath('javascript:alert(1)')).toBe('/dashboard/overview')
     expect(sanitizeRedirectPath('/\\phish')).toBe('/dashboard/overview')
     expect(sanitizeRedirectPath('/auth/login')).toBe('/dashboard/overview')
-    expect(sanitizeRedirectPath('/payments/topups?tab=pending')).toBe(
-      '/payments/topups?tab=pending',
+    expect(sanitizeRedirectPath('/payments/settlements?tab=pending')).toBe(
+      '/payments/settlements?tab=pending',
     )
 
     await router.push('/auth/login?redirect=//evil.com')
     expect(router.currentRoute.value.path).toBe('/dashboard/overview')
 
-    await router.push('/payments/topups/bad..id')
+    await router.push('/payments/settlements/bad..id')
     expect(router.currentRoute.value.name).toBe('/[...path]')
 
     await router.push('/users/driver-applications/<script>')
@@ -119,7 +115,7 @@ describe('router security guards', () => {
     await router.push('/config/safety-sos')
     expect(router.currentRoute.value.name).toBe('/config/safety-sos')
 
-    await router.push('/payments/topups')
+    await router.push('/payments/settlements')
     expect(router.currentRoute.value.name).toBe('/unauthorized')
 
     startSessionForTesting('fleet')
