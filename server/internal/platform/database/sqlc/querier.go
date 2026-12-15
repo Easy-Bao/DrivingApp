@@ -104,13 +104,16 @@ type Querier interface {
 	ListAdminCancellationReviews(ctx context.Context, rideIds []int32) ([]ListAdminCancellationReviewsRow, error)
 	ListAdminDriverApplicants(ctx context.Context, arg ListAdminDriverApplicantsParams) ([]ListAdminDriverApplicantsRow, error)
 	ListAdminDriverDocuments(ctx context.Context, arg ListAdminDriverDocumentsParams) ([]ListAdminDriverDocumentsRow, error)
+	ListAdminDriverEarnings(ctx context.Context, rowLimit int32) ([]ListAdminDriverEarningsRow, error)
 	ListAdminDrivers(ctx context.Context, arg ListAdminDriversParams) ([]ListAdminDriversRow, error)
 	ListAdminEmergencyStops(ctx context.Context, rowLimit int32) ([]ListAdminEmergencyStopsRow, error)
 	ListAdminOverviewBuckets(ctx context.Context, arg ListAdminOverviewBucketsParams) ([]ListAdminOverviewBucketsRow, error)
 	ListAdminRiders(ctx context.Context, rowLimit int32) ([]ListAdminRidersRow, error)
 	ListAdminSafetyReports(ctx context.Context, rowLimit int32) ([]ListAdminSafetyReportsRow, error)
+	ListAdminSettlements(ctx context.Context, arg ListAdminSettlementsParams) ([]ListAdminSettlementsRow, error)
 	ListAdminTripEvents(ctx context.Context, rideID int32) ([]ListAdminTripEventsRow, error)
 	ListAdminTrips(ctx context.Context, arg ListAdminTripsParams) ([]ListAdminTripsRow, error)
+	ListAdminWalletLedger(ctx context.Context, rowLimit int32) ([]ListAdminWalletLedgerRow, error)
 	ListBidOffersBySession(ctx context.Context, sessionID int32) ([]BidOffer, error)
 	ListChatMessagesBefore(ctx context.Context, arg ListChatMessagesBeforeParams) ([]ChatMessage, error)
 	ListChatMessagesByRoom(ctx context.Context, arg ListChatMessagesByRoomParams) ([]ChatMessage, error)
@@ -172,6 +175,7 @@ type Querier interface {
 	ReopenRejectedDriverDocument(ctx context.Context, id int32) (DriverDocument, error)
 	RequireDriverVehicleReview(ctx context.Context, driverID int32) error
 	ResolveEmergencyStop(ctx context.Context, arg ResolveEmergencyStopParams) (int64, error)
+	ResolveSettlement(ctx context.Context, arg ResolveSettlementParams) (int32, error)
 	ReviewCancelledRide(ctx context.Context, arg ReviewCancelledRideParams) (int32, error)
 	ReviewDriverDocument(ctx context.Context, arg ReviewDriverDocumentParams) (DriverDocument, error)
 	// A rotation leaves one live session per family. Siblings minted by a
@@ -186,6 +190,7 @@ type Querier interface {
 	RideExists(ctx context.Context, rideID int32) (bool, error)
 	SetPrivateObjectExternalStorageKey(ctx context.Context, arg SetPrivateObjectExternalStorageKeyParams) (int64, error)
 	SetPrivateObjectExternalStorageVerifiedAt(ctx context.Context, arg SetPrivateObjectExternalStorageVerifiedAtParams) (int64, error)
+	SettlementExists(ctx context.Context, settlementID int32) (bool, error)
 	StartRide(ctx context.Context, arg StartRideParams) (Ride, error)
 	SuspendManagedUser(ctx context.Context, arg SuspendManagedUserParams) (int32, error)
 	TakeSuspendedDriverOffline(ctx context.Context, driverID int32) error

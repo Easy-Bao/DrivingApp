@@ -274,6 +274,14 @@ type RideSettlement struct {
 	UpdatedAt          pgtype.Timestamptz `db:"updated_at"`
 }
 
+type RideSettlementReview struct {
+	SettlementID int32              `db:"settlement_id"`
+	Resolution   string             `db:"resolution"`
+	Note         string             `db:"note"`
+	ReviewedBy   pgtype.Int4        `db:"reviewed_by"`
+	ReviewedAt   pgtype.Timestamptz `db:"reviewed_at"`
+}
+
 type User struct {
 	ID            int32              `db:"id"`
 	Name          pgtype.Text        `db:"name"`
