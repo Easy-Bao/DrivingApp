@@ -1,78 +1,68 @@
-import { ref, type Ref } from 'vue'
+import { computed } from 'vue'
 import { useAuditLogs } from '@/features/settings'
-import { SEED_RIDERS } from '@/features/users/data/users.seed'
+import { fetchRiders, reactivateAccount, suspendAccount } from '@/features/users/data/accounts-api'
+import { toRiderRecord } from '@/features/users/domain/accounts'
 import type { RiderRecord, UserActionResult } from '@/features/users/types'
-
-function cloneRiders(source: readonly RiderRecord[]): RiderRecord[] {
-  return source.map((item) => ({ ...item }))
-}
-
-const riders: Ref<RiderRecord[]> = ref(cloneRiders(SEED_RIDERS))
-
-export function resetRidersForTesting(): void {
-  riders.value = cloneRiders(SEED_RIDERS)
-}
+import { describeLoadError, useSharedLiveResource } from '@/shared'
+import { ACCOUNTS_REFRESH_MS } from '@/features/users/composables/use-drivers'
 
 export function useRiders() {
   const { appendAuditLog } = useAuditLogs()
+  const resource = useSharedLiveResource('riders', fetchRiders, {
+    intervalMs: ACCOUNTS_REFRESH_MS,
+    fallbackError: 'Unable to load riders. Check your connection and try again.',
+  })
+  const riders = computed<RiderRecord[]>(() =>
+    (resource.data.value?.items ?? []).map(toRiderRecord),
+  )
 
-  function suspendRider(id: string, reason: string): UserActionResult {
+  async function suspendRider(rider: RiderRecord, reason: string): Promise<UserActionResult> {
     const trimmed = reason.trim()
-    if (!trimmed) {
-      return { ok: false, error: 'Suspension reason is required.' }
+    if (!trimmed) return { ok: false, error: 'Add a reason for the suspension.' }
+    try {
+      await suspendAccount('riders', rider.riderId, trimmed)
+    } catch (error) {
+      return {
+        ok: false,
+        error: describeLoadError(error, 'Unable to suspend this rider. Try again.'),
+      }
     }
-
-    const target = riders.value.find((rider) => rider.id === id)
-    if (!target) {
-      return { ok: false, error: `Rider ${id} was not found.` }
-    }
-    if (target.standing === 'Suspended') {
-      return { ok: false, error: `${target.name} is already suspended.` }
-    }
-
-    target.standing = 'Suspended'
-    target.notes = `Suspended: ${trimmed}`
-
     appendAuditLog({
       action: 'RIDER_SUSPENDED',
-      targetEntity: `${target.id} · ${target.name}`,
+      targetEntity: `${rider.id} · ${rider.name}`,
       payload: { reason: trimmed },
       severity: 'Warning',
     })
-
-    return {
-      ok: true,
-      message: `${target.name} suspended from booking new rides.`,
-    }
+    await resource.refresh()
+    return { ok: true, message: `${rider.name} is suspended and signed out.` }
   }
 
-  function reinstateRider(id: string): UserActionResult {
-    const target = riders.value.find((rider) => rider.id === id)
-    if (!target) {
-      return { ok: false, error: `Rider ${id} was not found.` }
+  async function reinstateRider(rider: RiderRecord): Promise<UserActionResult> {
+    try {
+      await reactivateAccount('riders', rider.riderId)
+    } catch (error) {
+      return {
+        ok: false,
+        error: describeLoadError(error, 'Unable to reinstate this rider. Try again.'),
+      }
     }
-    if (target.standing !== 'Suspended') {
-      return { ok: false, error: `${target.name} is not suspended.` }
-    }
-
-    target.standing = 'Good Standing'
-    target.notes = 'Account reinstated after trust and safety verification.'
-
     appendAuditLog({
       action: 'RIDER_REINSTATED',
-      targetEntity: `${target.id} · ${target.name}`,
-      payload: { standing: 'Good Standing' },
+      targetEntity: `${rider.id} · ${rider.name}`,
+      payload: { standing: 'Active' },
       severity: 'Info',
     })
-
-    return {
-      ok: true,
-      message: `${target.name} restored to Good Standing.`,
-    }
+    await resource.refresh()
+    return { ok: true, message: `${rider.name} can book rides again.` }
   }
 
   return {
     riders,
+    hasMore: computed(() => resource.data.value?.has_more ?? false),
+    loaded: computed(() => resource.data.value !== null),
+    loading: resource.loading,
+    error: resource.error,
+    refresh: resource.refresh,
     suspendRider,
     reinstateRider,
   }

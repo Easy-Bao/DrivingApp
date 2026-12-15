@@ -1,17 +1,20 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 import { resetSettingsForTesting } from '@/features/settings'
 import { resetTripsForTesting } from '@/features/trips'
 import DispatchPage from '@/pages/trips/dispatch.vue'
+import { driverPayload, installFakeAccountsServer } from '../../support/fake-accounts-server'
 
 describe('DispatchPage', () => {
   beforeEach(() => {
     resetSettingsForTesting()
     resetTripsForTesting()
+    installFakeAccountsServer({ drivers: [driverPayload()] })
   })
 
   it('adjusts zone surge multiplier and assigns driver to unassigned dispatch', async () => {
     const wrapper = mount(DispatchPage)
+    await flushPromises()
 
     expect(wrapper.text()).toContain('Agora Market - Poblacion Core')
     expect(wrapper.text()).toContain('DSP-7016-883')

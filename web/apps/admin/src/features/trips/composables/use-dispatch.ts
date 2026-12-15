@@ -123,10 +123,7 @@ export function useDispatch() {
   const availableDrivers = computed(() =>
     drivers.value
       .filter((driver) => driver.status === 'Active')
-      .map((driver) => {
-        const match = driver.vehicle.match(/Plate:\s*([^)]+)/i)
-        return match ? `${driver.name} (${match[1]})` : driver.name
-      }),
+      .map((driver) => (driver.plate ? `${driver.name} (${driver.plate})` : driver.name)),
   )
 
   function updateZoneSurge(zoneName: string, surge: string): TripActionResult {

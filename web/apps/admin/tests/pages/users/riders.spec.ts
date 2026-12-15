@@ -1,41 +1,62 @@
-import { describe, expect, it } from 'vitest'
-import { mount } from '@vue/test-utils'
+import { beforeEach, describe, expect, it } from 'vitest'
+import { flushPromises, mount } from '@vue/test-utils'
+import { resetSettingsForTesting } from '@/features/settings'
 import RidersPage from '@/pages/users/riders.vue'
+import { installFakeAccountsServer, riderPayload } from '../../support/fake-accounts-server'
 
 describe('RidersPage', () => {
-  it('filters Pagadian passengers and opens inspection modal', async () => {
-    const wrapper = mount(RidersPage)
-
-    expect(wrapper.text()).toContain('Althea Mae Villanueva')
-    expect(wrapper.text()).toContain('+63 935 812 4091')
-
-    const search = wrapper.find('input[type="text"]')
-    await search.setValue('Mark Anthony')
-    expect(wrapper.text()).toContain('Mark Anthony Reyes')
-    expect(wrapper.text()).not.toContain('Althea Mae Villanueva')
-
-    const inspectBtn = wrapper.findAll('button').find((b) => b.text().trim() === 'Inspect')
-    expect(inspectBtn).toBeDefined()
-    await inspectBtn!.trigger('click')
-
-    expect(wrapper.text()).toContain('Trust & Safety Notes')
-    expect(wrapper.text()).toContain('Santiago District')
+  beforeEach(() => {
+    resetSettingsForTesting()
+    installFakeAccountsServer({
+      riders: [
+        riderPayload(),
+        riderPayload({
+          id: 7,
+          name: 'Mark Reyes',
+          email: 'mark@example.test',
+          account_status: 'suspended',
+          suspension_reason: 'Abusive messages',
+          suspended_at: '2026-12-14T03:00:00Z',
+        }),
+      ],
+    })
   })
 
-  it('suspends a passenger with mandatory audit reason', async () => {
+  it('filters live riders and shows a suspension reason', async () => {
     const wrapper = mount(RidersPage)
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('Althea Villanueva')
+    expect(wrapper.text()).toContain('₱315.00')
+
+    await wrapper.find('input[type="text"]').setValue('mark@')
+    expect(wrapper.text()).toContain('Mark Reyes')
+    expect(wrapper.text()).not.toContain('Althea Villanueva')
+
+    const inspectBtn = wrapper.findAll('button').find((b) => b.text().trim() === 'Inspect')
+    await inspectBtn!.trigger('click')
+    expect(wrapper.text()).toContain('Abusive messages')
+  })
+
+  it('suspends and reinstates a rider', async () => {
+    const wrapper = mount(RidersPage)
+    await flushPromises()
 
     const suspendBtn = wrapper.findAll('button').find((b) => b.text().trim() === 'Suspend')
-    expect(suspendBtn).toBeDefined()
     await suspendBtn!.trigger('click')
-
-    const reasonBox = wrapper.find('textarea')
-    await reasonBox.setValue('Confirmed repeated cash settlement dispute.')
-
-    const confirmBtn = wrapper.findAll('button').find((b) => b.text().includes('Suspend Passenger'))
-    expect(confirmBtn).toBeDefined()
+    await wrapper.find('textarea').setValue('Repeated no-shows.')
+    const confirmBtn = wrapper.findAll('button').find((b) => b.text().includes('Suspend Rider'))
     await confirmBtn!.trigger('click')
+    await flushPromises()
+    expect(wrapper.text()).toContain('Althea Villanueva is suspended and signed out.')
 
-    expect(wrapper.text()).toContain('Althea Mae Villanueva suspended from booking new rides.')
+    const reinstateBtn = wrapper.findAll('button').find((b) => b.text().trim() === 'Reinstate')
+    await reinstateBtn!.trigger('click')
+    const confirmReinstate = wrapper
+      .findAll('button')
+      .find((b) => b.text().includes('Reinstate Rider'))
+    await confirmReinstate!.trigger('click')
+    await flushPromises()
+    expect(wrapper.text()).toContain('can book rides again.')
   })
 })

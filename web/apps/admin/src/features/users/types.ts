@@ -36,34 +36,45 @@ export interface DriverApplication {
   approvedCount: number
 }
 
-export type DriverStatus = 'Active' | 'Low Balance (Locked)' | 'Suspended'
+export type DriverStatus = 'Active' | 'Unverified' | 'Suspended'
 
 export interface DriverRecord {
   id: string
+  driverId: number
   name: string
+  email: string
   phone: string
-  city: string
   vehicle: string
-  todaZone: string
+  plate: string
   trips: number
   rating: number
+  ratingCount: number
   walletBalanceCentavos: number
+  online: boolean
+  verified: boolean
   status: DriverStatus
-  suspensionReason?: string
+  suspensionReason: string
+  suspendedAt: string | null
+  joinedAt: string
 }
 
-export type RiderStanding = 'Good Standing' | 'VIP Rider' | 'Flagged (Dispute)' | 'Suspended'
+export type RiderStanding = 'Active' | 'Suspended'
 
 export interface RiderRecord {
   id: string
+  riderId: number
   name: string
+  email: string
   phone: string
-  barangay: string
   totalTrips: number
+  cancelledTrips: number
   lifetimeSpendCentavos: number
   rating: number
+  ratingCount: number
   standing: RiderStanding
-  notes: string
+  suspensionReason: string
+  suspendedAt: string | null
+  joinedAt: string
 }
 
 export interface OperatorAccount {

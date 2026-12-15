@@ -1,92 +1,69 @@
-import { ref, type Ref } from 'vue'
-import { useAuditLogs, usePlatformConfig } from '@/features/settings'
-import { SEED_DRIVERS } from '@/features/users/data/users.seed'
-import type { DriverRecord, DriverStatus, UserActionResult } from '@/features/users/types'
+import { computed } from 'vue'
+import { useAuditLogs } from '@/features/settings'
+import { fetchDrivers, reactivateAccount, suspendAccount } from '@/features/users/data/accounts-api'
+import { toDriverRecord } from '@/features/users/domain/accounts'
+import type { DriverRecord, UserActionResult } from '@/features/users/types'
+import { describeLoadError, useSharedLiveResource } from '@/shared'
 
-function cloneDrivers(source: readonly DriverRecord[]): DriverRecord[] {
-  return source.map((item) => ({ ...item }))
-}
-
-const drivers: Ref<DriverRecord[]> = ref(cloneDrivers(SEED_DRIVERS))
-
-export function resetDriversForTesting(): void {
-  drivers.value = cloneDrivers(SEED_DRIVERS)
-}
+export const ACCOUNTS_REFRESH_MS = 30_000
 
 export function useDrivers() {
-  const { config } = usePlatformConfig()
   const { appendAuditLog } = useAuditLogs()
+  const resource = useSharedLiveResource('drivers', fetchDrivers, {
+    intervalMs: ACCOUNTS_REFRESH_MS,
+    fallbackError: 'Unable to load drivers. Check your connection and try again.',
+  })
+  const drivers = computed<DriverRecord[]>(() =>
+    (resource.data.value?.items ?? []).map(toDriverRecord),
+  )
 
-  function isLowBalanceDriver(driver: DriverRecord): boolean {
-    if (!config.value.autoLockLowBalanceDispatch) return false
-    return driver.walletBalanceCentavos < config.value.minWalletBalanceCentavos
-  }
-
-  function getEffectiveDriverStatus(driver: DriverRecord): DriverStatus {
-    if (driver.status === 'Suspended') return 'Suspended'
-    if (isLowBalanceDriver(driver)) return 'Low Balance (Locked)'
-    return 'Active'
-  }
-
-  function suspendDriver(id: string, reason: string): UserActionResult {
+  async function suspendDriver(driver: DriverRecord, reason: string): Promise<UserActionResult> {
     const trimmed = reason.trim()
-    if (!trimmed) {
-      return { ok: false, error: 'Suspension reason is required.' }
+    if (!trimmed) return { ok: false, error: 'Add a reason for the suspension.' }
+    try {
+      await suspendAccount('drivers', driver.driverId, trimmed)
+    } catch (error) {
+      return {
+        ok: false,
+        error: describeLoadError(error, 'Unable to suspend this driver. Try again.'),
+      }
     }
-
-    const target = drivers.value.find((driver) => driver.id === id)
-    if (!target) {
-      return { ok: false, error: `Driver ${id} was not found.` }
-    }
-    if (target.status === 'Suspended') {
-      return { ok: false, error: `Driver ${target.name} is already suspended.` }
-    }
-
-    target.status = 'Suspended'
-    target.suspensionReason = trimmed
-
     appendAuditLog({
       action: 'DRIVER_SUSPENDED',
-      targetEntity: `${target.id} · ${target.name}`,
+      targetEntity: `${driver.id} · ${driver.name}`,
       payload: { reason: trimmed },
       severity: 'Warning',
     })
-
-    return {
-      ok: true,
-      message: `${target.name} suspended from receiving new dispatches.`,
-    }
+    await resource.refresh()
+    return { ok: true, message: `${driver.name} is suspended and signed out.` }
   }
 
-  function reactivateDriver(id: string): UserActionResult {
-    const target = drivers.value.find((driver) => driver.id === id)
-    if (!target) {
-      return { ok: false, error: `Driver ${id} was not found.` }
+  async function reactivateDriver(driver: DriverRecord): Promise<UserActionResult> {
+    try {
+      await reactivateAccount('drivers', driver.driverId)
+    } catch (error) {
+      return {
+        ok: false,
+        error: describeLoadError(error, 'Unable to reactivate this driver. Try again.'),
+      }
     }
-    if (target.status !== 'Suspended') {
-      return { ok: false, error: `Driver ${target.name} is not suspended.` }
-    }
-
-    target.status = isLowBalanceDriver(target) ? 'Low Balance (Locked)' : 'Active'
-    target.suspensionReason = undefined
-
     appendAuditLog({
       action: 'DRIVER_REACTIVATED',
-      targetEntity: `${target.id} · ${target.name}`,
-      payload: { restoredStatus: target.status },
+      targetEntity: `${driver.id} · ${driver.name}`,
+      payload: { status: 'Active' },
       severity: 'Info',
     })
-
-    return {
-      ok: true,
-      message: `${target.name} restored to ${target.status} dispatch standing.`,
-    }
+    await resource.refresh()
+    return { ok: true, message: `${driver.name} can sign in again.` }
   }
 
   return {
     drivers,
-    isLowBalanceDriver,
-    getEffectiveDriverStatus,
+    hasMore: computed(() => resource.data.value?.has_more ?? false),
+    loaded: computed(() => resource.data.value !== null),
+    loading: resource.loading,
+    error: resource.error,
+    refresh: resource.refresh,
     suspendDriver,
     reactivateDriver,
   }

@@ -4,6 +4,7 @@ import {
   BaseSelect,
   ConfirmDialog,
   EmptyTableRow,
+  LoadErrorBanner,
   ModalDialog,
   PageHeader,
   SearchField,
@@ -12,13 +13,16 @@ import {
   TablePagination,
   ToastBanner,
   formatCentavos,
+  formatTimestamp,
   useDataTable,
   useToast,
   type BadgeTone,
 } from '@/shared'
 import { useDrivers, type DriverRecord, type DriverStatus } from '@/features/users'
 
-const { drivers, getEffectiveDriverStatus, suspendDriver, reactivateDriver } = useDrivers()
+const { drivers, hasMore, loaded, loading, error, refresh, suspendDriver, reactivateDriver } =
+  useDrivers()
+const submitting = ref(false)
 
 const searchQuery = ref('')
 const statusFilter = ref<'ALL' | DriverStatus>('ALL')
@@ -30,8 +34,7 @@ const statusReason = ref('')
 const filteredDrivers = computed(() => {
   const query = searchQuery.value.trim().toLowerCase()
   return drivers.value.filter((driver) => {
-    const liveStatus = getEffectiveDriverStatus(driver)
-    if (statusFilter.value !== 'ALL' && liveStatus !== statusFilter.value) {
+    if (statusFilter.value !== 'ALL' && driver.status !== statusFilter.value) {
       return false
     }
     if (!query) return true
@@ -39,8 +42,9 @@ const filteredDrivers = computed(() => {
       driver.id.toLowerCase().includes(query) ||
       driver.name.toLowerCase().includes(query) ||
       driver.phone.toLowerCase().includes(query) ||
+      driver.email.toLowerCase().includes(query) ||
       driver.vehicle.toLowerCase().includes(query) ||
-      driver.todaZone.toLowerCase().includes(query)
+      driver.plate.toLowerCase().includes(query)
     )
   })
 })
@@ -70,7 +74,7 @@ function resetFilters() {
 
 function statusTone(status: DriverStatus): BadgeTone {
   if (status === 'Active') return 'success'
-  if (status === 'Low Balance (Locked)') return 'warning'
+  if (status === 'Unverified') return 'warning'
   return 'danger'
 }
 
@@ -79,14 +83,16 @@ function openStatusDialog(driver: DriverRecord) {
   pendingStatusDriver.value = driver
 }
 
-function confirmStatusUpdate() {
+async function confirmStatusUpdate() {
   const target = pendingStatusDriver.value
-  if (!target) return
+  if (!target || submitting.value) return
 
+  submitting.value = true
   const result =
     target.status === 'Suspended'
-      ? reactivateDriver(target.id)
-      : suspendDriver(target.id, statusReason.value)
+      ? await reactivateDriver(target)
+      : await suspendDriver(target, statusReason.value)
+  submitting.value = false
 
   if (!result.ok) {
     showToast(result.error, 'error')
@@ -103,10 +109,11 @@ function confirmStatusUpdate() {
   <div class="space-y-6">
     <PageHeader
       title="Drivers"
-      description="Manage active drivers, assigned vehicles, and account statuses."
+      description="Every driver account with vehicle, trips, rating and wallet balance."
     />
 
     <ToastBanner :message="toastMessage" :tone="toastTone" @dismiss="dismissToast" />
+    <LoadErrorBanner :message="error" :retrying="loading" @retry="refresh()" />
 
     <div class="bg-white border border-neutral-200 overflow-hidden rounded-xl shadow-card">
       <div
@@ -116,7 +123,7 @@ function confirmStatusUpdate() {
           <div class="w-full sm:w-64">
             <SearchField
               v-model="searchQuery"
-              placeholder="Search driver, plate, TODA..."
+              placeholder="Search name, email, plate..."
               aria-label="Search drivers"
             />
           </div>
@@ -126,7 +133,7 @@ function confirmStatusUpdate() {
             :options="[
               { label: 'All Statuses', value: 'ALL' },
               { label: 'Active', value: 'Active' },
-              { label: 'Low Balance (Locked)', value: 'Low Balance (Locked)' },
+              { label: 'Unverified', value: 'Unverified' },
               { label: 'Suspended', value: 'Suspended' },
             ]"
           />
@@ -135,12 +142,12 @@ function confirmStatusUpdate() {
         <span
           class="px-2.5 py-1.5 bg-neutral-50 border border-neutral-300 text-xs font-semibold text-neutral-800 tabular-nums self-start md:self-auto rounded-lg"
         >
-          Drivers: {{ filteredDrivers.length }}
+          Drivers: {{ filteredDrivers.length }}{{ hasMore ? '+' : '' }}
         </span>
       </div>
 
       <div class="overflow-x-auto">
-        <table class="w-full min-w-[880px] text-left text-xs">
+        <table class="w-full min-w-[880px] text-left text-xs" :aria-busy="loading && !loaded">
           <thead class="bg-neutral-50 text-neutral-500 uppercase border-b border-neutral-100">
             <tr>
               <th class="py-3 px-4">ID</th>
@@ -150,7 +157,7 @@ function confirmStatusUpdate() {
                 @sort="toggleSort('name')"
               />
               <th class="py-3 px-4">Vehicle &amp; Plate</th>
-              <th class="py-3 px-4">TODA Corridor</th>
+              <th class="py-3 px-4">Online</th>
               <SortableHeader
                 label="Trips"
                 :direction="getSortDirection('trips')"
@@ -179,20 +186,26 @@ function confirmStatusUpdate() {
                 <div class="font-semibold text-neutral-900">{{ driver.name }}</div>
                 <div class="text-[11px] font-mono text-neutral-500">{{ driver.phone }}</div>
               </td>
-              <td class="py-3 px-4 font-medium text-neutral-800">{{ driver.vehicle }}</td>
-              <td class="py-3 px-4 text-neutral-600">{{ driver.todaZone }}</td>
+              <td class="py-3 px-4 font-medium text-neutral-800">
+                {{ driver.vehicle || '—' }}
+                <span v-if="driver.plate" class="font-mono text-neutral-500"
+                  >· {{ driver.plate }}</span
+                >
+              </td>
+              <td class="py-3 px-4 text-neutral-600">{{ driver.online ? 'Online' : 'Offline' }}</td>
               <td class="py-3 px-4 font-mono tabular-nums">{{ driver.trips }}</td>
               <td class="py-3 px-4 font-bold text-neutral-900 tabular-nums">
-                ★ {{ driver.rating.toFixed(2) }}
+                <template v-if="driver.ratingCount > 0">★ {{ driver.rating.toFixed(2) }}</template>
+                <span v-else class="font-normal text-neutral-500">No ratings</span>
               </td>
-              <td class="py-3 px-4 font-mono font-semibold text-neutral-900 tabular-nums">
+              <td
+                class="py-3 px-4 font-mono font-semibold tabular-nums"
+                :class="driver.walletBalanceCentavos < 0 ? 'text-rose-700' : 'text-neutral-900'"
+              >
                 {{ formatCentavos(driver.walletBalanceCentavos) }}
               </td>
               <td class="py-3 px-4">
-                <StatusBadge
-                  :label="getEffectiveDriverStatus(driver)"
-                  :tone="statusTone(getEffectiveDriverStatus(driver))"
-                />
+                <StatusBadge :label="driver.status" :tone="statusTone(driver.status)" />
               </td>
               <td class="py-3 px-4 text-right space-x-2 whitespace-nowrap">
                 <button
@@ -219,7 +232,7 @@ function confirmStatusUpdate() {
             <EmptyTableRow
               v-if="paginatedItems.length === 0"
               :colspan="9"
-              title="No matching drivers"
+              :title="loaded ? 'No matching drivers' : 'Loading drivers…'"
               :show-reset="hasActiveFilters"
               @reset="resetFilters"
             />
@@ -237,7 +250,7 @@ function confirmStatusUpdate() {
     <ModalDialog
       :open="Boolean(inspectedDriver)"
       :title="inspectedDriver ? `Driver Profile · ${inspectedDriver.id}` : ''"
-      :subtitle="inspectedDriver ? `${inspectedDriver.name} · ${inspectedDriver.city}` : undefined"
+      :subtitle="inspectedDriver ? `${inspectedDriver.name} · ${inspectedDriver.email}` : undefined"
       size="md"
       close-label="Close"
       @update:open="!$event && (inspectedDriver = null)"
@@ -253,19 +266,38 @@ function confirmStatusUpdate() {
             {{ formatCentavos(inspectedDriver.walletBalanceCentavos) }}
           </div>
         </div>
-        <div class="col-span-2">
-          <div class="text-[11px] text-neutral-500">Assigned Vehicle</div>
-          <div class="font-semibold text-neutral-900">{{ inspectedDriver.vehicle }}</div>
+        <div>
+          <div class="text-[11px] text-neutral-500">Vehicle</div>
+          <div class="font-semibold text-neutral-900">
+            {{ inspectedDriver.vehicle || '—' }} {{ inspectedDriver.plate }}
+          </div>
         </div>
-        <div class="col-span-2">
-          <div class="text-[11px] text-neutral-500">TODA Corridor</div>
-          <div class="text-neutral-800">{{ inspectedDriver.todaZone }}</div>
+        <div>
+          <div class="text-[11px] text-neutral-500">Joined</div>
+          <div class="text-neutral-800">{{ formatTimestamp(inspectedDriver.joinedAt) }}</div>
+        </div>
+        <div>
+          <div class="text-[11px] text-neutral-500">Completed Trips</div>
+          <div class="font-semibold text-neutral-900">{{ inspectedDriver.trips }}</div>
+        </div>
+        <div>
+          <div class="text-[11px] text-neutral-500">Rating</div>
+          <div class="font-semibold text-neutral-900">
+            {{
+              inspectedDriver.ratingCount > 0
+                ? `${inspectedDriver.rating.toFixed(2)} from ${inspectedDriver.ratingCount}`
+                : 'No ratings yet'
+            }}
+          </div>
         </div>
         <div
           v-if="inspectedDriver.suspensionReason"
           class="col-span-2 p-2.5 bg-rose-50 border border-rose-200 text-rose-800 rounded-lg"
         >
-          <span class="font-semibold">Suspension Note:</span> {{ inspectedDriver.suspensionReason }}
+          <span class="font-semibold"
+            >Suspended {{ formatTimestamp(inspectedDriver.suspendedAt) }}:</span
+          >
+          {{ inspectedDriver.suspensionReason }}
         </div>
       </div>
 
@@ -287,8 +319,8 @@ function confirmStatusUpdate() {
       :description="
         pendingStatusDriver
           ? pendingStatusDriver.status === 'Suspended'
-            ? `Restore dispatch eligibility for ${pendingStatusDriver.name} (${pendingStatusDriver.id}).`
-            : `Suspend ${pendingStatusDriver.name} (${pendingStatusDriver.id}) from receiving new dispatches.`
+            ? `${pendingStatusDriver.name} (${pendingStatusDriver.id}) will be able to sign in and go online again.`
+            : `${pendingStatusDriver.name} (${pendingStatusDriver.id}) will be signed out, taken offline and blocked from signing in.`
           : ''
       "
       :tone="pendingStatusDriver?.status === 'Suspended' ? 'emerald' : 'rose'"
@@ -297,7 +329,7 @@ function confirmStatusUpdate() {
       "
       :require-reason="pendingStatusDriver?.status !== 'Suspended'"
       reason-label="Suspension Reason"
-      reason-placeholder="Enter compliance or conduct justification..."
+      reason-placeholder="Why is this driver being suspended?"
       @update:open="!$event && (pendingStatusDriver = null)"
       @confirm="confirmStatusUpdate"
     />

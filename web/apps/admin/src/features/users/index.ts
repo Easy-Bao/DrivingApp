@@ -1,5 +1,3 @@
-import { resetDriversForTesting } from '@/features/users/composables/use-drivers'
-import { resetRidersForTesting } from '@/features/users/composables/use-riders'
 import { resetStaffForTesting } from '@/features/users/composables/use-staff'
 
 export {
@@ -17,7 +15,13 @@ export type {
   DriverApplicationListPayload,
   DriverApplicationPayload,
 } from '@/features/users/data/applications-api'
-export { useDrivers } from '@/features/users/composables/use-drivers'
+export { ACCOUNTS_REFRESH_MS, useDrivers } from '@/features/users/composables/use-drivers'
+export { toDriverRecord, toRiderRecord } from '@/features/users/domain/accounts'
+export type {
+  AccountListPayload,
+  ManagedDriverPayload,
+  ManagedRiderPayload,
+} from '@/features/users/data/accounts-api'
 export { useRiders } from '@/features/users/composables/use-riders'
 export { useOperators, useRoles } from '@/features/users/composables/use-staff'
 export type {
@@ -38,7 +42,5 @@ export type {
 } from '@/features/users/types'
 
 export function resetUsersForTesting(): void {
-  resetDriversForTesting()
-  resetRidersForTesting()
   resetStaffForTesting()
 }

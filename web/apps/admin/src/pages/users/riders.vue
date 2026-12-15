@@ -4,6 +4,7 @@ import {
   BaseSelect,
   ConfirmDialog,
   EmptyTableRow,
+  LoadErrorBanner,
   ModalDialog,
   PageHeader,
   SearchField,
@@ -12,13 +13,16 @@ import {
   TablePagination,
   ToastBanner,
   formatCentavos,
+  formatTimestamp,
   useDataTable,
   useToast,
   type BadgeTone,
 } from '@/shared'
 import { useRiders, type RiderRecord, type RiderStanding } from '@/features/users'
 
-const { riders, suspendRider, reinstateRider } = useRiders()
+const { riders, hasMore, loaded, loading, error, refresh, suspendRider, reinstateRider } =
+  useRiders()
+const submitting = ref(false)
 
 const searchQuery = ref('')
 const standingFilter = ref<'ALL' | RiderStanding>('ALL')
@@ -38,7 +42,7 @@ const filteredRiders = computed(() => {
       rider.id.toLowerCase().includes(query) ||
       rider.name.toLowerCase().includes(query) ||
       rider.phone.toLowerCase().includes(query) ||
-      rider.barangay.toLowerCase().includes(query)
+      rider.email.toLowerCase().includes(query)
     )
   })
 })
@@ -67,9 +71,7 @@ function resetFilters() {
 }
 
 function standingTone(standing: RiderStanding): BadgeTone {
-  if (standing === 'VIP Rider' || standing === 'Good Standing') return 'success'
-  if (standing === 'Flagged (Dispute)') return 'warning'
-  return 'danger'
+  return standing === 'Active' ? 'success' : 'danger'
 }
 
 function openStandingDialog(rider: RiderRecord) {
@@ -77,14 +79,16 @@ function openStandingDialog(rider: RiderRecord) {
   pendingStatusRider.value = rider
 }
 
-function confirmStandingUpdate() {
+async function confirmStandingUpdate() {
   const target = pendingStatusRider.value
-  if (!target) return
+  if (!target || submitting.value) return
 
+  submitting.value = true
   const result =
     target.standing === 'Suspended'
-      ? reinstateRider(target.id)
-      : suspendRider(target.id, statusReason.value)
+      ? await reinstateRider(target)
+      : await suspendRider(target, statusReason.value)
+  submitting.value = false
 
   if (!result.ok) {
     showToast(result.error, 'error')
@@ -99,12 +103,10 @@ function confirmStandingUpdate() {
 
 <template>
   <div class="space-y-6">
-    <PageHeader
-      title="Riders"
-      description="Manage passenger accounts, trip activity, and standings."
-    />
+    <PageHeader title="Riders" description="Every rider account with trips, spend and rating." />
 
     <ToastBanner :message="toastMessage" :tone="toastTone" @dismiss="dismissToast" />
+    <LoadErrorBanner :message="error" :retrying="loading" @retry="refresh()" />
 
     <div class="bg-white border border-neutral-200 overflow-hidden rounded-xl shadow-card">
       <div
@@ -114,7 +116,7 @@ function confirmStandingUpdate() {
           <div class="w-full sm:w-64">
             <SearchField
               v-model="searchQuery"
-              placeholder="Search name, phone, area..."
+              placeholder="Search name, phone, email..."
               aria-label="Search riders"
             />
           </div>
@@ -123,9 +125,7 @@ function confirmStandingUpdate() {
             aria-label="Filter riders by standing"
             :options="[
               { label: 'All', value: 'ALL' },
-              { label: 'VIP Rider', value: 'VIP Rider' },
-              { label: 'Good Standing', value: 'Good Standing' },
-              { label: 'Flagged (Dispute)', value: 'Flagged (Dispute)' },
+              { label: 'Active', value: 'Active' },
               { label: 'Suspended', value: 'Suspended' },
             ]"
           />
@@ -133,12 +133,12 @@ function confirmStandingUpdate() {
         <span
           class="px-2.5 py-1.5 bg-neutral-50 border border-neutral-300 text-xs font-semibold text-neutral-800 tabular-nums self-start md:self-auto rounded-lg"
         >
-          Riders: {{ filteredRiders.length }}
+          Riders: {{ filteredRiders.length }}{{ hasMore ? '+' : '' }}
         </span>
       </div>
 
       <div class="overflow-x-auto">
-        <table class="w-full min-w-[820px] text-left text-xs">
+        <table class="w-full min-w-[820px] text-left text-xs" :aria-busy="loading && !loaded">
           <thead class="bg-neutral-50 text-neutral-500 uppercase border-b border-neutral-100">
             <tr>
               <th class="py-3 px-4">ID</th>
@@ -148,7 +148,7 @@ function confirmStandingUpdate() {
                 @sort="toggleSort('name')"
               />
               <th class="py-3 px-4">Phone</th>
-              <th class="py-3 px-4">Area</th>
+              <th class="py-3 px-4">Cancelled</th>
               <SortableHeader
                 label="Trips"
                 :direction="getSortDirection('trips')"
@@ -173,13 +173,14 @@ function confirmStandingUpdate() {
               <td class="py-3 px-4 font-mono font-bold whitespace-nowrap">{{ rider.id }}</td>
               <td class="py-3 px-4 font-semibold text-neutral-900">{{ rider.name }}</td>
               <td class="py-3 px-4 font-mono">{{ rider.phone }}</td>
-              <td class="py-3 px-4">{{ rider.barangay }}</td>
+              <td class="py-3 px-4 font-mono tabular-nums">{{ rider.cancelledTrips }}</td>
               <td class="py-3 px-4 font-mono tabular-nums">{{ rider.totalTrips }}</td>
               <td class="py-3 px-4 font-mono font-semibold text-neutral-900">
                 {{ formatCentavos(rider.lifetimeSpendCentavos) }}
               </td>
               <td class="py-3 px-4 font-bold text-neutral-900 tabular-nums">
-                ★ {{ rider.rating.toFixed(2) }}
+                <template v-if="rider.ratingCount > 0">★ {{ rider.rating.toFixed(2) }}</template>
+                <span v-else class="font-normal text-neutral-500">No ratings</span>
               </td>
               <td class="py-3 px-4">
                 <StatusBadge :label="rider.standing" :tone="standingTone(rider.standing)" />
@@ -204,7 +205,7 @@ function confirmStandingUpdate() {
             <EmptyTableRow
               v-if="paginatedItems.length === 0"
               :colspan="9"
-              title="No matching riders"
+              :title="loaded ? 'No matching riders' : 'Loading riders…'"
               :show-reset="hasActiveFilters"
               @reset="resetFilters"
             />
@@ -221,8 +222,8 @@ function confirmStandingUpdate() {
 
     <ModalDialog
       :open="Boolean(inspectedRider)"
-      :title="inspectedRider ? `Passenger Details · ${inspectedRider.id}` : ''"
-      :subtitle="inspectedRider ? `${inspectedRider.name} · ${inspectedRider.barangay}` : undefined"
+      :title="inspectedRider ? `Rider Details · ${inspectedRider.id}` : ''"
+      :subtitle="inspectedRider ? `${inspectedRider.name} · ${inspectedRider.email}` : undefined"
       size="md"
       close-label="Close"
       @update:open="!$event && (inspectedRider = null)"
@@ -240,11 +241,24 @@ function confirmStandingUpdate() {
             </div>
           </div>
         </div>
-        <div class="p-3 bg-neutral-50 border border-neutral-200 space-y-1 rounded-lg">
-          <div class="text-[11px] font-semibold uppercase text-neutral-500">
-            Trust &amp; Safety Notes
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <div class="text-[11px] text-neutral-500">Completed Trips</div>
+            <div class="font-semibold text-neutral-900">{{ inspectedRider.totalTrips }}</div>
           </div>
-          <p class="text-neutral-700 leading-relaxed">{{ inspectedRider.notes }}</p>
+          <div>
+            <div class="text-[11px] text-neutral-500">Joined</div>
+            <div class="text-neutral-800">{{ formatTimestamp(inspectedRider.joinedAt) }}</div>
+          </div>
+        </div>
+        <div
+          v-if="inspectedRider.suspensionReason"
+          class="p-2.5 bg-rose-50 border border-rose-200 text-rose-800 rounded-lg"
+        >
+          <span class="font-semibold"
+            >Suspended {{ formatTimestamp(inspectedRider.suspendedAt) }}:</span
+          >
+          {{ inspectedRider.suspensionReason }}
         </div>
       </div>
 
@@ -262,23 +276,21 @@ function confirmStandingUpdate() {
     <ConfirmDialog
       v-model:reason="statusReason"
       :open="Boolean(pendingStatusRider)"
-      :title="
-        pendingStatusRider?.standing === 'Suspended' ? 'Reinstate Passenger' : 'Suspend Passenger'
-      "
+      :title="pendingStatusRider?.standing === 'Suspended' ? 'Reinstate Rider' : 'Suspend Rider'"
       :description="
         pendingStatusRider
           ? pendingStatusRider.standing === 'Suspended'
-            ? `Restore booking privileges for ${pendingStatusRider.name}.`
-            : `Suspend ${pendingStatusRider.name} (${pendingStatusRider.id}) from booking new rides.`
+            ? `${pendingStatusRider.name} will be able to sign in and book rides again.`
+            : `${pendingStatusRider.name} (${pendingStatusRider.id}) will be signed out and blocked from signing in.`
           : ''
       "
       :tone="pendingStatusRider?.standing === 'Suspended' ? 'emerald' : 'rose'"
       :confirm-label="
-        pendingStatusRider?.standing === 'Suspended' ? 'Reinstate Passenger' : 'Suspend Passenger'
+        pendingStatusRider?.standing === 'Suspended' ? 'Reinstate Rider' : 'Suspend Rider'
       "
       :require-reason="pendingStatusRider?.standing !== 'Suspended'"
-      reason-label="Trust &amp; Safety Justification"
-      reason-placeholder="Enter dispute reference or suspension justification..."
+      reason-label="Suspension Reason"
+      reason-placeholder="Why is this rider being suspended?"
       @update:open="!$event && (pendingStatusRider = null)"
       @confirm="confirmStandingUpdate"
     />

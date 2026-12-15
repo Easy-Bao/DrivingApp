@@ -1,13 +1,19 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { startSessionForTesting } from '@/core'
-import { resetSettingsForTesting, useAuditLogs, usePlatformConfig } from '@/features/settings'
+import { resetSettingsForTesting, useAuditLogs } from '@/features/settings'
 import {
   resetUsersForTesting,
+  toDriverRecord,
+  toRiderRecord,
   useDrivers,
   useOperators,
   useRiders,
   useRoles,
 } from '@/features/users'
+import {
+  driverPayload,
+  installFakeAccountsServer,
+  riderPayload,
+} from '../../support/fake-accounts-server'
 
 describe('features/users domain & composables', () => {
   beforeEach(() => {
@@ -15,40 +21,37 @@ describe('features/users domain & composables', () => {
     resetUsersForTesting()
   })
 
-  it('tracks integer centavo wallets against live platform threshold and logs driver suspensions', () => {
-    const { config, commitConfig } = usePlatformConfig()
-    const { drivers, isLowBalanceDriver, suspendDriver, reactivateDriver } = useDrivers()
-    const { logs } = useAuditLogs()
-
-    expect(Number.isInteger(drivers.value[0]?.walletBalanceCentavos)).toBe(true)
-    commitConfig({ ...config.value, minWalletBalanceCentavos: 20000 }, 'Test reserve floor.')
-    const drv101 = drivers.value.find((d) => d.id === 'DRV-101')!
-    const drv102 = drivers.value.find((d) => d.id === 'DRV-102')!
-    expect(isLowBalanceDriver(drv101)).toBe(false)
-    expect(isLowBalanceDriver(drv102)).toBe(true)
-
-    expect(suspendDriver('DRV-101', '').ok).toBe(false)
-    expect(suspendDriver('DRV-101', 'Repeated dispatch declines').ok).toBe(true)
-    expect(drivers.value.find((d) => d.id === 'DRV-101')?.status).toBe('Suspended')
-    expect(logs.value[0]?.action).toBe('DRIVER_SUSPENDED')
-
-    expect(reactivateDriver('DRV-101').ok).toBe(true)
-    expect(logs.value[0]?.action).toBe('DRIVER_REACTIVATED')
+  it('maps live driver and rider accounts', () => {
+    const driver = toDriverRecord(driverPayload({ verified: false, plate_number: '' }))
+    expect(driver).toMatchObject({
+      id: 'DRV-32',
+      status: 'Unverified',
+      walletBalanceCentavos: 42050,
+    })
+    expect(toDriverRecord(driverPayload({ account_status: 'suspended' })).status).toBe('Suspended')
+    expect(toRiderRecord(riderPayload({ name: '' })).name).toBe('althea@example.test')
   })
 
-  it('stores rider spend in integer centavos and enforces suspension reason', () => {
-    const { riders, suspendRider, reinstateRider } = useRiders()
+  it('requires a reason before suspending and logs live account changes', async () => {
+    installFakeAccountsServer({ drivers: [driverPayload()], riders: [riderPayload()] })
+    const { drivers, refresh: refreshDrivers, suspendDriver, reactivateDriver } = useDrivers()
+    const { riders, refresh: refreshRiders, suspendRider, reinstateRider } = useRiders()
     const { logs } = useAuditLogs()
+    await Promise.all([refreshDrivers(), refreshRiders()])
 
-    expect(Number.isInteger(riders.value[0]?.lifetimeSpendCentavos)).toBe(true)
-    expect(suspendRider('RDR-201', '   ').ok).toBe(false)
+    const driver = drivers.value[0]!
+    expect((await suspendDriver(driver, '  ')).ok).toBe(false)
+    expect((await suspendDriver(driver, 'Repeated declines')).ok).toBe(true)
+    expect(drivers.value[0]?.status).toBe('Suspended')
+    expect(logs.value[0]?.action).toBe('DRIVER_SUSPENDED')
+    expect((await suspendDriver(drivers.value[0]!, 'Again')).ok).toBe(false)
+    expect((await reactivateDriver(drivers.value[0]!)).ok).toBe(true)
+    expect(logs.value[0]?.action).toBe('DRIVER_REACTIVATED')
 
-    expect(suspendRider('RDR-201', 'Verified payment chargeback').ok).toBe(true)
-    expect(riders.value.find((r) => r.id === 'RDR-201')?.standing).toBe('Suspended')
-    expect(logs.value[0]?.action).toBe('RIDER_SUSPENDED')
-
-    expect(reinstateRider('RDR-201').ok).toBe(true)
-    expect(riders.value.find((r) => r.id === 'RDR-201')?.standing).toBe('Good Standing')
+    expect((await suspendRider(riders.value[0]!, 'Chargeback')).ok).toBe(true)
+    expect(riders.value[0]?.standing).toBe('Suspended')
+    expect((await reinstateRider(riders.value[0]!)).ok).toBe(true)
+    expect(riders.value[0]?.standing).toBe('Active')
     expect(logs.value[0]?.action).toBe('RIDER_REINSTATED')
   })
 
