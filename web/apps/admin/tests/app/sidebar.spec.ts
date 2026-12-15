@@ -2,7 +2,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import Sidebar from '@/app/layouts/Sidebar.vue'
 import { startSessionForTesting } from '@/core/auth/auth-session'
-import { resetDocumentsForTesting } from '@/features/documents'
 import { resetPaymentsForTesting } from '@/features/payments'
 import { resetSettingsForTesting } from '@/features/settings'
 import { resetSupportForTesting, useSupportTickets } from '@/features/support'
@@ -21,7 +20,6 @@ describe('Sidebar', () => {
     mockPush.mockClear()
     resetSettingsForTesting()
     resetUsersForTesting()
-    resetDocumentsForTesting()
     resetPaymentsForTesting()
     resetTripsForTesting()
     resetSupportForTesting()

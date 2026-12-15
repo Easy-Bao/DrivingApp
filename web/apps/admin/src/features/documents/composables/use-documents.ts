@@ -1,216 +1,246 @@
-import { ref, type Ref } from 'vue'
-import { getAuthSession } from '@/core'
-import { useAuditLogs } from '@/features/settings'
+import { computed, onScopeDispose, ref } from 'vue'
 import {
-  SEED_EXPIRING_DOCUMENTS,
-  SEED_PENDING_DOCUMENTS,
-  SEED_REJECTED_DOCUMENTS,
-} from '@/features/documents/data/documents.seed'
+  fetchDocumentContent,
+  fetchDocumentQueue,
+  remindDueExpiriesRequest,
+  remindExpiryRequest,
+  reopenDocumentRequest,
+  submitDocumentReview,
+} from '@/features/documents/data/documents-api'
+import { toDocumentRecord, toExpiringRecord } from '@/features/documents/domain/document-records'
 import type {
   DocumentActionResult,
-  ExpiringDocument,
-  PendingDocument,
-  RejectedDocument,
+  DocumentView,
+  DriverDocumentRecord,
+  ExpiringDocumentRecord,
 } from '@/features/documents/types'
+import { useAuditLogs } from '@/features/settings'
+import { describeLoadError, useSharedLiveResource } from '@/shared'
 
-function clonePending(source: readonly PendingDocument[]): PendingDocument[] {
-  return source.map((item) => ({ ...item }))
+export const DOCUMENTS_REFRESH_MS = 30_000
+
+function useDocumentQueue(view: DocumentView) {
+  const resource = useSharedLiveResource(`documents:${view}`, () => fetchDocumentQueue(view), {
+    intervalMs: DOCUMENTS_REFRESH_MS,
+    fallbackError: 'Unable to load documents. Check your connection and try again.',
+  })
+  const documents = computed<DriverDocumentRecord[]>(() =>
+    (resource.data.value?.items ?? []).map(toDocumentRecord),
+  )
+  const hasMore = computed(() => resource.data.value?.has_more ?? false)
+  return {
+    documents,
+    hasMore,
+    loaded: computed(() => resource.data.value !== null),
+    loading: resource.loading,
+    error: resource.error,
+    refresh: resource.refresh,
+  }
 }
 
-function cloneExpiring(source: readonly ExpiringDocument[]): ExpiringDocument[] {
-  return source.map((item) => ({ ...item }))
-}
-
-function cloneRejected(source: readonly RejectedDocument[]): RejectedDocument[] {
-  return source.map((item) => ({ ...item }))
-}
-
-const pendingDocs: Ref<PendingDocument[]> = ref(clonePending(SEED_PENDING_DOCUMENTS))
-const expiringDocs: Ref<ExpiringDocument[]> = ref(cloneExpiring(SEED_EXPIRING_DOCUMENTS))
-const rejectedDocs: Ref<RejectedDocument[]> = ref(cloneRejected(SEED_REJECTED_DOCUMENTS))
-
-export function resetDocumentsForTesting(): void {
-  pendingDocs.value = clonePending(SEED_PENDING_DOCUMENTS)
-  expiringDocs.value = cloneExpiring(SEED_EXPIRING_DOCUMENTS)
-  rejectedDocs.value = cloneRejected(SEED_REJECTED_DOCUMENTS)
+async function runAction(
+  action: () => Promise<unknown>,
+  message: string,
+  fallback: string,
+): Promise<DocumentActionResult> {
+  try {
+    await action()
+    return { ok: true, message }
+  } catch (error) {
+    return { ok: false, error: describeLoadError(error, fallback) }
+  }
 }
 
 export function useVerificationDocuments() {
+  const queue = useDocumentQueue('pending')
   const { appendAuditLog } = useAuditLogs()
 
-  function verifyDocument(id: string): DocumentActionResult {
-    const documentIndex = pendingDocs.value.findIndex((item) => item.id === id)
-    if (documentIndex === -1) {
-      return { ok: false, error: `Pending document ${id} was not found.` }
+  async function verifyDocument(
+    record: DriverDocumentRecord,
+    expiresOn: string,
+  ): Promise<DocumentActionResult> {
+    const result = await runAction(
+      () =>
+        submitDocumentReview(record.id, {
+          status: 'approved',
+          ...(expiresOn ? { expires_on: expiresOn } : {}),
+        }),
+      `${record.docType} approved for ${record.driver}.`,
+      'Unable to approve this document. Try again.',
+    )
+    if (result.ok) {
+      appendAuditLog({
+        action: 'DOCUMENT_APPROVED',
+        targetEntity: `${record.ref} · ${record.driver}`,
+        payload: { docType: record.docType, expiresOn: expiresOn || 'none' },
+        severity: 'Info',
+      })
+      await queue.refresh()
     }
-
-    const documentRecord = pendingDocs.value[documentIndex]!
-    if (documentRecord.status !== 'Pending Review') {
-      return { ok: false, error: `Document ${documentRecord.id} has already been processed.` }
-    }
-
-    pendingDocs.value.splice(documentIndex, 1)
-
-    appendAuditLog({
-      action: 'DOCUMENT_APPROVED',
-      targetEntity: `${documentRecord.id} · ${documentRecord.driver}`,
-      payload: {
-        summary: `Verified "${documentRecord.docType}" issued by ${documentRecord.issuingAgency}.`,
-      },
-      severity: 'Info',
-    })
-
-    return { ok: true, message: `${documentRecord.id} approved for ${documentRecord.driver}.` }
+    return result
   }
 
-  function rejectDocument(id: string, reason: string): DocumentActionResult {
-    const trimmedReason = reason.trim()
-    if (!trimmedReason) {
-      return { ok: false, error: 'Rejection reason is required.' }
+  async function rejectDocument(
+    record: DriverDocumentRecord,
+    reason: string,
+  ): Promise<DocumentActionResult> {
+    const trimmed = reason.trim()
+    if (!trimmed) return { ok: false, error: 'Add a reason for the rejection.' }
+    const result = await runAction(
+      () => submitDocumentReview(record.id, { status: 'rejected', reason: trimmed }),
+      `${record.docType} rejected. ${record.driver} was told why.`,
+      'Unable to reject this document. Try again.',
+    )
+    if (result.ok) {
+      appendAuditLog({
+        action: 'DOCUMENT_REJECTED',
+        targetEntity: `${record.ref} · ${record.driver}`,
+        payload: { docType: record.docType, reason: trimmed },
+        severity: 'Warning',
+      })
+      await queue.refresh()
     }
-
-    const documentIndex = pendingDocs.value.findIndex((item) => item.id === id)
-    if (documentIndex === -1) {
-      return { ok: false, error: `Pending document ${id} was not found.` }
-    }
-
-    const documentRecord = pendingDocs.value[documentIndex]!
-    if (documentRecord.status !== 'Pending Review') {
-      return { ok: false, error: `Document ${documentRecord.id} has already been processed.` }
-    }
-
-    pendingDocs.value.splice(documentIndex, 1)
-    const session = getAuthSession()
-
-    const rejectedEntry: RejectedDocument = {
-      id: documentRecord.id,
-      driver: documentRecord.driver,
-      driverPhone: documentRecord.driverPhone,
-      city: documentRecord.city,
-      docType: documentRecord.docType,
-      rejectionReason: trimmedReason,
-      rejectedBy: session.operatorName || 'System Admin',
-      rejectedAt: 'Just now',
-      resubmitted: false,
-    }
-    rejectedDocs.value.unshift(rejectedEntry)
-
-    appendAuditLog({
-      action: 'DOCUMENT_REJECTED',
-      targetEntity: `${documentRecord.id} · ${documentRecord.driver}`,
-      payload: { docType: documentRecord.docType, reason: trimmedReason },
-      severity: 'Warning',
-    })
-
-    return { ok: true, message: `${documentRecord.id} rejected (${trimmedReason}).` }
+    return result
   }
 
   return {
-    pendingDocs,
+    pendingDocs: queue.documents,
+    hasMore: queue.hasMore,
+    loaded: queue.loaded,
+    loading: queue.loading,
+    error: queue.error,
+    refresh: queue.refresh,
     verifyDocument,
     rejectDocument,
   }
 }
 
 export function useExpiringDocuments() {
+  const queue = useDocumentQueue('expiring')
   const { appendAuditLog } = useAuditLogs()
+  const expiringDocs = computed<ExpiringDocumentRecord[]>(() =>
+    queue.documents.value
+      .map((record) => toExpiringRecord(record))
+      .filter((record): record is ExpiringDocumentRecord => record !== null),
+  )
 
-  function sendUrgentReminder(id: string): DocumentActionResult {
-    const target = expiringDocs.value.find((item) => item.id === id)
-    if (!target) {
-      return { ok: false, error: `Expiring document ${id} was not found.` }
+  async function sendReminder(record: ExpiringDocumentRecord): Promise<DocumentActionResult> {
+    const result = await runAction(
+      () => remindExpiryRequest(record.id),
+      `Reminder sent to ${record.driver}.`,
+      'Unable to send the reminder. Try again.',
+    )
+    if (result.ok) {
+      appendAuditLog({
+        action: 'EXPIRY_REMINDER_SENT',
+        targetEntity: `${record.ref} · ${record.driver}`,
+        payload: { docType: record.docType, expiryDate: record.expiresOn },
+        severity: 'Info',
+      })
+      await queue.refresh()
     }
-
-    target.reminded = true
-    if (target.status === 'Action Required') {
-      target.status = 'Notice Sent'
-    }
-
-    appendAuditLog({
-      action: 'EXPIRY_REMINDER_SENT',
-      targetEntity: `${target.id} · ${target.driver}`,
-      payload: { docType: target.docType, expiryDate: target.expiryDate },
-      severity: 'Info',
-    })
-
-    return { ok: true, message: `Renewal SMS sent to ${target.driver} (${target.driverPhone}).` }
+    return result
   }
 
-  function broadcastCriticalReminders(): { ok: true; count: number; message: string } {
-    const eligible = expiringDocs.value.filter(
-      (item) => (item.daysLeft <= 14 || item.status === 'Action Required') && !item.reminded,
-    )
-    for (const item of eligible) {
-      item.reminded = true
-      if (item.status === 'Action Required') {
-        item.status = 'Notice Sent'
+  async function remindAllDue(): Promise<DocumentActionResult> {
+    try {
+      const { reminded } = await remindDueExpiriesRequest()
+      appendAuditLog({
+        action: 'EXPIRY_REMINDER_BROADCAST',
+        targetEntity: `Expiring documents (${reminded} drivers)`,
+        payload: { notifiedCount: reminded },
+        severity: 'Info',
+      })
+      await queue.refresh()
+      return {
+        ok: true,
+        count: reminded,
+        message:
+          reminded === 0
+            ? 'Everyone due has already been reminded this week.'
+            : `Reminder sent to ${reminded} ${reminded === 1 ? 'driver' : 'drivers'}.`,
       }
-    }
-
-    appendAuditLog({
-      action: 'EXPIRY_REMINDER_BROADCAST',
-      targetEntity: `Critical Expiry Queue (${eligible.length} drivers)`,
-      payload: { notifiedCount: eligible.length },
-      severity: 'Info',
-    })
-
-    return {
-      ok: true,
-      count: eligible.length,
-      message: `Renewal SMS sent to ${eligible.length} drivers.`,
+    } catch (error) {
+      return { ok: false, error: describeLoadError(error, 'Unable to send reminders. Try again.') }
     }
   }
 
   return {
     expiringDocs,
-    sendUrgentReminder,
-    broadcastCriticalReminders,
+    hasMore: queue.hasMore,
+    loaded: queue.loaded,
+    loading: queue.loading,
+    error: queue.error,
+    refresh: queue.refresh,
+    sendReminder,
+    remindAllDue,
   }
 }
 
 export function useRejectedDocuments() {
+  const queue = useDocumentQueue('rejected')
   const { appendAuditLog } = useAuditLogs()
 
-  function queueForReReview(id: string): DocumentActionResult {
-    const documentIndex = rejectedDocs.value.findIndex((item) => item.id === id)
-    if (documentIndex === -1) {
-      return { ok: false, error: `Rejected document ${id} was not found.` }
-    }
-
-    const target = rejectedDocs.value[documentIndex]!
-    rejectedDocs.value.splice(documentIndex, 1)
-
-    const existingPending = pendingDocs.value.some((item) => item.id === target.id)
-    if (!existingPending) {
-      pendingDocs.value.unshift({
-        id: target.id,
-        driver: target.driver,
-        driverPhone: target.driverPhone,
-        city: target.city,
-        docType: target.docType,
-        issuingAgency: 'Re-submitted for Compliance Review',
-        expiryDate: '2027-12-31',
-        submittedAt: 'Re-opened now',
-        docImageUrl: `${target.id.toLowerCase()}_resubmitted_scan.png`,
-        status: 'Pending Review',
+  async function reopenDocument(record: DriverDocumentRecord): Promise<DocumentActionResult> {
+    const result = await runAction(
+      () => reopenDocumentRequest(record.id),
+      `${record.ref} is back in the verification queue.`,
+      'Unable to reopen this document. Try again.',
+    )
+    if (result.ok) {
+      appendAuditLog({
+        action: 'DOCUMENT_REOPENED',
+        targetEntity: `${record.ref} · ${record.driver}`,
+        payload: { docType: record.docType, status: 'Pending Review' },
+        severity: 'Info',
       })
+      await queue.refresh()
     }
-
-    appendAuditLog({
-      action: 'DOCUMENT_REOPENED',
-      targetEntity: `${target.id} · ${target.driver}`,
-      payload: { docType: target.docType, status: 'Pending Review' },
-      severity: 'Info',
-    })
-
-    return {
-      ok: true,
-      message: `${target.id} (${target.driver}) moved back to active verification queue.`,
-    }
+    return result
   }
 
   return {
-    rejectedDocs,
-    queueForReReview,
+    rejectedDocs: queue.documents,
+    hasMore: queue.hasMore,
+    loaded: queue.loaded,
+    loading: queue.loading,
+    error: queue.error,
+    refresh: queue.refresh,
+    reopenDocument,
   }
+}
+
+export function useDocumentContent() {
+  const url = ref<string | null>(null)
+  const loading = ref(false)
+  const error = ref<string | null>(null)
+  let requestId = 0
+
+  function release() {
+    requestId += 1
+    if (url.value) URL.revokeObjectURL(url.value)
+    url.value = null
+    loading.value = false
+    error.value = null
+  }
+
+  async function open(id: number) {
+    release()
+    const current = requestId
+    loading.value = true
+    try {
+      const blob = await fetchDocumentContent(id)
+      if (current !== requestId) return
+      url.value = URL.createObjectURL(blob)
+    } catch {
+      if (current !== requestId) return
+      error.value = 'Unable to open this document. Try again.'
+    } finally {
+      if (current === requestId) loading.value = false
+    }
+  }
+
+  onScopeDispose(release)
+
+  return { url, loading, error, open, release }
 }

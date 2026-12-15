@@ -12,6 +12,7 @@ import {
   BaseSelect,
   BookingIdCell,
   EmptyTableRow,
+  LoadErrorBanner,
   PageHeader,
   SegmentedToggle,
   StatusBadge,
@@ -80,21 +81,7 @@ const {
         </template>
       </PageHeader>
 
-      <div
-        v-if="error"
-        role="alert"
-        class="surface-card px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-sm text-rose-800 bg-rose-50 ring-1 ring-inset ring-rose-200"
-      >
-        <span>{{ error }}</span>
-        <button
-          type="button"
-          class="h-8 px-3 rounded-lg text-xs font-semibold bg-white ring-1 ring-inset ring-rose-200 hover:bg-rose-100 transition-colors"
-          :disabled="loading"
-          @click="refresh()"
-        >
-          {{ loading ? 'Retrying…' : 'Try again' }}
-        </button>
-      </div>
+      <LoadErrorBanner :message="error" :retrying="loading" @retry="refresh()" />
 
       <p v-if="updatedLabel" class="text-xs text-neutral-500 -mt-3" aria-live="polite">
         {{ updatedLabel }} · refreshes every 30 seconds

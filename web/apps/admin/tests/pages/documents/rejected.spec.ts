@@ -1,35 +1,56 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { mount } from '@vue/test-utils'
-import { resetSettingsForTesting, useAuditLogs } from '@/features/settings'
-import { resetDocumentsForTesting, useVerificationDocuments } from '@/features/documents'
+import { flushPromises, mount } from '@vue/test-utils'
+import { resetSettingsForTesting } from '@/features/settings'
 import RejectedDocumentsPage from '@/pages/documents/rejected.vue'
+import { documentPayload, installFakeDocumentServer } from '../../support/fake-document-server'
 
-describe('documents/rejected page', () => {
+function button(wrapper: ReturnType<typeof mount>, text: string) {
+  return wrapper.findAll('button').find((candidate) => candidate.text().includes(text))
+}
+
+describe('RejectedDocumentsPage', () => {
   beforeEach(() => {
     resetSettingsForTesting()
-    resetDocumentsForTesting()
   })
 
-  it('inspects rejected items and re-opens them into the live verification queue', async () => {
+  it('shows the reason and reviewer and reopens a rejection for review', async () => {
+    const server = installFakeDocumentServer([
+      documentPayload({
+        id: 3,
+        status: 'rejected',
+        rejection_reason: 'Photo is blurry or hard to read',
+        reviewer_name: 'Ops Admin',
+        reviewed_at: '2026-12-14T03:00:00Z',
+      }),
+      documentPayload({
+        id: 4,
+        status: 'rejected',
+        rejection_reason: 'Vehicle details changed.',
+        document_type: 'vehicle_registration',
+        replaced: true,
+      }),
+    ])
     const wrapper = mount(RejectedDocumentsPage)
-    const { pendingDocs } = useVerificationDocuments()
-    const { logs } = useAuditLogs()
-    const initialPending = pendingDocs.value.length
+    await flushPromises()
 
-    expect(wrapper.text()).toContain('REJ-401')
+    expect(wrapper.text()).toContain('Photo is blurry or hard to read')
+    expect(wrapper.text()).toContain('Ops Admin')
+    expect(wrapper.text()).toContain('Automatic')
+    expect(wrapper.text()).toContain('Resubmitted')
+    expect(wrapper.text()).toContain('Awaiting Upload')
 
-    const inspectBtn = wrapper.findAll('button').find((b) => b.text().includes('Inspect'))
-    expect(inspectBtn).toBeDefined()
-    await inspectBtn!.trigger('click')
+    const inspectButtons = wrapper.findAll('button').filter((b) => b.text() === 'Inspect')
+    await inspectButtons[1]!.trigger('click')
+    expect(wrapper.text()).toContain('The driver has uploaded a newer copy.')
+    expect(button(wrapper, 'Reopen for Verification')).toBeUndefined()
+    await button(wrapper, 'Close')!.trigger('click')
 
-    const reopenBtn = wrapper
-      .findAll('button')
-      .find((b) => b.text().includes('Re-Open for Verification'))
-    expect(reopenBtn).toBeDefined()
-    await reopenBtn!.trigger('click')
+    await inspectButtons[0]!.trigger('click')
+    await button(wrapper, 'Reopen for Verification')!.trigger('click')
+    await flushPromises()
 
-    expect(wrapper.text()).toContain('moved back to active verification queue.')
-    expect(pendingDocs.value).toHaveLength(initialPending + 1)
-    expect(logs.value[0]?.action).toBe('DOCUMENT_REOPENED')
+    expect(server.documents.get(3)?.status).toBe('pending')
+    expect(wrapper.text()).toContain('DOC-3 is back in the verification queue.')
+    expect(wrapper.text()).not.toContain('Photo is blurry or hard to read')
   })
 })

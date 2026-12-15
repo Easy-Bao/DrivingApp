@@ -4,7 +4,6 @@ import { nextTick } from 'vue'
 import NotificationCenter from '@/app/layouts/NotificationCenter.vue'
 import { useAttentionQueue } from '@/app/navigation/use-attention-queue'
 import { startSessionForTesting } from '@/core/auth/auth-session'
-import { resetDocumentsForTesting } from '@/features/documents'
 import { resetPaymentsForTesting } from '@/features/payments'
 import { resetSettingsForTesting } from '@/features/settings'
 import { resetSupportForTesting } from '@/features/support'
@@ -26,7 +25,6 @@ describe('NotificationCenter', () => {
   beforeEach(() => {
     resetSettingsForTesting()
     resetUsersForTesting()
-    resetDocumentsForTesting()
     resetPaymentsForTesting()
     resetTripsForTesting()
     resetSupportForTesting()

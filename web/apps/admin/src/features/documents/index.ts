@@ -1,18 +1,27 @@
 export { buildDocumentPreviewSvg } from '@/features/documents/domain/document-preview'
 export { isDocumentExpired } from '@/features/documents/domain/expiry'
 export {
-  resetDocumentsForTesting,
+  REMINDER_COOLDOWN_DAYS,
+  documentLabel,
+  toDocumentRecord,
+  toExpiringRecord,
+} from '@/features/documents/domain/document-records'
+export {
+  DOCUMENTS_REFRESH_MS,
+  useDocumentContent,
   useExpiringDocuments,
   useRejectedDocuments,
   useVerificationDocuments,
 } from '@/features/documents/composables/use-documents'
 export type {
+  DriverDocumentListPayload,
+  DriverDocumentPayload,
+} from '@/features/documents/data/documents-api'
+export type {
   DocumentActionResult,
-  DocumentPreviewInput,
-  ExpiringDocument,
+  DocumentView,
+  DriverDocumentRecord,
+  ExpiringDocumentRecord,
   ExpiryStatus,
-  PendingDocument,
-  RejectedDocument,
   VerificationChecklist,
-  VerificationStatus,
 } from '@/features/documents/types'

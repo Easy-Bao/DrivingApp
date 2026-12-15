@@ -1,130 +1,112 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { startSessionForTesting } from '@/core'
-import { resetSettingsForTesting, useAuditLogs } from '@/features/settings'
-import { escapeXml } from '@/shared'
+import { effectScope } from 'vue'
+import { describe, expect, it } from 'vitest'
+import { flushPromises } from '@vue/test-utils'
 import {
-  buildDocumentPreviewSvg,
-  isDocumentExpired,
-  resetDocumentsForTesting,
+  documentLabel,
+  toDocumentRecord,
+  toExpiringRecord,
   useExpiringDocuments,
   useRejectedDocuments,
   useVerificationDocuments,
 } from '@/features/documents'
+import { useAuditLogs } from '@/features/settings'
+import { documentPayload, installFakeDocumentServer } from '../../support/fake-document-server'
 
-describe('features/documents domain & composables', () => {
-  beforeEach(() => {
-    resetSettingsForTesting()
-    resetDocumentsForTesting()
+function inScope<T>(factory: () => T): T {
+  return effectScope().run(factory)!
+}
+
+describe('features/documents', () => {
+  it('maps server documents to readable records', () => {
+    const record = toDocumentRecord(
+      documentPayload({ id: 12, document_type: 'vehicle_registration', driver_name: '' }),
+    )
+    expect(record.ref).toBe('DOC-12')
+    expect(record.docType).toBe('Vehicle papers (OR/CR)')
+    expect(record.driver).toBe('rodelio@example.test')
+    expect(record.vehicle).toBe('Tricycle · ABC 123')
+    expect(record.needsExpiry).toBe(true)
+    expect(toDocumentRecord(documentPayload({ document_type: 'face_photo' })).needsExpiry).toBe(
+      false,
+    )
+    expect(documentLabel('selfie_with_id')).toBe('selfie with id')
   })
 
-  it('escapes XML special characters before building SVG document preview data URIs', () => {
-    const escaped = escapeXml(`<script>"Alert" & 'Quote'</script>`)
-    expect(escaped).toBe('&lt;script&gt;&quot;Alert&quot; &amp; &apos;Quote&apos;&lt;/script&gt;')
+  it('works out expiry status from the date and the last reminder', () => {
+    const now = new Date('2026-12-15T04:00:00Z')
+    const base = toDocumentRecord(documentPayload({ status: 'approved', expires_on: '2026-12-20' }))
 
-    const dataUri = buildDocumentPreviewSvg({
-      docId: 'DOC-901<x>',
-      title: 'LTO & MTOP',
-      holder: 'Rodelio "Del" Cruz',
-      authority: "Pagadian <City> 'Board'",
-      plateOrRef: '1284-ND',
-      side: 'Front',
+    expect(toExpiringRecord(base, now)).toMatchObject({ daysLeft: 5, status: 'Expiring Soon' })
+    expect(toExpiringRecord({ ...base, expiresOn: '2026-12-10' }, now)).toMatchObject({
+      daysLeft: -5,
+      status: 'Expired',
+      canRemind: true,
     })
-
-    expect(dataUri.startsWith('data:image/svg+xml;charset=utf-8,')).toBe(true)
-    const decoded = decodeURIComponent(dataUri.slice('data:image/svg+xml;charset=utf-8,'.length))
-    expect(decoded).not.toContain('<x>')
-    expect(decoded).toContain('&lt;x&gt;')
-    expect(decoded).toContain('LTO &amp; MTOP')
-    expect(decoded).toContain('Rodelio &quot;Del&quot; Cruz')
-    expect(decoded).toContain('Pagadian &lt;City&gt; &apos;Board&apos;')
+    expect(toExpiringRecord({ ...base, remindedAt: '2026-12-12T00:00:00Z' }, now)).toMatchObject({
+      status: 'Reminder Sent',
+      canRemind: false,
+    })
+    expect(toExpiringRecord({ ...base, remindedAt: '2026-12-01T00:00:00Z' }, now)).toMatchObject({
+      status: 'Expiring Soon',
+      canRemind: true,
+    })
+    expect(toExpiringRecord({ ...base, expiresOn: null }, now)).toBeNull()
   })
 
-  it('evaluates document expiration accurately against reference clock', () => {
-    const refDate = new Date('2026-11-13T10:00:00Z')
-    expect(isDocumentExpired('2026-10-14', refDate)).toBe(true)
-    expect(isDocumentExpired('2026-11-12', refDate)).toBe(true)
-    expect(isDocumentExpired('2026-11-13', refDate)).toBe(false)
-    expect(isDocumentExpired('2026-11-14', refDate)).toBe(false)
-    expect(isDocumentExpired('2028-05-19', refDate)).toBe(false)
+  it('approves with an expiry date, rejects with a reason and keeps the queue current', async () => {
+    const server = installFakeDocumentServer([
+      documentPayload({ id: 1 }),
+      documentPayload({ id: 2, document_type: 'face_photo' }),
+    ])
+    const queue = inScope(() => useVerificationDocuments())
+    await flushPromises()
+    expect(queue.pendingDocs.value.map((record) => record.id)).toEqual([1, 2])
+
+    const approved = await queue.verifyDocument(queue.pendingDocs.value[0]!, '2027-05-01')
+    expect(approved).toEqual({ ok: true, message: 'Driver license approved for Rodelio Cruz.' })
+    expect(server.calls.find((call) => call.method === 'PATCH')?.body).toEqual({
+      status: 'approved',
+      expires_on: '2027-05-01',
+    })
+    expect(queue.pendingDocs.value.map((record) => record.id)).toEqual([2])
+
+    expect(await queue.rejectDocument(queue.pendingDocs.value[0]!, '  ')).toEqual({
+      ok: false,
+      error: 'Add a reason for the rejection.',
+    })
+    const rejected = await queue.rejectDocument(
+      queue.pendingDocs.value[0]!,
+      'Face is not clearly visible',
+    )
+    expect(rejected.ok).toBe(true)
+    expect(server.documents.get(2)?.rejection_reason).toBe('Face is not clearly visible')
+    expect(queue.pendingDocs.value).toHaveLength(0)
+
+    const actions = useAuditLogs().logs.value.map((entry) => entry.action)
+    expect(actions).toContain('DOCUMENT_APPROVED')
+    expect(actions).toContain('DOCUMENT_REJECTED')
   })
 
-  it('enforces state guards, updates rejected queue on rejection, and logs audit events', () => {
-    startSessionForTesting('fleet')
-    const { pendingDocs, verifyDocument, rejectDocument } = useVerificationDocuments()
-    const { rejectedDocs } = useRejectedDocuments()
-    const { logs } = useAuditLogs()
+  it('reopens rejections and reminds drivers about expiring documents', async () => {
+    installFakeDocumentServer([
+      documentPayload({ id: 3, status: 'rejected', rejection_reason: 'Blurry' }),
+      documentPayload({ id: 4, status: 'approved', expires_on: '2026-12-20' }),
+      documentPayload({ id: 5, status: 'approved', expires_on: '2026-12-22', driver_id: 40 }),
+    ])
+    const rejected = inScope(() => useRejectedDocuments())
+    const expiring = inScope(() => useExpiringDocuments())
+    await flushPromises()
 
-    const initialPending = pendingDocs.value.length
-    const initialRejected = rejectedDocs.value.length
-    const initialLogs = logs.value.length
+    expect((await rejected.reopenDocument(rejected.rejectedDocs.value[0]!)).ok).toBe(true)
+    expect(rejected.rejectedDocs.value).toHaveLength(0)
 
-    const approveResult = verifyDocument('DOC-901')
-    expect(approveResult.ok).toBe(true)
-    expect(pendingDocs.value).toHaveLength(initialPending - 1)
-    expect(logs.value).toHaveLength(initialLogs + 1)
-    expect(logs.value[0]?.action).toBe('DOCUMENT_APPROVED')
-    expect(logs.value[0]?.actor).toBe('Fleet Operator')
-
-    const duplicateApprove = verifyDocument('DOC-901')
-    expect(duplicateApprove.ok).toBe(false)
-
-    const blankReject = rejectDocument('DOC-902', '   ')
-    expect(blankReject.ok).toBe(false)
-
-    const rejectResult = rejectDocument('DOC-902', 'Image blurred or unreadable official seal')
-    expect(rejectResult.ok).toBe(true)
-    expect(pendingDocs.value.some((d) => d.id === 'DOC-902')).toBe(false)
-    expect(rejectedDocs.value).toHaveLength(initialRejected + 1)
-    expect(rejectedDocs.value[0]?.rejectionReason).toBe('Image blurred or unreadable official seal')
-    expect(rejectedDocs.value[0]?.resubmitted).toBe(false)
-    expect(logs.value[0]?.action).toBe('DOCUMENT_REJECTED')
-  })
-
-  it('moves reopened rejected documents back into the active verification queue with audit trail', () => {
-    const { pendingDocs } = useVerificationDocuments()
-    const { rejectedDocs, queueForReReview } = useRejectedDocuments()
-    const { logs } = useAuditLogs()
-
-    const targetId = rejectedDocs.value[0]!.id
-    const pendingBefore = pendingDocs.value.length
-    const rejectedBefore = rejectedDocs.value.length
-
-    const result = queueForReReview(targetId)
-    expect(result.ok).toBe(true)
-    expect(rejectedDocs.value).toHaveLength(rejectedBefore - 1)
-    expect(pendingDocs.value).toHaveLength(pendingBefore + 1)
-    expect(pendingDocs.value[0]?.id).toBe(targetId)
-    expect(logs.value[0]?.action).toBe('DOCUMENT_REOPENED')
-
-    const secondAttempt = queueForReReview(targetId)
-    expect(secondAttempt.ok).toBe(false)
-  })
-
-  it('tracks SMS renewal reminders and critical broadcasts with audit logs', () => {
-    vi.useFakeTimers()
-    vi.setSystemTime(new Date('2026-11-13T10:00:00Z'))
-    const { expiringDocs, sendUrgentReminder, broadcastCriticalReminders } = useExpiringDocuments()
-    const { logs } = useAuditLogs()
-
-    const firstId = expiringDocs.value[0]!.id
-    const singleResult = sendUrgentReminder(firstId)
-    expect(singleResult.ok).toBe(true)
-    expect(expiringDocs.value.find((item) => item.id === firstId)?.reminded).toBe(true)
-    expect(logs.value[0]?.action).toBe('EXPIRY_REMINDER_SENT')
-
-    const broadcastResult = broadcastCriticalReminders()
-    expect(broadcastResult.count).toBeGreaterThanOrEqual(0)
-    expect(logs.value[0]?.action).toBe('EXPIRY_REMINDER_BROADCAST')
-  })
-
-  it('resets all document queues cleanly for isolated tests', () => {
-    const { pendingDocs, verifyDocument } = useVerificationDocuments()
-    const baseline = pendingDocs.value.length
-
-    verifyDocument('DOC-901')
-    expect(pendingDocs.value).toHaveLength(baseline - 1)
-
-    resetDocumentsForTesting()
-    expect(pendingDocs.value).toHaveLength(baseline)
+    expect(expiring.expiringDocs.value).toHaveLength(2)
+    expect((await expiring.sendReminder(expiring.expiringDocs.value[0]!)).ok).toBe(true)
+    expect(expiring.expiringDocs.value[0]!.canRemind).toBe(false)
+    expect(await expiring.remindAllDue()).toMatchObject({
+      ok: true,
+      count: 1,
+      message: 'Reminder sent to 1 driver.',
+    })
   })
 })

@@ -1,40 +1,61 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { mount } from '@vue/test-utils'
-import { resetSettingsForTesting, useAuditLogs } from '@/features/settings'
-import { resetDocumentsForTesting } from '@/features/documents'
+import { flushPromises, mount } from '@vue/test-utils'
+import { resetSettingsForTesting } from '@/features/settings'
 import ExpiringDocumentsPage from '@/pages/documents/expiring.vue'
+import { documentPayload, installFakeDocumentServer } from '../../support/fake-document-server'
 
-describe('documents/expiring page', () => {
+function button(wrapper: ReturnType<typeof mount>, text: string) {
+  return wrapper.findAll('button').find((candidate) => candidate.text().includes(text))
+}
+
+describe('ExpiringDocumentsPage', () => {
   beforeEach(() => {
-    vi.useFakeTimers()
-    vi.setSystemTime(new Date('2026-11-13T10:00:00Z'))
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-12-15T04:00:00Z'))
     resetSettingsForTesting()
-    resetDocumentsForTesting()
   })
 
-  it('sends individual renewal SMS reminders and logs audit trail', async () => {
+  it('lists expiring and expired documents and reminds one driver', async () => {
+    const server = installFakeDocumentServer([
+      documentPayload({ id: 4, status: 'approved', expires_on: '2026-12-25' }),
+      documentPayload({
+        id: 5,
+        status: 'approved',
+        expires_on: '2026-12-10',
+        driver_name: 'Danilo Mendoza',
+        document_type: 'vehicle_registration',
+      }),
+    ])
     const wrapper = mount(ExpiringDocumentsPage)
-    const { logs } = useAuditLogs()
+    await flushPromises()
 
-    expect(wrapper.text()).toContain('EXP-101')
+    expect(wrapper.text()).toContain('2026-12-25')
+    expect(wrapper.text()).toContain('(10d)')
+    expect(wrapper.text()).toContain('(5d ago)')
+    expect(wrapper.text()).toContain('Expired')
+    expect(wrapper.text()).toContain('Remind All Due (2)')
 
-    const smsBtn = wrapper.findAll('button').find((b) => b.text().trim() === 'Send SMS')
-    expect(smsBtn).toBeDefined()
-    await smsBtn!.trigger('click')
+    await button(wrapper, 'Send Reminder')!.trigger('click')
+    await flushPromises()
 
-    expect(wrapper.text()).toContain('Renewal SMS sent')
-    expect(logs.value[0]?.action).toBe('EXPIRY_REMINDER_SENT')
+    expect(server.calls.some((call) => call.path.endsWith('/expiry-reminder'))).toBe(true)
+    expect(wrapper.text()).toContain('Reminder sent to')
+    expect(wrapper.text()).toContain('Reminder Sent')
+    expect(wrapper.text()).toContain('Remind All Due (1)')
   })
 
-  it('broadcasts reminders to critical expiry queue when Notify Critical is clicked', async () => {
+  it('reminds every due driver at once', async () => {
+    installFakeDocumentServer([
+      documentPayload({ id: 4, status: 'approved', expires_on: '2026-12-25' }),
+      documentPayload({ id: 6, status: 'approved', expires_on: '2026-12-26', driver_id: 41 }),
+    ])
     const wrapper = mount(ExpiringDocumentsPage)
-    const { logs } = useAuditLogs()
+    await flushPromises()
 
-    const broadcastBtn = wrapper.findAll('button').find((b) => b.text().includes('Notify Critical'))
-    expect(broadcastBtn).toBeDefined()
-    await broadcastBtn!.trigger('click')
+    await button(wrapper, 'Remind All Due')!.trigger('click')
+    await flushPromises()
 
-    expect(wrapper.text()).toContain('Renewal SMS sent to')
-    expect(logs.value[0]?.action).toBe('EXPIRY_REMINDER_BROADCAST')
+    expect(wrapper.text()).toContain('Reminder sent to 2 drivers.')
+    expect(button(wrapper, 'Remind All Due')!.attributes('disabled')).toBeDefined()
   })
 })

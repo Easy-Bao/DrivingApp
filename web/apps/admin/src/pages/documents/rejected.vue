@@ -3,32 +3,35 @@ import { computed, ref } from 'vue'
 import {
   BaseSelect,
   EmptyTableRow,
+  LoadErrorBanner,
   ModalDialog,
   PageHeader,
   SearchField,
   StatusBadge,
   TablePagination,
   ToastBanner,
+  formatTimestamp,
   useDataTable,
   useToast,
 } from '@/shared'
-import { useRejectedDocuments, type RejectedDocument } from '@/features/documents'
+import { useRejectedDocuments, type DriverDocumentRecord } from '@/features/documents'
 
-const { rejectedDocs, queueForReReview } = useRejectedDocuments()
+const { rejectedDocs, loaded, loading, error, refresh, reopenDocument } = useRejectedDocuments()
 
 const searchQuery = ref('')
 const resubmissionFilter = ref<'ALL' | 'RESUBMITTED' | 'AWAITING'>('ALL')
-const inspectingDoc = ref<RejectedDocument | null>(null)
+const inspectingDoc = ref<DriverDocumentRecord | null>(null)
+const reopening = ref(false)
 const { message: toastMessage, tone: toastTone, showToast, dismissToast } = useToast('success')
 
 const filteredRejected = computed(() => {
   const query = searchQuery.value.trim().toLowerCase()
   return rejectedDocs.value.filter((documentRecord) => {
-    if (resubmissionFilter.value === 'RESUBMITTED' && !documentRecord.resubmitted) return false
-    if (resubmissionFilter.value === 'AWAITING' && documentRecord.resubmitted) return false
+    if (resubmissionFilter.value === 'RESUBMITTED' && !documentRecord.replaced) return false
+    if (resubmissionFilter.value === 'AWAITING' && documentRecord.replaced) return false
     if (!query) return true
     return (
-      documentRecord.id.toLowerCase().includes(query) ||
+      documentRecord.ref.toLowerCase().includes(query) ||
       documentRecord.driver.toLowerCase().includes(query) ||
       documentRecord.docType.toLowerCase().includes(query) ||
       documentRecord.rejectionReason.toLowerCase().includes(query)
@@ -50,8 +53,14 @@ function resetFilters() {
   resubmissionFilter.value = 'ALL'
 }
 
-function handleReopen(id: string) {
-  const result = queueForReReview(id)
+function reviewerLabel(doc: DriverDocumentRecord): string {
+  return doc.reviewerName || 'Automatic'
+}
+
+async function handleReopen(doc: DriverDocumentRecord) {
+  reopening.value = true
+  const result = await reopenDocument(doc)
+  reopening.value = false
   if (!result.ok) {
     showToast(result.error, 'error')
     return
@@ -65,10 +74,12 @@ function handleReopen(id: string) {
   <div class="space-y-6">
     <PageHeader
       title="Rejected"
-      description="Inspect declined compliance files and re-open resubmitted scans for verification."
+      description="Rejected driver documents and the reason each driver was given."
     />
 
     <ToastBanner :message="toastMessage" :tone="toastTone" @dismiss="dismissToast" />
+
+    <LoadErrorBanner :message="error" :retrying="loading" @retry="refresh()" />
 
     <div class="bg-white border border-neutral-200 overflow-hidden rounded-xl shadow-card">
       <div
@@ -100,7 +111,7 @@ function handleReopen(id: string) {
       </div>
 
       <div class="overflow-x-auto">
-        <table class="w-full min-w-[820px] text-left text-xs">
+        <table class="w-full min-w-[820px] text-left text-xs" :aria-busy="loading && !loaded">
           <thead class="bg-neutral-50 text-neutral-500 uppercase border-b border-neutral-100">
             <tr>
               <th class="py-3 px-4">ID</th>
@@ -114,7 +125,7 @@ function handleReopen(id: string) {
           </thead>
           <tbody class="divide-y divide-neutral-100 text-neutral-700">
             <tr v-for="doc in paginatedItems" :key="doc.id" class="hover:bg-neutral-50/50">
-              <td class="py-3 px-4 font-mono font-bold text-neutral-900">{{ doc.id }}</td>
+              <td class="py-3 px-4 font-mono font-bold text-neutral-900">{{ doc.ref }}</td>
               <td class="py-3 px-4">
                 <div class="font-semibold text-neutral-900">{{ doc.driver }}</div>
                 <div class="text-[11px] font-mono text-neutral-500">{{ doc.driverPhone }}</div>
@@ -124,13 +135,15 @@ function handleReopen(id: string) {
                 {{ doc.rejectionReason }}
               </td>
               <td class="py-3 px-4">
-                <div>{{ doc.rejectedBy }}</div>
-                <div class="text-[11px] text-neutral-500">{{ doc.rejectedAt }}</div>
+                <div>{{ reviewerLabel(doc) }}</div>
+                <div class="text-[11px] text-neutral-500">
+                  {{ formatTimestamp(doc.reviewedAt) }}
+                </div>
               </td>
               <td class="py-3 px-4">
                 <StatusBadge
-                  :label="doc.resubmitted ? 'Resubmitted' : 'Awaiting Upload'"
-                  :tone="doc.resubmitted ? 'info' : 'neutral'"
+                  :label="doc.replaced ? 'Resubmitted' : 'Awaiting Upload'"
+                  :tone="doc.replaced ? 'info' : 'neutral'"
                 />
               </td>
               <td class="py-3 px-4 text-right">
@@ -146,7 +159,7 @@ function handleReopen(id: string) {
             <EmptyTableRow
               v-if="paginatedItems.length === 0"
               :colspan="7"
-              title="No matching rejected documents"
+              :title="loaded ? 'No rejected documents' : 'Loading documents…'"
               :show-reset="hasActiveFilters"
               @reset="resetFilters"
             />
@@ -163,7 +176,7 @@ function handleReopen(id: string) {
 
     <ModalDialog
       :open="Boolean(inspectingDoc)"
-      :title="inspectingDoc ? `Rejection Details · ${inspectingDoc.id}` : ''"
+      :title="inspectingDoc ? `Rejection Details · ${inspectingDoc.ref}` : ''"
       :subtitle="inspectingDoc ? `${inspectingDoc.driver} · ${inspectingDoc.docType}` : undefined"
       size="md"
       close-label="Close"
@@ -172,18 +185,25 @@ function handleReopen(id: string) {
       <div v-if="inspectingDoc" class="space-y-3 text-xs">
         <div class="p-3 bg-neutral-50 border border-neutral-200 space-y-1 rounded-lg">
           <div class="text-[11px] font-semibold uppercase text-neutral-500">Rejection Reason</div>
-          <p class="text-neutral-900 font-medium">{{ inspectingDoc.rejectionReason }}</p>
+          <p class="text-neutral-900 font-medium">
+            {{ inspectingDoc.rejectionReason || 'No reason recorded' }}
+          </p>
         </div>
         <div class="grid grid-cols-2 gap-3 bg-neutral-50 border border-neutral-200 p-3 rounded-lg">
           <div>
             <div class="text-[11px] text-neutral-500">Reviewed By</div>
-            <div class="font-semibold text-neutral-900">{{ inspectingDoc.rejectedBy }}</div>
+            <div class="font-semibold text-neutral-900">{{ reviewerLabel(inspectingDoc) }}</div>
           </div>
           <div>
             <div class="text-[11px] text-neutral-500">Timestamp</div>
-            <div class="font-semibold text-neutral-900">{{ inspectingDoc.rejectedAt }}</div>
+            <div class="font-semibold text-neutral-900">
+              {{ formatTimestamp(inspectingDoc.reviewedAt) }}
+            </div>
           </div>
         </div>
+        <p v-if="inspectingDoc.replaced" class="text-[11px] text-neutral-500">
+          The driver has uploaded a newer copy. Review it from Verification.
+        </p>
       </div>
 
       <template #footer>
@@ -195,12 +215,13 @@ function handleReopen(id: string) {
           Close
         </button>
         <button
-          v-if="inspectingDoc"
+          v-if="inspectingDoc && !inspectingDoc.replaced"
           type="button"
-          class="px-4 py-2 bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-semibold cursor-pointer press"
-          @click="handleReopen(inspectingDoc.id)"
+          :disabled="reopening"
+          class="px-4 py-2 bg-neutral-900 hover:bg-neutral-800 disabled:opacity-40 text-white text-xs font-semibold cursor-pointer press"
+          @click="handleReopen(inspectingDoc)"
         >
-          Re-Open for Verification
+          {{ reopening ? 'Reopening…' : 'Reopen for Verification' }}
         </button>
       </template>
     </ModalDialog>

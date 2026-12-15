@@ -40,3 +40,23 @@ export function isIsoDateExpired(isoDate: string, now = new Date()): boolean {
   const daysRemaining = getDaysUntilIsoDate(isoDate, now)
   return daysRemaining !== null && daysRemaining < 0
 }
+
+export function formatTimestamp(iso: string | null | undefined): string {
+  if (!iso) return ''
+  const date = new Date(iso)
+  if (Number.isNaN(date.getTime())) return ''
+  return date.toLocaleString([], {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  })
+}
+
+export function todayIsoDate(now = new Date()): string {
+  const year = now.getFullYear()
+  const month = String(now.getMonth() + 1).padStart(2, '0')
+  const day = String(now.getDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
+}

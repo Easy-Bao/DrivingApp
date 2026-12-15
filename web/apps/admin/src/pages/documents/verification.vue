@@ -3,66 +3,66 @@ import { computed, reactive, ref } from 'vue'
 import {
   BaseSelect,
   EmptyTableRow,
+  LoadErrorBanner,
   ModalDialog,
   PageHeader,
   SearchField,
-  SegmentedToggle,
   StatusBadge,
   TablePagination,
   ToastBanner,
+  formatTimestamp,
+  todayIsoDate,
   useDataTable,
   useToast,
 } from '@/shared'
 import {
-  buildDocumentPreviewSvg,
-  isDocumentExpired,
+  useDocumentContent,
   useVerificationDocuments,
-  type PendingDocument,
+  type DriverDocumentRecord,
   type VerificationChecklist,
 } from '@/features/documents'
 
 const REJECTION_GROUNDS = [
-  'Image blurred or unreadable official seal',
-  'Name or plate mismatch against franchise',
-  'Expired regulatory document',
-  'Missing two-sided capture or reverse barcode',
+  'Photo is blurry or hard to read',
+  'Name does not match the driver',
+  'Document has expired',
+  'Wrong document uploaded',
+  'Plate number does not match the vehicle',
+  'Face is not clearly visible',
 ]
 
-const DOCUMENT_SIDE_OPTIONS = [
-  { label: 'Front Side', value: 'front' },
-  { label: 'Back Side', value: 'back' },
-] as const
-
-const { pendingDocs, verifyDocument, rejectDocument } = useVerificationDocuments()
+const { pendingDocs, hasMore, loaded, loading, error, refresh, verifyDocument, rejectDocument } =
+  useVerificationDocuments()
+const preview = useDocumentContent()
 
 const searchQuery = ref('')
 const docTypeFilter = ref('ALL')
 const { message: toastMessage, tone: toastTone, showToast, dismissToast } = useToast('success')
 
-const inspectingDoc = ref<PendingDocument | null>(null)
-const docSide = ref<'front' | 'back'>('front')
+const inspectingDoc = ref<DriverDocumentRecord | null>(null)
 const rejectingMode = ref(false)
 const rejectionGround = ref('')
+const rejectionNote = ref('')
+const expiresOn = ref('')
+const submitting = ref(false)
 const checklist = reactive<VerificationChecklist>({
   clearScan: false,
-  sealVerified: false,
   nameMatches: false,
-  validExpiry: false,
+  notEdited: false,
 })
+const minExpiryDate = todayIsoDate()
 
 const filteredDocs = computed(() => {
   const query = searchQuery.value.trim().toLowerCase()
   return pendingDocs.value.filter((documentRecord) => {
-    if (docTypeFilter.value === 'EXPIRED' && !isDocumentExpired(documentRecord.expiryDate)) {
-      return false
-    }
-    if (docTypeFilter.value === 'TWO_SIDED' && !documentRecord.hasTwoSides) return false
+    if (docTypeFilter.value !== 'ALL' && documentRecord.type !== docTypeFilter.value) return false
     if (!query) return true
     return (
-      documentRecord.id.toLowerCase().includes(query) ||
+      documentRecord.ref.toLowerCase().includes(query) ||
       documentRecord.driver.toLowerCase().includes(query) ||
+      documentRecord.driverEmail.toLowerCase().includes(query) ||
       documentRecord.docType.toLowerCase().includes(query) ||
-      documentRecord.issuingAgency.toLowerCase().includes(query)
+      documentRecord.vehicle.toLowerCase().includes(query)
     )
   })
 })
@@ -76,52 +76,54 @@ const { currentPage, itemsPerPage, paginatedItems } = useDataTable(filteredDocs,
   resetDeps: [searchQuery, docTypeFilter],
 })
 
-const allChecked = computed(
+const isPdf = computed(() => inspectingDoc.value?.contentType === 'application/pdf')
+
+const expiryMissing = computed(() => Boolean(inspectingDoc.value?.needsExpiry) && !expiresOn.value)
+
+const canApprove = computed(
   () =>
-    checklist.clearScan && checklist.sealVerified && checklist.nameMatches && checklist.validExpiry,
+    checklist.clearScan &&
+    checklist.nameMatches &&
+    checklist.notEdited &&
+    !expiryMissing.value &&
+    !submitting.value,
 )
 
-const previewImageSrc = computed(() => {
-  const doc = inspectingDoc.value
-  if (!doc) return ''
-  const activeFile =
-    doc.hasTwoSides && docSide.value === 'back'
-      ? (doc.backScanUrl ?? doc.docImageUrl)
-      : (doc.frontScanUrl ?? doc.docImageUrl)
-  return buildDocumentPreviewSvg({
-    docId: doc.id,
-    title: doc.docType,
-    holder: doc.driver,
-    authority: doc.issuingAgency,
-    plateOrRef: activeFile,
-    side: doc.hasTwoSides ? (docSide.value === 'front' ? 'Front' : 'Back') : undefined,
-  })
-})
+const rejectionReason = computed(() =>
+  [rejectionGround.value.trim(), rejectionNote.value.trim()].filter(Boolean).join('. '),
+)
 
 function resetFilters() {
   searchQuery.value = ''
   docTypeFilter.value = 'ALL'
 }
 
-function openReview(doc: PendingDocument) {
+function openReview(doc: DriverDocumentRecord) {
   inspectingDoc.value = doc
-  docSide.value = 'front'
   rejectingMode.value = false
   rejectionGround.value = ''
+  rejectionNote.value = ''
+  expiresOn.value = ''
   checklist.clearScan = false
-  checklist.sealVerified = false
   checklist.nameMatches = false
-  checklist.validExpiry = false
+  checklist.notEdited = false
+  void preview.open(doc.id)
 }
 
 function closeReview() {
   inspectingDoc.value = null
   rejectingMode.value = false
+  preview.release()
 }
 
-function approveCurrent() {
-  if (!inspectingDoc.value) return
-  const result = verifyDocument(inspectingDoc.value.id)
+async function approveCurrent() {
+  if (!inspectingDoc.value || !canApprove.value) return
+  submitting.value = true
+  const result = await verifyDocument(
+    inspectingDoc.value,
+    inspectingDoc.value.needsExpiry ? expiresOn.value : '',
+  )
+  submitting.value = false
   if (!result.ok) {
     showToast(result.error, 'error')
     return
@@ -130,9 +132,11 @@ function approveCurrent() {
   closeReview()
 }
 
-function rejectCurrent() {
-  if (!inspectingDoc.value) return
-  const result = rejectDocument(inspectingDoc.value.id, rejectionGround.value)
+async function rejectCurrent() {
+  if (!inspectingDoc.value || !rejectionReason.value || submitting.value) return
+  submitting.value = true
+  const result = await rejectDocument(inspectingDoc.value, rejectionReason.value)
+  submitting.value = false
   if (!result.ok) {
     showToast(result.error, 'error')
     return
@@ -146,10 +150,12 @@ function rejectCurrent() {
   <div class="space-y-6">
     <PageHeader
       title="Verification"
-      description="Review and verify submitted driver compliance documents and renewals."
+      description="Review driver licenses, vehicle papers and face photos before drivers go online."
     />
 
     <ToastBanner :message="toastMessage" :tone="toastTone" @dismiss="dismissToast" />
+
+    <LoadErrorBanner :message="error" :retrying="loading" @retry="refresh()" />
 
     <div class="bg-white border border-neutral-200 overflow-hidden rounded-xl shadow-card">
       <div
@@ -159,7 +165,7 @@ function rejectCurrent() {
           <div class="w-full sm:w-64">
             <SearchField
               v-model="searchQuery"
-              placeholder="Search ID, driver, authority..."
+              placeholder="Search ID, driver, vehicle..."
               aria-label="Search verification queue"
             />
           </div>
@@ -167,9 +173,10 @@ function rejectCurrent() {
             v-model="docTypeFilter"
             aria-label="Filter verification documents"
             :options="[
-              { label: 'All Submissions', value: 'ALL' },
-              { label: 'Two-Sided Scans Only', value: 'TWO_SIDED' },
-              { label: 'Expired Dates Flagged', value: 'EXPIRED' },
+              { label: 'All Documents', value: 'ALL' },
+              { label: 'Driver License', value: 'driver_license' },
+              { label: 'Vehicle Papers', value: 'vehicle_registration' },
+              { label: 'Face Photo', value: 'face_photo' },
             ]"
           />
         </div>
@@ -177,59 +184,37 @@ function rejectCurrent() {
         <span
           class="px-2.5 py-1.5 bg-neutral-50 border border-neutral-300 text-xs font-semibold text-neutral-800 tabular-nums self-start md:self-auto rounded-lg"
         >
-          Pending Queue: {{ filteredDocs.length }}
+          Pending Queue: {{ filteredDocs.length }}{{ hasMore ? '+' : '' }}
         </span>
       </div>
 
       <div class="overflow-x-auto">
-        <table class="w-full min-w-[820px] text-left text-xs">
+        <table class="w-full min-w-[820px] text-left text-xs" :aria-busy="loading && !loaded">
           <thead class="bg-neutral-50 text-neutral-500 uppercase border-b border-neutral-100">
             <tr>
               <th class="py-3 px-4">ID</th>
               <th class="py-3 px-4">Driver</th>
               <th class="py-3 px-4">Document</th>
-              <th class="py-3 px-4">Authority</th>
-              <th class="py-3 px-4">Expires</th>
+              <th class="py-3 px-4">Vehicle</th>
+              <th class="py-3 px-4">Submitted</th>
               <th class="py-3 px-4">Status</th>
               <th class="py-3 px-4 text-right">Action</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-neutral-100 text-neutral-700">
             <tr v-for="doc in paginatedItems" :key="doc.id" class="hover:bg-neutral-50/50">
-              <td class="py-3 px-4 font-mono font-bold text-neutral-900">{{ doc.id }}</td>
+              <td class="py-3 px-4 font-mono font-bold text-neutral-900">{{ doc.ref }}</td>
               <td class="py-3 px-4">
                 <div class="font-semibold text-neutral-900">{{ doc.driver }}</div>
                 <div class="text-[11px] font-mono text-neutral-500">{{ doc.driverPhone }}</div>
               </td>
-              <td class="py-3 px-4">
-                <div class="font-medium text-neutral-900">{{ doc.docType }}</div>
-                <span
-                  v-if="doc.hasTwoSides"
-                  class="inline-block mt-1 px-1.5 py-0.5 text-[10px] font-semibold bg-neutral-100 border border-neutral-200 text-neutral-700 rounded-lg"
-                >
-                  2-Sided
-                </span>
-              </td>
-              <td class="py-3 px-4 text-neutral-600">{{ doc.issuingAgency }}</td>
-              <td class="py-3 px-4 font-mono whitespace-nowrap">
-                <span
-                  :class="
-                    isDocumentExpired(doc.expiryDate)
-                      ? 'text-rose-700 font-bold'
-                      : 'text-neutral-700'
-                  "
-                >
-                  {{ doc.expiryDate }}
-                </span>
-                <span
-                  v-if="isDocumentExpired(doc.expiryDate)"
-                  class="ml-1.5 px-1.5 py-0.5 text-[10px] font-semibold bg-rose-50 text-rose-700 border border-rose-200 rounded-lg"
-                >
-                  Expired
-                </span>
+              <td class="py-3 px-4 font-medium text-neutral-900">{{ doc.docType }}</td>
+              <td class="py-3 px-4 text-neutral-600">{{ doc.vehicle || '—' }}</td>
+              <td class="py-3 px-4 whitespace-nowrap text-neutral-600">
+                {{ formatTimestamp(doc.submittedAt) }}
               </td>
               <td class="py-3 px-4">
-                <StatusBadge :label="doc.status" tone="warning" />
+                <StatusBadge label="Pending Review" tone="warning" />
               </td>
               <td class="py-3 px-4 text-right">
                 <button
@@ -244,7 +229,7 @@ function rejectCurrent() {
             <EmptyTableRow
               v-if="paginatedItems.length === 0"
               :colspan="7"
-              title="No documents awaiting verification"
+              :title="loaded ? 'No documents awaiting verification' : 'Loading documents…'"
               :show-reset="hasActiveFilters"
               @reset="resetFilters"
             />
@@ -261,66 +246,103 @@ function rejectCurrent() {
 
     <ModalDialog
       :open="Boolean(inspectingDoc)"
-      :title="inspectingDoc ? `Compliance Review · ${inspectingDoc.id}` : ''"
+      :title="inspectingDoc ? `Document Review · ${inspectingDoc.ref}` : ''"
       :subtitle="inspectingDoc ? `${inspectingDoc.driver} · ${inspectingDoc.docType}` : undefined"
       size="lg"
       close-label="Close"
       @update:open="!$event && closeReview()"
     >
       <div v-if="inspectingDoc" class="space-y-4 text-xs">
-        <div v-if="inspectingDoc.hasTwoSides" class="flex items-center justify-between gap-2">
-          <SegmentedToggle
-            v-model="docSide"
-            aria-label="Document scan side"
-            :options="DOCUMENT_SIDE_OPTIONS"
-          />
-          <span class="font-mono text-[11px] text-neutral-500">
-            Submitted {{ inspectingDoc.submittedAt }}
-          </span>
-        </div>
-
-        <div class="bg-neutral-100 border border-neutral-200 p-3 flex justify-center rounded-lg">
-          <img
-            :src="previewImageSrc"
-            :alt="inspectingDoc.docType"
-            class="max-h-60 object-contain border border-neutral-200 bg-white rounded-lg"
-          />
+        <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-neutral-500">
+          <span>{{ inspectingDoc.driverEmail }} · {{ inspectingDoc.vehicle || 'No vehicle' }}</span>
+          <span>Submitted {{ formatTimestamp(inspectingDoc.submittedAt) }}</span>
         </div>
 
         <div
-          class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 bg-neutral-50 border border-neutral-200 p-3 rounded-lg"
+          class="bg-neutral-100 border border-neutral-200 p-3 flex flex-col items-center justify-center gap-2 min-h-40 rounded-lg"
+        >
+          <span v-if="preview.loading.value" class="text-neutral-500">Opening document…</span>
+          <span v-else-if="preview.error.value" class="text-rose-700">
+            {{ preview.error.value }}
+          </span>
+          <template v-else-if="preview.url.value">
+            <iframe
+              v-if="isPdf"
+              :src="preview.url.value"
+              :title="inspectingDoc.docType"
+              class="w-full h-80 border border-neutral-200 bg-white rounded-lg"
+            />
+            <img
+              v-else
+              :src="preview.url.value"
+              :alt="`${inspectingDoc.docType} from ${inspectingDoc.driver}`"
+              class="max-h-80 object-contain border border-neutral-200 bg-white rounded-lg"
+            />
+            <a
+              :href="preview.url.value"
+              target="_blank"
+              rel="noopener"
+              class="text-[11px] font-semibold text-neutral-700 underline"
+            >
+              Open full size
+            </a>
+          </template>
+        </div>
+
+        <div
+          class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 bg-neutral-50 border border-neutral-200 p-3 rounded-lg"
         >
           <label class="flex items-center space-x-2 cursor-pointer">
             <input v-model="checklist.clearScan" type="checkbox" class="accent-neutral-900" />
-            <span class="text-neutral-800">High-resolution scan without glare</span>
-          </label>
-          <label class="flex items-center space-x-2 cursor-pointer">
-            <input v-model="checklist.sealVerified" type="checkbox" class="accent-neutral-900" />
-            <span class="text-neutral-800">Official seal &amp; watermark intact</span>
+            <span class="text-neutral-800">Clear and readable</span>
           </label>
           <label class="flex items-center space-x-2 cursor-pointer">
             <input v-model="checklist.nameMatches" type="checkbox" class="accent-neutral-900" />
-            <span class="text-neutral-800">Holder name matches driver profile</span>
+            <span class="text-neutral-800">Matches the driver</span>
           </label>
           <label class="flex items-center space-x-2 cursor-pointer">
-            <input v-model="checklist.validExpiry" type="checkbox" class="accent-neutral-900" />
-            <span class="text-neutral-800">Expiration date valid for operation</span>
+            <input v-model="checklist.notEdited" type="checkbox" class="accent-neutral-900" />
+            <span class="text-neutral-800">Original, not edited</span>
           </label>
         </div>
+
+        <label
+          v-if="inspectingDoc.needsExpiry && !rejectingMode"
+          class="flex flex-col gap-1.5 bg-neutral-50 border border-neutral-200 p-3 rounded-lg"
+        >
+          <span class="text-[11px] font-semibold uppercase text-neutral-600">Expiry date</span>
+          <input
+            id="document-expiry"
+            v-model="expiresOn"
+            type="date"
+            :min="minExpiryDate"
+            class="h-9 px-2 border border-neutral-300 rounded-lg bg-white text-neutral-900"
+          />
+          <span class="text-[11px] text-neutral-500">
+            As printed on the document. Drivers get a reminder 14 days before it.
+          </span>
+        </label>
 
         <div
           v-if="rejectingMode"
           class="p-3 bg-rose-50 border border-rose-200 space-y-2 rounded-lg"
         >
-          <div class="text-[11px] font-semibold uppercase text-rose-900">
-            Regulatory Rejection Ground
-          </div>
+          <div class="text-[11px] font-semibold uppercase text-rose-900">Reason for rejection</div>
           <BaseSelect
             v-model="rejectionGround"
-            aria-label="Regulatory rejection ground"
-            placeholder="Select regulatory rejection ground..."
+            aria-label="Reason for rejection"
+            placeholder="Choose a reason..."
             :options="REJECTION_GROUNDS"
           />
+          <textarea
+            id="rejection-note"
+            v-model="rejectionNote"
+            rows="2"
+            maxlength="300"
+            placeholder="Add details for the driver (optional)"
+            class="w-full px-2 py-1.5 border border-rose-200 rounded-lg bg-white text-neutral-900"
+          />
+          <p class="text-[11px] text-rose-900/80">The driver sees this reason.</p>
         </div>
       </div>
 
@@ -354,20 +376,20 @@ function rejectCurrent() {
             <button
               v-if="rejectingMode"
               type="button"
-              :disabled="!rejectionGround.trim()"
+              :disabled="!rejectionReason || submitting"
               class="px-4 py-2 bg-rose-600 hover:bg-rose-700 disabled:opacity-40 text-white text-xs font-semibold cursor-pointer"
               @click="rejectCurrent"
             >
-              Confirm Rejection
+              {{ submitting ? 'Rejecting…' : 'Confirm Rejection' }}
             </button>
             <button
               v-else
               type="button"
-              :disabled="!allChecked"
+              :disabled="!canApprove"
               class="px-4 py-2 bg-neutral-900 hover:bg-neutral-800 disabled:opacity-40 text-white text-xs font-semibold cursor-pointer press"
               @click="approveCurrent"
             >
-              Approve &amp; Validate
+              {{ submitting ? 'Approving…' : 'Approve Document' }}
             </button>
           </div>
         </div>

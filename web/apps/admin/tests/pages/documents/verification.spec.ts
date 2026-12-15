@@ -1,75 +1,84 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { mount } from '@vue/test-utils'
+import { beforeEach, describe, expect, it } from 'vitest'
+import { flushPromises, mount } from '@vue/test-utils'
 import { resetSettingsForTesting } from '@/features/settings'
-import { resetDocumentsForTesting } from '@/features/documents'
 import DocumentVerificationPage from '@/pages/documents/verification.vue'
+import { documentPayload, installFakeDocumentServer } from '../../support/fake-document-server'
+
+function button(wrapper: ReturnType<typeof mount>, text: string) {
+  return wrapper.findAll('button').find((candidate) => candidate.text().includes(text))
+}
 
 describe('DocumentVerificationPage', () => {
   beforeEach(() => {
-    vi.useFakeTimers()
-    vi.setSystemTime(new Date('2026-11-13T10:00:00Z'))
     resetSettingsForTesting()
-    resetDocumentsForTesting()
   })
 
-  it('requires all four compliance checkboxes before enabling approval', async () => {
+  it('shows the uploaded file and needs the checks and an expiry date before approving', async () => {
+    const server = installFakeDocumentServer([documentPayload({ id: 7 })])
     const wrapper = mount(DocumentVerificationPage)
+    await flushPromises()
 
+    expect(wrapper.text()).toContain('DOC-7')
     expect(wrapper.text()).toContain('Rodelio Cruz')
-    expect(wrapper.text()).toContain('Pagadian City Franchising Board')
-    expect(wrapper.text()).toContain('Expired')
+    expect(wrapper.text()).toContain('Tricycle · ABC 123')
 
-    const reviewBtn = wrapper.findAll('button').find((b) => b.text().includes('Review Document'))
-    expect(reviewBtn).toBeDefined()
-    await reviewBtn!.trigger('click')
+    await button(wrapper, 'Review Document')!.trigger('click')
+    await flushPromises()
+    expect(server.calls.some((call) => call.path === '/v1/admin/documents/7/content')).toBe(true)
+    expect(wrapper.find('img[alt="Driver license from Rodelio Cruz"]').attributes('src')).toBe(
+      'blob:mock-object-url',
+    )
 
-    const findApproveBtn = () =>
-      wrapper.findAll('button').find((b) => b.text().includes('Approve & Validate'))
-
-    expect(findApproveBtn()?.attributes('disabled')).toBeDefined()
-
+    expect(button(wrapper, 'Approve Document')!.attributes('disabled')).toBeDefined()
     const checkboxes = wrapper.findAll('input[type="checkbox"]')
-    expect(checkboxes.length).toBe(4)
-    for (const box of checkboxes) {
-      await box.setValue(true)
-    }
+    expect(checkboxes).toHaveLength(3)
+    for (const box of checkboxes) await box.setValue(true)
+    expect(button(wrapper, 'Approve Document')!.attributes('disabled')).toBeDefined()
 
-    expect(findApproveBtn()?.attributes('disabled')).toBeUndefined()
-    await findApproveBtn()?.trigger('click')
+    await wrapper.find('#document-expiry').setValue('2027-08-15')
+    expect(button(wrapper, 'Approve Document')!.attributes('disabled')).toBeUndefined()
+    await button(wrapper, 'Approve Document')!.trigger('click')
+    await flushPromises()
 
-    expect(wrapper.text()).toContain('DOC-901 approved for Rodelio Cruz.')
+    expect(server.documents.get(7)).toMatchObject({ status: 'approved', expires_on: '2027-08-15' })
+    expect(wrapper.text()).toContain('Driver license approved for Rodelio Cruz.')
+    expect(wrapper.text()).toContain('No documents awaiting verification')
   })
 
-  it('requires a selected regulatory reason before confirming document rejection', async () => {
+  it('needs a reason to reject and sends it with any extra details', async () => {
+    const server = installFakeDocumentServer([
+      documentPayload({ id: 8, document_type: 'face_photo', content_type: 'image/jpeg' }),
+    ])
     const wrapper = mount(DocumentVerificationPage)
+    await flushPromises()
 
-    const reviewBtn = wrapper.findAll('button').find((b) => b.text().includes('Review Document'))
-    expect(reviewBtn).toBeDefined()
-    await reviewBtn!.trigger('click')
+    await button(wrapper, 'Review Document')!.trigger('click')
+    await flushPromises()
+    expect(wrapper.find('#document-expiry').exists()).toBe(false)
 
-    const rejectTrigger = wrapper
-      .findAll('button')
-      .find((b) => b.text().includes('Reject Document'))
-    expect(rejectTrigger).toBeDefined()
-    await rejectTrigger!.trigger('click')
+    await button(wrapper, 'Reject Document')!.trigger('click')
+    expect(button(wrapper, 'Confirm Rejection')!.attributes('disabled')).toBeDefined()
 
-    const findConfirmReject = () =>
-      wrapper.findAll('button').find((b) => b.text().includes('Confirm Rejection'))
+    await wrapper.find('#rejection-note').setValue('Remove sunglasses')
+    await button(wrapper, 'Confirm Rejection')!.trigger('click')
+    await flushPromises()
 
-    expect(findConfirmReject()?.attributes('disabled')).toBeDefined()
+    expect(server.documents.get(8)).toMatchObject({
+      status: 'rejected',
+      rejection_reason: 'Remove sunglasses',
+    })
+    expect(wrapper.text()).toContain('Face photo rejected. Rodelio Cruz was told why.')
+  })
 
-    const reasonTrigger = wrapper.find('button[aria-label="Regulatory rejection ground"]')
-    await reasonTrigger.trigger('click')
-    const reasonOption = wrapper
-      .findAll('[role="option"]')
-      .find((opt) => opt.text().includes('Image blurred or unreadable official seal'))
-    expect(reasonOption).toBeDefined()
-    await reasonOption!.trigger('click')
-    expect(findConfirmReject()?.attributes('disabled')).toBeUndefined()
+  it('explains a failed load and retries', async () => {
+    const wrapper = mount(DocumentVerificationPage)
+    await flushPromises()
+    expect(wrapper.find('[role="alert"]').text()).toContain('Offline in tests.')
 
-    await findConfirmReject()?.trigger('click')
-    expect(wrapper.text()).toContain(
-      'DOC-901 rejected (Image blurred or unreadable official seal).',
-    )
+    installFakeDocumentServer([documentPayload({ id: 9 })])
+    await button(wrapper, 'Try again')!.trigger('click')
+    await flushPromises()
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false)
+    expect(wrapper.text()).toContain('DOC-9')
   })
 })

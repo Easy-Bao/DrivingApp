@@ -3,6 +3,7 @@ export { default as ModalDialog, type ModalSize } from '@/shared/dialogs/ModalDi
 export { default as BookingIdCell } from '@/shared/display/BookingIdCell.vue'
 export { default as RouteTimeline } from '@/shared/display/RouteTimeline.vue'
 export { default as FloatingToast } from '@/shared/feedback/FloatingToast.vue'
+export { default as LoadErrorBanner } from '@/shared/feedback/LoadErrorBanner.vue'
 export { default as StatusBadge, type BadgeTone } from '@/shared/feedback/StatusBadge.vue'
 export { default as ToastBanner, type ToastTone } from '@/shared/feedback/ToastBanner.vue'
 export { default as BaseSelect } from '@/shared/forms/BaseSelect.vue'
@@ -29,15 +30,19 @@ export { useClipboardCopy } from '@/shared/composables/use-clipboard-copy'
 export { useToast } from '@/shared/composables/use-toast'
 export {
   describeLoadError,
+  resetSharedLiveResourcesForTesting,
   useLiveResource,
+  useSharedLiveResource,
   type LiveResource,
   type LiveResourceOptions,
 } from '@/shared/composables/use-live-resource'
 export { getInitials } from '@/shared/utils/text'
 export {
+  formatTimestamp,
   getDaysUntilIsoDate,
   isIsoDateExpired,
   parseIsoDateParts,
+  todayIsoDate,
   type IsoDateParts,
 } from '@/shared/utils/date'
 export {

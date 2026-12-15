@@ -2,6 +2,7 @@ import { defineComponent, h } from 'vue'
 import { config } from '@vue/test-utils'
 import { afterEach, beforeEach, vi } from 'vitest'
 import { startSessionForTesting } from '@/core/auth/auth-session'
+import { resetSharedLiveResourcesForTesting } from '@/shared/composables/use-live-resource'
 
 const RouterLinkStub = defineComponent({
   name: 'RouterLink',
@@ -56,6 +57,12 @@ const originalCreateObjectURL = URL.createObjectURL
 const originalRevokeObjectURL = URL.revokeObjectURL
 
 beforeEach(() => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(
+      async () => new Response(JSON.stringify({ message: 'Offline in tests.' }), { status: 503 }),
+    ),
+  )
   window.sessionStorage.clear()
   startSessionForTesting()
   scrollToSpy.mockClear()
@@ -82,6 +89,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  resetSharedLiveResourcesForTesting()
   vi.useRealTimers()
   vi.unstubAllGlobals()
   Object.defineProperty(URL, 'createObjectURL', {

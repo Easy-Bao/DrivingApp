@@ -1,55 +1,44 @@
-export type VerificationStatus = 'Pending Review' | 'Approved' | 'Rejected'
+export type DocumentView = 'pending' | 'rejected' | 'expiring'
 
-export interface PendingDocument {
-  id: string
+export type ExpiryStatus = 'Expired' | 'Expiring Soon' | 'Reminder Sent'
+
+export interface DriverDocumentRecord {
+  id: number
+  ref: string
+  driverId: number
   driver: string
+  driverEmail: string
   driverPhone: string
-  city: string
+  vehicle: string
+  type: string
   docType: string
-  issuingAgency: string
-  expiryDate: string
+  contentType: string
   submittedAt: string
-  docImageUrl: string
-  hasTwoSides?: boolean
-  frontScanUrl?: string
-  backScanUrl?: string
-  status: VerificationStatus
-  rejectionReason?: string
+  reviewedAt: string | null
+  reviewerName: string
+  rejectionReason: string
+  expiresOn: string | null
+  remindedAt: string | null
+  replaced: boolean
+  needsExpiry: boolean
 }
 
-export type ExpiryStatus = 'Action Required' | 'Notice Sent' | 'Grace Period'
-
-export interface ExpiringDocument {
-  id: string
-  driver: string
-  driverPhone: string
-  city: string
-  docType: string
-  expiryDate: string
+export interface ExpiringDocumentRecord extends DriverDocumentRecord {
+  expiresOn: string
   daysLeft: number
   status: ExpiryStatus
-  reminded?: boolean
-}
-
-export interface RejectedDocument {
-  id: string
-  driver: string
-  driverPhone: string
-  city: string
-  docType: string
-  rejectionReason: string
-  rejectedBy: string
-  rejectedAt: string
-  resubmitted: boolean
-  reopened?: boolean
+  canRemind: boolean
 }
 
 export interface VerificationChecklist {
   clearScan: boolean
-  sealVerified: boolean
   nameMatches: boolean
-  validExpiry: boolean
+  notEdited: boolean
 }
+
+export type DocumentActionResult =
+  | { ok: true; message: string; count?: number }
+  | { ok: false; error: string }
 
 export interface DocumentPreviewInput {
   docId: string
@@ -60,7 +49,3 @@ export interface DocumentPreviewInput {
   side?: 'Front' | 'Back'
   subtitle?: string
 }
-
-export type DocumentActionResult =
-  | { ok: true; message: string; count?: number }
-  | { ok: false; error: string }

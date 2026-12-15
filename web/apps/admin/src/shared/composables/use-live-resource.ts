@@ -1,4 +1,14 @@
-import { onScopeDispose, ref, shallowRef, watch, type Ref, type WatchSource } from 'vue'
+import {
+  effectScope,
+  getCurrentScope,
+  onScopeDispose,
+  ref,
+  shallowRef,
+  watch,
+  type EffectScope,
+  type Ref,
+  type WatchSource,
+} from 'vue'
 import { HttpClientError } from '@/core/http/http-client'
 
 export interface LiveResourceOptions {
@@ -79,4 +89,43 @@ export function useLiveResource<T>(
   void refresh()
 
   return { data, loading, error, updatedAt, refresh }
+}
+
+interface SharedEntry {
+  resource: LiveResource<unknown>
+  scope: EffectScope
+  subscribers: number
+}
+
+const sharedResources = new Map<string, SharedEntry>()
+
+export function useSharedLiveResource<T>(
+  key: string,
+  load: () => Promise<T>,
+  options: LiveResourceOptions = {},
+): LiveResource<T> {
+  let entry = sharedResources.get(key)
+  if (!entry) {
+    const scope = effectScope(true)
+    const resource = scope.run(() => useLiveResource(load, options))!
+    entry = { resource: resource as LiveResource<unknown>, scope, subscribers: 0 }
+    sharedResources.set(key, entry)
+  }
+  const current = entry
+  current.subscribers += 1
+  if (getCurrentScope()) {
+    onScopeDispose(() => {
+      current.subscribers -= 1
+      if (current.subscribers <= 0 && sharedResources.get(key) === current) {
+        current.scope.stop()
+        sharedResources.delete(key)
+      }
+    })
+  }
+  return current.resource as LiveResource<T>
+}
+
+export function resetSharedLiveResourcesForTesting(): void {
+  for (const entry of sharedResources.values()) entry.scope.stop()
+  sharedResources.clear()
 }
