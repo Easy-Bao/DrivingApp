@@ -1,7 +1,6 @@
 package http
 
 import (
-	adminapp "github.com/Easy-Bao/DrivingApp/server/internal/modules/admin/app"
 	"github.com/Easy-Bao/DrivingApp/server/internal/platform/api"
 	"github.com/Easy-Bao/DrivingApp/server/internal/platform/httpx/middleware"
 	"github.com/Easy-Bao/DrivingApp/server/internal/platform/security"
@@ -15,22 +14,24 @@ type Router struct {
 }
 
 type RouterDependencies struct {
-	Service    *adminapp.StatsService
+	Services   Services
 	Verifier   *security.TokenManager
 	Authorizer *security.AdminAuthorizer
 }
 
 func NewRouter(dependencies RouterDependencies) *Router {
 	return &Router{
-		handler:    NewHandler(dependencies.Service),
+		handler:    NewHandler(dependencies.Services),
 		verifier:   dependencies.Verifier,
 		authorizer: dependencies.Authorizer,
 	}
 }
 
 func (router *Router) RegisterRoutes(mux chi.Router) {
-	mux.With(
+	admin := mux.With(
 		middleware.RequireAuth(router.verifier),
 		middleware.RequireAdmin(router.authorizer),
-	).Get(api.V1Prefix+"/admin/stats", router.handler.Stats)
+	)
+	admin.Get(api.V1Prefix+"/admin/me", router.handler.Me)
+	admin.Get(api.V1Prefix+"/admin/stats", router.handler.Stats)
 }

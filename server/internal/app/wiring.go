@@ -69,7 +69,7 @@ type httpRouterDependencies struct {
 	dispatchStore      dispatchRuntimeStore
 	reviewStore        reviewapplication.ReviewRepository
 	profileStore       profileRuntimeStore
-	statsReader        adminapp.StatsReader
+	statsReader        adminapp.Store
 	documentStore      documentapplication.DocumentStore
 	chatStore          chatapplication.RoomStore
 	privateObjectStore platformstorage.ObjectStore

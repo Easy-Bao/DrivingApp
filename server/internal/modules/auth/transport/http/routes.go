@@ -73,6 +73,7 @@ func (router *Router) RegisterRoutes(mux chi.Router) {
 		api.V1Prefix+"/auth/driver/login",
 		router.handler.DriverLogin,
 	)
+	mux.With(authentication).Post(api.V1Prefix+"/auth/admin/login", router.handler.AdminLogin)
 	mux.With(refresh).Post(api.V1Prefix+"/auth/refresh", router.handler.RefreshToken)
 	mux.With(authentication).Post(api.V1Prefix+"/auth/logout", router.handler.Logout)
 	mux.With(authentication).Post(api.V1Prefix+"/auth/passenger/otp", router.handler.RequestOTP)

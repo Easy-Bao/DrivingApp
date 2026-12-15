@@ -391,6 +391,7 @@ func (repository *UserRepository) withProfile(ctx context.Context, account domai
 			return domain.User{}, fmt.Errorf("find passenger profile for user %d: %w", account.ID, err)
 		}
 		account.Name = profile.Name
+	case domain.Admin:
 	default:
 		return domain.User{}, domain.ErrInvalidRole
 	}

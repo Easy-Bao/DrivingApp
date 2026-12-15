@@ -18,9 +18,9 @@ func (reader statsReaderStub) Stats(context.Context) (domain.Stats, error) {
 }
 
 func TestStatsKeepsPublicJSONFieldNames(t *testing.T) {
-	handler := NewHandler(adminapp.NewStatsService(statsReaderStub{
+	handler := NewHandler(Services{Stats: adminapp.NewStatsService(statsReaderStub{
 		stats: domain.Stats{Users: 3, Rides: 5, DriverDocuments: 2},
-	}))
+	})})
 	request := httptest.NewRequest(http.MethodGet, "/api/v1/admin/stats", nil)
 	writer := httptest.NewRecorder()
 

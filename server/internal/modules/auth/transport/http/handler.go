@@ -107,6 +107,10 @@ func (handler *Handler) DriverLogin(w http.ResponseWriter, r *http.Request) {
 	handler.login(w, r, domain.Driver)
 }
 
+func (handler *Handler) AdminLogin(w http.ResponseWriter, r *http.Request) {
+	handler.login(w, r, domain.Admin)
+}
+
 func (handler *Handler) RefreshToken(w http.ResponseWriter, r *http.Request) {
 	var input RefreshToken
 	if !decode(w, r, &input) {
@@ -155,8 +159,9 @@ func (handler *Handler) login(w http.ResponseWriter, r *http.Request, role domai
 	}
 	if input.Role != "" {
 		requestedRole := domain.Role(input.Role)
-		if (requestedRole != domain.Passenger && requestedRole != domain.Driver) ||
-			(role != "" && role != requestedRole) {
+		knownRole := requestedRole == domain.Passenger || requestedRole == domain.Driver ||
+			(requestedRole == domain.Admin && role == domain.Admin)
+		if !knownRole || (role != "" && role != requestedRole) {
 			response.Error(w, http.StatusBadRequest, "role must match the login endpoint")
 			return
 		}

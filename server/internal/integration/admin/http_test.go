@@ -35,7 +35,7 @@ func TestStatsRequiresConfiguredAdministrator(t *testing.T) {
 
 	router := chi.NewRouter()
 	adminhttp.NewRouter(adminhttp.RouterDependencies{
-		Service:    adminapplication.NewStatsService(httpRepository{}),
+		Services:   adminhttp.Services{Stats: adminapplication.NewStatsService(httpRepository{})},
 		Verifier:   tokenManager,
 		Authorizer: security.NewAdminAuthorizer("42"),
 	}).RegisterRoutes(router)

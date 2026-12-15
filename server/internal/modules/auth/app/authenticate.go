@@ -120,6 +120,9 @@ func (service *AuthenticateService) execute(
 	if role != "" && account.Role != role {
 		return domain.User{}, SessionTokens{}, domain.ErrInvalidCredentials
 	}
+	if account.Role == domain.Admin && role != domain.Admin {
+		return domain.User{}, SessionTokens{}, domain.ErrInvalidCredentials
+	}
 	if !account.IsActive() {
 		return domain.User{}, SessionTokens{}, domain.ErrAccountSuspended
 	}

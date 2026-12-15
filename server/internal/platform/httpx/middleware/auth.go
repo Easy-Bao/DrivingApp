@@ -96,7 +96,9 @@ func RequireAdmin(authorizer *security.AdminAuthorizer) func(http.Handler) http.
 				response.Error(writer, http.StatusUnauthorized, "Your session has expired. Please sign in again to continue.")
 				return
 			}
-			if authorizer == nil || !authorizer.IsAdmin(strconv.Itoa(principal.UserID)) {
+			isAdmin := principal.Role == security.RoleAdmin ||
+				(authorizer != nil && authorizer.IsAdmin(strconv.Itoa(principal.UserID)))
+			if !isAdmin {
 				response.Error(writer, http.StatusForbidden, "You do not have permission to access this resource.")
 				return
 			}

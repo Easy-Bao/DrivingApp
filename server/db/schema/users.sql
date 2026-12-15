@@ -9,6 +9,6 @@ CREATE TABLE users (
     account_status text NOT NULL DEFAULT 'active',
     created_at timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT users_role_check CHECK (role IN ('passenger', 'driver')),
+    CONSTRAINT users_role_check CHECK (role IN ('passenger', 'driver', 'admin')),
     CONSTRAINT users_account_status_check CHECK (account_status IN ('active', 'suspended', 'deleted'))
 );

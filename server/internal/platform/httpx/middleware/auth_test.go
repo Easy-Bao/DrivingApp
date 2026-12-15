@@ -137,6 +137,10 @@ func TestRequireAdminUsesTheVerifiedPrincipalAtTheRouteBoundary(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	adminRoleToken, err := manager.IssueWithRole("8", security.RoleAdmin)
+	if err != nil {
+		t.Fatal(err)
+	}
 	protected := RequireAuth(manager)(RequireAdmin(security.NewAdminAuthorizer("42"))(
 		http.HandlerFunc(func(writer http.ResponseWriter, _ *http.Request) {
 			writer.WriteHeader(http.StatusNoContent)
@@ -151,6 +155,7 @@ func TestRequireAdminUsesTheVerifiedPrincipalAtTheRouteBoundary(t *testing.T) {
 		{name: "missing authentication", status: http.StatusUnauthorized},
 		{name: "non administrator", token: nonAdminToken, status: http.StatusForbidden},
 		{name: "administrator", token: adminToken, status: http.StatusNoContent},
+		{name: "admin account", token: adminRoleToken, status: http.StatusNoContent},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			request := httptest.NewRequest(http.MethodGet, "/", nil)

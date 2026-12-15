@@ -9,3 +9,8 @@ import (
 type StatsReader interface {
 	Stats(ctx context.Context) (domain.Stats, error)
 }
+
+type Store interface {
+	StatsReader
+	AccountReader
+}

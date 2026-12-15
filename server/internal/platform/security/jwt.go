@@ -37,6 +37,7 @@ const MinimumTokenSecretBytes = 32
 const (
 	RolePassenger = "passenger"
 	RoleDriver    = "driver"
+	RoleAdmin     = "admin"
 )
 
 const (

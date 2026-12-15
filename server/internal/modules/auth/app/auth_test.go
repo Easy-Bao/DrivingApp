@@ -451,3 +451,42 @@ func TestRefreshEndsTheSessionFamilyWhenARetiredTokenIsReplayed(t *testing.T) {
 		t.Fatalf("revoked families = %v, want the replayed token family", sessions.revoked)
 	}
 }
+
+func TestAdminAccountsSignInOnlyThroughTheAdminLogin(t *testing.T) {
+	sessions := newTestRefreshSessionStore()
+	repository := &repository{users: map[string]domain.User{
+		"admin@example.test": {
+			ID:           21,
+			Email:        "admin@example.test",
+			Role:         domain.Admin,
+			IsVerified:   true,
+			PasswordHash: testPasswordHash(t, "secret-8"),
+		},
+		"rider@example.test": {
+			ID:           22,
+			Email:        "rider@example.test",
+			Role:         domain.Passenger,
+			IsVerified:   true,
+			PasswordHash: testPasswordHash(t, "secret-8"),
+		},
+	}}
+	authenticate := newTestAuthenticateService(authapp.AuthenticateDependencies{
+		Repository: repository,
+		Tokens:     issuer{},
+		Sessions:   sessions,
+	})
+	ctx := context.Background()
+
+	for _, role := range []domain.Role{"", domain.Passenger, domain.Driver} {
+		if _, _, err := authenticate.ExecuteSessionAs(ctx, "admin@example.test", "secret-8", role); !errors.Is(err, domain.ErrInvalidCredentials) {
+			t.Fatalf("admin login through role %q: err = %v, want invalid credentials", role, err)
+		}
+	}
+	if _, _, err := authenticate.ExecuteSessionAs(ctx, "rider@example.test", "secret-8", domain.Admin); !errors.Is(err, domain.ErrInvalidCredentials) {
+		t.Fatalf("passenger through admin login: err = %v, want invalid credentials", err)
+	}
+	account, tokens, err := authenticate.ExecuteSessionAs(ctx, "admin@example.test", "secret-8", domain.Admin)
+	if err != nil || tokens.AccessToken == "" || account.Role != domain.Admin {
+		t.Fatalf("admin login: account=%+v tokens=%+v err=%v", account, tokens, err)
+	}
+}

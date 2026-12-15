@@ -9,6 +9,33 @@ import (
 	"context"
 )
 
+const getAdminAccount = `-- name: GetAdminAccount :one
+SELECT id, COALESCE(name, '')::text AS name, email, role, account_status
+FROM users
+WHERE id = $1
+`
+
+type GetAdminAccountRow struct {
+	ID            int32  `db:"id"`
+	Name          string `db:"name"`
+	Email         string `db:"email"`
+	Role          string `db:"role"`
+	AccountStatus string `db:"account_status"`
+}
+
+func (q *Queries) GetAdminAccount(ctx context.Context, id int32) (GetAdminAccountRow, error) {
+	row := q.db.QueryRow(ctx, getAdminAccount, id)
+	var i GetAdminAccountRow
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.Email,
+		&i.Role,
+		&i.AccountStatus,
+	)
+	return i, err
+}
+
 const getAdminDashboardCounts = `-- name: GetAdminDashboardCounts :one
 SELECT
     (SELECT count(*) FROM users) AS users_count,

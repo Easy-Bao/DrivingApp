@@ -7,6 +7,7 @@ type Role string
 const (
 	Passenger Role = "passenger"
 	Driver    Role = "driver"
+	Admin     Role = "admin"
 )
 
 type User struct {

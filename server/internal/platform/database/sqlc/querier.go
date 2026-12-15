@@ -56,6 +56,7 @@ type Querier interface {
 	ExpireBidSessions(ctx context.Context, arg ExpireBidSessionsParams) error
 	GetActiveRefreshSession(ctx context.Context, arg GetActiveRefreshSessionParams) (GetActiveRefreshSessionRow, error)
 	GetActiveRefreshSessionForUpdate(ctx context.Context, arg GetActiveRefreshSessionForUpdateParams) (GetActiveRefreshSessionForUpdateRow, error)
+	GetAdminAccount(ctx context.Context, id int32) (GetAdminAccountRow, error)
 	GetAdminDashboardCounts(ctx context.Context) (GetAdminDashboardCountsRow, error)
 	GetBidOfferDriverForAcceptance(ctx context.Context, arg GetBidOfferDriverForAcceptanceParams) (int32, error)
 	GetBidSessionByID(ctx context.Context, id int32) (BidSession, error)

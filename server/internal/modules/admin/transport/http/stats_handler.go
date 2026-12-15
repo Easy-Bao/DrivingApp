@@ -7,12 +7,18 @@ import (
 	"github.com/Easy-Bao/DrivingApp/server/internal/platform/httpx/response"
 )
 
-type Handler struct {
-	service *adminapp.StatsService
+type Services struct {
+	Stats    *adminapp.StatsService
+	Accounts *adminapp.AccountService
 }
 
-func NewHandler(service *adminapp.StatsService) *Handler {
-	return &Handler{service: service}
+type Handler struct {
+	service  *adminapp.StatsService
+	accounts *adminapp.AccountService
+}
+
+func NewHandler(services Services) *Handler {
+	return &Handler{service: services.Stats, accounts: services.Accounts}
 }
 
 func (handler *Handler) Stats(w http.ResponseWriter, r *http.Request) {
