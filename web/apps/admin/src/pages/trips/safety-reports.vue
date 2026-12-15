@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import {
   SAFETY_CATEGORY_LABELS,
   useSafetyReports,
+  type ModerateReportInput,
   type ReportSeverity,
   type ReportStatus,
   type SafetyReportRecord,
@@ -10,6 +11,7 @@ import {
 import {
   BaseSelect,
   EmptyTableRow,
+  LoadErrorBanner,
   ModalDialog,
   PageHeader,
   SearchField,
@@ -17,12 +19,18 @@ import {
   TablePagination,
   ToastBanner,
   exportToCsv,
+  formatTimestamp,
   useDataTable,
   useToast,
 } from '@/shared'
 
 const {
   reports,
+  hasMore,
+  loaded,
+  loading,
+  error,
+  refresh,
   criticalOpenCount,
   safetySeverityTone,
   safetyStatusTone,
@@ -35,7 +43,8 @@ const severityFilter = ref<'all' | ReportSeverity>('all')
 const statusFilter = ref<'all' | ReportStatus>('all')
 
 const inspectedReport = ref<SafetyReportRecord | null>(null)
-const draftStatus = ref<ReportStatus>('under_review')
+const draftStatus = ref<ModerateReportInput['status']>('under_review')
+const saving = ref(false)
 const moderationNote = ref('')
 const modalError = ref<string | null>(null)
 const { message: toastMessage, tone: toastTone, showToast, dismissToast } = useToast('success')
@@ -78,7 +87,7 @@ const {
 const openModerationModal = (report: SafetyReportRecord) => {
   inspectedReport.value = report
   draftStatus.value = report.status === 'submitted' ? 'under_review' : report.status
-  moderationNote.value = report.moderationNote ?? ''
+  moderationNote.value = report.moderationNote
   modalError.value = null
 }
 
@@ -87,13 +96,16 @@ const closeModerationModal = () => {
   modalError.value = null
 }
 
-const saveModerationDecision = () => {
-  if (!inspectedReport.value) return
-  const targetId = inspectedReport.value.id
-  const result = moderateReport(targetId, {
+const saveModerationDecision = async () => {
+  if (!inspectedReport.value || saving.value) return
+  const target = inspectedReport.value
+  const targetId = target.id
+  saving.value = true
+  const result = await moderateReport(target, {
     status: draftStatus.value,
     moderationNote: moderationNote.value,
   })
+  saving.value = false
   if (!result.ok) {
     modalError.value = result.error
     return
@@ -107,6 +119,7 @@ const exportReports = () => {
     'safety-reports.csv',
     [
       'Report ID',
+      'Submitted',
       'Trip ID',
       'Role',
       'Reporter',
@@ -117,6 +130,7 @@ const exportReports = () => {
     ],
     filteredReports.value.map((report) => [
       report.id,
+      report.submittedAt,
       report.tripId,
       report.reporterRole,
       report.reporterName,
@@ -133,10 +147,11 @@ const exportReports = () => {
   <div class="space-y-6">
     <PageHeader
       title="Safety Reports"
-      description="Review passenger and driver safety incidents and moderation actions."
+      description="Reports riders and drivers file about a trip. Open reports come first."
     />
 
     <ToastBanner :message="toastMessage" :tone="toastTone" @dismiss="dismissToast" />
+    <LoadErrorBanner :message="error" :retrying="loading" @retry="refresh()" />
 
     <div class="bg-white border border-neutral-200 overflow-hidden rounded-xl shadow-card">
       <div
@@ -145,7 +160,7 @@ const exportReports = () => {
         <div class="w-full md:max-w-sm">
           <SearchField
             v-model="searchQuery"
-            placeholder="Search report ID, trip ID, reporter, driver, or category..."
+            placeholder="Search report, trip, person or category..."
             aria-label="Search safety reports"
           />
         </div>
@@ -172,7 +187,7 @@ const exportReports = () => {
             aria-label="Filter safety reports by status"
             :options="[
               { label: 'All Statuses', value: 'all' },
-              { label: 'Submitted', value: 'submitted' },
+              { label: 'New', value: 'submitted' },
               { label: 'Under Review', value: 'under_review' },
               { label: 'Resolved', value: 'resolved' },
               { label: 'Dismissed', value: 'dismissed' },
@@ -189,7 +204,10 @@ const exportReports = () => {
       </div>
 
       <div class="overflow-x-auto">
-        <table class="min-w-[820px] w-full text-left border-collapse">
+        <table
+          class="min-w-[820px] w-full text-left border-collapse"
+          :aria-busy="loading && !loaded"
+        >
           <thead>
             <tr
               class="border-b border-neutral-200 bg-neutral-50/70 text-[11px] font-semibold uppercase tracking-wider text-neutral-500"
@@ -211,14 +229,14 @@ const exportReports = () => {
               <td class="py-3.5 px-4">
                 <div class="font-mono font-semibold text-neutral-900">{{ item.id }}</div>
                 <div class="text-[11px] text-neutral-500 font-mono">
-                  {{ item.tripId }} · {{ item.submittedAt }}
+                  {{ item.tripId }} · {{ formatTimestamp(item.submittedAt) }}
                 </div>
               </td>
               <td class="py-3.5 px-4">
                 <div class="font-medium text-neutral-900">
                   {{ item.reporterName }}
                   <span class="text-[10px] uppercase font-mono text-neutral-500 ml-1">
-                    ({{ item.reporterRole }})
+                    ({{ item.reporterRole === 'passenger' ? 'rider' : 'driver' }})
                   </span>
                 </div>
                 <div class="text-[11px] text-neutral-500 font-mono">{{ item.reporterPhone }}</div>
@@ -227,7 +245,7 @@ const exportReports = () => {
                 <div class="font-semibold text-neutral-900">
                   {{ SAFETY_CATEGORY_LABELS[item.category] }}
                 </div>
-                <div class="text-[11px] text-neutral-600">{{ item.reportedParty }}</div>
+                <div class="text-[11px] text-neutral-600">About {{ item.reportedParty }}</div>
                 <div class="text-[11px] text-neutral-500">{{ item.corridor }}</div>
               </td>
               <td class="py-3.5 px-4">
@@ -248,14 +266,14 @@ const exportReports = () => {
                   class="px-3 py-1 bg-neutral-900 text-white text-xs font-medium hover:bg-neutral-800 cursor-pointer press"
                   @click="openModerationModal(item)"
                 >
-                  Review &amp; Moderate
+                  Review
                 </button>
               </td>
             </tr>
             <EmptyTableRow
               v-if="paginatedReports.length === 0"
               :colspan="6"
-              title="No safety reports match your selected filters"
+              :title="loaded ? 'No safety reports match these filters' : 'Loading safety reports…'"
               :show-reset="hasActiveFilters"
               @reset="resetFilters"
             />
@@ -268,11 +286,14 @@ const exportReports = () => {
         :total-items="filteredReports.length"
         :items-per-page="itemsPerPage"
       />
+      <p v-if="hasMore" class="px-4 pb-3 text-[11px] text-neutral-500">
+        Showing the newest 200 reports.
+      </p>
     </div>
 
     <ModalDialog
       :open="Boolean(inspectedReport)"
-      :title="inspectedReport ? `Safety Report Moderation · ${inspectedReport.id}` : ''"
+      :title="inspectedReport ? `Safety Report · ${inspectedReport.id}` : ''"
       :subtitle="
         inspectedReport
           ? `${SAFETY_CATEGORY_LABELS[inspectedReport.category]} · Trip ${inspectedReport.tripId}`
@@ -295,38 +316,51 @@ const exportReports = () => {
           class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-neutral-50 border border-neutral-200 p-3 rounded-lg"
         >
           <div>
-            <div class="text-neutral-500">Filed By ({{ inspectedReport.reporterRole }})</div>
+            <div class="text-neutral-500">
+              Filed By ({{ inspectedReport.reporterRole === 'passenger' ? 'rider' : 'driver' }})
+            </div>
             <div class="font-semibold text-neutral-900 mt-0.5">
               {{ inspectedReport.reporterName }}
             </div>
             <div class="font-mono text-neutral-500">{{ inspectedReport.reporterPhone }}</div>
           </div>
           <div>
-            <div class="text-neutral-500">Reported Party</div>
+            <div class="text-neutral-500">Reported Person</div>
             <div class="font-semibold text-neutral-900 mt-0.5">
               {{ inspectedReport.reportedParty }}
             </div>
-            <div class="text-neutral-500">{{ inspectedReport.corridor }}</div>
+            <div class="font-mono text-neutral-500">{{ inspectedReport.reportedPhone }}</div>
+          </div>
+          <div class="sm:col-span-2">
+            <div class="text-neutral-500">Trip</div>
+            <div class="text-neutral-800">
+              {{ inspectedReport.corridor || inspectedReport.tripId }} · filed
+              {{ formatTimestamp(inspectedReport.submittedAt) }}
+            </div>
           </div>
         </div>
 
         <div>
-          <div class="text-neutral-500 font-medium mb-1">Incident Narrative</div>
+          <div class="text-neutral-500 font-medium mb-1">What Happened</div>
           <div class="border border-neutral-200 bg-white p-3 text-neutral-800 rounded-lg">
             {{ inspectedReport.narrative }}
           </div>
         </div>
 
+        <div v-if="inspectedReport.reviewedAt" class="text-neutral-500">
+          Last reviewed by {{ inspectedReport.reviewedBy || 'an admin' }} ·
+          {{ formatTimestamp(inspectedReport.reviewedAt) }}
+        </div>
+
         <div>
-          <div class="text-xs font-medium text-neutral-700 mb-1">Updated Moderation Status</div>
+          <div class="text-xs font-medium text-neutral-700 mb-1">Status</div>
           <BaseSelect
             v-model="draftStatus"
             aria-label="Updated moderation status"
             :full-width="true"
             :options="[
-              { label: 'Submitted (Unassigned)', value: 'submitted' },
               { label: 'Under Review', value: 'under_review' },
-              { label: 'Resolved & Action Taken', value: 'resolved' },
+              { label: 'Resolved', value: 'resolved' },
               { label: 'Dismiss Report', value: 'dismissed' },
             ]"
           />
@@ -337,13 +371,14 @@ const exportReports = () => {
             for="safety-moderation-note"
             class="block text-xs font-medium text-neutral-700 mb-1"
           >
-            Investigation &amp; Disposition Note
+            Note
           </label>
           <textarea
             id="safety-moderation-note"
             v-model="moderationNote"
             rows="3"
-            placeholder="Record evidence review, suspension outcome, or passenger callback note..."
+            maxlength="1000"
+            placeholder="What you checked and what was done"
             class="w-full px-3 py-2 border border-neutral-300 text-xs bg-white text-neutral-900 focus:outline-none focus:border-neutral-900"
           />
         </div>
@@ -363,10 +398,11 @@ const exportReports = () => {
         </button>
         <button
           type="button"
-          class="px-3 py-1.5 bg-neutral-900 text-white text-xs font-medium hover:bg-neutral-800 cursor-pointer press"
+          class="px-3 py-1.5 bg-neutral-900 text-white text-xs font-medium hover:bg-neutral-800 disabled:opacity-40 cursor-pointer press"
+          :disabled="saving || !moderationNote.trim()"
           @click="saveModerationDecision"
         >
-          Save Decision
+          {{ saving ? 'Saving…' : 'Save Decision' }}
         </button>
       </template>
     </ModalDialog>

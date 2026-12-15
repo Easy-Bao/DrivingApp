@@ -1,12 +1,17 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 import Sidebar from '@/app/layouts/Sidebar.vue'
 import { startSessionForTesting } from '@/core/auth/auth-session'
 import { resetPaymentsForTesting } from '@/features/payments'
 import { resetSettingsForTesting } from '@/features/settings'
 import { resetSupportForTesting, useSupportTickets } from '@/features/support'
-import { resetTripsForTesting, useSosAlerts } from '@/features/trips'
+import { useSosAlerts } from '@/features/trips'
 import { resetUsersForTesting } from '@/features/users'
+import {
+  emergencyPayload,
+  installFakeTripsServer,
+  safetyReportPayload,
+} from '../support/fake-trips-server'
 
 const mockPush = vi.fn()
 
@@ -21,7 +26,10 @@ describe('Sidebar', () => {
     resetSettingsForTesting()
     resetUsersForTesting()
     resetPaymentsForTesting()
-    resetTripsForTesting()
+    installFakeTripsServer({
+      emergencies: [emergencyPayload(), emergencyPayload({ id: 7 })],
+      reports: [safetyReportPayload()],
+    })
     resetSupportForTesting()
   })
 
@@ -186,7 +194,8 @@ describe('Sidebar', () => {
 
   it('reactively updates sidebar notification badges when underlying operational stores change', async () => {
     const wrapper = mount(Sidebar)
-    const { resolveAlert } = useSosAlerts()
+    await flushPromises()
+    const { alerts, resolveAlert } = useSosAlerts()
 
     const tripsToggle = wrapper
       .findAll('button')
@@ -198,8 +207,8 @@ describe('Sidebar', () => {
     const sosItemBefore = wrapper.findAll('button').find((btn) => btn.text().includes('SOS Alerts'))
     expect(sosItemBefore?.text()).toContain('2')
 
-    expect(resolveAlert('SOS-7016-104', 'Resolved by dispatch').ok).toBe(true)
-    await wrapper.vm.$nextTick()
+    expect((await resolveAlert(alerts.value[0]!, 'Resolved by dispatch')).ok).toBe(true)
+    await flushPromises()
 
     const sosItemAfter = wrapper.findAll('button').find((btn) => btn.text().includes('SOS Alerts'))
     expect(sosItemAfter?.text()).toContain('1')

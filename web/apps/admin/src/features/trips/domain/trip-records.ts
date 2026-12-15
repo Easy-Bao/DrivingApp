@@ -73,6 +73,13 @@ export function toTripRecord(payload: TripPayload): TripRecord {
           responsibility: payload.cancellation.responsibility,
           details: payload.cancellation.details,
           cancelledBy: payload.cancellation.cancelled_by,
+          review: payload.cancellation.review
+            ? {
+                note: payload.cancellation.review.note,
+                reviewerName: payload.cancellation.review.reviewer_name,
+                reviewedAt: payload.cancellation.review.reviewed_at,
+              }
+            : null,
         }
       : null,
   }

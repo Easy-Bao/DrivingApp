@@ -1,66 +1,80 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { mount } from '@vue/test-utils'
+import { describe, expect, it } from 'vitest'
+import { flushPromises, mount } from '@vue/test-utils'
 import { resetSettingsForTesting } from '@/features/settings'
-import { resetTripsForTesting } from '@/features/trips'
 import SosAlertsPage from '@/pages/trips/sos-alerts.vue'
+import { emergencyPayload, installFakeTripsServer } from '../../support/fake-trips-server'
+
+function serveAlerts() {
+  return installFakeTripsServer({
+    emergencies: [
+      emergencyPayload(),
+      emergencyPayload({
+        id: 3,
+        reason: 'road_hazard',
+        details: '',
+        critical: false,
+        resolution_summary: 'Driver rerouted safely',
+        resolved_at: '2026-12-14T03:00:00Z',
+        resolver_name: 'Fleet Operator',
+      }),
+    ],
+  })
+}
 
 describe('SosAlertsPage', () => {
-  beforeEach(() => {
-    vi.useFakeTimers()
+  it('shows live counts, real call links and resolves an alert', async () => {
     resetSettingsForTesting()
-    resetTripsForTesting()
-  })
-
-  afterEach(() => {
-    vi.useRealTimers()
-  })
-
-  it('displays actual incident counts, filters status tabs, and auto-dismisses action toasts', async () => {
+    const server = serveAlerts()
     const wrapper = mount(SosAlertsPage)
+    await flushPromises()
 
-    expect(wrapper.text()).toContain('All (3)')
-    expect(wrapper.text()).toContain('Active (2)')
+    expect(wrapper.text()).toContain('All (2)')
+    expect(wrapper.text()).toContain('Active (1)')
     expect(wrapper.text()).toContain('Resolved (1)')
-    expect(wrapper.text()).toContain('Call Passenger')
-    expect(wrapper.text()).toContain('Passenger: +63 917 842 9103')
+    expect(wrapper.text()).toContain('Medical emergency')
+    expect(wrapper.text()).toContain('Rider fainted')
+    expect(wrapper.text()).not.toContain('Notify 911')
+    const callRider = wrapper.findAll('a').find((link) => link.text() === 'Call Rider')
+    expect(callRider?.attributes('href')).toBe('tel:+639358124091')
 
-    const resolvedTab = wrapper
+    await wrapper
       .findAll('button')
-      .find((button) => button.text().includes('Resolved (1)'))
-    await resolvedTab?.trigger('click')
-    expect(resolvedTab?.attributes('aria-pressed')).toBe('true')
-    expect(wrapper.text()).toContain('SOS-7016-102')
-    expect(wrapper.text()).not.toContain('SOS-7016-104')
+      .find((b) => b.text() === 'Resolve')!
+      .trigger('click')
+    await wrapper.find('[role="dialog"] textarea').setValue('Rider safe at the clinic.')
+    await wrapper
+      .findAll('[role="dialog"] button')
+      .find((b) => b.text() === 'Resolve')!
+      .trigger('click')
+    await flushPromises()
 
-    const callButton = wrapper
-      .findAll('button')
-      .find((button) => button.text().includes('Call Driver'))
-    await callButton?.trigger('click')
-    expect(wrapper.text()).toContain('Calling Driver · +63 917 773 8810')
+    expect(server.emergencies[0]?.resolution_summary).toBe('Rider safe at the clinic.')
+    expect(wrapper.text()).toContain('Active (0)')
+    expect(wrapper.text()).toContain('No active SOS alerts.')
 
-    vi.advanceTimersByTime(3500)
-    await wrapper.vm.$nextTick()
-    expect(wrapper.text()).not.toContain('Calling Driver · +63 917 773 8810')
+    const resolvedTab = wrapper.findAll('button').find((b) => b.text().includes('Resolved (2)'))
+    await resolvedTab!.trigger('click')
+    expect(wrapper.text()).toContain('Driver rerouted safely')
   })
 
-  it('opens geolocation container modal on View Map and copies coordinates', async () => {
+  it('opens the trip pickup location and copies its coordinates', async () => {
+    serveAlerts()
     const wrapper = mount(SosAlertsPage)
+    await flushPromises()
 
-    const viewMapBtn = wrapper
+    await wrapper
       .findAll('button')
-      .find((button) => button.text().includes('View Map'))
-    expect(viewMapBtn).toBeDefined()
-    await viewMapBtn!.trigger('click')
+      .find((b) => b.text() === 'Location')!
+      .trigger('click')
+    expect(wrapper.text()).toContain('Trip Location · SOS-6')
+    expect(wrapper.text()).toContain('7.8257, 123.4370')
+    const mapLink = wrapper.findAll('a').find((link) => link.text() === 'Open in Maps')
+    expect(mapLink?.attributes('href')).toContain('query=7.82571,123.43702')
 
-    expect(wrapper.text()).toContain('SOS-7016-104')
-    expect(wrapper.text()).toContain('Live Map')
-    expect(wrapper.text()).toContain('7.8257° N, 123.4370° E')
-
-    const copyCoordsBtn = wrapper
+    await wrapper
       .findAll('button')
-      .find((button) => button.text().includes('Copy Coordinates'))
-    expect(copyCoordsBtn).toBeDefined()
-    await copyCoordsBtn!.trigger('click')
+      .find((b) => b.text().includes('Copy Coordinates'))!
+      .trigger('click')
     expect(navigator.clipboard.writeText).toHaveBeenCalledWith('7.8257, 123.4370')
   })
 })

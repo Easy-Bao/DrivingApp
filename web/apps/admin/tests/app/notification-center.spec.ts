@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 import { nextTick } from 'vue'
 import NotificationCenter from '@/app/layouts/NotificationCenter.vue'
 import { useAttentionQueue } from '@/app/navigation/use-attention-queue'
@@ -7,8 +7,9 @@ import { startSessionForTesting } from '@/core/auth/auth-session'
 import { resetPaymentsForTesting } from '@/features/payments'
 import { resetSettingsForTesting } from '@/features/settings'
 import { resetSupportForTesting } from '@/features/support'
-import { resetTripsForTesting, useSosAlerts } from '@/features/trips'
+import { useSosAlerts } from '@/features/trips'
 import { resetUsersForTesting } from '@/features/users'
+import { emergencyPayload, installFakeTripsServer } from '../support/fake-trips-server'
 
 vi.mock('vue-router', () => ({
   useRoute: () => ({ path: '/dashboard/overview' }),
@@ -26,12 +27,13 @@ describe('NotificationCenter', () => {
     resetSettingsForTesting()
     resetUsersForTesting()
     resetPaymentsForTesting()
-    resetTripsForTesting()
+    installFakeTripsServer({ emergencies: [emergencyPayload()] })
     resetSupportForTesting()
   })
 
-  it('sums open queue items into the trigger badge and marks urgent alerts', () => {
+  it('sums open queue items into the trigger badge and marks urgent alerts', async () => {
     const { queue } = useAttentionQueue()
+    await flushPromises()
     const expected = queue.value.reduce((sum, item) => sum + item.count, 0)
     const wrapper = mountCenter()
 
@@ -43,6 +45,7 @@ describe('NotificationCenter', () => {
 
   it('lists queues with links when opened and closes on Escape', async () => {
     const wrapper = mountCenter()
+    await flushPromises()
     const trigger = wrapper.find('[data-test="notification-trigger"]')
 
     await trigger.trigger('click')
@@ -72,12 +75,14 @@ describe('NotificationCenter', () => {
     wrapper.unmount()
   })
 
-  it('switches to a neutral badge once no SOS alert is active', () => {
-    const { alerts, resolveAlert } = useSosAlerts()
+  it('switches to a neutral badge once no SOS alert is active', async () => {
+    const { alerts, refresh, resolveAlert } = useSosAlerts()
+    await refresh()
     for (const alert of alerts.value.filter((entry) => entry.status === 'Active')) {
-      resolveAlert(alert.id, 'Rider confirmed safe')
+      await resolveAlert(alert, 'Rider confirmed safe')
     }
     const wrapper = mountCenter()
+    await flushPromises()
     expect(wrapper.find('[data-test="notification-count"]').classes()).toContain('bg-neutral-900')
     wrapper.unmount()
   })

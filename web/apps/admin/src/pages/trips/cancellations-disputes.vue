@@ -3,61 +3,68 @@ import { computed, ref } from 'vue'
 import {
   useCancellationDisputes,
   type CancellationCase,
-  type CancellationResponsibility,
+  type ReviewableResponsibility,
 } from '@/features/trips'
 import {
   BaseSelect,
   EmptyTableRow,
+  LoadErrorBanner,
   ModalDialog,
   PageHeader,
   SearchField,
   StatusBadge,
   TablePagination,
   ToastBanner,
-  formatCentavos,
+  formatTimestamp,
   useDataTable,
   useToast,
 } from '@/shared'
 
-const { disputes, responsibilityLabels, resolveDispute } = useCancellationDisputes()
+const { disputes, hasMore, loaded, loading, error, refresh, responsibilityLabels, resolveDispute } =
+  useCancellationDisputes()
 
 const searchQuery = ref('')
-const statusFilter = ref<'ALL' | 'Under Review' | 'RESOLVED'>('ALL')
+const statusFilter = ref<'ALL' | 'NEEDS_REVIEW' | 'DECIDED'>('NEEDS_REVIEW')
 const { message: toastMessage, tone: toastTone, showToast, dismissToast } = useToast('success')
 
 const reviewingCase = ref<CancellationCase | null>(null)
-const overrideResponsibility = ref<CancellationResponsibility>('operator_override')
-const shouldWaiveFee = ref(true)
+const decision = ref<ReviewableResponsibility>('no_fault')
 const auditNote = ref('')
+const formError = ref('')
+const saving = ref(false)
 
-const openReviewCount = computed(
-  () => disputes.value.filter((item) => item.disputeStatus === 'Under Review').length,
-)
+const responsibilityOptions: { label: string; value: ReviewableResponsibility }[] = [
+  { label: 'No Fault', value: 'no_fault' },
+  { label: 'Driver Fault', value: 'driver_fault' },
+  { label: 'Rider Fault', value: 'passenger_fault' },
+  { label: 'System Fault', value: 'system_fault' },
+  { label: 'Safety Related', value: 'safety_related' },
+]
+
+const openReviewCount = computed(() => disputes.value.filter((item) => item.needsReview).length)
 
 const filteredCases = computed(() => {
   const query = searchQuery.value.trim().toLowerCase()
   return disputes.value.filter((item) => {
-    if (statusFilter.value === 'Under Review' && item.disputeStatus !== 'Under Review') {
-      return false
-    }
-    if (statusFilter.value === 'RESOLVED' && item.disputeStatus === 'Under Review') {
-      return false
-    }
+    if (statusFilter.value === 'NEEDS_REVIEW' && !item.needsReview) return false
+    if (statusFilter.value === 'DECIDED' && item.needsReview) return false
     if (!query) return true
     return (
-      item.id.toLowerCase().includes(query) ||
       item.tripId.toLowerCase().includes(query) ||
       item.cancelledBy.toLowerCase().includes(query) ||
-      item.route.toLowerCase().includes(query)
+      item.route.toLowerCase().includes(query) ||
+      item.reason.toLowerCase().includes(query)
     )
   })
 })
 
-const hasActiveFilters = computed(() => searchQuery.value !== '' || statusFilter.value !== 'ALL')
+const hasActiveFilters = computed(
+  () => searchQuery.value !== '' || statusFilter.value !== 'NEEDS_REVIEW',
+)
 
 function resetFilters() {
   searchQuery.value = ''
-  statusFilter.value = 'ALL'
+  statusFilter.value = 'NEEDS_REVIEW'
 }
 
 const {
@@ -69,31 +76,35 @@ const {
   resetDeps: [searchQuery, statusFilter],
 })
 
-const openResolutionModal = (item: CancellationCase) => {
-  reviewingCase.value = item
-  overrideResponsibility.value =
-    item.responsibility === 'pending_review' ? 'no_fault' : item.responsibility
-  shouldWaiveFee.value = true
-  auditNote.value = ''
+function responsibilityTone(item: CancellationCase) {
+  if (item.needsReview) return 'warning'
+  if (item.responsibility === 'safety_related') return 'danger'
+  return 'neutral'
 }
 
-const applyResolution = () => {
+function openResolutionModal(item: CancellationCase) {
+  reviewingCase.value = item
+  decision.value = responsibilityOptions.some((option) => option.value === item.responsibility)
+    ? (item.responsibility as ReviewableResponsibility)
+    : 'no_fault'
+  auditNote.value = ''
+  formError.value = ''
+}
+
+async function applyResolution() {
   const target = reviewingCase.value
-  if (!target) return
-  const result = resolveDispute(target.id, {
-    responsibility: overrideResponsibility.value,
-    waiveFee: shouldWaiveFee.value,
+  if (!target || saving.value) return
+  saving.value = true
+  const result = await resolveDispute(target, {
+    responsibility: decision.value,
     auditNote: auditNote.value,
   })
+  saving.value = false
   if (!result.ok) {
-    showToast(result.error, 'error')
+    formError.value = result.error
     return
   }
-
-  showToast(
-    `${target.tripId} responsibility set to ${responsibilityLabels[overrideResponsibility.value]}.`,
-    'success',
-  )
+  showToast(`${target.tripId} marked ${responsibilityLabels[decision.value]}.`, 'success')
   reviewingCase.value = null
 }
 </script>
@@ -102,10 +113,11 @@ const applyResolution = () => {
   <div class="space-y-6">
     <PageHeader
       title="Disputes"
-      description="Review ride cancellations, fault responsibility, and penalty fees."
+      description="Decide who is responsible for cancelled trips that need a review."
     />
 
     <ToastBanner :message="toastMessage" :tone="toastTone" @dismiss="dismissToast" />
+    <LoadErrorBanner :message="error" :retrying="loading" @retry="refresh()" />
 
     <div class="bg-white border border-neutral-200 overflow-hidden rounded-xl shadow-card">
       <div
@@ -115,39 +127,38 @@ const applyResolution = () => {
           <div class="w-full sm:w-64">
             <SearchField
               v-model="searchQuery"
-              placeholder="Search trip ID, initiated by, route..."
-              aria-label="Search cancellations and disputes"
+              placeholder="Search trip, person, place, reason..."
+              aria-label="Search cancelled trips"
             />
           </div>
           <BaseSelect
             v-model="statusFilter"
-            aria-label="Filter disputes by status"
+            aria-label="Filter cancelled trips"
             :options="[
-              { label: 'All Disputes', value: 'ALL' },
-              { label: 'Under Review', value: 'Under Review' },
-              { label: 'Resolved Cases', value: 'RESOLVED' },
+              { label: 'Needs Review', value: 'NEEDS_REVIEW' },
+              { label: 'Decided', value: 'DECIDED' },
+              { label: 'All Cancelled Trips', value: 'ALL' },
             ]"
           />
         </div>
         <span
           class="px-2.5 py-1 bg-neutral-50 border border-neutral-300 text-[11px] font-semibold text-neutral-800 tabular-nums self-start sm:self-auto rounded-lg"
         >
-          Open: {{ openReviewCount }} · Total: {{ disputes.length }}
+          Needs review: {{ openReviewCount }} · Total: {{ disputes.length }}{{ hasMore ? '+' : '' }}
         </span>
       </div>
 
       <div class="overflow-x-auto">
-        <table class="w-full min-w-[880px] text-left text-xs">
+        <table class="w-full min-w-[880px] text-left text-xs" :aria-busy="loading && !loaded">
           <thead
             class="bg-neutral-50 text-neutral-500 uppercase border-b border-neutral-100 font-semibold"
           >
             <tr>
-              <th class="py-3 px-4">Dispute / Trip</th>
-              <th class="py-3 px-4">Initiated By</th>
+              <th class="py-3 px-4">Trip</th>
+              <th class="py-3 px-4">Cancelled By</th>
               <th class="py-3 px-4">Reason &amp; Route</th>
               <th class="py-3 px-4">Responsibility</th>
-              <th class="py-3 px-4">Fee Policy</th>
-              <th class="py-3 px-4">Status</th>
+              <th class="py-3 px-4">Decision</th>
               <th class="py-3 px-4 text-right">Action</th>
             </tr>
           </thead>
@@ -158,43 +169,33 @@ const applyResolution = () => {
               class="hover:bg-neutral-50/70 transition-colors"
             >
               <td class="py-3 px-4 font-mono">
-                <div class="font-bold text-neutral-900">{{ dispute.id }}</div>
-                <div class="text-[11px] text-neutral-500">{{ dispute.tripId }}</div>
+                <div class="font-bold text-neutral-900">{{ dispute.tripId }}</div>
+                <div class="text-[11px] text-neutral-500 font-sans">
+                  {{ formatTimestamp(dispute.requestedAt) }}
+                </div>
               </td>
               <td class="py-3 px-4 font-medium text-neutral-900">{{ dispute.cancelledBy }}</td>
               <td class="py-3 px-4 text-neutral-600 max-w-xs">
                 <div>{{ dispute.reason }}</div>
+                <div v-if="dispute.details" class="text-neutral-700 mt-0.5">
+                  “{{ dispute.details }}”
+                </div>
                 <div class="text-[11px] text-neutral-500 mt-0.5">{{ dispute.route }}</div>
               </td>
               <td class="py-3 px-4">
                 <StatusBadge
                   :label="responsibilityLabels[dispute.responsibility]"
-                  :tone="
-                    dispute.responsibility === 'pending_review'
-                      ? 'warning'
-                      : dispute.responsibility === 'safety_related'
-                        ? 'danger'
-                        : 'neutral'
-                  "
+                  :tone="responsibilityTone(dispute)"
                 />
               </td>
-              <td class="py-3 px-4">
-                <span class="font-mono font-bold text-neutral-900">
-                  {{ formatCentavos(dispute.cancellationFeeCentavos) }}
-                </span>
-                <div class="text-[11px] text-neutral-500">{{ dispute.feeChargedTo }}</div>
-              </td>
-              <td class="py-3 px-4">
-                <StatusBadge
-                  :label="dispute.disputeStatus"
-                  :tone="
-                    dispute.disputeStatus === 'Under Review'
-                      ? 'warning'
-                      : dispute.disputeStatus.includes('Waived')
-                        ? 'info'
-                        : 'success'
-                  "
-                />
+              <td class="py-3 px-4 max-w-xs">
+                <template v-if="dispute.reviewNote">
+                  <div class="text-neutral-800">{{ dispute.reviewNote }}</div>
+                  <div class="text-[11px] text-neutral-500 mt-0.5">
+                    {{ dispute.reviewedBy || 'Admin' }} · {{ formatTimestamp(dispute.reviewedAt) }}
+                  </div>
+                </template>
+                <span v-else class="text-neutral-500">—</span>
               </td>
               <td class="py-3 px-4 text-right whitespace-nowrap">
                 <button
@@ -202,14 +203,20 @@ const applyResolution = () => {
                   class="px-2.5 py-1 bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-semibold cursor-pointer press"
                   @click="openResolutionModal(dispute)"
                 >
-                  {{ dispute.disputeStatus === 'Under Review' ? 'Review' : 'Edit' }}
+                  {{ dispute.needsReview ? 'Review' : 'Change' }}
                 </button>
               </td>
             </tr>
             <EmptyTableRow
               v-if="paginatedCases.length === 0"
-              :colspan="7"
-              title="No cancellation records match the active filter"
+              :colspan="6"
+              :title="
+                loaded
+                  ? statusFilter === 'NEEDS_REVIEW' && !searchQuery
+                    ? 'No cancelled trip needs a review.'
+                    : 'No cancelled trips match these filters'
+                  : 'Loading cancelled trips…'
+              "
               :show-reset="hasActiveFilters"
               @reset="resetFilters"
             />
@@ -226,7 +233,8 @@ const applyResolution = () => {
 
     <ModalDialog
       :open="Boolean(reviewingCase)"
-      :title="reviewingCase ? `Responsibility Override · ${reviewingCase.tripId}` : ''"
+      :title="reviewingCase ? `Who Is Responsible · ${reviewingCase.tripId}` : ''"
+      :subtitle="reviewingCase ? `${reviewingCase.cancelledBy} · ${reviewingCase.reason}` : ''"
       size="md"
       close-label="Close"
       @update:open="(open) => !open && (reviewingCase = null)"
@@ -238,40 +246,29 @@ const applyResolution = () => {
         @submit.prevent="applyResolution"
       >
         <div>
-          <div class="font-semibold text-neutral-700 mb-1">Fault Classification</div>
+          <div class="font-semibold text-neutral-700 mb-1">Responsibility</div>
           <BaseSelect
-            v-model="overrideResponsibility"
-            aria-label="Select fault classification"
+            v-model="decision"
+            aria-label="Select who is responsible"
             :full-width="true"
-            :options="[
-              { label: 'No Fault (Mutual / Traffic)', value: 'no_fault' },
-              { label: 'Driver Fault', value: 'driver_fault' },
-              { label: 'Passenger Fault', value: 'passenger_fault' },
-              { label: 'System Fault', value: 'system_fault' },
-              { label: 'Safety Related', value: 'safety_related' },
-              { label: 'Operator Override', value: 'operator_override' },
-            ]"
+            :options="responsibilityOptions"
           />
         </div>
-        <label class="flex items-center space-x-2 text-neutral-800 cursor-pointer">
-          <input v-model="shouldWaiveFee" type="checkbox" class="accent-neutral-900" />
-          <span>
-            Waive cancellation fee ({{ formatCentavos(reviewingCase.cancellationFeeCentavos) }})
-          </span>
-        </label>
         <div>
           <label for="dispute-audit-note" class="block font-semibold text-neutral-700 mb-1">
-            Reason
+            Note
           </label>
           <textarea
             id="dispute-audit-note"
             v-model="auditNote"
             rows="3"
             required
-            placeholder="Explain GPS evidence or operator call verification..."
+            maxlength="500"
+            placeholder="What you checked and why you decided this"
             class="w-full px-3 py-2 border border-neutral-200 focus:outline-none focus:border-neutral-900"
           />
         </div>
+        <p v-if="formError" role="alert" class="text-rose-700">{{ formError }}</p>
       </form>
 
       <template #footer>
@@ -285,10 +282,10 @@ const applyResolution = () => {
         <button
           type="submit"
           form="dispute-resolution-form"
-          :disabled="!auditNote.trim()"
+          :disabled="!auditNote.trim() || saving"
           class="px-4 py-2 bg-neutral-900 text-white text-xs font-semibold hover:bg-neutral-800 disabled:opacity-40 cursor-pointer press"
         >
-          Save Determination
+          {{ saving ? 'Saving…' : 'Save Decision' }}
         </button>
       </template>
     </ModalDialog>

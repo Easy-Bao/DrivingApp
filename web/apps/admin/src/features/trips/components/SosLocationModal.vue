@@ -26,14 +26,20 @@ function handleOpenUpdate(open: boolean) {
 }
 
 function copyCoordinates(incident: SosIncident) {
-  void copy(`${incident.latitude.toFixed(4)}, ${incident.longitude.toFixed(4)}`)
+  if (!incident.coords) return
+  void copy(incident.coords)
+}
+
+function mapLink(incident: SosIncident): string {
+  if (incident.latitude === null || incident.longitude === null) return ''
+  return `https://www.google.com/maps/search/?api=1&query=${incident.latitude},${incident.longitude}`
 }
 </script>
 
 <template>
   <ModalDialog
     :open="Boolean(incident)"
-    :title="incident ? `Incident Location · ${incident.id}` : ''"
+    :title="incident ? `Trip Location · ${incident.id}` : ''"
     :subtitle="incident ? `${incident.tripId} · ${incident.corridor}` : undefined"
     size="lg"
     close-label="Close"
@@ -48,13 +54,26 @@ function copyCoordinates(incident: SosIncident) {
 
     <div v-if="incident" class="space-y-4 text-xs">
       <div
-        class="h-64 border border-dashed border-neutral-300 bg-neutral-50 flex flex-col items-center justify-center gap-2 text-center p-6 rounded-lg"
+        class="border border-neutral-200 bg-neutral-50 flex flex-col items-center justify-center gap-2 text-center p-6 rounded-lg"
         data-test="sos-map"
       >
-        <Icon icon="lucide:map-pin" class="h-6 w-6 text-neutral-700" aria-hidden="true" />
-        <div class="text-sm font-semibold text-neutral-900">Live Map</div>
-        <div class="font-mono text-xs text-neutral-600">{{ incident.coords }}</div>
+        <div class="text-sm font-semibold text-neutral-900">Trip Pickup</div>
+        <div class="font-mono text-xs text-neutral-600">
+          {{ incident.coords || 'No pin saved' }}
+        </div>
         <div class="text-[11px] text-neutral-500">{{ incident.corridor }}</div>
+        <a
+          v-if="mapLink(incident)"
+          :href="mapLink(incident)"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="mt-1 px-3 py-1.5 bg-neutral-900 text-white font-semibold hover:bg-neutral-800 rounded-lg"
+        >
+          Open in Maps
+        </a>
+        <p class="text-[11px] text-neutral-500">
+          The stop happened during the trip, so the person may be past this point.
+        </p>
       </div>
 
       <div
@@ -64,11 +83,12 @@ function copyCoordinates(incident: SosIncident) {
           <div class="text-neutral-500">Triggered By</div>
           <div class="font-semibold text-neutral-900 mt-0.5">{{ incident.triggeredBy }}</div>
           <div class="text-neutral-500 mt-0.5">
-            {{ incident.driverName }} · {{ incident.driverPlate }}
+            {{ incident.driverName
+            }}<template v-if="incident.driverPlate"> · {{ incident.driverPlate }}</template>
           </div>
         </div>
-        <div>
-          <div class="text-neutral-500">Coordinates</div>
+        <div v-if="incident.coords">
+          <div class="text-neutral-500">Pickup Coordinates</div>
           <div class="font-mono font-semibold text-neutral-900 mt-0.5">{{ incident.coords }}</div>
           <button
             type="button"

@@ -1,49 +1,56 @@
 import { describe, expect, it } from 'vitest'
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 import SafetyReportsPage from '@/pages/trips/safety-reports.vue'
+import { installFakeTripsServer, safetyReportPayload } from '../../support/fake-trips-server'
 
 describe('SafetyReportsPage', () => {
-  it('filters safety reports by severity and saves a moderation disposition', async () => {
+  it('filters live reports by severity and saves a review', async () => {
+    const server = installFakeTripsServer({
+      reports: [
+        safetyReportPayload(),
+        safetyReportPayload({
+          id: 4,
+          category: 'driver_identity_mismatch',
+          severity: 'critical',
+          description: 'Different person drove.',
+        }),
+      ],
+    })
     const wrapper = mount(SafetyReportsPage)
+    await flushPromises()
 
-    expect(wrapper.text()).toContain('RPT-7016-409')
+    expect(wrapper.text()).toContain('RPT-3')
     expect(wrapper.text()).toContain('Driver Identity Mismatch')
+    expect(wrapper.text()).toContain('Critical: 1')
 
-    const severityTrigger = wrapper.find('button[aria-label="Filter safety reports by severity"]')
-    await severityTrigger.trigger('click')
-    const standardOption = wrapper
+    await wrapper.find('button[aria-label="Filter safety reports by severity"]').trigger('click')
+    await wrapper
       .findAll('[role="option"]')
-      .find((opt) => opt.text().includes('Standard'))
-    expect(standardOption).toBeDefined()
-    await standardOption!.trigger('click')
-    expect(wrapper.text()).toContain('RPT-7016-407')
-    expect(wrapper.text()).not.toContain('RPT-7016-409')
+      .find((option) => option.text() === 'High')!
+      .trigger('click')
+    expect(wrapper.text()).not.toContain('RPT-4')
 
-    await severityTrigger.trigger('click')
-    const allOption = wrapper
+    await wrapper
+      .findAll('button')
+      .find((b) => b.text() === 'Review')!
+      .trigger('click')
+    expect(wrapper.text()).toContain('Driver was speeding on the highway.')
+    await wrapper.find('#safety-moderation-note').setValue('Warned the driver by phone.')
+    await wrapper.find('button[aria-label="Updated moderation status"]').trigger('click')
+    await wrapper
       .findAll('[role="option"]')
-      .find((opt) => opt.text().includes('All Severities'))
-    expect(allOption).toBeDefined()
-    await allOption!.trigger('click')
-    const reviewBtn = wrapper.findAll('button').find((b) => b.text().includes('Review & Moderate'))
-    expect(reviewBtn).toBeDefined()
-    await reviewBtn!.trigger('click')
+      .find((option) => option.text() === 'Resolved')!
+      .trigger('click')
+    await wrapper
+      .findAll('button')
+      .find((b) => b.text() === 'Save Decision')!
+      .trigger('click')
+    await flushPromises()
 
-    expect(wrapper.text()).toContain('Safety Report Moderation · RPT-7016-409')
-
-    const textarea = wrapper.find('textarea')
-    await textarea.setValue('Driver verified at TODA hub; temporary flag cleared after ID check.')
-    const modalTrigger = wrapper.find('button[aria-label="Updated moderation status"]')
-    await modalTrigger.trigger('click')
-    const resolvedOption = wrapper
-      .findAll('[role="option"]')
-      .find((opt) => opt.text().includes('Resolved & Action Taken'))
-    expect(resolvedOption).toBeDefined()
-    await resolvedOption!.trigger('click')
-
-    const saveBtn = wrapper.findAll('button').find((b) => b.text().includes('Save Decision'))
-    await saveBtn!.trigger('click')
-
-    expect(wrapper.text()).toContain('RPT-7016-409 updated to Resolved.')
+    expect(server.reports[0]).toMatchObject({
+      status: 'resolved',
+      review_note: 'Warned the driver by phone.',
+    })
+    expect(wrapper.text()).toContain('RPT-3 updated to Resolved.')
   })
 })

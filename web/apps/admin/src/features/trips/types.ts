@@ -10,6 +10,7 @@ export interface TripCancellationInfo {
   responsibility: string
   details: string
   cancelledBy: string
+  review: { note: string; reviewerName: string; reviewedAt: string } | null
 }
 
 export interface TripRecord {
@@ -84,55 +85,65 @@ export type CancellationResponsibility =
   | 'no_fault'
   | 'safety_related'
   | 'pending_review'
-  | 'operator_override'
+  | 'admin_override'
 
-export type DisputeStatus =
-  | 'Under Review'
-  | 'Resolved (Fee Upheld)'
-  | 'Fee Waived & Overridden'
-  | 'Closed'
+export type ReviewableResponsibility = Exclude<
+  CancellationResponsibility,
+  'pending_review' | 'admin_override'
+>
 
 export interface CancellationCase {
   id: string
+  rideId: number
   tripId: string
   cancelledBy: string
   route: string
   reason: string
+  details: string
   responsibility: CancellationResponsibility
-  cancellationFeeCentavos: number
-  feeChargedTo: string
-  disputeStatus: DisputeStatus
-  timestamp: string
+  needsReview: boolean
+  reviewNote: string
+  reviewedBy: string
+  reviewedAt: string | null
+  requestedAt: string
 }
 
 export type ReporterRole = 'passenger' | 'driver'
 export type ReportCategory =
-  | 'unsafe_driving'
-  | 'fare_dispute'
-  | 'driver_identity_mismatch'
-  | 'vehicle_mismatch'
-  | 'harassment'
-  | 'threat_or_violence'
-  | 'route_issue'
-  | 'fraud'
   | 'accident'
+  | 'driver_identity_mismatch'
+  | 'fare_dispute'
+  | 'fraud'
+  | 'harassment'
+  | 'no_show'
+  | 'non_payment'
+  | 'prohibited_cargo'
+  | 'property_damage'
+  | 'route_issue'
+  | 'threat_or_violence'
+  | 'unsafe_driving'
+  | 'vehicle_mismatch'
   | 'other'
 export type ReportSeverity = 'standard' | 'high' | 'critical'
 export type ReportStatus = 'submitted' | 'under_review' | 'resolved' | 'dismissed'
 
 export interface SafetyReportRecord {
   id: string
+  reportId: number
   tripId: string
   reporterRole: ReporterRole
   reporterName: string
   reporterPhone: string
   reportedParty: string
+  reportedPhone: string
   corridor: string
   category: ReportCategory
   severity: ReportSeverity
   status: ReportStatus
   narrative: string
-  moderationNote?: string
+  moderationNote: string
+  reviewedBy: string
+  reviewedAt: string | null
   submittedAt: string
 }
 
@@ -141,8 +152,11 @@ export type SosStatus = 'Active' | 'Resolved'
 
 export interface SosIncident {
   id: string
+  eventId: number
   tripId: string
   triggeredBy: string
+  reason: string
+  details: string
   driverName: string
   driverPhone: string
   driverPlate: string
@@ -150,13 +164,14 @@ export interface SosIncident {
   riderPhone: string
   corridor: string
   coords: string
-  latitude: number
-  longitude: number
+  latitude: number | null
+  longitude: number | null
   timeTriggered: string
   severity: SosSeverity
   status: SosStatus
-  responderNotified: boolean
-  resolutionSummary?: string
+  resolutionSummary: string
+  resolvedBy: string
+  resolvedAt: string | null
 }
 
 export type TripActionResult = { ok: true } | { ok: false; error: string }

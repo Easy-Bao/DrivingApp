@@ -1,10 +1,12 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { resetSettingsForTesting, useAuditLogs } from '@/features/settings'
+import { resetSettingsForTesting } from '@/features/settings'
 import {
-  resetTripsForTesting,
   formatKilometres,
   formatMinutes,
   toBidSession,
+  toCancellationCase,
+  toSafetyReport,
+  toSosIncident,
   toTripRecord,
   useCancellationDisputes,
   useSafetyReports,
@@ -13,14 +15,15 @@ import {
 } from '@/features/trips'
 import {
   bidSessionPayload,
+  emergencyPayload,
   installFakeTripsServer,
+  safetyReportPayload,
   tripPayload,
 } from '../../support/fake-trips-server'
 
 describe('trips feature stores & state guards', () => {
   beforeEach(() => {
     resetSettingsForTesting()
-    resetTripsForTesting()
   })
 
   it('maps live trips and bidding sessions', () => {
@@ -66,49 +69,75 @@ describe('trips feature stores & state guards', () => {
     expect(activeCount.value).toBe(1)
   })
 
-  it('enforces investigation notes on disputes, safety reports, and SOS resolutions', () => {
-    const { disputes, resolveDispute } = useCancellationDisputes()
-    const { reports, moderateReport } = useSafetyReports()
-    const { alerts, activeAlertsCount, notifyResponders, resolveAlert } = useSosAlerts()
-    const { logs } = useAuditLogs()
+  it('maps safety reports, emergencies and cancellation cases', () => {
+    const report = toSafetyReport(safetyReportPayload({ category: 'no_show', status: 'weird' }))
+    expect(report).toMatchObject({ id: 'RPT-3', category: 'no_show', status: 'submitted' })
+
+    const sos = toSosIncident(emergencyPayload({ pickup: { name: '', point: null } }))
+    expect(sos).toMatchObject({
+      severity: 'Critical',
+      status: 'Active',
+      coords: '',
+      latitude: null,
+    })
+    expect(toSosIncident(emergencyPayload({ resolved_at: '2026-12-15T03:00:00Z' })).status).toBe(
+      'Resolved',
+    )
+
+    const trip = toTripRecord(
+      tripPayload({
+        status: 'cancelled',
+        cancellation: {
+          reason: 'vehicle_problem',
+          responsibility: 'driver_fault',
+          details: '',
+          cancelled_by: 'driver',
+          review: {
+            responsibility: 'driver_fault',
+            note: 'Flat tyre confirmed',
+            reviewer_name: 'Fleet Operator',
+            reviewed_at: '2026-12-15T03:00:00Z',
+          },
+        },
+      }),
+    )
+    expect(toCancellationCase(trip)).toMatchObject({
+      cancelledBy: 'Driver (Brandon Lee)',
+      reason: 'Vehicle problem',
+      needsReview: false,
+      reviewNote: 'Flat tyre confirmed',
+    })
+    expect(toCancellationCase(toTripRecord(tripPayload()))).toBeNull()
+  })
+
+  it('requires notes before saving any safety decision', async () => {
+    installFakeTripsServer({ reports: [safetyReportPayload()], emergencies: [emergencyPayload()] })
+    const { reports, refresh: refreshReports, moderateReport } = useSafetyReports()
+    const { alerts, refresh: refreshAlerts, resolveAlert } = useSosAlerts()
+    const { resolveDispute } = useCancellationDisputes()
+    await Promise.all([refreshReports(), refreshAlerts()])
 
     expect(
-      resolveDispute('CAN-7016-301', {
-        responsibility: 'no_fault',
-        waiveFee: true,
-        auditNote: '  ',
-      }).ok,
+      (await moderateReport(reports.value[0]!, { status: 'resolved', moderationNote: ' ' })).ok,
     ).toBe(false)
-    expect(
-      resolveDispute('CAN-7016-301', {
-        responsibility: 'no_fault',
-        waiveFee: true,
-        auditNote: 'Verified junction congestion via telemetry',
-      }).ok,
-    ).toBe(true)
-    expect(disputes.value[0]!.cancellationFeeCentavos).toBe(0)
-    expect(disputes.value[0]!.disputeStatus).toBe('Fee Waived & Overridden')
-
-    expect(moderateReport('RPT-7016-409', { status: 'resolved', moderationNote: '' }).ok).toBe(
+    expect((await resolveAlert(alerts.value[0]!, '')).ok).toBe(false)
+    const fakeCase = toCancellationCase(
+      toTripRecord(
+        tripPayload({
+          status: 'cancelled',
+          cancellation: {
+            reason: '',
+            responsibility: 'pending_review',
+            details: '',
+            cancelled_by: '',
+          },
+        }),
+      ),
+    )!
+    expect((await resolveDispute(fakeCase, { responsibility: 'no_fault', auditNote: '' })).ok).toBe(
       false,
     )
-    expect(
-      moderateReport('RPT-7016-409', {
-        status: 'resolved',
-        moderationNote: 'Verified TODA ID card in person',
-      }).ok,
-    ).toBe(true)
-    expect(reports.value[0]!.status).toBe('resolved')
-
-    expect(notifyResponders('SOS-7016-104').ok).toBe(true)
-    expect(alerts.value[0]!.responderNotified).toBe(true)
-    expect(activeAlertsCount.value).toBe(2)
-    expect(resolveAlert('SOS-7016-104', '   ').ok).toBe(false)
-    expect(resolveAlert('SOS-7016-104', 'Patrol confirmed safe transfer').ok).toBe(true)
-    expect(activeAlertsCount.value).toBe(1)
-    expect(logs.value[0]!.action).toBe('SOS_ALERT_RESOLVED')
-
-    resetTripsForTesting()
-    expect(activeAlertsCount.value).toBe(2)
+    expect((await resolveAlert(alerts.value[0]!, 'Called both, everyone safe')).ok).toBe(true)
+    expect(alerts.value[0]?.status).toBe('Resolved')
   })
 })

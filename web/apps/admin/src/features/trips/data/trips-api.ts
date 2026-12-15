@@ -32,6 +32,12 @@ export interface TripPayload {
     responsibility: string
     details: string
     cancelled_by: string
+    review?: {
+      responsibility: string
+      note: string
+      reviewer_name: string
+      reviewed_at: string
+    } | null
   } | null
 }
 

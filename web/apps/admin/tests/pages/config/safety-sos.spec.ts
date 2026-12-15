@@ -1,14 +1,12 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { resetSettingsForTesting, useAuditLogs } from '@/features/settings'
-import { resetTripsForTesting } from '@/features/trips'
 import SafetySosPage from '@/pages/config/safety-sos.vue'
 import SosAlertsPage from '@/pages/trips/sos-alerts.vue'
 
 describe('config/safety-sos page', () => {
   beforeEach(() => {
     resetSettingsForTesting()
-    resetTripsForTesting()
   })
 
   it('saves SOS escalation settings and syncs primary emergency hotline to live SOS Alerts page', async () => {

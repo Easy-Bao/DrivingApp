@@ -1,37 +1,31 @@
-import { computed, ref } from 'vue'
-import { useAuditLogs, usePlatformConfig } from '@/features/settings'
+import { computed } from 'vue'
+import { useAuditLogs } from '@/features/settings'
+import { useTripList } from '@/features/trips/composables/use-trips'
+import {
+  fetchEmergencyStops,
+  fetchSafetyReports,
+  resolveEmergencyStop,
+  submitCancellationReview,
+  submitSafetyReview,
+} from '@/features/trips/data/safety-api'
 import {
   RESPONSIBILITY_LABELS,
-  SEED_CANCELLATION_CASES,
-  SEED_SAFETY_REPORTS,
-  SEED_SOS_INCIDENTS,
-} from '@/features/trips/data/trips.seed'
+  toCancellationCase,
+  toSafetyReport,
+  toSosIncident,
+} from '@/features/trips/domain/safety-records'
 import type {
   CancellationCase,
-  CancellationResponsibility,
   ReportSeverity,
   ReportStatus,
+  ReviewableResponsibility,
   SafetyReportRecord,
   SosIncident,
   TripActionResult,
 } from '@/features/trips/types'
-import type { BadgeTone } from '@/shared'
+import { describeLoadError, useSharedLiveResource, type BadgeTone } from '@/shared'
 
-function cloneDisputes(source: readonly CancellationCase[]): CancellationCase[] {
-  return source.map((item) => ({ ...item }))
-}
-
-function cloneReports(source: readonly SafetyReportRecord[]): SafetyReportRecord[] {
-  return source.map((item) => ({ ...item }))
-}
-
-function cloneAlerts(source: readonly SosIncident[]): SosIncident[] {
-  return source.map((item) => ({ ...item }))
-}
-
-const disputesRef = ref<CancellationCase[]>(cloneDisputes(SEED_CANCELLATION_CASES))
-const reportsRef = ref<SafetyReportRecord[]>(cloneReports(SEED_SAFETY_REPORTS))
-const alertsRef = ref<SosIncident[]>(cloneAlerts(SEED_SOS_INCIDENTS))
+export const SAFETY_REFRESH_MS = 15_000
 
 export function safetySeverityTone(severity: ReportSeverity): BadgeTone {
   if (severity === 'critical') return 'danger'
@@ -40,131 +34,131 @@ export function safetySeverityTone(severity: ReportSeverity): BadgeTone {
 }
 
 export function safetyStatusTone(status: ReportStatus): BadgeTone {
+  if (status === 'submitted') return 'warning'
+  if (status === 'under_review') return 'info'
   if (status === 'resolved') return 'success'
-  if (status === 'under_review') return 'warning'
-  if (status === 'submitted') return 'danger'
   return 'neutral'
 }
 
 export function formatSafetyStatusLabel(status: ReportStatus): string {
   switch (status) {
     case 'submitted':
-      return 'Submitted'
+      return 'New'
     case 'under_review':
       return 'Under Review'
     case 'resolved':
       return 'Resolved'
-    case 'dismissed':
+    default:
       return 'Dismissed'
   }
 }
 
-export function resetSafetyForTesting() {
-  disputesRef.value = cloneDisputes(SEED_CANCELLATION_CASES)
-  reportsRef.value = cloneReports(SEED_SAFETY_REPORTS)
-  alertsRef.value = cloneAlerts(SEED_SOS_INCIDENTS)
-}
-
 export interface ResolveDisputeInput {
-  responsibility: CancellationResponsibility
-  waiveFee: boolean
+  responsibility: ReviewableResponsibility
   auditNote: string
 }
 
 export function useCancellationDisputes() {
   const { appendAuditLog } = useAuditLogs()
-  const { config } = usePlatformConfig()
+  const list = useTripList('cancelled')
+  const disputes = computed<CancellationCase[]>(() =>
+    list.trips.value
+      .map(toCancellationCase)
+      .filter((item): item is CancellationCase => item !== null),
+  )
 
-  const defaultCancellationFeeCentavos = computed(() => config.value.cancellationFeeCentavos)
-
-  function resolveDispute(caseId: string, input: ResolveDisputeInput): TripActionResult {
-    const trimmedNote = input.auditNote.trim()
-    if (!trimmedNote) {
-      return { ok: false, error: 'Enter verification evidence or an operator reason.' }
-    }
-    const target = disputesRef.value.find((item) => item.id === caseId)
-    if (!target) {
-      return { ok: false, error: `Dispute ${caseId} not found.` }
-    }
-
-    target.responsibility = input.responsibility
-    if (input.waiveFee) {
-      target.cancellationFeeCentavos = 0
-      target.feeChargedTo = `Waived (${trimmedNote})`
-      target.disputeStatus = 'Fee Waived & Overridden'
-    } else {
-      if (target.cancellationFeeCentavos === 0 && defaultCancellationFeeCentavos.value > 0) {
-        target.cancellationFeeCentavos = defaultCancellationFeeCentavos.value
+  async function resolveDispute(
+    target: CancellationCase,
+    input: ResolveDisputeInput,
+  ): Promise<TripActionResult> {
+    const note = input.auditNote.trim()
+    if (!note) return { ok: false, error: 'Add a note explaining the decision.' }
+    try {
+      await submitCancellationReview(target.rideId, input.responsibility, note)
+    } catch (error) {
+      return {
+        ok: false,
+        error: describeLoadError(error, 'Unable to save the decision. Try again.'),
       }
-      target.disputeStatus = 'Resolved (Fee Upheld)'
     }
-
     appendAuditLog({
       action: 'DISPUTE_RESOLVED',
       targetEntity: `${target.id} (${target.tripId})`,
-      severity: input.waiveFee ? 'Warning' : 'Info',
-      payload: {
-        responsibility: target.responsibility,
-        waiveFee: input.waiveFee,
-        reason: trimmedNote,
-      },
+      severity: 'Info',
+      payload: { responsibility: input.responsibility, reason: note },
     })
-
+    await list.refresh()
     return { ok: true }
   }
 
   return {
-    disputes: disputesRef,
+    disputes,
+    hasMore: list.hasMore,
+    loaded: list.loaded,
+    loading: list.loading,
+    error: list.error,
+    refresh: list.refresh,
     responsibilityLabels: RESPONSIBILITY_LABELS,
     resolveDispute,
   }
 }
 
 export interface ModerateReportInput {
-  status: ReportStatus
+  status: Exclude<ReportStatus, 'submitted'>
   moderationNote: string
 }
 
 export function useSafetyReports() {
   const { appendAuditLog } = useAuditLogs()
-
-  const openReportCount = computed(
-    () => reportsRef.value.filter((item) => item.status === 'submitted').length,
+  const resource = useSharedLiveResource('safety-reports', fetchSafetyReports, {
+    intervalMs: SAFETY_REFRESH_MS,
+    fallbackError: 'Unable to load safety reports. Check your connection and try again.',
+  })
+  const reports = computed<SafetyReportRecord[]>(() =>
+    (resource.data.value?.items ?? []).map(toSafetyReport),
   )
-
+  const openReportCount = computed(
+    () =>
+      reports.value.filter((item) => item.status === 'submitted' || item.status === 'under_review')
+        .length,
+  )
   const criticalOpenCount = computed(
     () =>
-      reportsRef.value.filter(
+      reports.value.filter(
         (item) =>
           item.severity === 'critical' &&
           (item.status === 'submitted' || item.status === 'under_review'),
       ).length,
   )
 
-  function moderateReport(reportId: string, input: ModerateReportInput): TripActionResult {
-    const trimmedNote = input.moderationNote.trim()
-    if (!trimmedNote) {
-      return { ok: false, error: 'Enter an internal safety investigation note before saving.' }
+  async function moderateReport(
+    target: SafetyReportRecord,
+    input: ModerateReportInput,
+  ): Promise<TripActionResult> {
+    const note = input.moderationNote.trim()
+    if (!note) return { ok: false, error: 'Add a note explaining the decision.' }
+    try {
+      await submitSafetyReview(target.reportId, input.status, note)
+    } catch (error) {
+      return { ok: false, error: describeLoadError(error, 'Unable to save the review. Try again.') }
     }
-    const target = reportsRef.value.find((item) => item.id === reportId)
-    if (!target) {
-      return { ok: false, error: `Safety report ${reportId} not found.` }
-    }
-
-    target.status = input.status
-    target.moderationNote = trimmedNote
-
     appendAuditLog({
       action: 'SAFETY_REPORT_MODERATED',
       targetEntity: `${target.id} (${target.tripId})`,
       severity: target.severity === 'critical' ? 'Critical' : 'Warning',
-      payload: { status: input.status, moderationNote: trimmedNote },
+      payload: { status: input.status, moderationNote: note },
     })
+    await resource.refresh()
     return { ok: true }
   }
 
   return {
-    reports: reportsRef,
+    reports,
+    hasMore: computed(() => resource.data.value?.has_more ?? false),
+    loaded: computed(() => resource.data.value !== null),
+    loading: resource.loading,
+    error: resource.error,
+    refresh: resource.refresh,
     openReportCount,
     criticalOpenCount,
     safetySeverityTone,
@@ -176,62 +170,50 @@ export function useSafetyReports() {
 
 export function useSosAlerts() {
   const { appendAuditLog } = useAuditLogs()
-
+  const resource = useSharedLiveResource('emergencies', fetchEmergencyStops, {
+    intervalMs: SAFETY_REFRESH_MS,
+    fallbackError: 'Unable to load SOS alerts. Check your connection and try again.',
+  })
+  const alerts = computed<SosIncident[]>(() =>
+    (resource.data.value?.items ?? []).map(toSosIncident),
+  )
   const activeAlertsCount = computed(
-    () => alertsRef.value.filter((alert) => alert.status === 'Active').length,
+    () => alerts.value.filter((alert) => alert.status === 'Active').length,
   )
-
   const resolvedAlertsCount = computed(
-    () => alertsRef.value.filter((alert) => alert.status === 'Resolved').length,
+    () => alerts.value.filter((alert) => alert.status === 'Resolved').length,
   )
 
-  function notifyResponders(alertId: string): TripActionResult {
-    const target = alertsRef.value.find((alert) => alert.id === alertId)
-    if (!target) {
-      return { ok: false, error: `SOS alert ${alertId} not found.` }
+  async function resolveAlert(target: SosIncident, summary: string): Promise<TripActionResult> {
+    const note = summary.trim()
+    if (!note) return { ok: false, error: 'Confirm everyone is safe and add a short note.' }
+    try {
+      await resolveEmergencyStop(target.eventId, note)
+    } catch (error) {
+      return {
+        ok: false,
+        error: describeLoadError(error, 'Unable to resolve this alert. Try again.'),
+      }
     }
-    if (!target.responderNotified) {
-      target.responderNotified = true
-      appendAuditLog({
-        action: 'SOS_RESPONDERS_NOTIFIED',
-        targetEntity: `${target.id} (${target.tripId})`,
-        severity: 'Critical',
-        payload: { corridor: target.corridor, coords: target.coords },
-      })
-    }
-    return { ok: true }
-  }
-
-  function resolveAlert(alertId: string, summary: string): TripActionResult {
-    const trimmedSummary = summary.trim()
-    if (!trimmedSummary) {
-      return { ok: false, error: 'Confirm safety and provide a brief resolution note.' }
-    }
-    const target = alertsRef.value.find((alert) => alert.id === alertId)
-    if (!target) {
-      return { ok: false, error: `SOS alert ${alertId} not found.` }
-    }
-    if (target.status !== 'Active') {
-      return { ok: false, error: `SOS alert ${alertId} is already resolved.` }
-    }
-
-    target.status = 'Resolved'
-    target.resolutionSummary = trimmedSummary
-
     appendAuditLog({
       action: 'SOS_ALERT_RESOLVED',
       targetEntity: `${target.id} (${target.tripId})`,
       severity: 'Warning',
-      payload: { summary: trimmedSummary },
+      payload: { summary: note },
     })
+    await resource.refresh()
     return { ok: true }
   }
 
   return {
-    alerts: alertsRef,
+    alerts,
+    hasMore: computed(() => resource.data.value?.has_more ?? false),
+    loaded: computed(() => resource.data.value !== null),
+    loading: resource.loading,
+    error: resource.error,
+    refresh: resource.refresh,
     activeAlertsCount,
     resolvedAlertsCount,
-    notifyResponders,
     resolveAlert,
   }
 }

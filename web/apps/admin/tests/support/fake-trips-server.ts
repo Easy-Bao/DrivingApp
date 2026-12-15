@@ -1,5 +1,11 @@
 import { vi } from 'vitest'
-import type { BidSessionPayload, TripDetailPayload, TripPayload } from '@/features/trips'
+import type {
+  BidSessionPayload,
+  EmergencyStopPayload,
+  SafetyReportPayload,
+  TripDetailPayload,
+  TripPayload,
+} from '@/features/trips'
 import type { ManagedDriverPayload } from '@/features/users'
 
 export function tripPayload(overrides: Partial<TripPayload> = {}): TripPayload {
@@ -58,6 +64,57 @@ export function bidSessionPayload(overrides: Partial<BidSessionPayload> = {}): B
   }
 }
 
+export function safetyReportPayload(
+  overrides: Partial<SafetyReportPayload> = {},
+): SafetyReportPayload {
+  return {
+    id: 3,
+    ride_id: 21,
+    reference: '701629644618919',
+    reporter_role: 'passenger',
+    category: 'unsafe_driving',
+    severity: 'high',
+    description: 'Driver was speeding on the highway.',
+    status: 'submitted',
+    submitted_at: '2026-12-15T01:30:00Z',
+    reporter: { id: 4, name: 'Althea Villanueva', phone: '+639358124091' },
+    reported: { id: 32, name: 'Brandon Lee', phone: '+639171112233' },
+    pickup: 'Gaisano Mall',
+    dropoff: 'Medical Center, Dao',
+    review_note: '',
+    reviewed_at: null,
+    reviewer_name: '',
+    ...overrides,
+  }
+}
+
+export function emergencyPayload(
+  overrides: Partial<EmergencyStopPayload> = {},
+): EmergencyStopPayload {
+  return {
+    id: 6,
+    ride_id: 5,
+    reference: '701600000000005',
+    reason: 'medical_emergency',
+    details: 'Rider fainted',
+    from_status: 'in_transit',
+    critical: true,
+    triggered_at: '2026-12-15T02:10:00Z',
+    triggered_by_name: 'Althea Villanueva',
+    triggered_by_role: 'passenger',
+    passenger: { id: 4, name: 'Althea Villanueva', phone: '+63 935 812 4091' },
+    driver: { id: 32, name: 'Brandon Lee', phone: '+639171112233' },
+    plate_number: '6184-ND',
+    vehicle_type: 'Tricycle',
+    pickup: { name: 'Gaisano Mall', point: { latitude: 7.82571, longitude: 123.43702 } },
+    dropoff: { name: 'Port Area', point: null },
+    resolution_summary: '',
+    resolved_at: null,
+    resolver_name: '',
+    ...overrides,
+  }
+}
+
 const ACTIVE = new Set(['requested', 'assigned', 'accepted', 'arrived', 'in_transit'])
 
 export function installFakeTripsServer(
@@ -66,17 +123,66 @@ export function installFakeTripsServer(
     bidSessions?: BidSessionPayload[]
     drivers?: ManagedDriverPayload[]
     events?: TripDetailPayload['events']
+    reports?: SafetyReportPayload[]
+    emergencies?: EmergencyStopPayload[]
   } = {},
 ) {
-  const trips = initial.trips ?? []
+  const trips = structuredClone(initial.trips ?? [])
   const sessions = initial.bidSessions ?? []
+  const reports = structuredClone(initial.reports ?? [])
+  const emergencies = structuredClone(initial.emergencies ?? [])
+  const requests: { method: string; path: string; body: Record<string, string> }[] = []
   const json = (body: unknown, status = 200) =>
     new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
 
-  const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+  const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = new URL(String(input), 'http://localhost')
     const path = url.pathname.replace(/^\/api/, '')
     const view = url.searchParams.get('view') ?? 'all'
+    const method = (init?.method ?? 'GET').toUpperCase()
+    if (method === 'POST') {
+      const body = init?.body ? (JSON.parse(String(init.body)) as Record<string, string>) : {}
+      requests.push({ method, path, body })
+      const review = /^\/v1\/admin\/trips\/(\d+)\/cancellation-review$/.exec(path)
+      if (review) {
+        const trip = trips.find((item) => item.id === Number(review[1]))
+        if (!trip?.cancellation)
+          return json({ message: 'Only cancelled trips can be reviewed.' }, 409)
+        trip.cancellation.responsibility = body.responsibility ?? ''
+        trip.cancellation.review = {
+          responsibility: body.responsibility ?? '',
+          note: body.note ?? '',
+          reviewer_name: 'Fleet Operator',
+          reviewed_at: '2026-12-15T03:00:00Z',
+        }
+        return new Response(null, { status: 204 })
+      }
+      const moderate = /^\/v1\/admin\/safety-reports\/(\d+)\/review$/.exec(path)
+      if (moderate) {
+        const report = reports.find((item) => item.id === Number(moderate[1]))
+        if (!report) return json({ message: 'This safety report was not found.' }, 404)
+        report.status = body.status ?? report.status
+        report.review_note = body.note ?? ''
+        report.reviewer_name = 'Fleet Operator'
+        report.reviewed_at = '2026-12-15T03:00:00Z'
+        return new Response(null, { status: 204 })
+      }
+      const resolve = /^\/v1\/admin\/emergencies\/(\d+)\/resolve$/.exec(path)
+      if (resolve) {
+        const stop = emergencies.find((item) => item.id === Number(resolve[1]))
+        if (!stop) return json({ message: 'This emergency stop was not found.' }, 404)
+        if (stop.resolved_at) {
+          return json({ message: 'This emergency stop is already resolved.' }, 409)
+        }
+        stop.resolution_summary = body.summary ?? ''
+        stop.resolver_name = 'Fleet Operator'
+        stop.resolved_at = '2026-12-15T03:00:00Z'
+        return new Response(null, { status: 204 })
+      }
+      return json({ message: 'Offline in tests.' }, 503)
+    }
+    if (path === '/v1/admin/safety-reports') return json({ items: reports, has_more: false })
+    if (path === '/v1/admin/emergencies') return json({ items: emergencies, has_more: false })
     if (path === '/v1/admin/trips') {
       const items = trips.filter((trip) => {
         if (view === 'active') return ACTIVE.has(trip.status)
@@ -102,5 +208,5 @@ export function installFakeTripsServer(
     return json({ message: 'Offline in tests.' }, 503)
   })
   vi.stubGlobal('fetch', fetchMock)
-  return { fetchMock }
+  return { fetchMock, trips, reports, emergencies, requests }
 }

@@ -1,5 +1,3 @@
-import { resetSafetyForTesting } from '@/features/trips/composables/use-safety'
-
 export type {
   BidOffer,
   BidOfferStatus,
@@ -7,11 +5,11 @@ export type {
   BidSessionStatus,
   CancellationCase,
   CancellationResponsibility,
-  DisputeStatus,
   ReportCategory,
   ReportSeverity,
   ReportStatus,
   ReporterRole,
+  ReviewableResponsibility,
   SafetyReportRecord,
   SosIncident,
   SosSeverity,
@@ -23,7 +21,14 @@ export type {
   TripTimelineEntry,
 } from '@/features/trips/types'
 
-export { SAFETY_CATEGORY_LABELS } from '@/features/trips/data/trips.seed'
+export {
+  RESPONSIBILITY_LABELS,
+  SAFETY_CATEGORY_LABELS,
+  toCancellationCase,
+  toSafetyReport,
+  toSosIncident,
+} from '@/features/trips/domain/safety-records'
+export type { EmergencyStopPayload, SafetyReportPayload } from '@/features/trips/data/safety-api'
 export {
   TRIPS_REFRESH_MS,
   tripStatusTone,
@@ -50,6 +55,7 @@ export type {
   TripPayload,
 } from '@/features/trips/data/trips-api'
 export {
+  SAFETY_REFRESH_MS,
   formatSafetyStatusLabel,
   safetySeverityTone,
   safetyStatusTone,
@@ -62,7 +68,3 @@ export {
 
 export { default as SosLocationModal } from '@/features/trips/components/SosLocationModal.vue'
 export { default as TripDetailsModal } from '@/features/trips/components/TripDetailsModal.vue'
-
-export function resetTripsForTesting(): void {
-  resetSafetyForTesting()
-}
