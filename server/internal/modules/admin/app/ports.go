@@ -21,4 +21,5 @@ type Store interface {
 	SafetyStore
 	PaymentStore
 	ReviewStore
+	ReportStore
 }

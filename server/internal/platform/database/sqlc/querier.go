@@ -176,6 +176,13 @@ type Querier interface {
 	RejectCompetingBidOffers(ctx context.Context, arg RejectCompetingBidOffersParams) ([]RejectCompetingBidOffersRow, error)
 	RejectDriverPendingBidOffers(ctx context.Context, arg RejectDriverPendingBidOffersParams) ([]RejectDriverPendingBidOffersRow, error)
 	ReopenRejectedDriverDocument(ctx context.Context, id int32) (DriverDocument, error)
+	ReportCancellations(ctx context.Context, arg ReportCancellationsParams) ([]ReportCancellationsRow, error)
+	ReportDocumentExpiry(ctx context.Context, until pgtype.Date) ([]ReportDocumentExpiryRow, error)
+	ReportDriverPerformance(ctx context.Context, arg ReportDriverPerformanceParams) ([]ReportDriverPerformanceRow, error)
+	ReportPeakHours(ctx context.Context, arg ReportPeakHoursParams) ([]ReportPeakHoursRow, error)
+	ReportRevenueByDay(ctx context.Context, arg ReportRevenueByDayParams) ([]ReportRevenueByDayRow, error)
+	ReportRiderCohorts(ctx context.Context, arg ReportRiderCohortsParams) ([]ReportRiderCohortsRow, error)
+	ReportTripsByDay(ctx context.Context, arg ReportTripsByDayParams) ([]ReportTripsByDayRow, error)
 	RequireDriverVehicleReview(ctx context.Context, driverID int32) error
 	ResolveEmergencyStop(ctx context.Context, arg ResolveEmergencyStopParams) (int64, error)
 	ResolveSettlement(ctx context.Context, arg ResolveSettlementParams) (int32, error)

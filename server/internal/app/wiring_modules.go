@@ -334,6 +334,7 @@ func buildApplicationModules(dependencies httpRouterDependencies) applicationMod
 			Safety:       adminapp.NewSafetyService(statsReader),
 			Payments:     adminapp.NewPaymentService(statsReader),
 			Reviews:      adminapp.NewReviewService(statsReader),
+			Reports:      adminapp.NewReportService(statsReader, config.ReportingLocation),
 		},
 		Verifier:   verifier,
 		Authorizer: adminAuthorizer,
