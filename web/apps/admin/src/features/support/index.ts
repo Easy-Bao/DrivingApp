@@ -1,35 +1,20 @@
-import { resetSupportCommunityForTesting } from '@/features/support/composables/use-support-community'
-import { resetTicketsForTesting } from '@/features/support/composables/use-tickets'
+import { resetFaqArticlesForTesting } from '@/features/support/composables/use-faq-articles'
 
 export type {
-  CreateLostFoundInput,
   FaqArticle,
   FaqAudience,
   FaqCategory,
-  LostFoundDriverOption,
-  LostFoundRecord,
-  LostFoundStatus,
-  ReplyToTicketInput,
-  ReviewDirection,
-  ReviewEntry,
-  ReviewModerationState,
+  ReviewAbout,
+  ReviewRecord,
   SaveFaqInput,
   SupportActionResult,
-  SupportTicket,
-  TicketCategory,
-  TicketPriority,
-  TicketRole,
-  TicketStatus,
 } from '@/features/support/types'
+export type { ReviewPayload } from '@/features/support/data/reviews-api'
 
-export { useSupportTickets } from '@/features/support/composables/use-tickets'
-export {
-  useFaqArticles,
-  useLostAndFound,
-  useReviewModeration,
-} from '@/features/support/composables/use-support-community'
+export { toReviewRecord } from '@/features/support/domain/review-records'
+export { REVIEWS_REFRESH_MS, useReviewModeration } from '@/features/support/composables/use-reviews'
+export { useFaqArticles } from '@/features/support/composables/use-faq-articles'
 
 export function resetSupportForTesting(): void {
-  resetTicketsForTesting()
-  resetSupportCommunityForTesting()
+  resetFaqArticlesForTesting()
 }

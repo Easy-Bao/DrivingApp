@@ -1,12 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { resetSettingsForTesting, useAuditLogs } from '@/features/settings'
-import {
-  resetSupportForTesting,
-  useFaqArticles,
-  useLostAndFound,
-  useReviewModeration,
-  useSupportTickets,
-} from '@/features/support'
+import { resetSupportForTesting, toReviewRecord, useFaqArticles } from '@/features/support'
+import { reviewPayload } from '../../support/fake-reviews-server'
 
 describe('support feature stores', () => {
   beforeEach(() => {
@@ -14,74 +9,24 @@ describe('support feature stores', () => {
     resetSupportForTesting()
   })
 
-  it('tracks live open ticket count, rejects empty replies, and logs ticket updates', () => {
-    const { tickets, openTicketCount, replyToTicket } = useSupportTickets()
-    const { logs } = useAuditLogs()
-
-    expect(openTicketCount.value).toBe(3)
-
-    const rejected = replyToTicket('TCK-7016-204', { status: 'Resolved', reply: '   ' })
-    expect(rejected.ok).toBe(false)
-    expect(openTicketCount.value).toBe(3)
-
-    const updated = replyToTicket('TCK-7016-204', {
-      status: 'Resolved',
-      reply: 'Approved deposit reference QR-8829104 and unlocked driver dispatch.',
+  it('maps live reviews and only lets admins moderate comments about drivers', () => {
+    expect(toReviewRecord(reviewPayload())).toMatchObject({
+      id: 'RVD-5',
+      about: 'driver',
+      author: 'Althea Villanueva',
+      subject: 'Brandon Lee',
+      canModerate: true,
     })
-    expect(updated.ok).toBe(true)
-    expect(openTicketCount.value).toBe(2)
-    expect(tickets.value[0]!.status).toBe('Resolved')
-    expect(logs.value[0]!.action).toBe('SUPPORT_TICKET_UPDATED')
-  })
-
-  it('moderates reviews only with mandatory rationale and records audit entries', () => {
-    const { reviews, moderateReview } = useReviewModeration()
-    const { logs } = useAuditLogs()
-
-    const rejected = moderateReview('REV-7016-900', 'approve', '  ')
-    expect(rejected.ok).toBe(false)
-
-    const approved = moderateReview(
-      'REV-7016-900',
-      'approve',
-      'Coaching session verified with Pagadian dispatch supervisor.',
-    )
-    expect(approved.ok).toBe(true)
-    expect(reviews.value.find((r) => r.id === 'REV-7016-900')!.moderationState).toBe('Published')
-    expect(logs.value[0]!.action).toBe('REVIEW_MODERATED')
-  })
-
-  it('binds lost-and-found reports to the selected driver phone and guards recovery closure', () => {
-    const { lostItems, createLostItem, confirmReturn } = useLostAndFound()
-    const { logs } = useAuditLogs()
-
-    const badCreate = createLostItem({
-      itemDescription: '',
-      reportedBy: 'Maria Santos',
-      contactPhone: '+63 917 000 1122',
-      tripId: 'TRP-7016-8999',
-      driver: 'Danilo Mendoza (ZDS-3019)',
+    expect(toReviewRecord(reviewPayload({ comment: '  ' })).canModerate).toBe(false)
+    expect(
+      toReviewRecord(reviewPayload({ kind: 'driver', author_name: '', subject_name: '' })),
+    ).toMatchObject({
+      id: 'RVR-5',
+      about: 'rider',
+      author: 'Driver',
+      subject: 'Rider',
+      canModerate: false,
     })
-    expect(badCreate.ok).toBe(false)
-
-    const created = createLostItem({
-      itemDescription: 'Black powerbank in side pocket',
-      reportedBy: 'Maria Santos',
-      contactPhone: '+63 917 000 1122',
-      tripId: 'TRP-7016-8999',
-      driver: 'Danilo Mendoza (ZDS-3019)',
-    })
-    expect(created.ok).toBe(true)
-    expect(lostItems.value[0]!.driverPhone).toBe('+63 918 654 2219')
-    expect(logs.value[0]!.action).toBe('LOST_ITEM_LOGGED')
-
-    const missingNote = confirmReturn(lostItems.value[0]!.id, ' ')
-    expect(missingNote.ok).toBe(false)
-
-    const returned = confirmReturn(lostItems.value[0]!.id, 'Claimed with valid student ID.')
-    expect(returned.ok).toBe(true)
-    expect(lostItems.value[0]!.status).toBe('Returned to Owner')
-    expect(logs.value[0]!.action).toBe('LOST_ITEM_RETURNED')
   })
 
   it('creates, updates, and toggles FAQ articles with unique IDs and audit trails', () => {

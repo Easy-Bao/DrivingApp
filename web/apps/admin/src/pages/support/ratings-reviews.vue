@@ -1,83 +1,102 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import {
-  useReviewModeration,
-  type ReviewDirection,
-  type ReviewEntry,
-  type ReviewModerationState,
-} from '@/features/support'
+import { useReviewModeration, type ReviewAbout, type ReviewRecord } from '@/features/support'
 import {
   BaseSelect,
   ConfirmDialog,
   EmptyTableRow,
+  formatTimestamp,
+  LoadErrorBanner,
   PageHeader,
   SearchField,
   StatusBadge,
+  TablePagination,
   ToastBanner,
+  useDataTable,
   useToast,
 } from '@/shared'
 
-const { reviews, moderateReview } = useReviewModeration()
+type ReviewFilter = 'all' | 'comments' | 'low' | 'hidden'
+
+const { reviews, hasMore, loaded, loading, error, refresh, hideComment, restoreComment } =
+  useReviewModeration()
 
 const searchQuery = ref('')
-const directionFilter = ref<'All' | ReviewDirection>('All')
-const stateFilter = ref<'All' | ReviewModerationState>('All')
+const aboutFilter = ref<'all' | ReviewAbout>('all')
+const reviewFilter = ref<ReviewFilter>('all')
 const { message: toastMessage, tone: toastTone, showToast, dismissToast } = useToast('info')
 
-const targetReview = ref<ReviewEntry | null>(null)
-const pendingAction = ref<'hide' | 'approve'>('approve')
+const targetReview = ref<ReviewRecord | null>(null)
+const pendingAction = ref<'hide' | 'restore'>('hide')
 const dialogOpen = ref(false)
 const moderationReason = ref('')
+
+const lowRatingCount = computed(() => reviews.value.filter((review) => review.rating <= 2).length)
 
 const filteredReviews = computed(() => {
   const query = searchQuery.value.trim().toLowerCase()
   return reviews.value.filter((review) => {
-    const matchesDirection =
-      directionFilter.value === 'All' || review.direction === directionFilter.value
-    const matchesState = stateFilter.value === 'All' || review.moderationState === stateFilter.value
+    const matchesAbout = aboutFilter.value === 'all' || review.about === aboutFilter.value
+    const matchesFilter =
+      reviewFilter.value === 'all' ||
+      (reviewFilter.value === 'comments' && review.comment.trim().length > 0) ||
+      (reviewFilter.value === 'low' && review.rating <= 2) ||
+      (reviewFilter.value === 'hidden' && review.hidden)
     const matchesSearch =
       !query ||
       review.id.toLowerCase().includes(query) ||
       review.tripId.toLowerCase().includes(query) ||
       review.author.toLowerCase().includes(query) ||
-      review.subjectParty.toLowerCase().includes(query) ||
+      review.subject.toLowerCase().includes(query) ||
       review.comment.toLowerCase().includes(query)
-    return matchesDirection && matchesState && matchesSearch
+    return matchesAbout && matchesFilter && matchesSearch
   })
 })
 
 const hasActiveFilters = computed(
   () =>
     searchQuery.value.trim().length > 0 ||
-    directionFilter.value !== 'All' ||
-    stateFilter.value !== 'All',
+    aboutFilter.value !== 'all' ||
+    reviewFilter.value !== 'all',
 )
 
-const resetFilters = () => {
+const { currentPage, itemsPerPage, paginatedItems } = useDataTable(filteredReviews, {
+  initialPageSize: 15,
+  resetDeps: [searchQuery, aboutFilter, reviewFilter],
+})
+
+function resetFilters() {
   searchQuery.value = ''
-  directionFilter.value = 'All'
-  stateFilter.value = 'All'
+  aboutFilter.value = 'all'
+  reviewFilter.value = 'all'
 }
 
-const openModerationConfirm = (entry: ReviewEntry, action: 'hide' | 'approve') => {
+function openModeration(entry: ReviewRecord, action: 'hide' | 'restore') {
   targetReview.value = entry
   pendingAction.value = action
   moderationReason.value = ''
   dialogOpen.value = true
 }
 
-const confirmModeration = () => {
+async function confirmModeration() {
   const target = targetReview.value
   if (!target) return
-  const result = moderateReview(target.id, pendingAction.value, moderationReason.value)
+  const action = pendingAction.value
+  const result =
+    action === 'hide'
+      ? await hideComment(target, moderationReason.value)
+      : await restoreComment(target)
   if (!result.ok) {
     showToast(result.error, 'error')
     return
   }
-  showToast(`${target.id} updated to ${target.moderationState}.`, 'info')
-  dialogOpen.value = false
+  showToast(action === 'hide' ? 'Comment hidden.' : 'Comment restored.', 'info')
   targetReview.value = null
   moderationReason.value = ''
+}
+
+function stars(rating: number): string {
+  return `${Number.isInteger(rating) ? rating.toFixed(1) : rating.toFixed(2)} ★`
 }
 </script>
 
@@ -85,10 +104,11 @@ const confirmModeration = () => {
   <div class="space-y-6">
     <PageHeader
       title="Reviews"
-      description="Moderate passenger and driver feedback and rating eligibility."
+      description="Ratings riders and drivers leave after each trip. Hide abusive comments about drivers."
     />
 
     <ToastBanner :message="toastMessage" :tone="toastTone" @dismiss="dismissToast" />
+    <LoadErrorBanner :message="error" :retrying="loading" @retry="refresh()" />
 
     <div class="bg-white border border-neutral-200 overflow-hidden rounded-xl shadow-card">
       <div
@@ -97,132 +117,157 @@ const confirmModeration = () => {
         <div class="flex flex-wrap items-center gap-3">
           <SearchField
             v-model="searchQuery"
-            placeholder="Search review ID, trip ID, driver, or passenger..."
+            placeholder="Search trip, person or comment..."
             aria-label="Search reviews"
             class="md:w-72"
           />
           <span class="text-xs font-medium text-neutral-500 tabular-nums">
             {{ filteredReviews.length }} Reviews
           </span>
+          <span
+            v-if="lowRatingCount > 0"
+            class="px-2.5 py-1 bg-neutral-50 border border-neutral-300 text-[11px] font-semibold text-neutral-800 tabular-nums"
+          >
+            2 stars or less: {{ lowRatingCount }}
+          </span>
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
           <BaseSelect
-            v-model="directionFilter"
-            aria-label="Filter by review direction"
+            v-model="aboutFilter"
+            aria-label="Filter by who was rated"
             :options="[
-              { label: 'All Feedback', value: 'All' },
-              { label: 'Driver Reviews', value: 'Driver Review' },
-              { label: 'Passenger Reviews', value: 'Passenger Review' },
+              { label: 'All Reviews', value: 'all' },
+              { label: 'About Drivers', value: 'driver' },
+              { label: 'About Riders', value: 'rider' },
             ]"
           />
           <BaseSelect
-            v-model="stateFilter"
-            aria-label="Filter by moderation state"
+            v-model="reviewFilter"
+            aria-label="Filter reviews"
             :options="[
-              { label: 'All States', value: 'All' },
-              { label: 'Published', value: 'Published' },
-              { label: 'Flagged for Review', value: 'Flagged for Review' },
-              { label: 'Hidden by Moderator', value: 'Hidden by Moderator' },
+              { label: 'Any Rating', value: 'all' },
+              { label: 'With Comment', value: 'comments' },
+              { label: '2 Stars or Less', value: 'low' },
+              { label: 'Hidden Comments', value: 'hidden' },
             ]"
           />
+          <button
+            v-if="hasActiveFilters"
+            type="button"
+            class="px-3 py-1.5 border border-neutral-300 bg-white text-neutral-700 text-xs font-medium hover:bg-neutral-50 cursor-pointer press"
+            @click="resetFilters"
+          >
+            Reset
+          </button>
         </div>
       </div>
 
       <div class="overflow-x-auto">
-        <table class="min-w-[840px] w-full text-left text-xs">
+        <table class="min-w-[840px] w-full text-left text-xs" :aria-busy="loading && !loaded">
           <thead
             class="bg-neutral-50 text-neutral-500 uppercase border-b border-neutral-100 font-semibold"
           >
             <tr>
               <th class="py-3 px-4">Review &amp; Trip</th>
-              <th class="py-3 px-4">Subject Party</th>
-              <th class="py-3 px-4">Rating &amp; Tags</th>
-              <th class="py-3 px-4">Submitted Remarks</th>
-              <th class="py-3 px-4">Status</th>
-              <th class="py-3 px-4 text-right">Moderation</th>
+              <th class="py-3 px-4">Rated</th>
+              <th class="py-3 px-4">Rating</th>
+              <th class="py-3 px-4">Comment</th>
+              <th class="py-3 px-4 text-right">Action</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-neutral-100">
             <tr
-              v-for="review in filteredReviews"
+              v-for="review in paginatedItems"
               :key="review.id"
               class="hover:bg-neutral-50/70 transition-colors"
             >
               <td class="py-3.5 px-4">
                 <div class="font-mono font-bold text-neutral-900">{{ review.id }}</div>
-                <div class="text-[11px] font-mono text-neutral-500">{{ review.tripId }}</div>
-                <div class="text-[10px] text-neutral-500">{{ review.direction }}</div>
+                <div class="text-[11px] font-mono text-neutral-500">
+                  {{
+                    [review.tripId, formatTimestamp(review.createdAt)].filter(Boolean).join(' · ')
+                  }}
+                </div>
               </td>
               <td class="py-3.5 px-4">
-                <div class="font-semibold text-neutral-900">{{ review.subjectParty }}</div>
-                <div class="text-[11px] text-neutral-500">By {{ review.author }}</div>
+                <div class="font-semibold text-neutral-900">{{ review.subject }}</div>
+                <div class="text-[11px] text-neutral-500">
+                  {{ review.about === 'driver' ? 'Driver' : 'Rider' }} · by {{ review.author }}
+                </div>
               </td>
-              <td class="py-3.5 px-4">
-                <div class="font-mono font-bold text-neutral-900">{{ review.rating }}.0 ★</div>
-                <div class="flex flex-wrap gap-1 mt-1">
-                  <span
-                    v-for="tag in review.tags"
-                    :key="tag"
-                    class="px-1.5 py-0.5 bg-neutral-100 text-neutral-700 text-[10px]"
-                  >
-                    {{ tag }}
+              <td class="py-3.5 px-4 font-mono font-bold text-neutral-900 whitespace-nowrap">
+                {{ stars(review.rating) }}
+              </td>
+              <td class="py-3.5 px-4 max-w-sm text-neutral-700">
+                <div
+                  v-if="review.comment"
+                  :class="review.hidden ? 'line-through text-neutral-400' : ''"
+                >
+                  {{ review.comment }}
+                </div>
+                <div v-else class="text-neutral-400">No comment</div>
+                <div v-if="review.hidden" class="mt-1 flex flex-wrap items-center gap-1.5">
+                  <StatusBadge label="Hidden" tone="danger" />
+                  <span class="text-[11px] text-neutral-500">
+                    {{ review.hiddenReason }}
+                    <template v-if="review.hiddenBy"> · {{ review.hiddenBy }}</template>
                   </span>
                 </div>
               </td>
-              <td class="py-3.5 px-4 max-w-sm text-neutral-700">
-                <div>{{ review.comment }}</div>
-                <div
-                  v-if="review.moderationReason"
-                  class="text-[11px] text-neutral-500 mt-1 italic"
-                >
-                  Moderator: {{ review.moderationReason }}
-                </div>
-              </td>
-              <td class="py-3.5 px-4">
-                <StatusBadge
-                  :label="review.moderationState"
-                  :tone="
-                    review.moderationState === 'Published'
-                      ? 'success'
-                      : review.moderationState === 'Flagged for Review'
-                        ? 'warning'
-                        : 'danger'
-                  "
-                />
-              </td>
               <td class="py-3.5 px-4 text-right whitespace-nowrap">
-                <div class="inline-flex items-center gap-2">
+                <template v-if="review.canModerate">
                   <button
-                    v-if="review.moderationState !== 'Published'"
-                    type="button"
-                    class="px-2.5 py-1 bg-neutral-900 text-white text-xs font-medium hover:bg-neutral-800 cursor-pointer press"
-                    @click="openModerationConfirm(review, 'approve')"
-                  >
-                    Approve Public
-                  </button>
-                  <button
-                    v-if="review.moderationState !== 'Hidden by Moderator'"
+                    v-if="review.hidden"
                     type="button"
                     class="px-2.5 py-1 border border-neutral-300 bg-white text-neutral-700 text-xs font-medium hover:bg-neutral-50 cursor-pointer press"
-                    @click="openModerationConfirm(review, 'hide')"
+                    @click="openModeration(review, 'restore')"
                   >
-                    Hide Remark
+                    Restore
                   </button>
-                </div>
+                  <button
+                    v-else
+                    type="button"
+                    class="px-2.5 py-1 border border-neutral-300 bg-white text-neutral-700 text-xs font-medium hover:bg-neutral-50 cursor-pointer press"
+                    @click="openModeration(review, 'hide')"
+                  >
+                    Hide Comment
+                  </button>
+                </template>
               </td>
             </tr>
             <EmptyTableRow
-              v-if="filteredReviews.length === 0"
-              :colspan="6"
-              title="No matching review entries"
-              description="No rating or review entries match the active filters."
+              v-if="paginatedItems.length === 0"
+              :colspan="5"
+              :title="
+                loading && !loaded
+                  ? 'Loading reviews...'
+                  : hasActiveFilters
+                    ? 'No matching reviews'
+                    : 'No reviews yet'
+              "
+              :description="
+                loading && !loaded
+                  ? ''
+                  : hasActiveFilters
+                    ? 'Change the filters to see other reviews.'
+                    : 'Reviews appear once riders and drivers rate a trip.'
+              "
               :show-reset="hasActiveFilters"
               @reset="resetFilters"
             />
           </tbody>
         </table>
       </div>
+
+      <TablePagination
+        v-model:current-page="currentPage"
+        :total-items="filteredReviews.length"
+        :items-per-page="itemsPerPage"
+      />
+      <p v-if="hasMore" class="px-4 pb-3 text-[11px] text-neutral-500">
+        Showing the newest 200 reviews.
+      </p>
     </div>
 
     <ConfirmDialog
@@ -230,21 +275,20 @@ const confirmModeration = () => {
       v-model:reason="moderationReason"
       :title="
         pendingAction === 'hide'
-          ? `Hide Review Remark · ${targetReview?.id ?? ''}`
-          : `Approve Review · ${targetReview?.id ?? ''}`
+          ? `Hide Comment · ${targetReview?.id ?? ''}`
+          : `Restore Comment · ${targetReview?.id ?? ''}`
       "
       :description="
         pendingAction === 'hide'
-          ? 'Hide abusive or unverified public commentary while preserving numeric star history.'
-          : 'Restore review visibility on the profile summary.'
+          ? 'The driver will no longer see this comment. The star rating still counts.'
+          : 'The driver will see this comment again.'
       "
-      :confirm-label="pendingAction === 'hide' ? 'Hide Comment' : 'Approve & Publish'"
-      :tone="pendingAction === 'hide' ? 'rose' : 'emerald'"
-      :require-reason="true"
-      reason-label="Mandatory Moderation Rationale"
-      reason-placeholder="e.g., Confirmed coaching note logged in safety desk..."
+      :confirm-label="pendingAction === 'hide' ? 'Hide Comment' : 'Restore'"
+      :tone="pendingAction === 'hide' ? 'rose' : 'neutral'"
+      :require-reason="pendingAction === 'hide'"
+      reason-label="Reason (required)"
+      reason-placeholder="e.g., Insulting language."
       @confirm="confirmModeration"
-      @cancel="dialogOpen = false"
     />
   </div>
 </template>

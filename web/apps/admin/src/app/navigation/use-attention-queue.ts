@@ -1,7 +1,6 @@
 import { computed } from 'vue'
 import { useExpiringDocuments, useVerificationDocuments } from '@/features/documents'
 import { useSettlements } from '@/features/payments'
-import { useSupportTickets } from '@/features/support'
 import { useSafetyReports, useSosAlerts } from '@/features/trips'
 import { useDriverApplications } from '@/features/users'
 
@@ -21,7 +20,6 @@ export function useAttentionQueue() {
   const { pendingDocs } = useVerificationDocuments()
   const { expiringDocs } = useExpiringDocuments()
   const { pendingSettlements } = useSettlements()
-  const { openTicketCount } = useSupportTickets()
   const { activeAlertsCount } = useSosAlerts()
   const { openReportCount } = useSafetyReports()
 
@@ -73,14 +71,6 @@ export function useAttentionQueue() {
       icon: 'lucide:coins',
       path: '/payments/settlements',
       count: pendingSettlements.value.length,
-      tone: 'neutral',
-    },
-    {
-      navId: 'tickets-complaints',
-      label: 'Open support tickets',
-      icon: 'lucide:message-square-warning',
-      path: '/support/tickets',
-      count: openTicketCount.value,
       tone: 'neutral',
     },
   ])

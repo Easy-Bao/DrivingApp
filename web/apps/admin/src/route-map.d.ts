@@ -283,23 +283,9 @@ declare module 'vue-router/auto-routes' {
       Record<never, never>,
       | never
     >,
-    '/support/lost-found': RouteRecordInfo<
-      '/support/lost-found',
-      '/support/lost-found',
-      Record<never, never>,
-      Record<never, never>,
-      | never
-    >,
     '/support/ratings-reviews': RouteRecordInfo<
       '/support/ratings-reviews',
       '/support/ratings-reviews',
-      Record<never, never>,
-      Record<never, never>,
-      | never
-    >,
-    '/support/tickets': RouteRecordInfo<
-      '/support/tickets',
-      '/support/tickets',
       Record<never, never>,
       Record<never, never>,
       | never
@@ -682,25 +668,9 @@ declare module 'vue-router/auto-routes' {
       pathParamNames:
         | never
     }
-    'src/pages/support/lost-found.vue': {
-      routes:
-        | '/support/lost-found'
-      views:
-        | never
-      pathParamNames:
-        | never
-    }
     'src/pages/support/ratings-reviews.vue': {
       routes:
         | '/support/ratings-reviews'
-      views:
-        | never
-      pathParamNames:
-        | never
-    }
-    'src/pages/support/tickets.vue': {
-      routes:
-        | '/support/tickets'
       views:
         | never
       pathParamNames:

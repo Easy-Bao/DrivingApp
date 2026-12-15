@@ -198,25 +198,11 @@ export const navigationGroups: NavGroup[] = [
     defaultExpanded: false,
     items: [
       {
-        id: 'tickets-complaints',
-        label: 'Tickets',
-        icon: 'lucide:message-square-warning',
-        path: '/support/tickets',
-        keywords: ['inquiries', 'complaints', 'desk'],
-      },
-      {
         id: 'ratings-reviews',
         label: 'Reviews',
         icon: 'lucide:star',
         path: '/support/ratings-reviews',
-        keywords: ['ratings', 'feedback', 'moderation'],
-      },
-      {
-        id: 'lost-found',
-        label: 'Lost Items',
-        icon: 'lucide:package-search',
-        path: '/support/lost-found',
-        keywords: ['property', 'recovery', 'found'],
+        keywords: ['ratings', 'feedback', 'moderation', 'comments'],
       },
     ],
   },

@@ -4,7 +4,7 @@ import Sidebar from '@/app/layouts/Sidebar.vue'
 import { startSessionForTesting } from '@/core/auth/auth-session'
 import { resetPaymentsForTesting } from '@/features/payments'
 import { resetSettingsForTesting } from '@/features/settings'
-import { resetSupportForTesting, useSupportTickets } from '@/features/support'
+import { resetSupportForTesting } from '@/features/support'
 import { useSosAlerts } from '@/features/trips'
 import { resetUsersForTesting } from '@/features/users'
 import {
@@ -183,7 +183,7 @@ describe('Sidebar', () => {
     const expandAll = supportWrapper.find('button[aria-label="Expand all navigation groups"]')
     await expandAll.trigger('click')
 
-    expect(supportWrapper.text()).toContain('Tickets')
+    expect(supportWrapper.text()).toContain('Reviews')
     expect(supportWrapper.text()).toContain('Safety Reports')
     expect(supportWrapper.text()).toContain('Safety & SOS Config')
     expect(supportWrapper.text()).toContain('Help Center')
@@ -212,23 +212,5 @@ describe('Sidebar', () => {
 
     const sosItemAfter = wrapper.findAll('button').find((btn) => btn.text().includes('SOS Alerts'))
     expect(sosItemAfter?.text()).toContain('1')
-
-    const { replyToTicket } = useSupportTickets()
-    const supportToggle = wrapper.findAll('button').find((btn) => btn.text().includes('Support'))
-    await supportToggle?.trigger('click')
-
-    const ticketsBefore = wrapper.findAll('button').find((btn) => btn.text().includes('Tickets'))
-    expect(ticketsBefore?.text()).toContain('3')
-
-    expect(
-      replyToTicket('TCK-7016-204', {
-        status: 'Resolved',
-        reply: 'Approved QRPh deposit and unlocked dispatch.',
-      }).ok,
-    ).toBe(true)
-    await wrapper.vm.$nextTick()
-
-    const ticketsAfter = wrapper.findAll('button').find((btn) => btn.text().includes('Tickets'))
-    expect(ticketsAfter?.text()).toContain('2')
   })
 })
