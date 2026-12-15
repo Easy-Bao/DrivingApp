@@ -17,4 +17,5 @@ type Store interface {
 	DocumentReader
 	ApplicationReader
 	UserStore
+	TripReader
 }

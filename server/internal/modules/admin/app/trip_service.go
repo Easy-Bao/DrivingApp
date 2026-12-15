@@ -1,0 +1,74 @@
+package app
+
+import (
+	"context"
+	"fmt"
+	"time"
+
+	"github.com/Easy-Bao/DrivingApp/server/internal/modules/admin/domain"
+)
+
+const TripListLimit = 200
+
+type TripReader interface {
+	Trips(ctx context.Context, view domain.TripView, rideID int, limit int) ([]domain.Trip, error)
+	TripEvents(ctx context.Context, rideID int) ([]domain.TripEvent, error)
+	BidSessions(ctx context.Context, view domain.BidSessionView, now time.Time, limit int) ([]domain.BidSession, error)
+}
+
+type TripService struct {
+	reader TripReader
+	now    func() time.Time
+}
+
+func NewTripService(reader TripReader) *TripService {
+	return &TripService{reader: reader, now: time.Now}
+}
+
+func (service *TripService) WithClock(now func() time.Time) *TripService {
+	service.now = now
+	return service
+}
+
+func (service *TripService) Trips(ctx context.Context, view domain.TripView) ([]domain.Trip, bool, error) {
+	trips, err := service.reader.Trips(ctx, view, 0, TripListLimit+1)
+	if err != nil {
+		return nil, false, fmt.Errorf("list trips: %w", err)
+	}
+	if len(trips) > TripListLimit {
+		return trips[:TripListLimit], true, nil
+	}
+	return trips, false, nil
+}
+
+func (service *TripService) Trip(ctx context.Context, rideID int) (domain.TripDetail, error) {
+	if rideID <= 0 {
+		return domain.TripDetail{}, domain.ErrTripNotFound
+	}
+	trips, err := service.reader.Trips(ctx, domain.TripViewAll, rideID, 1)
+	if err != nil {
+		return domain.TripDetail{}, fmt.Errorf("load trip: %w", err)
+	}
+	if len(trips) == 0 {
+		return domain.TripDetail{}, domain.ErrTripNotFound
+	}
+	events, err := service.reader.TripEvents(ctx, rideID)
+	if err != nil {
+		return domain.TripDetail{}, fmt.Errorf("load trip events: %w", err)
+	}
+	return domain.TripDetail{Trip: trips[0], Events: events}, nil
+}
+
+func (service *TripService) BidSessions(
+	ctx context.Context,
+	view domain.BidSessionView,
+) ([]domain.BidSession, bool, error) {
+	sessions, err := service.reader.BidSessions(ctx, view, service.now(), TripListLimit+1)
+	if err != nil {
+		return nil, false, fmt.Errorf("list bid sessions: %w", err)
+	}
+	if len(sessions) > TripListLimit {
+		return sessions[:TripListLimit], true, nil
+	}
+	return sessions, false, nil
+}
