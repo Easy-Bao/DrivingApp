@@ -1,6 +1,4 @@
-import { resetDispatchForTesting } from '@/features/trips/composables/use-dispatch'
 import { resetSafetyForTesting } from '@/features/trips/composables/use-safety'
-import { resetTripRecordsForTesting } from '@/features/trips/composables/use-trips'
 
 export type {
   BidOffer,
@@ -9,9 +7,7 @@ export type {
   BidSessionStatus,
   CancellationCase,
   CancellationResponsibility,
-  DispatchZone,
   DisputeStatus,
-  LiveDispatchItem,
   ReportCategory,
   ReportSeverity,
   ReportStatus,
@@ -21,17 +17,38 @@ export type {
   SosSeverity,
   SosStatus,
   TripActionResult,
+  TripPoint,
   TripRecord,
   TripStatus,
+  TripTimelineEntry,
 } from '@/features/trips/types'
 
 export { SAFETY_CATEGORY_LABELS } from '@/features/trips/data/trips.seed'
-export { tripStatusTone, useTrips } from '@/features/trips/composables/use-trips'
+export {
+  TRIPS_REFRESH_MS,
+  tripStatusTone,
+  useTripList,
+  useTrips,
+  useTripTimeline,
+} from '@/features/trips/composables/use-trips'
 export {
   bidSessionStatusTone,
   useBiddingSessions,
-  useDispatch,
+  useLiveDispatch,
 } from '@/features/trips/composables/use-dispatch'
+export {
+  formatKilometres,
+  formatMinutes,
+  humanize,
+  toBidSession,
+  toTripRecord,
+} from '@/features/trips/domain/trip-records'
+export type {
+  BidSessionPayload,
+  TripDetailPayload,
+  TripEventPayload,
+  TripPayload,
+} from '@/features/trips/data/trips-api'
 export {
   formatSafetyStatusLabel,
   safetySeverityTone,
@@ -47,7 +64,5 @@ export { default as SosLocationModal } from '@/features/trips/components/SosLoca
 export { default as TripDetailsModal } from '@/features/trips/components/TripDetailsModal.vue'
 
 export function resetTripsForTesting(): void {
-  resetTripRecordsForTesting()
-  resetDispatchForTesting()
   resetSafetyForTesting()
 }

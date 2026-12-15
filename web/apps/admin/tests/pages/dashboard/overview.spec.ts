@@ -6,19 +6,25 @@ import { overviewPayload } from '../../support/fake-overview'
 function serveOverview(failFirst = false) {
   let calls = 0
   const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+    const url = new URL(String(input), 'http://localhost')
+    if (url.pathname.endsWith('/v1/admin/trips')) {
+      return new Response(JSON.stringify({ view: 'all', items: [], has_more: false }), {
+        status: 200,
+      })
+    }
     calls += 1
     if (failFirst && calls === 1) {
       return new Response(JSON.stringify({ message: 'The overview is temporarily unavailable.' }), {
         status: 500,
       })
     }
-    const range = new URL(String(input), 'http://localhost').searchParams.get('range')
+    const range = url.searchParams.get('range')
     return new Response(JSON.stringify(overviewPayload(range === '7d' ? '7d' : 'today')), {
       status: 200,
     })
   })
   vi.stubGlobal('fetch', fetchMock)
-  return fetchMock
+  return { overviewCalls: () => calls }
 }
 
 describe('OverviewPage', () => {
@@ -60,7 +66,7 @@ describe('OverviewPage', () => {
   })
 
   it('explains a failed load and retries on request', async () => {
-    const fetchMock = serveOverview(true)
+    const { overviewCalls } = serveOverview(true)
     const wrapper = mount(OverviewPage)
     await flushPromises()
 
@@ -73,7 +79,7 @@ describe('OverviewPage', () => {
     await retry!.trigger('click')
     await flushPromises()
 
-    expect(fetchMock).toHaveBeenCalledTimes(2)
+    expect(overviewCalls()).toBe(2)
     expect(wrapper.find('[role="alert"]').exists()).toBe(false)
   })
 })

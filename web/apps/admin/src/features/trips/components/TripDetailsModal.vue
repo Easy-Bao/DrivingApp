@@ -1,6 +1,8 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { Icon } from '@iconify/vue'
-import { tripStatusTone } from '@/features/trips/composables/use-trips'
+import { tripStatusTone, useTripTimeline } from '@/features/trips/composables/use-trips'
+import { formatKilometres, formatMinutes, humanize } from '@/features/trips/domain/trip-records'
 import type { TripRecord } from '@/features/trips/types'
 import {
   FloatingToast,
@@ -8,12 +10,16 @@ import {
   RouteTimeline,
   StatusBadge,
   formatCentavos,
+  formatTimestamp,
   useClipboardCopy,
 } from '@/shared'
 
-defineProps<{
+const props = defineProps<{
   trip: TripRecord | null
 }>()
+
+const rideId = computed(() => props.trip?.rideId ?? null)
+const { timeline, loading: timelineLoading, error: timelineError } = useTripTimeline(rideId)
 
 const emit = defineEmits<{
   (e: 'close'): void
@@ -87,14 +93,16 @@ function handleOpenUpdate(open: boolean) {
           </div>
         </div>
         <div>
-          <div class="text-neutral-500">Vehicle Unit</div>
+          <div class="text-neutral-500">Vehicle</div>
           <div class="font-medium text-neutral-900 mt-0.5">{{ trip.vehicleModel }}</div>
-          <div class="text-[11px] text-neutral-500">{{ trip.timestamp }}</div>
+          <div class="text-[11px] text-neutral-500">
+            Requested {{ formatTimestamp(trip.requestedAt) }}
+          </div>
         </div>
         <div>
           <div class="text-neutral-500">Distance / Duration</div>
           <div class="font-mono font-semibold text-neutral-900 mt-0.5 tabular-nums">
-            {{ trip.distanceKm }} km · {{ trip.duration ?? '—' }}
+            {{ formatKilometres(trip.distanceKm) }} · {{ formatMinutes(trip.durationMinutes) }}
           </div>
         </div>
         <div>
@@ -103,7 +111,49 @@ function handleOpenUpdate(open: boolean) {
             {{ formatCentavos(trip.fareCentavos) }}
           </div>
         </div>
+        <div>
+          <div class="text-neutral-500">Stage</div>
+          <div class="font-medium text-neutral-900 mt-0.5">{{ trip.stage }}</div>
+          <div v-if="trip.completedAt" class="text-[11px] text-neutral-500">
+            Completed {{ formatTimestamp(trip.completedAt) }}
+          </div>
+        </div>
       </div>
+
+      <div
+        v-if="trip.cancellation"
+        class="p-3 bg-rose-50 border border-rose-200 text-rose-900 rounded-lg space-y-0.5"
+      >
+        <div class="font-semibold">
+          Cancelled by
+          {{
+            trip.cancellation.cancelledBy === 'passenger'
+              ? 'rider'
+              : trip.cancellation.cancelledBy || 'system'
+          }}
+          · {{ humanize(trip.cancellation.reason) || 'No reason given' }}
+        </div>
+        <div>Responsibility: {{ humanize(trip.cancellation.responsibility) || 'Not set' }}</div>
+        <div v-if="trip.cancellation.details">{{ trip.cancellation.details }}</div>
+      </div>
+
+      <section aria-labelledby="trip-timeline-heading" class="space-y-2">
+        <h3 id="trip-timeline-heading" class="font-semibold text-neutral-900">Timeline</h3>
+        <p v-if="timelineLoading && timeline.length === 0" class="text-neutral-500">
+          Loading timeline…
+        </p>
+        <p v-else-if="timelineError" class="text-rose-700">{{ timelineError }}</p>
+        <p v-else-if="timeline.length === 0" class="text-neutral-500">No changes recorded yet.</p>
+        <ol v-else class="border-l border-neutral-200 pl-3 space-y-2">
+          <li v-for="entry in timeline" :key="entry.id">
+            <div class="font-medium text-neutral-900">{{ entry.label }}</div>
+            <div v-if="entry.detail" class="text-neutral-700">{{ entry.detail }}</div>
+            <div class="text-[11px] text-neutral-500">
+              {{ entry.actor }} · {{ formatTimestamp(entry.at) }}
+            </div>
+          </li>
+        </ol>
+      </section>
     </div>
 
     <template #footer>

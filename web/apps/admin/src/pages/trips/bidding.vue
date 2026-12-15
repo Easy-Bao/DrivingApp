@@ -3,29 +3,34 @@ import { computed, ref } from 'vue'
 import { useBiddingSessions, type BidSession, type BidSessionStatus } from '@/features/trips'
 import {
   BaseSelect,
-  ConfirmDialog,
   EmptyTableRow,
+  LoadErrorBanner,
   ModalDialog,
   PageHeader,
   SearchField,
   StatusBadge,
   TablePagination,
-  ToastBanner,
   formatCentavos,
+  formatTimestamp,
   useDataTable,
-  useToast,
 } from '@/shared'
 
-const { sessions, openSessionCount, acceptanceRateLabel, bidSessionStatusTone, expireSession } =
-  useBiddingSessions()
+const {
+  sessions,
+  hasMore,
+  loaded,
+  loading,
+  error,
+  refresh,
+  updatedAt,
+  openSessionCount,
+  acceptanceRateLabel,
+  bidSessionStatusTone,
+} = useBiddingSessions()
 
 const searchQuery = ref('')
 const statusFilter = ref<'all' | BidSessionStatus>('all')
 const inspectedSession = ref<BidSession | null>(null)
-const pendingExpireSession = ref<BidSession | null>(null)
-const showExpireDialog = ref(false)
-const expireReason = ref('')
-const { message: toastMessage, tone: toastTone, showToast, dismissToast } = useToast('info')
 
 const filteredSessions = computed(() => {
   const query = searchQuery.value.trim().toLowerCase()
@@ -58,23 +63,17 @@ function resetFilters() {
   statusFilter.value = 'all'
 }
 
-function promptExpireSession(session: BidSession) {
-  pendingExpireSession.value = session
-  expireReason.value = ''
-  showExpireDialog.value = true
+function expiryLabel(session: BidSession): string {
+  if (session.status !== 'open') return `Created ${formatTimestamp(session.createdAt)}`
+  const now = updatedAt.value?.getTime() ?? Date.now()
+  const seconds = Math.max(0, Math.round((Date.parse(session.expiresAt) - now) / 1000))
+  return seconds >= 60 ? `Closes in ${Math.ceil(seconds / 60)} min` : `Closes in ${seconds}s`
 }
 
-function confirmExpireSession() {
-  const target = pendingExpireSession.value
-  if (!target) return
-  const result = expireSession(target.id, expireReason.value)
-  if (!result.ok) {
-    showToast(result.error)
-    return
-  }
-  showToast(`Bid session ${target.id} (${target.bookingRef}) closed manually.`)
-  pendingExpireSession.value = null
-  showExpireDialog.value = false
+function offerTone(status: string) {
+  if (status === 'accepted') return 'success'
+  if (status === 'rejected') return 'neutral'
+  return 'info'
 }
 </script>
 
@@ -82,10 +81,10 @@ function confirmExpireSession() {
   <div class="space-y-6">
     <PageHeader
       title="Live Bidding"
-      description="Monitor active passenger fare offers and driver bid responses."
+      description="Rider fare offers and the counter-offers drivers send back. Refreshes every 15 seconds."
     />
 
-    <ToastBanner :message="toastMessage" :tone="toastTone" @dismiss="dismissToast" />
+    <LoadErrorBanner :message="error" :retrying="loading" @retry="refresh()" />
 
     <div class="bg-white border border-neutral-200 overflow-hidden rounded-xl shadow-card">
       <div
@@ -94,7 +93,7 @@ function confirmExpireSession() {
         <div class="w-full sm:w-80">
           <SearchField
             v-model="searchQuery"
-            placeholder="Search ref 7016..., passenger, barangay..."
+            placeholder="Search reference, rider, place..."
             aria-label="Search bidding sessions"
           />
         </div>
@@ -108,7 +107,7 @@ function confirmExpireSession() {
           <span
             class="px-2.5 py-1 bg-neutral-50 border border-neutral-300 text-[11px] font-semibold text-neutral-800 tabular-nums rounded-lg"
           >
-            Match: {{ acceptanceRateLabel }}
+            Matched: {{ acceptanceRateLabel }}
           </span>
           <BaseSelect
             v-model="statusFilter"
@@ -126,16 +125,16 @@ function confirmExpireSession() {
       </div>
 
       <div class="overflow-x-auto">
-        <table class="w-full min-w-[840px] text-left text-xs">
+        <table class="w-full min-w-[840px] text-left text-xs" :aria-busy="loading && !loaded">
           <thead
             class="bg-neutral-50 text-neutral-500 uppercase border-b border-neutral-100 font-semibold"
           >
             <tr>
               <th class="py-3 px-4">Session / Ref</th>
-              <th class="py-3 px-4">Passenger</th>
+              <th class="py-3 px-4">Rider</th>
               <th class="py-3 px-4">Route</th>
-              <th class="py-3 px-4">Estimate vs Offer</th>
-              <th class="py-3 px-4">Dispatch Mode</th>
+              <th class="py-3 px-4">Rider Offer</th>
+              <th class="py-3 px-4">Request</th>
               <th class="py-3 px-4">Status</th>
               <th class="py-3 px-4 text-right">Actions</th>
             </tr>
@@ -165,19 +164,23 @@ function confirmExpireSession() {
               </td>
               <td class="py-3 px-4 tabular-nums">
                 <div class="font-bold text-neutral-900">
-                  {{ formatCentavos(session.passengerOfferCentavos + session.tipAmountCentavos) }}
+                  {{ formatCentavos(session.passengerOfferCentavos) }}
                 </div>
                 <div class="text-[11px] text-neutral-500">
-                  Base est. {{ formatCentavos(session.systemEstimateCentavos) }}
-                  <span v-if="session.tipAmountCentavos > 0" class="text-emerald-700 font-semibold">
-                    (+{{ formatCentavos(session.tipAmountCentavos) }} tip)
-                  </span>
+                  {{ session.distanceKm.toFixed(1) }} km
+                  <span v-if="session.discount"> · {{ session.discount }} discount</span>
                 </div>
               </td>
               <td class="py-3 px-4">
-                <div class="font-medium text-neutral-800">{{ session.requestMode }}</div>
+                <div class="font-medium text-neutral-800">
+                  {{
+                    session.targetDriver ? `Asked ${session.targetDriver}` : 'All nearby drivers'
+                  }}
+                </div>
                 <div class="text-[11px] text-neutral-500">
-                  {{ session.offers.length }} driver responses · {{ session.expiresIn }}
+                  {{ session.offers.length }}
+                  {{ session.offers.length === 1 ? 'offer' : 'offers' }} ·
+                  {{ expiryLabel(session) }}
                 </div>
               </td>
               <td class="py-3 px-4">
@@ -187,29 +190,23 @@ function confirmExpireSession() {
                 />
               </td>
               <td class="py-3 px-4 text-right whitespace-nowrap">
-                <div class="inline-flex items-center gap-2">
-                  <button
-                    type="button"
-                    class="text-xs font-semibold text-neutral-900 hover:underline cursor-pointer"
-                    @click="inspectedSession = session"
-                  >
-                    Inspect Offers
-                  </button>
-                  <button
-                    v-if="session.status === 'open'"
-                    type="button"
-                    class="px-2.5 py-1 bg-white hover:bg-neutral-50 border border-neutral-300 text-neutral-800 font-semibold text-[11px] cursor-pointer press"
-                    @click="promptExpireSession(session)"
-                  >
-                    Close Bid
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  class="text-xs font-semibold text-neutral-900 hover:underline cursor-pointer"
+                  @click="inspectedSession = session"
+                >
+                  View Offers
+                </button>
               </td>
             </tr>
             <EmptyTableRow
               v-if="paginatedSessions.length === 0"
               :colspan="7"
-              title="No bidding sessions match the selected filters"
+              :title="
+                loaded
+                  ? 'No bidding sessions match the selected filters'
+                  : 'Loading bidding sessions…'
+              "
               :show-reset="hasActiveFilters"
               @reset="resetFilters"
             />
@@ -222,6 +219,9 @@ function confirmExpireSession() {
         :total-items="filteredSessions.length"
         :items-per-page="itemsPerPage"
       />
+      <p v-if="hasMore" class="px-4 pb-3 text-[11px] text-neutral-500">
+        Showing the newest 200 sessions.
+      </p>
     </div>
 
     <ModalDialog
@@ -229,7 +229,7 @@ function confirmExpireSession() {
       :title="inspectedSession ? `Bid Session ${inspectedSession.id}` : ''"
       :subtitle="
         inspectedSession
-          ? `Ref: ${inspectedSession.bookingRef} · ${inspectedSession.createdAt}`
+          ? `Ref: ${inspectedSession.bookingRef} · ${formatTimestamp(inspectedSession.createdAt)}`
           : undefined
       "
       size="lg"
@@ -241,20 +241,15 @@ function confirmExpireSession() {
           class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-neutral-50 p-3 border border-neutral-200 rounded-lg"
         >
           <div>
-            <div class="text-neutral-500">System Fare Estimate</div>
+            <div class="text-neutral-500">Rider Offer</div>
             <div class="font-bold font-mono text-neutral-900">
-              {{ formatCentavos(inspectedSession.systemEstimateCentavos) }}
+              {{ formatCentavos(inspectedSession.passengerOfferCentavos) }}
             </div>
           </div>
           <div>
-            <div class="text-neutral-500">Passenger Total Bid</div>
-            <div class="font-bold font-mono text-emerald-700">
-              {{
-                formatCentavos(
-                  inspectedSession.passengerOfferCentavos + inspectedSession.tipAmountCentavos,
-                )
-              }}
-            </div>
+            <div class="text-neutral-500">Rider</div>
+            <div class="font-semibold text-neutral-900">{{ inspectedSession.passenger }}</div>
+            <div class="font-mono text-neutral-500">{{ inspectedSession.passengerPhone }}</div>
           </div>
           <div v-if="inspectedSession.note" class="sm:col-span-2">
             <div class="text-neutral-500">Pickup Note</div>
@@ -270,7 +265,7 @@ function confirmExpireSession() {
             v-if="inspectedSession.offers.length === 0"
             class="p-4 text-center text-xs text-neutral-500 border border-dashed border-neutral-200 rounded-lg"
           >
-            No driver offers were recorded before timeout or cancellation.
+            No driver has sent an offer.
           </div>
           <div
             v-for="offer in inspectedSession.offers"
@@ -279,22 +274,14 @@ function confirmExpireSession() {
           >
             <div>
               <div class="font-bold text-neutral-900">
-                {{ offer.driverName }} · ★ {{ offer.driverRating.toFixed(2) }}
+                {{ offer.driverName }} · {{ formatCentavos(offer.fareCentavos) }}
               </div>
               <div class="text-[11px] font-mono text-neutral-500">
-                {{ offer.plate }} · {{ offer.bodyUnit }} · ETA {{ offer.etaMinutes }} mins
+                {{ [offer.vehicleType, offer.plate].filter(Boolean).join(' · ') || 'No vehicle' }}
+                · {{ formatTimestamp(offer.createdAt) }}
               </div>
             </div>
-            <StatusBadge
-              :label="offer.status.toUpperCase()"
-              :tone="
-                offer.status === 'accepted'
-                  ? 'success'
-                  : offer.status === 'declined'
-                    ? 'danger'
-                    : 'info'
-              "
-            />
+            <StatusBadge :label="offer.status.toUpperCase()" :tone="offerTone(offer.status)" />
           </div>
         </div>
       </div>
@@ -309,17 +296,5 @@ function confirmExpireSession() {
         </button>
       </template>
     </ModalDialog>
-
-    <ConfirmDialog
-      v-model:open="showExpireDialog"
-      v-model:reason="expireReason"
-      title="Close Open Bid Session?"
-      description="Closing this bid session expires pending driver offers and prevents late passenger matching."
-      confirm-label="Expire Session"
-      tone="rose"
-      :require-reason="true"
-      reason-label="Operator Reason"
-      @confirm="confirmExpireSession"
-    />
   </div>
 </template>

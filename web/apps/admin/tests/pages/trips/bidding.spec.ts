@@ -1,53 +1,49 @@
-import { beforeEach, describe, expect, it } from 'vitest'
-import { mount } from '@vue/test-utils'
-import { resetSettingsForTesting } from '@/features/settings'
-import { resetTripsForTesting } from '@/features/trips'
+import { describe, expect, it } from 'vitest'
+import { flushPromises, mount } from '@vue/test-utils'
 import BiddingPage from '@/pages/trips/bidding.vue'
+import { bidSessionPayload, installFakeTripsServer } from '../../support/fake-trips-server'
 
 describe('BiddingPage', () => {
-  beforeEach(() => {
-    resetSettingsForTesting()
-    resetTripsForTesting()
-  })
-
-  it('filters bidding sessions, inspects driver offers, and requires reason to close an open bid', async () => {
+  it('lists live sessions and shows driver offers', async () => {
+    installFakeTripsServer({
+      bidSessions: [
+        bidSessionPayload(),
+        bidSessionPayload({
+          id: 66,
+          reference: '701671386422853',
+          status: 'accepted',
+          passenger: { id: 8, name: 'Mark Reyes', phone: '+639170000008' },
+          target_driver: { id: 3, name: 'Danilo Mendoza', phone: '' },
+          offers: [],
+        }),
+      ],
+    })
     const wrapper = mount(BiddingPage)
+    await flushPromises()
 
-    expect(wrapper.text()).toContain('BID-3041')
+    expect(wrapper.text()).toContain('BID-67')
     expect(wrapper.text()).toContain('Clarisse Abella')
     expect(wrapper.text()).toContain('Open: 1')
+    expect(wrapper.text()).toContain('Matched: 100%')
+    expect(wrapper.text()).toContain('Asked Danilo Mendoza')
+    expect(wrapper.text()).not.toContain('Close Bid')
 
-    const inspectBtn = wrapper.findAll('button').find((b) => b.text().includes('Inspect Offers'))
-    expect(inspectBtn).toBeDefined()
-    await inspectBtn!.trigger('click')
-    expect(wrapper.text()).toContain('Bid Session BID-3041')
-    expect(wrapper.text()).toContain('Danilo Mendoza')
+    const viewBtn = wrapper.findAll('button').find((b) => b.text() === 'View Offers')
+    await viewBtn!.trigger('click')
+    expect(wrapper.text()).toContain('Bid Session BID-67')
+    expect(wrapper.text()).toContain('Danilo Mendoza · ₱65.00')
     expect(wrapper.text()).toContain('4912-NC')
+    expect(wrapper.text()).toContain('Near the blue gate')
+  })
 
-    const closeModalBtn = wrapper
-      .findAll('button')
-      .find(
-        (b) =>
-          b.text().trim() === 'Close' || b.attributes('aria-label') === 'Close offer inspector',
-      )
-    await closeModalBtn?.trigger('click')
+  it('treats an open session past its expiry as expired', async () => {
+    installFakeTripsServer({
+      bidSessions: [bidSessionPayload({ expires_at: '2020-01-01T00:00:00Z' })],
+    })
+    const wrapper = mount(BiddingPage)
+    await flushPromises()
 
-    const closeBidBtn = wrapper.findAll('button').find((b) => b.text().includes('Close Bid'))
-    expect(closeBidBtn).toBeDefined()
-    await closeBidBtn!.trigger('click')
-    expect(wrapper.text()).toContain('Close Open Bid Session?')
-
-    const findExpireConfirmBtn = () =>
-      wrapper.findAll('button').find((b) => b.text().includes('Expire Session'))
-    expect(findExpireConfirmBtn()).toBeDefined()
-    expect(findExpireConfirmBtn()!.attributes('disabled')).toBeDefined()
-
-    await wrapper.find('textarea').setValue('Passenger boarded another vehicle')
-    expect(findExpireConfirmBtn()!.attributes('disabled')).toBeUndefined()
-
-    await findExpireConfirmBtn()!.trigger('click')
-
-    expect(wrapper.text()).toContain('BID-3041')
     expect(wrapper.text()).toContain('Open: 0')
+    expect(wrapper.text()).toContain('EXPIRED')
   })
 })

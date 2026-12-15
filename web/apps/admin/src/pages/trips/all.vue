@@ -5,6 +5,7 @@ import {
   BaseSelect,
   BookingIdCell,
   EmptyTableRow,
+  LoadErrorBanner,
   PageHeader,
   SearchField,
   SortableHeader,
@@ -13,12 +14,18 @@ import {
   ToastBanner,
   exportToCsv,
   formatCentavos,
+  formatTimestamp,
   useDataTable,
   useToast,
 } from '@/shared'
 
 const {
   trips,
+  hasMore,
+  loaded,
+  loading,
+  error,
+  refresh,
   completedCount,
   activeCount,
   averageFareCentavos,
@@ -51,7 +58,8 @@ const filteredTrips = computed(() => {
       (trip.driver ?? 'unassigned').toLowerCase().includes(query) ||
       trip.pickup.toLowerCase().includes(query) ||
       trip.dropoff.toLowerCase().includes(query) ||
-      (trip.plateNumber ?? 'pending').toLowerCase().includes(query)
+      (trip.plateNumber ?? '').toLowerCase().includes(query) ||
+      trip.riderPhone.toLowerCase().includes(query)
     )
   })
 })
@@ -69,18 +77,30 @@ const {
     passenger: (trip) => trip.rider,
     driver: (trip) => trip.driver,
     fare: (trip) => trip.fareCentavos,
+    requested: (trip) => trip.requestedAt,
   },
 })
 
 const handleExport = () => {
   const ok = exportToCsv(
     'easyride-trips.csv',
-    ['Booking ID', 'Passenger', 'Driver', 'Plate', 'Pick Up', 'Drop Off', 'Trip Fare', 'Status'],
+    [
+      'Booking ID',
+      'Requested',
+      'Rider',
+      'Driver',
+      'Plate',
+      'Pick Up',
+      'Drop Off',
+      'Trip Fare',
+      'Status',
+    ],
     filteredTrips.value.map((trip) => [
       trip.id,
+      trip.requestedAt,
       trip.rider,
       trip.driver ?? 'Unassigned',
-      trip.plateNumber ?? 'Pending',
+      trip.plateNumber ?? '',
       trip.pickup,
       trip.dropoff,
       formatCentavos(trip.fareCentavos),
@@ -98,10 +118,11 @@ const handleExport = () => {
   <div class="space-y-6">
     <PageHeader
       title="All Trips"
-      description="Monitor trip records, bidding fares, and completion status."
+      description="Every trip with its rider, driver, route and fare. Refreshes every 15 seconds."
     />
 
     <ToastBanner :message="toastMessage" :tone="toastTone" @dismiss="dismissToast" />
+    <LoadErrorBanner :message="error" :retrying="loading" @retry="refresh()" />
 
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
       <div class="bg-white p-4 border border-neutral-200 rounded-xl shadow-card">
@@ -117,7 +138,7 @@ const handleExport = () => {
         </div>
       </div>
       <div class="bg-white p-4 border border-neutral-200 rounded-xl shadow-card">
-        <span class="text-xs text-neutral-500 font-medium">Avg Fare</span>
+        <span class="text-xs text-neutral-500 font-medium">Avg Completed Fare</span>
         <div class="text-xl font-bold tabular-nums text-neutral-900 mt-1">
           {{ formatCentavos(averageFareCentavos) }}
         </div>
@@ -137,7 +158,7 @@ const handleExport = () => {
         <div class="w-full sm:w-72">
           <SearchField
             v-model="searchQuery"
-            placeholder="Search booking ID, rider, driver, route..."
+            placeholder="Search booking ID, rider, driver, place..."
             aria-label="Search trips"
           />
         </div>
@@ -164,14 +185,19 @@ const handleExport = () => {
       </div>
 
       <div class="overflow-x-auto">
-        <table class="w-full min-w-[840px] text-left text-xs">
+        <table class="w-full min-w-[840px] text-left text-xs" :aria-busy="loading && !loaded">
           <thead
             class="bg-neutral-50 text-neutral-500 uppercase border-b border-neutral-100 font-semibold"
           >
             <tr>
               <th class="py-3 px-4">Booking ID</th>
               <SortableHeader
-                label="Passenger"
+                label="Requested"
+                :direction="getSortDirection('requested')"
+                @sort="toggleSort('requested')"
+              />
+              <SortableHeader
+                label="Rider"
                 :direction="getSortDirection('passenger')"
                 @sort="toggleSort('passenger')"
               />
@@ -199,6 +225,9 @@ const handleExport = () => {
               <td class="py-3 px-4 whitespace-nowrap">
                 <BookingIdCell :booking-id="trip.id" />
               </td>
+              <td class="py-3 px-4 whitespace-nowrap text-neutral-600">
+                {{ formatTimestamp(trip.requestedAt) }}
+              </td>
               <td class="py-3 px-4">
                 <div class="font-semibold text-neutral-900">{{ trip.rider }}</div>
                 <div class="text-[11px] font-mono text-neutral-500">{{ trip.riderPhone }}</div>
@@ -206,7 +235,8 @@ const handleExport = () => {
               <td class="py-3 px-4">
                 <div class="font-medium text-neutral-800">{{ trip.driver ?? 'Unassigned' }}</div>
                 <div class="text-[11px] text-neutral-500">
-                  {{ trip.vehicleModel }} ({{ trip.plateNumber ?? 'Pending' }})
+                  {{ trip.vehicleModel
+                  }}<template v-if="trip.plateNumber"> ({{ trip.plateNumber }})</template>
                 </div>
               </td>
               <td class="py-3 px-4 max-w-xs truncate" :title="`${trip.pickup} → ${trip.dropoff}`">
@@ -218,6 +248,12 @@ const handleExport = () => {
               </td>
               <td class="py-3 px-4">
                 <StatusBadge :label="trip.status" :tone="tripStatusTone(trip.status)" />
+                <div
+                  v-if="trip.status === 'In Progress'"
+                  class="text-[11px] text-neutral-500 mt-0.5"
+                >
+                  {{ trip.stage }}
+                </div>
               </td>
               <td class="py-3 px-4 text-right whitespace-nowrap">
                 <button
@@ -231,8 +267,8 @@ const handleExport = () => {
             </tr>
             <EmptyTableRow
               v-if="paginatedTrips.length === 0"
-              :colspan="7"
-              title="No trip records match the active filter criteria"
+              :colspan="8"
+              :title="loaded ? 'No trips match these filters' : 'Loading trips…'"
               :show-reset="hasActiveFilters"
               @reset="resetFilters"
             />
@@ -245,6 +281,9 @@ const handleExport = () => {
         :total-items="filteredTrips.length"
         :items-per-page="itemsPerPage"
       />
+      <p v-if="hasMore" class="px-4 pb-3 text-[11px] text-neutral-500">
+        Showing the newest 200 trips.
+      </p>
     </div>
 
     <TripDetailsModal :trip="selectedTrip" @close="selectedTrip = null" />

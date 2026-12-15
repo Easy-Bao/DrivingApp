@@ -1,68 +1,80 @@
 export type TripStatus = 'Completed' | 'In Progress' | 'Dispatching' | 'Cancelled'
 
+export interface TripPoint {
+  latitude: number
+  longitude: number
+}
+
+export interface TripCancellationInfo {
+  reason: string
+  responsibility: string
+  details: string
+  cancelledBy: string
+}
+
 export interface TripRecord {
   id: string
+  rideId: number
   rider: string
   riderPhone: string
   driver: string | null
+  driverId: number | null
   driverPhone: string | null
   plateNumber: string | null
   vehicleModel: string
   pickup: string
   dropoff: string
+  pickupPoint: TripPoint | null
+  dropoffPoint: TripPoint | null
   fareCentavos: number
-  distanceKm: number
-  duration: string | null
+  distanceKm: number | null
+  durationMinutes: number | null
   status: TripStatus
-  timestamp: string
+  stage: string
+  requestedAt: string
+  completedAt: string | null
+  cancellation: TripCancellationInfo | null
+}
+
+export interface TripTimelineEntry {
+  id: number
+  label: string
+  detail: string
+  actor: string
+  at: string
 }
 
 export type BidSessionStatus = 'open' | 'accepted' | 'cancelled' | 'expired' | 'declined'
-export type BidOfferStatus = 'pending' | 'accepted' | 'declined' | 'expired'
+export type BidOfferStatus = 'pending' | 'accepted' | 'rejected'
 
 export interface BidOffer {
-  id: string
+  id: number
   driverName: string
   plate: string
-  bodyUnit: string
-  driverRating: number
-  etaMinutes: number
+  vehicleType: string
+  fareCentavos: number
   status: BidOfferStatus
+  createdAt: string
 }
 
 export interface BidSession {
   id: string
+  sessionId: number
   bookingRef: string
   passenger: string
   passengerPhone: string
   pickup: string
   dropoff: string
-  systemEstimateCentavos: number
   passengerOfferCentavos: number
-  tipAmountCentavos: number
-  requestMode: 'Broadcast' | 'Targeted Driver'
+  discount: string
+  requestMode: 'Broadcast' | 'Requested Driver'
+  targetDriver: string | null
   status: BidSessionStatus
-  expiresIn: string
+  expiresAt: string
   createdAt: string
+  distanceKm: number
   note: string
   offers: BidOffer[]
-}
-
-export interface DispatchZone {
-  name: string
-  activeDrivers: number
-  pendingRequests: number
-  avgWait: string
-  surge: string
-}
-
-export interface LiveDispatchItem {
-  id: string
-  rider: string
-  driver: string | null
-  eta: string
-  status: string
-  zone: string
 }
 
 export type CancellationResponsibility =

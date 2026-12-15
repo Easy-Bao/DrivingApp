@@ -2,13 +2,20 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { resetSettingsForTesting, useAuditLogs } from '@/features/settings'
 import {
   resetTripsForTesting,
-  useBiddingSessions,
+  formatKilometres,
+  formatMinutes,
+  toBidSession,
+  toTripRecord,
   useCancellationDisputes,
-  useDispatch,
   useSafetyReports,
   useSosAlerts,
   useTrips,
 } from '@/features/trips'
+import {
+  bidSessionPayload,
+  installFakeTripsServer,
+  tripPayload,
+} from '../../support/fake-trips-server'
 
 describe('trips feature stores & state guards', () => {
   beforeEach(() => {
@@ -16,48 +23,47 @@ describe('trips feature stores & state guards', () => {
     resetTripsForTesting()
   })
 
-  it('computes dynamic trip completion rate and preserves nullable unassigned fields', () => {
-    const { trips, completionRateLabel, averageFareCentavos } = useTrips()
-    expect(trips.value.length).toBeGreaterThanOrEqual(10)
+  it('maps live trips and bidding sessions', () => {
+    const active = toTripRecord(
+      tripPayload({ status: 'requested', driver: null, plate_number: '' }),
+    )
+    expect(active).toMatchObject({
+      status: 'Dispatching',
+      stage: 'Finding a driver',
+      driver: null,
+      driverId: null,
+      plateNumber: null,
+    })
+    expect(toTripRecord(tripPayload({ status: 'in_transit' })).status).toBe('In Progress')
+    expect(formatMinutes(75)).toBe('1 h 15 min')
+    expect(formatKilometres(null)).toBe('—')
 
-    const unassigned = trips.value.find((item) => item.status === 'Dispatching')
-    expect(unassigned).toBeDefined()
-    expect(unassigned!.driver).toBeNull()
-    expect(unassigned!.duration).toBeNull()
-
-    expect(completionRateLabel.value).not.toBe('96.4%')
-    expect(Number.isInteger(averageFareCentavos.value)).toBe(true)
+    const session = toBidSession(
+      bidSessionPayload({ expires_at: '2026-12-15T02:05:00Z', fare_discount: 'senior' }),
+      Date.parse('2026-12-15T02:06:00Z'),
+    )
+    expect(session).toMatchObject({
+      status: 'expired',
+      discount: 'Senior',
+      requestMode: 'Broadcast',
+    })
   })
 
-  it('requires operator reason to expire open bid sessions and closes pending offers', () => {
-    const { sessions, expireSession } = useBiddingSessions()
-    const { logs } = useAuditLogs()
+  it('computes completion and average completed fare from live trips', async () => {
+    installFakeTripsServer({
+      trips: [
+        tripPayload({ id: 1, fare_amount: 10000 }),
+        tripPayload({ id: 2, fare_amount: 20000 }),
+        tripPayload({ id: 3, status: 'cancelled', fare_amount: 99999 }),
+        tripPayload({ id: 4, status: 'accepted' }),
+      ],
+    })
+    const { refresh, completionRateLabel, averageFareCentavos, activeCount } = useTrips()
+    await refresh()
 
-    expect(expireSession('BID-3041', '   ').ok).toBe(false)
-    expect(expireSession('BID-3040', 'Already accepted').ok).toBe(false)
-
-    const result = expireSession('BID-3041', 'Passenger boarded offline tricycle')
-    expect(result.ok).toBe(true)
-
-    const updated = sessions.value.find((item) => item.id === 'BID-3041')!
-    expect(updated.status).toBe('expired')
-    expect(updated.expiresIn).toBe('Closed')
-    expect(updated.offers.every((offer) => offer.status === 'expired')).toBe(true)
-    expect(logs.value[0]!.action).toBe('BID_SESSION_EXPIRED')
-  })
-
-  it('enforces max surge cap and valid driver assignment in dispatch', () => {
-    const { zones, liveDispatches, updateZoneSurge, assignDispatchDriver } = useDispatch()
-
-    expect(updateZoneSurge('Agora Market - Poblacion Core', '3.0x').ok).toBe(false)
-    expect(updateZoneSurge('Agora Market - Poblacion Core', '1.6x').ok).toBe(true)
-    expect(zones.value[0]!.surge).toBe('1.6x')
-
-    expect(assignDispatchDriver('DSP-7016-883', '   ').ok).toBe(false)
-    expect(assignDispatchDriver('DSP-7016-883', 'Rodelio Cruz (1284-ND)').ok).toBe(true)
-    const assigned = liveDispatches.value.find((item) => item.id === 'DSP-7016-883')!
-    expect(assigned.driver).toBe('Rodelio Cruz (1284-ND)')
-    expect(assigned.status).toBe('En Route to Pickup')
+    expect(completionRateLabel.value).toBe('66.7%')
+    expect(averageFareCentavos.value).toBe(15000)
+    expect(activeCount.value).toBe(1)
   })
 
   it('enforces investigation notes on disputes, safety reports, and SOS resolutions', () => {

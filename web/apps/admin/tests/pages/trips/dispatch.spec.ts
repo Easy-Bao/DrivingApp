@@ -1,46 +1,47 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
-import { resetSettingsForTesting } from '@/features/settings'
-import { resetTripsForTesting } from '@/features/trips'
 import DispatchPage from '@/pages/trips/dispatch.vue'
-import { driverPayload, installFakeAccountsServer } from '../../support/fake-accounts-server'
+import { driverPayload } from '../../support/fake-accounts-server'
+import {
+  bidSessionPayload,
+  installFakeTripsServer,
+  tripPayload,
+} from '../../support/fake-trips-server'
 
 describe('DispatchPage', () => {
-  beforeEach(() => {
-    resetSettingsForTesting()
-    resetTripsForTesting()
-    installFakeAccountsServer({ drivers: [driverPayload()] })
-  })
-
-  it('adjusts zone surge multiplier and assigns driver to unassigned dispatch', async () => {
+  it('shows waiting requests, rides underway and who is free', async () => {
+    installFakeTripsServer({
+      trips: [
+        tripPayload({ status: 'arrived', completed_at: null }),
+        tripPayload({ id: 30, status: 'completed' }),
+      ],
+      bidSessions: [bidSessionPayload()],
+      drivers: [
+        driverPayload(),
+        driverPayload({ id: 3, name: 'Danilo Mendoza', plate_number: '4912-NC' }),
+        driverPayload({ id: 40, name: 'Offline Olive', online: false }),
+      ],
+    })
     const wrapper = mount(DispatchPage)
     await flushPromises()
 
-    expect(wrapper.text()).toContain('Agora Market - Poblacion Core')
-    expect(wrapper.text()).toContain('DSP-7016-883')
+    expect(wrapper.text()).toContain('Clarisse Abella')
+    expect(wrapper.text()).toContain('₱60.00')
+    expect(wrapper.text()).toContain('Driver at pickup')
+    expect(wrapper.text()).toContain('1 free · 1 on a trip')
+    expect(wrapper.text()).toContain('Danilo Mendoza')
+    expect(wrapper.text()).toContain('Available')
+    expect(wrapper.text()).not.toContain('Offline Olive')
+    expect(wrapper.text()).not.toContain('Assign Driver')
+  })
 
-    const adjustBtn = wrapper.findAll('button').find((b) => b.text().includes('Adjust'))
-    expect(adjustBtn).toBeDefined()
-    await adjustBtn!.trigger('click')
+  it('says when nothing is happening', async () => {
+    installFakeTripsServer()
+    const wrapper = mount(DispatchPage)
+    await flushPromises()
 
-    const surgeTrigger = wrapper.find('button[aria-label="Select surge zone multiplier"]')
-    expect(surgeTrigger.exists()).toBe(true)
-    await surgeTrigger.trigger('click')
-
-    const opt16 = wrapper.findAll('[role="option"]').find((o) => o.text().includes('1.6x'))
-    expect(opt16).toBeDefined()
-    await opt16!.trigger('click')
-
-    await wrapper.find('form').trigger('submit.prevent')
-    expect(wrapper.text()).toContain('1.6x')
-
-    const assignBtn = wrapper.findAll('button').find((b) => b.text().includes('Assign Driver'))
-    expect(assignBtn).toBeDefined()
-    await assignBtn!.trigger('click')
-
-    expect(wrapper.text()).toContain('Manual Dispatch · DSP-7016-883')
-    await wrapper.find('form').trigger('submit.prevent')
-
-    expect(wrapper.text()).toContain('Manually dispatched')
+    expect(wrapper.text()).toContain('No rider is waiting right now.')
+    expect(wrapper.text()).toContain('No ride is underway right now.')
+    expect(wrapper.text()).toContain('No driver is online right now.')
   })
 })
