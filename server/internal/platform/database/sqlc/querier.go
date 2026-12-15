@@ -96,6 +96,7 @@ type Querier interface {
 	IsDriverVerified(ctx context.Context, id int32) (bool, error)
 	ListActiveBidSessions(ctx context.Context, expiresAt pgtype.Timestamptz) ([]BidSession, error)
 	ListActiveRidesForDriver(ctx context.Context, driverID pgtype.Int4) ([]ListActiveRidesForDriverRow, error)
+	ListAdminDriverDocuments(ctx context.Context, arg ListAdminDriverDocumentsParams) ([]ListAdminDriverDocumentsRow, error)
 	ListAdminOverviewBuckets(ctx context.Context, arg ListAdminOverviewBucketsParams) ([]ListAdminOverviewBucketsRow, error)
 	ListBidOffersBySession(ctx context.Context, sessionID int32) ([]BidOffer, error)
 	ListChatMessagesBefore(ctx context.Context, arg ListChatMessagesBeforeParams) ([]ChatMessage, error)

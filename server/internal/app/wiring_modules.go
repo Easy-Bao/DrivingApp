@@ -324,9 +324,10 @@ func buildApplicationModules(dependencies httpRouterDependencies) applicationMod
 	})
 	adminRouter := adminhttp.NewRouter(adminhttp.RouterDependencies{
 		Services: adminhttp.Services{
-			Stats:    adminapp.NewStatsService(statsReader),
-			Accounts: adminapp.NewAccountService(statsReader),
-			Overview: adminapp.NewOverviewService(statsReader, config.ReportingLocation),
+			Stats:     adminapp.NewStatsService(statsReader),
+			Accounts:  adminapp.NewAccountService(statsReader),
+			Overview:  adminapp.NewOverviewService(statsReader, config.ReportingLocation),
+			Documents: adminapp.NewDocumentService(statsReader),
 		},
 		Verifier:   verifier,
 		Authorizer: adminAuthorizer,
