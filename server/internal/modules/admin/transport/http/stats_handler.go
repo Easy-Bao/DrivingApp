@@ -8,25 +8,28 @@ import (
 )
 
 type Services struct {
-	Stats     *adminapp.StatsService
-	Accounts  *adminapp.AccountService
-	Overview  *adminapp.OverviewService
-	Documents *adminapp.DocumentService
+	Stats        *adminapp.StatsService
+	Accounts     *adminapp.AccountService
+	Overview     *adminapp.OverviewService
+	Documents    *adminapp.DocumentService
+	Applications *adminapp.ApplicationService
 }
 
 type Handler struct {
-	service   *adminapp.StatsService
-	accounts  *adminapp.AccountService
-	overview  *adminapp.OverviewService
-	documents *adminapp.DocumentService
+	service      *adminapp.StatsService
+	accounts     *adminapp.AccountService
+	overview     *adminapp.OverviewService
+	documents    *adminapp.DocumentService
+	applications *adminapp.ApplicationService
 }
 
 func NewHandler(services Services) *Handler {
 	return &Handler{
-		service:   services.Stats,
-		accounts:  services.Accounts,
-		overview:  services.Overview,
-		documents: services.Documents,
+		service:      services.Stats,
+		accounts:     services.Accounts,
+		overview:     services.Overview,
+		documents:    services.Documents,
+		applications: services.Applications,
 	}
 }
 

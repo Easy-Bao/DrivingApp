@@ -36,4 +36,6 @@ func (router *Router) RegisterRoutes(mux chi.Router) {
 	admin.Get(api.V1Prefix+"/admin/stats", router.handler.Stats)
 	admin.Get(api.V1Prefix+"/admin/overview", router.handler.Overview)
 	admin.Get(api.V1Prefix+"/admin/documents/queue", router.handler.DriverDocuments)
+	admin.Get(api.V1Prefix+"/admin/driver-applications", router.handler.DriverApplications)
+	admin.Get(api.V1Prefix+"/admin/driver-applications/{id}", router.handler.DriverApplication)
 }

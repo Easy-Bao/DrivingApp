@@ -15,4 +15,5 @@ type Store interface {
 	AccountReader
 	OverviewReader
 	DocumentReader
+	ApplicationReader
 }
