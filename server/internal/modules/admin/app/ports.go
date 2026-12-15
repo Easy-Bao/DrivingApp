@@ -20,4 +20,5 @@ type Store interface {
 	TripReader
 	SafetyStore
 	PaymentStore
+	ReviewStore
 }

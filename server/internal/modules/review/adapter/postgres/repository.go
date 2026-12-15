@@ -286,6 +286,10 @@ func fromPostgresReview(item databasepostgres.ListDriverReviewsRow) (domain.Revi
 	if !item.CreatedAt.Valid {
 		return domain.Review{}, errors.New("review creation time is null")
 	}
+	comment := pgutil.TextValue(item.Comment)
+	if item.CommentHidden {
+		comment = ""
+	}
 	return domain.Review{
 		ID:            int(item.ID),
 		RideID:        optionalID(item.RideID),
@@ -293,7 +297,7 @@ func fromPostgresReview(item databasepostgres.ListDriverReviewsRow) (domain.Revi
 		PassengerID:   int(item.PassengerID),
 		PassengerName: item.PassengerName,
 		Rating:        item.Rating,
-		Comment:       pgutil.TextValue(item.Comment),
+		Comment:       comment,
 		CreatedAt:     item.CreatedAt.Time.UTC().Format(time.RFC3339Nano),
 	}, nil
 }

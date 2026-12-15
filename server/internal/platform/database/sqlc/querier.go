@@ -85,6 +85,7 @@ type Querier interface {
 	GetPassengerReviewByRide(ctx context.Context, rideID int32) (PassengerReview, error)
 	GetPrivateObjectByStorageKey(ctx context.Context, storageKey string) (GetPrivateObjectByStorageKeyRow, error)
 	GetReviewByRide(ctx context.Context, rideID pgtype.Int4) (Review, error)
+	GetReviewComment(ctx context.Context, reviewID int32) (string, error)
 	GetRideByBidSessionID(ctx context.Context, bidSessionID pgtype.Int4) (GetRideByBidSessionIDRow, error)
 	GetRideByID(ctx context.Context, id int32) (GetRideByIDRow, error)
 	GetRideReportByReporterCategory(ctx context.Context, arg GetRideReportByReporterCategoryParams) (RideReport, error)
@@ -95,6 +96,7 @@ type Querier interface {
 	HasActiveBidSession(ctx context.Context, arg HasActiveBidSessionParams) (bool, error)
 	HasActivePassengerRide(ctx context.Context, passengerID int32) (bool, error)
 	HasPendingBidOffer(ctx context.Context, arg HasPendingBidOfferParams) (bool, error)
+	HideReviewComment(ctx context.Context, arg HideReviewCommentParams) error
 	InsertChatMessage(ctx context.Context, arg InsertChatMessageParams) error
 	IsDriverVerified(ctx context.Context, id int32) (bool, error)
 	ListActiveBidSessions(ctx context.Context, expiresAt pgtype.Timestamptz) ([]BidSession, error)
@@ -108,6 +110,7 @@ type Querier interface {
 	ListAdminDrivers(ctx context.Context, arg ListAdminDriversParams) ([]ListAdminDriversRow, error)
 	ListAdminEmergencyStops(ctx context.Context, rowLimit int32) ([]ListAdminEmergencyStopsRow, error)
 	ListAdminOverviewBuckets(ctx context.Context, arg ListAdminOverviewBucketsParams) ([]ListAdminOverviewBucketsRow, error)
+	ListAdminReviews(ctx context.Context, rowLimit int32) ([]ListAdminReviewsRow, error)
 	ListAdminRiders(ctx context.Context, rowLimit int32) ([]ListAdminRidersRow, error)
 	ListAdminSafetyReports(ctx context.Context, rowLimit int32) ([]ListAdminSafetyReportsRow, error)
 	ListAdminSettlements(ctx context.Context, arg ListAdminSettlementsParams) ([]ListAdminSettlementsRow, error)
@@ -176,6 +179,7 @@ type Querier interface {
 	RequireDriverVehicleReview(ctx context.Context, driverID int32) error
 	ResolveEmergencyStop(ctx context.Context, arg ResolveEmergencyStopParams) (int64, error)
 	ResolveSettlement(ctx context.Context, arg ResolveSettlementParams) (int32, error)
+	RestoreReviewComment(ctx context.Context, reviewID int32) (int64, error)
 	ReviewCancelledRide(ctx context.Context, arg ReviewCancelledRideParams) (int32, error)
 	ReviewDriverDocument(ctx context.Context, arg ReviewDriverDocumentParams) (DriverDocument, error)
 	// A rotation leaves one live session per family. Siblings minted by a

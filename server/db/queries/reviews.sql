@@ -16,10 +16,12 @@ SELECT
     END::text AS passenger_name,
     review.rating,
     review.comment,
-    review.created_at
+    review.created_at,
+    (moderation.review_id IS NOT NULL)::boolean AS comment_hidden
 FROM reviews AS review
 LEFT JOIN users AS user_account ON user_account.id = review.passenger_id
 LEFT JOIN passenger_profiles AS passenger_profile ON passenger_profile.user_id = review.passenger_id
+LEFT JOIN review_moderations AS moderation ON moderation.review_id = review.id
 WHERE review.driver_id = sqlc.arg('driver_id')
 AND (sqlc.narg('before_created_at')::timestamptz IS NULL
        OR (review.created_at, review.id) < (sqlc.narg('before_created_at')::timestamptz, sqlc.arg('before_id')::int))

@@ -17,6 +17,7 @@ type Services struct {
 	Trips        *adminapp.TripService
 	Safety       *adminapp.SafetyService
 	Payments     *adminapp.PaymentService
+	Reviews      *adminapp.ReviewService
 }
 
 type Handler struct {
@@ -29,6 +30,7 @@ type Handler struct {
 	trips        *adminapp.TripService
 	safety       *adminapp.SafetyService
 	payments     *adminapp.PaymentService
+	reviews      *adminapp.ReviewService
 }
 
 func NewHandler(services Services) *Handler {
@@ -42,6 +44,7 @@ func NewHandler(services Services) *Handler {
 		trips:        services.Trips,
 		safety:       services.Safety,
 		payments:     services.Payments,
+		reviews:      services.Reviews,
 	}
 }
 

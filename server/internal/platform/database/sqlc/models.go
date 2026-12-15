@@ -185,6 +185,13 @@ type Review struct {
 	CreatedAt     pgtype.Timestamptz `db:"created_at"`
 }
 
+type ReviewModeration struct {
+	ReviewID int32              `db:"review_id"`
+	Reason   string             `db:"reason"`
+	HiddenBy pgtype.Int4        `db:"hidden_by"`
+	HiddenAt pgtype.Timestamptz `db:"hidden_at"`
+}
+
 type Ride struct {
 	ID                         int32              `db:"id"`
 	BookingReference           string             `db:"booking_reference"`

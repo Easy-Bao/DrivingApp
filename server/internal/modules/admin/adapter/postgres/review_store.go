@@ -1,0 +1,98 @@
+package postgres
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"strings"
+	"time"
+
+	adminapp "github.com/Easy-Bao/DrivingApp/server/internal/modules/admin/app"
+	"github.com/Easy-Bao/DrivingApp/server/internal/modules/admin/domain"
+	databasepostgres "github.com/Easy-Bao/DrivingApp/server/internal/platform/database/sqlc"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
+)
+
+var _ adminapp.ReviewStore = (*StatsReader)(nil)
+
+func (reader *StatsReader) Reviews(ctx context.Context, limit int) ([]domain.ManagedReview, error) {
+	if err := reader.validate(); err != nil {
+		return nil, err
+	}
+	rows, err := reader.queries.ListAdminReviews(ctx, int32(min(limit, adminapp.ReviewListLimit+1)))
+	if err != nil {
+		return nil, fmt.Errorf("read reviews: %w", err)
+	}
+	reviews := make([]domain.ManagedReview, 0, len(rows))
+	for _, row := range rows {
+		reviews = append(reviews, domain.ManagedReview{
+			Kind:         domain.ReviewKind(row.Kind),
+			ID:           int(row.ID),
+			RideID:       int(row.RideID),
+			Reference:    row.Reference,
+			AuthorID:     int(row.AuthorID),
+			AuthorName:   row.AuthorName,
+			SubjectID:    int(row.SubjectID),
+			SubjectName:  row.SubjectName,
+			Rating:       row.Rating,
+			Comment:      row.Comment,
+			CreatedAt:    row.CreatedAt.Time,
+			Hidden:       row.Hidden,
+			HiddenReason: row.HiddenReason,
+			HiddenAt:     optionalTime(row.HiddenAt),
+			HiddenByName: row.HiddenByName,
+		})
+	}
+	return reviews, nil
+}
+
+func (reader *StatsReader) HideReviewComment(
+	ctx context.Context,
+	reviewID int,
+	adminID int,
+	reason string,
+	at time.Time,
+) error {
+	if err := reader.validate(); err != nil {
+		return err
+	}
+	comment, err := reader.queries.GetReviewComment(ctx, int32(reviewID))
+	if errors.Is(err, pgx.ErrNoRows) {
+		return domain.ErrReviewNotFound
+	}
+	if err != nil {
+		return fmt.Errorf("read review comment: %w", err)
+	}
+	if strings.TrimSpace(comment) == "" {
+		return domain.ErrReviewHasNoComment
+	}
+	if err := reader.queries.HideReviewComment(ctx, databasepostgres.HideReviewCommentParams{
+		ReviewID: int32(reviewID),
+		Reason:   reason,
+		HiddenBy: adminReference(adminID),
+		HiddenAt: pgtype.Timestamptz{Time: at, Valid: true},
+	}); err != nil {
+		return fmt.Errorf("record hidden review comment: %w", err)
+	}
+	return nil
+}
+
+func (reader *StatsReader) RestoreReviewComment(ctx context.Context, reviewID int) error {
+	if err := reader.validate(); err != nil {
+		return err
+	}
+	restored, err := reader.queries.RestoreReviewComment(ctx, int32(reviewID))
+	if err != nil {
+		return fmt.Errorf("restore review comment: %w", err)
+	}
+	if restored > 0 {
+		return nil
+	}
+	if _, err := reader.queries.GetReviewComment(ctx, int32(reviewID)); errors.Is(err, pgx.ErrNoRows) {
+		return domain.ErrReviewNotFound
+	} else if err != nil {
+		return fmt.Errorf("read review comment: %w", err)
+	}
+	return domain.ErrReviewNotHidden
+}

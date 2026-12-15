@@ -34,6 +34,24 @@ func TestFromPostgresReviewMapsPassengerDetails(t *testing.T) {
 	}
 }
 
+func TestFromPostgresReviewDropsHiddenComment(t *testing.T) {
+	review, err := fromPostgresReview(databasepostgres.ListDriverReviewsRow{
+		ID:            20,
+		DriverID:      7,
+		PassengerID:   11,
+		Rating:        1,
+		Comment:       pgtype.Text{String: "abusive words", Valid: true},
+		CreatedAt:     pgtype.Timestamptz{Time: time.Date(2026, time.January, 2, 3, 4, 5, 0, time.UTC), Valid: true},
+		CommentHidden: true,
+	})
+	if err != nil {
+		t.Fatalf("fromPostgresReview() error = %v", err)
+	}
+	if review.Comment != "" || review.Rating != 1 {
+		t.Fatalf("mapped review = %+v", review)
+	}
+}
+
 func TestFromPostgresCreatedReviewPreservesNullableRideID(t *testing.T) {
 	review, err := fromPostgresCreatedReview(databasepostgres.Review{
 		ID:          31,

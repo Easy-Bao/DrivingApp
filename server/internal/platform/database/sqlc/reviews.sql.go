@@ -242,10 +242,12 @@ SELECT
     END::text AS passenger_name,
     review.rating,
     review.comment,
-    review.created_at
+    review.created_at,
+    (moderation.review_id IS NOT NULL)::boolean AS comment_hidden
 FROM reviews AS review
 LEFT JOIN users AS user_account ON user_account.id = review.passenger_id
 LEFT JOIN passenger_profiles AS passenger_profile ON passenger_profile.user_id = review.passenger_id
+LEFT JOIN review_moderations AS moderation ON moderation.review_id = review.id
 WHERE review.driver_id = $1
 AND ($2::timestamptz IS NULL
        OR (review.created_at, review.id) < ($2::timestamptz, $3::int))
@@ -271,6 +273,7 @@ type ListDriverReviewsRow struct {
 	Rating        float64            `db:"rating"`
 	Comment       pgtype.Text        `db:"comment"`
 	CreatedAt     pgtype.Timestamptz `db:"created_at"`
+	CommentHidden bool               `db:"comment_hidden"`
 }
 
 func (q *Queries) ListDriverReviews(ctx context.Context, arg ListDriverReviewsParams) ([]ListDriverReviewsRow, error) {
@@ -297,6 +300,7 @@ func (q *Queries) ListDriverReviews(ctx context.Context, arg ListDriverReviewsPa
 			&i.Rating,
 			&i.Comment,
 			&i.CreatedAt,
+			&i.CommentHidden,
 		); err != nil {
 			return nil, err
 		}
