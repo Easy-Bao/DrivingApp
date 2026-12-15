@@ -21,7 +21,23 @@ import {
 } from '@/shared'
 
 const timeframe = ref<DashboardTimeframe>('today')
-const { activeDataset, totalTrips, totalRevenuePhp, kpis } = useOverviewMetrics(timeframe)
+const {
+  activeDataset,
+  hasData,
+  totalTrips,
+  totalRevenuePhp,
+  kpis,
+  loading,
+  error,
+  updatedAt,
+  refresh,
+} = useOverviewMetrics(timeframe)
+
+const updatedLabel = computed(() =>
+  updatedAt.value
+    ? `Updated ${updatedAt.value.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`
+    : '',
+)
 
 const timeframeOptions = [
   { label: 'Today', value: 'today' },
@@ -64,11 +80,35 @@ const {
         </template>
       </PageHeader>
 
-      <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
+      <div
+        v-if="error"
+        role="alert"
+        class="surface-card px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-sm text-rose-800 bg-rose-50 ring-1 ring-inset ring-rose-200"
+      >
+        <span>{{ error }}</span>
+        <button
+          type="button"
+          class="h-8 px-3 rounded-lg text-xs font-semibold bg-white ring-1 ring-inset ring-rose-200 hover:bg-rose-100 transition-colors"
+          :disabled="loading"
+          @click="refresh()"
+        >
+          {{ loading ? 'Retrying…' : 'Try again' }}
+        </button>
+      </div>
+
+      <p v-if="updatedLabel" class="text-xs text-neutral-500 -mt-3" aria-live="polite">
+        {{ updatedLabel }} · refreshes every 30 seconds
+      </p>
+
+      <div
+        class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4"
+        :aria-busy="loading && !hasData"
+      >
         <div v-for="kpi in kpis" :key="kpi.key" class="surface-card p-5 flex flex-col gap-3">
           <div class="flex items-center justify-between gap-2">
             <span class="text-[13px] font-medium text-neutral-500">{{ kpi.label }}</span>
             <span
+              v-if="hasData && kpi.change"
               class="text-xs font-semibold tabular-nums"
               :class="kpi.change.startsWith('-') ? 'text-rose-700' : 'text-emerald-700'"
             >
@@ -84,7 +124,7 @@ const {
             <div
               class="text-[26px] sm:text-[28px] font-semibold tracking-tight leading-none text-neutral-950 tabular-nums"
             >
-              {{ kpi.value }}
+              {{ hasData ? kpi.value : '—' }}
             </div>
             <div class="text-xs text-neutral-500 mt-2">{{ kpi.comparisonLabel }}</div>
           </motion.div>

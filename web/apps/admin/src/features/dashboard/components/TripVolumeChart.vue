@@ -37,7 +37,12 @@ watch(
 
 const peakIndex = computed(() => findPeakBucketIndex(props.series, activeMetric.value))
 const activeSelectionIndex = computed(() => hoveredIndex.value ?? pinnedIndex.value)
-const highlightedIndex = computed(() => activeSelectionIndex.value ?? peakIndex.value)
+const hasActivity = computed(() =>
+  props.series.some((bucket) => bucket.trips > 0 || bucket.revenuePhp > 0),
+)
+const highlightedIndex = computed(
+  () => activeSelectionIndex.value ?? (hasActivity.value ? peakIndex.value : -1),
+)
 const highlightedBucket = computed(() => props.series[highlightedIndex.value] ?? null)
 
 function togglePinnedBucket(index: number) {

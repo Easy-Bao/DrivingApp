@@ -27,6 +27,12 @@ export { useSafeBack } from '@/shared/composables/use-safe-back'
 export { useSafeRouteParam } from '@/shared/composables/use-safe-route-param'
 export { useClipboardCopy } from '@/shared/composables/use-clipboard-copy'
 export { useToast } from '@/shared/composables/use-toast'
+export {
+  describeLoadError,
+  useLiveResource,
+  type LiveResource,
+  type LiveResourceOptions,
+} from '@/shared/composables/use-live-resource'
 export { getInitials } from '@/shared/utils/text'
 export {
   getDaysUntilIsoDate,

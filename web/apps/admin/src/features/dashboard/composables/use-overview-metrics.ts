@@ -1,46 +1,63 @@
 import { computed, type Ref } from 'vue'
-import { DASHBOARD_DATASETS } from '@/features/dashboard/data/overview.seed'
-import type { DashboardKpi, DashboardTimeframe } from '@/features/dashboard/types'
-import { formatCentavos } from '@/shared'
+import { fetchOverview } from '@/features/dashboard/data/overview-api'
+import { toDashboardDataset } from '@/features/dashboard/domain/overview-dataset'
+import type { DashboardDataset, DashboardKpi, DashboardTimeframe } from '@/features/dashboard/types'
+import { formatCentavos, useLiveResource } from '@/shared'
+
+export const OVERVIEW_REFRESH_MS = 30_000
+
+const EMPTY_DATASET: DashboardDataset = {
+  comparisonLabel: '',
+  totalTrips: 0,
+  tripsDelta: '',
+  activeRides: 0,
+  onlineDrivers: 0,
+  driversWithTrips: 0,
+  revenueCentavos: 0,
+  revenueDelta: '',
+  completionRate: '—',
+  completionDelta: '',
+  series: [],
+  bookingMix: [],
+  statusMix: [],
+}
 
 export function useOverviewMetrics(timeframe: Ref<DashboardTimeframe>) {
-  const activeDataset = computed(() => DASHBOARD_DATASETS[timeframe.value])
+  const overview = useLiveResource(() => fetchOverview(timeframe.value), {
+    intervalMs: OVERVIEW_REFRESH_MS,
+    deps: [timeframe],
+    fallbackError: 'Unable to load the overview. Check your connection and try again.',
+  })
 
-  const totalTrips = computed(() =>
-    activeDataset.value.series.reduce((sum, bucket) => sum + bucket.trips, 0),
+  const activeDataset = computed<DashboardDataset>(() =>
+    overview.data.value ? toDashboardDataset(overview.data.value) : EMPTY_DATASET,
   )
-
-  const totalRevenueCentavos = computed(() =>
-    activeDataset.value.series.reduce(
-      (sum, bucket) => sum + Math.round(bucket.revenuePhp * 100),
-      0,
-    ),
-  )
-
+  const hasData = computed(() => overview.data.value !== null)
+  const totalTrips = computed(() => activeDataset.value.totalTrips)
+  const totalRevenueCentavos = computed(() => activeDataset.value.revenueCentavos)
   const totalRevenuePhp = computed(() => totalRevenueCentavos.value / 100)
 
   const kpis = computed<DashboardKpi[]>(() => {
     const data = activeDataset.value
-    const isToday = timeframe.value === 'today'
     return [
       {
         key: 'rides',
-        label: isToday ? 'Active Rides' : 'Total Trips',
-        value: data.activeRides.toLocaleString(),
-        change: data.ridesDelta,
+        label: timeframe.value === 'today' ? 'Trips Today' : 'Total Trips',
+        value: data.totalTrips.toLocaleString(),
+        change: data.tripsDelta,
         comparisonLabel: data.comparisonLabel,
       },
       {
         key: 'drivers',
         label: 'Online Drivers',
-        value: data.activeDrivers.toLocaleString(),
-        change: data.driverDelta,
-        comparisonLabel: data.comparisonLabel,
+        value: data.onlineDrivers.toLocaleString(),
+        change: '',
+        comparisonLabel: `${data.activeRides.toLocaleString()} trips in progress now`,
       },
       {
         key: 'revenue',
         label: 'Trip Revenue',
-        value: formatCentavos(totalRevenueCentavos.value),
+        value: formatCentavos(data.revenueCentavos),
         change: data.revenueDelta,
         comparisonLabel: data.comparisonLabel,
       },
@@ -56,9 +73,14 @@ export function useOverviewMetrics(timeframe: Ref<DashboardTimeframe>) {
 
   return {
     activeDataset,
+    hasData,
     totalTrips,
     totalRevenueCentavos,
     totalRevenuePhp,
     kpis,
+    loading: overview.loading,
+    error: overview.error,
+    updatedAt: overview.updatedAt,
+    refresh: overview.refresh,
   }
 }

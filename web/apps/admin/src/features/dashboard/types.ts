@@ -27,13 +27,15 @@ export interface StatusMetric {
 
 export interface DashboardDataset {
   comparisonLabel: string
+  totalTrips: number
+  tripsDelta: string
   activeRides: number
-  ridesDelta: string
-  activeDrivers: number
-  driverDelta: string
+  onlineDrivers: number
+  driversWithTrips: number
+  revenueCentavos: number
+  revenueDelta: string
   completionRate: string
   completionDelta: string
-  revenueDelta: string
   series: readonly VolumeBucket[]
   bookingMix: readonly BookingSlice[]
   statusMix: readonly StatusMetric[]

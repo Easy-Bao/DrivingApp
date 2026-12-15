@@ -25,7 +25,21 @@ export {
   type PlotBounds,
 } from '@/features/dashboard/domain/chart-geometry'
 
-export { useOverviewMetrics } from '@/features/dashboard/composables/use-overview-metrics'
+export {
+  OVERVIEW_REFRESH_MS,
+  useOverviewMetrics,
+} from '@/features/dashboard/composables/use-overview-metrics'
+export {
+  completionRate,
+  formatChange,
+  toDashboardDataset,
+} from '@/features/dashboard/domain/overview-dataset'
+export {
+  fetchOverview,
+  type OverviewBucketPayload,
+  type OverviewPayload,
+  type OverviewTotalsPayload,
+} from '@/features/dashboard/data/overview-api'
 
 export { default as FleetDistributionCard } from '@/features/dashboard/components/FleetDistributionCard.vue'
 export { default as TripVolumeChart } from '@/features/dashboard/components/TripVolumeChart.vue'
