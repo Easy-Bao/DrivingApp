@@ -5,6 +5,7 @@ import {
   ConfirmDialog,
   EmptyTableRow,
   LoadErrorBanner,
+  LoadMoreFooter,
   ModalDialog,
   PageHeader,
   SearchField,
@@ -20,32 +21,35 @@ import {
 } from '@/shared'
 import { useRiders, type RiderRecord, type RiderStanding } from '@/features/users'
 
-const { riders, hasMore, loaded, loading, error, refresh, suspendRider, reactivateRider } =
-  useRiders()
+const searchQuery = ref('')
+const {
+  riders,
+  hasMore,
+  canLoadMore,
+  loadingMore,
+  loadMoreError,
+  searching,
+  loaded,
+  loading,
+  error,
+  refresh,
+  loadMore,
+  suspendRider,
+  reactivateRider,
+} = useRiders({ search: searchQuery })
 const submitting = ref(false)
 
-const searchQuery = ref('')
 const standingFilter = ref<'ALL' | RiderStanding>('ALL')
 const { message: toastMessage, tone: toastTone, showToast, dismissToast } = useToast('info')
 const inspectedRider = ref<RiderRecord | null>(null)
 const pendingStatusRider = ref<RiderRecord | null>(null)
 const statusReason = ref('')
 
-const filteredRiders = computed(() => {
-  const query = searchQuery.value.trim().toLowerCase()
-  return riders.value.filter((rider) => {
-    if (standingFilter.value !== 'ALL' && rider.standing !== standingFilter.value) {
-      return false
-    }
-    if (!query) return true
-    return (
-      rider.id.toLowerCase().includes(query) ||
-      rider.name.toLowerCase().includes(query) ||
-      rider.phone.toLowerCase().includes(query) ||
-      rider.email.toLowerCase().includes(query)
-    )
-  })
-})
+const filteredRiders = computed(() =>
+  standingFilter.value === 'ALL'
+    ? riders.value
+    : riders.value.filter((rider) => rider.standing === standingFilter.value),
+)
 
 const hasActiveFilters = computed(() =>
   Boolean(searchQuery.value.trim() || standingFilter.value !== 'ALL'),
@@ -141,7 +145,10 @@ async function confirmStandingUpdate() {
       </div>
 
       <div class="overflow-x-auto">
-        <table class="w-full min-w-[820px] text-left text-xs" :aria-busy="loading && !loaded">
+        <table
+          class="w-full min-w-[820px] text-left text-xs"
+          :aria-busy="searching || (loading && !loaded)"
+        >
           <thead class="bg-neutral-50 text-neutral-500 uppercase border-b border-neutral-100">
             <tr>
               <th class="py-3 px-4">ID</th>
@@ -208,7 +215,7 @@ async function confirmStandingUpdate() {
             <EmptyTableRow
               v-if="paginatedItems.length === 0"
               :colspan="9"
-              :title="loaded ? 'No matching riders' : 'Loading riders…'"
+              :title="loaded && !searching ? 'No matching riders' : 'Loading riders…'"
               :show-reset="hasActiveFilters"
               @reset="resetFilters"
             />
@@ -220,6 +227,14 @@ async function confirmStandingUpdate() {
         v-model:current-page="currentPage"
         :total-items="filteredRiders.length"
         :items-per-page="itemsPerPage"
+      />
+      <LoadMoreFooter
+        :can-load-more="canLoadMore"
+        :loading="loadingMore"
+        :error="loadMoreError"
+        :shown-count="riders.length"
+        noun="riders"
+        @load-more="loadMore()"
       />
     </div>
 

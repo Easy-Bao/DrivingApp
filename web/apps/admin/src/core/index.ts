@@ -1,5 +1,6 @@
 export { env } from '@/core/config/env'
 export { HttpClientError, httpClient, httpRequest, resolveApiUrl } from '@/core/http/http-client'
+export { withListQuery, type ListPagePayload, type ListPageRequest } from '@/core/http/list-query'
 export {
   getAuthSession,
   isSessionAuthenticated,

@@ -47,4 +47,47 @@ describe('users/drivers page', () => {
     expect(wrapper.text()).toContain('Offline in tests.')
     expect(wrapper.text()).not.toContain('Brandon Lee')
   })
+
+  it('loads older drivers on request and keeps them current after a suspension', async () => {
+    const server = installFakeAccountsServer(
+      {
+        drivers: [
+          driverPayload(),
+          driverPayload({ id: 3, name: 'Danilo Mendoza', plate_number: 'ZZZ-111' }),
+        ],
+      },
+      1,
+    )
+    const wrapper = mount(DriversPage)
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('Brandon Lee')
+    expect(wrapper.text()).not.toContain('Danilo Mendoza')
+    expect(wrapper.text()).toContain('Showing 1 drivers. Older ones are available.')
+
+    await wrapper
+      .findAll('button')
+      .find((b) => b.text() === 'Load more')!
+      .trigger('click')
+    await flushPromises()
+    expect(server.requests[server.requests.length - 1]).toMatchObject({
+      kind: 'drivers',
+      cursor: '32',
+    })
+    expect(wrapper.text()).toContain('Danilo Mendoza')
+    expect(wrapper.findAll('button').some((b) => b.text() === 'Load more')).toBe(false)
+
+    const suspendButtons = wrapper.findAll('button').filter((b) => b.text().trim() === 'Suspend')
+    await suspendButtons[1]!.trigger('click')
+    await wrapper.find('textarea').setValue('Expired papers.')
+    await wrapper
+      .findAll('button')
+      .find((b) => b.text().includes('Suspend Driver'))!
+      .trigger('click')
+    await flushPromises()
+
+    expect(server.accounts.drivers.get(3)?.account_status).toBe('suspended')
+    expect(wrapper.text()).toContain('Danilo Mendoza')
+    expect(wrapper.findAll('button').some((b) => b.text().trim() === 'Reactivate')).toBe(true)
+  })
 })

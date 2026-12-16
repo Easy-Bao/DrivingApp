@@ -67,7 +67,9 @@ export function installFakeAccountsServer(
     riders?: ManagedRiderPayload[]
     operators?: OperatorPayload[]
   } = {},
+  pageSize = 200,
 ) {
+  const requests: { kind: AccountKind; search: string; cursor: string }[] = []
   const accounts = {
     drivers: new Map((initial.drivers ?? []).map((item) => [item.id, structuredClone(item)])),
     riders: new Map((initial.riders ?? []).map((item) => [item.id, structuredClone(item)])),
@@ -77,12 +79,30 @@ export function installFakeAccountsServer(
     new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
 
   const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-    const path = new URL(String(input), 'http://localhost').pathname.replace(/^\/api/, '')
+    const url = new URL(String(input), 'http://localhost')
+    const path = url.pathname.replace(/^\/api/, '')
     const method = (init?.method ?? 'GET').toUpperCase()
     const list = /^\/v1\/admin\/(drivers|riders|operators)$/.exec(path)
     if (method === 'GET' && list) {
       const kind = list[1] as AccountKind
-      return json({ items: [...accounts[kind].values()], has_more: false })
+      const search = (url.searchParams.get('q') ?? '').toLowerCase()
+      const cursor = url.searchParams.get('cursor') ?? ''
+      requests.push({ kind, search, cursor })
+      const matches = [...accounts[kind].values()].filter(
+        (account) =>
+          !search ||
+          [account.name, account.email, account.phone].some((field) =>
+            field.toLowerCase().includes(search),
+          ),
+      )
+      const start = cursor ? matches.findIndex((account) => String(account.id) === cursor) + 1 : 0
+      const items = matches.slice(start, start + pageSize)
+      const hasMore = start + pageSize < matches.length
+      return json({
+        items,
+        has_more: hasMore,
+        next_cursor: hasMore ? String(items[items.length - 1]!.id) : '',
+      })
     }
     const action = /^\/v1\/admin\/(drivers|riders|operators)\/(\d+)\/(suspend|reactivate)$/.exec(
       path,
@@ -116,5 +136,5 @@ export function installFakeAccountsServer(
     return json({ message: 'Offline in tests.' }, 503)
   })
   vi.stubGlobal('fetch', fetchMock)
-  return { accounts, fetchMock }
+  return { accounts, fetchMock, requests }
 }

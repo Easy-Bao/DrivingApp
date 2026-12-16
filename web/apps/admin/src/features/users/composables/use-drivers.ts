@@ -1,21 +1,26 @@
-import { computed } from 'vue'
+import { computed, type Ref } from 'vue'
 import { fetchDrivers, reactivateAccount, suspendAccount } from '@/features/users/data/accounts-api'
 import { toDriverRecord } from '@/features/users/domain/accounts'
 import type { DriverRecord } from '@/features/users/types'
-import { actionFailure, attemptAction, useSharedLiveResource, type ActionResult } from '@/shared'
+import { actionFailure, attemptAction, usePagedList, type ActionResult } from '@/shared'
 
 export const ACCOUNTS_REFRESH_MS = 30_000
 
 type AccountActionResult = ActionResult<{ message: string }>
 
-export function useDrivers() {
-  const resource = useSharedLiveResource('drivers', fetchDrivers, {
+export interface DriverListOptions {
+  search?: Ref<string>
+}
+
+export function useDrivers(options: DriverListOptions = {}) {
+  const list = usePagedList(fetchDrivers, {
+    sharedKey: 'drivers',
+    idOf: (driver) => driver.id,
+    search: options.search,
     intervalMs: ACCOUNTS_REFRESH_MS,
     fallbackError: 'Unable to load drivers. Check your connection and try again.',
   })
-  const drivers = computed<DriverRecord[]>(() =>
-    (resource.data.value?.items ?? []).map(toDriverRecord),
-  )
+  const drivers = computed<DriverRecord[]>(() => list.items.value.map(toDriverRecord))
 
   async function suspendDriver(driver: DriverRecord, reason: string): Promise<AccountActionResult> {
     const trimmed = reason.trim()
@@ -25,7 +30,7 @@ export function useDrivers() {
       'Unable to suspend this driver. Try again.',
     )
     if (!attempt.ok) return attempt
-    await resource.refresh()
+    await list.refresh()
     return { ok: true, message: `${driver.name} is suspended and signed out.` }
   }
 
@@ -35,17 +40,22 @@ export function useDrivers() {
       'Unable to reactivate this driver. Try again.',
     )
     if (!attempt.ok) return attempt
-    await resource.refresh()
+    await list.refresh()
     return { ok: true, message: `${driver.name} can sign in again.` }
   }
 
   return {
     drivers,
-    hasMore: computed(() => resource.data.value?.has_more ?? false),
-    loaded: computed(() => resource.data.value !== null),
-    loading: resource.loading,
-    error: resource.error,
-    refresh: resource.refresh,
+    hasMore: list.hasMore,
+    canLoadMore: list.canLoadMore,
+    loadingMore: list.loadingMore,
+    loadMoreError: list.loadMoreError,
+    searching: list.searching,
+    loaded: list.loaded,
+    loading: list.loading,
+    error: list.error,
+    refresh: list.refresh,
+    loadMore: list.loadMore,
     suspendDriver,
     reactivateDriver,
   }

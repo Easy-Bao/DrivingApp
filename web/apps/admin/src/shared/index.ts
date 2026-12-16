@@ -15,6 +15,7 @@ export {
 export { default as PageHeader } from '@/shared/layout/PageHeader.vue'
 export { default as EmptyTableRow } from '@/shared/table/EmptyTableRow.vue'
 export { default as TablePagination } from '@/shared/table/TablePagination.vue'
+export { default as LoadMoreFooter } from '@/shared/table/LoadMoreFooter.vue'
 export { default as SortableHeader } from '@/shared/table/SortableHeader.vue'
 export {
   useDataTable,
@@ -28,6 +29,13 @@ export { useSafeBack } from '@/shared/composables/use-safe-back'
 export { useSafeRouteParam } from '@/shared/composables/use-safe-route-param'
 export { useClipboardCopy } from '@/shared/composables/use-clipboard-copy'
 export { useToast } from '@/shared/composables/use-toast'
+export {
+  LOAD_MORE_ERROR,
+  SEARCH_DEBOUNCE_MS,
+  usePagedList,
+  type PagedList,
+  type PagedListOptions,
+} from '@/shared/composables/use-paged-list'
 export {
   resetSharedLiveResourcesForTesting,
   useLiveResource,

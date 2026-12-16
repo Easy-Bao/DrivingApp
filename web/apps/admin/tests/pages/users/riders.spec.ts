@@ -2,10 +2,13 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import RidersPage from '@/pages/users/riders.vue'
 import { installFakeAccountsServer, riderPayload } from '../../support/fake-accounts-server'
+import { waitForSearch } from '../../support/wait-for-search'
 
 describe('RidersPage', () => {
+  let server: ReturnType<typeof installFakeAccountsServer>
+
   beforeEach(() => {
-    installFakeAccountsServer({
+    server = installFakeAccountsServer({
       riders: [
         riderPayload(),
         riderPayload({
@@ -28,6 +31,11 @@ describe('RidersPage', () => {
     expect(wrapper.text()).toContain('₱315.00')
 
     await wrapper.find('input[type="text"]').setValue('mark@')
+    await waitForSearch()
+    expect(server.requests[server.requests.length - 1]).toMatchObject({
+      kind: 'riders',
+      search: 'mark@',
+    })
     expect(wrapper.text()).toContain('Mark Reyes')
     expect(wrapper.text()).not.toContain('Althea Villanueva')
 

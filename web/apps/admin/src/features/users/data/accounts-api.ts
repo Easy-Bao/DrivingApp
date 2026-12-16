@@ -1,4 +1,5 @@
 import { httpClient } from '@/core/http/http-client'
+import { withListQuery, type ListPagePayload, type ListPageRequest } from '@/core/http/list-query'
 
 interface StandingPayload {
   account_status: string
@@ -53,12 +54,20 @@ export interface OperatorPayload extends StandingPayload {
 
 export type ManagedAccountKind = 'drivers' | 'riders' | 'operators'
 
-export function fetchDrivers(): Promise<AccountListPayload<ManagedDriverPayload>> {
-  return httpClient<AccountListPayload<ManagedDriverPayload>>('/v1/admin/drivers')
+export function fetchDrivers(
+  request: ListPageRequest = {},
+): Promise<ListPagePayload<ManagedDriverPayload>> {
+  return httpClient<ListPagePayload<ManagedDriverPayload>>(
+    withListQuery('/v1/admin/drivers', request),
+  )
 }
 
-export function fetchRiders(): Promise<AccountListPayload<ManagedRiderPayload>> {
-  return httpClient<AccountListPayload<ManagedRiderPayload>>('/v1/admin/riders')
+export function fetchRiders(
+  request: ListPageRequest = {},
+): Promise<ListPagePayload<ManagedRiderPayload>> {
+  return httpClient<ListPagePayload<ManagedRiderPayload>>(
+    withListQuery('/v1/admin/riders', request),
+  )
 }
 
 export function fetchOperators(): Promise<AccountListPayload<OperatorPayload>> {

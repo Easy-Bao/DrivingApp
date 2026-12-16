@@ -1,20 +1,25 @@
-import { computed } from 'vue'
+import { computed, type Ref } from 'vue'
 import { fetchRiders, reactivateAccount, suspendAccount } from '@/features/users/data/accounts-api'
 import { toRiderRecord } from '@/features/users/domain/accounts'
 import type { RiderRecord } from '@/features/users/types'
-import { actionFailure, attemptAction, useSharedLiveResource, type ActionResult } from '@/shared'
+import { actionFailure, attemptAction, usePagedList, type ActionResult } from '@/shared'
 import { ACCOUNTS_REFRESH_MS } from '@/features/users/composables/use-drivers'
 
 type AccountActionResult = ActionResult<{ message: string }>
 
-export function useRiders() {
-  const resource = useSharedLiveResource('riders', fetchRiders, {
+export interface RiderListOptions {
+  search?: Ref<string>
+}
+
+export function useRiders(options: RiderListOptions = {}) {
+  const list = usePagedList(fetchRiders, {
+    sharedKey: 'riders',
+    idOf: (rider) => rider.id,
+    search: options.search,
     intervalMs: ACCOUNTS_REFRESH_MS,
     fallbackError: 'Unable to load riders. Check your connection and try again.',
   })
-  const riders = computed<RiderRecord[]>(() =>
-    (resource.data.value?.items ?? []).map(toRiderRecord),
-  )
+  const riders = computed<RiderRecord[]>(() => list.items.value.map(toRiderRecord))
 
   async function suspendRider(rider: RiderRecord, reason: string): Promise<AccountActionResult> {
     const trimmed = reason.trim()
@@ -24,7 +29,7 @@ export function useRiders() {
       'Unable to suspend this rider. Try again.',
     )
     if (!attempt.ok) return attempt
-    await resource.refresh()
+    await list.refresh()
     return { ok: true, message: `${rider.name} is suspended and signed out.` }
   }
 
@@ -34,17 +39,22 @@ export function useRiders() {
       'Unable to reinstate this rider. Try again.',
     )
     if (!attempt.ok) return attempt
-    await resource.refresh()
+    await list.refresh()
     return { ok: true, message: `${rider.name} can book rides again.` }
   }
 
   return {
     riders,
-    hasMore: computed(() => resource.data.value?.has_more ?? false),
-    loaded: computed(() => resource.data.value !== null),
-    loading: resource.loading,
-    error: resource.error,
-    refresh: resource.refresh,
+    hasMore: list.hasMore,
+    canLoadMore: list.canLoadMore,
+    loadingMore: list.loadingMore,
+    loadMoreError: list.loadMoreError,
+    searching: list.searching,
+    loaded: list.loaded,
+    loading: list.loading,
+    error: list.error,
+    refresh: list.refresh,
+    loadMore: list.loadMore,
     suspendRider,
     reactivateRider,
   }

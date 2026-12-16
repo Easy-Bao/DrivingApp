@@ -5,6 +5,7 @@ import {
   ConfirmDialog,
   EmptyTableRow,
   LoadErrorBanner,
+  LoadMoreFooter,
   ModalDialog,
   PageHeader,
   SearchField,
@@ -20,34 +21,35 @@ import {
 } from '@/shared'
 import { useDrivers, type DriverRecord, type DriverStatus } from '@/features/users'
 
-const { drivers, hasMore, loaded, loading, error, refresh, suspendDriver, reactivateDriver } =
-  useDrivers()
+const searchQuery = ref('')
+const {
+  drivers,
+  hasMore,
+  canLoadMore,
+  loadingMore,
+  loadMoreError,
+  searching,
+  loaded,
+  loading,
+  error,
+  refresh,
+  loadMore,
+  suspendDriver,
+  reactivateDriver,
+} = useDrivers({ search: searchQuery })
 const submitting = ref(false)
 
-const searchQuery = ref('')
 const statusFilter = ref<'ALL' | DriverStatus>('ALL')
 const { message: toastMessage, tone: toastTone, showToast, dismissToast } = useToast('info')
 const inspectedDriver = ref<DriverRecord | null>(null)
 const pendingStatusDriver = ref<DriverRecord | null>(null)
 const statusReason = ref('')
 
-const filteredDrivers = computed(() => {
-  const query = searchQuery.value.trim().toLowerCase()
-  return drivers.value.filter((driver) => {
-    if (statusFilter.value !== 'ALL' && driver.status !== statusFilter.value) {
-      return false
-    }
-    if (!query) return true
-    return (
-      driver.id.toLowerCase().includes(query) ||
-      driver.name.toLowerCase().includes(query) ||
-      driver.phone.toLowerCase().includes(query) ||
-      driver.email.toLowerCase().includes(query) ||
-      driver.vehicle.toLowerCase().includes(query) ||
-      driver.plate.toLowerCase().includes(query)
-    )
-  })
-})
+const filteredDrivers = computed(() =>
+  statusFilter.value === 'ALL'
+    ? drivers.value
+    : drivers.value.filter((driver) => driver.status === statusFilter.value),
+)
 
 const hasActiveFilters = computed(() =>
   Boolean(searchQuery.value.trim() || statusFilter.value !== 'ALL'),
@@ -150,7 +152,10 @@ async function confirmStatusUpdate() {
       </div>
 
       <div class="overflow-x-auto">
-        <table class="w-full min-w-[880px] text-left text-xs" :aria-busy="loading && !loaded">
+        <table
+          class="w-full min-w-[880px] text-left text-xs"
+          :aria-busy="searching || (loading && !loaded)"
+        >
           <thead class="bg-neutral-50 text-neutral-500 uppercase border-b border-neutral-100">
             <tr>
               <th class="py-3 px-4">ID</th>
@@ -235,7 +240,7 @@ async function confirmStatusUpdate() {
             <EmptyTableRow
               v-if="paginatedItems.length === 0"
               :colspan="9"
-              :title="loaded ? 'No matching drivers' : 'Loading drivers…'"
+              :title="loaded && !searching ? 'No matching drivers' : 'Loading drivers…'"
               :show-reset="hasActiveFilters"
               @reset="resetFilters"
             />
@@ -247,6 +252,14 @@ async function confirmStatusUpdate() {
         v-model:current-page="currentPage"
         :total-items="filteredDrivers.length"
         :items-per-page="itemsPerPage"
+      />
+      <LoadMoreFooter
+        :can-load-more="canLoadMore"
+        :loading="loadingMore"
+        :error="loadMoreError"
+        :shown-count="drivers.length"
+        noun="drivers"
+        @load-more="loadMore()"
       />
     </div>
 
