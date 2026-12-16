@@ -99,6 +99,10 @@ func writeAdminSetupError(w http.ResponseWriter, err error) {
 		response.Error(w, http.StatusUnprocessableEntity, "Use a password of 8 to 72 characters.")
 	case errors.Is(err, domain.ErrAdminSetupClosed):
 		response.Error(w, http.StatusConflict, "An admin account already exists. Sign in to the console instead.")
+	case errors.Is(err, domain.ErrAdminSetupEmailTaken):
+		response.Error(w, http.StatusConflict, "This email already belongs to an account in the app. Use a different email for the admin.")
+	case errors.Is(err, domain.ErrAdminSetupPhoneTaken):
+		response.Error(w, http.StatusConflict, "This phone number already belongs to an account in the app. Use a different phone number for the admin.")
 	case errors.Is(err, domain.ErrAdminSetupTaken):
 		response.Error(w, http.StatusConflict, "An account with this email or phone number already exists.")
 	default:

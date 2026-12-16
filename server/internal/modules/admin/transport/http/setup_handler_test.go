@@ -34,7 +34,10 @@ func (store *setupStoreStub) CreateFirstAdmin(
 		return 0, domain.ErrAdminSetupClosed
 	}
 	if store.taken[setup.Email] {
-		return 0, domain.ErrAdminSetupTaken
+		return 0, domain.ErrAdminSetupEmailTaken
+	}
+	if store.taken[setup.Phone] {
+		return 0, domain.ErrAdminSetupPhoneTaken
 	}
 	store.admins = append(store.admins, setup)
 	store.hashes = append(store.hashes, passwordHash)
@@ -128,7 +131,7 @@ func TestSetupAdminIsHiddenWithoutAConfiguredToken(t *testing.T) {
 }
 
 func TestSetupAdminRejectsInvalidDetails(t *testing.T) {
-	store := &setupStoreStub{taken: map[string]bool{"taken@example.test": true}}
+	store := &setupStoreStub{taken: map[string]bool{"taken@example.test": true, "+639170000009": true}}
 	mux := setupRouter(store, testSetupToken)
 	for body, want := range map[string]int{
 		`{"email":"nope","name":"Ops","phone":"+639171234567","password":"correct-horse"}`:               http.StatusUnprocessableEntity,
@@ -139,6 +142,20 @@ func TestSetupAdminRejectsInvalidDetails(t *testing.T) {
 	} {
 		if writer := postSetup(mux, testSetupToken, body); writer.Code != want {
 			t.Fatalf("body %s status = %d, want %d", body, writer.Code, want)
+		}
+	}
+}
+
+func TestSetupAdminNamesTheContactThatIsTaken(t *testing.T) {
+	store := &setupStoreStub{taken: map[string]bool{"taken@example.test": true, "+639170000009": true}}
+	mux := setupRouter(store, testSetupToken)
+	for body, want := range map[string]string{
+		`{"email":"taken@example.test","name":"Ops","phone":"+639171234567","password":"correct-horse"}`: "This email already belongs to an account in the app.",
+		`{"email":"ops@example.test","name":"Ops","phone":"+639170000009","password":"correct-horse"}`:   "This phone number already belongs to an account in the app.",
+	} {
+		writer := postSetup(mux, testSetupToken, body)
+		if writer.Code != http.StatusConflict || !strings.Contains(writer.Body.String(), want) {
+			t.Fatalf("body %s answered %d %s", body, writer.Code, writer.Body.String())
 		}
 	}
 }

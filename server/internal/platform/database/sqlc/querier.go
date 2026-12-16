@@ -12,6 +12,7 @@ import (
 
 type Querier interface {
 	AcceptRideFromRequest(ctx context.Context, arg AcceptRideFromRequestParams) (Ride, error)
+	AccountContactsTaken(ctx context.Context, arg AccountContactsTakenParams) (AccountContactsTakenRow, error)
 	AdminAccountExists(ctx context.Context) (bool, error)
 	AnonymizeDriverProfile(ctx context.Context, userID int32) error
 	AnonymizePassengerProfile(ctx context.Context, userID int32) error

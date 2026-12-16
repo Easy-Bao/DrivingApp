@@ -54,6 +54,11 @@ LIMIT 1;
 -- name: LockAdminSetup :exec
 SELECT pg_advisory_xact_lock(7311001);
 
+-- name: AccountContactsTaken :one
+SELECT
+    EXISTS (SELECT 1 FROM users WHERE email = sqlc.arg(email)::text) AS email_taken,
+    EXISTS (SELECT 1 FROM users WHERE phone = sqlc.arg(phone)::text) AS phone_taken;
+
 -- name: AdminAccountExists :one
 SELECT EXISTS (SELECT 1 FROM users WHERE role = 'admin');
 

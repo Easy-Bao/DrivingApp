@@ -18,6 +18,23 @@ const adminCreatedAction = "operator.created"
 
 var _ adminapp.AdminSetupStore = (*StatsReader)(nil)
 
+func takenContact(ctx context.Context, queries *databasepostgres.Queries, setup domain.AdminSetup) error {
+	taken, err := queries.AccountContactsTaken(ctx, databasepostgres.AccountContactsTakenParams{
+		Email: setup.Email,
+		Phone: setup.Phone,
+	})
+	switch {
+	case err != nil:
+		return domain.ErrAdminSetupTaken
+	case taken.EmailTaken:
+		return domain.ErrAdminSetupEmailTaken
+	case taken.PhoneTaken:
+		return domain.ErrAdminSetupPhoneTaken
+	default:
+		return domain.ErrAdminSetupTaken
+	}
+}
+
 func (reader *StatsReader) AdminAccountExists(ctx context.Context) (bool, error) {
 	if err := reader.validate(); err != nil {
 		return false, err
@@ -61,7 +78,7 @@ func (reader *StatsReader) CreateFirstAdmin(
 		PasswordHash: passwordHash,
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
-		return 0, domain.ErrAdminSetupTaken
+		return 0, takenContact(ctx, queries, setup)
 	}
 	if err != nil {
 		return 0, fmt.Errorf("insert admin account: %w", err)

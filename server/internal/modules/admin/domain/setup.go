@@ -2,6 +2,7 @@ package domain
 
 import (
 	"errors"
+	"fmt"
 	"net/mail"
 	"regexp"
 	"strings"
@@ -16,11 +17,13 @@ const (
 var adminPhonePattern = regexp.MustCompile(`^\+[1-9][0-9]{7,14}$`)
 
 var (
-	ErrAdminSetupClosed   = errors.New("an admin account already exists")
-	ErrAdminSetupTaken    = errors.New("an account with this email or phone already exists")
-	ErrAdminSetupEmail    = errors.New("a valid email is required")
-	ErrAdminSetupPhone    = errors.New("a phone number in international format is required")
-	ErrAdminSetupPassword = errors.New("the password must be 8 to 72 bytes long")
+	ErrAdminSetupClosed     = errors.New("an admin account already exists")
+	ErrAdminSetupTaken      = errors.New("an account with this email or phone already exists")
+	ErrAdminSetupEmailTaken = fmt.Errorf("%w: email", ErrAdminSetupTaken)
+	ErrAdminSetupPhoneTaken = fmt.Errorf("%w: phone", ErrAdminSetupTaken)
+	ErrAdminSetupEmail      = errors.New("a valid email is required")
+	ErrAdminSetupPhone      = errors.New("a phone number in international format is required")
+	ErrAdminSetupPassword   = errors.New("the password must be 8 to 72 bytes long")
 )
 
 type AdminSetup struct {

@@ -11,6 +11,29 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const accountContactsTaken = `-- name: AccountContactsTaken :one
+SELECT
+    EXISTS (SELECT 1 FROM users WHERE email = $1::text) AS email_taken,
+    EXISTS (SELECT 1 FROM users WHERE phone = $2::text) AS phone_taken
+`
+
+type AccountContactsTakenParams struct {
+	Email string `db:"email"`
+	Phone string `db:"phone"`
+}
+
+type AccountContactsTakenRow struct {
+	EmailTaken bool `db:"email_taken"`
+	PhoneTaken bool `db:"phone_taken"`
+}
+
+func (q *Queries) AccountContactsTaken(ctx context.Context, arg AccountContactsTakenParams) (AccountContactsTakenRow, error) {
+	row := q.db.QueryRow(ctx, accountContactsTaken, arg.Email, arg.Phone)
+	var i AccountContactsTakenRow
+	err := row.Scan(&i.EmailTaken, &i.PhoneTaken)
+	return i, err
+}
+
 const adminAccountExists = `-- name: AdminAccountExists :one
 SELECT EXISTS (SELECT 1 FROM users WHERE role = 'admin')
 `
