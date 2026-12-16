@@ -89,7 +89,8 @@ describe('AllTripsPage', () => {
     await flushPromises()
 
     expect(wrapper.text()).toContain('Cancelled by rider · Driver no show')
-    expect(wrapper.text()).toContain('Responsibility: Pending review')
+    expect(wrapper.text()).toContain('Responsibility: Needs Review')
+    expect(wrapper.text()).toContain('Quoted fare (not collected)')
     expect(wrapper.text()).toContain('Waited 10 minutes')
     expect(wrapper.text()).toContain('No changes recorded yet.')
   })

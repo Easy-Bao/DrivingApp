@@ -15,16 +15,17 @@ var (
 type TripView string
 
 const (
-	TripViewAll       TripView = "all"
-	TripViewActive    TripView = "active"
-	TripViewCancelled TripView = "cancelled"
+	TripViewAll           TripView = "all"
+	TripViewActive        TripView = "active"
+	TripViewCancelled     TripView = "cancelled"
+	TripViewPendingReview TripView = "pending_review"
 )
 
 func ParseTripView(raw string) (TripView, error) {
 	switch view := TripView(strings.ToLower(strings.TrimSpace(raw))); view {
 	case "":
 		return TripViewAll, nil
-	case TripViewAll, TripViewActive, TripViewCancelled:
+	case TripViewAll, TripViewActive, TripViewCancelled, TripViewPendingReview:
 		return view, nil
 	default:
 		return "", ErrInvalidTripView

@@ -43,6 +43,24 @@ func TestValidateCancellationDoesNotAssignFaultFromUnverifiedClaims(t *testing.T
 			want:   CancellationResponsibilityPendingReview,
 		},
 		{
+			name:   "driver reports blocked road",
+			actor:  CancellationActorDriver,
+			reason: CancellationReasonRoadBlocked,
+			want:   CancellationResponsibilityPendingReview,
+		},
+		{
+			name:   "driver reports pickup inaccessible",
+			actor:  CancellationActorDriver,
+			reason: CancellationReasonPickupInaccessible,
+			want:   CancellationResponsibilityPendingReview,
+		},
+		{
+			name:   "driver reports unable to continue",
+			actor:  CancellationActorDriver,
+			reason: CancellationReasonUnableToContinue,
+			want:   CancellationResponsibilityPendingReview,
+		},
+		{
 			name:   "driver reports unsafe passenger behavior",
 			actor:  CancellationActorDriver,
 			reason: CancellationReasonPassengerBehaviorUnsafe,
@@ -86,12 +104,6 @@ func TestValidateCancellationRetainsEvidenceBasedResponsibility(t *testing.T) {
 			actor:  CancellationActorDriver,
 			reason: CancellationReasonVehicleProblem,
 			want:   CancellationResponsibilityDriverFault,
-		},
-		{
-			name:   "driver reports blocked road",
-			actor:  CancellationActorDriver,
-			reason: CancellationReasonRoadBlocked,
-			want:   CancellationResponsibilityNoFault,
 		},
 	}
 

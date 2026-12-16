@@ -109,6 +109,14 @@ RETURNING driver_profiles.id, driver_profiles.user_id, driver_profiles.name,
     driver_profiles.online_last_seen_at, driver_profiles.created_at,
     driver_profiles.updated_at;
 
+-- name: SetDriverOfflineByUserID :exec
+UPDATE driver_profiles
+SET is_online = false,
+    online_last_seen_at = NULL,
+    updated_at = CURRENT_TIMESTAMP
+WHERE user_id = $1
+  AND is_online = true;
+
 -- name: UpdatePassengerProfile :one
 UPDATE passenger_profiles
 SET name = $3,

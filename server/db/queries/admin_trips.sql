@@ -44,6 +44,11 @@ WHERE (sqlc.narg(ride_id)::int IS NULL OR ride.id = sqlc.narg(ride_id)::int)
           AND ride.status IN ('requested', 'assigned', 'accepted', 'arrived', 'in_transit')
       )
       OR (sqlc.arg(view)::text = 'cancelled' AND ride.status = 'cancelled')
+      OR (
+          sqlc.arg(view)::text = 'pending_review'
+          AND ride.status = 'cancelled'
+          AND ride.cancellation_responsibility = 'pending_review'
+      )
   )
   AND (
       sqlc.narg(cursor_at)::timestamptz IS NULL

@@ -98,6 +98,10 @@ export interface CancellationCase {
   rideId: number
   tripId: string
   cancelledBy: string
+  cancelledByRole: 'passenger' | 'driver' | 'admin' | ''
+  hasDriver: boolean
+  riderName: string
+  driverName: string | null
   route: string
   reason: string
   details: string
@@ -107,6 +111,7 @@ export interface CancellationCase {
   reviewedBy: string
   reviewedAt: string | null
   requestedAt: string
+  trip: TripRecord
 }
 
 export type ReporterRole = 'passenger' | 'driver'

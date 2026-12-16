@@ -2,7 +2,12 @@
 import { computed } from 'vue'
 import { Icon } from '@iconify/vue'
 import { tripStatusTone, useTripTimeline } from '@/features/trips/composables/use-trips'
-import { formatKilometres, formatMinutes, humanize } from '@/features/trips/domain/trip-records'
+import {
+  cancellationResponsibilityLabel,
+  formatKilometres,
+  formatMinutes,
+  humanize,
+} from '@/features/trips/domain/trip-records'
 import type { TripRecord } from '@/features/trips/types'
 import {
   FloatingToast,
@@ -110,20 +115,27 @@ function handleOpenUpdate(open: boolean) {
           <div class="font-mono font-bold text-sm text-neutral-900 mt-0.5 tabular-nums">
             {{ formatCentavos(trip.fareCentavos) }}
           </div>
-          <div class="text-[11px] text-neutral-500">Paid by {{ trip.paymentMethod }}</div>
+          <div class="text-[11px] text-neutral-500">
+            {{
+              trip.status === 'Cancelled'
+                ? 'Quoted fare (not collected)'
+                : `Paid by ${trip.paymentMethod}`
+            }}
+          </div>
         </div>
         <div>
           <div class="text-neutral-500">Stage</div>
           <div class="font-medium text-neutral-900 mt-0.5">{{ trip.stage }}</div>
           <div v-if="trip.completedAt" class="text-[11px] text-neutral-500">
-            Completed {{ formatTimestamp(trip.completedAt) }}
+            {{ trip.status === 'Cancelled' ? 'Cancelled' : 'Completed' }}
+            {{ formatTimestamp(trip.completedAt) }}
           </div>
         </div>
       </div>
 
       <div
         v-if="trip.cancellation"
-        class="p-3 bg-rose-50 border border-rose-200 text-rose-900 rounded-lg space-y-0.5"
+        class="p-3 bg-rose-50 border border-rose-200 text-rose-900 rounded-lg space-y-1"
       >
         <div class="font-semibold">
           Cancelled by
@@ -134,8 +146,21 @@ function handleOpenUpdate(open: boolean) {
           }}
           · {{ humanize(trip.cancellation.reason) || 'No reason given' }}
         </div>
-        <div>Responsibility: {{ humanize(trip.cancellation.responsibility) || 'Not set' }}</div>
-        <div v-if="trip.cancellation.details">{{ trip.cancellation.details }}</div>
+        <div>
+          Responsibility:
+          {{ cancellationResponsibilityLabel(trip.cancellation.responsibility) || 'Not set' }}
+        </div>
+        <div v-if="trip.cancellation.details">“{{ trip.cancellation.details }}”</div>
+        <div
+          v-if="trip.cancellation.review"
+          class="mt-1.5 pt-1.5 border-t border-rose-200/80 text-rose-950 space-y-0.5"
+        >
+          <div class="font-medium">Review note: {{ trip.cancellation.review.note }}</div>
+          <div class="text-[11px] text-rose-900/80">
+            {{ trip.cancellation.review.reviewerName || 'Admin' }} ·
+            {{ formatTimestamp(trip.cancellation.review.reviewedAt) }}
+          </div>
+        </div>
       </div>
 
       <section aria-labelledby="trip-timeline-heading" class="space-y-2">
@@ -159,11 +184,13 @@ function handleOpenUpdate(open: boolean) {
 
     <template #footer>
       <RouterLink
-        to="/payments/settlements"
+        :to="
+          trip?.status === 'Cancelled' ? '/trips/cancellations-disputes' : '/payments/settlements'
+        "
         class="px-3.5 py-2 bg-neutral-100 hover:bg-neutral-200 text-neutral-800 text-xs font-semibold transition-colors"
         @click="handleOpenUpdate(false)"
       >
-        Settlements
+        {{ trip?.status === 'Cancelled' ? 'Disputes' : 'Settlements' }}
       </RouterLink>
       <button
         type="button"

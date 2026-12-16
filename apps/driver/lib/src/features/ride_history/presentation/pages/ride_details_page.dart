@@ -412,7 +412,7 @@ class _TripDetailPageState extends State<TripDetailPage> {
                 children: [
                   Expanded(
                     child: Text(
-                      'Total fare',
+                      isCanceled ? 'Quoted fare (not collected)' : 'Total fare',
                       style: textStyles.bodyMedium?.copyWith(
                         color: colorScheme.onSurfaceVariant,
                       ),
@@ -424,11 +424,23 @@ class _TripDetailPageState extends State<TripDetailPage> {
                     style: textStyles.headlineSmall?.tabular.copyWith(
                       fontWeight: FontWeight.w600,
                       letterSpacing: -0.4,
-                      color: colorScheme.onSurface,
+                      color: isCanceled
+                          ? colorScheme.onSurfaceVariant
+                          : colorScheme.onSurface,
                     ),
                   ),
                 ],
               ),
+              if (isCanceled) ...[
+                const SizedBox(height: AppSpacing.xs),
+                Text(
+                  'Check Credits for any booking fee refund or cancellation '
+                  'penalty.',
+                  style: textStyles.bodySmall?.copyWith(
+                    color: colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
               const SizedBox(height: AppSpacing.xl),
               hairline,
               if (widget.rideRepository case final repository?
@@ -472,21 +484,40 @@ List<(String, String)> tripFacts(Map<String, dynamic> trip) {
   final status = (valueAsString(trip['status']) ?? '').toLowerCase();
   if (status == 'cancelled' || status == 'canceled') {
     final canceledBy = valueAsString(trip['cancelled_by']);
-    final who = canceledBy == null
+    final who = canceledBy == null || canceledBy.isEmpty
         ? null
         : canceledBy == valueAsString(trip['driver_id'])
         ? 'You'
         : canceledBy == valueAsString(trip['passenger_id'])
         ? 'Passenger'
-        : null;
+        : 'Support';
     if (who != null) facts.add(('Canceled by', who));
     final reason = valueAsString(trip['cancellation_reason']);
     if (reason != null && reason.isNotEmpty) {
       facts.add(('Reason', sentenceCase(reason.replaceAll('_', ' '), reason)));
     }
+    final responsibility = valueAsString(trip['cancellation_responsibility']);
+    if (responsibility != null && responsibility.isNotEmpty) {
+      facts.add(('Review status', _responsibilityLabel(responsibility)));
+    }
+    final details = valueAsString(trip['cancellation_details']);
+    if (details != null && details.isNotEmpty) {
+      facts.add(('Details', details));
+    }
   }
   return facts;
 }
+
+String _responsibilityLabel(String raw) => switch (raw.trim().toLowerCase()) {
+  'pending_review' => 'Under review',
+  'driver_fault' => 'Driver fault',
+  'passenger_fault' => 'Passenger fault',
+  'no_fault' => 'No fault',
+  'safety_related' => 'Safety related',
+  'system_fault' => 'System fault',
+  'admin_override' => 'Reviewed by support',
+  final other => sentenceCase(other.replaceAll('_', ' '), other),
+};
 
 class const TripDetailLoader({
   super.key,

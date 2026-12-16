@@ -176,7 +176,7 @@ func (handler *Handler) Trips(w http.ResponseWriter, r *http.Request) {
 	}
 	view, err := domain.ParseTripView(r.URL.Query().Get("view"))
 	if err != nil {
-		response.Error(w, http.StatusBadRequest, "view must be all, active or cancelled")
+		response.Error(w, http.StatusBadRequest, "view must be all, active, cancelled or pending_review")
 		return
 	}
 	query, ok := listQueryFromRequest(w, r)

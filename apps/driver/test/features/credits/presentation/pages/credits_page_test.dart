@@ -180,4 +180,46 @@ void main() {
       findsOneWidget,
     );
   });
+
+  testWidgets('highlights negative balance shortfall and penalty entries', (
+    tester,
+  ) async {
+    final repository = _MockCreditsRepository();
+    when(repository.fetchTopUps)
+        .thenAnswer((_) async => const Ok(<CreditTopUp>[]));
+    when(repository.fetchSummary).thenAnswer(
+      (_) async => const Ok(
+        CreditSummary(balance: -6, bookingFee: 5, canTakeBookings: false),
+      ),
+    );
+    when(repository.fetchEntries).thenAnswer(
+      (_) async => Ok(
+        CreditEntryPage(
+          entries: [
+            CreditEntry(
+              id: 8,
+              kind: CreditEntryKind.cancellationPenalty,
+              amount: -10,
+              balanceAfter: -6,
+              createdAt: DateTime.utc(2026, 12, 16, 10),
+              bookingReference: 'RIDE-9999',
+            ),
+          ],
+        ),
+      ),
+    );
+
+    await _pumpPage(tester, repository);
+
+    expect(find.text('−6'), findsOneWidget);
+    expect(
+      find.text(
+        'Balance is negative · Top up at least 11 credits to take bookings',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Cancellation penalty'), findsOneWidget);
+    expect(find.text('−10'), findsOneWidget);
+    expect(find.text('Balance −6'), findsOneWidget);
+  });
 }

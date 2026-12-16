@@ -7,10 +7,28 @@ import type {
   BidOfferStatus,
   BidSession,
   BidSessionStatus,
+  CancellationResponsibility,
   TripRecord,
   TripStatus,
   TripTimelineEntry,
 } from '@/features/trips/types'
+
+export const RESPONSIBILITY_LABELS: Record<CancellationResponsibility, string> = {
+  passenger_fault: 'Rider Fault',
+  driver_fault: 'Driver Fault',
+  system_fault: 'System Fault',
+  no_fault: 'No Fault',
+  safety_related: 'Safety Related',
+  pending_review: 'Needs Review',
+  admin_override: 'Admin Override',
+}
+
+export function cancellationResponsibilityLabel(value: string): string {
+  if (value in RESPONSIBILITY_LABELS) {
+    return RESPONSIBILITY_LABELS[value as CancellationResponsibility]
+  }
+  return humanize(value)
+}
 
 const STAGE_LABELS: Record<string, string> = {
   requested: 'Finding a driver',
@@ -94,7 +112,11 @@ function eventLabel(event: TripEventPayload): string {
 }
 
 export function toTimelineEntry(event: TripEventPayload): TripTimelineEntry {
-  const detail = [humanize(event.reason), event.details].filter(Boolean).join(' · ')
+  const verdict =
+    event.type === 'ride.cancellation_reviewed' && event.responsibility
+      ? cancellationResponsibilityLabel(event.responsibility)
+      : ''
+  const detail = [verdict, humanize(event.reason), event.details].filter(Boolean).join(' · ')
   const role = event.actor_role === 'passenger' ? 'Rider' : humanize(event.actor_role)
   return {
     id: event.id,

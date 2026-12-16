@@ -228,6 +228,7 @@ type Querier interface {
 	SaveCreditPaymentSettings(ctx context.Context, arg SaveCreditPaymentSettingsParams) (pgtype.Timestamptz, error)
 	SavePricingSettings(ctx context.Context, arg SavePricingSettingsParams) (pgtype.Timestamptz, error)
 	SetDriverCreditBalance(ctx context.Context, arg SetDriverCreditBalanceParams) error
+	SetDriverOfflineByUserID(ctx context.Context, userID int32) error
 	SetPrivateObjectExternalStorageKey(ctx context.Context, arg SetPrivateObjectExternalStorageKeyParams) (int64, error)
 	SetPrivateObjectExternalStorageVerifiedAt(ctx context.Context, arg SetPrivateObjectExternalStorageVerifiedAtParams) (int64, error)
 	SettlementExists(ctx context.Context, settlementID int32) (bool, error)

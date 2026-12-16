@@ -6,6 +6,7 @@ import {
   toCancellationCase,
   toSafetyReport,
   toSosIncident,
+  toTimelineEntry,
   toTripRecord,
   useCancellationDisputes,
   useSafetyReports,
@@ -135,5 +136,20 @@ describe('trips feature stores & state guards', () => {
     )
     expect((await resolveAlert(alerts.value[0]!, 'Called both, everyone safe')).ok).toBe(true)
     expect(alerts.value[0]?.status).toBe('Resolved')
+
+    const timeline = toTimelineEntry({
+      id: 44,
+      type: 'ride.cancellation_reviewed',
+      from_status: 'cancelled',
+      to_status: 'cancelled',
+      reason: '',
+      responsibility: 'driver_fault',
+      details: 'Driver stopped moving.',
+      at: '2026-12-15T03:00:00Z',
+      actor_name: 'Fleet Operator',
+      actor_role: 'admin',
+    })
+    expect(timeline.label).toBe('Cancellation reviewed')
+    expect(timeline.detail).toBe('Driver Fault · Driver stopped moving.')
   })
 })

@@ -153,6 +153,15 @@ class const PerformanceTripStats({super.key, required this.stats})
               height: 1.4,
             ),
           ),
+          const SizedBox(height: 2),
+          Text(
+            'Cleared cancellations do not count against you and refund any '
+            'penalty.',
+            style: textStyles.bodySmall?.copyWith(
+              color: colorScheme.onSurfaceVariant,
+              height: 1.4,
+            ),
+          ),
         ],
       ],
     );

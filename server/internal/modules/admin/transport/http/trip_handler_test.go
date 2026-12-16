@@ -86,6 +86,10 @@ func TestTripAndBiddingEndpoints(t *testing.T) {
 	if code := get("/trips?view=weird").Code; code != http.StatusBadRequest {
 		t.Fatalf("bad view = %d", code)
 	}
+	pendingReview := get("/trips?view=pending_review")
+	if pendingReview.Code != http.StatusOK || stub.views[len(stub.views)-1] != domain.TripViewPendingReview {
+		t.Fatalf("pending_review = %d %s", pendingReview.Code, pendingReview.Body.String())
+	}
 	detail := get("/trips/7")
 	if detail.Code != http.StatusOK || !strings.Contains(detail.Body.String(), `"events":[{"id":1,"type":"ride.cancelled"`) {
 		t.Fatalf("detail = %d %s", detail.Code, detail.Body.String())

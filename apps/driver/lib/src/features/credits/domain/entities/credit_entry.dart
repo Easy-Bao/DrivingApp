@@ -4,9 +4,9 @@ enum CreditEntryKind {
   welcome('welcome', 'Welcome credits'),
   bookingFee('booking_fee', 'Booking'),
   topUp('top_up', 'Top up'),
-  cancellationPenalty('cancellation_penalty', 'Cancellation'),
-  bookingFeeRefund('booking_fee_refund', 'Booking refund'),
-  penaltyRefund('cancellation_penalty_refund', 'Cancellation returned'),
+  cancellationPenalty('cancellation_penalty', 'Cancellation penalty'),
+  bookingFeeRefund('booking_fee_refund', 'Booking fee refund'),
+  penaltyRefund('cancellation_penalty_refund', 'Penalty refund'),
   other('', 'Adjustment');
 
   const CreditEntryKind(this.wireValue, this.label);

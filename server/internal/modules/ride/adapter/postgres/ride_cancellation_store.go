@@ -166,12 +166,33 @@ func settleCancellationCredits(
 	if !ride.DriverID.Valid {
 		return nil
 	}
-	return creditpostgres.SettleCancellation(ctx, queries, creditdomain.Cancellation{
+	byDriver := ride.DriverID.Int32 == cancelledBy
+	if err := creditpostgres.SettleCancellation(ctx, queries, creditdomain.Cancellation{
 		RideID:         int(ride.ID),
 		DriverID:       int(ride.DriverID.Int32),
-		ByDriver:       ride.DriverID.Int32 == cancelledBy,
+		ByDriver:       byDriver,
 		Responsibility: ride.CancellationResponsibility,
-	})
+	}); err != nil {
+		return err
+	}
+	if !byDriver {
+		return nil
+	}
+	balanceErr := creditpostgres.RequireBookingBalance(ctx, queries, int(ride.DriverID.Int32))
+	if !errors.Is(balanceErr, creditdomain.ErrInsufficientCredits) {
+		return balanceErr
+	}
+	activeRideCount, countErr := queries.CountActiveRidesForDriver(ctx, ride.DriverID)
+	if countErr != nil {
+		return fmt.Errorf("count active driver rides after cancellation: %w", countErr)
+	}
+	if activeRideCount > 0 {
+		return nil
+	}
+	if err := queries.SetDriverOfflineByUserID(ctx, ride.DriverID.Int32); err != nil {
+		return fmt.Errorf("take overdrawn driver offline after cancellation: %w", err)
+	}
+	return nil
 }
 
 func cancellationActorID(status domain.RideStatus, actorID int32) pgtype.Int4 {

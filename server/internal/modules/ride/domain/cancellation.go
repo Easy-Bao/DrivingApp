@@ -161,6 +161,9 @@ func driverCancellationResponsibility(reason CancellationReason) CancellationRes
 	switch reason {
 	case CancellationReasonPassengerRequestedCancel,
 		CancellationReasonPassengerUnreachable,
+		CancellationReasonRoadBlocked,
+		CancellationReasonPickupInaccessible,
+		CancellationReasonUnableToContinue,
 		CancellationReasonOther:
 		return CancellationResponsibilityPendingReview
 	case CancellationReasonVehicleProblem:
@@ -170,10 +173,6 @@ func driverCancellationResponsibility(reason CancellationReason) CancellationRes
 		CancellationReasonPassengerBehaviorUnsafe,
 		CancellationReasonAccident:
 		return CancellationResponsibilitySafetyRelated
-	case CancellationReasonRoadBlocked,
-		CancellationReasonPickupInaccessible,
-		CancellationReasonUnableToContinue:
-		return CancellationResponsibilityNoFault
 	default:
 		return CancellationResponsibilityPendingReview
 	}

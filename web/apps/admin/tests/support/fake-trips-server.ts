@@ -193,6 +193,12 @@ export function installFakeTripsServer(
       const items = trips.filter((trip) => {
         if (view === 'active' && !ACTIVE.has(trip.status)) return false
         if (view === 'cancelled' && trip.status !== 'cancelled') return false
+        if (
+          view === 'pending_review' &&
+          (trip.status !== 'cancelled' || trip.cancellation?.responsibility !== 'pending_review')
+        ) {
+          return false
+        }
         if (!search) return true
         return [
           trip.reference,

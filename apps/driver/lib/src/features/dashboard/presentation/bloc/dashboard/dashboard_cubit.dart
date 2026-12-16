@@ -1,6 +1,7 @@
 import 'dart:developer' as dev;
 
 import 'package:driver/src/features/active_ride/active_ride.dart';
+import 'package:driver/src/features/credits/domain/failures/insufficient_credits_failure.dart';
 import 'package:driver/src/features/dashboard/domain/repositories/dashboard_repository.dart';
 import 'package:driver/src/features/dashboard/presentation/bloc/dashboard/dashboard_offer_store.dart';
 import 'package:driver/src/features/dashboard/presentation/bloc/dashboard/dashboard_state.dart';
@@ -722,7 +723,10 @@ class DashboardCubit({
   }
 
   bool _isAuthoritativeAvailabilityRejection(Failure failure) {
-    return failure is ServerFailure &&
-        (failure.statusCode == 403 || failure.statusCode == 404);
+    return failure is InsufficientCreditsFailure ||
+        (failure is ServerFailure &&
+            (failure.statusCode == 402 ||
+                failure.statusCode == 403 ||
+                failure.statusCode == 404));
   }
 }

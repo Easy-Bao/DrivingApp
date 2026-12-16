@@ -15,7 +15,14 @@ class const CreditBalanceSummary({super.key, required this.summary})
   Widget build(BuildContext context) {
     final colorScheme = context.colorScheme;
     final textStyles = context.textStyles;
-    final caption = !summary.canTakeBookings
+    final isNegative = summary.balance < 0;
+    final formattedBalance = isNegative
+        ? '−${summary.balance.abs()}'
+        : '${summary.balance}';
+    final shortfall = summary.bookingFee - summary.balance;
+    final caption = isNegative
+        ? 'Balance is negative · Top up at least $shortfall credits to take bookings'
+        : !summary.canTakeBookings
         ? 'Top up to take bookings'
         : summary.bookingsLeft == 1
         ? '${summary.bookingFee} credits per booking · 1 booking left'
@@ -37,13 +44,13 @@ class const CreditBalanceSummary({super.key, required this.summary})
           FittedBox(
             fit: BoxFit.scaleDown,
             child: Text(
-              '${summary.balance}',
+              formattedBalance,
               key: const ValueKey<String>('driver-credit-balance'),
               style: textStyles.displayLarge?.tabular.copyWith(
                 fontSize: 44,
                 fontWeight: FontWeight.w600,
                 letterSpacing: -1.2,
-                color: colorScheme.onSurface,
+                color: isNegative ? colorScheme.error : colorScheme.onSurface,
               ),
             ),
           ),
@@ -107,12 +114,31 @@ class const CreditEntryTile({super.key, required this.entry})
       if (entry.topUpReference.isNotEmpty) entry.topUpReference,
     ].join(' · ');
     final isCredit = entry.amount > 0;
+    final isPenalty = entry.kind == CreditEntryKind.cancellationPenalty;
+    final isRefund =
+        entry.kind == CreditEntryKind.bookingFeeRefund ||
+        entry.kind == CreditEntryKind.penaltyRefund;
     final amount = isCredit ? '+${entry.amount}' : '−${entry.amount.abs()}';
+    final balanceAfter = entry.balanceAfter < 0
+        ? '−${entry.balanceAfter.abs()}'
+        : '${entry.balanceAfter}';
+    final actionVerb = isRefund
+        ? 'refunded'
+        : isPenalty
+        ? 'charged'
+        : isCredit
+        ? 'added'
+        : 'used';
+    final amountColor = isCredit
+        ? context.semanticColors.success
+        : isPenalty
+        ? colorScheme.error
+        : colorScheme.onSurface;
 
     return Semantics(
       container: true,
       label:
-          '${entry.kind.label}, ${isCredit ? 'added' : 'used'} '
+          '${entry.kind.label}, $actionVerb '
           '${entry.amount.abs()} credits, $subtitle. '
           'Balance ${entry.balanceAfter}.',
       excludeSemantics: true,
@@ -150,16 +176,16 @@ class const CreditEntryTile({super.key, required this.entry})
                   amount,
                   style: textStyles.bodyLarge?.tabular.copyWith(
                     fontWeight: FontWeight.w600,
-                    color: isCredit
-                        ? context.semanticColors.success
-                        : colorScheme.onSurface,
+                    color: amountColor,
                   ),
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  'Balance ${entry.balanceAfter}',
+                  'Balance $balanceAfter',
                   style: textStyles.bodySmall?.tabular.copyWith(
-                    color: colorScheme.onSurfaceVariant,
+                    color: entry.balanceAfter < 0
+                        ? colorScheme.error
+                        : colorScheme.onSurfaceVariant,
                   ),
                 ),
               ],

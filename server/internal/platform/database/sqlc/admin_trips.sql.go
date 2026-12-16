@@ -280,6 +280,11 @@ WHERE ($1::int IS NULL OR ride.id = $1::int)
           AND ride.status IN ('requested', 'assigned', 'accepted', 'arrived', 'in_transit')
       )
       OR ($2::text = 'cancelled' AND ride.status = 'cancelled')
+      OR (
+          $2::text = 'pending_review'
+          AND ride.status = 'cancelled'
+          AND ride.cancellation_responsibility = 'pending_review'
+      )
   )
   AND (
       $3::timestamptz IS NULL

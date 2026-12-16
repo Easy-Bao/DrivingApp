@@ -78,6 +78,7 @@ class _DriverTripPageState extends State<DriverTripPage> {
   bool _isRefreshing = false;
   (double, double)? _pickupPassengerPosition;
   bool _tripFinished = false;
+  bool _isCancellationSheetOpen = false;
   bool _isFinishingCompletion = false;
   double? _completedFare;
   String? _completedRideId;
@@ -338,6 +339,9 @@ class _DriverTripPageState extends State<DriverTripPage> {
       return;
     }
     if (state is RideFlowTerminal) {
+      if (_isCancellationSheetOpen && mounted) {
+        unawaited(Navigator.of(context).maybePop());
+      }
       unawaited(_finishTrip());
       return;
     }
@@ -518,7 +522,10 @@ class _DriverTripPageState extends State<DriverTripPage> {
     final confirmed = await showAppConfirmDialog(
       context,
       title: 'Record passenger no-show?',
-      message: 'This will end the trip because the passenger did not arrive at pickup.',
+      message:
+          'This will end the trip because the passenger did not arrive at '
+          'pickup. No cancellation penalty applies, and your 5-credit booking '
+          'fee will be returned.',
       confirmLabel: 'Confirm no-show',
       cancelLabel: 'Keep waiting',
       tone: AppConfirmDialogTone.warning,
@@ -591,30 +598,53 @@ class _DriverTripPageState extends State<DriverTripPage> {
 
   Future<void> _cancelRide() async {
     if (_isActing || !mounted) return;
-    final choice = await showRideCancellationSheet(
-      context,
-      onSubmit: (selection) async {
-        if (!mounted) return null;
-        setState(() => _busyAction = DriverTripBusyAction.canceling);
-        try {
-          final canceled = await _rideCubit.cancelRide(
-            reason: selection.reason,
-            details: selection.details,
-          );
-          if (canceled) return null;
-          return _rideCubit.lastActionFailureMessage ??
-              _rideCubit.state.failureMessage ??
-              'The ride could not be canceled. Please try again.';
-        } catch (error) {
-          return ErrorHandler.getErrorMessage(error);
-        } finally {
-          if (mounted) {
-            setState(() => _busyAction = DriverTripBusyAction.none);
+    _isCancellationSheetOpen = true;
+    CancellationChoice? choice;
+    try {
+      choice = await showRideCancellationSheet(
+        context,
+        onSubmit: (selection) async {
+          if (!mounted) return null;
+          setState(() => _busyAction = DriverTripBusyAction.canceling);
+          try {
+            final canceled = await _rideCubit.cancelRide(
+              reason: selection.reason,
+              details: selection.details,
+            );
+            if (canceled) return null;
+            return _rideCubit.lastActionFailureMessage ??
+                _rideCubit.state.failureMessage ??
+                'The ride could not be canceled. Please try again.';
+          } catch (error) {
+            return ErrorHandler.getErrorMessage(error);
+          } finally {
+            if (mounted) {
+              setState(() => _busyAction = DriverTripBusyAction.none);
+            }
           }
-        }
-      },
-    );
+        },
+      );
+    } finally {
+      _isCancellationSheetOpen = false;
+    }
     if (!mounted || choice == null) return;
+    final isSafety = RideCancellationSheet.safetyReasons.contains(
+      choice.reason,
+    );
+    final isImmediateFault = RideCancellationSheet.immediateFaultReasons
+        .contains(choice.reason);
+    AppSnackBar.show(
+      context,
+      isSafety
+          ? 'Trip canceled. No cancellation penalty was charged.'
+          : isImmediateFault
+          ? 'Trip canceled. ${RideCancellationSheet.cancellationPenalty} '
+                'credits were charged.'
+          : 'Trip canceled. ${RideCancellationSheet.cancellationPenalty} '
+                'credits were charged and will be returned if a review clears '
+                'you.',
+      tone: isSafety ? AppSnackBarTone.info : AppSnackBarTone.warning,
+    );
     await _finishTrip();
   }
 

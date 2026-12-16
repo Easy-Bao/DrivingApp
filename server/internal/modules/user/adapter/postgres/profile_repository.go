@@ -451,9 +451,22 @@ func (repository *ProfileRepository) UpdateOnlineStatus(
 		}
 		return domain.Profile{}, fmt.Errorf("lock driver online status profile: %w", err)
 	}
-	if isOnline && !lockedProfile.IsOnline {
-		if err := creditpostgres.RequireBookingBalance(ctx, transactionQueries, int(lockedProfile.UserID)); err != nil {
-			return domain.Profile{}, err
+	if isOnline {
+		requireBalance := !lockedProfile.IsOnline
+		if !requireBalance {
+			activeRideCount, countErr := transactionQueries.CountActiveRidesForDriver(
+				ctx,
+				pgtype.Int4{Int32: lockedProfile.UserID, Valid: true},
+			)
+			if countErr != nil {
+				return domain.Profile{}, fmt.Errorf("count active driver rides: %w", countErr)
+			}
+			requireBalance = activeRideCount == 0
+		}
+		if requireBalance {
+			if err := creditpostgres.RequireBookingBalance(ctx, transactionQueries, int(lockedProfile.UserID)); err != nil {
+				return domain.Profile{}, err
+			}
 		}
 	}
 	if !isOnline {

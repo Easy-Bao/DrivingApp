@@ -1,5 +1,5 @@
 import type { EmergencyStopPayload, SafetyReportPayload } from '@/features/trips/data/safety-api'
-import { humanize } from '@/features/trips/domain/trip-records'
+import { humanize, RESPONSIBILITY_LABELS } from '@/features/trips/domain/trip-records'
 import type {
   CancellationCase,
   CancellationResponsibility,
@@ -11,15 +11,7 @@ import type {
   TripRecord,
 } from '@/features/trips/types'
 
-export const RESPONSIBILITY_LABELS: Record<CancellationResponsibility, string> = {
-  passenger_fault: 'Rider Fault',
-  driver_fault: 'Driver Fault',
-  system_fault: 'System Fault',
-  no_fault: 'No Fault',
-  safety_related: 'Safety Related',
-  pending_review: 'Needs Review',
-  admin_override: 'Admin Override',
-}
+export { RESPONSIBILITY_LABELS }
 
 export const SAFETY_CATEGORY_LABELS: Record<ReportCategory, string> = {
   accident: 'Traffic Accident',
@@ -56,19 +48,27 @@ export function toCancellationCase(trip: TripRecord): CancellationCase | null {
   const cancellation = trip.cancellation
   if (!cancellation) return null
   const responsibility = pick(cancellation.responsibility, RESPONSIBILITIES, 'pending_review')
+  const cancelledByRole: CancellationCase['cancelledByRole'] =
+    cancellation.cancelledBy === 'passenger' ||
+    cancellation.cancelledBy === 'driver' ||
+    cancellation.cancelledBy === 'admin'
+      ? cancellation.cancelledBy
+      : ''
   const cancelledByName =
-    cancellation.cancelledBy === 'passenger'
+    cancelledByRole === 'passenger'
       ? trip.rider
-      : cancellation.cancelledBy === 'driver'
+      : cancelledByRole === 'driver'
         ? (trip.driver ?? '')
         : ''
   return {
     id: `CAN-${trip.rideId}`,
     rideId: trip.rideId,
     tripId: trip.id,
-    cancelledBy: cancellation.cancelledBy
-      ? partyLabel(cancellation.cancelledBy, cancelledByName)
-      : 'System',
+    cancelledBy: cancelledByRole ? partyLabel(cancelledByRole, cancelledByName) : 'System',
+    cancelledByRole,
+    hasDriver: Boolean(trip.driver),
+    riderName: trip.rider,
+    driverName: trip.driver,
     route: `${trip.pickup} → ${trip.dropoff}`,
     reason: humanize(cancellation.reason) || 'No reason given',
     details: cancellation.details,
@@ -78,6 +78,7 @@ export function toCancellationCase(trip: TripRecord): CancellationCase | null {
     reviewedBy: cancellation.review?.reviewerName ?? '',
     reviewedAt: cancellation.review?.reviewedAt ?? null,
     requestedAt: trip.requestedAt,
+    trip,
   }
 }
 

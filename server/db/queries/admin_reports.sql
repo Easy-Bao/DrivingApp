@@ -36,7 +36,18 @@ WITH ride_totals AS (
         count(*) FILTER (WHERE ride.status = 'completed') AS completed,
         count(*) FILTER (
             WHERE ride.status = 'cancelled'
-              AND (ride.cancelled_by = ride.driver_id OR ride.cancellation_responsibility = 'driver_fault')
+              AND (
+                  ride.cancellation_responsibility = 'driver_fault'
+                  OR (
+                      ride.cancelled_by = ride.driver_id
+                      AND ride.cancellation_responsibility NOT IN (
+                          'passenger_fault',
+                          'safety_related',
+                          'no_fault',
+                          'system_fault'
+                      )
+                  )
+              )
         ) AS driver_cancelled,
         sum(ride.fare_amount) FILTER (WHERE ride.status = 'completed') AS completed_fares
     FROM rides AS ride

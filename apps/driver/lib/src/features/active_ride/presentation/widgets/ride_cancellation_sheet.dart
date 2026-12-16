@@ -24,16 +24,17 @@ class RideCancellationSheet extends StatefulWidget {
     'passenger_unreachable': 'Passenger is unreachable',
     'pickup_inaccessible': 'Pickup location is inaccessible',
     'vehicle_problem': 'Vehicle problem',
-    'medical_emergency': 'Medical emergency',
+    'medical_emergency': 'Medical emergency · No penalty',
     'road_blocked': 'Road is blocked',
-    'unsafe_pickup_location': 'Pickup location feels unsafe',
-    'passenger_behavior_unsafe': 'Passenger behavior is unsafe',
-    'accident': 'Accident',
+    'unsafe_pickup_location': 'Pickup location feels unsafe · No penalty',
+    'passenger_behavior_unsafe': 'Passenger behavior is unsafe · No penalty',
+    'accident': 'Accident · No penalty',
     'unable_to_continue': 'Unable to continue',
     'other': 'Other (requires details)',
   };
 
   static const int cancellationPenalty = 10;
+  static const int bookingFee = 5;
 
   static const Set<String> safetyReasons = {
     'medical_emergency',
@@ -42,16 +43,24 @@ class RideCancellationSheet extends StatefulWidget {
     'accident',
   };
 
+  static const Set<String> immediateFaultReasons = {'vehicle_problem'};
+
   static String creditNote(String? reason) {
     if (reason == null) {
-      return 'Cancelling costs $cancellationPenalty credits unless it is for '
+      return 'Canceling costs $cancellationPenalty credits unless it is for '
           'your safety.';
     }
     if (safetyReasons.contains(reason)) {
-      return 'No credits are charged for safety reasons.';
+      return 'No cancellation penalty for safety reasons. Your '
+          '$bookingFee-credit booking fee is not refunded.';
     }
-    return 'Cancelling costs $cancellationPenalty credits. They are returned '
-        'if a review clears you.';
+    if (immediateFaultReasons.contains(reason)) {
+      return 'Canceling costs $cancellationPenalty credits, and your '
+          '$bookingFee-credit booking fee is not refunded. Your balance may go '
+          'below zero.';
+    }
+    return 'Canceling costs $cancellationPenalty credits now. They are '
+        'returned if a review clears you. Your balance may go below zero.';
   }
 
   @override
@@ -59,14 +68,22 @@ class RideCancellationSheet extends StatefulWidget {
 }
 
 class _RideCancellationSheetState extends State<RideCancellationSheet> {
+  final TextEditingController _detailsController = TextEditingController();
   String? _selectedReason;
-  String _details = '';
   String? _validationMessage;
   bool _isSubmitting = false;
 
+  @override
+  void dispose() {
+    _detailsController.dispose();
+    super.dispose();
+  }
+
   Future<void> _submit() async {
     if (_isSubmitting || _selectedReason == null) return;
-    final details = _details.trim();
+    final details = _selectedReason == 'other'
+        ? _detailsController.text.trim()
+        : '';
     if (_selectedReason == 'other' && details.isEmpty) {
       setState(() => _validationMessage = 'Add details when choosing Other.');
       return;
@@ -99,8 +116,36 @@ class _RideCancellationSheetState extends State<RideCancellationSheet> {
   @override
   Widget build(BuildContext context) {
     final colors = context.colorScheme;
+    final semanticColors = context.semanticColors;
     final textStyles = context.textStyles;
     final isOther = _selectedReason == 'other';
+    final isSafety =
+        _selectedReason != null &&
+        RideCancellationSheet.safetyReasons.contains(_selectedReason);
+    final hasPenalty = _selectedReason != null && !isSafety;
+    final noteBg = isSafety
+        ? semanticColors.successContainer
+        : hasPenalty
+        ? semanticColors.warningContainer
+        : colors.surfaceContainerLow;
+    final noteBorder = isSafety
+        ? semanticColors.success.withValues(alpha: 0.35)
+        : hasPenalty
+        ? semanticColors.warning.withValues(alpha: 0.35)
+        : colors.outlineVariant.withValues(alpha: 0.75);
+    final noteTextColor = isSafety
+        ? semanticColors.onSuccessContainer
+        : hasPenalty
+        ? semanticColors.onWarningContainer
+        : colors.onSurfaceVariant;
+    final noteIcon = isSafety
+        ? AppIcons.shield
+        : hasPenalty
+        ? AppIcons.alertCircle
+        : null;
+    final noteIconColor = isSafety
+        ? semanticColors.success
+        : semanticColors.warning;
 
     return PopScope(
       canPop: !_isSubmitting,
@@ -156,22 +201,57 @@ class _RideCancellationSheetState extends State<RideCancellationSheet> {
                 onChanged: _isSubmitting
                     ? null
                     : (value) {
+                        if (value != 'other') _detailsController.clear();
                         setState(() {
                           _selectedReason = value;
                           _validationMessage = null;
                         });
                       },
               ),
-              const SizedBox(height: AppSpacing.xs),
+              const SizedBox(height: AppSpacing.sm),
               Semantics(
                 liveRegion: true,
-                child: Text(
-                  RideCancellationSheet.creditNote(_selectedReason),
-                  key: const ValueKey('driver-cancellation-credit-note'),
-                  style: textStyles.bodySmall?.copyWith(
-                    color: colors.onSurfaceVariant,
-                    fontWeight: FontWeight.w500,
-                    height: 1.45,
+                container: true,
+                child: AnimatedContainer(
+                  duration: AppMotion.resolveDuration(context, AppMotion.fast),
+                  curve: AppMotion.easeOut,
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(AppSpacing.md),
+                  decoration: BoxDecoration(
+                    color: noteBg,
+                    borderRadius: BorderRadius.circular(AppRadius.md),
+                    border: Border.all(color: noteBorder),
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (noteIcon != null) ...[
+                        Padding(
+                          padding: const EdgeInsets.only(top: 1),
+                          child: ExcludeSemantics(
+                            child: AppIcon(
+                              noteIcon,
+                              size: 16,
+                              color: noteIconColor,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: AppSpacing.sm),
+                      ],
+                      Expanded(
+                        child: Text(
+                          RideCancellationSheet.creditNote(_selectedReason),
+                          key: const ValueKey(
+                            'driver-cancellation-credit-note',
+                          ),
+                          style: textStyles.bodySmall?.copyWith(
+                            color: noteTextColor,
+                            fontWeight: FontWeight.w500,
+                            height: 1.45,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
@@ -186,11 +266,11 @@ class _RideCancellationSheetState extends State<RideCancellationSheet> {
                       const SizedBox(height: AppSpacing.md),
                       TextField(
                         key: const ValueKey('driver-cancellation-details'),
+                        controller: _detailsController,
                         enabled: !_isSubmitting,
                         maxLength: 500,
                         maxLines: 3,
-                        onChanged: (value) {
-                          _details = value;
+                        onChanged: (_) {
                           if (_validationMessage != null) {
                             setState(() => _validationMessage = null);
                           }
@@ -244,7 +324,9 @@ class _RideCancellationSheetState extends State<RideCancellationSheet> {
                         ),
                       ),
                       const TextSpan(
-                        text: ' after the waiting timer finishes.',
+                        text:
+                            ' after the waiting timer finishes — no penalty '
+                            'applies and your 5-credit booking fee is returned.',
                       ),
                     ],
                   ),
@@ -314,7 +396,18 @@ Future<CancellationChoice?> showRideCancellationSheet(
     isScrollControlled: true,
     showDragHandle: false,
     useSafeArea: true,
+    elevation: 0,
     backgroundColor: Colors.transparent,
+    sheetAnimationStyle: AnimationStyle(
+      duration: AppMotion.resolveDuration(
+        context,
+        AppTransitions.modalDuration,
+      ),
+      reverseDuration: AppMotion.resolveDuration(
+        context,
+        AppTransitions.modalReverseDuration,
+      ),
+    ),
     builder: (_) => RideCancellationSheet(onSubmit: onSubmit),
   );
 }

@@ -38,7 +38,7 @@ void main() {
       expect(find.text('Reason for cancellation'), findsOneWidget);
       expect(find.text('Select a reason'), findsOneWidget);
       expect(
-        find.text('Cancelling costs 10 credits unless it is for your safety.'),
+        find.text('Canceling costs 10 credits unless it is for your safety.'),
         findsOneWidget,
       );
       expect(find.textContaining('Passenger did not arrive'), findsOneWidget);
@@ -292,10 +292,73 @@ void main() {
     await choose('Vehicle problem');
     expect(
       note(),
-      'Cancelling costs 10 credits. They are returned if a review clears you.',
+      'Canceling costs 10 credits, and your 5-credit booking fee is not '
+      'refunded. Your balance may go below zero.',
     );
 
-    await choose('Medical emergency');
-    expect(note(), 'No credits are charged for safety reasons.');
+    await choose('Passenger is unreachable');
+    expect(
+      note(),
+      'Canceling costs 10 credits now. They are returned if a review clears '
+      'you. Your balance may go below zero.',
+    );
+
+    await choose('Medical emergency · No penalty');
+    expect(
+      note(),
+      'No cancellation penalty for safety reasons. Your 5-credit booking fee '
+      'is not refunded.',
+    );
+  });
+
+  testWidgets('clears details when switching away from Other', (tester) async {
+    CancellationChoice? result;
+    await tester.pumpWidget(
+      buildTestableWidget(
+        Builder(
+          builder: (context) => ElevatedButton(
+            onPressed: () async {
+              result = await showRideCancellationSheet(context);
+            },
+            child: const Text('Open'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Open'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(
+      find.byKey(const ValueKey('driver-cancellation-reason-dropdown')),
+    );
+    await tester.pumpAndSettle();
+    final otherOption = find.text('Other (requires details)').last;
+    await tester.scrollUntilVisible(
+      otherOption,
+      100,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.tap(otherOption);
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('driver-cancellation-details')),
+      'Temporary note',
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(
+      find.byKey(const ValueKey('driver-cancellation-reason-dropdown')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Vehicle problem').last);
+    await tester.pumpAndSettle();
+
+    await tester.tap(
+      find.byKey(const ValueKey('confirm-driver-cancel-ride-button')),
+    );
+    await tester.pumpAndSettle();
+
+    expect(result?.reason, 'vehicle_problem');
+    expect(result?.details, isEmpty);
   });
 }

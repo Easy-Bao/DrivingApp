@@ -327,6 +327,20 @@ func (q *Queries) RequireDriverVehicleReview(ctx context.Context, driverID int32
 	return err
 }
 
+const setDriverOfflineByUserID = `-- name: SetDriverOfflineByUserID :exec
+UPDATE driver_profiles
+SET is_online = false,
+    online_last_seen_at = NULL,
+    updated_at = CURRENT_TIMESTAMP
+WHERE user_id = $1
+  AND is_online = true
+`
+
+func (q *Queries) SetDriverOfflineByUserID(ctx context.Context, userID int32) error {
+	_, err := q.db.Exec(ctx, setDriverOfflineByUserID, userID)
+	return err
+}
+
 const touchDriverOnlineLastSeen = `-- name: TouchDriverOnlineLastSeen :execrows
 UPDATE driver_profiles
 SET online_last_seen_at = CURRENT_TIMESTAMP

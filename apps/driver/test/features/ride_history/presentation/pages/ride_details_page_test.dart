@@ -141,4 +141,42 @@ void main() {
 
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('shows cancellation outcome and uncollected quoted fare', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.main,
+        home: TripDetailPage(
+          sessionService: SessionStore(),
+          trip: const {
+            'id': 55,
+            'driver_id': 12,
+            'passenger_id': 7,
+            'status': 'cancelled',
+            'cancelled_by': 12,
+            'cancellation_reason': 'road_blocked',
+            'cancellation_responsibility': 'pending_review',
+            'cancellation_details': 'Flooded street near market.',
+            'fare_amount': 8500,
+            'pickup_name': 'Market',
+            'dropoff_name': 'Port',
+            'created_at': '2026-12-16T08:00:00Z',
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Under review'), findsOneWidget);
+    expect(find.text('Flooded street near market.'), findsOneWidget);
+    expect(find.text('Quoted fare (not collected)'), findsOneWidget);
+    expect(
+      find.text(
+        'Check Credits for any booking fee refund or cancellation penalty.',
+      ),
+      findsOneWidget,
+    );
+  });
 }

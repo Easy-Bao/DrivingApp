@@ -4,11 +4,15 @@ import {
   useCancellationDisputes,
   type CancellationCase,
   type ReviewableResponsibility,
+  type TripRecord,
 } from '@/features/trips'
+import TripDetailsModal from '@/features/trips/components/TripDetailsModal.vue'
 import {
   BaseSelect,
+  BookingIdCell,
   EmptyTableRow,
   LoadErrorBanner,
+  LoadMoreFooter,
   ModalDialog,
   PageHeader,
   SearchField,
@@ -20,14 +24,28 @@ import {
   useToast,
 } from '@/shared'
 
-const { disputes, hasMore, loaded, loading, error, refresh, responsibilityLabels, resolveDispute } =
-  useCancellationDisputes()
-
 const searchQuery = ref('')
 const statusFilter = ref<'ALL' | 'NEEDS_REVIEW' | 'DECIDED'>('NEEDS_REVIEW')
+const {
+  disputes,
+  canLoadMore,
+  loadingMore,
+  loadMoreError,
+  searching,
+  hasMore,
+  loaded,
+  loading,
+  error,
+  refresh,
+  loadMore,
+  responsibilityLabels,
+  resolveDispute,
+} = useCancellationDisputes({ search: searchQuery, status: statusFilter })
+
 const { message: toastMessage, tone: toastTone, showToast, dismissToast } = useToast('success')
 
 const reviewingCase = ref<CancellationCase | null>(null)
+const inspectingTrip = ref<TripRecord | null>(null)
 const decision = ref<ReviewableResponsibility>('no_fault')
 const auditNote = ref('')
 const formError = ref('')
@@ -42,12 +60,52 @@ const responsibilityOptions: { label: string; value: ReviewableResponsibility }[
 ]
 
 const creditOutcome = computed(() => {
-  if (decision.value === 'driver_fault')
-    return 'The driver keeps the 10 credit cancellation penalty.'
-  if (decision.value === 'passenger_fault') {
-    return 'Any cancellation penalty and the 5 credit booking fee go back to the driver.'
+  const target = reviewingCase.value
+  if (!target) return ''
+
+  const riderPauseNote =
+    target.cancelledByRole === 'passenger'
+      ? decision.value === 'passenger_fault'
+        ? ' Counts toward the rider’s 24-hour booking pause.'
+        : ' Clears this cancellation from the rider’s booking pause.'
+      : ''
+
+  if (!target.hasDriver) {
+    return `No driver was assigned to this trip, so no driver credits are affected.${riderPauseNote}`
   }
-  return 'Any cancellation penalty goes back to the driver.'
+
+  if (target.cancelledByRole !== 'driver') {
+    if (decision.value === 'passenger_fault') {
+      return `No 10-credit driver penalty applies. Refunds the 5-credit booking fee to the driver if not already refunded.${riderPauseNote}`
+    }
+    if (decision.value === 'driver_fault') {
+      return `No 10-credit driver penalty applies to rider-cancelled trips. The 5-credit booking fee is not refunded, and this counts as a driver-fault cancellation.${riderPauseNote}`
+    }
+    return `No 10-credit driver penalty applies, and the 5-credit booking fee is not refunded.${riderPauseNote}`
+  }
+
+  if (decision.value === 'driver_fault') {
+    if (!target.needsReview && target.responsibility !== 'driver_fault') {
+      return 'Marks this trip as Driver Fault. Credit refunds already issued by a previous review are not reversed automatically.'
+    }
+    return 'The driver keeps the 10-credit cancellation penalty, and the 5-credit booking fee is not refunded.'
+  }
+
+  if (decision.value === 'passenger_fault') {
+    return 'Refunds the 10-credit cancellation penalty (if charged) and the 5-credit booking fee to the driver.'
+  }
+
+  return 'Refunds the 10-credit cancellation penalty (if charged) to the driver. The 5-credit booking fee is not refunded.'
+})
+
+const outcomeToneClass = computed(() => {
+  if (decision.value === 'driver_fault') {
+    return 'bg-amber-50 border-amber-200 text-amber-950'
+  }
+  if (decision.value === 'passenger_fault') {
+    return 'bg-sky-50 border-sky-200 text-sky-950'
+  }
+  return 'bg-emerald-50 border-emerald-200 text-emerald-950'
 })
 
 const openReviewCount = computed(() => disputes.value.filter((item) => item.needsReview).length)
@@ -61,6 +119,8 @@ const filteredCases = computed(() => {
     return (
       item.tripId.toLowerCase().includes(query) ||
       item.cancelledBy.toLowerCase().includes(query) ||
+      item.riderName.toLowerCase().includes(query) ||
+      (item.driverName ?? '').toLowerCase().includes(query) ||
       item.route.toLowerCase().includes(query) ||
       item.reason.toLowerCase().includes(query)
     )
@@ -68,7 +128,7 @@ const filteredCases = computed(() => {
 })
 
 const hasActiveFilters = computed(
-  () => searchQuery.value !== '' || statusFilter.value !== 'NEEDS_REVIEW',
+  () => searchQuery.value.trim() !== '' || statusFilter.value !== 'NEEDS_REVIEW',
 )
 
 function resetFilters() {
@@ -100,10 +160,20 @@ function openResolutionModal(item: CancellationCase) {
   formError.value = ''
 }
 
+function closeResolutionModal() {
+  if (saving.value) return
+  reviewingCase.value = null
+}
+
+function openTripDetails(trip: TripRecord) {
+  inspectingTrip.value = trip
+}
+
 async function applyResolution() {
   const target = reviewingCase.value
   if (!target || saving.value) return
   saving.value = true
+  formError.value = ''
   try {
     const result = await resolveDispute(target, {
       responsibility: decision.value,
@@ -152,16 +222,33 @@ async function applyResolution() {
               { label: 'All Cancelled Trips', value: 'ALL' },
             ]"
           />
+          <button
+            v-if="hasActiveFilters"
+            type="button"
+            class="px-3 py-1.5 border border-neutral-300 bg-white text-neutral-700 text-xs font-medium hover:bg-neutral-50 cursor-pointer press"
+            @click="resetFilters"
+          >
+            Reset
+          </button>
         </div>
         <span
           class="px-2.5 py-1 bg-neutral-50 border border-neutral-300 text-[11px] font-semibold text-neutral-800 tabular-nums self-start sm:self-auto rounded-lg"
         >
-          Needs review: {{ openReviewCount }} · Total: {{ disputes.length }}{{ hasMore ? '+' : '' }}
+          <template v-if="statusFilter === 'NEEDS_REVIEW'">
+            Needs review: {{ openReviewCount }}{{ hasMore ? '+' : '' }}
+          </template>
+          <template v-else>
+            Needs review: {{ openReviewCount }} · Total: {{ disputes.length
+            }}{{ hasMore ? '+' : '' }}
+          </template>
         </span>
       </div>
 
       <div class="overflow-x-auto">
-        <table class="w-full min-w-[880px] text-left text-xs" :aria-busy="loading && !loaded">
+        <table
+          class="w-full min-w-[880px] text-left text-xs"
+          :aria-busy="searching || (loading && !loaded)"
+        >
           <thead
             class="bg-neutral-50 text-neutral-500 uppercase border-b border-neutral-100 font-semibold"
           >
@@ -180,9 +267,9 @@ async function applyResolution() {
               :key="dispute.id"
               class="hover:bg-neutral-50/70 transition-colors"
             >
-              <td class="py-3 px-4 font-mono">
-                <div class="font-bold text-neutral-900">{{ dispute.tripId }}</div>
-                <div class="text-[11px] text-neutral-500 font-sans">
+              <td class="py-3 px-4">
+                <BookingIdCell :booking-id="dispute.tripId" label="Booking ID" />
+                <div class="text-[11px] text-neutral-500">
                   {{ formatTimestamp(dispute.requestedAt) }}
                 </div>
               </td>
@@ -204,30 +291,47 @@ async function applyResolution() {
                 <template v-if="dispute.reviewNote">
                   <div class="text-neutral-800">{{ dispute.reviewNote }}</div>
                   <div class="text-[11px] text-neutral-500 mt-0.5">
-                    {{ dispute.reviewedBy || 'Admin' }} · {{ formatTimestamp(dispute.reviewedAt) }}
+                    {{ dispute.reviewedBy || 'Admin'
+                    }}{{ dispute.reviewedAt ? ` · ${formatTimestamp(dispute.reviewedAt)}` : '' }}
                   </div>
                 </template>
                 <span v-else class="text-neutral-500">—</span>
               </td>
               <td class="py-3 px-4 text-right whitespace-nowrap">
-                <button
-                  type="button"
-                  class="px-2.5 py-1 bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-semibold cursor-pointer press"
-                  @click="openResolutionModal(dispute)"
-                >
-                  {{ dispute.needsReview ? 'Review' : 'Change' }}
-                </button>
+                <div class="inline-flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    class="px-2.5 py-1 border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-700 text-xs font-semibold cursor-pointer press"
+                    @click="openTripDetails(dispute.trip)"
+                  >
+                    View Trip
+                  </button>
+                  <button
+                    type="button"
+                    class="px-2.5 py-1 bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-semibold cursor-pointer press"
+                    @click="openResolutionModal(dispute)"
+                  >
+                    {{ dispute.needsReview ? 'Review' : 'Change' }}
+                  </button>
+                </div>
               </td>
             </tr>
             <EmptyTableRow
               v-if="paginatedCases.length === 0"
               :colspan="6"
               :title="
-                loaded
-                  ? statusFilter === 'NEEDS_REVIEW' && !searchQuery
+                searching || (loading && !loaded)
+                  ? 'Loading cancelled trips…'
+                  : statusFilter === 'NEEDS_REVIEW' && !searchQuery.trim()
                     ? 'No cancelled trip needs a review.'
                     : 'No cancelled trips match these filters'
-                  : 'Loading cancelled trips…'
+              "
+              :description="
+                searching || (loading && !loaded)
+                  ? ''
+                  : statusFilter === 'NEEDS_REVIEW' && !searchQuery.trim()
+                    ? 'Disputed cancellations waiting for a fault decision will appear here.'
+                    : 'Try clearing the search or switching the status filter.'
               "
               :show-reset="hasActiveFilters"
               @reset="resetFilters"
@@ -241,46 +345,92 @@ async function applyResolution() {
         :total-items="filteredCases.length"
         :items-per-page="itemsPerPage"
       />
+      <LoadMoreFooter
+        :can-load-more="canLoadMore"
+        :loading="loadingMore"
+        :error="loadMoreError"
+        :shown-count="disputes.length"
+        noun="cancelled trips"
+        @load-more="loadMore()"
+      />
     </div>
 
     <ModalDialog
       :open="Boolean(reviewingCase)"
+      :dismissible="!saving"
       :title="reviewingCase ? `Who Is Responsible · ${reviewingCase.tripId}` : ''"
       :subtitle="reviewingCase ? `${reviewingCase.cancelledBy} · ${reviewingCase.reason}` : ''"
       size="md"
       close-label="Close"
-      @update:open="(open) => !open && (reviewingCase = null)"
+      @update:open="(open) => !open && closeResolutionModal()"
     >
       <form
         v-if="reviewingCase"
         id="dispute-resolution-form"
-        class="space-y-3 text-xs"
+        class="space-y-3.5 text-xs"
         @submit.prevent="applyResolution"
       >
+        <div class="p-3 bg-neutral-50 border border-neutral-200 rounded-lg space-y-1.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="font-semibold text-neutral-800">{{ reviewingCase.route }}</span>
+            <button
+              type="button"
+              class="text-[11px] font-semibold text-neutral-700 hover:text-neutral-950 underline cursor-pointer"
+              @click="openTripDetails(reviewingCase.trip)"
+            >
+              Inspect full trip timeline
+            </button>
+          </div>
+          <div class="text-[11px] text-neutral-600">
+            Rider: <span class="font-medium text-neutral-900">{{ reviewingCase.riderName }}</span> ·
+            Driver:
+            <span class="font-medium text-neutral-900">
+              {{ reviewingCase.driverName || 'Unassigned' }}
+            </span>
+          </div>
+          <p v-if="reviewingCase.details" class="text-neutral-800">“{{ reviewingCase.details }}”</p>
+          <p v-if="reviewingCase.reviewNote" class="text-[11px] text-neutral-600">
+            Previous review ({{ responsibilityLabels[reviewingCase.responsibility] }}):
+            {{ reviewingCase.reviewNote }}
+          </p>
+        </div>
+
         <div>
           <div class="font-semibold text-neutral-700 mb-1">Responsibility</div>
           <BaseSelect
             v-model="decision"
+            :disabled="saving"
             aria-label="Select who is responsible"
             :full-width="true"
             :options="responsibilityOptions"
           />
-          <p id="dispute-credit-outcome" class="mt-1 text-[11px] text-neutral-500">
+          <p
+            id="dispute-credit-outcome"
+            aria-live="polite"
+            class="mt-2 p-2.5 border rounded-lg text-[11px] leading-relaxed"
+            :class="outcomeToneClass"
+          >
             {{ creditOutcome }}
           </p>
         </div>
         <div>
-          <label for="dispute-audit-note" class="block font-semibold text-neutral-700 mb-1">
-            Note
-          </label>
+          <div class="flex items-center justify-between gap-2 mb-1">
+            <label for="dispute-audit-note" class="block font-semibold text-neutral-700">
+              Note
+            </label>
+            <span class="text-[11px] font-mono tabular-nums text-neutral-500">
+              {{ auditNote.length }}/500
+            </span>
+          </div>
           <textarea
             id="dispute-audit-note"
             v-model="auditNote"
+            :disabled="saving"
             rows="3"
             required
             maxlength="500"
             placeholder="What you checked and why you decided this"
-            class="w-full px-3 py-2 border border-neutral-200 focus:outline-none focus:border-neutral-900"
+            class="w-full px-3 py-2 border border-neutral-200 rounded-lg focus:outline-none focus:border-neutral-900 disabled:opacity-60"
           />
         </div>
         <p v-if="formError" role="alert" class="text-rose-700">{{ formError }}</p>
@@ -289,8 +439,9 @@ async function applyResolution() {
       <template #footer>
         <button
           type="button"
-          class="px-4 py-2 bg-white border border-neutral-200 text-xs font-semibold text-neutral-700 cursor-pointer press"
-          @click="reviewingCase = null"
+          :disabled="saving"
+          class="px-4 py-2 bg-white border border-neutral-200 text-xs font-semibold text-neutral-700 disabled:opacity-40 cursor-pointer press"
+          @click="closeResolutionModal"
         >
           Cancel
         </button>
@@ -304,5 +455,7 @@ async function applyResolution() {
         </button>
       </template>
     </ModalDialog>
+
+    <TripDetailsModal :trip="inspectingTrip" @close="inspectingTrip = null" />
   </div>
 </template>

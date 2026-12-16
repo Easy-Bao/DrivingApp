@@ -1,5 +1,6 @@
-import { computed } from 'vue'
-import { useTripList } from '@/features/trips/composables/use-trips'
+import { computed, type Ref } from 'vue'
+import { TRIPS_REFRESH_MS } from '@/features/trips/composables/use-trips'
+import { fetchTrips } from '@/features/trips/data/trips-api'
 import {
   fetchEmergencyStops,
   fetchSafetyReports,
@@ -13,6 +14,7 @@ import {
   toSafetyReport,
   toSosIncident,
 } from '@/features/trips/domain/safety-records'
+import { toTripRecord } from '@/features/trips/domain/trip-records'
 import type {
   CancellationCase,
   ReportSeverity,
@@ -24,6 +26,9 @@ import type {
 import {
   actionFailure,
   attemptAction,
+  pagedListState,
+  refreshSharedLiveResources,
+  usePagedList,
   useSharedLiveResource,
   type ActionResult,
   type BadgeTone,
@@ -62,10 +67,32 @@ export interface ResolveDisputeInput {
   auditNote: string
 }
 
-export function useCancellationDisputes() {
-  const list = useTripList('cancelled')
+export type DisputeStatusFilter = 'ALL' | 'NEEDS_REVIEW' | 'DECIDED'
+
+export interface CancellationDisputesOptions {
+  search?: Ref<string>
+  status?: Ref<DisputeStatusFilter>
+}
+
+export function useCancellationDisputes(options: CancellationDisputesOptions = {}) {
+  const list = usePagedList(
+    (request) =>
+      fetchTrips(
+        options.status?.value === 'NEEDS_REVIEW' ? 'pending_review' : 'cancelled',
+        request,
+      ),
+    {
+      sharedKey: 'trips:disputes',
+      idOf: (trip) => trip.id,
+      search: options.search,
+      deps: options.status ? [options.status] : [],
+      intervalMs: TRIPS_REFRESH_MS,
+      fallbackError: 'Unable to load cancelled trips. Check your connection and try again.',
+    },
+  )
   const disputes = computed<CancellationCase[]>(() =>
-    list.trips.value
+    list.items.value
+      .map(toTripRecord)
       .map(toCancellationCase)
       .filter((item): item is CancellationCase => item !== null),
   )
@@ -80,17 +107,18 @@ export function useCancellationDisputes() {
       () => submitCancellationReview(target.rideId, input.responsibility, note),
       'Unable to save the decision. Try again.',
     )
-    if (attempt.ok) await list.refresh()
+    if (attempt.ok) {
+      await Promise.all([
+        list.refresh(),
+        refreshSharedLiveResources(['trips:all', 'trips:cancelled']),
+      ])
+    }
     return attempt
   }
 
   return {
     disputes,
-    hasMore: list.hasMore,
-    loaded: list.loaded,
-    loading: list.loading,
-    error: list.error,
-    refresh: list.refresh,
+    ...pagedListState(list),
     responsibilityLabels: RESPONSIBILITY_LABELS,
     resolveDispute,
   }

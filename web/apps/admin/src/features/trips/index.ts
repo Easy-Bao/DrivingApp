@@ -41,10 +41,12 @@ export {
   useLiveDispatch,
 } from '@/features/trips/composables/use-dispatch'
 export {
+  cancellationResponsibilityLabel,
   formatKilometres,
   formatMinutes,
   humanize,
   toBidSession,
+  toTimelineEntry,
   toTripRecord,
 } from '@/features/trips/domain/trip-records'
 export type {

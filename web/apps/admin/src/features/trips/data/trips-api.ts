@@ -97,7 +97,7 @@ export interface ListPayload<T> {
   has_more: boolean
 }
 
-export type TripView = 'all' | 'active' | 'cancelled'
+export type TripView = 'all' | 'active' | 'cancelled' | 'pending_review'
 export type BidSessionView = 'all' | 'open'
 
 export function fetchTrips(
