@@ -25,6 +25,7 @@ type Querier interface {
 	CountPrivateObjectsPendingExternalStorage(ctx context.Context) (int64, error)
 	CountUnreadNotifications(ctx context.Context, userID int32) (int32, error)
 	CreateAcceptedRide(ctx context.Context, arg CreateAcceptedRideParams) (Ride, error)
+	CreateAdminAccount(ctx context.Context, arg CreateAdminAccountParams) (int32, error)
 	CreateAuditEvent(ctx context.Context, arg CreateAuditEventParams) (AuditEvent, error)
 	CreateBidOffer(ctx context.Context, arg CreateBidOfferParams) (BidOffer, error)
 	CreateBidSession(ctx context.Context, arg CreateBidSessionParams) (BidSession, error)

@@ -11,6 +11,32 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const createAdminAccount = `-- name: CreateAdminAccount :one
+INSERT INTO users (name, phone, email, password_hash, role, is_verified, account_status)
+VALUES ($1, $2, $3, $4, 'admin', true, 'active')
+ON CONFLICT DO NOTHING
+RETURNING id
+`
+
+type CreateAdminAccountParams struct {
+	Name         pgtype.Text `db:"name"`
+	Phone        string      `db:"phone"`
+	Email        string      `db:"email"`
+	PasswordHash string      `db:"password_hash"`
+}
+
+func (q *Queries) CreateAdminAccount(ctx context.Context, arg CreateAdminAccountParams) (int32, error) {
+	row := q.db.QueryRow(ctx, createAdminAccount,
+		arg.Name,
+		arg.Phone,
+		arg.Email,
+		arg.PasswordHash,
+	)
+	var id int32
+	err := row.Scan(&id)
+	return id, err
+}
+
 const createDriverProfile = `-- name: CreateDriverProfile :exec
 INSERT INTO driver_profiles (user_id, name, vehicle_type, plate_number)
 VALUES ($1, $2, $3, $4)

@@ -9,6 +9,13 @@ The other commands are one-shot developer tools:
 
 - `cmd/migrate` applies the embedded, versioned PostgreSQL migration stream.
 - `cmd/storage-migrate` copies, verifies, and contracts private objects in MinIO.
+- `cmd/create-admin` creates an admin console account, because sign-up never
+  grants the admin role. It prints a generated password once, or reads one from
+  standard input with `-password-stdin`:
+
+  ```sh
+  just create-admin admin@example.com "Ops Admin" +639170000000
+  ```
 
 The SQL boundary is intentionally explicit. `db/migrations/`
 is the runtime schema history applied by `cmd/migrate`; applied migrations

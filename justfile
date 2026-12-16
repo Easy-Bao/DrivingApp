@@ -63,6 +63,9 @@ infra-up:
 db-migrate:
     cd server && go run ./cmd/migrate
 
+create-admin email name phone:
+    cd server && go run ./cmd/create-admin -email "{{email}}" -name "{{name}}" -phone "{{phone}}"
+
 docker-db-migrate: infra-up
     @./scripts/database/migrate.sh
 
