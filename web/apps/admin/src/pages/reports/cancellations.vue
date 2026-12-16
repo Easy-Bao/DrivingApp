@@ -1,28 +1,48 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import {
+  CANCELLED_BY_LABELS,
+  DEFAULT_REPORT_RANGE,
+  REPORT_RANGE_LABELS,
+  RESPONSIBILITY_REPORT_LABELS,
   ReportFilterBar,
-  createDefaultReportFilters,
-  hasCustomReportFilters,
-  useCancellationReports,
-  type ReportFilterValues,
+  humanizeKey,
+  percent,
+  useReport,
+  type CancellationRow,
+  type ReportRange,
 } from '@/features/reports'
-import { EmptyTableRow, PageHeader, StatusBadge, formatCentavos } from '@/shared'
+import { EmptyTableRow, LoadErrorBanner, PageHeader, exportToCsv, formatCentavos } from '@/shared'
 
-const { filterCauseRows, sharePercent, exportCauseRows } = useCancellationReports()
+const range = ref<ReportRange>(DEFAULT_REPORT_RANGE)
+const { rows, loaded, loading, error, refresh } = useReport<CancellationRow>('cancellations', range)
 
-const activeFilters = ref<ReportFilterValues>(createDefaultReportFilters())
-const filteredCauses = computed(() => filterCauseRows(activeFilters.value))
-const totalCancellations = computed(() =>
-  filteredCauses.value.reduce((sum, item) => sum + item.count, 0),
-)
+const total = computed(() => rows.value.reduce((sum, row) => sum + row.cancellations, 0))
+const byParty = computed(() => {
+  const counts: Record<string, number> = {}
+  for (const row of rows.value) {
+    counts[row.cancelled_by] = (counts[row.cancelled_by] ?? 0) + row.cancellations
+  }
+  return Object.entries(counts).sort((left, right) => right[1] - left[1])
+})
 
-const filterBarRef = ref<InstanceType<typeof ReportFilterBar> | null>(null)
-const hasActiveFilters = computed(() => hasCustomReportFilters(activeFilters.value))
-const resetFilters = () => filterBarRef.value?.resetFilters()
+function responsibilityLabel(value: string): string {
+  return RESPONSIBILITY_REPORT_LABELS[value] ?? humanizeKey(value)
+}
 
-const handleExport = () => {
-  exportCauseRows(filteredCauses.value)
+function exportRows() {
+  exportToCsv(
+    `easyride-cancellations-${range.value}`,
+    ['Reason', 'Cancelled By', 'Responsibility', 'Cancellations', 'Share', 'Fares Lost PHP'],
+    rows.value.map((row) => [
+      humanizeKey(row.reason),
+      CANCELLED_BY_LABELS[row.cancelled_by] ?? row.cancelled_by,
+      responsibilityLabel(row.responsibility),
+      row.cancellations,
+      percent(row.cancellations, total.value),
+      (row.lost_fares / 100).toFixed(2),
+    ]),
+  )
 }
 </script>
 
@@ -30,73 +50,81 @@ const handleExport = () => {
   <div class="space-y-6">
     <PageHeader
       title="Cancellations"
-      description="Inspect trip cancellation causes, responsibility, and fee rules."
+      description="Why trips were cancelled, who cancelled them and who was responsible."
     />
 
-    <ReportFilterBar
-      ref="filterBarRef"
-      report-title="Cancellation Analysis Report"
-      @change="activeFilters = $event"
-      @export="handleExport"
-    />
+    <ReportFilterBar v-model:range="range" :can-export="rows.length > 0" @export="exportRows" />
+    <LoadErrorBanner :message="error" :retrying="loading" @retry="refresh()" />
+
+    <div class="grid grid-cols-2 lg:grid-cols-5 gap-4">
+      <div class="bg-white border border-neutral-200 p-4 rounded-xl shadow-card">
+        <span class="text-xs font-medium text-neutral-500">Cancelled Trips</span>
+        <div class="text-xl font-bold font-mono tabular-nums text-neutral-900 mt-1">
+          {{ total.toLocaleString() }}
+        </div>
+      </div>
+      <div
+        v-for="[party, count] in byParty"
+        :key="party"
+        class="bg-white border border-neutral-200 p-4 rounded-xl shadow-card"
+      >
+        <span class="text-xs font-medium text-neutral-500">
+          By {{ CANCELLED_BY_LABELS[party] ?? party }}
+        </span>
+        <div class="text-xl font-bold font-mono tabular-nums text-neutral-900 mt-1">
+          {{ count }}
+          <span class="text-xs font-medium text-neutral-500">{{ percent(count, total) }}</span>
+        </div>
+      </div>
+    </div>
 
     <div class="bg-white border border-neutral-200 overflow-hidden rounded-xl shadow-card">
-      <div
-        class="p-4 border-b border-neutral-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
-      >
-        <h2 class="font-bold text-sm text-neutral-900">Cancellation Reasons Breakdown</h2>
-        <span class="text-xs text-neutral-500">
-          Filtered cancellations: {{ totalCancellations.toLocaleString() }} incidents
-        </span>
-      </div>
-
       <div class="overflow-x-auto">
-        <table class="min-w-[780px] w-full text-left text-xs">
+        <table class="min-w-[760px] w-full text-left text-xs" :aria-busy="loading && !loaded">
           <thead
             class="bg-neutral-50 text-neutral-500 uppercase border-b border-neutral-100 font-semibold"
           >
             <tr>
-              <th class="py-3 px-4">Primary Root Cause</th>
-              <th class="py-3 px-4">Incidents</th>
-              <th class="py-3 px-4">Share</th>
+              <th class="py-3 px-4">Reason</th>
+              <th class="py-3 px-4">Cancelled By</th>
               <th class="py-3 px-4">Responsibility</th>
-              <th class="py-3 px-4 text-right">Fee Rule (PHP)</th>
+              <th class="py-3 px-4 text-right">Trips</th>
+              <th class="py-3 px-4 text-right">Share</th>
+              <th class="py-3 px-4 text-right">Fares Lost</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-neutral-100">
             <tr
-              v-for="cause in filteredCauses"
-              :key="`${cause.zoneKey}-${cause.reason}`"
+              v-for="row in rows"
+              :key="`${row.reason}-${row.cancelled_by}-${row.responsibility}`"
               class="hover:bg-neutral-50/70 transition-colors"
             >
-              <td class="py-3 px-4 font-semibold text-neutral-900">{{ cause.reason }}</td>
-              <td class="py-3 px-4 font-mono font-bold text-neutral-800">{{ cause.count }}</td>
-              <td class="py-3 px-4 font-mono text-neutral-600">
-                {{ sharePercent(cause.count, totalCancellations) }}
+              <td class="py-3 px-4 font-semibold text-neutral-900">
+                {{ humanizeKey(row.reason) }}
               </td>
-              <td class="py-3 px-4">
-                <StatusBadge
-                  :label="cause.responsibility"
-                  :tone="
-                    cause.responsibility === 'passenger_fault'
-                      ? 'warning'
-                      : cause.responsibility === 'driver_fault'
-                        ? 'danger'
-                        : 'neutral'
-                  "
-                />
+              <td class="py-3 px-4 text-neutral-700">
+                {{ CANCELLED_BY_LABELS[row.cancelled_by] ?? row.cancelled_by }}
               </td>
-              <td class="py-3 px-4 text-right font-mono font-medium text-neutral-700">
-                {{ formatCentavos(cause.feeCentavos) }} · {{ cause.feeNote }}
+              <td class="py-3 px-4 text-neutral-700">
+                {{ responsibilityLabel(row.responsibility) }}
+              </td>
+              <td class="py-3 px-4 text-right font-mono tabular-nums">{{ row.cancellations }}</td>
+              <td class="py-3 px-4 text-right font-mono tabular-nums text-neutral-600">
+                {{ percent(row.cancellations, total) }}
+              </td>
+              <td class="py-3 px-4 text-right font-mono tabular-nums">
+                {{ formatCentavos(row.lost_fares) }}
               </td>
             </tr>
             <EmptyTableRow
-              v-if="filteredCauses.length === 0"
-              :colspan="5"
-              title="No cancellation root causes match your current filters"
-              description="Adjust the corridor zone or report filters to review cancellation breakdowns."
-              :show-reset="hasActiveFilters"
-              @reset="resetFilters"
+              v-if="rows.length === 0"
+              :colspan="6"
+              :title="loading && !loaded ? 'Loading report...' : 'No cancellations in this period'"
+              :description="
+                loading && !loaded
+                  ? ''
+                  : `No trips were cancelled in: ${REPORT_RANGE_LABELS[range]}.`
+              "
             />
           </tbody>
         </table>

@@ -18,6 +18,7 @@ const SECTION_REDIRECTS: RouteRecordRaw[] = [
   { path: '/payments/commission-settings', redirect: '/config/commissions' },
   { path: '/payments/methods', redirect: '/config/payment-channels' },
   { path: '/reports', redirect: '/reports/trips' },
+  { path: '/reports/export-center', redirect: '/reports/trips' },
   { path: '/support', redirect: '/support/ratings-reviews' },
   { path: '/support/tickets', redirect: '/support/ratings-reviews' },
   { path: '/support/lost-found', redirect: '/support/ratings-reviews' },

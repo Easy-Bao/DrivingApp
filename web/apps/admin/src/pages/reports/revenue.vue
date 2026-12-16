@@ -1,25 +1,53 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import {
+  DEFAULT_REPORT_RANGE,
+  REPORT_RANGE_LABELS,
   ReportFilterBar,
-  createDefaultReportFilters,
-  hasCustomReportFilters,
-  useRevenueReports,
-  type ReportFilterValues,
+  formatReportDay,
+  useReport,
+  type ReportRange,
+  type RevenueDayRow,
 } from '@/features/reports'
-import { EmptyTableRow, PageHeader, formatCentavos } from '@/shared'
+import { EmptyTableRow, LoadErrorBanner, PageHeader, exportToCsv, formatCentavos } from '@/shared'
 
-const { filterRevenueRows, exportRevenueRows } = useRevenueReports()
+const range = ref<ReportRange>(DEFAULT_REPORT_RANGE)
+const { rows, loaded, loading, error, refresh } = useReport<RevenueDayRow>('revenue', range)
 
-const activeFilters = ref<ReportFilterValues>(createDefaultReportFilters())
-const filteredSummaries = computed(() => filterRevenueRows(activeFilters.value))
+const totals = computed(() =>
+  rows.value.reduce(
+    (sum, row) => ({
+      gross: sum.gross + row.gross_paid,
+      commission: sum.commission + row.commission,
+      payout: sum.payout + row.driver_payout,
+      unconfirmed: sum.unconfirmed + row.unconfirmed,
+    }),
+    { gross: 0, commission: 0, payout: 0, unconfirmed: 0 },
+  ),
+)
 
-const filterBarRef = ref<InstanceType<typeof ReportFilterBar> | null>(null)
-const hasActiveFilters = computed(() => hasCustomReportFilters(activeFilters.value))
-const resetFilters = () => filterBarRef.value?.resetFilters()
-
-const handleExport = () => {
-  exportRevenueRows(filteredSummaries.value)
+function exportRows() {
+  exportToCsv(
+    `easyride-revenue-${range.value}`,
+    [
+      'Day',
+      'Completed Trips',
+      'Paid Trips',
+      'Fares Paid PHP',
+      'Commission PHP',
+      'Driver Payout PHP',
+      'Unconfirmed PHP',
+    ],
+    rows.value.map((row) => [
+      row.day,
+      row.completed,
+      row.paid,
+      (row.gross_paid / 100).toFixed(2),
+      (row.commission / 100).toFixed(2),
+      (row.driver_payout / 100).toFixed(2),
+      (row.unconfirmed / 100).toFixed(2),
+    ]),
+  )
 }
 </script>
 
@@ -27,66 +55,84 @@ const handleExport = () => {
   <div class="space-y-6">
     <PageHeader
       title="Revenue"
-      description="Track platform commission, cash volume, and driver net earnings."
+      description="Fares paid in cash, commission and driver payout per day of completion."
     />
 
-    <ReportFilterBar
-      ref="filterBarRef"
-      report-title="Revenue & Commission Report"
-      @change="activeFilters = $event"
-      @export="handleExport"
-    />
+    <ReportFilterBar v-model:range="range" :can-export="rows.length > 0" @export="exportRows" />
+    <LoadErrorBanner :message="error" :retrying="loading" @retry="refresh()" />
+
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="bg-white border border-neutral-200 p-4 rounded-xl shadow-card">
+        <span class="text-xs font-medium text-neutral-500">Fares Paid</span>
+        <div class="text-xl font-bold font-mono tabular-nums text-neutral-900 mt-1">
+          {{ formatCentavos(totals.gross) }}
+        </div>
+      </div>
+      <div class="bg-white border border-neutral-200 p-4 rounded-xl shadow-card">
+        <span class="text-xs font-medium text-neutral-500">Commission</span>
+        <div class="text-xl font-bold font-mono tabular-nums text-neutral-900 mt-1">
+          {{ formatCentavos(totals.commission) }}
+        </div>
+      </div>
+      <div class="bg-white border border-neutral-200 p-4 rounded-xl shadow-card">
+        <span class="text-xs font-medium text-neutral-500">Driver Payout</span>
+        <div class="text-xl font-bold font-mono tabular-nums text-neutral-900 mt-1">
+          {{ formatCentavos(totals.payout) }}
+        </div>
+      </div>
+      <div class="bg-white border border-neutral-200 p-4 rounded-xl shadow-card">
+        <span class="text-xs font-medium text-neutral-500">Unconfirmed Cash</span>
+        <div class="text-xl font-bold font-mono tabular-nums text-neutral-900 mt-1">
+          {{ formatCentavos(totals.unconfirmed) }}
+        </div>
+      </div>
+    </div>
 
     <div class="bg-white border border-neutral-200 overflow-hidden rounded-xl shadow-card">
-      <div
-        class="p-4 border-b border-neutral-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
-      >
-        <h2 class="font-bold text-sm text-neutral-900">Financial Settlement Summary by Corridor</h2>
-        <span class="text-xs text-neutral-500">Prepaid credit wallet deduction model</span>
-      </div>
-
       <div class="overflow-x-auto">
-        <table class="min-w-[780px] w-full text-left text-xs">
+        <table class="min-w-[820px] w-full text-left text-xs" :aria-busy="loading && !loaded">
           <thead
             class="bg-neutral-50 text-neutral-500 uppercase border-b border-neutral-100 font-semibold"
           >
             <tr>
-              <th class="py-3 px-4">Accounting Period</th>
-              <th class="py-3 px-4">Corridor Zone</th>
-              <th class="py-3 px-4">Gross Cash Bookings</th>
-              <th class="py-3 px-4">Platform Commission</th>
-              <th class="py-3 px-4">Driver Net Take-Home</th>
-              <th class="py-3 px-4 text-right">Effective Cut</th>
+              <th class="py-3 px-4">Day</th>
+              <th class="py-3 px-4 text-right">Paid Trips</th>
+              <th class="py-3 px-4 text-right">Fares Paid</th>
+              <th class="py-3 px-4 text-right">Commission</th>
+              <th class="py-3 px-4 text-right">Driver Payout</th>
+              <th class="py-3 px-4 text-right">Unconfirmed</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-neutral-100">
-            <tr
-              v-for="summary in filteredSummaries"
-              :key="`${summary.period}-${summary.zoneKey}`"
-              class="hover:bg-neutral-50/70 transition-colors"
-            >
-              <td class="py-3 px-4 font-bold text-neutral-900">{{ summary.period }}</td>
-              <td class="py-3 px-4 text-neutral-700">{{ summary.zoneLabel }}</td>
-              <td class="py-3 px-4 font-mono font-semibold text-neutral-900 tabular-nums">
-                {{ formatCentavos(summary.grossVolumeCentavos) }}
+            <tr v-for="row in rows" :key="row.day" class="hover:bg-neutral-50/70 transition-colors">
+              <td class="py-3 px-4 font-semibold text-neutral-900">
+                {{ formatReportDay(row.day) }}
               </td>
-              <td class="py-3 px-4 font-mono font-bold text-emerald-700 tabular-nums">
-                {{ formatCentavos(summary.platformCommissionCentavos) }}
+              <td class="py-3 px-4 text-right font-mono tabular-nums">
+                {{ row.paid }} / {{ row.completed }}
               </td>
-              <td class="py-3 px-4 font-mono text-neutral-700 tabular-nums">
-                {{ formatCentavos(summary.driverTakeHomeCentavos) }}
+              <td class="py-3 px-4 text-right font-mono font-bold tabular-nums text-neutral-900">
+                {{ formatCentavos(row.gross_paid) }}
               </td>
-              <td class="py-3 px-4 text-right font-mono font-bold text-neutral-900">
-                {{ summary.effectiveCutPercent }}
+              <td class="py-3 px-4 text-right font-mono tabular-nums">
+                {{ formatCentavos(row.commission) }}
+              </td>
+              <td class="py-3 px-4 text-right font-mono tabular-nums">
+                {{ formatCentavos(row.driver_payout) }}
+              </td>
+              <td class="py-3 px-4 text-right font-mono tabular-nums text-neutral-600">
+                {{ formatCentavos(row.unconfirmed) }}
               </td>
             </tr>
             <EmptyTableRow
-              v-if="filteredSummaries.length === 0"
+              v-if="rows.length === 0"
               :colspan="6"
-              title="No revenue summaries match your current filters"
-              description="Adjust the corridor zone or report filters to review settlement totals."
-              :show-reset="hasActiveFilters"
-              @reset="resetFilters"
+              :title="
+                loading && !loaded ? 'Loading report...' : 'No completed trips in this period'
+              "
+              :description="
+                loading && !loaded ? '' : `Nothing was completed in: ${REPORT_RANGE_LABELS[range]}.`
+              "
             />
           </tbody>
         </table>

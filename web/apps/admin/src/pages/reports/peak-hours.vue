@@ -1,97 +1,115 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import {
+  DEFAULT_REPORT_RANGE,
+  REPORT_RANGE_LABELS,
   ReportFilterBar,
-  createDefaultReportFilters,
-  hasCustomReportFilters,
-  usePeakHoursReports,
-  type ReportFilterValues,
+  formatHourWindow,
+  percent,
+  useReport,
+  type PeakHourRow,
+  type ReportRange,
 } from '@/features/reports'
-import { EmptyTableRow, PageHeader, StatusBadge } from '@/shared'
+import { EmptyTableRow, LoadErrorBanner, PageHeader, exportToCsv, formatCentavos } from '@/shared'
 
-const { maxSurgeCapLabel, filterDemandRows, exportDemandRows } = usePeakHoursReports()
+const range = ref<ReportRange>(DEFAULT_REPORT_RANGE)
+const { rows, loaded, loading, error, refresh, timezone } = useReport<PeakHourRow>(
+  'peak-hours',
+  range,
+)
 
-const activeFilters = ref<ReportFilterValues>(createDefaultReportFilters())
-const filteredDemand = computed(() => filterDemandRows(activeFilters.value))
+const busiest = computed(() =>
+  rows.value.reduce<PeakHourRow | null>(
+    (top, row) => (!top || row.requested > top.requested ? row : top),
+    null,
+  ),
+)
+const maxRequested = computed(() => busiest.value?.requested ?? 0)
 
-const filterBarRef = ref<InstanceType<typeof ReportFilterBar> | null>(null)
-const hasActiveFilters = computed(() => hasCustomReportFilters(activeFilters.value))
-const resetFilters = () => filterBarRef.value?.resetFilters()
+function barWidth(row: PeakHourRow): string {
+  return maxRequested.value > 0
+    ? `${Math.round((row.requested / maxRequested.value) * 100)}%`
+    : '0%'
+}
 
-const handleExport = () => {
-  exportDemandRows(filteredDemand.value)
+function exportRows() {
+  exportToCsv(
+    `easyride-peak-hours-${range.value}`,
+    ['Hour', 'Requested', 'Completed', 'Cancelled', 'Average Fare PHP'],
+    rows.value.map((row) => [
+      formatHourWindow(row.hour),
+      row.requested,
+      row.completed,
+      row.cancelled,
+      (row.average_fare / 100).toFixed(2),
+    ]),
+  )
 }
 </script>
 
 <template>
   <div class="space-y-6">
-    <PageHeader
-      title="Peak Demand"
-      description="Monitor peak booking windows, surge levels, and utilization."
-    />
+    <PageHeader title="Peak Hours" description="When riders request trips, by hour of the day." />
 
-    <ReportFilterBar
-      ref="filterBarRef"
-      report-title="Peak Hours Demand Heatmap"
-      @change="activeFilters = $event"
-      @export="handleExport"
-    />
+    <ReportFilterBar v-model:range="range" :can-export="rows.length > 0" @export="exportRows" />
+    <LoadErrorBanner :message="error" :retrying="loading" @retry="refresh()" />
+
+    <p v-if="busiest" class="text-xs text-neutral-600">
+      Busiest hour:
+      <span class="font-semibold text-neutral-900">{{ formatHourWindow(busiest.hour) }}</span> with
+      {{ busiest.requested }} requests<template v-if="timezone"> ({{ timezone }})</template>.
+    </p>
 
     <div class="bg-white border border-neutral-200 overflow-hidden rounded-xl shadow-card">
-      <div
-        class="p-4 border-b border-neutral-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
-      >
-        <h2 class="font-bold text-sm text-neutral-900">Demand Curves by Operational Window</h2>
-        <span class="text-xs text-neutral-500">
-          Hard server surge ceiling: {{ maxSurgeCapLabel }}
-        </span>
-      </div>
-
       <div class="overflow-x-auto">
-        <table class="min-w-[780px] w-full text-left text-xs">
+        <table class="min-w-[760px] w-full text-left text-xs" :aria-busy="loading && !loaded">
           <thead
             class="bg-neutral-50 text-neutral-500 uppercase border-b border-neutral-100 font-semibold"
           >
             <tr>
-              <th class="py-3 px-4">Time Window</th>
-              <th class="py-3 px-4">Corridor</th>
-              <th class="py-3 px-4">Classification</th>
-              <th class="py-3 px-4">Avg Surge Multiplier</th>
-              <th class="py-3 px-4">Requests</th>
-              <th class="py-3 px-4 text-right">Fleet Utilization</th>
+              <th class="py-3 px-4">Hour</th>
+              <th class="py-3 px-4 w-1/3">Requests</th>
+              <th class="py-3 px-4 text-right">Completed</th>
+              <th class="py-3 px-4 text-right">Cancelled</th>
+              <th class="py-3 px-4 text-right">Average Fare</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-neutral-100">
             <tr
-              v-for="demand in filteredDemand"
-              :key="`${demand.timeWindow}-${demand.zoneKey}`"
+              v-for="row in rows"
+              :key="row.hour"
               class="hover:bg-neutral-50/70 transition-colors"
             >
-              <td class="py-3 px-4 font-mono font-bold text-neutral-900">
-                {{ demand.timeWindow }}
+              <td class="py-3 px-4 font-semibold text-neutral-900 whitespace-nowrap">
+                {{ formatHourWindow(row.hour) }}
               </td>
-              <td class="py-3 px-4 text-neutral-700">{{ demand.corridorLabel }}</td>
-              <td class="py-3 px-4 font-semibold text-neutral-800">{{ demand.period }}</td>
               <td class="py-3 px-4">
-                <StatusBadge
-                  :label="`${demand.avgSurge.toFixed(2)}x`"
-                  :tone="demand.avgSurge >= 1.5 ? 'warning' : 'neutral'"
-                />
+                <div class="flex items-center gap-2">
+                  <div class="h-2 flex-1 bg-neutral-100 rounded-full overflow-hidden">
+                    <div
+                      class="h-full bg-neutral-800 rounded-full"
+                      :style="{ width: barWidth(row) }"
+                    />
+                  </div>
+                  <span class="font-mono tabular-nums w-8 text-right">{{ row.requested }}</span>
+                </div>
               </td>
-              <td class="py-3 px-4 font-semibold text-neutral-800">
-                {{ demand.rideRequests.toLocaleString() }} bids
+              <td class="py-3 px-4 text-right font-mono tabular-nums">
+                {{ row.completed }}
+                <span class="text-neutral-500">({{ percent(row.completed, row.requested) }})</span>
               </td>
-              <td class="py-3 px-4 text-right font-mono font-bold text-emerald-700">
-                {{ demand.driverUtilization }}
+              <td class="py-3 px-4 text-right font-mono tabular-nums">{{ row.cancelled }}</td>
+              <td class="py-3 px-4 text-right font-mono tabular-nums">
+                {{ row.completed > 0 ? formatCentavos(row.average_fare) : '—' }}
               </td>
             </tr>
             <EmptyTableRow
-              v-if="filteredDemand.length === 0"
-              :colspan="6"
-              title="No demand windows match your current filters"
-              description="Adjust the corridor zone or report filters to inspect hourly demand curves."
-              :show-reset="hasActiveFilters"
-              @reset="resetFilters"
+              v-if="rows.length === 0"
+              :colspan="5"
+              :title="loading && !loaded ? 'Loading report...' : 'No requests in this period'"
+              :description="
+                loading && !loaded ? '' : `Nothing was requested in: ${REPORT_RANGE_LABELS[range]}.`
+              "
             />
           </tbody>
         </table>

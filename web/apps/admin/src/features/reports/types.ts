@@ -1,129 +1,82 @@
-export type ReportDateRange = 'today' | 'last-7-days' | 'last-30-days' | 'this-quarter'
+export type ReportRange = 'today' | 'last-7-days' | 'last-30-days' | 'this-quarter'
 
-export type ReportDispatchModeFilter = 'all-modes' | 'open-broadcast' | 'chosen-driver'
+export type ReportKind =
+  | 'trips'
+  | 'revenue'
+  | 'drivers'
+  | 'riders'
+  | 'cancellations'
+  | 'peak-hours'
+  | 'document-expiry'
 
-export interface ReportFilterValues {
-  dateRange: ReportDateRange
-  cityZone: string
-  dispatchMode: ReportDispatchModeFilter
+export interface ReportPayload<Row> {
+  report: ReportKind
+  range: ReportRange
+  from: string
+  to: string
+  timezone: string
+  rows: Row[]
 }
 
-export type ReportDispatchMode = 'open-broadcast' | 'chosen-driver'
-
-export type ScheduledExportFormat = 'CSV' | 'PDF' | 'Excel'
-
-export interface TripReportRow {
-  date: string
-  zoneKey: string
-  zoneLabel: string
-  dispatchMode: ReportDispatchMode
-  totalRides: number
+export interface TripDayRow {
+  day: string
+  requested: number
   completed: number
   cancelled: number
-  totalKm: number
-  grossVolumeCentavos: number
+  distance_km: number
+  completed_fares: number
 }
 
-export interface RevenueSummaryRow {
-  period: string
-  zoneKey: string
-  zoneLabel: string
-  grossVolumeCentavos: number
-  platformCommissionCentavos: number
-  driverTakeHomeCentavos: number
-  effectiveCutPercent: string
+export interface RevenueDayRow {
+  day: string
+  completed: number
+  paid: number
+  gross_paid: number
+  commission: number
+  driver_payout: number
+  unconfirmed: number
 }
 
 export interface DriverPerformanceRow {
-  driver: string
-  plateNumber: string
-  zoneKey: string
-  dispatchMode: ReportDispatchMode
-  trips: number
+  driver_id: number
+  name: string
+  plate_number: string
+  completed: number
+  driver_cancelled: number
+  completed_fares: number
+  offers: number
+  offers_won: number
   rating: number
-  acceptanceRate: string
-  cancellationRate: string
-  onTimeRate: string
+  ratings: number
 }
 
 export interface RiderCohortRow {
   cohort: string
-  zoneKey: string
-  corridorFocus: string
-  ridersCount: number
-  retentionRate: string
-  avgMonthlySpendCentavos: number
+  riders: number
+  active_riders: number
+  completed: number
+  cancelled: number
+  spend: number
 }
 
-export type CancellationCauseResponsibility =
-  | 'driver_fault'
-  | 'passenger_fault'
-  | 'system_fault'
-  | 'no_fault'
-
-export interface CancellationCauseSeedRow {
+export interface CancellationRow {
   reason: string
-  zoneKey: string
-  count: number
-  responsibility: CancellationCauseResponsibility
-  usesPlatformCancellationFee: boolean
-  feeNote: string
+  cancelled_by: string
+  responsibility: string
+  cancellations: number
+  lost_fares: number
 }
 
-export interface CancellationCauseRow {
-  reason: string
-  zoneKey: string
-  count: number
-  responsibility: CancellationCauseResponsibility
-  feeCentavos: number
-  feeNote: string
+export interface PeakHourRow {
+  hour: number
+  requested: number
+  completed: number
+  cancelled: number
+  average_fare: number
 }
 
-export interface DemandWindowRow {
-  timeWindow: string
-  zoneKey: string
-  corridorLabel: string
-  period: string
-  avgSurge: number
-  rideRequests: number
-  driverUtilization: string
-}
-
-export interface ExpiryForecastRow {
+export interface DocumentExpiryRow {
   month: string
-  zoneKey: string
-  ltoLicensesExpiring: number
-  todaMtopExpiring: number
-  orCrExpiring: number
-  insuranceExpiring: number
-  complianceRate: string
+  document_type: string
+  documents: number
 }
-
-export interface ScheduledReport {
-  id: string
-  name: string
-  frequency: 'Daily' | 'Weekly' | 'Monthly'
-  format: ScheduledExportFormat
-  recipients: string
-  timeSchedule: string
-  isActive: boolean
-}
-
-export interface GeneratedExportRecord {
-  id: string
-  filename: string
-  reportCategory: string
-  format: 'CSV'
-  size: string
-  generatedAt: string
-}
-
-export interface CreateScheduleInput {
-  name: string
-  frequency: ScheduledReport['frequency']
-  format: ScheduledExportFormat
-  recipients: string
-  timeSchedule?: string
-}
-
-export type ReportActionResult = { ok: true } | { ok: false; error: string }

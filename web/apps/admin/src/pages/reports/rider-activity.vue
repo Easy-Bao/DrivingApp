@@ -1,89 +1,120 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import {
+  DEFAULT_REPORT_RANGE,
   ReportFilterBar,
-  createDefaultReportFilters,
-  hasCustomReportFilters,
-  useRiderCohortReports,
-  type ReportFilterValues,
+  formatReportMonth,
+  percent,
+  useReport,
+  type ReportRange,
+  type RiderCohortRow,
 } from '@/features/reports'
-import { EmptyTableRow, PageHeader, formatCentavos } from '@/shared'
+import { EmptyTableRow, LoadErrorBanner, PageHeader, exportToCsv, formatCentavos } from '@/shared'
 
-const { filterCohortRows, totalCohortRiders, exportCohortRows } = useRiderCohortReports()
+const range = ref<ReportRange>(DEFAULT_REPORT_RANGE)
+const { rows, loaded, loading, error, refresh } = useReport<RiderCohortRow>('riders', range)
 
-const activeFilters = ref<ReportFilterValues>(createDefaultReportFilters())
-const filteredCohorts = computed(() => filterCohortRows(activeFilters.value))
-const totalActiveRiders = computed(() => totalCohortRiders(filteredCohorts.value))
+const totals = computed(() =>
+  rows.value.reduce(
+    (sum, row) => ({
+      riders: sum.riders + row.riders,
+      active: sum.active + row.active_riders,
+      spend: sum.spend + row.spend,
+    }),
+    { riders: 0, active: 0, spend: 0 },
+  ),
+)
 
-const filterBarRef = ref<InstanceType<typeof ReportFilterBar> | null>(null)
-const hasActiveFilters = computed(() => hasCustomReportFilters(activeFilters.value))
-const resetFilters = () => filterBarRef.value?.resetFilters()
-
-const handleExport = () => {
-  exportCohortRows(filteredCohorts.value)
+function exportRows() {
+  exportToCsv(
+    `easyride-rider-activity-${range.value}`,
+    ['Signup Month', 'Riders', 'Active Riders', 'Completed Trips', 'Cancelled Trips', 'Spend PHP'],
+    rows.value.map((row) => [
+      row.cohort,
+      row.riders,
+      row.active_riders,
+      row.completed,
+      row.cancelled,
+      (row.spend / 100).toFixed(2),
+    ]),
+  )
 }
 </script>
 
 <template>
   <div class="space-y-6">
     <PageHeader
-      title="Activity"
-      description="Analyze passenger cohorts, retention rates, and booking spend."
+      title="Rider Activity"
+      description="Riders grouped by signup month, and how many took a trip in the period."
     />
 
-    <ReportFilterBar
-      ref="filterBarRef"
-      report-title="Passenger Cohort Activity"
-      @change="activeFilters = $event"
-      @export="handleExport"
-    />
+    <ReportFilterBar v-model:range="range" :can-export="rows.length > 0" @export="exportRows" />
+    <LoadErrorBanner :message="error" :retrying="loading" @retry="refresh()" />
+
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div class="bg-white border border-neutral-200 p-4 rounded-xl shadow-card">
+        <span class="text-xs font-medium text-neutral-500">Riders</span>
+        <div class="text-xl font-bold font-mono tabular-nums text-neutral-900 mt-1">
+          {{ totals.riders.toLocaleString() }}
+        </div>
+      </div>
+      <div class="bg-white border border-neutral-200 p-4 rounded-xl shadow-card">
+        <span class="text-xs font-medium text-neutral-500">Active in Period</span>
+        <div class="text-xl font-bold font-mono tabular-nums text-neutral-900 mt-1">
+          {{ totals.active.toLocaleString() }}
+          <span class="text-xs font-medium text-neutral-500">
+            {{ percent(totals.active, totals.riders) }}
+          </span>
+        </div>
+      </div>
+      <div class="bg-white border border-neutral-200 p-4 rounded-xl shadow-card">
+        <span class="text-xs font-medium text-neutral-500">Rider Spend</span>
+        <div class="text-xl font-bold font-mono tabular-nums text-neutral-900 mt-1">
+          {{ formatCentavos(totals.spend) }}
+        </div>
+      </div>
+    </div>
 
     <div class="bg-white border border-neutral-200 overflow-hidden rounded-xl shadow-card">
-      <div
-        class="p-4 border-b border-neutral-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
-      >
-        <h2 class="font-bold text-sm text-neutral-900">Passenger Engagement Cohorts</h2>
-        <span class="text-xs text-neutral-500">
-          Filtered active population: {{ totalActiveRiders.toLocaleString() }} passengers
-        </span>
-      </div>
-
       <div class="overflow-x-auto">
-        <table class="min-w-[760px] w-full text-left text-xs">
+        <table class="min-w-[720px] w-full text-left text-xs" :aria-busy="loading && !loaded">
           <thead
             class="bg-neutral-50 text-neutral-500 uppercase border-b border-neutral-100 font-semibold"
           >
             <tr>
-              <th class="py-3 px-4">Cohort Segment</th>
-              <th class="py-3 px-4">Primary Corridor</th>
-              <th class="py-3 px-4">Active Passenger Population</th>
-              <th class="py-3 px-4">30-Day Retention</th>
-              <th class="py-3 px-4 text-right">Average Monthly Spend (PHP)</th>
+              <th class="py-3 px-4">Signup Month</th>
+              <th class="py-3 px-4 text-right">Riders</th>
+              <th class="py-3 px-4 text-right">Active</th>
+              <th class="py-3 px-4 text-right">Completed</th>
+              <th class="py-3 px-4 text-right">Cancelled</th>
+              <th class="py-3 px-4 text-right">Spend</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-neutral-100">
             <tr
-              v-for="cohort in filteredCohorts"
-              :key="cohort.cohort"
+              v-for="row in rows"
+              :key="row.cohort"
               class="hover:bg-neutral-50/70 transition-colors"
             >
-              <td class="py-3 px-4 font-bold text-neutral-900">{{ cohort.cohort }}</td>
-              <td class="py-3 px-4 text-neutral-700">{{ cohort.corridorFocus }}</td>
-              <td class="py-3 px-4 font-semibold text-neutral-800 tabular-nums">
-                {{ cohort.ridersCount.toLocaleString() }}
+              <td class="py-3 px-4 font-semibold text-neutral-900">
+                {{ formatReportMonth(row.cohort) }}
               </td>
-              <td class="py-3 px-4 text-emerald-700 font-semibold">{{ cohort.retentionRate }}</td>
-              <td class="py-3 px-4 text-right font-mono font-bold text-neutral-900 tabular-nums">
-                {{ formatCentavos(cohort.avgMonthlySpendCentavos) }}
+              <td class="py-3 px-4 text-right font-mono tabular-nums">{{ row.riders }}</td>
+              <td class="py-3 px-4 text-right font-mono tabular-nums">
+                {{ row.active_riders }}
+                <span class="text-neutral-500">({{ percent(row.active_riders, row.riders) }})</span>
+              </td>
+              <td class="py-3 px-4 text-right font-mono tabular-nums">{{ row.completed }}</td>
+              <td class="py-3 px-4 text-right font-mono tabular-nums">{{ row.cancelled }}</td>
+              <td class="py-3 px-4 text-right font-mono font-bold tabular-nums text-neutral-900">
+                {{ formatCentavos(row.spend) }}
               </td>
             </tr>
             <EmptyTableRow
-              v-if="filteredCohorts.length === 0"
-              :colspan="5"
-              title="No passenger cohorts match your current filters"
-              description="Adjust the corridor zone or report filters to review retention segments."
-              :show-reset="hasActiveFilters"
-              @reset="resetFilters"
+              v-if="rows.length === 0"
+              :colspan="6"
+              :title="loading && !loaded ? 'Loading report...' : 'No riders yet'"
+              :description="loading && !loaded ? '' : 'Cohorts appear once riders sign up.'"
             />
           </tbody>
         </table>

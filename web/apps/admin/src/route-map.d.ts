@@ -248,13 +248,6 @@ declare module 'vue-router/auto-routes' {
       Record<never, never>,
       | never
     >,
-    '/reports/export-center': RouteRecordInfo<
-      '/reports/export-center',
-      '/reports/export-center',
-      Record<never, never>,
-      Record<never, never>,
-      | never
-    >,
     '/reports/peak-hours': RouteRecordInfo<
       '/reports/peak-hours',
       '/reports/peak-hours',
@@ -623,14 +616,6 @@ declare module 'vue-router/auto-routes' {
     'src/pages/reports/driver-performance.vue': {
       routes:
         | '/reports/driver-performance'
-      views:
-        | never
-      pathParamNames:
-        | never
-    }
-    'src/pages/reports/export-center.vue': {
-      routes:
-        | '/reports/export-center'
       views:
         | never
       pathParamNames:

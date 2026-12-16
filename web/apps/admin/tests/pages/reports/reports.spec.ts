@@ -1,81 +1,146 @@
-import { beforeEach, describe, expect, it } from 'vitest'
-import { mount } from '@vue/test-utils'
-import { resetSettingsForTesting, useAuditLogs, usePlatformConfig } from '@/features/settings'
-import { resetReportsForTesting } from '@/features/reports'
+import { describe, expect, it } from 'vitest'
+import { flushPromises, mount } from '@vue/test-utils'
 import TripsReportPage from '@/pages/reports/trips.vue'
 import RevenueReportPage from '@/pages/reports/revenue.vue'
 import CancellationsReportPage from '@/pages/reports/cancellations.vue'
 import PeakHoursReportPage from '@/pages/reports/peak-hours.vue'
-import ExportCenterPage from '@/pages/reports/export-center.vue'
+import DocumentExpiryReportPage from '@/pages/reports/document-expiry.vue'
+import DriverPerformancePage from '@/pages/reports/driver-performance.vue'
+import { installFakeReportsServer } from '../../support/fake-reports-server'
+
+async function choosePeriod(wrapper: ReturnType<typeof mount>, label: string) {
+  await wrapper.find('button[aria-label="Report period"]').trigger('click')
+  await wrapper
+    .findAll('[role="option"]')
+    .find((option) => option.text() === label)!
+    .trigger('click')
+  await flushPromises()
+}
 
 describe('reports pages', () => {
-  beforeEach(() => {
-    resetSettingsForTesting()
-    resetReportsForTesting()
-  })
+  it('shows live trip totals, downloads CSV and reloads for a new period', async () => {
+    const server = installFakeReportsServer({
+      trips: [
+        {
+          day: '2026-12-14',
+          requested: 5,
+          completed: 3,
+          cancelled: 2,
+          distance_km: 12.4,
+          completed_fares: 9000,
+        },
+        {
+          day: '2026-12-13',
+          requested: 3,
+          completed: 3,
+          cancelled: 0,
+          distance_km: 7,
+          completed_fares: 6000,
+        },
+      ],
+    })
+    const wrapper = mount(TripsReportPage)
+    await flushPromises()
 
-  it('renders integer centavo revenue and trip totals and triggers CSV downloads', async () => {
-    const tripsWrapper = mount(TripsReportPage)
-    expect(tripsWrapper.text()).toContain('₱88,940.00')
+    expect(server.requests[0]).toBe('/v1/admin/reports/trips?range=last-30-days')
+    expect(wrapper.text()).toContain('₱150.00')
+    expect(wrapper.text()).toContain('75%')
+    expect(wrapper.text()).toContain('12.4 km')
 
-    const exportBtn = tripsWrapper
+    await wrapper
       .findAll('button')
-      .find((button) => button.text().includes('Download CSV'))
-    expect(exportBtn).toBeDefined()
-    await exportBtn!.trigger('click')
+      .find((button) => button.text() === 'Download CSV')!
+      .trigger('click')
     expect(HTMLAnchorElement.prototype.click).toHaveBeenCalledTimes(1)
 
-    const revenueWrapper = mount(RevenueReportPage)
-    expect(revenueWrapper.text()).toContain('₱1,124,500.00')
-    expect(revenueWrapper.text()).toContain('₱168,675.00')
-    expect(revenueWrapper.text()).toContain('₱955,825.00')
+    await choosePeriod(wrapper, 'Today')
+    expect(server.requests[server.requests.length - 1]).toBe('/v1/admin/reports/trips?range=today')
+    expect(wrapper.text()).toContain('No trips in this period')
   })
 
-  it('reflects live cancellation fee and surge cap settings across analytical reports', () => {
-    const { config, commitConfig } = usePlatformConfig()
-    const committed = commitConfig(
-      {
-        ...config.value,
-        cancellationFeeCentavos: 3000,
-        maxBiddingSurgeCap: 2.15,
-      },
-      'Test custom policy bounds in reports.',
-    )
-    expect(committed.ok).toBe(true)
+  it('totals revenue and labels cancellations by party and responsibility', async () => {
+    installFakeReportsServer({
+      revenue: [
+        {
+          day: '2026-12-14',
+          completed: 4,
+          paid: 3,
+          gross_paid: 12000,
+          commission: 1800,
+          driver_payout: 10200,
+          unconfirmed: 3000,
+        },
+      ],
+      cancellations: [
+        {
+          reason: 'driver_no_show',
+          cancelled_by: 'rider',
+          responsibility: 'driver_fault',
+          cancellations: 3,
+          lost_fares: 9000,
+        },
+        {
+          reason: 'changed_mind',
+          cancelled_by: 'rider',
+          responsibility: 'pending_review',
+          cancellations: 1,
+          lost_fares: 2500,
+        },
+      ],
+    })
+    const revenue = mount(RevenueReportPage)
+    await flushPromises()
+    expect(revenue.text()).toContain('₱120.00')
+    expect(revenue.text()).toContain('₱18.00')
+    expect(revenue.text()).toContain('3 / 4')
 
-    const cancellationsWrapper = mount(CancellationsReportPage)
-    expect(cancellationsWrapper.text()).toContain('₱30.00')
-
-    const peakWrapper = mount(PeakHoursReportPage)
-    expect(peakWrapper.text()).toContain('2.15x')
+    const cancellations = mount(CancellationsReportPage)
+    await flushPromises()
+    expect(cancellations.text()).toContain('Driver no show')
+    expect(cancellations.text()).toContain('Not Reviewed')
+    expect(cancellations.text()).toContain('By Rider')
+    expect(cancellations.text()).toContain('75%')
   })
 
-  it('validates and creates scheduled exports in ExportCenterPage with audit log emission', async () => {
-    const wrapper = mount(ExportCenterPage)
-    const { logs } = useAuditLogs()
+  it('highlights the busiest hour, driver offers and expired documents', async () => {
+    installFakeReportsServer({
+      'peak-hours': [
+        { hour: 7, requested: 2, completed: 1, cancelled: 1, average_fare: 3000 },
+        { hour: 17, requested: 6, completed: 5, cancelled: 1, average_fare: 2500 },
+      ],
+      drivers: [
+        {
+          driver_id: 3,
+          name: 'Brandon Lee',
+          plate_number: '6184-ND',
+          completed: 17,
+          driver_cancelled: 1,
+          completed_fares: 50000,
+          offers: 20,
+          offers_won: 15,
+          rating: 4.67,
+          ratings: 3,
+        },
+      ],
+      'document-expiry': [
+        { month: '2026-01-01', document_type: 'driver_license', documents: 1 },
+        { month: '2099-01-01', document_type: 'vehicle_insurance', documents: 2 },
+      ],
+    })
+    const peak = mount(PeakHoursReportPage)
+    await flushPromises()
+    expect(peak.text()).toContain('Busiest hour: 5 PM – 6 PM')
 
-    const openModalBtn = wrapper
-      .findAll('button')
-      .find((button) => button.text().includes('+ Schedule Report'))
-    expect(openModalBtn).toBeDefined()
-    await openModalBtn!.trigger('click')
+    const drivers = mount(DriverPerformancePage)
+    await flushPromises()
+    expect(drivers.text()).toContain('15 / 20')
+    expect(drivers.text()).toContain('4.67 ★ (3)')
 
-    const saveBtn = wrapper
-      .findAll('button')
-      .find((button) => button.text().includes('Save Schedule'))
-    expect(saveBtn).toBeDefined()
-    await saveBtn!.trigger('click')
-    expect(wrapper.text()).toContain('Enter a schedule title and valid recipient email.')
-
-    const titleInput = wrapper.find('input[placeholder*="Weekly Toda"]')
-    await titleInput.setValue('Morning Dispatch Briefing')
-
-    const freshSaveBtn = wrapper
-      .findAll('button')
-      .find((button) => button.text().includes('Save Schedule'))
-    await freshSaveBtn!.trigger('click')
-
-    expect(wrapper.text()).toContain('Morning Dispatch Briefing')
-    expect(logs.value[0]!.action).toBe('REPORT_SCHEDULE_CREATED')
+    const expiry = mount(DocumentExpiryReportPage, { global: { stubs: { RouterLink: true } } })
+    await flushPromises()
+    expect(expiry.text()).toContain('Driver License')
+    expect(expiry.text()).toContain('Insurance')
+    expect(expiry.text()).toContain('Expired')
+    expect(expiry.find('button[aria-label="Report period"]').exists()).toBe(false)
   })
 })

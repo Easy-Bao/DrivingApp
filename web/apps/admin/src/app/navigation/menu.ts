@@ -262,13 +262,6 @@ export const navigationGroups: NavGroup[] = [
         path: '/reports/document-expiry',
         keywords: ['renewals', 'forecast', 'compliance'],
       },
-      {
-        id: 'export-center',
-        label: 'Exports',
-        icon: 'lucide:download',
-        path: '/reports/export-center',
-        keywords: ['csv', 'scheduled', 'downloads'],
-      },
     ],
   },
 
