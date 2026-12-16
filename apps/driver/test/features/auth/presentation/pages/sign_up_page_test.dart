@@ -165,17 +165,38 @@ void main() {
     );
   });
 
-  testWidgets('offers terms and a way back to sign in', (tester) async {
-    await pumpPage(tester);
+  testWidgets(
+    'offers terms, privacy policy, guidance, and a way back to sign in',
+    (tester) async {
+      await pumpPage(tester);
 
-    expect(
-      find.textContaining('Terms of Service.', skipOffstage: false),
-      findsOneWidget,
-    );
-    expect(
-      find.byKey(const ValueKey<String>('driver-signup-sign-in')),
-      findsOneWidget,
-    );
-    expect(find.text('Use at least 8 characters.'), findsOneWidget);
-  });
+      expect(
+        find.byKey(
+          const ValueKey<String>('driver-signup-terms'),
+          skipOffstage: false,
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(
+          const ValueKey<String>('driver-signup-privacy'),
+          skipOffstage: false,
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining('100 welcome credits', skipOffstage: false),
+        findsOneWidget,
+      );
+      expect(
+        find.text('Match the name on your driver’s license.'),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey<String>('driver-signup-sign-in')),
+        findsOneWidget,
+      );
+      expect(find.text('Use at least 8 characters.'), findsOneWidget);
+    },
+  );
 }

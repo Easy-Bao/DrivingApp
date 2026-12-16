@@ -58,6 +58,7 @@ type Querier interface {
 	DeletePrivateObjectByStorageKey(ctx context.Context, storageKey string) error
 	DeleteUnverifiedDriver(ctx context.Context, id int32) (int64, error)
 	DeleteUserNotifications(ctx context.Context, userID int32) error
+	DriverHasUploadedDocuments(ctx context.Context, driverID int32) (bool, error)
 	DriverWalletBalance(ctx context.Context, driverID int32) (int64, error)
 	EmergencyStopExists(ctx context.Context, eventID int64) (bool, error)
 	EnsureDriverCreditAccount(ctx context.Context, driverID int32) error
@@ -188,6 +189,7 @@ type Querier interface {
 	NotifyDriverCreditTopUpReviewed(ctx context.Context, arg NotifyDriverCreditTopUpReviewedParams) error
 	NotifyDriverDocumentReviewed(ctx context.Context, arg NotifyDriverDocumentReviewedParams) error
 	PassengerAvatarStorageKey(ctx context.Context, userID int32) (string, error)
+	PhoneTakenByAnotherUser(ctx context.Context, arg PhoneTakenByAnotherUserParams) (bool, error)
 	ReactivateManagedUser(ctx context.Context, arg ReactivateManagedUserParams) (int32, error)
 	RecordAdminAuditEvent(ctx context.Context, arg RecordAdminAuditEventParams) error
 	RecordRideReportReview(ctx context.Context, arg RecordRideReportReviewParams) error

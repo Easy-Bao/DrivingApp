@@ -67,3 +67,18 @@ INSERT INTO users (name, phone, email, password_hash, role, is_verified, account
 VALUES (sqlc.arg(name), sqlc.arg(phone), sqlc.arg(email), sqlc.arg(password_hash), 'admin', true, 'active')
 ON CONFLICT DO NOTHING
 RETURNING id;
+
+-- name: PhoneTakenByAnotherUser :one
+SELECT EXISTS (
+    SELECT 1
+    FROM users
+    WHERE phone = sqlc.arg(phone)::text
+      AND id <> sqlc.arg(exclude_user_id)::int
+);
+
+-- name: DriverHasUploadedDocuments :one
+SELECT EXISTS (
+    SELECT 1
+    FROM driver_documents
+    WHERE driver_id = sqlc.arg(driver_id)::int
+);

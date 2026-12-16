@@ -175,7 +175,9 @@ class const _WelcomeSheet({
           child: Align(
             alignment: Alignment.topCenter,
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 600),
+              constraints: const BoxConstraints(
+                maxWidth: AppLayout.pageMaxWidth,
+              ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -206,8 +208,8 @@ class const _WelcomeSheet({
                   ),
                   const SizedBox(height: AppSpacing.xs),
                   Text(
-                    'Earn on your own schedule. Create a driver account, '
-                    'or sign in if you already drive with us.',
+                    'Start with 100 welcome credits and earn on your own schedule. '
+                    'Create a driver account, or sign in if you already drive with us.',
                     textAlign: TextAlign.center,
                     style: textStyles.bodyMedium?.copyWith(
                       color: colorScheme.onSurfaceVariant,
@@ -218,28 +220,22 @@ class const _WelcomeSheet({
                   FilledButton(
                     key: const ValueKey<String>('welcome-become-driver'),
                     onPressed: onSignUp,
-                    style: FilledButton.styleFrom(
-                      minimumSize: const Size.fromHeight(AppSize.controlHeight),
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      backgroundColor: colorScheme.primary,
-                      foregroundColor: colorScheme.onPrimary,
-                      enableFeedback: false,
-                      splashFactory: NoSplash.splashFactory,
-                    ),
+                    style: AppQuietInteraction.filledButtonStyle(
+                      context,
+                    ).copyWith(tapTargetSize: MaterialTapTargetSize.shrinkWrap),
                     child: const Text('Become a driver'),
                   ),
                   const SizedBox(height: AppSpacing.xs),
                   TextButton(
                     key: const ValueKey<String>('welcome-sign-in'),
                     onPressed: onDismiss,
-                    style: TextButton.styleFrom(
-                      minimumSize: const Size.fromHeight(
-                        AppSize.minimumTouchTarget,
-                      ),
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      enableFeedback: false,
-                      splashFactory: NoSplash.splashFactory,
-                    ),
+                    style: AppQuietInteraction.textButtonStyle(colorScheme)
+                        .copyWith(
+                          minimumSize: const WidgetStatePropertyAll(
+                            Size.fromHeight(AppSize.minimumTouchTarget),
+                          ),
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        ),
                     child: const Text('I have an account'),
                   ),
                 ],

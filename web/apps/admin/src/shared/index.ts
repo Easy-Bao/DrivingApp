@@ -38,6 +38,7 @@ export {
   type PagedListOptions,
 } from '@/shared/composables/use-paged-list'
 export {
+  refreshSharedLiveResources,
   resetSharedLiveResourcesForTesting,
   useLiveResource,
   useSharedLiveResource,

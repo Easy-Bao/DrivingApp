@@ -53,7 +53,9 @@ const pendingCount = computed(
   () => applications.value.filter((application) => application.status === 'Pending Review').length,
 )
 
-const hasActiveFilters = computed(() => searchQuery.value !== '' || statusFilter.value !== 'ALL')
+const hasActiveFilters = computed(
+  () => searchQuery.value.trim() !== '' || statusFilter.value !== 'ALL',
+)
 
 const {
   currentPage,
@@ -76,6 +78,16 @@ function getStatusTone(status: DriverApplication['status']): BadgeTone {
   return 'warning'
 }
 
+function documentProgressDetail(application: DriverApplication): string {
+  const uploaded = application.slots.filter((slot) => slot.document !== null).length
+  const pending = application.slots.filter((slot) => slot.document?.status === 'pending').length
+  const rejected = application.slots.filter((slot) => slot.document?.status === 'rejected').length
+  if (rejected > 0) return `${uploaded} of 3 uploaded · ${rejected} rejected`
+  if (pending > 0) return `${uploaded} of 3 uploaded · ${pending} pending`
+  if (uploaded < 3) return `${uploaded} of 3 uploaded`
+  return 'All 3 uploaded'
+}
+
 function navigateToDetails(id: string) {
   void router.push(`/users/driver-applications/${id}`)
 }
@@ -85,7 +97,7 @@ function navigateToDetails(id: string) {
   <div class="space-y-6">
     <PageHeader
       title="Driver Applications"
-      description="New drivers and their licence, vehicle papers and face photo."
+      description="New drivers and their license, vehicle papers and face photo."
     />
 
     <LoadErrorBanner :message="error" :retrying="loading" @retry="refresh()" />
@@ -115,6 +127,14 @@ function navigateToDetails(id: string) {
         </span>
       </div>
 
+      <p
+        v-if="hasMore"
+        class="px-4 py-2 text-[11px] text-amber-800 bg-amber-50 border-b border-amber-100"
+      >
+        Showing the latest {{ applications.length }} applications. Search and filters apply to the
+        loaded entries.
+      </p>
+
       <div class="overflow-x-auto">
         <table class="w-full min-w-[840px] text-left text-xs" :aria-busy="loading && !loaded">
           <thead class="bg-neutral-50 text-neutral-500 uppercase border-b border-neutral-100">
@@ -141,7 +161,15 @@ function navigateToDetails(id: string) {
                 <span class="font-semibold text-neutral-900 block">{{
                   application.applicant
                 }}</span>
-                <span class="text-[11px] text-neutral-500 font-mono">{{ application.phone }}</span>
+                <span class="text-[11px] text-neutral-500 font-mono block">{{
+                  application.phone
+                }}</span>
+                <span
+                  v-if="application.email && application.email !== application.applicant"
+                  class="text-[11px] text-neutral-500 block break-all"
+                >
+                  {{ application.email }}
+                </span>
               </td>
               <td class="py-3 px-4 whitespace-nowrap text-neutral-600">
                 {{ formatTimestamp(application.appliedAt) }}
@@ -153,7 +181,10 @@ function navigateToDetails(id: string) {
                 <div class="text-[11px] text-neutral-500 font-mono">{{ application.plate }}</div>
               </td>
               <td class="py-3 px-4 tabular-nums text-neutral-700">
-                {{ application.approvedCount }} of 3 approved
+                <div>{{ application.approvedCount }} of 3 approved</div>
+                <div class="text-[11px] text-neutral-500">
+                  {{ documentProgressDetail(application) }}
+                </div>
               </td>
               <td class="py-3 px-4 whitespace-nowrap">
                 <StatusBadge
@@ -164,7 +195,7 @@ function navigateToDetails(id: string) {
               <td class="py-3 px-4 text-right whitespace-nowrap">
                 <button
                   type="button"
-                  class="px-3 py-1.5 font-semibold text-xs transition-colors cursor-pointer"
+                  class="px-3 py-1.5 font-semibold text-xs transition-colors cursor-pointer press"
                   :class="
                     application.status === 'Pending Review'
                       ? 'bg-neutral-900 hover:bg-neutral-800 text-white'
@@ -181,7 +212,20 @@ function navigateToDetails(id: string) {
             <EmptyTableRow
               v-if="paginatedApplications.length === 0"
               :colspan="7"
-              :title="loaded ? 'No matching driver applications' : 'Loading applications…'"
+              :title="
+                loaded
+                  ? hasActiveFilters
+                    ? 'No matching driver applications'
+                    : 'No driver applications yet'
+                  : 'Loading applications…'
+              "
+              :description="
+                loaded
+                  ? hasActiveFilters
+                    ? 'Try adjusting your search query or filters.'
+                    : 'New driver sign-ups will appear here automatically.'
+                  : ''
+              "
               :show-reset="hasActiveFilters"
               @reset="resetFilters"
             />

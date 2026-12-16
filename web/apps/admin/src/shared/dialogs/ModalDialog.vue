@@ -44,12 +44,14 @@ const props = withDefaults(
     subtitle?: string
     size?: ModalSize
     closeOnBackdrop?: boolean
+    dismissible?: boolean
     closeLabel?: string
   }>(),
   {
     subtitle: undefined,
     size: 'lg',
     closeOnBackdrop: true,
+    dismissible: true,
     closeLabel: 'Close dialog',
   },
 )
@@ -80,12 +82,13 @@ const sizeClass = computed(() => {
 })
 
 function closeDialog() {
+  if (!props.dismissible) return
   emit('update:open', false)
   emit('close')
 }
 
 function handleBackdropClick() {
-  if (props.closeOnBackdrop) {
+  if (props.closeOnBackdrop && props.dismissible) {
     closeDialog()
   }
 }
@@ -151,7 +154,7 @@ onBeforeUnmount(() => {
   releaseDialogFocusAndScroll()
 })
 
-useEscapeKey(() => props.open, closeDialog)
+useEscapeKey(() => props.open && props.dismissible, closeDialog)
 </script>
 
 <template>
@@ -189,8 +192,9 @@ useEscapeKey(() => props.open, closeDialog)
                 <slot name="header-meta" />
                 <button
                   type="button"
+                  :disabled="!dismissible"
                   :aria-label="closeLabel"
-                  class="size-8 flex items-center justify-center text-neutral-500 hover:text-neutral-900 hover:bg-neutral-100 transition-colors cursor-pointer"
+                  class="size-8 flex items-center justify-center text-neutral-500 hover:text-neutral-900 hover:bg-neutral-100 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
                   @click="closeDialog"
                 >
                   <Icon icon="lucide:x" class="text-base" aria-hidden="true" />

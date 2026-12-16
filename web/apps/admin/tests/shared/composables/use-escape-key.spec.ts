@@ -22,6 +22,11 @@ describe('useEscapeKey', () => {
 
     enabled.value = true
     await wrapper.vm.$nextTick()
+    const prevented = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true })
+    prevented.preventDefault()
+    window.dispatchEvent(prevented)
+    expect(onEscape).not.toHaveBeenCalled()
+
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
     expect(onEscape).toHaveBeenCalledTimes(1)
 

@@ -24,6 +24,7 @@ class AppSelectField<T> extends StatefulWidget {
     this.decoration = const InputDecoration(),
     this.menuTitle,
     this.style,
+    this.focusNode,
   }) : _anchored = false;
 
   const AppSelectField.anchored({
@@ -34,6 +35,7 @@ class AppSelectField<T> extends StatefulWidget {
     this.decoration = const InputDecoration(),
     this.menuTitle,
     this.style,
+    this.focusNode,
   }) : _anchored = true;
 
   final bool _anchored;
@@ -43,6 +45,7 @@ class AppSelectField<T> extends StatefulWidget {
   final InputDecoration decoration;
   final String? menuTitle;
   final TextStyle? style;
+  final FocusNode? focusNode;
 
   @override
   State<AppSelectField<T>> createState() => _AppSelectFieldState<T>();
@@ -185,7 +188,8 @@ class _AppSelectFieldState<T> extends State<AppSelectField<T>> {
             child: const AppIcon(AppIcons.chevronDown),
           ),
     );
-    final border = decoration.border;
+    final border =
+        decoration.border ?? Theme.of(context).inputDecorationTheme.border;
     final borderRadius = border is OutlineInputBorder
         ? border.borderRadius
         : BorderRadius.circular(AppRadius.lg);
@@ -193,10 +197,15 @@ class _AppSelectFieldState<T> extends State<AppSelectField<T>> {
     return Semantics(
       button: true,
       enabled: enabled,
-      label: decoration.labelText ?? decoration.hintText ?? 'Select an option',
+      label:
+          widget.menuTitle ??
+          decoration.labelText ??
+          decoration.hintText ??
+          'Select an option',
       value: selectedOption?.label ?? decoration.hintText ?? 'No selection',
       onTap: enabled ? _openMenu : null,
       child: Focus(
+        focusNode: widget.focusNode,
         canRequestFocus: enabled,
         onKeyEvent: enabled ? _handleKeyEvent : null,
         child: Builder(

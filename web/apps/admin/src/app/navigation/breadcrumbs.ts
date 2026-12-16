@@ -51,10 +51,14 @@ export function resolveBreadcrumbs(
     const paramId = 'id' in params && params.id !== undefined ? String(params.id) : ''
     const detailId = paramId || segments.slice(2).join('/')
     if (parentMatch) {
+      const detailLabel =
+        parentPath === '/users/driver-applications' && /^\d+$/.test(detailId)
+          ? `DRV-${detailId}`
+          : `#${detailId}`
       return [
         { label: parentMatch.section, to: parentMatch.sectionTo },
         { label: parentMatch.item, to: parentPath },
-        { label: `#${detailId}` },
+        { label: detailLabel },
       ]
     }
   }

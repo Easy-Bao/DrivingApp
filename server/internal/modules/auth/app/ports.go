@@ -77,3 +77,8 @@ type VerifiedUserStore interface {
 	MarkVerified(ctx context.Context, id int) error
 	MarkVerifiedWithSession(ctx context.Context, id int, session domain.RefreshSession) error
 }
+
+type RegistrationAvailabilityChecker interface {
+	PhoneTakenByAnotherUser(ctx context.Context, phone string, excludeUserID int) (bool, error)
+	DriverHasUploadedDocuments(ctx context.Context, driverID int) (bool, error)
+}

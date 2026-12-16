@@ -16,12 +16,16 @@ const props = withDefaults(
     modelValue: T
     options: readonly RawOption<T>[]
     ariaLabel?: string
+    ariaLabelledby?: string
+    ariaDescribedby?: string
     placeholder?: string
     fullWidth?: boolean
     disabled?: boolean
   }>(),
   {
-    ariaLabel: 'Select option',
+    ariaLabel: undefined,
+    ariaLabelledby: undefined,
+    ariaDescribedby: undefined,
     placeholder: 'Select...',
     fullWidth: false,
     disabled: false,
@@ -163,6 +167,7 @@ const onDocumentKeydown = (event: KeyboardEvent) => {
   if (!isOpen.value) return
   if (event.key === 'Escape') {
     event.preventDefault()
+    event.stopPropagation()
     closeMenu(true)
   } else if (event.key === 'ArrowDown') {
     event.preventDefault()
@@ -212,7 +217,9 @@ const onTriggerKeydown = (event: KeyboardEvent) => {
     :aria-controls="isOpen ? listboxId : undefined"
     :aria-activedescendant="activeDescendantId"
     aria-haspopup="listbox"
-    :aria-label="ariaLabel"
+    :aria-label="ariaLabelledby ? undefined : (ariaLabel ?? 'Select option')"
+    :aria-labelledby="ariaLabelledby"
+    :aria-describedby="ariaDescribedby"
     :class="[
       fullWidth ? 'w-full' : 'w-full sm:w-auto',
       disabled

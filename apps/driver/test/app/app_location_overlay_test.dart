@@ -3,6 +3,7 @@ import 'package:driver/src/app/dependencies.dart';
 import 'package:driver/src/core/session/session_store.dart';
 import 'package:driver/src/features/auth/auth_routes.dart';
 import 'package:driver/src/features/dashboard/dashboard_routes.dart';
+import 'package:driver/src/features/profile/profile_routes.dart';
 import 'package:driver/src/features/settings/settings_routes.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
@@ -28,6 +29,14 @@ void main() {
   test('only signed-in driver screens require location access', () {
     expect(driverRouteRequiresLocationAccess(AuthRoutes.signinPath), isFalse);
     expect(driverRouteRequiresLocationAccess('/driver/dashboard'), isTrue);
+    expect(
+      driverRouteRequiresLocationAccess(ProfileRoutes.fullVerificationPath),
+      isFalse,
+    );
+    expect(
+      driverRouteRequiresLocationAccess(ProfileRoutes.fullDocumentsPath),
+      isFalse,
+    );
     for (final settingsPath in [
       SettingsRoutes.termsPath,
       SettingsRoutes.privacyPath,

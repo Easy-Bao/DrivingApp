@@ -64,6 +64,7 @@ SET is_verified = true,
     updated_at = CURRENT_TIMESTAMP
 WHERE account.id = sqlc.arg(driver_id)
   AND account.role = 'driver'
+  AND account.account_status = 'active'
   AND account.is_verified = false
   AND (
       SELECT count(*)

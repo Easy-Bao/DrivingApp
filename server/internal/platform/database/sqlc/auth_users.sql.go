@@ -165,6 +165,21 @@ func (q *Queries) DeleteUnverifiedDriver(ctx context.Context, id int32) (int64, 
 	return result.RowsAffected(), nil
 }
 
+const driverHasUploadedDocuments = `-- name: DriverHasUploadedDocuments :one
+SELECT EXISTS (
+    SELECT 1
+    FROM driver_documents
+    WHERE driver_id = $1::int
+)
+`
+
+func (q *Queries) DriverHasUploadedDocuments(ctx context.Context, driverID int32) (bool, error) {
+	row := q.db.QueryRow(ctx, driverHasUploadedDocuments, driverID)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
 const getDriverProfileByUserID = `-- name: GetDriverProfileByUserID :one
 SELECT name, vehicle_type, plate_number
 FROM driver_profiles
@@ -227,6 +242,27 @@ func (q *Queries) MarkUserVerified(ctx context.Context, id int32) (int64, error)
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const phoneTakenByAnotherUser = `-- name: PhoneTakenByAnotherUser :one
+SELECT EXISTS (
+    SELECT 1
+    FROM users
+    WHERE phone = $1::text
+      AND id <> $2::int
+)
+`
+
+type PhoneTakenByAnotherUserParams struct {
+	Phone         string `db:"phone"`
+	ExcludeUserID int32  `db:"exclude_user_id"`
+}
+
+func (q *Queries) PhoneTakenByAnotherUser(ctx context.Context, arg PhoneTakenByAnotherUserParams) (bool, error) {
+	row := q.db.QueryRow(ctx, phoneTakenByAnotherUser, arg.Phone, arg.ExcludeUserID)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
 }
 
 const updateUserPassword = `-- name: UpdateUserPassword :execrows

@@ -93,4 +93,59 @@ void main() {
 
     expect(cubit.state, const SignUpNeedsVerification('driver@example.com'));
   });
+
+  test('normalizes local mobile numbers inside SignUpCubit', () async {
+    when(
+      () => repository.register(
+        name: any(named: 'name'),
+        email: any(named: 'email'),
+        phone: any(named: 'phone'),
+        password: any(named: 'password'),
+        vehicleType: any(named: 'vehicleType'),
+        plateNumber: any(named: 'plateNumber'),
+      ),
+    ).thenAnswer(
+      (_) async =>
+          const Ok(SignUpVerificationRequired(email: 'driver@example.com')),
+    );
+    final cubit = SignUpCubit(repository);
+    addTearDown(cubit.close);
+
+    await cubit.submit(
+      name: 'Test Driver',
+      email: 'driver@example.com',
+      phone: '09171234567',
+      password: 'secret-password',
+      vehicleType: 'Tricycle',
+      plateNumber: 'abc 1234',
+    );
+
+    verify(
+      () => repository.register(
+        name: 'Test Driver',
+        email: 'driver@example.com',
+        phone: '+639171234567',
+        password: 'secret-password',
+        vehicleType: 'Tricycle',
+        plateNumber: 'ABC 1234',
+      ),
+    ).called(1);
+  });
+
+  test('rejects passwords longer than 72 bytes', () async {
+    final cubit = SignUpCubit(repository);
+    addTearDown(cubit.close);
+
+    await cubit.submit(
+      name: 'Test Driver',
+      email: 'driver@example.com',
+      phone: '09171234567',
+      password: 'a' * 73,
+      vehicleType: 'Tricycle',
+      plateNumber: 'ABC 1234',
+    );
+
+    expect(cubit.state, const SignUpFailure('Use 72 characters or fewer.'));
+    verifyZeroInteractions(repository);
+  });
 }

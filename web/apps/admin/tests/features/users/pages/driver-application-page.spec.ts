@@ -85,4 +85,38 @@ describe('DriverApplicationDetailsPage', () => {
     expect(wrapper.text()).toContain('Application Not Found')
     expect(wrapper.find('[role="alert"]').exists()).toBe(false)
   })
+
+  it('blocks approving a suspended driver application', async () => {
+    installFakeApplicationServer([applicationPayload({ account_status: 'suspended' })])
+    const wrapper = mount(DriverApplicationDetailsPage)
+    await flushPromises()
+
+    expect(wrapper.find('[role="alert"]').text()).toContain('This account is suspended.')
+    expect(button(wrapper, 'Approve Application')).toBeUndefined()
+  })
+
+  it('allows approving an individual document from the preview modal and rejects past expiry dates', async () => {
+    const server = installFakeApplicationServer([applicationPayload()])
+    const wrapper = mount(DriverApplicationDetailsPage)
+    await flushPromises()
+
+    await wrapper
+      .findAll('button')
+      .filter((b) => b.text() === 'View')[0]!
+      .trigger('click')
+    await flushPromises()
+
+    await wrapper.find('[data-test="viewing-expiry"]').setValue('2020-01-01')
+    expect(wrapper.text()).toContain('Expiry date cannot be in the past.')
+    expect(button(wrapper, 'Approve Document')!.attributes('disabled')).toBeDefined()
+
+    await wrapper.find('[data-test="viewing-expiry"]').setValue('2029-08-15')
+    await button(wrapper, 'Approve Document')!.trigger('click')
+    await flushPromises()
+
+    expect(server.reviews).toEqual([
+      { id: 1, body: { status: 'approved', expires_on: '2029-08-15' } },
+    ])
+    expect(wrapper.text()).toContain('Driver license approved for Brandon Lee.')
+  })
 })

@@ -74,4 +74,45 @@ void main() {
 
     expect(find.text('Wrong code.'), findsNothing);
   });
+
+  testWidgets(
+    'shows resend failures in an error banner rather than on the code field',
+    (tester) async {
+      when(
+        () => repository.requestVerificationCode(email: 'driver@example.com'),
+      ).thenAnswer(
+        (_) async =>
+            const Err(BusinessRuleFailure('Wait a minute before resending.')),
+      );
+      await pumpPage(tester);
+      await tester.pump(const Duration(seconds: 60));
+
+      await tester.tap(
+        find.byKey(const ValueKey<String>('driver-verify-resend')),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byType(AppErrorBanner), findsOneWidget);
+      expect(find.text('Wait a minute before resending.'), findsOneWidget);
+      final codeField = tester.widget<AppVerificationCodeField>(
+        find.byKey(const ValueKey<String>('driver-verify-code')),
+      );
+      expect(codeField.errorText, isNull);
+    },
+  );
+
+  testWidgets('handles an empty email without displaying a broken sentence', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.main,
+        home: VerifyEmailPage(email: '', bloc: VerifyEmailBloc(repository)),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.textContaining('to .'), findsNothing);
+    expect(find.textContaining('Go back and enter your email'), findsOneWidget);
+  });
 }

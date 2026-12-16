@@ -11,11 +11,11 @@ import 'package:material_ui/material_ui.dart';
 class const AppErrorBanner({
   super.key,
   required this.message,
-  required this.onRetry,
+  this.onRetry,
   this.onDismiss,
 }) extends StatelessWidget {
   final String message;
-  final VoidCallback onRetry;
+  final VoidCallback? onRetry;
   final VoidCallback? onDismiss;
 
   @override
@@ -50,21 +50,25 @@ class const AppErrorBanner({
                 ),
               ),
             ),
-            const SizedBox(width: AppSpacing.sm),
-            TextButton(
-              onPressed: onRetry,
-              style: TextButton.styleFrom(
-                minimumSize: const Size.square(AppSize.minimumTouchTarget),
-                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-                foregroundColor: scheme.onErrorContainer,
-                enableFeedback: false,
-                splashFactory: NoSplash.splashFactory,
-                textStyle: context.textStyles.labelLarge?.copyWith(
-                  fontWeight: FontWeight.w500,
+            if (onRetry != null) ...[
+              const SizedBox(width: AppSpacing.sm),
+              TextButton(
+                onPressed: onRetry,
+                style: TextButton.styleFrom(
+                  minimumSize: const Size.square(AppSize.minimumTouchTarget),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.md,
+                  ),
+                  foregroundColor: scheme.onErrorContainer,
+                  enableFeedback: false,
+                  splashFactory: NoSplash.splashFactory,
+                  textStyle: context.textStyles.labelLarge?.copyWith(
+                    fontWeight: FontWeight.w500,
+                  ),
                 ),
+                child: const Text('Retry'),
               ),
-              child: const Text('Retry'),
-            ),
+            ],
             if (onDismiss != null) ...[
               const SizedBox(width: AppSpacing.xs),
               IconButton(

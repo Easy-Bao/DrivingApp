@@ -1,21 +1,34 @@
+import 'dart:convert';
+
 import 'package:driver/src/core/vehicle/vehicle_types.dart';
 import 'package:driver/src/features/auth/domain/validators/phone_number_validator.dart';
 
 final class const AuthFormValidator() {
   static const minimumPasswordLength = 8;
+  static const maximumPasswordBytes = 72;
+  static const maximumNameLength = 100;
+  static const maximumEmailLength = 254;
+  static const maximumPlateNumberLength = 32;
 
   static final RegExp _emailPattern = RegExp(
     r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$',
   );
   static final RegExp _verificationCodePattern = RegExp(r'^\d{6}$');
 
-  String? name(String value) =>
-      value.trim().isEmpty ? 'Enter your full name.' : null;
+  String? name(String value) {
+    final normalized = value.trim();
+    if (normalized.isEmpty) return 'Enter your full name.';
+    if (normalized.runes.length > maximumNameLength) {
+      return 'Keep your name to $maximumNameLength characters or fewer.';
+    }
+    return null;
+  }
 
   String? email(String value) {
     final normalized = value.trim();
     if (normalized.isEmpty) return 'Enter your email address.';
-    if (!_emailPattern.hasMatch(normalized)) {
+    if (normalized.length > maximumEmailLength ||
+        !_emailPattern.hasMatch(normalized)) {
       return 'Enter a valid email address.';
     }
     return null;
@@ -33,16 +46,28 @@ final class const AuthFormValidator() {
   String? currentPassword(String value) =>
       value.isEmpty ? 'Enter your password.' : null;
 
-  String? newPassword(String value) => value.length < minimumPasswordLength
-      ? 'Use at least $minimumPasswordLength characters.'
-      : null;
+  String? newPassword(String value) {
+    if (value.length < minimumPasswordLength) {
+      return 'Use at least $minimumPasswordLength characters.';
+    }
+    if (utf8.encode(value).length > maximumPasswordBytes) {
+      return 'Use $maximumPasswordBytes characters or fewer.';
+    }
+    return null;
+  }
 
   String? vehicleType(String value) => matchDriverVehicleType(value) == null
       ? 'Choose your vehicle type.'
       : null;
 
-  String? plateNumber(String value) =>
-      value.trim().isEmpty ? 'Enter your plate number.' : null;
+  String? plateNumber(String value) {
+    final normalized = value.trim();
+    if (normalized.isEmpty) return 'Enter your plate number.';
+    if (normalized.runes.length > maximumPlateNumberLength) {
+      return 'Keep your plate number to $maximumPlateNumberLength characters or fewer.';
+    }
+    return null;
+  }
 
   String? verificationCode(String value) =>
       _verificationCodePattern.hasMatch(value.trim())

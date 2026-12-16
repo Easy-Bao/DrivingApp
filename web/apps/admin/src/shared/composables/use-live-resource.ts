@@ -112,6 +112,15 @@ export function useSharedLiveResource<T>(
   return current.resource as LiveResource<T>
 }
 
+export async function refreshSharedLiveResources(keys: readonly string[]): Promise<void> {
+  const tasks: Promise<void>[] = []
+  for (const key of keys) {
+    const entry = sharedResources.get(key)
+    if (entry) tasks.push(entry.resource.refresh())
+  }
+  await Promise.all(tasks)
+}
+
 export function resetSharedLiveResourcesForTesting(): void {
   for (const entry of sharedResources.values()) entry.scope.stop()
   sharedResources.clear()

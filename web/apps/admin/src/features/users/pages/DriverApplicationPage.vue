@@ -8,6 +8,8 @@ import {
   StatusBadge,
   ToastBanner,
   formatTimestamp,
+  isIsoDateExpired,
+  parseIsoDateParts,
   todayIsoDate,
   useSafeBack,
   useSafeRouteParam,
@@ -31,6 +33,7 @@ const {
   loading,
   error,
   refresh,
+  approveDocument,
   approveApplication,
   rejectDocument,
 } = useDriverApplication(applicationId)
@@ -38,22 +41,52 @@ const preview = useDocumentContent()
 const { message: toastMessage, tone: toastTone, showToast, dismissToast } = useToast('success')
 
 const viewingDoc = ref<ApplicationDocument | null>(null)
+const viewingExpiry = ref('')
 const rejectingDoc = ref<ApplicationDocument | null>(null)
 const rejectionGround = ref('')
 const rejectionNote = ref('')
 const showApproveDialog = ref(false)
 const expiryDates = reactive<Record<number, string>>({})
 const submitting = ref(false)
-const minExpiryDate = todayIsoDate()
+const minExpiryDate = ref(todayIsoDate())
 
+const isActiveAccount = computed(() => application.value?.accountStatus === 'active')
 const pending = computed(() => (application.value ? pendingDocuments(application.value) : []))
+const pendingWithExpiry = computed(() => pending.value.filter((item) => item.needsExpiry))
 const canApprove = computed(
   () =>
-    application.value?.status === 'Pending Review' && pending.value.length > 0 && !submitting.value,
+    isActiveAccount.value &&
+    application.value?.status === 'Pending Review' &&
+    pending.value.length > 0 &&
+    !submitting.value,
 )
+
+function expiryValidationMessage(value: string): string | null {
+  const trimmed = value.trim()
+  if (!trimmed) return null
+  if (!parseIsoDateParts(trimmed)) return 'Enter a valid date.'
+  if (isIsoDateExpired(trimmed)) return 'Expiry date cannot be in the past.'
+  return null
+}
+
 const approvalReady = computed(() =>
-  pending.value.every((document) => !document.needsExpiry || Boolean(expiryDates[document.id])),
+  pending.value.every((document) => {
+    if (!document.needsExpiry) return true
+    const value = (expiryDates[document.id] ?? '').trim()
+    return Boolean(value) && expiryValidationMessage(value) === null
+  }),
 )
+
+const viewingExpiryError = computed(() =>
+  viewingDoc.value?.needsExpiry ? expiryValidationMessage(viewingExpiry.value) : null,
+)
+const canApproveViewingDoc = computed(() => {
+  const doc = viewingDoc.value
+  if (!doc || doc.status !== 'pending' || !isActiveAccount.value || submitting.value) return false
+  if (!doc.needsExpiry) return true
+  return Boolean(viewingExpiry.value.trim()) && viewingExpiryError.value === null
+})
+
 const rejectionReason = computed(() =>
   [rejectionGround.value.trim(), rejectionNote.value.trim()].filter(Boolean).join('. '),
 )
@@ -72,7 +105,7 @@ function documentTone(document: ApplicationDocument | null): BadgeTone {
   return 'warning'
 }
 
-function documentLabel(document: ApplicationDocument | null): string {
+function documentStatusLabel(document: ApplicationDocument | null): string {
   if (!document) return 'Not uploaded'
   if (document.status === 'approved') return 'Approved'
   if (document.status === 'rejected') return 'Rejected'
@@ -80,24 +113,61 @@ function documentLabel(document: ApplicationDocument | null): string {
 }
 
 function openDocument(document: ApplicationDocument) {
+  minExpiryDate.value = todayIsoDate()
   viewingDoc.value = document
+  viewingExpiry.value = expiryDates[document.id] ?? ''
   void preview.open(document.id)
 }
 
 function closeDocument() {
+  if (submitting.value) return
   viewingDoc.value = null
+  viewingExpiry.value = ''
   preview.release()
 }
 
 function openReject(document: ApplicationDocument) {
+  if (submitting.value) return
+  viewingDoc.value = null
+  viewingExpiry.value = ''
+  preview.release()
   rejectingDoc.value = document
   rejectionGround.value = ''
   rejectionNote.value = ''
 }
 
+function closeReject() {
+  if (submitting.value) return
+  rejectingDoc.value = null
+}
+
 function openApprove() {
+  minExpiryDate.value = todayIsoDate()
   for (const key of Object.keys(expiryDates)) delete expiryDates[Number(key)]
   showApproveDialog.value = true
+}
+
+function closeApprove() {
+  if (submitting.value) return
+  showApproveDialog.value = false
+}
+
+async function handleApproveViewingDoc() {
+  if (!viewingDoc.value || !canApproveViewingDoc.value) return
+  submitting.value = true
+  try {
+    const result = await approveDocument(viewingDoc.value, viewingExpiry.value)
+    if (!result.ok) {
+      showToast(result.error, 'error')
+      return
+    }
+    showToast(result.message, 'success')
+    viewingDoc.value = null
+    viewingExpiry.value = ''
+    preview.release()
+  } finally {
+    submitting.value = false
+  }
 }
 
 async function handleApprove() {
@@ -179,12 +249,22 @@ async function handleReject() {
             </dd>
           </div>
         </dl>
-        <p
-          v-if="application.accountStatus !== 'active'"
-          class="text-xs font-semibold text-rose-700"
+        <div
+          v-if="!isActiveAccount"
+          role="alert"
+          class="p-3 rounded-lg border border-rose-200 bg-rose-50 text-xs text-rose-800 flex flex-wrap items-center justify-between gap-2"
         >
-          This account is {{ application.accountStatus }}.
-        </p>
+          <span class="font-semibold">
+            This account is {{ application.accountStatus }}. Reactivate the driver account before
+            approving documents.
+          </span>
+          <RouterLink
+            to="/users/drivers"
+            class="font-semibold underline text-rose-900 hover:text-rose-700"
+          >
+            Manage drivers
+          </RouterLink>
+        </div>
       </section>
 
       <section class="bg-white border border-neutral-200 rounded-xl shadow-card overflow-hidden">
@@ -201,7 +281,7 @@ async function handleReject() {
               <div class="flex items-center gap-2">
                 <span class="font-semibold text-neutral-900">{{ slot.docType }}</span>
                 <StatusBadge
-                  :label="documentLabel(slot.document)"
+                  :label="documentStatusLabel(slot.document)"
                   :tone="documentTone(slot.document)"
                 />
               </div>
@@ -219,7 +299,7 @@ async function handleReject() {
             <div v-if="slot.document" class="flex items-center gap-2 shrink-0">
               <button
                 type="button"
-                class="px-3 py-1.5 border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-900 font-semibold cursor-pointer"
+                class="px-3 py-1.5 border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-900 font-semibold cursor-pointer press"
                 @click="openDocument(slot.document)"
               >
                 View
@@ -227,7 +307,7 @@ async function handleReject() {
               <button
                 v-if="slot.document.status === 'pending'"
                 type="button"
-                class="px-3 py-1.5 border border-rose-300 text-rose-700 hover:bg-rose-50 font-semibold cursor-pointer"
+                class="px-3 py-1.5 border border-rose-300 text-rose-700 hover:bg-rose-50 font-semibold cursor-pointer press"
                 @click="openReject(slot.document)"
               >
                 Reject
@@ -241,7 +321,10 @@ async function handleReject() {
         class="bg-white border border-neutral-200 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl shadow-card"
       >
         <div class="text-xs text-neutral-600">
-          <span v-if="application.status === 'Pending Review'">
+          <span v-if="!isActiveAccount" class="text-rose-700 font-semibold">
+            Approval is paused while this account is {{ application.accountStatus }}.
+          </span>
+          <span v-else-if="application.status === 'Pending Review'">
             Check each document, then approve to let this driver go online.
           </span>
           <span
@@ -284,45 +367,116 @@ async function handleReject() {
       </button>
     </div>
 
-    <p v-else-if="!loaded && !error" class="text-xs text-neutral-500">Loading application…</p>
+    <div
+      v-else-if="!loaded && !error"
+      role="status"
+      aria-busy="true"
+      class="bg-white border border-neutral-200 p-8 text-center text-xs text-neutral-500 rounded-xl shadow-card"
+    >
+      Loading application…
+    </div>
 
     <ModalDialog
       :open="Boolean(viewingDoc)"
       :title="viewingDoc?.docType ?? ''"
       :subtitle="application?.applicant"
       size="lg"
+      :dismissible="!submitting"
       close-label="Close"
       @update:open="!$event && closeDocument()"
     >
-      <div
-        v-if="viewingDoc"
-        class="bg-neutral-100 border border-neutral-200 p-3 flex flex-col items-center gap-2 min-h-40 rounded-lg text-xs"
-      >
-        <span v-if="preview.loading.value" class="text-neutral-500">Opening document…</span>
-        <span v-else-if="preview.error.value" class="text-rose-700">{{ preview.error.value }}</span>
-        <template v-else-if="preview.url.value">
-          <iframe
-            v-if="viewingDoc.contentType === 'application/pdf'"
-            :src="preview.url.value"
-            :title="viewingDoc.docType"
-            class="w-full h-80 border border-neutral-200 bg-white rounded-lg"
+      <div v-if="viewingDoc" class="space-y-4 text-xs">
+        <div
+          class="bg-neutral-100 border border-neutral-200 p-3 flex flex-col items-center justify-center gap-2 min-h-40 rounded-lg"
+        >
+          <span v-if="preview.loading.value" class="text-neutral-500">Opening document…</span>
+          <div v-else-if="preview.error.value" class="flex flex-col items-center gap-2">
+            <span class="text-rose-700">{{ preview.error.value }}</span>
+            <button
+              type="button"
+              class="px-3 py-1 border border-neutral-300 bg-white text-neutral-800 font-semibold cursor-pointer press"
+              @click="preview.open(viewingDoc.id)"
+            >
+              Retry
+            </button>
+          </div>
+          <template v-else-if="preview.url.value">
+            <iframe
+              v-if="viewingDoc.contentType === 'application/pdf'"
+              :src="preview.url.value"
+              :title="viewingDoc.docType"
+              class="w-full h-80 border border-neutral-200 bg-white rounded-lg"
+            />
+            <img
+              v-else
+              :src="preview.url.value"
+              :alt="`${viewingDoc.docType} from ${application?.applicant ?? 'the driver'}`"
+              class="max-h-80 object-contain border border-neutral-200 bg-white rounded-lg"
+            />
+            <a
+              :href="preview.url.value"
+              target="_blank"
+              rel="noopener"
+              class="text-[11px] font-semibold text-neutral-700 underline"
+            >
+              Open full size
+            </a>
+          </template>
+        </div>
+
+        <label
+          v-if="viewingDoc.status === 'pending' && viewingDoc.needsExpiry && isActiveAccount"
+          class="flex flex-col gap-1.5 bg-neutral-50 border border-neutral-200 p-3 rounded-lg"
+        >
+          <span class="text-[11px] font-semibold uppercase text-neutral-600">Expiry date</span>
+          <input
+            v-model="viewingExpiry"
+            data-test="viewing-expiry"
+            type="date"
+            required
+            :min="minExpiryDate"
+            :disabled="submitting"
+            class="h-9 px-2 border border-neutral-300 rounded-lg bg-white text-neutral-900 disabled:bg-neutral-100"
           />
-          <img
-            v-else
-            :src="preview.url.value"
-            :alt="`${viewingDoc.docType} from ${application?.applicant ?? 'the driver'}`"
-            class="max-h-80 object-contain border border-neutral-200 bg-white rounded-lg"
-          />
-          <a
-            :href="preview.url.value"
-            target="_blank"
-            rel="noopener"
-            class="text-[11px] font-semibold text-neutral-700 underline"
-          >
-            Open full size
-          </a>
-        </template>
+          <span v-if="viewingExpiryError" role="alert" class="text-[11px] text-rose-700">
+            {{ viewingExpiryError }}
+          </span>
+          <span v-else class="text-[11px] text-neutral-500">
+            Enter the expiry date printed on this document to approve it directly.
+          </span>
+        </label>
       </div>
+      <template v-if="viewingDoc?.status === 'pending'" #footer>
+        <div class="w-full flex flex-wrap items-center justify-between gap-2">
+          <button
+            type="button"
+            :disabled="submitting"
+            class="px-3 py-2 border border-rose-300 text-rose-700 hover:bg-rose-50 disabled:opacity-40 text-xs font-semibold cursor-pointer press"
+            @click="viewingDoc && openReject(viewingDoc)"
+          >
+            Reject
+          </button>
+          <div class="flex items-center gap-2">
+            <button
+              type="button"
+              :disabled="submitting"
+              class="px-3 py-2 border border-neutral-300 text-neutral-700 disabled:opacity-40 text-xs font-semibold cursor-pointer"
+              @click="closeDocument"
+            >
+              Close
+            </button>
+            <button
+              v-if="isActiveAccount"
+              type="button"
+              :disabled="!canApproveViewingDoc"
+              class="px-4 py-2 bg-neutral-900 hover:bg-neutral-800 disabled:opacity-40 text-white text-xs font-semibold cursor-pointer press"
+              @click="handleApproveViewingDoc"
+            >
+              {{ submitting ? 'Approving…' : 'Approve Document' }}
+            </button>
+          </div>
+        </div>
+      </template>
     </ModalDialog>
 
     <ModalDialog
@@ -330,33 +484,44 @@ async function handleReject() {
       title="Approve application"
       :subtitle="application?.applicant"
       size="md"
+      :dismissible="!submitting"
       close-label="Cancel"
-      @update:open="showApproveDialog = $event"
+      @update:open="!$event && closeApprove()"
     >
       <div class="space-y-3 text-xs">
         <p class="text-neutral-700">
-          This approves every pending document. Enter the expiry date printed on each one.
+          {{
+            pendingWithExpiry.length > 0
+              ? 'This approves every pending document. Enter the expiry date printed on each one.'
+              : 'This approves the remaining pending documents and verifies the driver.'
+          }}
         </p>
-        <label
-          v-for="document in pending.filter((item) => item.needsExpiry)"
-          :key="document.id"
-          class="flex flex-col gap-1"
-        >
+        <label v-for="document in pendingWithExpiry" :key="document.id" class="flex flex-col gap-1">
           <span class="font-semibold text-neutral-800">{{ document.docType }} expiry date</span>
           <input
             v-model="expiryDates[document.id]"
             :data-test="`expiry-${document.type}`"
             type="date"
+            required
             :min="minExpiryDate"
-            class="h-9 px-2 border border-neutral-300 rounded-lg bg-white text-neutral-900"
+            :disabled="submitting"
+            class="h-9 px-2 border border-neutral-300 rounded-lg bg-white text-neutral-900 disabled:bg-neutral-100"
           />
+          <span
+            v-if="expiryValidationMessage(expiryDates[document.id] ?? '')"
+            role="alert"
+            class="text-[11px] text-rose-700"
+          >
+            {{ expiryValidationMessage(expiryDates[document.id] ?? '') }}
+          </span>
         </label>
       </div>
       <template #footer>
         <button
           type="button"
-          class="px-3 py-2 border border-neutral-300 text-neutral-700 text-xs font-semibold cursor-pointer"
-          @click="showApproveDialog = false"
+          :disabled="submitting"
+          class="px-3 py-2 border border-neutral-300 text-neutral-700 disabled:opacity-40 text-xs font-semibold cursor-pointer"
+          @click="closeApprove"
         >
           Cancel
         </button>
@@ -376,40 +541,51 @@ async function handleReject() {
       :title="rejectingDoc ? `Reject ${rejectingDoc.docType}` : ''"
       :subtitle="application?.applicant"
       size="md"
+      :dismissible="!submitting"
       close-label="Cancel"
-      @update:open="!$event && (rejectingDoc = null)"
+      @update:open="!$event && closeReject()"
     >
       <div class="space-y-2 text-xs">
         <BaseSelect
           v-model="rejectionGround"
           aria-label="Reason for rejection"
           placeholder="Choose a reason..."
+          :disabled="submitting"
           :options="REJECTION_GROUNDS"
         />
+        <label
+          for="application-rejection-note"
+          class="block text-[11px] font-medium text-neutral-700"
+        >
+          Additional details (optional)
+        </label>
         <textarea
           id="application-rejection-note"
           v-model="rejectionNote"
           rows="2"
           maxlength="300"
+          :disabled="submitting"
           placeholder="Add details for the driver (optional)"
-          class="w-full px-2 py-1.5 border border-neutral-300 rounded-lg bg-white text-neutral-900"
+          class="w-full px-2 py-1.5 border border-neutral-300 rounded-lg bg-white text-neutral-900 disabled:bg-neutral-100"
         />
-        <p class="text-[11px] text-neutral-500">
-          The driver sees this reason and can upload again.
-        </p>
+        <div class="flex items-center justify-between text-[11px] text-neutral-500">
+          <span>The driver sees this reason and can upload again.</span>
+          <span class="tabular-nums">{{ rejectionNote.length }}/300</span>
+        </div>
       </div>
       <template #footer>
         <button
           type="button"
-          class="px-3 py-2 border border-neutral-300 text-neutral-700 text-xs font-semibold cursor-pointer"
-          @click="rejectingDoc = null"
+          :disabled="submitting"
+          class="px-3 py-2 border border-neutral-300 text-neutral-700 disabled:opacity-40 text-xs font-semibold cursor-pointer"
+          @click="closeReject"
         >
           Cancel
         </button>
         <button
           type="button"
           :disabled="!rejectionReason || submitting"
-          class="px-4 py-2 bg-rose-600 hover:bg-rose-700 disabled:opacity-40 text-white text-xs font-semibold cursor-pointer"
+          class="px-4 py-2 bg-rose-600 hover:bg-rose-700 disabled:opacity-40 text-white text-xs font-semibold cursor-pointer press"
           @click="handleReject"
         >
           {{ submitting ? 'Rejecting…' : 'Confirm Rejection' }}

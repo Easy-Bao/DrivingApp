@@ -1,6 +1,7 @@
 import 'package:driver/src/features/auth/domain/entities/auth_credentials.dart';
 import 'package:driver/src/features/auth/domain/entities/sign_up_result.dart';
 import 'package:driver/src/features/auth/domain/repositories/auth_repository.dart';
+import 'package:driver/src/features/auth/domain/validators/phone_number_validator.dart';
 import 'package:driver/src/features/auth/presentation/validation/auth_form_validator.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -63,7 +64,7 @@ class SignUpCubit extends Cubit<SignUpState> {
     final result = await _repository.register(
       name: name.trim(),
       email: normalizedEmail,
-      phone: normalizedPhone,
+      phone: normalizePhMobileNumber(normalizedPhone),
       password: password,
       vehicleType: vehicleType.trim(),
       plateNumber: plateNumber.trim().toUpperCase(),

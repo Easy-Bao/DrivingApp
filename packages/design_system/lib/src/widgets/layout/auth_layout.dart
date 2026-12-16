@@ -1,5 +1,6 @@
 import 'package:design_system/src/theme/theme_context.dart';
 import 'package:design_system/src/tokens/app_icons.dart';
+import 'package:design_system/src/tokens/layout.dart';
 import 'package:design_system/src/tokens/radius.dart';
 import 'package:design_system/src/tokens/spacing.dart';
 import 'package:design_system/src/widgets/iconography/app_icon.dart';
@@ -14,6 +15,7 @@ class AppAuthLayout extends StatelessWidget {
     this.descriptionHighlight,
     this.onBack,
     this.footer,
+    this.scrollController,
   });
 
   final String title;
@@ -22,6 +24,7 @@ class AppAuthLayout extends StatelessWidget {
   final List<Widget> children;
   final VoidCallback? onBack;
   final Widget? footer;
+  final ScrollController? scrollController;
 
   @override
   Widget build(BuildContext context) {
@@ -67,10 +70,11 @@ class AppAuthLayout extends StatelessWidget {
             builder: (context, constraints) {
               final gutter =
                   AppSpacing.xxl +
-                  (constraints.maxWidth > 488
-                      ? (constraints.maxWidth - 488) / 2
+                  (constraints.maxWidth > AppLayout.authFormMaxWidth
+                      ? (constraints.maxWidth - AppLayout.authFormMaxWidth) / 2
                       : 0);
               return CustomScrollView(
+                controller: scrollController,
                 keyboardDismissBehavior:
                     ScrollViewKeyboardDismissBehavior.onDrag,
                 slivers: [

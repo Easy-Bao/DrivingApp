@@ -24,6 +24,7 @@ type UserRepository struct {
 
 var _ authports.VerifiedUserStore = (*UserRepository)(nil)
 var _ authports.EmailChangeStore = (*UserRepository)(nil)
+var _ authports.RegistrationAvailabilityChecker = (*UserRepository)(nil)
 
 func NewUserRepository(pool *pgxpool.Pool) (*UserRepository, error) {
 	if pool == nil {
@@ -268,6 +269,46 @@ func (repository *UserRepository) FindByID(ctx context.Context, userID int) (dom
 		return domain.User{}, fmt.Errorf("load user profile: %w", err)
 	}
 	return profile, nil
+}
+
+func (repository *UserRepository) PhoneTakenByAnotherUser(
+	ctx context.Context,
+	phone string,
+	excludeUserID int,
+) (bool, error) {
+	if err := repository.validate(); err != nil {
+		return false, fmt.Errorf("validate user repository: %w", err)
+	}
+	dbExcludeUserID, err := pgutil.ToNonNegativeInt32(excludeUserID, "exclude user id")
+	if err != nil {
+		return false, fmt.Errorf("convert exclude user id: %w", err)
+	}
+	taken, err := repository.queries.PhoneTakenByAnotherUser(ctx, databasepostgres.PhoneTakenByAnotherUserParams{
+		Phone:         phone,
+		ExcludeUserID: dbExcludeUserID,
+	})
+	if err != nil {
+		return false, fmt.Errorf("check existing phone number: %w", err)
+	}
+	return taken, nil
+}
+
+func (repository *UserRepository) DriverHasUploadedDocuments(
+	ctx context.Context,
+	driverID int,
+) (bool, error) {
+	if err := repository.validate(); err != nil {
+		return false, fmt.Errorf("validate user repository: %w", err)
+	}
+	dbDriverID, err := pgutil.ToPositiveInt32(driverID, "driver id")
+	if err != nil {
+		return false, fmt.Errorf("convert driver id: %w", err)
+	}
+	hasDocuments, err := repository.queries.DriverHasUploadedDocuments(ctx, dbDriverID)
+	if err != nil {
+		return false, fmt.Errorf("check driver uploaded documents: %w", err)
+	}
+	return hasDocuments, nil
 }
 
 func (repository *UserRepository) UpdatePasswordAndRevokeSessions(

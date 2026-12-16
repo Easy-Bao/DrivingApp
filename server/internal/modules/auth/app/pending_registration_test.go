@@ -340,10 +340,14 @@ type pendingUserRepository struct {
 	createWithSessionErr error
 	replaceErr           error
 	replaced             []int
+	driversWithDocs      map[int]bool
 }
 
 func newPendingUserRepository() *pendingUserRepository {
-	return &pendingUserRepository{users: map[string]domain.User{}}
+	return &pendingUserRepository{
+		users:           map[string]domain.User{},
+		driversWithDocs: map[int]bool{},
+	}
 }
 
 func (repository *pendingUserRepository) Create(_ context.Context, account domain.User) (domain.User, error) {
@@ -484,6 +488,26 @@ func (store *pendingRegistrationStore) Delete(_ context.Context, _ string) error
 
 func (repository *pendingUserRepository) UpgradePasswordHash(_ context.Context, id int, expectedHash, passwordHash string) (bool, error) {
 	return false, nil
+}
+
+func (repository *pendingUserRepository) PhoneTakenByAnotherUser(
+	_ context.Context,
+	phone string,
+	excludeUserID int,
+) (bool, error) {
+	for _, account := range repository.users {
+		if account.Phone == phone && account.ID != excludeUserID {
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
+func (repository *pendingUserRepository) DriverHasUploadedDocuments(
+	_ context.Context,
+	driverID int,
+) (bool, error) {
+	return repository.driversWithDocs[driverID], nil
 }
 
 func TestVerifyPassengerSessionPreservesPendingWhenSessionFails(t *testing.T) {
@@ -752,5 +776,42 @@ func TestDriverResendReachesSignUpOverNeverVerifiedDriver(t *testing.T) {
 	}
 	if gateway.sent == "" {
 		t.Fatal("a driver resend should send a new code")
+	}
+}
+
+func TestDriverRegistrationRejectsTakenPhoneBeforeSendingOTP(t *testing.T) {
+	service, repository, _, gateway := newDriverOTPService(t)
+	repository.users["existing@example.test"] = domain.User{
+		ID:         12,
+		Email:      "existing@example.test",
+		Phone:      "+639171234521",
+		Role:       domain.Passenger,
+		IsVerified: true,
+	}
+
+	if _, err := service.RegisterDriver(t.Context(), driverInput("new-driver@example.test")); !errors.Is(err, domain.ErrAccountConflict) {
+		t.Fatalf("register driver with taken phone error = %v, want ErrAccountConflict", err)
+	}
+	if gateway.sent != "" {
+		t.Fatal("verification OTP should not be sent when the phone number is already registered")
+	}
+}
+
+func TestDriverRegistrationRejectsUnverifiedDriverWithDocumentsBeforeSendingOTP(t *testing.T) {
+	service, repository, _, gateway := newDriverOTPService(t)
+	repository.users["uploaded@example.test"] = domain.User{
+		ID:         15,
+		Email:      "uploaded@example.test",
+		Phone:      "+639171234521",
+		Role:       domain.Driver,
+		IsVerified: false,
+	}
+	repository.driversWithDocs[15] = true
+
+	if _, err := service.RegisterDriver(t.Context(), driverInput("uploaded@example.test")); !errors.Is(err, domain.ErrAccountConflict) {
+		t.Fatalf("register over driver with documents error = %v, want ErrAccountConflict", err)
+	}
+	if gateway.sent != "" {
+		t.Fatal("verification OTP should not be sent when the prior unverified driver already uploaded documents")
 	}
 }

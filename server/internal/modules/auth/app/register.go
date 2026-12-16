@@ -98,12 +98,34 @@ func (service *RegisterService) preparePending(
 	if err != nil {
 		return domain.PendingRegistration{}, fmt.Errorf("normalize %s registration input: %w", role, err)
 	}
+	staleUserID := 0
 	existing, err := service.repository.FindByEmail(ctx, normalized.Email)
-	if err == nil && existing.ID != 0 && !replaceableDriver(existing, role) {
-		return domain.PendingRegistration{}, domain.ErrEmailTaken
+	if err == nil && existing.ID != 0 {
+		if !replaceableDriver(existing, role) {
+			return domain.PendingRegistration{}, domain.ErrEmailTaken
+		}
+		staleUserID = existing.ID
 	}
 	if err != nil && !errors.Is(err, domain.ErrUserNotFound) {
 		return domain.PendingRegistration{}, fmt.Errorf("check existing %s account: %w", role, err)
+	}
+	if checker, ok := service.repository.(RegistrationAvailabilityChecker); ok {
+		if staleUserID > 0 {
+			hasDocuments, docErr := checker.DriverHasUploadedDocuments(ctx, staleUserID)
+			if docErr != nil {
+				return domain.PendingRegistration{}, fmt.Errorf("check existing driver documents: %w", docErr)
+			}
+			if hasDocuments {
+				return domain.PendingRegistration{}, domain.ErrAccountConflict
+			}
+		}
+		phoneTaken, phoneErr := checker.PhoneTakenByAnotherUser(ctx, normalized.Phone, staleUserID)
+		if phoneErr != nil {
+			return domain.PendingRegistration{}, fmt.Errorf("check existing %s phone: %w", role, phoneErr)
+		}
+		if phoneTaken {
+			return domain.PendingRegistration{}, domain.ErrAccountConflict
+		}
 	}
 	return domain.PendingRegistration{
 		Email:        normalized.Email,
