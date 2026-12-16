@@ -105,3 +105,6 @@ CREATE INDEX rides_passenger_completed_id_desc_idx
     ON rides (passenger_id, id DESC)
     WHERE status = 'completed';
 
+
+CREATE INDEX ride_created_at_id
+    ON rides (created_at DESC, id DESC);

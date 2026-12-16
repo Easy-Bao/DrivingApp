@@ -21,3 +21,6 @@ CREATE INDEX wallet_ledgers_ride_kind_idx
 
 CREATE INDEX wallet_ledger_driver_created_idx
     ON wallet_ledgers (driver_id, created_at);
+
+CREATE INDEX walletledger_created_at_id
+    ON wallet_ledgers (created_at DESC, id DESC);

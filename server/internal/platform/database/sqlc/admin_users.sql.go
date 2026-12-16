@@ -76,12 +76,26 @@ LEFT JOIN driver_wallet_accounts AS wallet ON wallet.driver_id = driver.id
 LEFT JOIN user_suspensions AS suspension ON suspension.user_id = driver.id
 WHERE driver.role = 'driver'
   AND driver.account_status <> 'deleted'
+  AND (
+      $2::timestamptz IS NULL
+      OR (driver.created_at, driver.id) < ($2::timestamptz, $3::bigint)
+  )
+  AND (
+      $4::text = ''
+      OR COALESCE(NULLIF(profile.name, ''), driver.name, '') ILIKE $4::text
+      OR driver.email ILIKE $4::text
+      OR driver.phone ILIKE $4::text
+      OR COALESCE(profile.plate_number, '') ILIKE $4::text
+  )
 ORDER BY driver.created_at DESC, driver.id DESC
-LIMIT $2::int
+LIMIT $5::int
 `
 
 type ListAdminDriversParams struct {
 	OnlineSince pgtype.Timestamptz `db:"online_since"`
+	CursorAt    pgtype.Timestamptz `db:"cursor_at"`
+	CursorID    pgtype.Int8        `db:"cursor_id"`
+	Search      string             `db:"search"`
 	RowLimit    int32              `db:"row_limit"`
 }
 
@@ -105,7 +119,13 @@ type ListAdminDriversRow struct {
 }
 
 func (q *Queries) ListAdminDrivers(ctx context.Context, arg ListAdminDriversParams) ([]ListAdminDriversRow, error) {
-	rows, err := q.db.Query(ctx, listAdminDrivers, arg.OnlineSince, arg.RowLimit)
+	rows, err := q.db.Query(ctx, listAdminDrivers,
+		arg.OnlineSince,
+		arg.CursorAt,
+		arg.CursorID,
+		arg.Search,
+		arg.RowLimit,
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -248,9 +268,26 @@ LEFT JOIN LATERAL (
 ) AS ratings ON true
 WHERE rider.role = 'passenger'
   AND rider.account_status <> 'deleted'
+  AND (
+      $1::timestamptz IS NULL
+      OR (rider.created_at, rider.id) < ($1::timestamptz, $2::bigint)
+  )
+  AND (
+      $3::text = ''
+      OR COALESCE(NULLIF(profile.name, ''), rider.name, '') ILIKE $3::text
+      OR rider.email ILIKE $3::text
+      OR rider.phone ILIKE $3::text
+  )
 ORDER BY rider.created_at DESC, rider.id DESC
-LIMIT $1::int
+LIMIT $4::int
 `
+
+type ListAdminRidersParams struct {
+	CursorAt pgtype.Timestamptz `db:"cursor_at"`
+	CursorID pgtype.Int8        `db:"cursor_id"`
+	Search   string             `db:"search"`
+	RowLimit int32              `db:"row_limit"`
+}
 
 type ListAdminRidersRow struct {
 	ID               int32              `db:"id"`
@@ -268,8 +305,13 @@ type ListAdminRidersRow struct {
 	RatingCount      int64              `db:"rating_count"`
 }
 
-func (q *Queries) ListAdminRiders(ctx context.Context, rowLimit int32) ([]ListAdminRidersRow, error) {
-	rows, err := q.db.Query(ctx, listAdminRiders, rowLimit)
+func (q *Queries) ListAdminRiders(ctx context.Context, arg ListAdminRidersParams) ([]ListAdminRidersRow, error) {
+	rows, err := q.db.Query(ctx, listAdminRiders,
+		arg.CursorAt,
+		arg.CursorID,
+		arg.Search,
+		arg.RowLimit,
+	)
 	if err != nil {
 		return nil, err
 	}

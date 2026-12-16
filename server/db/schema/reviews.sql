@@ -51,3 +51,9 @@ CREATE INDEX passengerreview_passenger_id_created_at
 
 CREATE INDEX passengerreview_driver_id_idx
     ON passenger_reviews (driver_id);
+
+CREATE INDEX review_created_at_id
+    ON reviews (created_at DESC, id DESC);
+
+CREATE INDEX passengerreview_created_at_id
+    ON passenger_reviews (created_at DESC, id DESC);

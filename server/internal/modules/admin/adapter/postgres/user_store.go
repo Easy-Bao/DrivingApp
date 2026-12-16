@@ -24,12 +24,21 @@ func standing(status, reason string, suspendedAt pgtype.Timestamptz) domain.Acco
 	}
 }
 
-func (reader *StatsReader) Drivers(ctx context.Context, onlineSince time.Time, limit int) ([]domain.ManagedDriver, error) {
+func (reader *StatsReader) Drivers(
+	ctx context.Context,
+	onlineSince time.Time,
+	query domain.ListQuery,
+	limit int,
+) ([]domain.ManagedDriver, error) {
 	if err := reader.validate(); err != nil {
 		return nil, err
 	}
+	cursorAt, cursorID := listCursorParams(query)
 	rows, err := reader.queries.ListAdminDrivers(ctx, databasepostgres.ListAdminDriversParams{
 		OnlineSince: pgtype.Timestamptz{Time: onlineSince, Valid: true},
+		CursorAt:    cursorAt,
+		CursorID:    cursorID,
+		Search:      query.SearchPattern(),
 		RowLimit:    int32(min(limit, adminapp.UserListLimit+1)),
 	})
 	if err != nil {
@@ -57,11 +66,21 @@ func (reader *StatsReader) Drivers(ctx context.Context, onlineSince time.Time, l
 	return drivers, nil
 }
 
-func (reader *StatsReader) Riders(ctx context.Context, limit int) ([]domain.ManagedRider, error) {
+func (reader *StatsReader) Riders(
+	ctx context.Context,
+	query domain.ListQuery,
+	limit int,
+) ([]domain.ManagedRider, error) {
 	if err := reader.validate(); err != nil {
 		return nil, err
 	}
-	rows, err := reader.queries.ListAdminRiders(ctx, int32(min(limit, adminapp.UserListLimit+1)))
+	cursorAt, cursorID := listCursorParams(query)
+	rows, err := reader.queries.ListAdminRiders(ctx, databasepostgres.ListAdminRidersParams{
+		CursorAt: cursorAt,
+		CursorID: cursorID,
+		Search:   query.SearchPattern(),
+		RowLimit: int32(min(limit, adminapp.UserListLimit+1)),
+	})
 	if err != nil {
 		return nil, fmt.Errorf("read riders: %w", err)
 	}

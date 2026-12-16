@@ -34,6 +34,17 @@ LEFT JOIN driver_wallet_accounts AS wallet ON wallet.driver_id = driver.id
 LEFT JOIN user_suspensions AS suspension ON suspension.user_id = driver.id
 WHERE driver.role = 'driver'
   AND driver.account_status <> 'deleted'
+  AND (
+      sqlc.narg(cursor_at)::timestamptz IS NULL
+      OR (driver.created_at, driver.id) < (sqlc.narg(cursor_at)::timestamptz, sqlc.narg(cursor_id)::bigint)
+  )
+  AND (
+      sqlc.arg(search)::text = ''
+      OR COALESCE(NULLIF(profile.name, ''), driver.name, '') ILIKE sqlc.arg(search)::text
+      OR driver.email ILIKE sqlc.arg(search)::text
+      OR driver.phone ILIKE sqlc.arg(search)::text
+      OR COALESCE(profile.plate_number, '') ILIKE sqlc.arg(search)::text
+  )
 ORDER BY driver.created_at DESC, driver.id DESC
 LIMIT sqlc.arg(row_limit)::int;
 
@@ -70,6 +81,16 @@ LEFT JOIN LATERAL (
 ) AS ratings ON true
 WHERE rider.role = 'passenger'
   AND rider.account_status <> 'deleted'
+  AND (
+      sqlc.narg(cursor_at)::timestamptz IS NULL
+      OR (rider.created_at, rider.id) < (sqlc.narg(cursor_at)::timestamptz, sqlc.narg(cursor_id)::bigint)
+  )
+  AND (
+      sqlc.arg(search)::text = ''
+      OR COALESCE(NULLIF(profile.name, ''), rider.name, '') ILIKE sqlc.arg(search)::text
+      OR rider.email ILIKE sqlc.arg(search)::text
+      OR rider.phone ILIKE sqlc.arg(search)::text
+  )
 ORDER BY rider.created_at DESC, rider.id DESC
 LIMIT sqlc.arg(row_limit)::int;
 

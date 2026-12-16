@@ -20,10 +20,16 @@ type userStoreStub struct {
 	suspended   map[int]string
 	suspendedBy int
 	onlineSince time.Time
+	lastQuery   domain.ListQuery
+	drivers     []domain.ManagedDriver
 }
 
-func (stub *userStoreStub) Drivers(_ context.Context, onlineSince time.Time, _ int) ([]domain.ManagedDriver, error) {
+func (stub *userStoreStub) Drivers(_ context.Context, onlineSince time.Time, query domain.ListQuery, _ int) ([]domain.ManagedDriver, error) {
 	stub.onlineSince = onlineSince
+	stub.lastQuery = query
+	if stub.drivers != nil {
+		return stub.drivers, nil
+	}
 	return []domain.ManagedDriver{{
 		ID:            32,
 		Name:          "Xyrel",
@@ -33,7 +39,8 @@ func (stub *userStoreStub) Drivers(_ context.Context, onlineSince time.Time, _ i
 	}}, nil
 }
 
-func (stub *userStoreStub) Riders(context.Context, int) ([]domain.ManagedRider, error) {
+func (stub *userStoreStub) Riders(_ context.Context, query domain.ListQuery, _ int) ([]domain.ManagedRider, error) {
+	stub.lastQuery = query
 	at := time.Date(2026, 12, 15, 0, 0, 0, 0, time.UTC)
 	return []domain.ManagedRider{{
 		ID:          4,
@@ -130,5 +137,50 @@ func TestDriverAndRiderListsAndSuspensions(t *testing.T) {
 	}
 	if code := post("/drivers/32/reactivate", ``).Code; code != http.StatusConflict {
 		t.Fatalf("second reactivate = %d", code)
+	}
+}
+
+func TestDriverListPagesAndSearches(t *testing.T) {
+	joined := time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)
+	drivers := make([]domain.ManagedDriver, 0, adminapp.UserListLimit+1)
+	for index := range adminapp.UserListLimit + 1 {
+		drivers = append(drivers, domain.ManagedDriver{
+			ID:       1000 - index,
+			JoinedAt: joined.Add(-time.Duration(index) * time.Minute),
+			Standing: domain.AccountStanding{Status: "active"},
+		})
+	}
+	stub := &userStoreStub{suspended: map[int]string{}, drivers: drivers}
+	handler := NewHandler(Services{Users: adminapp.NewUserService(stub)})
+	cursor := domain.ListCursor{At: joined, ID: 1001}.String()
+
+	recorder := httptest.NewRecorder()
+	handler.Drivers(recorder, httptest.NewRequest(http.MethodGet, "/drivers?q=%20Juan%20%20Cruz&cursor="+cursor, nil))
+	if recorder.Code != http.StatusOK {
+		t.Fatalf("status = %d, body = %s", recorder.Code, recorder.Body.String())
+	}
+	if stub.lastQuery.Search != "Juan Cruz" || stub.lastQuery.After == nil || stub.lastQuery.After.ID != 1001 {
+		t.Fatalf("query = %+v", stub.lastQuery)
+	}
+	var page struct {
+		Items      []managedDriverResponse `json:"items"`
+		HasMore    bool                    `json:"has_more"`
+		NextCursor string                  `json:"next_cursor"`
+	}
+	if err := json.Unmarshal(recorder.Body.Bytes(), &page); err != nil {
+		t.Fatal(err)
+	}
+	last := drivers[adminapp.UserListLimit-1]
+	want := domain.ListCursor{At: last.JoinedAt, ID: int64(last.ID)}.String()
+	if len(page.Items) != adminapp.UserListLimit || !page.HasMore || page.NextCursor != want {
+		t.Fatalf("page has %d items, more %v, cursor %q want %q", len(page.Items), page.HasMore, page.NextCursor, want)
+	}
+
+	for _, target := range []string{"/drivers?cursor=not-a-cursor", "/drivers?q=" + strings.Repeat("x", domain.MaxListSearchLength+1)} {
+		recorder := httptest.NewRecorder()
+		handler.Drivers(recorder, httptest.NewRequest(http.MethodGet, target, nil))
+		if recorder.Code != http.StatusBadRequest {
+			t.Fatalf("%s status = %d", target, recorder.Code)
+		}
 	}
 }

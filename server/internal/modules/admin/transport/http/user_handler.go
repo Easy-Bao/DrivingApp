@@ -76,59 +76,67 @@ func (handler *Handler) Drivers(w http.ResponseWriter, r *http.Request) {
 	if !handler.usersReady(w) {
 		return
 	}
-	drivers, hasMore, err := handler.users.Drivers(r.Context())
+	query, ok := listQueryFromRequest(w, r)
+	if !ok {
+		return
+	}
+	page, err := handler.users.Drivers(r.Context(), query)
 	if err != nil {
 		response.Error(w, http.StatusInternalServerError, "Accounts are temporarily unavailable.")
 		return
 	}
-	items := make([]managedDriverResponse, 0, len(drivers))
-	for _, driver := range drivers {
-		items = append(items, managedDriverResponse{
-			ID:               driver.ID,
-			Name:             driver.Name,
-			Email:            driver.Email,
-			Phone:            driver.Phone,
-			Verified:         driver.Verified,
-			JoinedAt:         driver.JoinedAt.UTC().Format(time.RFC3339),
-			VehicleType:      driver.VehicleType,
-			PlateNumber:      driver.PlateNumber,
-			Rating:           driver.Rating,
-			RatingCount:      driver.RatingCount,
-			Online:           driver.Online,
-			WalletBalance:    driver.WalletBalance,
-			CompletedTrips:   driver.CompletedTrips,
-			standingResponse: newStanding(driver.Standing),
-		})
-	}
-	response.JSON(w, http.StatusOK, map[string]any{"items": items, "has_more": hasMore})
+	writeListPage(w, page, newManagedDriverResponse)
 }
 
 func (handler *Handler) Riders(w http.ResponseWriter, r *http.Request) {
 	if !handler.usersReady(w) {
 		return
 	}
-	riders, hasMore, err := handler.users.Riders(r.Context())
+	query, ok := listQueryFromRequest(w, r)
+	if !ok {
+		return
+	}
+	page, err := handler.users.Riders(r.Context(), query)
 	if err != nil {
 		response.Error(w, http.StatusInternalServerError, "Accounts are temporarily unavailable.")
 		return
 	}
-	items := make([]managedRiderResponse, 0, len(riders))
-	for _, rider := range riders {
-		items = append(items, managedRiderResponse{
-			ID:               rider.ID,
-			Name:             rider.Name,
-			Email:            rider.Email,
-			Phone:            rider.Phone,
-			JoinedAt:         rider.JoinedAt.UTC().Format(time.RFC3339),
-			CompletedTrips:   rider.CompletedTrips,
-			CancelledTrips:   rider.CancelledTrips,
-			SpendAmount:      rider.SpendAmount,
-			Rating:           rider.Rating,
-			RatingCount:      rider.RatingCount,
-			standingResponse: newStanding(rider.Standing),
-		})
+	writeListPage(w, page, newManagedRiderResponse)
+}
+
+func newManagedDriverResponse(driver domain.ManagedDriver) managedDriverResponse {
+	return managedDriverResponse{
+		ID:               driver.ID,
+		Name:             driver.Name,
+		Email:            driver.Email,
+		Phone:            driver.Phone,
+		Verified:         driver.Verified,
+		JoinedAt:         driver.JoinedAt.UTC().Format(time.RFC3339),
+		VehicleType:      driver.VehicleType,
+		PlateNumber:      driver.PlateNumber,
+		Rating:           driver.Rating,
+		RatingCount:      driver.RatingCount,
+		Online:           driver.Online,
+		WalletBalance:    driver.WalletBalance,
+		CompletedTrips:   driver.CompletedTrips,
+		standingResponse: newStanding(driver.Standing),
 	}
-	response.JSON(w, http.StatusOK, map[string]any{"items": items, "has_more": hasMore})
+}
+
+func newManagedRiderResponse(rider domain.ManagedRider) managedRiderResponse {
+	return managedRiderResponse{
+		ID:               rider.ID,
+		Name:             rider.Name,
+		Email:            rider.Email,
+		Phone:            rider.Phone,
+		JoinedAt:         rider.JoinedAt.UTC().Format(time.RFC3339),
+		CompletedTrips:   rider.CompletedTrips,
+		CancelledTrips:   rider.CancelledTrips,
+		SpendAmount:      rider.SpendAmount,
+		Rating:           rider.Rating,
+		RatingCount:      rider.RatingCount,
+		standingResponse: newStanding(rider.Standing),
+	}
 }
 
 func writeUserError(w http.ResponseWriter, err error) {

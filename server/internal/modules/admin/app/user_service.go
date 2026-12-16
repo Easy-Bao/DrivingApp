@@ -13,8 +13,8 @@ import (
 const UserListLimit = 200
 
 type UserStore interface {
-	Drivers(ctx context.Context, onlineSince time.Time, limit int) ([]domain.ManagedDriver, error)
-	Riders(ctx context.Context, limit int) ([]domain.ManagedRider, error)
+	Drivers(ctx context.Context, onlineSince time.Time, query domain.ListQuery, limit int) ([]domain.ManagedDriver, error)
+	Riders(ctx context.Context, query domain.ListQuery, limit int) ([]domain.ManagedRider, error)
 	Suspend(ctx context.Context, role domain.ManagedRole, userID, adminID int, reason string, at time.Time) error
 	Reactivate(ctx context.Context, role domain.ManagedRole, userID int) error
 }
@@ -43,29 +43,30 @@ func (service *UserService) WithClock(now func() time.Time) *UserService {
 	return service
 }
 
-func capList[T any](items []T) ([]T, bool) {
-	if len(items) > UserListLimit {
-		return items[:UserListLimit], true
+func (service *UserService) Drivers(
+	ctx context.Context,
+	query domain.ListQuery,
+) (domain.ListPage[domain.ManagedDriver], error) {
+	drivers, err := service.store.Drivers(ctx, service.now().Add(-onlineDriverWindow), query, UserListLimit+1)
+	if err != nil {
+		return domain.ListPage[domain.ManagedDriver]{}, fmt.Errorf("list drivers: %w", err)
 	}
-	return items, false
+	return domain.NewListPage(drivers, UserListLimit, func(driver domain.ManagedDriver) domain.ListCursor {
+		return domain.ListCursor{At: driver.JoinedAt, ID: int64(driver.ID)}
+	}), nil
 }
 
-func (service *UserService) Drivers(ctx context.Context) ([]domain.ManagedDriver, bool, error) {
-	drivers, err := service.store.Drivers(ctx, service.now().Add(-onlineDriverWindow), UserListLimit+1)
+func (service *UserService) Riders(
+	ctx context.Context,
+	query domain.ListQuery,
+) (domain.ListPage[domain.ManagedRider], error) {
+	riders, err := service.store.Riders(ctx, query, UserListLimit+1)
 	if err != nil {
-		return nil, false, fmt.Errorf("list drivers: %w", err)
+		return domain.ListPage[domain.ManagedRider]{}, fmt.Errorf("list riders: %w", err)
 	}
-	items, more := capList(drivers)
-	return items, more, nil
-}
-
-func (service *UserService) Riders(ctx context.Context) ([]domain.ManagedRider, bool, error) {
-	riders, err := service.store.Riders(ctx, UserListLimit+1)
-	if err != nil {
-		return nil, false, fmt.Errorf("list riders: %w", err)
-	}
-	items, more := capList(riders)
-	return items, more, nil
+	return domain.NewListPage(riders, UserListLimit, func(rider domain.ManagedRider) domain.ListCursor {
+		return domain.ListCursor{At: rider.JoinedAt, ID: int64(rider.ID)}
+	}), nil
 }
 
 func (service *UserService) Suspend(

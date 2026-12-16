@@ -54,3 +54,6 @@ ALTER TABLE ride_settlements
 
 CREATE UNIQUE INDEX ridesettlement_ride_id
     ON ride_settlements (ride_id);
+
+CREATE INDEX ridesettlement_created_at_id
+    ON ride_settlements (created_at DESC, id DESC);
