@@ -206,7 +206,7 @@ func (repository *RideRepository) MarkPassengerNoShow(
 	}
 	defer platformdatabase.Rollback(ctx, transaction)
 	transactionQueries := repository.queries.WithTx(transaction)
-	_, err = transactionQueries.MarkRidePassengerNoShow(ctx, databasepostgres.MarkRidePassengerNoShowParams{
+	updated, err := transactionQueries.MarkRidePassengerNoShow(ctx, databasepostgres.MarkRidePassengerNoShowParams{
 		DriverID: pgtype.Int4{Int32: dbDriverID, Valid: true},
 		RideID:   dbRideID,
 	})
@@ -255,6 +255,9 @@ func (repository *RideRepository) MarkPassengerNoShow(
 			transaction,
 			fmt.Errorf("create passenger no-show audit event: %w", err),
 		)
+	}
+	if err := settleCancellationCredits(ctx, transactionQueries, updated, dbDriverID); err != nil {
+		return domain.Ride{}, rollbackRideStatusTransaction(ctx, transaction, err)
 	}
 	return commitRideProjection(
 		ctx,

@@ -37,6 +37,10 @@ void main() {
       );
       expect(find.text('Reason for cancellation'), findsOneWidget);
       expect(find.text('Select a reason'), findsOneWidget);
+      expect(
+        find.text('Cancelling costs 10 credits unless it is for your safety.'),
+        findsOneWidget,
+      );
       expect(find.textContaining('Passenger did not arrive'), findsOneWidget);
       expect(find.text('Keep ride'), findsOneWidget);
       expect(
@@ -252,5 +256,46 @@ void main() {
 
     expect(find.text('Cancel ride?'), findsNothing);
     expect(result?.reason, 'vehicle_problem');
+  });
+
+  testWidgets('says whether the chosen reason costs credits', (tester) async {
+    await tester.pumpWidget(
+      buildTestableWidget(
+        Builder(
+          builder: (context) {
+            return ElevatedButton(
+              onPressed: () => showRideCancellationSheet(context),
+              child: const Text('Open'),
+            );
+          },
+        ),
+      ),
+    );
+    await tester.tap(find.text('Open'));
+    await tester.pumpAndSettle();
+
+    Future<void> choose(String label) async {
+      await tester.tap(
+        find.byKey(const ValueKey('driver-cancellation-reason-dropdown')),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(label).last);
+      await tester.pumpAndSettle();
+    }
+
+    String note() => tester
+        .widget<Text>(
+          find.byKey(const ValueKey('driver-cancellation-credit-note')),
+        )
+        .data!;
+
+    await choose('Vehicle problem');
+    expect(
+      note(),
+      'Cancelling costs 10 credits. They are returned if a review clears you.',
+    );
+
+    await choose('Medical emergency');
+    expect(note(), 'No credits are charged for safety reasons.');
   });
 }

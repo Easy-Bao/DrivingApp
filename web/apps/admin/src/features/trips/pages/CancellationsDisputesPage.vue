@@ -41,6 +41,15 @@ const responsibilityOptions: { label: string; value: ReviewableResponsibility }[
   { label: 'Safety Related', value: 'safety_related' },
 ]
 
+const creditOutcome = computed(() => {
+  if (decision.value === 'driver_fault')
+    return 'The driver keeps the 10 credit cancellation penalty.'
+  if (decision.value === 'passenger_fault') {
+    return 'Any cancellation penalty and the 5 credit booking fee go back to the driver.'
+  }
+  return 'Any cancellation penalty goes back to the driver.'
+})
+
 const openReviewCount = computed(() => disputes.value.filter((item) => item.needsReview).length)
 
 const filteredCases = computed(() => {
@@ -256,6 +265,9 @@ async function applyResolution() {
             :full-width="true"
             :options="responsibilityOptions"
           />
+          <p id="dispute-credit-outcome" class="mt-1 text-[11px] text-neutral-500">
+            {{ creditOutcome }}
+          </p>
         </div>
         <div>
           <label for="dispute-audit-note" class="block font-semibold text-neutral-700 mb-1">

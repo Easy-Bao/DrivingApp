@@ -9,6 +9,7 @@ import (
 
 	adminapp "github.com/Easy-Bao/DrivingApp/server/internal/modules/admin/app"
 	"github.com/Easy-Bao/DrivingApp/server/internal/modules/admin/domain"
+	creditpostgres "github.com/Easy-Bao/DrivingApp/server/internal/modules/credit/adapter/postgres"
 	platformdatabase "github.com/Easy-Bao/DrivingApp/server/internal/platform/database"
 	databasepostgres "github.com/Easy-Bao/DrivingApp/server/internal/platform/database/sqlc"
 	"github.com/jackc/pgx/v5"
@@ -94,6 +95,9 @@ func (reader *StatsReader) ReviewCancellation(
 		RequestID:      "admin-review-" + rand.Text(),
 	}); err != nil {
 		return fmt.Errorf("record cancellation review: %w", err)
+	}
+	if err := creditpostgres.SettleCancellationReview(ctx, queries, rideID, responsibility); err != nil {
+		return fmt.Errorf("settle reviewed cancellation credits: %w", err)
 	}
 	if err := transaction.Commit(ctx); err != nil {
 		return fmt.Errorf("commit cancellation review: %w", err)

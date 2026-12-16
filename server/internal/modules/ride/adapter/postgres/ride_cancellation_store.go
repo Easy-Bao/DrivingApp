@@ -6,6 +6,8 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	creditpostgres "github.com/Easy-Bao/DrivingApp/server/internal/modules/credit/adapter/postgres"
+	creditdomain "github.com/Easy-Bao/DrivingApp/server/internal/modules/credit/domain"
 	"github.com/Easy-Bao/DrivingApp/server/internal/modules/ride/domain"
 	platformdatabase "github.com/Easy-Bao/DrivingApp/server/internal/platform/database"
 	"github.com/Easy-Bao/DrivingApp/server/internal/platform/database/pgutil"
@@ -50,7 +52,7 @@ func (repository *RideRepository) UpdateStatus(
 	}
 	defer platformdatabase.Rollback(ctx, transaction)
 	transactionQueries := repository.queries.WithTx(transaction)
-	_, err = transactionQueries.UpdateRideStatus(ctx, databasepostgres.UpdateRideStatusParams{
+	updated, err := transactionQueries.UpdateRideStatus(ctx, databasepostgres.UpdateRideStatusParams{
 		NextStatus:                 string(next),
 		CancelledBy:                cancellationActorID(next, dbActorID),
 		CancellationReason:         cancellationText(next, string(transition.Reason)),
@@ -115,6 +117,9 @@ func (repository *RideRepository) UpdateStatus(
 				fmt.Errorf("create cancellation audit event: %w", err),
 			)
 		}
+		if err := settleCancellationCredits(ctx, transactionQueries, updated, dbActorID); err != nil {
+			return domain.Ride{}, rollbackRideStatusTransaction(ctx, transaction, err)
+		}
 	}
 	return commitRideProjection(
 		ctx,
@@ -150,6 +155,23 @@ func commitRideProjection(
 		)
 	}
 	return ride, nil
+}
+
+func settleCancellationCredits(
+	ctx context.Context,
+	queries *databasepostgres.Queries,
+	ride databasepostgres.Ride,
+	cancelledBy int32,
+) error {
+	if !ride.DriverID.Valid {
+		return nil
+	}
+	return creditpostgres.SettleCancellation(ctx, queries, creditdomain.Cancellation{
+		RideID:         int(ride.ID),
+		DriverID:       int(ride.DriverID.Int32),
+		ByDriver:       ride.DriverID.Int32 == cancelledBy,
+		Responsibility: ride.CancellationResponsibility,
+	})
 }
 
 func cancellationActorID(status domain.RideStatus, actorID int32) pgtype.Int4 {

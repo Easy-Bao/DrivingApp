@@ -33,6 +33,27 @@ class RideCancellationSheet extends StatefulWidget {
     'other': 'Other (requires details)',
   };
 
+  static const int cancellationPenalty = 10;
+
+  static const Set<String> safetyReasons = {
+    'medical_emergency',
+    'unsafe_pickup_location',
+    'passenger_behavior_unsafe',
+    'accident',
+  };
+
+  static String creditNote(String? reason) {
+    if (reason == null) {
+      return 'Cancelling costs $cancellationPenalty credits unless it is for '
+          'your safety.';
+    }
+    if (safetyReasons.contains(reason)) {
+      return 'No credits are charged for safety reasons.';
+    }
+    return 'Cancelling costs $cancellationPenalty credits. They are returned '
+        'if a review clears you.';
+  }
+
   @override
   State<RideCancellationSheet> createState() => _RideCancellationSheetState();
 }
@@ -140,6 +161,19 @@ class _RideCancellationSheetState extends State<RideCancellationSheet> {
                           _validationMessage = null;
                         });
                       },
+              ),
+              const SizedBox(height: AppSpacing.xs),
+              Semantics(
+                liveRegion: true,
+                child: Text(
+                  RideCancellationSheet.creditNote(_selectedReason),
+                  key: const ValueKey('driver-cancellation-credit-note'),
+                  style: textStyles.bodySmall?.copyWith(
+                    color: colors.onSurfaceVariant,
+                    fontWeight: FontWeight.w500,
+                    height: 1.45,
+                  ),
+                ),
               ),
               AnimatedSize(
                 duration: AppMotion.resolveDuration(context, AppMotion.fast),

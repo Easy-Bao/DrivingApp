@@ -40,12 +40,18 @@ describe('CancellationsDisputesPage', () => {
     const save = wrapper.findAll('button').find((b) => b.text() === 'Save Decision')!
     expect(save.attributes('disabled')).toBeDefined()
 
+    expect(wrapper.find('#dispute-credit-outcome').text()).toBe(
+      'Any cancellation penalty goes back to the driver.',
+    )
     await wrapper.find('#dispute-audit-note').setValue('Driver GPS never reached pickup.')
     await wrapper.find('button[aria-label="Select who is responsible"]').trigger('click')
     await wrapper
       .findAll('[role="option"]')
       .find((option) => option.text() === 'Driver Fault')!
       .trigger('click')
+    expect(wrapper.find('#dispute-credit-outcome').text()).toBe(
+      'The driver keeps the 10 credit cancellation penalty.',
+    )
     await wrapper.find('form').trigger('submit.prevent')
     await flushPromises()
 

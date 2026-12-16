@@ -19,7 +19,14 @@ CREATE TABLE driver_credit_entries (
     created_at timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT driver_credit_entries_idempotency_key_key UNIQUE (idempotency_key),
     CONSTRAINT driver_credit_entries_kind_check CHECK (
-        kind IN ('welcome', 'booking_fee', 'top_up')
+        kind IN (
+            'welcome',
+            'booking_fee',
+            'top_up',
+            'cancellation_penalty',
+            'booking_fee_refund',
+            'cancellation_penalty_refund'
+        )
     ),
     CONSTRAINT driver_credit_entries_amount_check CHECK (amount <> 0),
     CONSTRAINT driver_credit_entries_driver_fk

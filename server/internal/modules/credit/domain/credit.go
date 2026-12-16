@@ -20,14 +20,22 @@ var (
 type EntryKind string
 
 const (
-	EntryWelcome    EntryKind = "welcome"
-	EntryBookingFee EntryKind = "booking_fee"
-	EntryTopUp      EntryKind = "top_up"
+	EntryWelcome             EntryKind = "welcome"
+	EntryBookingFee          EntryKind = "booking_fee"
+	EntryTopUp               EntryKind = "top_up"
+	EntryCancellationPenalty EntryKind = "cancellation_penalty"
+	EntryBookingFeeRefund    EntryKind = "booking_fee_refund"
+	EntryPenaltyRefund       EntryKind = "cancellation_penalty_refund"
 )
 
 func (kind EntryKind) Valid() bool {
 	switch kind {
-	case EntryWelcome, EntryBookingFee, EntryTopUp:
+	case EntryWelcome,
+		EntryBookingFee,
+		EntryTopUp,
+		EntryCancellationPenalty,
+		EntryBookingFeeRefund,
+		EntryPenaltyRefund:
 		return true
 	default:
 		return false
@@ -35,7 +43,7 @@ func (kind EntryKind) Valid() bool {
 }
 
 func (kind EntryKind) MayOverdraw() bool {
-	return false
+	return kind == EntryCancellationPenalty
 }
 
 type Entry struct {
@@ -107,7 +115,7 @@ func BookingFeeEntry(driverID, rideID int) Entry {
 		Kind:           EntryBookingFee,
 		Amount:         -BookingFee,
 		RideID:         &rideID,
-		IdempotencyKey: "ride:" + strconv.Itoa(rideID) + ":booking-fee",
+		IdempotencyKey: BookingFeeKey(rideID),
 	}
 }
 

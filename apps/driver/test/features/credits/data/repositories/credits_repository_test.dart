@@ -91,6 +91,21 @@ void main() {
     expect(page.entries.last.bookingReference, isEmpty);
   });
 
+  test('names cancellation entries', () {
+    expect(
+      CreditEntryKind.fromWire('cancellation_penalty'),
+      CreditEntryKind.cancellationPenalty,
+    );
+    expect(
+      CreditEntryKind.fromWire('booking_fee_refund'),
+      CreditEntryKind.bookingFeeRefund,
+    );
+    expect(
+      CreditEntryKind.fromWire('cancellation_penalty_refund'),
+      CreditEntryKind.penaltyRefund,
+    );
+  });
+
   test('labels unknown entry kinds as adjustments', () {
     expect(CreditEntryKind.fromWire('future_kind'), CreditEntryKind.other);
     expect(CreditEntryKind.fromWire(''), CreditEntryKind.other);
