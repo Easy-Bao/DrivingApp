@@ -1,63 +1,183 @@
 package main
 
 import (
-	"bytes"
 	"context"
+	"encoding/json"
+	"errors"
+	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
+
+	adminhttp "github.com/Easy-Bao/DrivingApp/server/internal/modules/admin/transport/http"
 )
 
-func TestPrepareAccountValidatesInput(t *testing.T) {
-	for _, test := range []struct {
-		name string
-		opts options
-		in   string
-		want string
-	}{
-		{name: "email", opts: options{email: "not-an-email", name: "Ops", phone: "+63917"}, want: "-email"},
-		{name: "display name", opts: options{email: "ops@example.test", name: "  ", phone: "+63917"}, want: "-name"},
-		{name: "phone", opts: options{email: "ops@example.test", name: "Ops"}, want: "-phone"},
-		{name: "short password", opts: options{email: "ops@example.test", name: "Ops", phone: "+63917", passwordStdin: true}, in: "short\n", want: "8 to 72"},
+const testToken = "create-admin-test-token-0123456789abcdef"
+
+type fakeConsole struct {
+	terminal bool
+	secrets  []string
+}
+
+func (console *fakeConsole) IsTerminal() bool { return console.terminal }
+
+func (console *fakeConsole) ReadSecret() (string, error) {
+	if len(console.secrets) == 0 {
+		return "", errors.New("no more secrets")
+	}
+	secret := console.secrets[0]
+	console.secrets = console.secrets[1:]
+	return secret, nil
+}
+
+type setupAPI struct {
+	*httptest.Server
+	bodies []map[string]string
+	tokens []string
+}
+
+func newSetupAPI(t *testing.T, status int, reply string) *setupAPI {
+	t.Helper()
+	api := &setupAPI{}
+	api.Server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost || r.URL.Path != "/api/v1/admin/setup" {
+			http.NotFound(w, r)
+			return
+		}
+		var body map[string]string
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+			t.Errorf("decode request: %v", err)
+		}
+		api.bodies = append(api.bodies, body)
+		api.tokens = append(api.tokens, r.Header.Get(adminhttp.AdminSetupTokenHeader))
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(status)
+		_, _ = w.Write([]byte(reply))
+	}))
+	t.Cleanup(api.Close)
+	return api
+}
+
+func environment(values map[string]string) func(string) string {
+	return func(key string) string { return values[key] }
+}
+
+func TestRunAsksForEachDetailAndCreatesTheAdmin(t *testing.T) {
+	api := newSetupAPI(t, http.StatusCreated, `{"id":41,"email":"ops@example.test","name":"Ops Admin"}`)
+	console := &fakeConsole{terminal: true, secrets: []string{"short", "correct-horse", "different", "correct-horse", "correct-horse"}}
+	input := strings.NewReader("not-an-email\nOps@Example.TEST\nOps Admin\n12345\n0917 123 4567\ny\n")
+	var output strings.Builder
+
+	err := run(context.Background(), []string{"-url", api.URL}, environment(map[string]string{"ADMIN_SETUP_TOKEN": testToken}), input, &output, console, api.Client())
+	if err != nil {
+		t.Fatalf("run() error = %v\n%s", err, output.String())
+	}
+	want := map[string]string{"email": "ops@example.test", "name": "Ops Admin", "phone": "+639171234567", "password": "correct-horse"}
+	if len(api.bodies) != 1 || !equalMaps(api.bodies[0], want) {
+		t.Fatalf("sent %v, want %v", api.bodies, want)
+	}
+	if api.tokens[0] != testToken {
+		t.Fatal("the setup token header was not sent")
+	}
+	text := output.String()
+	for _, expected := range []string{
+		"Enter a valid email address.",
+		"Enter a mobile number such as 09171234567 or +639171234567.",
+		"Use a password of 8 to 72 characters.",
+		"The passwords do not match. Try again.",
+		"Phone  +639171234567",
+		"Created admin account 41 for ops@example.test.",
 	} {
-		if _, err := prepareAccount(test.opts, strings.NewReader(test.in)); err == nil || !strings.Contains(err.Error(), test.want) {
-			t.Fatalf("%s: error = %v, want %q", test.name, err, test.want)
+		if !strings.Contains(text, expected) {
+			t.Fatalf("output is missing %q:\n%s", expected, text)
 		}
 	}
+	if strings.Contains(text, "correct-horse") {
+		t.Fatal("the password must never be printed")
+	}
 }
 
-func TestPrepareAccountNormalizesAndChoosesPassword(t *testing.T) {
-	generated, err := prepareAccount(options{email: "  Ops@Example.TEST ", name: " Ops   Lead ", phone: " +63917 "}, nil)
+func TestRunCreatesNothingWhenNotConfirmed(t *testing.T) {
+	api := newSetupAPI(t, http.StatusCreated, `{"id":41}`)
+	console := &fakeConsole{terminal: true, secrets: []string{"correct-horse", "correct-horse"}}
+	input := strings.NewReader("ops@example.test\nOps\n+639171234567\nn\n")
+	var output strings.Builder
+
+	err := run(context.Background(), []string{"-url", api.URL}, environment(map[string]string{"ADMIN_SETUP_TOKEN": testToken}), input, &output, console, api.Client())
+	if !errors.Is(err, errCancelled) || len(api.bodies) != 0 {
+		t.Fatalf("run() error = %v, sent %d requests", err, len(api.bodies))
+	}
+}
+
+func TestRunReadsFlagsAndPasswordWithoutATerminal(t *testing.T) {
+	api := newSetupAPI(t, http.StatusCreated, `{"id":7,"email":"ops@example.test","name":"Ops"}`)
+	var output strings.Builder
+	err := run(context.Background(),
+		[]string{"-url", api.URL, "-email", "ops@example.test", "-name", "Ops", "-phone", "09171234567", "-password-stdin"},
+		environment(map[string]string{"ADMIN_SETUP_TOKEN": testToken}),
+		strings.NewReader("correct-horse\n"), &output, &fakeConsole{}, api.Client())
 	if err != nil {
-		t.Fatal(err)
-	}
-	if generated.email != "ops@example.test" || generated.name != "Ops Lead" || generated.phone != "+63917" {
-		t.Fatalf("account = %+v", generated)
-	}
-	if !generated.created || len(generated.password) != generatedPasswordLength ||
-		strings.Trim(generated.password, passwordAlphabet) != "" {
-		t.Fatalf("generated password = %q", generated.password)
-	}
-
-	supplied, err := prepareAccount(
-		options{email: "ops@example.test", name: "Ops", phone: "+63917", passwordStdin: true},
-		strings.NewReader("correct horse battery\r\nignored\n"),
-	)
-	if err != nil || supplied.created || supplied.password != "correct horse battery" {
-		t.Fatalf("supplied = %+v, %v", supplied, err)
-	}
-}
-
-func TestRunRequiresDatabaseURL(t *testing.T) {
-	t.Setenv("DATABASE_URL", "")
-	err := run(context.Background(), options{email: "ops@example.test", name: "Ops", phone: "+63917"}, nil, &bytes.Buffer{})
-	if err == nil || err.Error() != "database url is required" {
 		t.Fatalf("run() error = %v", err)
 	}
+	if api.bodies[0]["phone"] != "+639171234567" || api.bodies[0]["password"] != "correct-horse" {
+		t.Fatalf("sent %v", api.bodies[0])
+	}
+
+	err = run(context.Background(), []string{"-url", api.URL}, environment(map[string]string{"ADMIN_SETUP_TOKEN": testToken}), strings.NewReader(""), &output, &fakeConsole{}, api.Client())
+	if err == nil || !strings.Contains(err.Error(), "-password-stdin") {
+		t.Fatalf("run() without a terminal error = %v", err)
+	}
 }
 
-func TestParseOptions(t *testing.T) {
-	opts, err := parseOptions([]string{"-email", "ops@example.test", "-name", "Ops", "-phone", "+63917", "-password-stdin"}, &bytes.Buffer{})
-	if err != nil || opts.email != "ops@example.test" || !opts.passwordStdin {
-		t.Fatalf("opts = %+v, %v", opts, err)
+func TestRunExplainsSetupProblems(t *testing.T) {
+	flags := func(url string) []string {
+		return []string{"-url", url, "-email", "ops@example.test", "-name", "Ops", "-phone", "+639171234567", "-password-stdin"}
 	}
+	runWith := func(url string, env map[string]string, client *http.Client) error {
+		var output strings.Builder
+		return run(context.Background(), flags(url), environment(env), strings.NewReader("correct-horse\n"), &output, &fakeConsole{}, client)
+	}
+	withToken := map[string]string{"ADMIN_SETUP_TOKEN": testToken}
+
+	if err := runWith("http://127.0.0.1:1", map[string]string{}, http.DefaultClient); err == nil || !strings.Contains(err.Error(), "ADMIN_SETUP_TOKEN must be set") {
+		t.Fatalf("missing token error = %v", err)
+	}
+
+	conflict := newSetupAPI(t, http.StatusConflict, `{"message":"An admin account already exists. Sign in to the console instead."}`)
+	if err := runWith(conflict.URL, withToken, conflict.Client()); err == nil || err.Error() != "An admin account already exists. Sign in to the console instead." {
+		t.Fatalf("conflict error = %v", err)
+	}
+
+	missing := httptest.NewServer(http.NotFoundHandler())
+	defer missing.Close()
+	if err := runWith(missing.URL, withToken, missing.Client()); err == nil || !strings.Contains(err.Error(), "has no admin setup") {
+		t.Fatalf("missing endpoint error = %v", err)
+	}
+
+	stopped := httptest.NewServer(http.NotFoundHandler())
+	stoppedURL := stopped.URL
+	stopped.Close()
+	if err := runWith(stoppedURL, withToken, http.DefaultClient); err == nil || !strings.Contains(err.Error(), "cannot reach the API") {
+		t.Fatalf("stopped API error = %v", err)
+	}
+}
+
+func TestParseOptionsUsesTheAPIPort(t *testing.T) {
+	var output strings.Builder
+	opts, err := parseOptions(nil, environment(map[string]string{"API_PORT": "9123"}), &output)
+	if err != nil || opts.url != "http://127.0.0.1:9123" {
+		t.Fatalf("parseOptions() = %+v, %v", opts, err)
+	}
+}
+
+func equalMaps(got, want map[string]string) bool {
+	if len(got) != len(want) {
+		return false
+	}
+	for key, value := range want {
+		if got[key] != value {
+			return false
+		}
+	}
+	return true
 }

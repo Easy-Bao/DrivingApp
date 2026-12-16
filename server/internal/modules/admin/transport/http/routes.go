@@ -17,6 +17,7 @@ type Router struct {
 	authorizer *security.AdminAuthorizer
 	audit      middleware.AuditRecorder
 	logger     *slog.Logger
+	setupToken string
 }
 
 type RouterDependencies struct {
@@ -25,6 +26,7 @@ type RouterDependencies struct {
 	Authorizer *security.AdminAuthorizer
 	Audit      middleware.AuditRecorder
 	Logger     *slog.Logger
+	SetupToken string
 }
 
 func NewRouter(dependencies RouterDependencies) *Router {
@@ -34,6 +36,7 @@ func NewRouter(dependencies RouterDependencies) *Router {
 		authorizer: dependencies.Authorizer,
 		audit:      dependencies.Audit,
 		logger:     dependencies.Logger,
+		setupToken: dependencies.SetupToken,
 	}
 }
 
@@ -42,6 +45,10 @@ func (router *Router) audited(action, targetType string, handler http.HandlerFun
 }
 
 func (router *Router) RegisterRoutes(mux chi.Router) {
+	if len(router.setupToken) >= domain.MinAdminSetupTokenLength {
+		mux.With(requireSetupToken(router.setupToken)).
+			Post(api.V1Prefix+"/admin/setup", router.handler.SetupAdmin)
+	}
 	admin := mux.With(
 		middleware.RequireAuth(router.verifier),
 		middleware.RequireAdmin(router.authorizer),

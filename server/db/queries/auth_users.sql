@@ -51,6 +51,12 @@ FROM passenger_profiles
 WHERE user_id = $1
 LIMIT 1;
 
+-- name: LockAdminSetup :exec
+SELECT pg_advisory_xact_lock(7311001);
+
+-- name: AdminAccountExists :one
+SELECT EXISTS (SELECT 1 FROM users WHERE role = 'admin');
+
 -- name: CreateAdminAccount :one
 INSERT INTO users (name, phone, email, password_hash, role, is_verified, account_status)
 VALUES (sqlc.arg(name), sqlc.arg(phone), sqlc.arg(email), sqlc.arg(password_hash), 'admin', true, 'active')

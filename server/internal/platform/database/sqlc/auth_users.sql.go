@@ -11,6 +11,17 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const adminAccountExists = `-- name: AdminAccountExists :one
+SELECT EXISTS (SELECT 1 FROM users WHERE role = 'admin')
+`
+
+func (q *Queries) AdminAccountExists(ctx context.Context) (bool, error) {
+	row := q.db.QueryRow(ctx, adminAccountExists)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
 const createAdminAccount = `-- name: CreateAdminAccount :one
 INSERT INTO users (name, phone, email, password_hash, role, is_verified, account_status)
 VALUES ($1, $2, $3, $4, 'admin', true, 'active')
@@ -168,6 +179,15 @@ func (q *Queries) GetPassengerProfileByUserID(ctx context.Context, userID int32)
 	var i GetPassengerProfileByUserIDRow
 	err := row.Scan(&i.Name, &i.PreferredRideType)
 	return i, err
+}
+
+const lockAdminSetup = `-- name: LockAdminSetup :exec
+SELECT pg_advisory_xact_lock(7311001)
+`
+
+func (q *Queries) LockAdminSetup(ctx context.Context) error {
+	_, err := q.db.Exec(ctx, lockAdminSetup)
+	return err
 }
 
 const markUserVerified = `-- name: MarkUserVerified :execrows

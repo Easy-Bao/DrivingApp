@@ -14,6 +14,7 @@ const ACTION_LABELS: Record<string, string> = {
   'driver.reactivated': 'Reactivated a driver',
   'rider.suspended': 'Suspended a rider',
   'rider.reactivated': 'Reactivated a rider',
+  'operator.created': 'Added an admin account',
   'operator.suspended': 'Suspended an operator',
   'operator.reactivated': 'Reactivated an operator',
   'account.renamed': 'Changed their name',

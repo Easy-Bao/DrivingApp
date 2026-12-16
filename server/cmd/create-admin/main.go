@@ -2,182 +2,363 @@ package main
 
 import (
 	"bufio"
+	"bytes"
 	"context"
-	"crypto/rand"
+	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
 	"io"
-	"log/slog"
-	"math/big"
-	"net/mail"
+	"net/http"
 	"os"
 	"os/signal"
+	"regexp"
 	"strings"
 	"syscall"
 	"time"
-	"unicode/utf8"
 
-	"github.com/Easy-Bao/DrivingApp/server/internal/app"
-	authdomain "github.com/Easy-Bao/DrivingApp/server/internal/modules/auth/domain"
-	"github.com/Easy-Bao/DrivingApp/server/internal/platform/database"
-	databasepostgres "github.com/Easy-Bao/DrivingApp/server/internal/platform/database/sqlc"
-	"github.com/Easy-Bao/DrivingApp/server/internal/platform/security"
-	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgtype"
+	admindomain "github.com/Easy-Bao/DrivingApp/server/internal/modules/admin/domain"
+	adminhttp "github.com/Easy-Bao/DrivingApp/server/internal/modules/admin/transport/http"
+	"github.com/Easy-Bao/DrivingApp/server/internal/platform/api"
+	"golang.org/x/term"
 )
 
 const (
-	generatedPasswordLength = 20
-	passwordAlphabet        = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789"
-	minPasswordLength       = 8
-	maxPasswordBytes        = 72
-	maxNameLength           = 100
-	connectTimeout          = 10 * time.Second
+	defaultAPIPort  = "8000"
+	requestTimeout  = 15 * time.Second
+	maxResponseSize = 64 << 10
 )
 
-var errAccountExists = errors.New("an account with this email or phone already exists")
+var (
+	localPhilippinePhone = regexp.MustCompile(`^0(9[0-9]{9})$`)
+	phoneSeparators      = strings.NewReplacer(" ", "", "-", "", "(", "", ")", "")
+	errCancelled         = errors.New("cancelled, no account was created")
+)
 
 type options struct {
+	url           string
 	email         string
 	name          string
 	phone         string
 	passwordStdin bool
 }
 
-type account struct {
-	email    string
-	name     string
-	phone    string
-	password string
-	created  bool
+type console interface {
+	IsTerminal() bool
+	ReadSecret() (string, error)
+}
+
+type terminalConsole struct{ file *os.File }
+
+func (console terminalConsole) IsTerminal() bool {
+	return term.IsTerminal(int(console.file.Fd()))
+}
+
+func (console terminalConsole) ReadSecret() (string, error) {
+	secret, err := term.ReadPassword(int(console.file.Fd()))
+	return string(secret), err
+}
+
+type createdAdmin struct {
+	ID    int    `json:"id"`
+	Email string `json:"email"`
+	Name  string `json:"name"`
 }
 
 func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-
-	opts, err := parseOptions(os.Args[1:], os.Stderr)
-	if err != nil {
-		os.Exit(2)
+	err := run(ctx, os.Args[1:], os.Getenv, os.Stdin, os.Stdout, terminalConsole{file: os.Stdin}, http.DefaultClient)
+	if errors.Is(err, flag.ErrHelp) {
+		return
 	}
-	if err := run(ctx, opts, os.Stdin, os.Stdout); err != nil {
-		slog.Error("create admin failed", "error", err)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "create-admin:", err)
 		os.Exit(1)
 	}
 }
 
-func parseOptions(args []string, output io.Writer) (options, error) {
-	var opts options
-	flags := flag.NewFlagSet("create-admin", flag.ContinueOnError)
-	flags.SetOutput(output)
-	flags.StringVar(&opts.email, "email", "", "email the admin signs in with (required)")
-	flags.StringVar(&opts.name, "name", "", "display name (required)")
-	flags.StringVar(&opts.phone, "phone", "", "unique phone number (required)")
-	flags.BoolVar(&opts.passwordStdin, "password-stdin", false, "read the password from the first line of standard input instead of generating one")
-	if err := flags.Parse(args); err != nil {
-		return options{}, err
-	}
-	return opts, nil
-}
-
-func run(ctx context.Context, opts options, stdin io.Reader, stdout io.Writer) error {
-	admin, err := prepareAccount(opts, stdin)
+func run(
+	ctx context.Context,
+	args []string,
+	getenv func(string) string,
+	stdin io.Reader,
+	stdout io.Writer,
+	terminal console,
+	client *http.Client,
+) error {
+	opts, err := parseOptions(args, getenv, stdout)
 	if err != nil {
 		return err
 	}
-	config, err := app.LoadMigration()
+	token := strings.TrimSpace(getenv("ADMIN_SETUP_TOKEN"))
+	if len(token) < admindomain.MinAdminSetupTokenLength {
+		return fmt.Errorf(
+			"ADMIN_SETUP_TOKEN must be set to at least %d characters, for the API and this command; add it to the root .env, restart the API, then run this again",
+			admindomain.MinAdminSetupTokenLength,
+		)
+	}
+	reader := bufio.NewReader(stdin)
+	var setup admindomain.AdminSetup
+	if terminal.IsTerminal() {
+		setup, err = askForSetup(reader, stdout, terminal, opts)
+	} else {
+		setup, err = setupFromInput(reader, opts)
+	}
 	if err != nil {
 		return err
 	}
-	connectCtx, cancel := context.WithTimeout(ctx, connectTimeout)
-	defer cancel()
-	connection, err := pgx.Connect(connectCtx, database.NormalizePostgresURL(config.DatabaseURL))
+	fmt.Fprintln(stdout, "Creating the account...")
+	admin, err := createAdmin(ctx, client, opts.url, token, setup)
 	if err != nil {
-		return fmt.Errorf("connect to database: %w", err)
+		return err
 	}
-	defer connection.Close(context.WithoutCancel(ctx))
-
-	passwordHash, err := security.HashPassword(admin.password)
-	if err != nil {
-		return fmt.Errorf("hash password: %w", err)
-	}
-	id, err := databasepostgres.New(connection).CreateAdminAccount(ctx, databasepostgres.CreateAdminAccountParams{
-		Name:         pgtype.Text{String: admin.name, Valid: true},
-		Phone:        admin.phone,
-		Email:        admin.email,
-		PasswordHash: passwordHash,
-	})
-	if errors.Is(err, pgx.ErrNoRows) {
-		return errAccountExists
-	}
-	if err != nil {
-		return fmt.Errorf("create admin account: %w", err)
-	}
-	fmt.Fprintf(stdout, "Created admin account %d for %s.\n", id, admin.email)
-	if admin.created {
-		fmt.Fprintf(stdout, "Password: %s\n", admin.password)
-		fmt.Fprintln(stdout, "Shown once. Change it after signing in from Profile, Change Password.")
-	}
+	fmt.Fprintf(stdout, "Created admin account %d for %s.\n", admin.ID, admin.Email)
+	fmt.Fprintln(stdout, "Sign in to the admin console with this email and password.")
+	fmt.Fprintln(stdout, "Remove ADMIN_SETUP_TOKEN from the API settings and restart it.")
 	return nil
 }
 
-func prepareAccount(opts options, stdin io.Reader) (account, error) {
-	email := authdomain.NormalizeEmail(opts.email)
-	if parsed, err := mail.ParseAddress(email); err != nil || parsed.Address != email {
-		return account{}, errors.New("a valid -email is required")
+func parseOptions(args []string, getenv func(string) string, output io.Writer) (options, error) {
+	port := strings.TrimSpace(getenv("API_PORT"))
+	if port == "" {
+		port = defaultAPIPort
 	}
-	name := strings.Join(strings.Fields(opts.name), " ")
-	if name == "" || utf8.RuneCountInString(name) > maxNameLength {
-		return account{}, errors.New("a -name of 1 to 100 characters is required")
+	var opts options
+	flags := flag.NewFlagSet("create-admin", flag.ContinueOnError)
+	flags.SetOutput(output)
+	flags.StringVar(&opts.url, "url", "http://127.0.0.1:"+port, "address of the running API")
+	flags.StringVar(&opts.email, "email", "", "email the admin signs in with")
+	flags.StringVar(&opts.name, "name", "", "display name")
+	flags.StringVar(&opts.phone, "phone", "", "phone number with country code, or a local 09 number")
+	flags.BoolVar(&opts.passwordStdin, "password-stdin", false, "read the password from standard input when not run in a terminal")
+	if err := flags.Parse(args); err != nil {
+		return options{}, err
 	}
-	phone := strings.TrimSpace(opts.phone)
-	if phone == "" {
-		return account{}, errors.New("a unique -phone is required")
+	if flags.NArg() > 0 {
+		return options{}, fmt.Errorf("unexpected argument %q", flags.Arg(0))
 	}
-	admin := account{email: email, name: name, phone: phone}
-	if opts.passwordStdin {
-		password, err := readPassword(stdin)
-		if err != nil {
-			return account{}, err
-		}
-		admin.password = password
-		return admin, nil
-	}
-	password, err := generatePassword(generatedPasswordLength)
+	opts.url = strings.TrimRight(strings.TrimSpace(opts.url), "/")
+	return opts, nil
+}
+
+func askForSetup(
+	reader *bufio.Reader,
+	stdout io.Writer,
+	terminal console,
+	opts options,
+) (admindomain.AdminSetup, error) {
+	fmt.Fprintln(stdout, "DriveApp admin setup")
+	fmt.Fprintf(stdout, "This creates the first admin console account through the API at %s.\n\n", opts.url)
+
+	email, err := askUntilValid(reader, stdout, "Email", opts.email, admindomain.NewAdminEmail)
 	if err != nil {
-		return account{}, err
+		return admindomain.AdminSetup{}, err
 	}
-	admin.password = password
-	admin.created = true
-	return admin, nil
+	name, err := askUntilValid(reader, stdout, "Name", opts.name, admindomain.NewAccountName)
+	if err != nil {
+		return admindomain.AdminSetup{}, err
+	}
+	phone, err := askUntilValid(reader, stdout, "Phone (09171234567 or +639171234567)", opts.phone, normalizePhone)
+	if err != nil {
+		return admindomain.AdminSetup{}, err
+	}
+	password, err := askForPassword(stdout, terminal)
+	if err != nil {
+		return admindomain.AdminSetup{}, err
+	}
+
+	fmt.Fprintf(stdout, "\n  Email  %s\n  Name   %s\n  Phone  %s\n\n", email, name, phone)
+	confirmed, err := askYesNo(reader, stdout, "Create this admin account?")
+	if err != nil {
+		return admindomain.AdminSetup{}, err
+	}
+	if !confirmed {
+		return admindomain.AdminSetup{}, errCancelled
+	}
+	return admindomain.AdminSetup{Email: email, Name: name, Phone: phone, Password: password}, nil
 }
 
-func readPassword(stdin io.Reader) (string, error) {
-	if stdin == nil {
-		return "", errors.New("no password on standard input")
-	}
-	line, err := bufio.NewReader(stdin).ReadString('\n')
-	if err != nil && !errors.Is(err, io.EOF) {
-		return "", fmt.Errorf("read password: %w", err)
-	}
-	password := strings.TrimRight(line, "\r\n")
-	if len(password) < minPasswordLength || len(password) > maxPasswordBytes {
-		return "", errors.New("the password must be 8 to 72 bytes long")
-	}
-	return password, nil
-}
-
-func generatePassword(length int) (string, error) {
-	limit := big.NewInt(int64(len(passwordAlphabet)))
-	var builder strings.Builder
-	builder.Grow(length)
-	for range length {
-		index, err := rand.Int(rand.Reader, limit)
-		if err != nil {
-			return "", fmt.Errorf("generate password: %w", err)
+func askUntilValid(
+	reader *bufio.Reader,
+	stdout io.Writer,
+	label, preset string,
+	validate func(string) (string, error),
+) (string, error) {
+	if preset != "" {
+		value, err := validate(preset)
+		if err == nil {
+			fmt.Fprintf(stdout, "%s: %s\n", label, value)
+			return value, nil
 		}
-		builder.WriteByte(passwordAlphabet[index.Int64()])
+		fmt.Fprintf(stdout, "  %s\n", fieldProblem(err))
 	}
-	return builder.String(), nil
+	for {
+		fmt.Fprintf(stdout, "%s: ", label)
+		line, err := readLine(reader)
+		if err != nil {
+			return "", err
+		}
+		value, err := validate(line)
+		if err == nil {
+			return value, nil
+		}
+		fmt.Fprintf(stdout, "  %s\n", fieldProblem(err))
+	}
+}
+
+func askForPassword(stdout io.Writer, terminal console) (string, error) {
+	for {
+		fmt.Fprint(stdout, "Password (hidden): ")
+		password, err := terminal.ReadSecret()
+		fmt.Fprintln(stdout)
+		if err != nil {
+			return "", fmt.Errorf("read password: %w", err)
+		}
+		if err := admindomain.ValidateAdminPassword(password); err != nil {
+			fmt.Fprintf(stdout, "  %s\n", fieldProblem(err))
+			continue
+		}
+		fmt.Fprint(stdout, "Confirm password: ")
+		confirmation, err := terminal.ReadSecret()
+		fmt.Fprintln(stdout)
+		if err != nil {
+			return "", fmt.Errorf("read password: %w", err)
+		}
+		if confirmation != password {
+			fmt.Fprintln(stdout, "  The passwords do not match. Try again.")
+			continue
+		}
+		return password, nil
+	}
+}
+
+func askYesNo(reader *bufio.Reader, stdout io.Writer, question string) (bool, error) {
+	fmt.Fprintf(stdout, "%s [y/N]: ", question)
+	answer, err := readLine(reader)
+	if err != nil {
+		return false, err
+	}
+	switch strings.ToLower(strings.TrimSpace(answer)) {
+	case "y", "yes":
+		return true, nil
+	default:
+		return false, nil
+	}
+}
+
+func setupFromInput(reader *bufio.Reader, opts options) (admindomain.AdminSetup, error) {
+	if !opts.passwordStdin {
+		return admindomain.AdminSetup{}, errors.New("not running in a terminal: pass -email, -name, -phone and -password-stdin")
+	}
+	phone, err := normalizePhone(opts.phone)
+	if err != nil {
+		return admindomain.AdminSetup{}, errors.New(fieldProblem(err))
+	}
+	password, err := readLine(reader)
+	if err != nil {
+		return admindomain.AdminSetup{}, errors.New("no password on standard input")
+	}
+	setup, err := admindomain.NewAdminSetup(opts.email, opts.name, phone, password)
+	if err != nil {
+		return admindomain.AdminSetup{}, errors.New(fieldProblem(err))
+	}
+	return setup, nil
+}
+
+func readLine(reader *bufio.Reader) (string, error) {
+	line, err := reader.ReadString('\n')
+	if errors.Is(err, io.EOF) && line != "" {
+		return strings.TrimRight(line, "\r\n"), nil
+	}
+	if errors.Is(err, io.EOF) {
+		return "", errCancelled
+	}
+	if err != nil {
+		return "", fmt.Errorf("read input: %w", err)
+	}
+	return strings.TrimRight(line, "\r\n"), nil
+}
+
+func normalizePhone(raw string) (string, error) {
+	phone := phoneSeparators.Replace(strings.TrimSpace(raw))
+	if match := localPhilippinePhone.FindStringSubmatch(phone); match != nil {
+		phone = "+63" + match[1]
+	}
+	return admindomain.NewAdminPhone(phone)
+}
+
+func fieldProblem(err error) string {
+	switch {
+	case errors.Is(err, admindomain.ErrAdminSetupEmail):
+		return "Enter a valid email address."
+	case errors.Is(err, admindomain.ErrAccountNameEmpty):
+		return "Enter a name."
+	case errors.Is(err, admindomain.ErrAccountNameLong):
+		return "Keep the name under 100 characters."
+	case errors.Is(err, admindomain.ErrAdminSetupPhone):
+		return "Enter a mobile number such as 09171234567 or +639171234567."
+	case errors.Is(err, admindomain.ErrAdminSetupPassword):
+		return "Use a password of 8 to 72 characters."
+	default:
+		return err.Error()
+	}
+}
+
+func createAdmin(
+	ctx context.Context,
+	client *http.Client,
+	baseURL, token string,
+	setup admindomain.AdminSetup,
+) (createdAdmin, error) {
+	body, err := json.Marshal(map[string]string{
+		"email":    setup.Email,
+		"name":     setup.Name,
+		"phone":    setup.Phone,
+		"password": setup.Password,
+	})
+	if err != nil {
+		return createdAdmin{}, fmt.Errorf("encode request: %w", err)
+	}
+	requestCtx, cancel := context.WithTimeout(ctx, requestTimeout)
+	defer cancel()
+	endpoint := baseURL + api.V1Prefix + "/admin/setup"
+	request, err := http.NewRequestWithContext(requestCtx, http.MethodPost, endpoint, bytes.NewReader(body))
+	if err != nil {
+		return createdAdmin{}, fmt.Errorf("build request for %s: %w", baseURL, err)
+	}
+	request.Header.Set("Content-Type", "application/json")
+	request.Header.Set(adminhttp.AdminSetupTokenHeader, token)
+
+	response, err := client.Do(request)
+	if err != nil {
+		return createdAdmin{}, fmt.Errorf("cannot reach the API at %s; start it with `just server` and try again", baseURL)
+	}
+	defer response.Body.Close()
+	payload, err := io.ReadAll(io.LimitReader(response.Body, maxResponseSize))
+	if err != nil {
+		return createdAdmin{}, fmt.Errorf("read response: %w", err)
+	}
+	switch {
+	case response.StatusCode == http.StatusCreated:
+		var admin createdAdmin
+		if err := json.Unmarshal(payload, &admin); err != nil || admin.ID <= 0 {
+			return createdAdmin{}, errors.New("the API answered without the new account")
+		}
+		return admin, nil
+	case response.StatusCode == http.StatusNotFound:
+		return createdAdmin{}, fmt.Errorf("the API at %s has no admin setup; set ADMIN_SETUP_TOKEN for the API and restart it", baseURL)
+	default:
+		return createdAdmin{}, fmt.Errorf("%s", serverMessage(response.StatusCode, payload))
+	}
+}
+
+func serverMessage(status int, payload []byte) string {
+	var problem struct {
+		Message string `json:"message"`
+	}
+	if json.Unmarshal(payload, &problem) == nil && strings.TrimSpace(problem.Message) != "" {
+		return problem.Message
+	}
+	return fmt.Sprintf("the API answered %d %s", status, http.StatusText(status))
 }

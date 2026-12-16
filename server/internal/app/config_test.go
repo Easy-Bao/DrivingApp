@@ -156,6 +156,9 @@ func TestLoadApplicationRejectsInvalidEnvironment(t *testing.T) {
 		"missing database URL": func(values map[string]string) { delete(values, "DATABASE_URL") },
 		"missing Redis URL":    func(values map[string]string) { delete(values, "REDIS_URL") },
 		"short JWT secret":     func(values map[string]string) { values["JWT_SECRET"] = "short" },
+		"short admin setup token": func(values map[string]string) {
+			values["ADMIN_SETUP_TOKEN"] = "too-short"
+		},
 		"missing API port":     func(values map[string]string) { delete(values, "API_PORT") },
 		"invalid API port":     func(values map[string]string) { values["API_PORT"] = "70000" },
 		"missing MinIO bucket": func(values map[string]string) { delete(values, "MINIO_BUCKET") },

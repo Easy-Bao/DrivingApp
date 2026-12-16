@@ -355,11 +355,13 @@ func buildApplicationModules(dependencies httpRouterDependencies) applicationMod
 				},
 			),
 			Operators: operatorService,
+			Setup:     adminapp.NewSetupService(statsReader, security.HashPassword),
 		},
 		Verifier:   verifier,
 		Authorizer: adminAuthorizer,
 		Audit:      adminAudit,
 		Logger:     applicationLogger,
+		SetupToken: config.AdminSetupToken,
 	})
 	passengerRideContextQuery := rideapplication.NewQueryService(
 		rideapplication.QueryDependencies{

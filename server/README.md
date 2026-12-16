@@ -9,13 +9,22 @@ The other commands are one-shot developer tools:
 
 - `cmd/migrate` applies the embedded, versioned PostgreSQL migration stream.
 - `cmd/storage-migrate` copies, verifies, and contracts private objects in MinIO.
-- `cmd/create-admin` creates an admin console account, because sign-up never
-  grants the admin role. It prints a generated password once, or reads one from
-  standard input with `-password-stdin`:
+- `cmd/create-admin` creates the first admin console account, because sign-up
+  never grants the admin role. It asks for the email, name, phone number and
+  password, then sends them to the running API.
 
-  ```sh
-  just create-admin admin@example.com "Ops Admin" +639170000000
-  ```
+To create the first admin, add `ADMIN_SETUP_TOKEN` with at least 32 random
+characters to the root `.env` (for example from `openssl rand -hex 32`), start
+or restart the API, then run:
+
+```sh
+just create-admin
+```
+
+The API offers `POST /api/v1/admin/setup` only while the token is set, needs the
+token in the `X-Admin-Setup-Token` header, and refuses once any admin account
+exists. Remove the token and restart the API afterwards. Without a terminal,
+pass `-email`, `-name`, `-phone` and `-password-stdin`.
 
 The SQL boundary is intentionally explicit. `db/migrations/`
 is the runtime schema history applied by `cmd/migrate`; applied migrations

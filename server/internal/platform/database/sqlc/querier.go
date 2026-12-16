@@ -12,6 +12,7 @@ import (
 
 type Querier interface {
 	AcceptRideFromRequest(ctx context.Context, arg AcceptRideFromRequestParams) (Ride, error)
+	AdminAccountExists(ctx context.Context) (bool, error)
 	AnonymizeDriverProfile(ctx context.Context, userID int32) error
 	AnonymizePassengerProfile(ctx context.Context, userID int32) error
 	AnonymizeUser(ctx context.Context, id int32) (int64, error)
@@ -139,6 +140,7 @@ type Querier interface {
 	ListRecentPassengerRides(ctx context.Context, arg ListRecentPassengerRidesParams) ([]ListRecentPassengerRidesRow, error)
 	ListTargetedActiveBidSessions(ctx context.Context, arg ListTargetedActiveBidSessionsParams) ([]BidSession, error)
 	LockActiveBidSessionForOffer(ctx context.Context, arg LockActiveBidSessionForOfferParams) (BidSession, error)
+	LockAdminSetup(ctx context.Context) error
 	LockChatRoom(ctx context.Context, roomID string) error
 	LockChatRoomForAppend(ctx context.Context, roomID string) (LockChatRoomForAppendRow, error)
 	LockCompletedRideForCashSettlement(ctx context.Context, arg LockCompletedRideForCashSettlementParams) (Ride, error)

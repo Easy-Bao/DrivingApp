@@ -2,6 +2,7 @@ package app
 
 import (
 	"fmt"
+	admindomain "github.com/Easy-Bao/DrivingApp/server/internal/modules/admin/domain"
 	"github.com/Easy-Bao/DrivingApp/server/internal/modules/auth/adapter/email"
 	dispatchapplication "github.com/Easy-Bao/DrivingApp/server/internal/modules/dispatch/app"
 	rideconfig "github.com/Easy-Bao/DrivingApp/server/internal/modules/ride/adapter/config"
@@ -30,6 +31,7 @@ type ApplicationConfig struct {
 	LogLevel                   slog.Level
 	TrustedProxyCIDRs          string
 	AdminUserIDs               string
+	AdminSetupToken            string
 	Security                   middleware.SecurityConfig
 	RateLimits                 middleware.RateLimitConfig
 	PostgresPool               database.PostgresNativePoolConfig
@@ -108,6 +110,13 @@ func loadApplication(getenv environmentReader) (ApplicationConfig, error) {
 		)
 	}
 
+	adminSetupToken := strings.TrimSpace(getenv("ADMIN_SETUP_TOKEN"))
+	if adminSetupToken != "" && len(adminSetupToken) < admindomain.MinAdminSetupTokenLength {
+		return ApplicationConfig{}, fmt.Errorf(
+			"ADMIN_SETUP_TOKEN must be at least %d characters", admindomain.MinAdminSetupTokenLength,
+		)
+	}
+
 	databaseURL, err := requiredDatabaseURL(getenv)
 	if err != nil {
 		return ApplicationConfig{}, err
@@ -172,6 +181,7 @@ func loadApplication(getenv environmentReader) (ApplicationConfig, error) {
 		LogLevel:                   logLevel(getenv("LOG_LEVEL")),
 		TrustedProxyCIDRs:          strings.TrimSpace(getenv("TRUSTED_PROXY_CIDRS")),
 		AdminUserIDs:               strings.TrimSpace(getenv("ADMIN_USER_IDS")),
+		AdminSetupToken:            adminSetupToken,
 		Security:                   securityConfig,
 		RateLimits:                 rateLimitConfig,
 		PostgresPool:               poolConfig,

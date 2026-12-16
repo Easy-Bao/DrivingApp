@@ -1,0 +1,43 @@
+package app
+
+import (
+	"context"
+	"errors"
+	"fmt"
+
+	"github.com/Easy-Bao/DrivingApp/server/internal/modules/admin/domain"
+)
+
+type AdminSetupStore interface {
+	CreateFirstAdmin(ctx context.Context, setup domain.AdminSetup, passwordHash, requestID string) (int, error)
+}
+
+type PasswordHasher func(password string) (string, error)
+
+type SetupService struct {
+	store AdminSetupStore
+	hash  PasswordHasher
+}
+
+func NewSetupService(store AdminSetupStore, hash PasswordHasher) *SetupService {
+	return &SetupService{store: store, hash: hash}
+}
+
+func (service *SetupService) CreateFirstAdmin(
+	ctx context.Context,
+	setup domain.AdminSetup,
+	requestID string,
+) (int, error) {
+	if service == nil || service.store == nil || service.hash == nil {
+		return 0, errors.New("admin setup is not configured")
+	}
+	passwordHash, err := service.hash(setup.Password)
+	if err != nil {
+		return 0, fmt.Errorf("hash admin password: %w", err)
+	}
+	id, err := service.store.CreateFirstAdmin(ctx, setup, passwordHash, requestID)
+	if err != nil {
+		return 0, fmt.Errorf("create first admin: %w", err)
+	}
+	return id, nil
+}
