@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:driver/src/core/session/session_store.dart';
 import 'package:driver/src/core/telemetry/background_telemetry.dart';
 import 'package:driver/src/features/active_ride/domain/repositories/ride_repository.dart';
+import 'package:driver/src/features/credits/domain/failures/insufficient_credits_failure.dart';
 import 'package:driver/src/features/dashboard/data/datasources/availability_remote_data_source.dart';
 import 'package:driver/src/features/dashboard/data/datasources/ride_offer_remote_data_source.dart';
 import 'package:driver/src/features/dashboard/data/repositories/dashboard_repository_impl.dart';
@@ -673,6 +674,78 @@ void main() {
       verify(() => sessionService.saveDriverOnlineStatus(false)).called(1);
     },
   );
+
+  test('asks for a top up when credits are too low to go online', () async {
+    final availabilityDataSource = MockAvailabilityRemoteDataSource();
+    final sessionService = MockSecureSessionService();
+
+    when(() => sessionService.readDriverId())
+        .thenAnswer((_) async => 'driver-42');
+    when(
+      () => availabilityDataSource.updateOnlineStatus(
+        driverId: 'driver-42',
+        isOnline: true,
+      ),
+    ).thenThrow(
+      _httpFailure(
+        statusCode: 402,
+        data: <String, dynamic>{'code': 'insufficient_credits'},
+      ),
+    );
+    when(
+      () => availabilityDataSource.updateOnlineStatus(
+        driverId: 'driver-42',
+        isOnline: false,
+      ),
+    ).thenAnswer((_) async {});
+    when(() => _rideRepository.clearDriverLocation())
+        .thenAnswer((_) async => const Ok(null));
+    when(() => sessionService.saveDriverOnlineStatus(false))
+        .thenAnswer((_) async {});
+
+    final repository = _buildRepository(
+      availabilityDataSource: availabilityDataSource,
+      sessionService: sessionService,
+    );
+
+    final result = await repository.updateOnlineStatus(
+      isOnline: true,
+      lat: 7.828,
+      lng: 123.434,
+    );
+
+    expect(result, const Err<void, Failure>(InsufficientCreditsFailure()));
+    expect(
+      ErrorHandler.getErrorMessage(const InsufficientCreditsFailure()),
+      'Top up your credits to take bookings.',
+    );
+    verify(() => sessionService.saveDriverOnlineStatus(false)).called(1);
+  });
+
+  test('asks for a top up when credits are too low to send an offer', () async {
+    when(
+      () => _rideOfferDataSource.placeBid(
+        sessionId: 'ride-request',
+        offerPrice: 75,
+        driverName: '',
+        plateNumber: '',
+        vehicleType: '',
+      ),
+    ).thenThrow(_httpFailure(statusCode: 402));
+    final sessionService = MockSecureSessionService();
+    when(sessionService.readDriverId).thenAnswer((_) async => null);
+    final repository = _buildRepository(
+      availabilityDataSource: MockAvailabilityRemoteDataSource(),
+      sessionService: sessionService,
+    );
+
+    final result = await repository.submitRideOffer(
+      sessionId: 'ride-request',
+      farePesos: 75,
+    );
+
+    expect(result, const Err<void, Failure>(InsufficientCreditsFailure()));
+  });
 
   group('getPersistedOnlineStatus', () {
     test('returns false when stored online status is false', () async {

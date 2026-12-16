@@ -9,6 +9,7 @@ import 'package:driver/src/core/session/storage_keys.dart';
 import 'package:driver/src/core/telemetry/background_telemetry.dart';
 import 'package:driver/src/features/active_ride/active_ride.dart';
 import 'package:driver/src/features/active_ride/domain/repositories/ride_repository.dart';
+import 'package:driver/src/features/credits/domain/failures/insufficient_credits_failure.dart';
 import 'package:driver/src/features/dashboard/data/datasources/availability_remote_data_source.dart';
 import 'package:driver/src/features/dashboard/data/datasources/ride_offer_remote_data_source.dart';
 import 'package:driver/src/features/dashboard/domain/entities/dashboard_stats.dart';
@@ -81,6 +82,7 @@ final class DashboardRepositoryImpl implements DashboardRepository {
       401 => const AuthFailure(
         'Session expired or unauthorized. Please sign in again.',
       ),
+      402 => const InsufficientCreditsFailure(),
       403 => const ServerFailure.withStatusCode(
         'Driver availability access is restricted.',
         403,
@@ -113,6 +115,7 @@ final class DashboardRepositoryImpl implements DashboardRepository {
         401 => const AuthFailure(
           'Session expired or unauthorized. Please sign in again.',
         ),
+        402 => const InsufficientCreditsFailure(),
         403 => const ServerFailure.withStatusCode(
           'Driver availability access is restricted.',
           403,
@@ -468,6 +471,7 @@ final class DashboardRepositoryImpl implements DashboardRepository {
         _ => null,
       };
       return Err(switch (status) {
+        402 => const InsufficientCreditsFailure(),
         404 => const BusinessRuleFailure(
           'This ride request is no longer available.',
         ),

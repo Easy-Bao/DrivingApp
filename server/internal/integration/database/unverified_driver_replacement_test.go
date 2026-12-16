@@ -29,6 +29,12 @@ CREATE TABLE driver_profiles (
 CREATE TABLE rides (
     driver_id integer NOT NULL REFERENCES users (id) ON DELETE RESTRICT
 );
+CREATE TABLE driver_credit_accounts (
+    driver_id integer PRIMARY KEY REFERENCES users (id) ON DELETE CASCADE
+);
+CREATE TABLE driver_credit_entries (
+    driver_id integer NOT NULL REFERENCES users (id) ON DELETE CASCADE
+);
 INSERT INTO users (id, role, is_verified, account_status) VALUES
     (1, 'driver', false, 'active'),
     (2, 'driver', true, 'active'),
@@ -36,6 +42,8 @@ INSERT INTO users (id, role, is_verified, account_status) VALUES
     (4, 'passenger', false, 'active'),
     (5, 'driver', false, 'active');
 INSERT INTO driver_profiles (user_id) VALUES (1), (5);
+INSERT INTO driver_credit_accounts (driver_id) VALUES (1);
+INSERT INTO driver_credit_entries (driver_id) VALUES (1);
 INSERT INTO rides (driver_id) VALUES (5);`); err != nil {
 		t.Fatalf("create user schema: %v", err)
 	}
@@ -51,6 +59,15 @@ INSERT INTO rides (driver_id) VALUES (5);`); err != nil {
 	}
 	if profiles != 0 {
 		t.Fatal("the driver profile should go with the account")
+	}
+	var credits int
+	if err := connection.QueryRow(ctx, `
+SELECT (SELECT count(*) FROM driver_credit_accounts WHERE driver_id = 1)
+     + (SELECT count(*) FROM driver_credit_entries WHERE driver_id = 1)`).Scan(&credits); err != nil {
+		t.Fatalf("count credits: %v", err)
+	}
+	if credits != 0 {
+		t.Fatal("the welcome credits should go with the account")
 	}
 
 	for _, id := range []int32{2, 3, 4} {

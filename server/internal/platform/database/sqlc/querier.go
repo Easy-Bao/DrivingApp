@@ -31,6 +31,7 @@ type Querier interface {
 	CreateAuditEvent(ctx context.Context, arg CreateAuditEventParams) (AuditEvent, error)
 	CreateBidOffer(ctx context.Context, arg CreateBidOfferParams) (BidOffer, error)
 	CreateBidSession(ctx context.Context, arg CreateBidSessionParams) (BidSession, error)
+	CreateDriverCreditEntry(ctx context.Context, arg CreateDriverCreditEntryParams) (DriverCreditEntry, error)
 	CreateDriverDocument(ctx context.Context, arg CreateDriverDocumentParams) (DriverDocument, error)
 	CreateDriverProfile(ctx context.Context, arg CreateDriverProfileParams) error
 	CreateExternalPrivateObject(ctx context.Context, arg CreateExternalPrivateObjectParams) error
@@ -57,6 +58,7 @@ type Querier interface {
 	DeleteUserNotifications(ctx context.Context, userID int32) error
 	DriverWalletBalance(ctx context.Context, driverID int32) (int64, error)
 	EmergencyStopExists(ctx context.Context, eventID int64) (bool, error)
+	EnsureDriverCreditAccount(ctx context.Context, driverID int32) error
 	ExpireAllElapsedBidSessions(ctx context.Context, arg ExpireAllElapsedBidSessionsParams) ([]ExpireAllElapsedBidSessionsRow, error)
 	ExpireBidSessions(ctx context.Context, arg ExpireBidSessionsParams) error
 	GetActiveRefreshSession(ctx context.Context, arg GetActiveRefreshSessionParams) (GetActiveRefreshSessionRow, error)
@@ -70,6 +72,8 @@ type Querier interface {
 	GetChatMessageByRoomAndID(ctx context.Context, arg GetChatMessageByRoomAndIDParams) (ChatMessage, error)
 	GetChatRoom(ctx context.Context, roomID string) (ChatRoom, error)
 	GetChatUnreadSummary(ctx context.Context, arg GetChatUnreadSummaryParams) (GetChatUnreadSummaryRow, error)
+	GetDriverCreditBalance(ctx context.Context, driverID int32) (int64, error)
+	GetDriverCreditEntryByKey(ctx context.Context, idempotencyKey string) (DriverCreditEntry, error)
 	GetDriverDocumentByID(ctx context.Context, id int32) (DriverDocument, error)
 	GetDriverOnlinePresence(ctx context.Context, userID int32) (GetDriverOnlinePresenceRow, error)
 	GetDriverProfileByUserID(ctx context.Context, userID int32) (GetDriverProfileByUserIDRow, error)
@@ -126,6 +130,7 @@ type Querier interface {
 	ListBidOffersBySession(ctx context.Context, sessionID int32) ([]BidOffer, error)
 	ListChatMessagesBefore(ctx context.Context, arg ListChatMessagesBeforeParams) ([]ChatMessage, error)
 	ListChatMessagesByRoom(ctx context.Context, arg ListChatMessagesByRoomParams) ([]ChatMessage, error)
+	ListDriverCreditEntries(ctx context.Context, arg ListDriverCreditEntriesParams) ([]ListDriverCreditEntriesRow, error)
 	ListDriverDocumentsByDriverID(ctx context.Context, arg ListDriverDocumentsByDriverIDParams) ([]DriverDocument, error)
 	ListDriverDocumentsForReview(ctx context.Context, arg ListDriverDocumentsForReviewParams) ([]DriverDocument, error)
 	ListDriverEarnings(ctx context.Context, arg ListDriverEarningsParams) ([]ListDriverEarningsRow, error)
@@ -145,6 +150,7 @@ type Querier interface {
 	LockChatRoom(ctx context.Context, roomID string) error
 	LockChatRoomForAppend(ctx context.Context, roomID string) (LockChatRoomForAppendRow, error)
 	LockCompletedRideForCashSettlement(ctx context.Context, arg LockCompletedRideForCashSettlementParams) (Ride, error)
+	LockDriverCreditBalance(ctx context.Context, driverID int32) (int64, error)
 	LockDriverDocumentUploads(ctx context.Context, driverID int32) error
 	LockDriverProfileByUserID(ctx context.Context, userID int32) (DriverProfile, error)
 	LockDriverProfileForOnlineStatus(ctx context.Context, arg LockDriverProfileForOnlineStatusParams) (DriverProfile, error)
@@ -208,6 +214,7 @@ type Querier interface {
 	RevokeUserRefreshSessions(ctx context.Context, arg RevokeUserRefreshSessionsParams) error
 	RideExists(ctx context.Context, rideID int32) (bool, error)
 	SavePricingSettings(ctx context.Context, arg SavePricingSettingsParams) (pgtype.Timestamptz, error)
+	SetDriverCreditBalance(ctx context.Context, arg SetDriverCreditBalanceParams) error
 	SetPrivateObjectExternalStorageKey(ctx context.Context, arg SetPrivateObjectExternalStorageKeyParams) (int64, error)
 	SetPrivateObjectExternalStorageVerifiedAt(ctx context.Context, arg SetPrivateObjectExternalStorageVerifiedAtParams) (int64, error)
 	SettlementExists(ctx context.Context, settlementID int32) (bool, error)

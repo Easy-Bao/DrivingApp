@@ -18,6 +18,7 @@ import 'package:driver/src/features/active_ride/domain/services/ride_completion_
 import 'package:driver/src/features/auth/auth_dependencies.dart';
 import 'package:driver/src/features/auth/domain/services/logout_coordinator.dart';
 import 'package:driver/src/features/chat/chat_dependencies.dart';
+import 'package:driver/src/features/credits/credits_dependencies.dart';
 import 'package:driver/src/features/dashboard/dashboard_dependencies.dart';
 import 'package:driver/src/features/dashboard/presentation/bloc/dashboard/dashboard_cubit.dart';
 import 'package:driver/src/features/earnings/earnings_dependencies.dart';
@@ -164,6 +165,8 @@ final class AppDependencies {
     dio: () => dio,
     sessionStore: sessionStore,
   );
+
+  late final CreditsDependencies credits = CreditsDependencies(dio: () => dio);
 
   late final PerformanceDependencies performance = PerformanceDependencies(
     dio: () => dio,

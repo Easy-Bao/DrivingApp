@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	creditpostgres "github.com/Easy-Bao/DrivingApp/server/internal/modules/credit/adapter/postgres"
 	"github.com/Easy-Bao/DrivingApp/server/internal/modules/user/app"
 	"github.com/Easy-Bao/DrivingApp/server/internal/modules/user/domain"
 	platformdatabase "github.com/Easy-Bao/DrivingApp/server/internal/platform/database"
@@ -449,6 +450,11 @@ func (repository *ProfileRepository) UpdateOnlineStatus(
 			return domain.Profile{}, domain.ErrProfileNotFound
 		}
 		return domain.Profile{}, fmt.Errorf("lock driver online status profile: %w", err)
+	}
+	if isOnline && !lockedProfile.IsOnline {
+		if err := creditpostgres.RequireBookingBalance(ctx, transactionQueries, int(lockedProfile.UserID)); err != nil {
+			return domain.Profile{}, err
+		}
 	}
 	if !isOnline {
 		activeRideCount, countErr := transactionQueries.CountActiveRidesForDriver(

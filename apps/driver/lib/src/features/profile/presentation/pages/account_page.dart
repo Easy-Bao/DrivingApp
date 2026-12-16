@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:design_system/design_system.dart';
 import 'package:driver/src/features/auth/auth_routes.dart';
+import 'package:driver/src/features/credits/credits_routes.dart';
 import 'package:driver/src/features/notifications/notifications_routes.dart';
 import 'package:driver/src/features/performance/performance_routes.dart';
 import 'package:driver/src/features/profile/domain/entities/account_snapshot.dart';
@@ -120,6 +121,15 @@ class _AccountPageState extends State<AccountPage> {
                             AppSettingsSection(
                               label: 'Driving',
                               children: [
+                                AppSettingsNavigationTile(
+                                  icon: AppIcons.wallet,
+                                  title: 'Credits',
+                                  onTap: () => unawaited(
+                                    const DriverCreditsRoute().push<void>(
+                                      context,
+                                    ),
+                                  ),
+                                ),
                                 AppSettingsNavigationTile(
                                   icon: AppIcons.carFront,
                                   title: 'Vehicle information',

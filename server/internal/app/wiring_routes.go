@@ -27,6 +27,7 @@ func registerApplicationRoutes(
 	modules.authRouter.RegisterRoutes(router)
 	modules.usersRouter.RegisterRoutes(router)
 	modules.documentRouter.RegisterRoutes(router)
+	modules.creditRouter.RegisterRoutes(router)
 	modules.ridesRouter.RegisterRoutes(router)
 	modules.dispatchRouter.RegisterRoutes(router)
 	modules.reviewRouter.RegisterRoutes(router)

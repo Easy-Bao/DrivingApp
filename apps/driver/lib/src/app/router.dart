@@ -2,6 +2,7 @@ import 'package:driver/src/app/navigation/shell_routes.dart';
 import 'package:driver/src/features/active_ride/active_ride_routes.dart';
 import 'package:driver/src/features/auth/auth_routes.dart';
 import 'package:driver/src/features/chat/chat_routes.dart';
+import 'package:driver/src/features/credits/credits_routes.dart';
 import 'package:driver/src/features/notifications/notifications_routes.dart';
 import 'package:driver/src/features/performance/performance_routes.dart';
 import 'package:driver/src/features/profile/profile_routes.dart';
@@ -15,6 +16,7 @@ List<RouteBase> get driverAppRoutes => <RouteBase>[
   ...authRoutes,
   ...activeRideRoutes,
   ...chatRoutes,
+  ...creditsRoutes,
   ...performanceRoutes,
   ...rideHistoryRoutes,
   ...profileRoutes,

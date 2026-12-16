@@ -1,6 +1,9 @@
 package http
 
 import (
+	"errors"
+
+	creditdomain "github.com/Easy-Bao/DrivingApp/server/internal/modules/credit/domain"
 	"github.com/Easy-Bao/DrivingApp/server/internal/modules/ride/domain"
 	sharedrequest "github.com/Easy-Bao/DrivingApp/server/internal/platform/httpx/request"
 	"github.com/Easy-Bao/DrivingApp/server/internal/platform/httpx/response"
@@ -14,6 +17,14 @@ func (handler *Handler) AcceptRide(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	item, err := handler.service.AcceptRide(r.Context(), rideID, driverID)
+	if errors.Is(err, creditdomain.ErrInsufficientCredits) {
+		response.WriteProblem(w, response.Problem{
+			Status:  http.StatusPaymentRequired,
+			Code:    creditdomain.InsufficientCreditsCode,
+			Message: creditdomain.InsufficientCreditsMessage,
+		})
+		return
+	}
 	if err != nil {
 		response.Error(w, rideErrorStatus(err), safeRideError(err))
 		return

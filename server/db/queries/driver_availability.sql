@@ -16,6 +16,12 @@ WITH eligible_profiles AS (
       )
       AND profile.is_online = true
       AND profile.online_last_seen_at >= sqlc.arg('online_cutoff')::timestamptz
+      AND EXISTS (
+          SELECT 1
+          FROM driver_credit_accounts AS credit
+          WHERE credit.driver_id = profile.user_id
+            AND credit.balance >= sqlc.arg('min_credit_balance')::bigint
+      )
       AND profile.user_id = ANY(sqlc.arg('driver_ids')::int[])
     ORDER BY profile.id
     LIMIT sqlc.arg('limit')::int
@@ -57,6 +63,12 @@ WITH eligible_profiles AS (
       )
       AND profile.is_online = true
       AND profile.online_last_seen_at >= sqlc.arg('online_cutoff')::timestamptz
+      AND EXISTS (
+          SELECT 1
+          FROM driver_credit_accounts AS credit
+          WHERE credit.driver_id = profile.user_id
+            AND credit.balance >= sqlc.arg('min_credit_balance')::bigint
+      )
     ORDER BY profile.id
     LIMIT sqlc.arg('limit')::int
 )

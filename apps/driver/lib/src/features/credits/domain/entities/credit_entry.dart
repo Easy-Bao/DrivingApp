@@ -1,0 +1,57 @@
+import 'package:equatable/equatable.dart';
+
+enum CreditEntryKind {
+  welcome('welcome', 'Welcome credits'),
+  bookingFee('booking_fee', 'Booking'),
+  other('', 'Adjustment');
+
+  const CreditEntryKind(this.wireValue, this.label);
+
+  final String wireValue;
+  final String label;
+
+  static CreditEntryKind fromWire(Object? value) {
+    final normalized = value is String ? value.trim().toLowerCase() : '';
+    for (final kind in values) {
+      if (kind != other && kind.wireValue == normalized) return kind;
+    }
+    return other;
+  }
+}
+
+class const CreditEntry({
+  required this.id,
+  required this.kind,
+  required this.amount,
+  required this.balanceAfter,
+  required this.createdAt,
+  this.bookingReference = '',
+}) extends Equatable {
+  final int id;
+  final CreditEntryKind kind;
+  final int amount;
+  final int balanceAfter;
+  final DateTime createdAt;
+  final String bookingReference;
+
+  @override
+  List<Object> get props => [
+    id,
+    kind,
+    amount,
+    balanceAfter,
+    createdAt,
+    bookingReference,
+  ];
+}
+
+class const CreditEntryPage({required this.entries, this.nextBefore})
+    extends Equatable {
+  final List<CreditEntry> entries;
+  final int? nextBefore;
+
+  bool get hasMore => nextBefore != null;
+
+  @override
+  List<Object?> get props => [entries, nextBefore];
+}

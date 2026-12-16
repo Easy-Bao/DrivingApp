@@ -1,0 +1,77 @@
+package postgres
+
+import (
+	"context"
+	"errors"
+	"fmt"
+
+	creditapp "github.com/Easy-Bao/DrivingApp/server/internal/modules/credit/app"
+	"github.com/Easy-Bao/DrivingApp/server/internal/modules/credit/domain"
+	"github.com/Easy-Bao/DrivingApp/server/internal/platform/database/pgutil"
+	databasepostgres "github.com/Easy-Bao/DrivingApp/server/internal/platform/database/sqlc"
+	"github.com/jackc/pgx/v5/pgtype"
+	"github.com/jackc/pgx/v5/pgxpool"
+)
+
+type Store struct {
+	pool    *pgxpool.Pool
+	queries *databasepostgres.Queries
+}
+
+var _ creditapp.Store = (*Store)(nil)
+
+func NewStore(pool *pgxpool.Pool) (*Store, error) {
+	if pool == nil {
+		return nil, errors.New("postgresql pool is required")
+	}
+	return &Store{pool: pool, queries: databasepostgres.New(pool)}, nil
+}
+
+func (store *Store) Balance(ctx context.Context, driverID int) (int64, error) {
+	dbDriverID, err := pgutil.ToPositiveInt32(driverID, "driver id")
+	if err != nil {
+		return 0, err
+	}
+	balance, err := store.queries.GetDriverCreditBalance(ctx, dbDriverID)
+	if err != nil {
+		return 0, fmt.Errorf("read driver credit balance: %w", err)
+	}
+	return balance, nil
+}
+
+func (store *Store) Entries(ctx context.Context, driverID int, beforeID int64, limit int) ([]domain.Entry, error) {
+	dbDriverID, err := pgutil.ToPositiveInt32(driverID, "driver id")
+	if err != nil {
+		return nil, err
+	}
+	dbLimit, err := pgutil.ToPositiveInt32(limit, "limit")
+	if err != nil {
+		return nil, err
+	}
+	before := pgtype.Int8{}
+	if beforeID > 0 {
+		before = pgtype.Int8{Int64: beforeID, Valid: true}
+	}
+	rows, err := store.queries.ListDriverCreditEntries(ctx, databasepostgres.ListDriverCreditEntriesParams{
+		DriverID: dbDriverID,
+		BeforeID: before,
+		RowLimit: dbLimit,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("list driver credit entries: %w", err)
+	}
+	entries := make([]domain.Entry, 0, len(rows))
+	for _, row := range rows {
+		entries = append(entries, entryFromRecord(databasepostgres.DriverCreditEntry{
+			ID:             row.ID,
+			DriverID:       row.DriverID,
+			Kind:           row.Kind,
+			Amount:         row.Amount,
+			BalanceAfter:   row.BalanceAfter,
+			RideID:         row.RideID,
+			IdempotencyKey: row.IdempotencyKey,
+			CreatedAt:      row.CreatedAt,
+		}, row.BookingReference))
+	}
+	return entries, nil
+}

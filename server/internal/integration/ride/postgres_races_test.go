@@ -747,6 +747,7 @@ func newPostgresRideFixture(t *testing.T) *postgresRideFixture {
 		"booking_references.sql",
 		"bid_sessions.sql",
 		"rides.sql",
+		"driver_credits.sql",
 		"reviews.sql",
 		"bid_offers.sql",
 		"notifications.sql",
@@ -816,6 +817,17 @@ VALUES ($1, $2, 'motorcycle', $3, 4.8, true, CURRENT_TIMESTAMP)`,
 		fmt.Sprintf("PLATE-%d", userID),
 	); err != nil {
 		t.Fatalf("seed driver profile %d: %v", userID, err)
+	}
+	fixture.setDriverCredits(t, ctx, userID, 100)
+}
+
+func (fixture *postgresRideFixture) setDriverCredits(t *testing.T, ctx context.Context, driverID int, balance int64) {
+	t.Helper()
+	if _, err := fixture.pool.Exec(ctx, `
+INSERT INTO driver_credit_accounts (driver_id, balance)
+VALUES ($1, $2)
+ON CONFLICT (driver_id) DO UPDATE SET balance = EXCLUDED.balance`, driverID, balance); err != nil {
+		t.Fatalf("set driver %d credits: %v", driverID, err)
 	}
 }
 

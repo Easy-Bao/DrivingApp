@@ -80,6 +80,24 @@ type ChatRoom struct {
 	UpdatedAt            pgtype.Timestamptz `db:"updated_at"`
 }
 
+type DriverCreditAccount struct {
+	DriverID  int32              `db:"driver_id"`
+	Balance   int64              `db:"balance"`
+	CreatedAt pgtype.Timestamptz `db:"created_at"`
+	UpdatedAt pgtype.Timestamptz `db:"updated_at"`
+}
+
+type DriverCreditEntry struct {
+	ID             int64              `db:"id"`
+	DriverID       int32              `db:"driver_id"`
+	Kind           string             `db:"kind"`
+	Amount         int64              `db:"amount"`
+	BalanceAfter   int64              `db:"balance_after"`
+	RideID         pgtype.Int4        `db:"ride_id"`
+	IdempotencyKey string             `db:"idempotency_key"`
+	CreatedAt      pgtype.Timestamptz `db:"created_at"`
+}
+
 type DriverDocument struct {
 	ID                   int32              `db:"id"`
 	DriverID             int32              `db:"driver_id"`

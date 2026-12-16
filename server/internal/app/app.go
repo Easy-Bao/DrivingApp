@@ -15,6 +15,7 @@ import (
 	chathybrid "github.com/Easy-Bao/DrivingApp/server/internal/modules/chat/adapter/hybrid"
 	chatpostgres "github.com/Easy-Bao/DrivingApp/server/internal/modules/chat/adapter/postgres"
 	chatredis "github.com/Easy-Bao/DrivingApp/server/internal/modules/chat/adapter/redis"
+	creditpostgres "github.com/Easy-Bao/DrivingApp/server/internal/modules/credit/adapter/postgres"
 	dispatchpostgres "github.com/Easy-Bao/DrivingApp/server/internal/modules/dispatch/adapter/postgres"
 	documentpostgres "github.com/Easy-Bao/DrivingApp/server/internal/modules/driver/adapter/postgres"
 	reviewpostgres "github.com/Easy-Bao/DrivingApp/server/internal/modules/review/adapter/postgres"
@@ -123,6 +124,10 @@ func New(ctx context.Context, config Config) (*Application, error) {
 	if err != nil {
 		return nil, fmt.Errorf("create driver document store: %w", err)
 	}
+	creditStore, err := creditpostgres.NewStore(postgresPool)
+	if err != nil {
+		return nil, fmt.Errorf("create driver credit store: %w", err)
+	}
 	objectStoreContext, cancelObjectStore := context.WithTimeout(ctx, 15*time.Second)
 	privateObjectStore, err := miniostorage.NewObjectStore(objectStoreContext, postgresPool, config.MinIO)
 	cancelObjectStore()
@@ -215,6 +220,7 @@ func New(ctx context.Context, config Config) (*Application, error) {
 		profileStore:       profileStore,
 		statsReader:        statsReader,
 		documentStore:      documentStore,
+		creditStore:        creditStore,
 		chatStore:          chatStore,
 		privateObjectStore: privateObjectStore,
 		otpAttemptStore:    rateCounterStore,

@@ -8,6 +8,8 @@ import (
 
 	authports "github.com/Easy-Bao/DrivingApp/server/internal/modules/auth/app"
 	"github.com/Easy-Bao/DrivingApp/server/internal/modules/auth/domain"
+	creditpostgres "github.com/Easy-Bao/DrivingApp/server/internal/modules/credit/adapter/postgres"
+	creditdomain "github.com/Easy-Bao/DrivingApp/server/internal/modules/credit/domain"
 	platformdatabase "github.com/Easy-Bao/DrivingApp/server/internal/platform/database"
 	"github.com/Easy-Bao/DrivingApp/server/internal/platform/database/pgutil"
 	databasepostgres "github.com/Easy-Bao/DrivingApp/server/internal/platform/database/sqlc"
@@ -118,6 +120,11 @@ func (repository *UserRepository) createAccount(
 	}
 	if err != nil {
 		return domain.User{}, fmt.Errorf("create %s profile: %w", account.Role, err)
+	}
+	if account.Role == domain.Driver {
+		if _, err := creditpostgres.ApplyEntry(ctx, transactionQueries, creditdomain.WelcomeEntry(int(created.ID))); err != nil {
+			return domain.User{}, fmt.Errorf("grant driver welcome credits: %w", err)
+		}
 	}
 
 	if session != nil {

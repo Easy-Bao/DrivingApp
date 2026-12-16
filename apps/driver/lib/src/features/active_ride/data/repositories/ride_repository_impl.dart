@@ -6,6 +6,7 @@ import 'package:driver/src/features/active_ride/data/datasources/ride_remote_dat
 import 'package:driver/src/features/active_ride/data/datasources/telemetry_remote_data_source.dart';
 import 'package:driver/src/features/active_ride/data/dto/ride_dto.dart';
 import 'package:driver/src/features/active_ride/domain/repositories/ride_repository.dart';
+import 'package:driver/src/features/credits/domain/failures/insufficient_credits_failure.dart';
 import 'package:foundation/foundation.dart';
 
 const driverLocationPublishInterval = Duration(seconds: 4);
@@ -429,6 +430,9 @@ Failure _mapFailure(Object error, {required _RideOperation operation}) {
     }
     if (statusCode == 401) {
       return const AuthFailure('Your driver session has ended. Sign in again.');
+    }
+    if (operation == _RideOperation.acceptRide && statusCode == 402) {
+      return const InsufficientCreditsFailure();
     }
     if (operation == _RideOperation.completeTrip && statusCode == 403) {
       return const AuthFailure(

@@ -1,0 +1,164 @@
+import 'package:design_system/design_system.dart';
+import 'package:driver/src/features/credits/domain/entities/credit_entry.dart';
+import 'package:driver/src/features/credits/domain/entities/credit_summary.dart';
+import 'package:material_ui/material_ui.dart';
+
+class const CreditBalanceSummary({super.key, required this.summary})
+    extends StatelessWidget {
+  final CreditSummary summary;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = context.colorScheme;
+    final textStyles = context.textStyles;
+    final caption = !summary.canTakeBookings
+        ? 'Top up to take bookings'
+        : summary.bookingsLeft == 1
+        ? '${summary.bookingFee} credits per booking · 1 booking left'
+        : '${summary.bookingFee} credits per booking · '
+              '${summary.bookingsLeft} bookings left';
+    final captionColor = summary.canTakeBookings
+        ? colorScheme.onSurfaceVariant
+        : colorScheme.error;
+
+    return Semantics(
+      container: true,
+      label: '${summary.balance} credits. $caption',
+      excludeSemantics: true,
+      child: Column(
+        children: [
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              '${summary.balance}',
+              key: const ValueKey<String>('driver-credit-balance'),
+              style: textStyles.displayLarge?.tabular.copyWith(
+                fontSize: 44,
+                fontWeight: FontWeight.w600,
+                letterSpacing: -1.2,
+                color: colorScheme.onSurface,
+              ),
+            ),
+          ),
+          Text(
+            'credits',
+            style: textStyles.bodyMedium?.copyWith(
+              color: colorScheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          Text(
+            caption,
+            textAlign: TextAlign.center,
+            style: textStyles.bodyMedium?.tabular.copyWith(
+              color: captionColor,
+              fontWeight: summary.canTakeBookings ? null : FontWeight.w500,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class const CreditSectionTitle(this.text, {super.key}) extends StatelessWidget {
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      header: true,
+      child: Text(
+        text,
+        style: context.textStyles.titleMedium?.copyWith(
+          fontWeight: FontWeight.w600,
+          letterSpacing: -0.2,
+          color: context.colorScheme.onSurface,
+        ),
+      ),
+    );
+  }
+}
+
+class const CreditEntryTile({super.key, required this.entry})
+    extends StatelessWidget {
+  final CreditEntry entry;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = context.colorScheme;
+    final textStyles = context.textStyles;
+    final localizations = MaterialLocalizations.of(context);
+    final createdAt = entry.createdAt.toLocal();
+    final time = localizations.formatTimeOfDay(
+      TimeOfDay.fromDateTime(createdAt),
+      alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context),
+    );
+    final subtitle = [
+      '${localizations.formatMediumDate(createdAt)}, $time',
+      if (entry.bookingReference.isNotEmpty) 'Trip ${entry.bookingReference}',
+    ].join(' · ');
+    final isCredit = entry.amount > 0;
+    final amount = isCredit ? '+${entry.amount}' : '−${entry.amount.abs()}';
+
+    return Semantics(
+      container: true,
+      label:
+          '${entry.kind.label}, ${isCredit ? 'added' : 'used'} '
+          '${entry.amount.abs()} credits, $subtitle. '
+          'Balance ${entry.balanceAfter}.',
+      excludeSemantics: true,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    entry.kind.label,
+                    style: textStyles.bodyLarge?.copyWith(
+                      fontWeight: FontWeight.w500,
+                      color: colorScheme.onSurface,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    style: textStyles.bodySmall?.tabular.copyWith(
+                      color: colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: AppSpacing.md),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(
+                  amount,
+                  style: textStyles.bodyLarge?.tabular.copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: isCredit
+                        ? context.semanticColors.success
+                        : colorScheme.onSurface,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  'Balance ${entry.balanceAfter}',
+                  style: textStyles.bodySmall?.tabular.copyWith(
+                    color: colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

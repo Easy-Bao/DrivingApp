@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"strings"
 
+	creditdomain "github.com/Easy-Bao/DrivingApp/server/internal/modules/credit/domain"
 	dispatchapp "github.com/Easy-Bao/DrivingApp/server/internal/modules/dispatch/app"
 	dispatchdomain "github.com/Easy-Bao/DrivingApp/server/internal/modules/dispatch/domain"
 	ridedomain "github.com/Easy-Bao/DrivingApp/server/internal/modules/ride/domain"
@@ -95,7 +96,7 @@ func (handler *Handler) CreateSession(w http.ResponseWriter, r *http.Request) {
 		PaymentMethod:    paymentMethod,
 	})
 	if err != nil {
-		response.Error(w, dispatchErrorStatus(err), safeDispatchError(err))
+		writeDispatchError(w, err)
 		return
 	}
 	response.JSON(w, http.StatusCreated, NewBidSessionResponse(session))
@@ -109,7 +110,7 @@ func (handler *Handler) ActiveSessions(w http.ResponseWriter, r *http.Request) {
 	}
 	sessions, err := handler.service.ActiveSessions(r.Context(), &driverID)
 	if err != nil {
-		response.Error(w, dispatchErrorStatus(err), safeDispatchError(err))
+		writeDispatchError(w, err)
 		return
 	}
 	response.JSON(w, http.StatusOK, NewBidSessionResponses(sessions))
@@ -131,7 +132,7 @@ func (handler *Handler) Session(w http.ResponseWriter, r *http.Request) {
 			response.Error(w, http.StatusForbidden, "forbidden")
 			return
 		}
-		response.Error(w, dispatchErrorStatus(err), safeDispatchError(err))
+		writeDispatchError(w, err)
 		return
 	}
 	response.JSON(w, http.StatusOK, NewBidSessionResponse(item))
@@ -153,7 +154,7 @@ func (handler *Handler) Offers(w http.ResponseWriter, r *http.Request) {
 			response.Error(w, http.StatusForbidden, "forbidden")
 			return
 		}
-		response.Error(w, dispatchErrorStatus(err), safeDispatchError(err))
+		writeDispatchError(w, err)
 		return
 	}
 	response.JSON(w, http.StatusOK, NewBidOfferResponses(items))
@@ -191,7 +192,7 @@ func (handler *Handler) PlaceOffer(w http.ResponseWriter, r *http.Request) {
 		ProposedFareAmount: fare,
 	})
 	if err != nil {
-		response.Error(w, dispatchErrorStatus(err), safeDispatchError(err))
+		writeDispatchError(w, err)
 		return
 	}
 	response.JSON(w, http.StatusCreated, NewBidOfferResponse(offer))
@@ -216,7 +217,7 @@ func (handler *Handler) AcceptOffer(w http.ResponseWriter, r *http.Request) {
 		passengerID,
 	)
 	if err != nil {
-		response.Error(w, dispatchErrorStatus(err), safeDispatchError(err))
+		writeDispatchError(w, err)
 		return
 	}
 	response.JSON(w, http.StatusOK, AcceptedOfferResponse{
@@ -239,7 +240,7 @@ func (handler *Handler) DeclineSession(w http.ResponseWriter, r *http.Request) {
 	}
 	session, err := handler.service.DeclineSession(r.Context(), id, driverID)
 	if err != nil {
-		response.Error(w, dispatchErrorStatus(err), safeDispatchError(err))
+		writeDispatchError(w, err)
 		return
 	}
 	response.JSON(w, http.StatusOK, NewBidSessionResponse(session))
@@ -257,7 +258,7 @@ func (handler *Handler) CancelSession(w http.ResponseWriter, r *http.Request) {
 	}
 	item, err := handler.service.CancelSession(r.Context(), id, passengerID)
 	if err != nil {
-		response.Error(w, dispatchErrorStatus(err), safeDispatchError(err))
+		writeDispatchError(w, err)
 		return
 	}
 	response.JSON(w, http.StatusOK, NewBidSessionResponse(item))
@@ -275,7 +276,7 @@ func (handler *Handler) CancelOffer(w http.ResponseWriter, r *http.Request) {
 	}
 	item, err := handler.service.CancelOffer(r.Context(), id, driverID)
 	if err != nil {
-		response.Error(w, dispatchErrorStatus(err), safeDispatchError(err))
+		writeDispatchError(w, err)
 		return
 	}
 	response.JSON(w, http.StatusOK, NewBidOfferResponse(item))
@@ -283,6 +284,18 @@ func (handler *Handler) CancelOffer(w http.ResponseWriter, r *http.Request) {
 
 func sessionIDParam(w http.ResponseWriter, r *http.Request) (int, bool) {
 	return sharedrequest.PositiveIntParam(w, r, "sessionID", "invalid session id")
+}
+
+func writeDispatchError(w http.ResponseWriter, err error) {
+	if errors.Is(err, creditdomain.ErrInsufficientCredits) {
+		response.WriteProblem(w, response.Problem{
+			Status:  http.StatusPaymentRequired,
+			Code:    creditdomain.InsufficientCreditsCode,
+			Message: creditdomain.InsufficientCreditsMessage,
+		})
+		return
+	}
+	response.Error(w, dispatchErrorStatus(err), safeDispatchError(err))
 }
 
 func dispatchErrorStatus(err error) int {

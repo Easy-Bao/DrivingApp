@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	creditdomain "github.com/Easy-Bao/DrivingApp/server/internal/modules/credit/domain"
 	"math"
 
 	"github.com/Easy-Bao/DrivingApp/server/internal/modules/dispatch/app"
@@ -36,6 +37,7 @@ func (store *Store) OnlineDrivers(
 		Limit:                      dbLimit,
 		OnlineCutoff:               store.onlinePresenceCutoff(),
 		AllowUnverifiedTestDrivers: store.allowUnverifiedTestDrivers,
+		MinCreditBalance:           creditdomain.BookingFee,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("list online drivers: %w", err)
@@ -70,6 +72,7 @@ func (store *Store) PublicDriverSummaries(
 			Limit:                      dbLimit,
 			OnlineCutoff:               store.onlinePresenceCutoff(),
 			AllowUnverifiedTestDrivers: store.allowUnverifiedTestDrivers,
+			MinCreditBalance:           creditdomain.BookingFee,
 		},
 	)
 	if err != nil {

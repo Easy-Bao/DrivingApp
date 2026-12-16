@@ -8,6 +8,7 @@ import (
 	adminapp "github.com/Easy-Bao/DrivingApp/server/internal/modules/admin/app"
 	authapp "github.com/Easy-Bao/DrivingApp/server/internal/modules/auth/app"
 	chatapplication "github.com/Easy-Bao/DrivingApp/server/internal/modules/chat/app"
+	creditapplication "github.com/Easy-Bao/DrivingApp/server/internal/modules/credit/app"
 	dispatchapplication "github.com/Easy-Bao/DrivingApp/server/internal/modules/dispatch/app"
 	dispatchdomain "github.com/Easy-Bao/DrivingApp/server/internal/modules/dispatch/domain"
 	documentapplication "github.com/Easy-Bao/DrivingApp/server/internal/modules/driver/app"
@@ -72,6 +73,7 @@ type httpRouterDependencies struct {
 	profileStore       profileRuntimeStore
 	statsReader        adminapp.Store
 	documentStore      documentapplication.DocumentStore
+	creditStore        creditapplication.Store
 	chatStore          chatapplication.RoomStore
 	privateObjectStore platformstorage.ObjectStore
 	otpAttemptStore    middleware.CounterStore

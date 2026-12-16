@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"time"
 
+	creditpostgres "github.com/Easy-Bao/DrivingApp/server/internal/modules/credit/adapter/postgres"
 	dispatchdomain "github.com/Easy-Bao/DrivingApp/server/internal/modules/dispatch/domain"
 	"github.com/Easy-Bao/DrivingApp/server/internal/modules/ride/domain"
 	platformdatabase "github.com/Easy-Bao/DrivingApp/server/internal/platform/database"
@@ -94,6 +95,9 @@ func (repository *Store) PlaceOffer(ctx context.Context, value dispatchdomain.Bi
 			err,
 			dispatchdomain.ErrDriverUnavailable,
 		)
+	}
+	if err := creditpostgres.RequireBookingBalance(ctx, transactionQueries, int(profile.UserID)); err != nil {
+		return dispatchdomain.BidOffer{}, err
 	}
 	activeRides, err := transactionQueries.CountActiveRidesForDriver(ctx, pgtype.Int4{Int32: profile.UserID, Valid: true})
 	if err != nil {

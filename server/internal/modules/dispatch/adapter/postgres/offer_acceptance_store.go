@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"time"
 
+	creditpostgres "github.com/Easy-Bao/DrivingApp/server/internal/modules/credit/adapter/postgres"
+	creditdomain "github.com/Easy-Bao/DrivingApp/server/internal/modules/credit/domain"
 	dispatchapp "github.com/Easy-Bao/DrivingApp/server/internal/modules/dispatch/app"
 	dispatchdomain "github.com/Easy-Bao/DrivingApp/server/internal/modules/dispatch/domain"
 	"github.com/Easy-Bao/DrivingApp/server/internal/modules/ride/domain"
@@ -185,6 +187,16 @@ func (repository *Store) AcceptOffer(
 	)
 	if err != nil {
 		return dispatchapp.OfferAcceptance{}, err
+	}
+	if _, err := creditpostgres.ApplyEntry(
+		ctx,
+		transactionQueries,
+		creditdomain.BookingFeeEntry(int(offer.DriverID), int(createdRide.ID)),
+	); err != nil {
+		if errors.Is(err, creditdomain.ErrInsufficientCredits) {
+			return dispatchapp.OfferAcceptance{}, dispatchdomain.ErrDriverUnavailable
+		}
+		return dispatchapp.OfferAcceptance{}, fmt.Errorf("charge driver booking fee: %w", err)
 	}
 	if err := transaction.Commit(ctx); err != nil {
 		return dispatchapp.OfferAcceptance{}, fmt.Errorf("commit offer acceptance transaction: %w", err)

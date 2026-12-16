@@ -2,6 +2,7 @@ package http
 
 import (
 	"errors"
+	creditdomain "github.com/Easy-Bao/DrivingApp/server/internal/modules/credit/domain"
 	"io"
 	"log/slog"
 	"net/http"
@@ -447,6 +448,14 @@ func (handler *Handler) Online(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		if errors.Is(err, domain.ErrDriverAvailabilityBlocked) {
 			response.Error(w, http.StatusConflict, "Finish your active ride before going offline.")
+			return
+		}
+		if errors.Is(err, creditdomain.ErrInsufficientCredits) {
+			response.WriteProblem(w, response.Problem{
+				Status:  http.StatusPaymentRequired,
+				Code:    creditdomain.InsufficientCreditsCode,
+				Message: creditdomain.InsufficientCreditsMessage,
+			})
 			return
 		}
 		if errors.Is(err, domain.ErrProfileNotFound) {

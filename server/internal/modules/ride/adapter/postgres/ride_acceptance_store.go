@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"time"
 
+	creditpostgres "github.com/Easy-Bao/DrivingApp/server/internal/modules/credit/adapter/postgres"
+	creditdomain "github.com/Easy-Bao/DrivingApp/server/internal/modules/credit/domain"
 	"github.com/Easy-Bao/DrivingApp/server/internal/modules/ride/domain"
 	platformdatabase "github.com/Easy-Bao/DrivingApp/server/internal/platform/database"
 	"github.com/Easy-Bao/DrivingApp/server/internal/platform/database/pgutil"
@@ -102,6 +104,13 @@ func (repository *RideRepository) AcceptRide(ctx context.Context, rideID, driver
 	})
 	if err != nil {
 		return domain.Ride{}, driverActiveRideConflictError("accept ride", err)
+	}
+	if _, err := creditpostgres.ApplyEntry(
+		ctx,
+		transactionQueries,
+		creditdomain.BookingFeeEntry(int(profile.UserID), int(updatedRide.ID)),
+	); err != nil {
+		return domain.Ride{}, fmt.Errorf("charge driver booking fee: %w", err)
 	}
 	settlementRecord, err := transactionQueries.CreateRideSettlement(ctx, databasepostgres.CreateRideSettlementParams{
 		RideID:             updatedRide.ID,

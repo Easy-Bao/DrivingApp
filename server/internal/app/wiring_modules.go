@@ -15,6 +15,8 @@ import (
 	authhttp "github.com/Easy-Bao/DrivingApp/server/internal/modules/auth/transport/http"
 	chatredis "github.com/Easy-Bao/DrivingApp/server/internal/modules/chat/adapter/redis"
 	chatapplication "github.com/Easy-Bao/DrivingApp/server/internal/modules/chat/app"
+	creditapplication "github.com/Easy-Bao/DrivingApp/server/internal/modules/credit/app"
+	credithttp "github.com/Easy-Bao/DrivingApp/server/internal/modules/credit/transport/http"
 	dispatchapplication "github.com/Easy-Bao/DrivingApp/server/internal/modules/dispatch/app"
 	dispatchhttp "github.com/Easy-Bao/DrivingApp/server/internal/modules/dispatch/transport/http"
 	dispatchwebsocket "github.com/Easy-Bao/DrivingApp/server/internal/modules/dispatch/transport/ws"
@@ -46,6 +48,7 @@ type applicationModules struct {
 	authRouter                *authhttp.Router
 	usersRouter               *userhttp.Router
 	documentRouter            *documenthttp.Router
+	creditRouter              *credithttp.Router
 	ridesRouter               *ridehttp.Router
 	dispatchRouter            *dispatchhttp.Router
 	dispatchService           *dispatchapplication.Service
@@ -168,6 +171,12 @@ func buildApplicationModules(dependencies httpRouterDependencies) applicationMod
 		Logger:        applicationLogger,
 		Verifier:      verifier,
 		Authorizer:    adminAuthorizer,
+		RouteSecurity: routeSecurity,
+	})
+
+	creditRouter := credithttp.NewRouter(credithttp.Dependencies{
+		Service:       creditapplication.NewService(dependencies.creditStore),
+		Verifier:      verifier,
 		RouteSecurity: routeSecurity,
 	})
 
@@ -400,6 +409,7 @@ func buildApplicationModules(dependencies httpRouterDependencies) applicationMod
 		authRouter:                authRouter,
 		usersRouter:               usersRouter,
 		documentRouter:            documentRouter,
+		creditRouter:              creditRouter,
 		ridesRouter:               ridesRouter,
 		dispatchRouter:            dispatchRouter,
 		dispatchService:           dispatchService,

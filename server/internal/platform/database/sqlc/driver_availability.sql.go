@@ -67,9 +67,15 @@ WITH eligible_profiles AS (
       )
       AND profile.is_online = true
       AND profile.online_last_seen_at >= $2::timestamptz
-      AND profile.user_id = ANY($3::int[])
+      AND EXISTS (
+          SELECT 1
+          FROM driver_credit_accounts AS credit
+          WHERE credit.driver_id = profile.user_id
+            AND credit.balance >= $3::bigint
+      )
+      AND profile.user_id = ANY($4::int[])
     ORDER BY profile.id
-    LIMIT $4::int
+    LIMIT $5::int
 ), onboard_counts AS (
     SELECT
         ride.driver_id,
@@ -95,6 +101,7 @@ ORDER BY profile.id
 type ListOnlineDriversParams struct {
 	AllowUnverifiedTestDrivers bool               `db:"allow_unverified_test_drivers"`
 	OnlineCutoff               pgtype.Timestamptz `db:"online_cutoff"`
+	MinCreditBalance           int64              `db:"min_credit_balance"`
 	DriverIds                  []int32            `db:"driver_ids"`
 	Limit                      int32              `db:"limit"`
 }
@@ -113,6 +120,7 @@ func (q *Queries) ListOnlineDrivers(ctx context.Context, arg ListOnlineDriversPa
 	rows, err := q.db.Query(ctx, listOnlineDrivers,
 		arg.AllowUnverifiedTestDrivers,
 		arg.OnlineCutoff,
+		arg.MinCreditBalance,
 		arg.DriverIds,
 		arg.Limit,
 	)
@@ -159,8 +167,14 @@ WITH eligible_profiles AS (
       )
       AND profile.is_online = true
       AND profile.online_last_seen_at >= $2::timestamptz
+      AND EXISTS (
+          SELECT 1
+          FROM driver_credit_accounts AS credit
+          WHERE credit.driver_id = profile.user_id
+            AND credit.balance >= $3::bigint
+      )
     ORDER BY profile.id
-    LIMIT $3::int
+    LIMIT $4::int
 )
 SELECT
     profile.user_id AS id,
@@ -174,6 +188,7 @@ ORDER BY profile.id
 type ListPublicDriverSummariesParams struct {
 	AllowUnverifiedTestDrivers bool               `db:"allow_unverified_test_drivers"`
 	OnlineCutoff               pgtype.Timestamptz `db:"online_cutoff"`
+	MinCreditBalance           int64              `db:"min_credit_balance"`
 	Limit                      int32              `db:"limit"`
 }
 
@@ -185,7 +200,12 @@ type ListPublicDriverSummariesRow struct {
 }
 
 func (q *Queries) ListPublicDriverSummaries(ctx context.Context, arg ListPublicDriverSummariesParams) ([]ListPublicDriverSummariesRow, error) {
-	rows, err := q.db.Query(ctx, listPublicDriverSummaries, arg.AllowUnverifiedTestDrivers, arg.OnlineCutoff, arg.Limit)
+	rows, err := q.db.Query(ctx, listPublicDriverSummaries,
+		arg.AllowUnverifiedTestDrivers,
+		arg.OnlineCutoff,
+		arg.MinCreditBalance,
+		arg.Limit,
+	)
 	if err != nil {
 		return nil, err
 	}
