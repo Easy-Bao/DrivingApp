@@ -1,11 +1,10 @@
 import type { RouteLocationNormalized, RouteLocationRaw, Router } from 'vue-router'
 import {
-  getAllowedRolesForPath,
   getAuthSession,
+  hasConsoleAccess,
   isSafeRouteParam,
   isSessionAuthenticated,
   sanitizeRedirectPath,
-  type OperatorRole,
 } from '@/core'
 
 export { isSafeRouteParam, sanitizeRedirectPath }
@@ -18,24 +17,6 @@ function validateDynamicParams(to: Pick<RouteLocationNormalized, 'params' | 'nam
     if (!isSafeRouteParam(rawValue)) return false
   }
   return true
-}
-
-export function getAllowedRolesForRoute(
-  to: Pick<RouteLocationNormalized, 'path' | 'matched' | 'meta' | 'name'>,
-): readonly OperatorRole[] {
-  const metaRoles = to.meta?.allowedRoles as readonly OperatorRole[] | undefined
-  if (Array.isArray(metaRoles) && metaRoles.length > 0) {
-    return metaRoles
-  }
-
-  for (const matched of to.matched) {
-    const recordRoles = matched.meta?.allowedRoles as readonly OperatorRole[] | undefined
-    if (Array.isArray(recordRoles) && recordRoles.length > 0) {
-      return recordRoles
-    }
-  }
-
-  return getAllowedRolesForPath(to.path)
 }
 
 export function enforceRouteSecurity(to: RouteLocationNormalized): RouteLocationRaw | true {
@@ -62,16 +43,8 @@ export function enforceRouteSecurity(to: RouteLocationNormalized): RouteLocation
     return true
   }
 
-  const session = getAuthSession()
-  const allowedRoles = getAllowedRolesForRoute(to)
-  if (!session.role || !allowedRoles.includes(session.role)) {
-    return {
-      name: '/unauthorized',
-      query: {
-        from: sanitizeRedirectPath(to.path),
-        required: allowedRoles.join(','),
-      },
-    }
+  if (!hasConsoleAccess(getAuthSession().role)) {
+    return { name: '/unauthorized', query: { from: sanitizeRedirectPath(to.path) } }
   }
 
   return true

@@ -73,14 +73,11 @@ describe('CommandPalette', () => {
     wrapper.unmount()
   })
 
-  it('hides pages outside the operator role and shows a no-match message', async () => {
-    startSessionForTesting('support')
+  it('shows a no-match message', async () => {
     const wrapper = mountPalette()
-    const input = wrapper.find('input[role="combobox"]')
-
-    await input.setValue('fare configuration')
+    await wrapper.find('input[role="combobox"]').setValue('nonexistent-xyz-page')
     expect(wrapper.findAll('[role="option"]')).toHaveLength(0)
-    expect(wrapper.text()).toContain('No pages match "fare configuration"')
+    expect(wrapper.text()).toContain('No pages match "nonexistent-xyz-page"')
     wrapper.unmount()
   })
 

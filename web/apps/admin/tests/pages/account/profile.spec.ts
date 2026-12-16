@@ -54,7 +54,7 @@ function typeInto(selector: string, value: string) {
 
 describe('ProfilePage', () => {
   it('shows the signed-in account, saves a new name and changes the password', async () => {
-    startSessionForTesting('admin')
+    startSessionForTesting()
     const server = installFakeAccountServer()
     const wrapper = mount(ProfilePage, { attachTo: document.body })
     await flushPromises()
@@ -101,7 +101,7 @@ describe('ProfilePage', () => {
   })
 
   it('locks the session through the router', async () => {
-    startSessionForTesting('admin')
+    startSessionForTesting()
     installFakeAccountServer()
     const wrapper = mount(ProfilePage)
     await flushPromises()

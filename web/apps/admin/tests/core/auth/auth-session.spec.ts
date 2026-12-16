@@ -76,7 +76,7 @@ describe('auth session', () => {
 
   it('refreshes tokens once for concurrent callers and locks when refresh is refused', async () => {
     const auth = await import('@/core/auth/auth-session')
-    auth.startSessionForTesting('admin')
+    auth.startSessionForTesting()
     const { calls } = installFakeAuthServer()
 
     const [first, second] = await Promise.all([
@@ -94,7 +94,7 @@ describe('auth session', () => {
 
   it('signs out on the server and locks the session', async () => {
     const auth = await import('@/core/auth/auth-session')
-    auth.startSessionForTesting('admin')
+    auth.startSessionForTesting()
     const { calls } = installFakeAuthServer()
 
     await auth.signOut()

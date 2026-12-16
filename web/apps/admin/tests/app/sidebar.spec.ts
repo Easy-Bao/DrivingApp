@@ -154,26 +154,11 @@ describe('Sidebar', () => {
     expect(wrapper.text()).toContain('Lock Session?')
   })
 
-  it('hides navigation groups and configuration modules unauthorized for the signed-in role', async () => {
-    startSessionForTesting('finance')
+  it('shows the admin label and every group', async () => {
     const wrapper = mount(Sidebar)
-
-    expect(wrapper.text()).toContain('Finance')
+    expect(wrapper.text()).toContain('Admin')
     expect(wrapper.text()).toContain('Fares & Commission')
-    expect(wrapper.text()).toContain('Reports')
-    expect(wrapper.text()).not.toContain('Administration')
-    expect(wrapper.text()).not.toContain('Access & Audit')
-    expect(wrapper.text()).not.toContain('Compliance')
-
-    startSessionForTesting('support')
-    const supportWrapper = mount(Sidebar)
-    const expandAll = supportWrapper.find('button[aria-label="Expand all navigation groups"]')
-    await expandAll.trigger('click')
-
-    expect(supportWrapper.text()).toContain('Reviews')
-    expect(supportWrapper.text()).toContain('Safety Reports')
-    expect(supportWrapper.text()).not.toContain('Settlements')
-    expect(supportWrapper.text()).not.toContain('Fares & Commission')
+    expect(wrapper.text()).toContain('Access & Audit')
   })
 
   it('reactively updates sidebar notification badges when underlying operational stores change', async () => {

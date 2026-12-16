@@ -9,7 +9,7 @@ import {
 } from '@/app/command/command-search'
 import { useRecentPages } from '@/app/command/use-recent-pages'
 import { navigationGroups, pinnedNavItems } from '@/app/navigation/menu'
-import { canRoleAccessPath, useAuthSession } from '@/core'
+import { hasConsoleAccess, useAuthSession } from '@/core'
 
 interface CommandSection {
   id: string
@@ -38,11 +38,8 @@ const listRef = ref<HTMLDivElement | null>(null)
 let previousFocusedElement: HTMLElement | null = null
 
 const accessibleEntries = computed<CommandEntry[]>(() => {
-  const role = authSession.value.role
-  if (!role) return []
-  return buildCommandEntries(pinnedNavItems, navigationGroups).filter((entry) =>
-    canRoleAccessPath(role, entry.path),
-  )
+  if (!hasConsoleAccess(authSession.value.role)) return []
+  return buildCommandEntries(pinnedNavItems, navigationGroups)
 })
 
 const sections = computed<CommandSection[]>(() => {

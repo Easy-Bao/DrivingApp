@@ -3,7 +3,7 @@ import { computed, onBeforeUnmount, ref, useId, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { Icon } from '@iconify/vue'
 import { useAttentionQueue, type AttentionTone } from '@/app/navigation/use-attention-queue'
-import { canRoleAccessPath, useAuthSession } from '@/core'
+import { hasConsoleAccess, useAuthSession } from '@/core'
 
 const route = useRoute()
 const authSession = useAuthSession()
@@ -16,9 +16,8 @@ const rootRef = ref<HTMLDivElement | null>(null)
 const triggerRef = ref<HTMLButtonElement | null>(null)
 
 const pendingItems = computed(() => {
-  const role = authSession.value.role
-  if (!role) return []
-  return queue.value.filter((item) => item.count > 0 && canRoleAccessPath(role, item.path))
+  if (!hasConsoleAccess(authSession.value.role)) return []
+  return queue.value.filter((item) => item.count > 0)
 })
 
 const totalPending = computed(() => pendingItems.value.reduce((sum, item) => sum + item.count, 0))

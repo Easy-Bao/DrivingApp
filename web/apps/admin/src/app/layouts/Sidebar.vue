@@ -16,7 +16,7 @@ import {
   type NavSectionId,
 } from '@/app/navigation/menu'
 import { useNavigationBadges } from '@/app/navigation/use-navigation-badges'
-import { ROLE_PROFILES, canRoleAccessPath, signOut, useAuthSession } from '@/core'
+import { hasConsoleAccess, signOut, useAuthSession } from '@/core'
 import { ConfirmDialog, getInitials, useEscapeKey } from '@/shared'
 
 const props = withDefaults(
@@ -169,8 +169,7 @@ const hideButtonTooltip = () => {
 }
 
 const activeRoleLabel = computed(() => {
-  const role = authSession.value.role
-  return role ? ROLE_PROFILES[role].label : 'Locked'
+  return hasConsoleAccess(authSession.value.role) ? 'Admin' : 'Locked'
 })
 
 const operatorInitials = computed(() => getInitials(authSession.value.operatorName, 'OP'))
@@ -225,20 +224,13 @@ function enrichItemBadge(item: NavItem): NavItem {
 }
 
 const visiblePinnedItems = computed<NavItem[]>(() => {
-  const role = authSession.value.role
-  if (!role) return []
-  return pinnedNavItems.filter((item) => canRoleAccessPath(role, item.path)).map(enrichItemBadge)
+  if (!hasConsoleAccess(authSession.value.role)) return []
+  return pinnedNavItems.map(enrichItemBadge)
 })
 
 const visibleGroups = computed<NavGroup[]>(() => {
-  const role = authSession.value.role
-  if (!role) return []
-  return navigationGroups
-    .map((group) => ({
-      ...group,
-      items: group.items.filter((item) => canRoleAccessPath(role, item.path)).map(enrichItemBadge),
-    }))
-    .filter((group) => group.items.length > 0)
+  if (!hasConsoleAccess(authSession.value.role)) return []
+  return navigationGroups.map((group) => ({ ...group, items: group.items.map(enrichItemBadge) }))
 })
 
 const activeItem = computed(() => {

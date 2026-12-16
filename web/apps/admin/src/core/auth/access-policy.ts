@@ -1,42 +1,8 @@
 import type { OperatorRole } from '@/core/auth/auth-session'
 
-export interface RoutePolicyRule {
-  readonly prefix: string
-  readonly roles: readonly OperatorRole[]
+export function hasConsoleAccess(role: OperatorRole | null | undefined): boolean {
+  return role === 'admin'
 }
-
-export const ROUTE_ACCESS_POLICY: readonly RoutePolicyRule[] = [
-  // Administration / Governance
-  { prefix: '/admin', roles: ['admin'] },
-  { prefix: '/users/operators', roles: ['admin'] },
-  { prefix: '/users/roles', roles: ['admin'] },
-
-  // Independent Configuration modules (scoped by operational role)
-  { prefix: '/config/fare-pricing', roles: ['admin', 'finance'] },
-  { prefix: '/config', roles: ['admin'] },
-
-  // Legacy /settings/* prefixes (aligned with moved destinations)
-  { prefix: '/settings', roles: ['admin'] },
-
-  // Daily Operations
-  { prefix: '/documents', roles: ['admin', 'fleet'] },
-  { prefix: '/payments', roles: ['admin', 'finance'] },
-  { prefix: '/trips', roles: ['admin', 'fleet', 'support'] },
-  { prefix: '/users', roles: ['admin', 'fleet', 'support'] },
-  { prefix: '/support', roles: ['admin', 'support', 'fleet'] },
-  {
-    prefix: '/reports',
-    roles: ['admin', 'fleet', 'finance', 'support'],
-  },
-  {
-    prefix: '/dashboard',
-    roles: ['admin', 'fleet', 'finance', 'support'],
-  },
-  {
-    prefix: '/account',
-    roles: ['admin', 'fleet', 'finance', 'support'],
-  },
-]
 
 const SAFE_PARAM_PATTERN = /^[A-Za-z0-9_-]{1,48}$/
 const CONTROL_CHAR_PATTERN = /[\u0000-\u001F\u007F]/
@@ -62,33 +28,4 @@ export function sanitizeRedirectPath(candidate: unknown, fallback = '/dashboard/
 export function isSafeRouteParam(value: unknown): boolean {
   if (typeof value !== 'string') return false
   return SAFE_PARAM_PATTERN.test(value)
-}
-
-export function getAllowedRolesForPath(
-  path: string,
-  routeAllowedRoles?: readonly OperatorRole[],
-): readonly OperatorRole[] {
-  if (Array.isArray(routeAllowedRoles) && routeAllowedRoles.length > 0) {
-    return routeAllowedRoles
-  }
-
-  const normalized = (path.split('?')[0] ?? '').replace(/\/+$/, '') || '/'
-  const matchedRule = ROUTE_ACCESS_POLICY.find(
-    (rule) => normalized === rule.prefix || normalized.startsWith(`${rule.prefix}/`),
-  )
-  if (matchedRule) {
-    return matchedRule.roles
-  }
-
-  return ['admin']
-}
-
-export function canRoleAccessPath(
-  role: OperatorRole | null | undefined,
-  path: string,
-  routeAllowedRoles?: readonly OperatorRole[],
-): boolean {
-  if (!role) return false
-  const allowed = getAllowedRolesForPath(path, routeAllowedRoles)
-  return allowed.includes(role)
 }

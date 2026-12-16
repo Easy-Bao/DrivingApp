@@ -59,18 +59,6 @@ describe('NotificationCenter', () => {
     wrapper.unmount()
   })
 
-  it('omits queues the signed-in role cannot open', async () => {
-    startSessionForTesting('support')
-    const wrapper = mountCenter()
-    await flushPromises()
-
-    await wrapper.find('[data-test="notification-trigger"]').trigger('click')
-    const hrefs = wrapper.findAll('a').map((anchor) => anchor.attributes('href'))
-    expect(hrefs).not.toContain('/payments/settlements')
-    expect(hrefs).toContain('/trips/sos-alerts')
-    wrapper.unmount()
-  })
-
   it('switches to a neutral badge once no SOS alert is active', async () => {
     const { alerts, refresh, resolveAlert } = useSosAlerts()
     await refresh()

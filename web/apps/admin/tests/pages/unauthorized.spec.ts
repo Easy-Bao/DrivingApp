@@ -7,8 +7,7 @@ import { isSessionAuthenticated, startSessionForTesting } from '@/core/auth/auth
 const mockPush = vi.fn()
 const mockRoute = reactive({
   query: {
-    from: '/settings/app-settings',
-    required: 'admin,fleet',
+    from: '/admin/operators',
   } as Record<string, string>,
 })
 
@@ -21,26 +20,27 @@ vi.mock('vue-router', () => ({
 describe('UnauthorizedPage', () => {
   beforeEach(() => {
     mockPush.mockClear()
-    mockRoute.query = { from: '/settings/app-settings', required: 'admin,fleet' }
-    startSessionForTesting('finance')
+    mockRoute.query = { from: '/admin/operators' }
+    startSessionForTesting()
   })
 
-  it('displays blocked role labels and locks session when switching role', async () => {
+  it('explains the block and signs out to use another account', async () => {
     const wrapper = mount(UnauthorizedPage)
 
     expect(wrapper.text()).toContain('Restricted Access')
-    expect(wrapper.text()).toContain('Finance')
-    expect(wrapper.text()).toContain('Admin, Fleet')
-    expect(wrapper.find('a[href="/dashboard/overview"]').text()).toContain('Overview')
+    expect(wrapper.text()).toContain('does not have admin access')
+    expect(wrapper.text()).toContain('/admin/operators')
 
-    const switchBtn = wrapper.findAll('button').find((b) => b.text().includes('Switch Role'))
+    const switchBtn = wrapper
+      .findAll('button')
+      .find((b) => b.text().includes('Use Another Account'))
     expect(switchBtn).toBeDefined()
     await switchBtn!.trigger('click')
 
     expect(isSessionAuthenticated()).toBe(false)
     expect(mockPush).toHaveBeenCalledWith({
       name: '/auth/login',
-      query: { redirect: '/settings/app-settings' },
+      query: { redirect: '/admin/operators' },
     })
   })
 })

@@ -6,7 +6,7 @@ import { fakeAccessToken, jsonResponse } from '../../support/fake-auth-server'
 
 describe('httpClient', () => {
   it('resolves relative endpoints against env.apiBaseUrl and handles 204 No Content safely', async () => {
-    startSessionForTesting('admin')
+    startSessionForTesting()
     const fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 204 }))
     vi.stubGlobal('fetch', fetchMock)
 
@@ -38,7 +38,7 @@ describe('httpClient', () => {
   })
 
   it('locks the session when the API and the token refresh both refuse it', async () => {
-    startSessionForTesting('finance')
+    startSessionForTesting()
     expect(isSessionAuthenticated()).toBe(true)
 
     const fetchMock = vi.fn().mockImplementation(
@@ -55,7 +55,7 @@ describe('httpClient', () => {
   })
 
   it('refreshes an expired token and retries the request once', async () => {
-    startSessionForTesting('admin')
+    startSessionForTesting()
     let dataCalls = 0
     const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input)

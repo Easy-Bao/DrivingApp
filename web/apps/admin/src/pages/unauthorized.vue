@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ROLE_PROFILES, signOut, useAuthSession } from '@/core'
+import { signOut } from '@/core'
 
 definePage({
   meta: { hideChrome: false },
@@ -9,30 +9,12 @@ definePage({
 
 const route = useRoute()
 const router = useRouter()
-const session = useAuthSession()
 
-const currentRoleLabel = computed(() => {
-  const role = session.value.role
-  return role ? ROLE_PROFILES[role].label : 'Unauthenticated'
-})
+const requestedPath = computed(() =>
+  typeof route.query.from === 'string' ? route.query.from : 'this page',
+)
 
-const requestedPath = computed(() => {
-  return typeof route.query.from === 'string' ? route.query.from : 'Protected Section'
-})
-
-const requiredRoles = computed(() => {
-  const raw = typeof route.query.required === 'string' ? route.query.required : 'admin'
-  return raw
-    .split(',')
-    .map((key) => {
-      const trimmed = key.trim() as keyof typeof ROLE_PROFILES
-      return ROLE_PROFILES[trimmed]?.label || key.trim()
-    })
-    .filter(Boolean)
-    .join(', ')
-})
-
-function switchOperatorRole() {
+function signInAgain() {
   const redirectTarget =
     typeof route.query.from === 'string' ? route.query.from : '/dashboard/overview'
   void signOut()
@@ -51,12 +33,10 @@ function switchOperatorRole() {
         </p>
         <h1 class="text-xl font-bold text-neutral-900 tracking-tight">Restricted Access</h1>
         <p class="text-xs text-neutral-600 leading-relaxed">
-          <span class="font-semibold text-neutral-900">{{ currentRoleLabel }}</span>
-          cannot open
+          This account does not have admin access to
           <span class="font-mono text-neutral-900">{{ requestedPath }}</span
           >.
         </p>
-        <p class="text-[11px] font-mono text-neutral-500">Allowed: {{ requiredRoles }}</p>
       </div>
 
       <div class="flex flex-col sm:flex-row items-center justify-center gap-2.5 pt-2">
@@ -69,9 +49,9 @@ function switchOperatorRole() {
         <button
           type="button"
           class="w-full sm:w-auto px-4 py-2 bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-semibold cursor-pointer press"
-          @click="switchOperatorRole"
+          @click="signInAgain"
         >
-          Switch Role
+          Use Another Account
         </button>
       </div>
     </div>

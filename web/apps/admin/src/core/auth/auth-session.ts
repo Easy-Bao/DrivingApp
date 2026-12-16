@@ -1,7 +1,7 @@
 import { readonly, ref } from 'vue'
 import { resolveApiUrl } from '@/core/http/api-url'
 
-export type OperatorRole = 'admin' | 'fleet' | 'finance' | 'support'
+export type OperatorRole = 'admin'
 
 export interface AuthSession {
   token: string | null
@@ -14,42 +14,13 @@ export interface AuthSession {
   locked: boolean
 }
 
-export interface RoleProfile {
-  role: OperatorRole
-  label: string
-  scopeSummary: string
-}
-
-export const ROLE_PROFILES: Record<OperatorRole, RoleProfile> = {
-  admin: {
-    role: 'admin',
-    label: 'Admin',
-    scopeSummary: 'All operations, configuration, access control, and audit logs.',
-  },
-  fleet: {
-    role: 'fleet',
-    label: 'Fleet',
-    scopeSummary: 'Trips, dispatch policy, service zones, vehicle classes, documents, and safety.',
-  },
-  finance: {
-    role: 'finance',
-    label: 'Finance',
-    scopeSummary: 'Top-ups, settlements, fare config, commissions, wallet rules, and channels.',
-  },
-  support: {
-    role: 'support',
-    label: 'Support',
-    scopeSummary: 'Tickets, disputes, safety reports, SOS hotlines, help center, and refunds.',
-  },
-}
-
 export type SignInResult = { ok: true } | { ok: false; error: string }
 
 const STORAGE_KEY = 'easyride_console_session_v2'
 const LEGACY_STORAGE_KEYS = ['easyride_console_session_v1']
 const DEFAULT_ACCESS_LIFETIME_MS = 15 * 60 * 1000
 const REFRESH_MARGIN_MS = 30 * 1000
-const VALID_ROLES = new Set<OperatorRole>(['admin', 'fleet', 'finance', 'support'])
+const VALID_ROLES = new Set<OperatorRole>(['admin'])
 
 function emptySession(previous?: Partial<AuthSession>): AuthSession {
   return {
@@ -338,14 +309,14 @@ export function setAuthSessionForTesting(session: Partial<AuthSession>): void {
   setSession({ ...sessionState.value, ...session })
 }
 
-export function startSessionForTesting(role: OperatorRole = 'admin'): void {
+export function startSessionForTesting(): void {
   setSession({
-    token: `test-access-token-${role}`,
-    refreshToken: `test-refresh-token-${role}`,
+    token: 'test-access-token-admin',
+    refreshToken: 'test-refresh-token-admin',
     userId: '1',
-    operatorName: `${ROLE_PROFILES[role].label} Operator`,
-    operatorEmail: `${role}@example.test`,
-    role,
+    operatorName: 'Admin Operator',
+    operatorEmail: 'admin@example.test',
+    role: 'admin',
     expiresAt: Date.now() + DEFAULT_ACCESS_LIFETIME_MS,
     locked: false,
   })
