@@ -18,15 +18,17 @@ type Router struct {
 	audit      middleware.AuditRecorder
 	logger     *slog.Logger
 	setupToken string
+	security   *middleware.RouteSecurity
 }
 
 type RouterDependencies struct {
-	Services   Services
-	Verifier   *security.TokenManager
-	Authorizer *security.AdminAuthorizer
-	Audit      middleware.AuditRecorder
-	Logger     *slog.Logger
-	SetupToken string
+	Services      Services
+	Verifier      *security.TokenManager
+	Authorizer    *security.AdminAuthorizer
+	Audit         middleware.AuditRecorder
+	Logger        *slog.Logger
+	SetupToken    string
+	RouteSecurity *middleware.RouteSecurity
 }
 
 func NewRouter(dependencies RouterDependencies) *Router {
@@ -37,6 +39,7 @@ func NewRouter(dependencies RouterDependencies) *Router {
 		audit:      dependencies.Audit,
 		logger:     dependencies.Logger,
 		setupToken: dependencies.SetupToken,
+		security:   dependencies.RouteSecurity,
 	}
 }
 
@@ -44,11 +47,25 @@ func (router *Router) audited(action, targetType string, handler http.HandlerFun
 	return middleware.Audit(router.audit, router.logger, action, targetType)(handler)
 }
 
-func (router *Router) RegisterRoutes(mux chi.Router) {
-	if len(router.setupToken) >= domain.MinAdminSetupTokenLength {
-		mux.With(requireSetupToken(router.setupToken)).
-			Post(api.V1Prefix+"/admin/setup", router.handler.SetupAdmin)
+func (router *Router) registerSetupRoutes(mux chi.Router) {
+	if len(router.setupToken) < domain.MinAdminSetupTokenLength {
+		return
 	}
+	guards := []func(http.Handler) http.Handler{}
+	if router.security != nil {
+		guards = append(guards, router.security.Middleware(middleware.RouteAuthentication))
+	}
+	guards = append(guards, requireSetupToken(router.setupToken))
+	setup := mux.With(guards...)
+	setup.Get(api.V1Prefix+"/admin/setup", router.handler.SetupStatus)
+	setup.Post(api.V1Prefix+"/admin/setup", router.handler.SetupAdmin)
+	if router.logger != nil {
+		router.logger.Warn("admin setup is open; remove ADMIN_SETUP_TOKEN and restart once the first admin exists")
+	}
+}
+
+func (router *Router) RegisterRoutes(mux chi.Router) {
+	router.registerSetupRoutes(mux)
 	admin := mux.With(
 		middleware.RequireAuth(router.verifier),
 		middleware.RequireAdmin(router.authorizer),

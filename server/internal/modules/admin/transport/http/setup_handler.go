@@ -45,6 +45,23 @@ func requireSetupToken(expected string) func(http.Handler) http.Handler {
 	}
 }
 
+func (handler *Handler) SetupStatus(w http.ResponseWriter, r *http.Request) {
+	if handler == nil || handler.setup == nil {
+		response.Error(w, http.StatusInternalServerError, setupUnavailableReason)
+		return
+	}
+	open, err := handler.setup.SetupOpen(r.Context())
+	if err != nil {
+		response.Error(w, http.StatusInternalServerError, setupUnavailableReason)
+		return
+	}
+	if !open {
+		writeAdminSetupError(w, domain.ErrAdminSetupClosed)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
 func (handler *Handler) SetupAdmin(w http.ResponseWriter, r *http.Request) {
 	if handler == nil || handler.setup == nil {
 		response.Error(w, http.StatusInternalServerError, setupUnavailableReason)

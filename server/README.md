@@ -23,8 +23,11 @@ just create-admin
 
 The API offers `POST /api/v1/admin/setup` only while the token is set, needs the
 token in the `X-Admin-Setup-Token` header, and refuses once any admin account
-exists. Remove the token and restart the API afterwards. Without a terminal,
-pass `-email`, `-name`, `-phone` and `-password-stdin`.
+exists. The API reads the token only when it starts, so restart it after
+adding the token. The command checks that setup is open before asking for
+anything, and needs `-url https://...` for an API on another machine. Remove
+the token and restart the API afterwards. Without a terminal, pass `-email`,
+`-name`, `-phone` and `-password-stdin`.
 
 The SQL boundary is intentionally explicit. `db/migrations/`
 is the runtime schema history applied by `cmd/migrate`; applied migrations

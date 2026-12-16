@@ -21,6 +21,10 @@ type setupStoreStub struct {
 	taken  map[string]bool
 }
 
+func (store *setupStoreStub) AdminAccountExists(context.Context) (bool, error) {
+	return len(store.admins) > 0, nil
+}
+
 func (store *setupStoreStub) CreateFirstAdmin(
 	_ context.Context,
 	setup domain.AdminSetup,
@@ -59,12 +63,25 @@ func postSetup(mux http.Handler, token, body string) *httptest.ResponseRecorder 
 	return writer
 }
 
+func setupStatus(mux http.Handler, token string) int {
+	request := httptest.NewRequest(http.MethodGet, api.V1Prefix+"/admin/setup", nil)
+	if token != "" {
+		request.Header.Set(AdminSetupTokenHeader, token)
+	}
+	writer := httptest.NewRecorder()
+	mux.ServeHTTP(writer, request)
+	return writer.Code
+}
+
 const validSetupBody = `{"email":" Ops@Example.TEST ","name":"Ops Admin","phone":"+639171234567","password":"correct-horse"}`
 
 func TestSetupAdminCreatesTheFirstAdminOnce(t *testing.T) {
 	store := &setupStoreStub{}
 	mux := setupRouter(store, testSetupToken)
 
+	if status := setupStatus(mux, testSetupToken); status != http.StatusNoContent {
+		t.Fatalf("setup status before the first admin = %d, want 204", status)
+	}
 	first := postSetup(mux, testSetupToken, validSetupBody)
 	if first.Code != http.StatusCreated {
 		t.Fatalf("first setup status = %d, body %s", first.Code, first.Body.String())
@@ -77,6 +94,9 @@ func TestSetupAdminCreatesTheFirstAdminOnce(t *testing.T) {
 	}
 
 	second := postSetup(mux, testSetupToken, validSetupBody)
+	if status := setupStatus(mux, testSetupToken); status != http.StatusConflict {
+		t.Fatalf("setup status after the first admin = %d, want 409", status)
+	}
 	if second.Code != http.StatusConflict {
 		t.Fatalf("second setup status = %d, want 409", second.Code)
 	}
@@ -88,6 +108,9 @@ func TestSetupAdminRequiresTheToken(t *testing.T) {
 	for _, token := range []string{"", "wrong-token", testSetupToken + "x"} {
 		if writer := postSetup(mux, token, validSetupBody); writer.Code != http.StatusForbidden {
 			t.Fatalf("token %q status = %d, want 403", token, writer.Code)
+		}
+		if status := setupStatus(mux, token); status != http.StatusForbidden {
+			t.Fatalf("token %q setup status = %d, want 403", token, status)
 		}
 	}
 	if len(store.admins) != 0 {

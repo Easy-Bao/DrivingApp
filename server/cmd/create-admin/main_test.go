@@ -32,16 +32,24 @@ func (console *fakeConsole) ReadSecret() (string, error) {
 
 type setupAPI struct {
 	*httptest.Server
-	bodies []map[string]string
-	tokens []string
+	bodies     []map[string]string
+	tokens     []string
+	statusCode int
+	statusBody string
 }
 
 func newSetupAPI(t *testing.T, status int, reply string) *setupAPI {
 	t.Helper()
-	api := &setupAPI{}
+	api := &setupAPI{statusCode: http.StatusNoContent}
 	api.Server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodPost || r.URL.Path != "/api/v1/admin/setup" {
+		if r.URL.Path != "/api/v1/admin/setup" {
 			http.NotFound(w, r)
+			return
+		}
+		if r.Method == http.MethodGet {
+			api.tokens = append(api.tokens, r.Header.Get(adminhttp.AdminSetupTokenHeader))
+			w.WriteHeader(api.statusCode)
+			_, _ = w.Write([]byte(api.statusBody))
 			return
 		}
 		var body map[string]string
@@ -76,8 +84,8 @@ func TestRunAsksForEachDetailAndCreatesTheAdmin(t *testing.T) {
 	if len(api.bodies) != 1 || !equalMaps(api.bodies[0], want) {
 		t.Fatalf("sent %v, want %v", api.bodies, want)
 	}
-	if api.tokens[0] != testToken {
-		t.Fatal("the setup token header was not sent")
+	if len(api.tokens) != 2 || api.tokens[0] != testToken || api.tokens[1] != testToken {
+		t.Fatalf("the setup token header must go with the check and the request, got %d", len(api.tokens))
 	}
 	text := output.String()
 	for _, expected := range []string{
@@ -150,7 +158,7 @@ func TestRunExplainsSetupProblems(t *testing.T) {
 
 	missing := httptest.NewServer(http.NotFoundHandler())
 	defer missing.Close()
-	if err := runWith(missing.URL, withToken, missing.Client()); err == nil || !strings.Contains(err.Error(), "has no admin setup") {
+	if err := runWith(missing.URL, withToken, missing.Client()); err == nil || !strings.Contains(err.Error(), "started without ADMIN_SETUP_TOKEN") {
 		t.Fatalf("missing endpoint error = %v", err)
 	}
 
@@ -159,6 +167,49 @@ func TestRunExplainsSetupProblems(t *testing.T) {
 	stopped.Close()
 	if err := runWith(stoppedURL, withToken, http.DefaultClient); err == nil || !strings.Contains(err.Error(), "cannot reach the API") {
 		t.Fatalf("stopped API error = %v", err)
+	}
+}
+
+func TestRunStopsBeforeAskingWhenSetupIsNotOpen(t *testing.T) {
+	for name, test := range map[string]struct {
+		status int
+		body   string
+		want   string
+	}{
+		"admin exists":    {http.StatusConflict, `{"message":"An admin account already exists. Sign in to the console instead."}`, "An admin account already exists."},
+		"different token": {http.StatusForbidden, `{"message":"The admin setup token is missing or wrong."}`, "different ADMIN_SETUP_TOKEN"},
+	} {
+		api := newSetupAPI(t, http.StatusCreated, `{"id":41}`)
+		api.statusCode, api.statusBody = test.status, test.body
+		var output strings.Builder
+		console := &fakeConsole{terminal: true}
+		err := run(context.Background(), []string{"-url", api.URL}, environment(map[string]string{"ADMIN_SETUP_TOKEN": testToken}), strings.NewReader("ops@example.test\n"), &output, console, api.Client())
+		if err == nil || !strings.Contains(err.Error(), test.want) {
+			t.Fatalf("%s: error = %v", name, err)
+		}
+		if strings.Contains(output.String(), "Email:") || len(api.bodies) != 0 {
+			t.Fatalf("%s: asked for details or sent them:\n%s", name, output.String())
+		}
+	}
+}
+
+func TestParseOptionsRequiresHTTPSForAnotherMachine(t *testing.T) {
+	env := environment(map[string]string{})
+	for address, ok := range map[string]bool{
+		"http://127.0.0.1:8000":    true,
+		"http://localhost:8000":    true,
+		"http://[::1]:8000":        true,
+		"https://api.example.test": true,
+		"http://api.example.test":  false,
+		"http://10.0.0.5:8000":     false,
+		"ftp://api.example.test":   false,
+		"not a url":                false,
+	} {
+		var output strings.Builder
+		_, err := parseOptions([]string{"-url", address}, env, &output)
+		if (err == nil) != ok {
+			t.Fatalf("parseOptions(-url %s) error = %v, want ok %v", address, err, ok)
+		}
 	}
 }
 

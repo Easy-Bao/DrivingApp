@@ -18,6 +18,17 @@ const adminCreatedAction = "operator.created"
 
 var _ adminapp.AdminSetupStore = (*StatsReader)(nil)
 
+func (reader *StatsReader) AdminAccountExists(ctx context.Context) (bool, error) {
+	if err := reader.validate(); err != nil {
+		return false, err
+	}
+	exists, err := reader.queries.AdminAccountExists(ctx)
+	if err != nil {
+		return false, fmt.Errorf("check for an admin account: %w", err)
+	}
+	return exists, nil
+}
+
 func (reader *StatsReader) CreateFirstAdmin(
 	ctx context.Context,
 	setup domain.AdminSetup,

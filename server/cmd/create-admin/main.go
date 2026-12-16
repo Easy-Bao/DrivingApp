@@ -9,7 +9,9 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
+	"net/url"
 	"os"
 	"os/signal"
 	"regexp"
@@ -98,6 +100,9 @@ func run(
 			admindomain.MinAdminSetupTokenLength,
 		)
 	}
+	if err := checkSetupOpen(ctx, client, opts.url, token); err != nil {
+		return err
+	}
 	reader := bufio.NewReader(stdin)
 	var setup admindomain.AdminSetup
 	if terminal.IsTerminal() {
@@ -139,7 +144,36 @@ func parseOptions(args []string, getenv func(string) string, output io.Writer) (
 		return options{}, fmt.Errorf("unexpected argument %q", flags.Arg(0))
 	}
 	opts.url = strings.TrimRight(strings.TrimSpace(opts.url), "/")
+	if err := checkAPIAddress(opts.url); err != nil {
+		return options{}, err
+	}
 	return opts, nil
+}
+
+func checkAPIAddress(raw string) error {
+	address, err := url.Parse(raw)
+	if err != nil || address.Host == "" {
+		return fmt.Errorf("-url %q is not a valid address", raw)
+	}
+	switch address.Scheme {
+	case "https":
+		return nil
+	case "http":
+		if isLoopback(address.Hostname()) {
+			return nil
+		}
+		return fmt.Errorf("use https:// for an API on another machine; the setup token and password must not travel unencrypted")
+	default:
+		return fmt.Errorf("-url must start with http:// or https://")
+	}
+}
+
+func isLoopback(host string) bool {
+	if strings.EqualFold(host, "localhost") {
+		return true
+	}
+	ip := net.ParseIP(host)
+	return ip != nil && ip.IsLoopback()
 }
 
 func askForSetup(
@@ -305,6 +339,52 @@ func fieldProblem(err error) string {
 	}
 }
 
+func checkSetupOpen(ctx context.Context, client *http.Client, baseURL, token string) error {
+	response, payload, err := sendSetupRequest(ctx, client, http.MethodGet, baseURL, token, nil)
+	if err != nil {
+		return err
+	}
+	switch response.StatusCode {
+	case http.StatusNoContent:
+		return nil
+	case http.StatusNotFound:
+		return fmt.Errorf("the API at %s has no admin setup; it was started without ADMIN_SETUP_TOKEN, so restart it after adding the token", baseURL)
+	case http.StatusForbidden:
+		return errors.New("the API was started with a different ADMIN_SETUP_TOKEN; restart it so it reads the same value as this command")
+	default:
+		return errors.New(serverMessage(response.StatusCode, payload))
+	}
+}
+
+func sendSetupRequest(
+	ctx context.Context,
+	client *http.Client,
+	method, baseURL, token string,
+	body []byte,
+) (*http.Response, []byte, error) {
+	requestCtx, cancel := context.WithTimeout(ctx, requestTimeout)
+	defer cancel()
+	endpoint := baseURL + api.V1Prefix + "/admin/setup"
+	request, err := http.NewRequestWithContext(requestCtx, method, endpoint, bytes.NewReader(body))
+	if err != nil {
+		return nil, nil, fmt.Errorf("build request for %s: %w", baseURL, err)
+	}
+	if body != nil {
+		request.Header.Set("Content-Type", "application/json")
+	}
+	request.Header.Set(adminhttp.AdminSetupTokenHeader, token)
+	response, err := client.Do(request)
+	if err != nil {
+		return nil, nil, fmt.Errorf("cannot reach the API at %s; start it with `just server` and try again", baseURL)
+	}
+	defer response.Body.Close()
+	payload, err := io.ReadAll(io.LimitReader(response.Body, maxResponseSize))
+	if err != nil {
+		return nil, nil, fmt.Errorf("read response: %w", err)
+	}
+	return response, payload, nil
+}
+
 func createAdmin(
 	ctx context.Context,
 	client *http.Client,
@@ -320,24 +400,9 @@ func createAdmin(
 	if err != nil {
 		return createdAdmin{}, fmt.Errorf("encode request: %w", err)
 	}
-	requestCtx, cancel := context.WithTimeout(ctx, requestTimeout)
-	defer cancel()
-	endpoint := baseURL + api.V1Prefix + "/admin/setup"
-	request, err := http.NewRequestWithContext(requestCtx, http.MethodPost, endpoint, bytes.NewReader(body))
+	response, payload, err := sendSetupRequest(ctx, client, http.MethodPost, baseURL, token, body)
 	if err != nil {
-		return createdAdmin{}, fmt.Errorf("build request for %s: %w", baseURL, err)
-	}
-	request.Header.Set("Content-Type", "application/json")
-	request.Header.Set(adminhttp.AdminSetupTokenHeader, token)
-
-	response, err := client.Do(request)
-	if err != nil {
-		return createdAdmin{}, fmt.Errorf("cannot reach the API at %s; start it with `just server` and try again", baseURL)
-	}
-	defer response.Body.Close()
-	payload, err := io.ReadAll(io.LimitReader(response.Body, maxResponseSize))
-	if err != nil {
-		return createdAdmin{}, fmt.Errorf("read response: %w", err)
+		return createdAdmin{}, err
 	}
 	switch {
 	case response.StatusCode == http.StatusCreated:

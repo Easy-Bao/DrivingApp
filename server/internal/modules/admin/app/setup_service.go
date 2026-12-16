@@ -9,6 +9,7 @@ import (
 )
 
 type AdminSetupStore interface {
+	AdminAccountExists(ctx context.Context) (bool, error)
 	CreateFirstAdmin(ctx context.Context, setup domain.AdminSetup, passwordHash, requestID string) (int, error)
 }
 
@@ -21,6 +22,17 @@ type SetupService struct {
 
 func NewSetupService(store AdminSetupStore, hash PasswordHasher) *SetupService {
 	return &SetupService{store: store, hash: hash}
+}
+
+func (service *SetupService) SetupOpen(ctx context.Context) (bool, error) {
+	if service == nil || service.store == nil {
+		return false, errors.New("admin setup is not configured")
+	}
+	exists, err := service.store.AdminAccountExists(ctx)
+	if err != nil {
+		return false, fmt.Errorf("check admin setup: %w", err)
+	}
+	return !exists, nil
 }
 
 func (service *SetupService) CreateFirstAdmin(
