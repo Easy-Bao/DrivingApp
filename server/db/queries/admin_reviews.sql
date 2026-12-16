@@ -68,6 +68,7 @@ WHERE (
       OR combined.subject_name ILIKE sqlc.arg(search)::text
       OR combined.comment ILIKE sqlc.arg(search)::text
       OR combined.reference ILIKE sqlc.arg(search)::text
+      OR combined.id = sqlc.arg(search_id)::bigint
   )
 ORDER BY combined.created_at DESC, combined.kind, combined.id DESC
 LIMIT sqlc.arg(row_limit)::int;

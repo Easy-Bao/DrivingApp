@@ -120,9 +120,10 @@ WHERE (
       OR combined.subject_name ILIKE $4::text
       OR combined.comment ILIKE $4::text
       OR combined.reference ILIKE $4::text
+      OR combined.id = $5::bigint
   )
 ORDER BY combined.created_at DESC, combined.kind, combined.id DESC
-LIMIT $5::int
+LIMIT $6::int
 `
 
 type ListAdminReviewsParams struct {
@@ -130,6 +131,7 @@ type ListAdminReviewsParams struct {
 	CursorKind string             `db:"cursor_kind"`
 	CursorID   pgtype.Int8        `db:"cursor_id"`
 	Search     string             `db:"search"`
+	SearchID   int64              `db:"search_id"`
 	RowLimit   int32              `db:"row_limit"`
 }
 
@@ -157,6 +159,7 @@ func (q *Queries) ListAdminReviews(ctx context.Context, arg ListAdminReviewsPara
 		arg.CursorKind,
 		arg.CursorID,
 		arg.Search,
+		arg.SearchID,
 		arg.RowLimit,
 	)
 	if err != nil {

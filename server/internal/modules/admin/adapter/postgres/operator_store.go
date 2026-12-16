@@ -58,6 +58,7 @@ func (reader *StatsReader) AuditEvents(
 		CursorAt:   cursorAt,
 		CursorID:   cursorID,
 		Search:     query.SearchPattern(),
+		SearchID:   query.SearchRecordID(),
 		RowLimit:   int32(min(limit, adminapp.AuditListLimit+1)),
 	})
 	if err != nil {

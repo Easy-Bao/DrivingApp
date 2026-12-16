@@ -60,6 +60,8 @@ WHERE (NOT sqlc.arg(admins_only)::boolean OR actor.role = 'admin')
       OR event.action ILIKE sqlc.arg(search)::text
       OR event.target_type ILIKE sqlc.arg(search)::text
       OR COALESCE(event.target_id, '') ILIKE sqlc.arg(search)::text
+      OR event.id = sqlc.arg(search_id)::bigint
+      OR (sqlc.arg(search_id)::bigint > 0 AND event.target_id = sqlc.arg(search_id)::bigint::text)
   )
 ORDER BY event.created_at DESC, event.id DESC
 LIMIT sqlc.arg(row_limit)::int;

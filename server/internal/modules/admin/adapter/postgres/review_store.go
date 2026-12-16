@@ -34,6 +34,7 @@ func (reader *StatsReader) Reviews(
 		CursorKind: cursorKind,
 		CursorID:   cursorID,
 		Search:     query.SearchPattern(),
+		SearchID:   query.SearchRecordID(),
 		RowLimit:   int32(min(limit, adminapp.ReviewListLimit+1)),
 	})
 	if err != nil {

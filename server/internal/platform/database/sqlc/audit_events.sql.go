@@ -87,9 +87,11 @@ WHERE (NOT $1::boolean OR actor.role = 'admin')
       OR event.action ILIKE $4::text
       OR event.target_type ILIKE $4::text
       OR COALESCE(event.target_id, '') ILIKE $4::text
+      OR event.id = $5::bigint
+      OR ($5::bigint > 0 AND event.target_id = $5::bigint::text)
   )
 ORDER BY event.created_at DESC, event.id DESC
-LIMIT $5::int
+LIMIT $6::int
 `
 
 type ListAdminAuditEventsParams struct {
@@ -97,6 +99,7 @@ type ListAdminAuditEventsParams struct {
 	CursorAt   pgtype.Timestamptz `db:"cursor_at"`
 	CursorID   pgtype.Int8        `db:"cursor_id"`
 	Search     string             `db:"search"`
+	SearchID   int64              `db:"search_id"`
 	RowLimit   int32              `db:"row_limit"`
 }
 
@@ -118,6 +121,7 @@ func (q *Queries) ListAdminAuditEvents(ctx context.Context, arg ListAdminAuditEv
 		arg.CursorAt,
 		arg.CursorID,
 		arg.Search,
+		arg.SearchID,
 		arg.RowLimit,
 	)
 	if err != nil {
