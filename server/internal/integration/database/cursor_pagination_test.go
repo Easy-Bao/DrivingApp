@@ -26,7 +26,7 @@ CREATE TABLE driver_profiles (user_id integer PRIMARY KEY, name text, vehicle_ty
 INSERT INTO users VALUES (1,'Passenger',''),(2,'Driver',''),(3,'Other','');`); err != nil {
 		t.Fatal(err)
 	}
-	for _, name := range []string{"booking_references", "rides", "ride_settlements", "reviews"} {
+	for _, name := range []string{"booking_references", "rides", "ride_settlements", "reviews", "review_moderations"} {
 		ddl, err := os.ReadFile("../../../db/schema/" + name + ".sql")
 		if err != nil {
 			t.Fatal(err)

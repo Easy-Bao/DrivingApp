@@ -4,6 +4,7 @@ package database_test
 
 import (
 	"context"
+	creditdomain "github.com/Easy-Bao/DrivingApp/server/internal/modules/credit/domain"
 	"testing"
 	"time"
 
@@ -49,6 +50,10 @@ CREATE TABLE reviews (
     id integer PRIMARY KEY,
     driver_id integer NOT NULL,
     rating double precision NOT NULL
+);
+CREATE TABLE driver_credit_accounts (
+    driver_id integer PRIMARY KEY,
+    balance bigint NOT NULL
 );`)
 	if err != nil {
 		t.Fatalf("create analytics query schema: %v", err)
@@ -96,6 +101,14 @@ INSERT INTO reviews (id, driver_id, rating) VALUES
     (2, 11, 5),
     (3, 13, 5);`); err != nil {
 		t.Fatalf("seed analytics reviews: %v", err)
+	}
+	if _, err := connection.Exec(ctx, `
+INSERT INTO driver_credit_accounts (driver_id, balance) VALUES
+    (11, 100),
+    (12, 5),
+    (13, 4),
+    (14, 100);`); err != nil {
+		t.Fatalf("seed analytics driver credits: %v", err)
 	}
 
 	queries := databasepostgres.New(connection)
@@ -152,15 +165,16 @@ INSERT INTO reviews (id, driver_id, rating) VALUES
 	}
 
 	onlineDrivers, err := queries.ListOnlineDrivers(ctx, databasepostgres.ListOnlineDriversParams{
-		OnlineCutoff: pgtype.Timestamptz{Time: onlineCutoff, Valid: true},
-		DriverIds:    []int32{11, 12, 13},
-		Limit:        2,
+		OnlineCutoff:     pgtype.Timestamptz{Time: onlineCutoff, Valid: true},
+		DriverIds:        []int32{11, 12, 13},
+		Limit:            3,
+		MinCreditBalance: creditdomain.BookingFee,
 	})
 	if err != nil {
 		t.Fatalf("list online drivers: %v", err)
 	}
 	if len(onlineDrivers) != 2 {
-		t.Fatalf("online driver count = %d, want 2", len(onlineDrivers))
+		t.Fatalf("online driver count = %d, want 2 because driver 13 lacks credits", len(onlineDrivers))
 	}
 	if onlineDrivers[0].ID != 1 || onlineDrivers[0].UserID != 11 || onlineDrivers[0].Rating != 4.5 || onlineDrivers[0].OnboardPassengerCount != 1 {
 		t.Fatalf("first online driver = %+v, want profile 1 with stored rating 4.5 and 1 onboard ride", onlineDrivers[0])
@@ -170,14 +184,15 @@ INSERT INTO reviews (id, driver_id, rating) VALUES
 	}
 
 	publicSummaries, err := queries.ListPublicDriverSummaries(ctx, databasepostgres.ListPublicDriverSummariesParams{
-		OnlineCutoff: pgtype.Timestamptz{Time: onlineCutoff, Valid: true},
-		Limit:        2,
+		OnlineCutoff:     pgtype.Timestamptz{Time: onlineCutoff, Valid: true},
+		Limit:            3,
+		MinCreditBalance: creditdomain.BookingFee,
 	})
 	if err != nil {
 		t.Fatalf("list public driver summaries: %v", err)
 	}
 	if len(publicSummaries) != 2 {
-		t.Fatalf("public driver summary count = %d, want 2", len(publicSummaries))
+		t.Fatalf("public driver summary count = %d, want 2 because driver 13 lacks credits", len(publicSummaries))
 	}
 	if publicSummaries[0].ID != 11 || publicSummaries[0].Rating != 4.5 || publicSummaries[1].ID != 12 || publicSummaries[1].Rating != 3.25 {
 		t.Fatalf("public driver summaries = %+v, want stored ratings in profile order", publicSummaries)
