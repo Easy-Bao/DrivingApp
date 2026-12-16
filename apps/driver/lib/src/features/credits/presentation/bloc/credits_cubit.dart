@@ -39,9 +39,23 @@ class CreditsCubit({required this._repository}) extends Cubit<CreditsState> {
             loadMoreErrorMessage: null,
           ),
         );
-      case (Err(:final failure), _, _) ||
-          (_, Err(:final failure), _) ||
-          (_, _, Err(:final failure)):
+      case (
+        Ok(value: final summary),
+        Ok(value: final page),
+        Err(:final failure),
+      ):
+        emit(
+          state.copyWith(
+            summary: summary,
+            entries: page.entries,
+            nextBefore: page.nextBefore,
+            isLoading: false,
+            isLoadingMore: false,
+            errorMessage: ErrorHandler.getErrorMessage(failure),
+            loadMoreErrorMessage: null,
+          ),
+        );
+      case (Err(:final failure), _, _) || (_, Err(:final failure), _):
         emit(
           state.copyWith(
             isLoading: false,

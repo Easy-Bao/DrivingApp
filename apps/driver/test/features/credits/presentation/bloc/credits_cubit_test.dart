@@ -81,4 +81,21 @@ void main() {
     expect(cubit.state.summary, isNull);
     expect(cubit.state.errorMessage, ErrorHandler.getErrorMessage(failure));
   });
+
+  test('keeps balance and history when recent top ups fail to load', () async {
+    const failure = ServerFailure(
+      'Credits are unavailable right now. Try again.',
+    );
+    when(repository.fetchEntries)
+        .thenAnswer((_) async => Ok(CreditEntryPage(entries: [_entry(3)])));
+    when(repository.fetchTopUps).thenAnswer((_) async => const Err(failure));
+    final cubit = CreditsCubit(repository: repository);
+    addTearDown(cubit.close);
+
+    await cubit.load();
+
+    expect(cubit.state.summary, _summary);
+    expect(cubit.state.entries, [_entry(3)]);
+    expect(cubit.state.errorMessage, ErrorHandler.getErrorMessage(failure));
+  });
 }

@@ -29,6 +29,8 @@ describe('TopUpsPage', () => {
     expect(document.body.querySelector('img[alt="Payment screenshot for TU-ABCD2345"]')).not.toBe(
       null,
     )
+    expect(document.body.querySelector('button[aria-label="Zoom in"]')).not.toBe(null)
+    expect(document.body.textContent).toContain('After approval:')
 
     expect(button('Approve and Add Credits')!.disabled).toBe(true)
     const checkboxes = Array.from(

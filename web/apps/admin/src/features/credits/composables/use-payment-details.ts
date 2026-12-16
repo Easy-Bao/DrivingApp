@@ -66,7 +66,9 @@ export function usePaymentDetails() {
     missing,
     error,
     qrCodeUrl: computed(() => qrCode.url.value),
+    qrCodeLoading: computed(() => qrCode.loading.value),
     qrCodeError: computed(() => qrCode.error.value),
+    retryQrCode: () => qrCode.open(0),
     refresh: load,
     save,
   }

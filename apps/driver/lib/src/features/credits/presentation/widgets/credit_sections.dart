@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:design_system/design_system.dart';
 import 'package:driver/src/features/credits/domain/entities/credit_entry.dart';
 import 'package:driver/src/features/credits/domain/entities/credit_summary.dart';
 import 'package:driver/src/features/credits/domain/entities/credit_top_up.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 class const CreditBalanceSummary({super.key, required this.summary})
@@ -18,9 +21,12 @@ class const CreditBalanceSummary({super.key, required this.summary})
         ? '${summary.bookingFee} credits per booking · 1 booking left'
         : '${summary.bookingFee} credits per booking · '
               '${summary.bookingsLeft} bookings left';
-    final captionColor = summary.canTakeBookings
-        ? colorScheme.onSurfaceVariant
-        : colorScheme.error;
+    final captionColor = !summary.canTakeBookings
+        ? colorScheme.error
+        : summary.isLow
+        ? context.semanticColors.warning
+        : colorScheme.onSurfaceVariant;
+    final emphasizeCaption = !summary.canTakeBookings || summary.isLow;
 
     return Semantics(
       container: true,
@@ -53,7 +59,7 @@ class const CreditBalanceSummary({super.key, required this.summary})
             textAlign: TextAlign.center,
             style: textStyles.bodyMedium?.tabular.copyWith(
               color: captionColor,
-              fontWeight: summary.canTakeBookings ? null : FontWeight.w500,
+              fontWeight: emphasizeCaption ? FontWeight.w500 : null,
             ),
           ),
         ],
@@ -169,13 +175,20 @@ class const CreditTopUpTile({super.key, required this.topUp})
     extends StatelessWidget {
   final CreditTopUp topUp;
 
+  Future<void> _copyReference(BuildContext context) async {
+    await Clipboard.setData(ClipboardData(text: topUp.reference));
+    if (!context.mounted) return;
+    unawaited(HapticFeedback.selectionClick());
+    AppSnackBar.show(context, 'Top up ID copied.');
+  }
+
   @override
   Widget build(BuildContext context) {
     final colorScheme = context.colorScheme;
     final textStyles = context.textStyles;
     final localizations = MaterialLocalizations.of(context);
     final statusColor = switch (topUp.status) {
-      CreditTopUpStatus.pending => colorScheme.onSurfaceVariant,
+      CreditTopUpStatus.pending => context.semanticColors.info,
       CreditTopUpStatus.approved => context.semanticColors.success,
       CreditTopUpStatus.rejected => colorScheme.error,
     };
@@ -186,52 +199,75 @@ class const CreditTopUpTile({super.key, required this.topUp})
 
     return Semantics(
       container: true,
-      label:
-          'Top up ${topUp.reference}, ${topUp.amount} credits, $date, '
-          '${topUp.status.label}. $reason',
-      excludeSemantics: true,
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  SelectableText(
-                    topUp.reference,
-                    style: textStyles.bodyLarge?.tabular.copyWith(
-                      fontWeight: FontWeight.w500,
-                      color: colorScheme.onSurface,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SelectableText(
+                      topUp.reference,
+                      style: textStyles.bodyLarge?.tabular.copyWith(
+                        fontWeight: FontWeight.w500,
+                        color: colorScheme.onSurface,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    '$date · ${topUp.amount} credits',
-                    style: textStyles.bodySmall?.tabular.copyWith(
-                      color: colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                  if (reason.isNotEmpty) ...[
                     const SizedBox(height: 2),
                     Text(
-                      reason,
-                      style: textStyles.bodySmall?.copyWith(
+                      '$date · ${topUp.amount} credits',
+                      style: textStyles.bodySmall?.tabular.copyWith(
                         color: colorScheme.onSurfaceVariant,
                       ),
                     ),
+                    if (reason.isNotEmpty) ...[
+                      const SizedBox(height: AppSpacing.xs),
+                      Text(
+                        reason,
+                        style: textStyles.bodySmall?.copyWith(
+                          color: colorScheme.error,
+                        ),
+                      ),
+                    ],
                   ],
-                ],
+                ),
               ),
             ),
-            const SizedBox(width: AppSpacing.md),
-            Text(
-              topUp.status.label,
-              style: textStyles.labelMedium?.copyWith(
-                fontWeight: FontWeight.w600,
-                color: statusColor,
-              ),
+            const SizedBox(width: AppSpacing.sm),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(top: AppSpacing.xs),
+                  child: Text(
+                    topUp.status.label,
+                    style: textStyles.labelMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: statusColor,
+                    ),
+                  ),
+                ),
+                IconButton(
+                  key: ValueKey<String>(
+                    'driver-top-up-copy-${topUp.reference}',
+                  ),
+                  tooltip: 'Copy top up ID ${topUp.reference}',
+                  constraints: const BoxConstraints(
+                    minWidth: AppSize.minimumTouchTarget,
+                    minHeight: AppSize.minimumTouchTarget,
+                  ),
+                  onPressed: () => unawaited(_copyReference(context)),
+                  icon: AppIcon(
+                    AppIcons.copy,
+                    size: 16,
+                    color: colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
             ),
           ],
         ),

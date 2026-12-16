@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:design_system/design_system.dart';
 import 'package:driver/src/core/formatters/value_formatters.dart';
+import 'package:driver/src/features/credits/credits_routes.dart';
+import 'package:driver/src/features/credits/domain/failures/insufficient_credits_failure.dart';
 import 'package:driver/src/features/dashboard/presentation/bloc/dashboard/dashboard_cubit.dart';
 import 'package:driver/src/features/dashboard/presentation/bloc/dashboard/dashboard_state.dart';
 import 'package:driver/src/features/dashboard/presentation/widgets/incoming_request_action_bar.dart';
@@ -9,6 +11,7 @@ import 'package:driver/src/features/dashboard/presentation/widgets/incoming_requ
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:foundation/foundation.dart';
+import 'package:go_router/go_router.dart';
 import 'package:maps/maps.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -131,7 +134,23 @@ class _IncomingRideRequestPageState extends State<IncomingRideRequestPage> {
             widget.cubit.state.errorMessage ??
             'Unable to respond. Please try again.';
         widget.cubit.dismissError();
-        AppSnackBar.show(context, message, tone: AppSnackBarTone.error);
+        final needsTopUp =
+            message == const InsufficientCreditsFailure().message;
+        AppSnackBar.show(
+          context,
+          message,
+          tone: AppSnackBarTone.error,
+          actionLabel: needsTopUp ? 'Top up' : null,
+          onAction: needsTopUp
+              ? () {
+                  final router = GoRouter.maybeOf(context);
+                  _close();
+                  if (router != null) {
+                    unawaited(router.push(CreditsRoutes.fullCreditsPath));
+                  }
+                }
+              : null,
+        );
         setState(() {
           _submittingAccept = false;
           _submittingDecline = false;

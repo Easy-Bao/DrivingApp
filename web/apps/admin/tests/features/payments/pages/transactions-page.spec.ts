@@ -42,4 +42,15 @@ describe('payments/transactions page', () => {
     await flushPromises()
     expect(wrapper.text()).toContain('No wallet entries yet')
   })
+
+  it('formats negative wallet adjustments without a double sign', async () => {
+    installFakePaymentsServer({
+      ledger: [walletLedgerPayload({ id: 9, amount: -500, commission_amount: 0 })],
+    })
+    const wrapper = mount(TransactionsPage)
+    await flushPromises()
+
+    expect(wrapper.text()).not.toContain('+-')
+    expect(wrapper.text()).toContain('-₱5.00')
+  })
 })

@@ -6,6 +6,9 @@ const ACTION_LABELS: Record<string, string> = {
   'document.reopened': 'Reopened a rejected document',
   'document.expiry_reminded': 'Sent a document expiry reminder',
   'document.expiry_reminders_sent': 'Sent due document expiry reminders',
+  'credit_payment_details.updated': 'Updated top-up payment details',
+  'credit_top_up.approved': 'Approved a credit top-up',
+  'credit_top_up.rejected': 'Rejected a credit top-up',
   'trip.cancellation_reviewed': 'Reviewed a cancellation',
   'safety_report.reviewed': 'Reviewed a safety report',
   'emergency.resolved': 'Resolved an SOS alert',
@@ -32,6 +35,7 @@ const ACTION_LABELS: Record<string, string> = {
 
 const WARNING_ACTIONS = new Set([
   'pricing.updated',
+  'credit_payment_details.updated',
   'driver.suspended',
   'rider.suspended',
   'operator.suspended',
@@ -46,6 +50,8 @@ const TARGET_LABELS: Record<string, string> = {
   emergency: 'SOS alert',
   review: 'Review',
   document: 'Document',
+  credit_top_up: 'Credit top-up',
+  credit_payment_details: 'Top-up payment details',
   user: 'Account',
   pricing: 'Pricing',
 }

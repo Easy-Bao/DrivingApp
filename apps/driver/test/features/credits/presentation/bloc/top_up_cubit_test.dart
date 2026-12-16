@@ -132,4 +132,63 @@ void main() {
     expect(cubit.state.details, isNull);
     expect(cubit.state.loadErrorMessage, ErrorHandler.getErrorMessage(failure));
   });
+
+  test('shows bank details and retries QR code if only the QR fails', () async {
+    const qrFailure = ServerFailure('Unable to load QR code.');
+    var qrCalls = 0;
+    when(repository.fetchPaymentQRCode).thenAnswer((_) async {
+      qrCalls += 1;
+      return qrCalls == 1 ? const Err(qrFailure) : Ok(_png);
+    });
+    final cubit = TopUpCubit(repository: repository);
+    addTearDown(cubit.close);
+
+    await cubit.load();
+
+    expect(cubit.state.details, _details);
+    expect(cubit.state.loadErrorMessage, isNull);
+    expect(cubit.state.qrCode, isNull);
+    expect(
+      cubit.state.qrCodeErrorMessage,
+      ErrorHandler.getErrorMessage(qrFailure),
+    );
+
+    await cubit.retryQrCode();
+
+    expect(cubit.state.qrCode, _png);
+    expect(cubit.state.qrCodeErrorMessage, isNull);
+  });
+
+  test('validates custom amounts within 50 to 5,000 credits', () async {
+    final cubit = TopUpCubit(repository: repository);
+    addTearDown(cubit.close);
+    await cubit.load();
+    cubit.attachProof(_png);
+
+    cubit.setCustomAmount('25');
+    expect(cubit.state.canSubmit, isFalse);
+    expect(
+      cubit.state.amountErrorMessage,
+      'Choose an amount from 50 to 5,000 credits.',
+    );
+
+    cubit.setCustomAmount('350');
+    expect(cubit.state.amount, 350);
+    expect(cubit.state.amountErrorMessage, isNull);
+    expect(cubit.state.canSubmit, isTrue);
+  });
+
+  test('preserves attached proof when reporting a picker error', () {
+    final cubit = TopUpCubit(repository: repository);
+    addTearDown(cubit.close);
+
+    cubit.attachProof(_png);
+    cubit.reportProofError('This screenshot is larger than 5 MB.');
+
+    expect(cubit.state.proof, _png);
+    expect(
+      cubit.state.submitErrorMessage,
+      'This screenshot is larger than 5 MB.',
+    );
+  });
 }

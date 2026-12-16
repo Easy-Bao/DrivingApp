@@ -40,6 +40,12 @@ const totalCommissionCentavos = computed(() =>
   entries.value.reduce((sum, entry) => sum + entry.commissionCentavos, 0),
 )
 
+function formatSignedCentavos(centavos: number): string {
+  if (centavos > 0) return `+${formatCentavos(centavos)}`
+  if (centavos < 0) return `-${formatCentavos(Math.abs(centavos))}`
+  return formatCentavos(0)
+}
+
 function exportCsv() {
   exportToCsv(
     'easyride-wallet-ledger',
@@ -61,7 +67,7 @@ function exportCsv() {
   <div class="space-y-6">
     <PageHeader
       title="Wallet Ledger"
-      description="Every credit to a driver wallet, with the commission kept on that trip."
+      description="Trip earnings credited to driver wallets and commission kept per trip. For booking credits, see Credit Top-ups."
     />
 
     <LoadErrorBanner :message="error" :retrying="loading" @retry="refresh()" />
@@ -132,8 +138,11 @@ function exportCsv() {
                 <div class="text-[11px] font-mono text-neutral-500">{{ entry.driverId }}</div>
               </td>
               <td class="py-3 px-4 text-neutral-700">{{ entry.kind }}</td>
-              <td class="py-3 px-4 text-right font-mono font-bold tabular-nums text-neutral-900">
-                +{{ formatCentavos(entry.amountCentavos) }}
+              <td
+                class="py-3 px-4 text-right font-mono font-bold tabular-nums"
+                :class="entry.amountCentavos < 0 ? 'text-rose-700' : 'text-neutral-900'"
+              >
+                {{ formatSignedCentavos(entry.amountCentavos) }}
               </td>
               <td class="py-3 px-4 text-right font-mono tabular-nums text-neutral-700">
                 {{ formatCentavos(entry.commissionCentavos) }}

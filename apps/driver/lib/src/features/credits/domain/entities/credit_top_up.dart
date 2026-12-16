@@ -28,6 +28,7 @@ class const CreditTopUp({
 }) extends Equatable {
   static const minAmount = 50;
   static const maxAmount = 5000;
+  static const maxPendingCount = 3;
   static const suggestedAmounts = <int>[50, 100, 200, 500];
 
   final int id;

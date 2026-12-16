@@ -12,8 +12,8 @@ import (
 
 	creditapp "github.com/Easy-Bao/DrivingApp/server/internal/modules/credit/app"
 	"github.com/Easy-Bao/DrivingApp/server/internal/modules/credit/domain"
-	sharedrequest "github.com/Easy-Bao/DrivingApp/server/internal/platform/httpx/request"
 	"github.com/Easy-Bao/DrivingApp/server/internal/platform/httpx/response"
+	"github.com/go-chi/chi/v5"
 )
 
 const (
@@ -197,8 +197,16 @@ func (handler *TopUpHandler) SavePaymentDetails(writer http.ResponseWriter, requ
 		writeTopUpError(writer, err)
 		return
 	}
+	if form.filePresent && len(form.file) == 0 {
+		response.Error(writer, http.StatusUnprocessableEntity, "Choose a JPEG or PNG image for the QR code.")
+		return
+	}
 	details, err := handler.service.SavePaymentDetails(request.Context(), adminID, input, form.contentType, form.file)
 	if err != nil {
+		if errors.Is(err, domain.ErrInvalidImage) {
+			response.Error(writer, http.StatusUnprocessableEntity, "Choose a JPEG or PNG image for the QR code.")
+			return
+		}
 		writeTopUpError(writer, err)
 		return
 	}
@@ -402,12 +410,12 @@ func (handler *TopUpHandler) review(
 }
 
 func topUpID(writer http.ResponseWriter, request *http.Request) (int64, bool) {
-	id, ok := sharedrequest.ParsePositiveInt32Param(request, "id")
-	if !ok {
+	id, err := strconv.ParseInt(chi.URLParam(request, "id"), 10, 64)
+	if err != nil || id <= 0 {
 		response.Error(writer, http.StatusBadRequest, "invalid top-up id")
 		return 0, false
 	}
-	return int64(id), true
+	return id, true
 }
 
 func writeImage(writer http.ResponseWriter, request *http.Request, image creditapp.Image, name string) {
@@ -457,7 +465,7 @@ func writeTopUpError(writer http.ResponseWriter, err error) {
 	case errors.Is(err, domain.ErrRejectionReasonRequired):
 		response.Error(writer, http.StatusUnprocessableEntity, "Add a reason for the rejection.")
 	case errors.Is(err, domain.ErrRejectionReasonTooLong):
-		response.Error(writer, http.StatusUnprocessableEntity, "Keep the reason under 500 characters.")
+		response.Error(writer, http.StatusUnprocessableEntity, "Keep the reason to 500 characters or fewer.")
 	case errors.Is(err, domain.ErrInvalidPaymentDetails):
 		response.Error(writer, http.StatusUnprocessableEntity, "Enter the bank name, account name and account number.")
 	case errors.Is(err, domain.ErrPaymentQRCodeRequired):

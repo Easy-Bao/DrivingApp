@@ -22,6 +22,7 @@ var (
 type uploadedForm struct {
 	fields      map[string]string
 	file        []byte
+	filePresent bool
 	contentType string
 }
 
@@ -80,6 +81,7 @@ func readPart(
 			return errImageTooLarge
 		}
 		form.file = content
+		form.filePresent = true
 		form.contentType = part.Header.Get("Content-Type")
 		return nil
 	}

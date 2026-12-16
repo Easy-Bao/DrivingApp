@@ -1,10 +1,28 @@
 <script setup lang="ts">
 import { computed, onScopeDispose, ref, watch } from 'vue'
-import { LoadErrorBanner, PageHeader, ToastBanner, formatTimestamp, useToast } from '@/shared'
+import {
+  ConfirmDialog,
+  LoadErrorBanner,
+  PageHeader,
+  ToastBanner,
+  formatTimestamp,
+  useToast,
+} from '@/shared'
 import { MAX_QR_CODE_BYTES, usePaymentDetails } from '@/features/credits'
 
-const { details, loading, loaded, missing, error, qrCodeUrl, qrCodeError, refresh, save } =
-  usePaymentDetails()
+const {
+  details,
+  loading,
+  loaded,
+  missing,
+  error,
+  qrCodeUrl,
+  qrCodeLoading,
+  qrCodeError,
+  retryQrCode,
+  refresh,
+  save,
+} = usePaymentDetails()
 const { message: toastMessage, tone: toastTone, showToast, dismissToast } = useToast('success')
 
 const bankName = ref('')
@@ -14,6 +32,7 @@ const qrFile = ref<File | null>(null)
 const qrPreview = ref<string | null>(null)
 const fileError = ref('')
 const saving = ref(false)
+const confirmOverwrite = ref(false)
 const fileInput = ref<HTMLInputElement | null>(null)
 
 watch(
@@ -33,17 +52,35 @@ function setPreview(file: File | null) {
 
 onScopeDispose(() => setPreview(null))
 
+function clearSelectedFile() {
+  qrFile.value = null
+  setPreview(null)
+  fileError.value = ''
+  if (fileInput.value) fileInput.value.value = ''
+}
+
 function chooseFile(event: Event) {
   const input = event.target as HTMLInputElement
   const file = input.files?.[0] ?? null
   fileError.value = ''
   if (!file) return
   if (file.type !== 'image/png' && file.type !== 'image/jpeg') {
+    qrFile.value = null
+    setPreview(null)
     fileError.value = 'Choose a PNG or JPEG image.'
     input.value = ''
     return
   }
+  if (file.size === 0) {
+    qrFile.value = null
+    setPreview(null)
+    fileError.value = 'The selected file is empty. Choose a PNG or JPEG image.'
+    input.value = ''
+    return
+  }
   if (file.size > MAX_QR_CODE_BYTES) {
+    qrFile.value = null
+    setPreview(null)
     fileError.value = 'The image must be 5 MB or smaller.'
     input.value = ''
     return
@@ -73,11 +110,24 @@ const missingFields = computed(
     !trimmed.value.accountNumber ||
     (!details.value && !qrFile.value),
 )
-const canSave = computed(() => hasChanges.value && !missingFields.value && !saving.value)
+const canSave = computed(
+  () => loaded.value && hasChanges.value && !missingFields.value && !saving.value,
+)
+const showForm = computed(() => loaded.value && (Boolean(details.value) || missing.value))
 const shownQrCode = computed(() => qrPreview.value ?? qrCodeUrl.value)
 
-async function submit() {
+function requestSubmit() {
   if (!canSave.value) return
+  if (details.value) {
+    confirmOverwrite.value = true
+    return
+  }
+  void executeSave()
+}
+
+async function executeSave() {
+  if (!canSave.value) return
+  confirmOverwrite.value = false
   saving.value = true
   try {
     const result = await save({ ...trimmed.value, qrCode: qrFile.value })
@@ -85,9 +135,7 @@ async function submit() {
       showToast(result.error, 'error')
       return
     }
-    qrFile.value = null
-    setPreview(null)
-    if (fileInput.value) fileInput.value.value = ''
+    clearSelectedFile()
     showToast('Payment details saved. Drivers see them on their next top-up.', 'success')
   } finally {
     saving.value = false
@@ -100,7 +148,16 @@ async function submit() {
     <PageHeader
       title="Top-up Payment"
       description="The bank account and QR code drivers pay to when they buy credits. One credit costs ₱1."
-    />
+    >
+      <template #actions>
+        <RouterLink
+          to="/payments/top-ups"
+          class="px-3 py-1.5 border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-700 text-xs font-semibold rounded-lg"
+        >
+          Credit Top-ups
+        </RouterLink>
+      </template>
+    </PageHeader>
 
     <ToastBanner :message="toastMessage" :tone="toastTone" @dismiss="dismissToast" />
 
@@ -108,14 +165,24 @@ async function submit() {
 
     <p
       v-if="loaded && missing"
+      role="status"
       class="p-3 bg-amber-50 border border-amber-200 text-xs text-amber-900 rounded-lg"
     >
       Drivers cannot top up until you add the bank details and QR code.
     </p>
 
+    <div
+      v-if="!loaded && loading"
+      role="status"
+      class="bg-white border border-neutral-200 rounded-xl shadow-card p-6 text-xs text-neutral-500"
+    >
+      Loading top-up payment details…
+    </div>
+
     <form
+      v-else-if="showForm"
       class="bg-white border border-neutral-200 rounded-xl shadow-card p-5 grid gap-6 md:grid-cols-[1fr_16rem]"
-      @submit.prevent="submit"
+      @submit.prevent="requestSubmit"
     >
       <div class="space-y-4 text-xs">
         <label class="flex flex-col gap-1.5">
@@ -123,9 +190,11 @@ async function submit() {
           <input
             id="top-up-bank-name"
             v-model="bankName"
+            required
+            :disabled="saving"
             maxlength="80"
             autocomplete="off"
-            class="h-9 px-2 border border-neutral-300 rounded-lg bg-white text-neutral-900"
+            class="h-9 px-2 border border-neutral-300 rounded-lg bg-white text-neutral-900 disabled:opacity-60"
           />
         </label>
         <label class="flex flex-col gap-1.5">
@@ -133,9 +202,11 @@ async function submit() {
           <input
             id="top-up-account-name"
             v-model="accountName"
+            required
+            :disabled="saving"
             maxlength="80"
             autocomplete="off"
-            class="h-9 px-2 border border-neutral-300 rounded-lg bg-white text-neutral-900"
+            class="h-9 px-2 border border-neutral-300 rounded-lg bg-white text-neutral-900 disabled:opacity-60"
           />
         </label>
         <label class="flex flex-col gap-1.5">
@@ -143,26 +214,47 @@ async function submit() {
           <input
             id="top-up-account-number"
             v-model="accountNumber"
+            required
+            :disabled="saving"
             maxlength="40"
             autocomplete="off"
-            class="h-9 px-2 border border-neutral-300 rounded-lg bg-white font-mono text-neutral-900"
+            class="h-9 px-2 border border-neutral-300 rounded-lg bg-white font-mono text-neutral-900 disabled:opacity-60"
           />
         </label>
-        <label class="flex flex-col gap-1.5">
-          <span class="font-semibold text-neutral-700">
+        <div class="flex flex-col gap-1.5">
+          <label for="top-up-qr-code" class="font-semibold text-neutral-700">
             {{ details ? 'Replace QR code' : 'QR code' }}
-          </span>
+          </label>
           <input
             id="top-up-qr-code"
             ref="fileInput"
             type="file"
             accept="image/png,image/jpeg"
-            class="text-neutral-700"
+            :disabled="saving"
+            :aria-invalid="Boolean(fileError) || undefined"
+            aria-describedby="top-up-qr-help"
+            class="text-neutral-700 disabled:opacity-60"
             @change="chooseFile"
           />
-          <span v-if="fileError" class="text-rose-700">{{ fileError }}</span>
-          <span v-else class="text-[11px] text-neutral-500">PNG or JPEG, up to 5 MB.</span>
-        </label>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span
+              id="top-up-qr-help"
+              :role="fileError ? 'alert' : undefined"
+              :class="fileError ? 'text-rose-700' : 'text-[11px] text-neutral-500'"
+            >
+              {{ fileError || 'PNG or JPEG, up to 5 MB.' }}
+            </span>
+            <button
+              v-if="qrFile"
+              type="button"
+              :disabled="saving"
+              class="text-[11px] font-semibold text-neutral-600 hover:text-neutral-900 underline cursor-pointer disabled:opacity-40"
+              @click="clearSelectedFile"
+            >
+              Remove selected file
+            </button>
+          </div>
+        </div>
 
         <div class="flex flex-wrap items-center gap-3 pt-2">
           <button
@@ -182,15 +274,42 @@ async function submit() {
       <div
         class="flex flex-col items-center justify-center gap-2 bg-neutral-50 border border-neutral-200 rounded-lg p-3 min-h-56"
       >
-        <img
+        <div
           v-if="shownQrCode"
-          :src="shownQrCode"
-          alt="Payment QR code drivers scan"
-          class="max-h-56 object-contain bg-white rounded-lg"
-        />
-        <span v-else-if="qrCodeError" class="text-xs text-rose-700">{{ qrCodeError }}</span>
+          class="p-2 bg-white border border-neutral-200 rounded-lg flex items-center justify-center"
+        >
+          <img
+            :src="shownQrCode"
+            alt="Payment QR code drivers scan"
+            class="max-h-52 object-contain"
+          />
+        </div>
+        <span v-else-if="qrCodeLoading" role="status" class="text-xs text-neutral-500">
+          Loading QR code…
+        </span>
+        <div v-else-if="qrCodeError" class="flex flex-col items-center gap-2 text-center">
+          <span role="alert" class="text-xs text-rose-700">{{ qrCodeError }}</span>
+          <button
+            type="button"
+            class="px-3 py-1 border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-800 text-xs font-semibold cursor-pointer press"
+            @click="retryQrCode()"
+          >
+            Retry
+          </button>
+        </div>
         <span v-else class="text-xs text-neutral-500">No QR code yet</span>
       </div>
     </form>
+
+    <ConfirmDialog
+      :open="confirmOverwrite"
+      title="Update live top-up payment details?"
+      description="Drivers will immediately see the updated bank account and QR code on their next top-up request."
+      confirm-label="Save changes"
+      tone="amber"
+      @update:open="confirmOverwrite = $event"
+      @confirm="executeSave"
+      @cancel="confirmOverwrite = false"
+    />
   </div>
 </template>

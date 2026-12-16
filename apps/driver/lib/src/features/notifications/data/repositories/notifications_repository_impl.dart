@@ -61,6 +61,7 @@ final class NotificationsRepositoryImpl({required this._dataSource})
       title: SafeParse.toStringValue(raw['title']),
       body: SafeParse.toStringValue(raw['body']),
       isRead: raw['is_read'] == true,
+      type: SafeParse.toStringValue(raw['type']).trim(),
       createdAt: DateTime.tryParse(SafeParse.toStringValue(raw['created_at']))
           ?.toLocal(),
     );

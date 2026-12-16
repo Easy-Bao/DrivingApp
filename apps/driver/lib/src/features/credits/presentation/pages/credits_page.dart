@@ -4,6 +4,7 @@ import 'package:design_system/design_system.dart';
 import 'package:driver/src/features/credits/credits_routes.dart';
 import 'package:driver/src/features/credits/domain/entities/credit_entry.dart';
 import 'package:driver/src/features/credits/domain/entities/credit_summary.dart';
+import 'package:driver/src/features/credits/domain/entities/credit_top_up.dart';
 import 'package:driver/src/features/credits/presentation/bloc/credits_cubit.dart';
 import 'package:driver/src/features/credits/presentation/bloc/credits_state.dart';
 import 'package:driver/src/features/credits/presentation/widgets/credit_sections.dart';
@@ -46,7 +47,10 @@ class const CreditsPage({super.key, this.onBack, this.onTopUp})
             child: NotificationListener<ScrollNotification>(
               onNotification: (notification) {
                 if (notification.metrics.extentAfter < _loadMoreExtent &&
-                    state.hasMore) {
+                    state.hasMore &&
+                    !state.isLoading &&
+                    !state.isLoadingMore &&
+                    state.loadMoreErrorMessage == null) {
                   unawaited(cubit.loadMore());
                 }
                 return false;
@@ -106,6 +110,11 @@ class const CreditsPage({super.key, this.onBack, this.onTopUp})
       ];
     }
 
+    final pendingCount = state.topUps
+        .where((topUp) => topUp.status == CreditTopUpStatus.pending)
+        .length;
+    final hasPendingLimit = pendingCount >= CreditTopUp.maxPendingCount;
+
     return [
       if (state.errorMessage case final errorMessage?)
         Padding(
@@ -118,14 +127,26 @@ class const CreditsPage({super.key, this.onBack, this.onTopUp})
         ),
       CreditBalanceSummary(summary: summary),
       const SizedBox(height: AppSpacing.lg),
-      Center(
-        child: FilledButton(
-          key: const ValueKey<String>('driver-credits-top-up'),
-          onPressed: () => unawaited(_openTopUp(context, cubit)),
-          style: AppQuietInteraction.filledButtonStyle(context),
-          child: const Text('Top up'),
-        ),
+      FilledButton(
+        key: const ValueKey<String>('driver-credits-top-up'),
+        onPressed: hasPendingLimit
+            ? null
+            : () => unawaited(_openTopUp(context, cubit)),
+        style: AppQuietInteraction.filledButtonStyle(context),
+        child: const Text('Top up'),
       ),
+      if (hasPendingLimit) ...[
+        const SizedBox(height: AppSpacing.sm),
+        Text(
+          'You have ${CreditTopUp.maxPendingCount} top ups under review. '
+          'Wait for one to be reviewed before sending another.',
+          key: const ValueKey<String>('driver-credits-pending-limit'),
+          textAlign: TextAlign.center,
+          style: context.textStyles.bodySmall?.copyWith(
+            color: context.colorScheme.onSurfaceVariant,
+          ),
+        ),
+      ],
       if (state.topUps.isNotEmpty) ...[
         const SizedBox(height: AppSpacing.xxl),
         const CreditSectionTitle('Top ups'),
@@ -169,6 +190,14 @@ class const CreditsPage({super.key, this.onBack, this.onTopUp})
             onRetry: () => unawaited(cubit.loadMore()),
           ),
         ),
+      const SizedBox(height: AppSpacing.xl),
+      Text(
+        '1 credit = ₱1 · ${summary.bookingFee} credits per booking.',
+        textAlign: TextAlign.center,
+        style: context.textStyles.bodySmall?.tabular.copyWith(
+          color: context.colorScheme.onSurfaceVariant,
+        ),
+      ),
     ];
   }
 

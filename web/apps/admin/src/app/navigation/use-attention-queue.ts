@@ -1,4 +1,5 @@
 import { computed } from 'vue'
+import { usePendingTopUps } from '@/features/credits'
 import { useExpiringDocuments, useVerificationDocuments } from '@/features/documents'
 import { useSettlements } from '@/features/payments'
 import { useSafetyReports, useSosAlerts } from '@/features/trips'
@@ -19,6 +20,7 @@ export function useAttentionQueue() {
   const { applications } = useDriverApplications()
   const { pendingDocuments } = useVerificationDocuments()
   const { expiringDocuments } = useExpiringDocuments()
+  const { pendingTopUps } = usePendingTopUps()
   const { pendingSettlements } = useSettlements()
   const { activeAlertsCount } = useSosAlerts()
   const { openReportCount } = useSafetyReports()
@@ -64,6 +66,14 @@ export function useAttentionQueue() {
       path: '/documents/expiring',
       count: expiringDocuments.value.length,
       tone: 'warning',
+    },
+    {
+      navId: 'credit-top-ups',
+      label: 'Credit top-ups to review',
+      icon: 'lucide:badge-plus',
+      path: '/payments/top-ups',
+      count: pendingTopUps.value.length,
+      tone: 'neutral',
     },
     {
       navId: 'settlements',

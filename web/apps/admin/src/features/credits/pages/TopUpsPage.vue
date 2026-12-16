@@ -17,6 +17,7 @@ import {
   useDataTable,
   useToast,
 } from '@/shared'
+import { DocumentPreviewPane } from '@/features/documents'
 import {
   formatCredits,
   TOP_UP_REJECTION_GROUNDS,
@@ -68,6 +69,9 @@ const canApprove = computed(
 const rejectionReason = computed(() =>
   [rejectionGround.value.trim(), rejectionNote.value.trim()].filter(Boolean).join('. '),
 )
+const balanceAfterApproval = computed(() =>
+  reviewed.value ? reviewed.value.driverBalance + reviewed.value.amount : 0,
+)
 
 function resetFilters() {
   searchQuery.value = ''
@@ -84,10 +88,15 @@ function openReview(topUp: TopUpRecord) {
   void proof.open(topUp.id)
 }
 
-function closeReview() {
+function forceCloseReview() {
   reviewed.value = null
   rejectingMode.value = false
   proof.release()
+}
+
+function closeReview() {
+  if (submitting.value) return
+  forceCloseReview()
 }
 
 async function approveReviewed() {
@@ -97,10 +106,11 @@ async function approveReviewed() {
     const result = await approve(reviewed.value)
     if (!result.ok) {
       showToast(result.error, 'error')
+      if ('conflict' in result && result.conflict) forceCloseReview()
       return
     }
     showToast(result.message, 'success')
-    closeReview()
+    forceCloseReview()
   } finally {
     submitting.value = false
   }
@@ -113,10 +123,11 @@ async function rejectReviewed() {
     const result = await reject(reviewed.value, rejectionReason.value)
     if (!result.ok) {
       showToast(result.error, 'error')
+      if ('conflict' in result && result.conflict) forceCloseReview()
       return
     }
     showToast(result.message, 'warning')
-    closeReview()
+    forceCloseReview()
   } finally {
     submitting.value = false
   }
@@ -128,7 +139,16 @@ async function rejectReviewed() {
     <PageHeader
       title="Credit Top-ups"
       description="Check each bank payment before adding credits. Drivers need credits to take bookings."
-    />
+    >
+      <template #actions>
+        <RouterLink
+          to="/config/top-up-payment"
+          class="px-3 py-1.5 border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-700 text-xs font-semibold rounded-lg"
+        >
+          Payment QR settings
+        </RouterLink>
+      </template>
+    </PageHeader>
 
     <ToastBanner :message="toastMessage" :tone="toastTone" @dismiss="dismissToast" />
 
@@ -198,13 +218,16 @@ async function rejectReviewed() {
               <td class="py-3 px-4">
                 <div class="font-semibold text-neutral-900">{{ topUp.driverName }}</div>
                 <div class="text-[11px] font-mono text-neutral-500">
-                  {{ topUp.driverPhone || '—' }} · {{ formatCredits(topUp.driverBalance) }}
+                  {{ topUp.driverPhone || '—' }} ·
+                  <span :class="topUp.driverBalance < 0 ? 'text-rose-700 font-semibold' : ''">
+                    {{ formatCredits(topUp.driverBalance) }}
+                  </span>
                 </div>
               </td>
               <td class="py-3 px-4 font-mono font-bold tabular-nums text-neutral-900">
                 {{ formatPhp(topUp.amount) }}
               </td>
-              <td class="py-3 px-4 font-mono text-neutral-700">
+              <td class="py-3 px-4 font-mono text-neutral-700 max-w-52 min-w-0 break-all">
                 {{ topUp.payerReference || '—' }}
               </td>
               <td class="py-3 px-4">
@@ -229,9 +252,16 @@ async function rejectReviewed() {
               :title="
                 searching || (loading && !loaded)
                   ? 'Loading top-ups...'
-                  : statusFilter === 'pending' && !searchQuery
+                  : statusFilter === 'pending' && !searchQuery.trim()
                     ? 'No top-ups waiting for review'
                     : 'No matching top-ups'
+              "
+              :description="
+                searching || (loading && !loaded)
+                  ? ''
+                  : statusFilter === 'pending' && !searchQuery.trim()
+                    ? 'New driver bank transfers will appear here for confirmation.'
+                    : 'Try clearing the search or switching the status filter.'
               "
               :show-reset="hasActiveFilters"
               @reset="resetFilters"
@@ -257,8 +287,13 @@ async function rejectReviewed() {
 
     <ModalDialog
       :open="Boolean(reviewed)"
+      :dismissible="!submitting"
       :title="reviewed ? `Top-up ${reviewed.reference}` : ''"
-      :subtitle="reviewed ? `${reviewed.driverName} · ${formatPhp(reviewed.amount)}` : undefined"
+      :subtitle="
+        reviewed
+          ? `${reviewed.driverName}${reviewed.driverPhone ? ` (${reviewed.driverPhone})` : ''} · ${formatPhp(reviewed.amount)}`
+          : undefined
+      "
       size="lg"
       close-label="Close"
       @update:open="!$event && closeReview()"
@@ -271,13 +306,25 @@ async function rejectReviewed() {
               {{ formatCredits(reviewed.amount) }}
             </dd>
           </div>
-          <div>
+          <div class="min-w-0">
             <dt class="text-[11px] text-neutral-500">Bank reference</dt>
-            <dd class="font-mono text-neutral-900">{{ reviewed.payerReference || '—' }}</dd>
+            <dd class="font-mono text-neutral-900 break-all">
+              {{ reviewed.payerReference || '—' }}
+            </dd>
           </div>
           <div>
             <dt class="text-[11px] text-neutral-500">Driver balance</dt>
-            <dd class="font-mono text-neutral-900">{{ formatCredits(reviewed.driverBalance) }}</dd>
+            <dd
+              class="font-mono"
+              :class="
+                reviewed.driverBalance < 0 ? 'text-rose-700 font-semibold' : 'text-neutral-900'
+              "
+            >
+              {{ formatCredits(reviewed.driverBalance) }}
+            </dd>
+            <dd v-if="isPending" class="text-[11px] font-mono text-emerald-700">
+              After approval: {{ formatCredits(balanceAfterApproval) }}
+            </dd>
           </div>
           <div>
             <dt class="text-[11px] text-neutral-500">Sent</dt>
@@ -285,27 +332,14 @@ async function rejectReviewed() {
           </div>
         </dl>
 
-        <div
-          class="bg-neutral-100 border border-neutral-200 p-3 flex flex-col items-center justify-center gap-2 min-h-40 rounded-lg"
-        >
-          <span v-if="proof.loading.value" class="text-neutral-500">Opening screenshot…</span>
-          <span v-else-if="proof.error.value" class="text-rose-700">{{ proof.error.value }}</span>
-          <template v-else-if="proof.url.value">
-            <img
-              :src="proof.url.value"
-              :alt="`Payment screenshot for ${reviewed.reference}`"
-              class="max-h-96 object-contain border border-neutral-200 bg-white rounded-lg"
-            />
-            <a
-              :href="proof.url.value"
-              target="_blank"
-              rel="noopener"
-              class="text-[11px] font-semibold text-neutral-700 underline"
-            >
-              Open full size
-            </a>
-          </template>
-        </div>
+        <DocumentPreviewPane
+          :url="proof.url.value"
+          :loading="proof.loading.value"
+          :error="proof.error.value"
+          :alt="`Payment screenshot for ${reviewed.reference}`"
+          loading-text="Opening screenshot…"
+          @retry="proof.open(reviewed.id)"
+        />
 
         <div
           v-if="!isPending"
@@ -319,8 +353,8 @@ async function rejectReviewed() {
             {{ reviewed.rejectionReason }}
           </p>
           <p class="text-[11px] text-neutral-500">
-            {{ reviewed.reviewerName || 'An admin' }} ·
-            {{ reviewed.reviewedAt ? formatTimestamp(reviewed.reviewedAt) : '' }}
+            {{ reviewed.reviewerName || 'An admin'
+            }}{{ reviewed.reviewedAt ? ` · ${formatTimestamp(reviewed.reviewedAt)}` : '' }}
           </p>
         </div>
 
@@ -330,11 +364,21 @@ async function rejectReviewed() {
             class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 bg-neutral-50 border border-neutral-200 p-3 rounded-lg"
           >
             <label class="flex items-center space-x-2 cursor-pointer">
-              <input v-model="checklist.received" type="checkbox" class="accent-neutral-900" />
+              <input
+                v-model="checklist.received"
+                type="checkbox"
+                :disabled="submitting"
+                class="accent-neutral-900"
+              />
               <span class="text-neutral-800">Payment is in the bank account</span>
             </label>
             <label class="flex items-center space-x-2 cursor-pointer">
-              <input v-model="checklist.amountMatches" type="checkbox" class="accent-neutral-900" />
+              <input
+                v-model="checklist.amountMatches"
+                type="checkbox"
+                :disabled="submitting"
+                class="accent-neutral-900"
+              />
               <span class="text-neutral-800">Amount is {{ formatPhp(reviewed.amount) }}</span>
             </label>
           </div>
@@ -345,17 +389,27 @@ async function rejectReviewed() {
             </div>
             <BaseSelect
               v-model="rejectionGround"
+              :disabled="submitting"
               aria-label="Reason for rejection"
               placeholder="Choose a reason..."
               :options="TOP_UP_REJECTION_GROUNDS"
             />
+            <div class="flex items-center justify-between gap-2 pt-0.5">
+              <label for="top-up-rejection-note" class="text-[11px] font-medium text-rose-900">
+                Additional details (optional)
+              </label>
+              <span class="text-[11px] font-mono tabular-nums text-rose-900/75">
+                {{ rejectionNote.length }}/300
+              </span>
+            </div>
             <textarea
               id="top-up-rejection-note"
               v-model="rejectionNote"
+              :disabled="submitting"
               rows="2"
               maxlength="300"
               placeholder="Add details for the driver (optional)"
-              class="w-full px-2 py-1.5 border border-rose-200 rounded-lg bg-white text-neutral-900"
+              class="w-full px-2 py-1.5 border border-rose-200 rounded-lg bg-white text-neutral-900 disabled:opacity-60"
             />
             <p class="text-[11px] text-rose-900/80">The driver sees this reason.</p>
           </div>
@@ -367,7 +421,8 @@ async function rejectReviewed() {
           <button
             v-if="!rejectingMode"
             type="button"
-            class="px-3 py-2 border border-rose-300 text-rose-700 hover:bg-rose-50 text-xs font-semibold cursor-pointer"
+            :disabled="submitting"
+            class="px-3 py-2 border border-rose-300 text-rose-700 hover:bg-rose-50 disabled:opacity-40 text-xs font-semibold cursor-pointer press"
             @click="rejectingMode = true"
           >
             Reject Top-up
@@ -375,7 +430,8 @@ async function rejectReviewed() {
           <button
             v-else
             type="button"
-            class="px-3 py-2 border border-neutral-300 text-neutral-700 hover:bg-neutral-50 text-xs font-semibold cursor-pointer"
+            :disabled="submitting"
+            class="px-3 py-2 border border-neutral-300 text-neutral-700 hover:bg-neutral-50 disabled:opacity-40 text-xs font-semibold cursor-pointer press"
             @click="rejectingMode = false"
           >
             Back to Approval
@@ -383,7 +439,8 @@ async function rejectReviewed() {
           <div class="flex items-center gap-2">
             <button
               type="button"
-              class="px-3 py-2 bg-white border border-neutral-300 text-neutral-700 text-xs font-semibold cursor-pointer press"
+              :disabled="submitting"
+              class="px-3 py-2 bg-white border border-neutral-300 text-neutral-700 disabled:opacity-40 text-xs font-semibold cursor-pointer press"
               @click="closeReview"
             >
               Cancel
@@ -392,7 +449,7 @@ async function rejectReviewed() {
               v-if="rejectingMode"
               type="button"
               :disabled="!rejectionReason || submitting"
-              class="px-4 py-2 bg-rose-600 hover:bg-rose-700 disabled:opacity-40 text-white text-xs font-semibold cursor-pointer"
+              class="px-4 py-2 bg-rose-600 hover:bg-rose-700 disabled:opacity-40 text-white text-xs font-semibold cursor-pointer press"
               @click="rejectReviewed"
             >
               {{ submitting ? 'Rejecting…' : 'Confirm Rejection' }}

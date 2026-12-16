@@ -5,12 +5,14 @@ final class const DriverNotification({
   required this.title,
   required this.body,
   required this.isRead,
+  this.type = '',
   this.createdAt,
 }) extends Equatable {
   final int id;
   final String title;
   final String body;
   final bool isRead;
+  final String type;
   final DateTime? createdAt;
 
   DriverNotification markedRead() => DriverNotification(
@@ -18,9 +20,10 @@ final class const DriverNotification({
     title: title,
     body: body,
     isRead: true,
+    type: type,
     createdAt: createdAt,
   );
 
   @override
-  List<Object?> get props => [id, title, body, isRead, createdAt];
+  List<Object?> get props => [id, title, body, isRead, type, createdAt];
 }

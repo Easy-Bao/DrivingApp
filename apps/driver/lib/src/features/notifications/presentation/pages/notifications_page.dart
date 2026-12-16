@@ -1,16 +1,46 @@
 import 'dart:async';
 
 import 'package:design_system/design_system.dart';
+import 'package:driver/src/features/credits/credits_routes.dart';
 import 'package:driver/src/features/notifications/domain/entities/driver_notification.dart';
 import 'package:driver/src/features/notifications/presentation/bloc/notifications_cubit.dart';
 import 'package:driver/src/features/notifications/presentation/bloc/notifications_state.dart';
+import 'package:driver/src/features/profile/profile_routes.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
-class const NotificationsPage({super.key, this.now}) extends StatelessWidget {
+class const NotificationsPage({super.key, this.now, this.onOpenNotification})
+    extends StatelessWidget {
   final DateTime Function()? now;
+  final ValueChanged<DriverNotification>? onOpenNotification;
+
+  static String? _destinationPath(String type) => switch (type) {
+    'credit_top_up' => CreditsRoutes.fullCreditsPath,
+    'document' => const DriverDocumentsRoute().location,
+    _ => null,
+  };
+
+  void _handleTap(
+    BuildContext context,
+    NotificationsCubit cubit,
+    DriverNotification notification,
+  ) {
+    if (!notification.isRead) {
+      unawaited(cubit.markRead(notification.id));
+    }
+    final destination = _destinationPath(notification.type);
+    if (destination == null) return;
+    if (onOpenNotification case final callback?) {
+      callback(notification);
+      return;
+    }
+    final router = GoRouter.maybeOf(context);
+    if (router != null) {
+      unawaited(router.push(destination));
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -96,8 +126,10 @@ class const NotificationsPage({super.key, this.now}) extends StatelessWidget {
                               notification.createdAt,
                               clock,
                             ),
+                            hasDestination:
+                                _destinationPath(notification.type) != null,
                             onTap: () =>
-                                unawaited(cubit.markRead(notification.id)),
+                                _handleTap(context, cubit, notification),
                           ),
                         ),
                     ],
@@ -286,10 +318,12 @@ class const _NotificationsEmpty() extends StatelessWidget {
 class const _NotificationRow({
   required this.notification,
   required this.timeLabel,
+  required this.hasDestination,
   required this.onTap,
 }) extends StatelessWidget {
   final DriverNotification notification;
   final String timeLabel;
+  final bool hasDestination;
   final VoidCallback onTap;
 
   @override
@@ -297,9 +331,10 @@ class const _NotificationRow({
     final colorScheme = context.colorScheme;
     final textStyles = context.textStyles;
     final unread = !notification.isRead;
+    final interactive = unread || hasDestination;
     final radius = BorderRadius.circular(AppRadius.lg);
     return Semantics(
-      button: unread,
+      button: interactive,
       label: unread ? 'Unread' : null,
       child: AnimatedContainer(
         duration: AppMotion.resolveDuration(context, AppMotion.fast),
@@ -318,7 +353,7 @@ class const _NotificationRow({
         child: Material(
           type: MaterialType.transparency,
           child: InkWell(
-            onTap: unread ? onTap : null,
+            onTap: interactive ? onTap : null,
             enableFeedback: false,
             splashFactory: NoSplash.splashFactory,
             overlayColor: AppQuietInteraction.focusOverlay(colorScheme.primary),
@@ -367,6 +402,16 @@ class const _NotificationRow({
                           Text(
                             timeLabel,
                             style: textStyles.bodySmall?.tabular.copyWith(
+                              color: colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                        if (hasDestination) ...[
+                          const SizedBox(width: AppSpacing.xs),
+                          ExcludeSemantics(
+                            child: AppIcon(
+                              AppIcons.chevronRight,
+                              size: 16,
                               color: colorScheme.onSurfaceVariant,
                             ),
                           ),

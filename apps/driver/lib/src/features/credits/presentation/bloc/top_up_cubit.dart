@@ -15,7 +15,13 @@ class TopUpCubit({required this._repository}) extends Cubit<TopUpState> {
 
   Future<void> load() async {
     if (isClosed || state.isLoading) return;
-    emit(state.copyWith(isLoading: true, loadErrorMessage: null));
+    emit(
+      state.copyWith(
+        isLoading: true,
+        loadErrorMessage: null,
+        qrCodeErrorMessage: null,
+      ),
+    );
     final (detailsResult, qrResult) = await (
       _repository.fetchPaymentDetails(),
       _repository.fetchPaymentQRCode(),
@@ -27,15 +33,50 @@ class TopUpCubit({required this._repository}) extends Cubit<TopUpState> {
           state.copyWith(
             details: details,
             qrCode: qrCode,
+            qrCodeErrorMessage: null,
             isLoading: false,
             loadErrorMessage: null,
           ),
         );
-      case (Err(:final failure), _) || (_, Err(:final failure)):
+      case (Ok(value: final details), Err(:final failure)):
+        emit(
+          state.copyWith(
+            details: details,
+            qrCode: null,
+            qrCodeErrorMessage: ErrorHandler.getErrorMessage(failure),
+            isLoading: false,
+            loadErrorMessage: null,
+          ),
+        );
+      case (Err(:final failure), _):
         emit(
           state.copyWith(
             isLoading: false,
             loadErrorMessage: ErrorHandler.getErrorMessage(failure),
+          ),
+        );
+    }
+  }
+
+  Future<void> retryQrCode() async {
+    if (isClosed || state.isLoadingQrCode || state.details == null) return;
+    emit(state.copyWith(isLoadingQrCode: true, qrCodeErrorMessage: null));
+    final result = await _repository.fetchPaymentQRCode();
+    if (isClosed) return;
+    switch (result) {
+      case Ok(value: final qrCode):
+        emit(
+          state.copyWith(
+            qrCode: qrCode,
+            isLoadingQrCode: false,
+            qrCodeErrorMessage: null,
+          ),
+        );
+      case Err(:final failure):
+        emit(
+          state.copyWith(
+            isLoadingQrCode: false,
+            qrCodeErrorMessage: ErrorHandler.getErrorMessage(failure),
           ),
         );
     }
@@ -46,7 +87,67 @@ class TopUpCubit({required this._repository}) extends Cubit<TopUpState> {
     if (amount < CreditTopUp.minAmount || amount > CreditTopUp.maxAmount) {
       return;
     }
-    emit(state.copyWith(amount: amount, submitErrorMessage: null));
+    emit(
+      state.copyWith(
+        amount: amount,
+        isCustomAmount: false,
+        amountErrorMessage: null,
+        submitErrorMessage: null,
+      ),
+    );
+  }
+
+  void enableCustomAmount() {
+    if (isClosed || state.isSubmitting || state.created != null) return;
+    if (state.isCustomAmount) return;
+    emit(
+      state.copyWith(
+        isCustomAmount: true,
+        amountErrorMessage: null,
+        submitErrorMessage: null,
+      ),
+    );
+  }
+
+  void setCustomAmount(String raw) {
+    if (isClosed || state.isSubmitting || state.created != null) return;
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty) {
+      emit(
+        state.copyWith(
+          isCustomAmount: true,
+          amountErrorMessage: 'Enter an amount from 50 to 5,000 credits.',
+          submitErrorMessage: null,
+        ),
+      );
+      return;
+    }
+    final parsed = int.tryParse(trimmed);
+    if (parsed == null ||
+        parsed < CreditTopUp.minAmount ||
+        parsed > CreditTopUp.maxAmount) {
+      emit(
+        state.copyWith(
+          isCustomAmount: true,
+          amountErrorMessage: 'Choose an amount from 50 to 5,000 credits.',
+          submitErrorMessage: null,
+        ),
+      );
+      return;
+    }
+    emit(
+      state.copyWith(
+        amount: parsed,
+        isCustomAmount: true,
+        amountErrorMessage: null,
+        submitErrorMessage: null,
+      ),
+    );
+  }
+
+  void reportProofError(String message) {
+    if (isClosed || state.isSubmitting) return;
+    emit(state.copyWith(submitErrorMessage: message));
   }
 
   String? attachProof(Uint8List bytes) {

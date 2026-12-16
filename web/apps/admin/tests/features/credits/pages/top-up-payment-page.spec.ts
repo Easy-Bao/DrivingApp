@@ -55,4 +55,36 @@ describe('TopUpPaymentPage', () => {
     expect(wrapper.text()).toContain('Choose a PNG or JPEG image.')
     expect(saveButton(wrapper).attributes('disabled')).toBeDefined()
   })
+
+  it('rejects empty files and confirms before overwriting live payment details', async () => {
+    const server = installFakeCreditsServer()
+    const wrapper = mount(TopUpPaymentPage, { attachTo: document.body })
+    await flushPromises()
+
+    const input = wrapper.find('#top-up-qr-code')
+    Object.defineProperty(input.element, 'files', {
+      value: [new File([], 'empty.png', { type: 'image/png' })],
+      configurable: true,
+    })
+    await input.trigger('change')
+    expect(wrapper.text()).toContain('The selected file is empty.')
+
+    await wrapper.find('#top-up-bank-name').setValue('BPI')
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+
+    expect(document.body.textContent).toContain('Update live top-up payment details?')
+    expect(server.calls.some((call) => call.method === 'PUT')).toBe(false)
+
+    const confirmBtn = Array.from(document.body.querySelectorAll('button')).find(
+      (btn) => btn.textContent?.trim() === 'Save changes',
+    ) as HTMLButtonElement | undefined
+    expect(confirmBtn).toBeDefined()
+    confirmBtn!.click()
+    await flushPromises()
+
+    expect(server.calls.some((call) => call.method === 'PUT')).toBe(true)
+    expect(wrapper.text()).toContain('Payment details saved.')
+    wrapper.unmount()
+  })
 })

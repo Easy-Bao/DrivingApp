@@ -33,6 +33,8 @@ type EntryResponse struct {
 	BalanceAfter     int64     `json:"balance_after"`
 	RideID           *int      `json:"ride_id,omitempty"`
 	BookingReference string    `json:"booking_reference,omitempty"`
+	TopUpID          *int64    `json:"top_up_id,omitempty"`
+	TopUpReference   string    `json:"top_up_reference,omitempty"`
 	CreatedAt        time.Time `json:"created_at"`
 }
 
@@ -97,6 +99,8 @@ func NewEntryResponse(entry domain.Entry) EntryResponse {
 		BalanceAfter:     entry.BalanceAfter,
 		RideID:           entry.RideID,
 		BookingReference: entry.BookingReference,
+		TopUpID:          entry.TopUpID,
+		TopUpReference:   entry.TopUpReference,
 		CreatedAt:        entry.CreatedAt.UTC(),
 	}
 }

@@ -180,4 +180,91 @@ void main() {
     expect(closedWith, isTrue);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('supports custom amount and refreshes on completion back press', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(390, 1400));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final repository = _MockCreditsRepository();
+    when(repository.fetchPaymentDetails).thenAnswer(
+      (_) async => const Ok(
+        CreditPaymentDetails(
+          bankName: 'BDO',
+          accountName: 'Drive Ops',
+          accountNumber: '0012 3456',
+        ),
+      ),
+    );
+    when(repository.fetchPaymentQRCode)
+        .thenAnswer((_) async => const Err(ServerFailure('QR unavailable')));
+    when(
+      () => repository.requestTopUp(
+        amount: 350,
+        payerReference: '',
+        proof: any(named: 'proof'),
+        proofContentType: 'image/png',
+      ),
+    ).thenAnswer(
+      (_) async => Ok(
+        CreditTopUp(
+          id: 5,
+          reference: 'TU-CUSTOM35',
+          amount: 350,
+          status: CreditTopUpStatus.pending,
+          createdAt: DateTime.utc(2026, 12, 16),
+        ),
+      ),
+    );
+    bool? closedWith;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.main,
+        home: BlocProvider<TopUpCubit>(
+          create: (_) {
+            final cubit = TopUpCubit(repository: repository);
+            unawaited(cubit.load());
+            return cubit;
+          },
+          child: TopUpPage(
+            pickProof: () async => _png,
+            onClose: (submitted) => closedWith = submitted,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('BDO'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey<String>('driver-top-up-qr-retry')),
+      findsOneWidget,
+    );
+
+    await tester.tap(
+      find.byKey(const ValueKey<String>('driver-top-up-amount-other')),
+    );
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey<String>('driver-top-up-custom-amount')),
+      '350',
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('for 350 credits'), findsOneWidget);
+
+    await tester.tap(
+      find.byKey(const ValueKey<String>('driver-top-up-add-proof')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.byKey(const ValueKey<String>('driver-top-up-submit')),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Top up sent'), findsOneWidget);
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
+    expect(closedWith, isTrue);
+  });
 }

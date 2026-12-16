@@ -7,6 +7,8 @@ import 'package:driver/src/features/active_ride/active_ride.dart';
 import 'package:driver/src/features/active_ride/active_ride_routes.dart';
 import 'package:driver/src/features/active_ride/presentation/bloc/ride_flow/ride_flow_cubit.dart';
 import 'package:driver/src/features/active_ride/presentation/bloc/ride_flow/ride_flow_state.dart';
+import 'package:driver/src/features/credits/credits_routes.dart';
+import 'package:driver/src/features/credits/domain/failures/insufficient_credits_failure.dart';
 import 'package:driver/src/features/dashboard/dashboard_routes.dart';
 import 'package:driver/src/features/dashboard/presentation/bloc/dashboard/dashboard_cubit.dart';
 import 'package:driver/src/features/dashboard/presentation/bloc/dashboard/dashboard_state.dart';
@@ -24,6 +26,7 @@ import 'package:driver/src/features/profile/profile_routes.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:foundation/foundation.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:go_router/go_router.dart';
 import 'package:maps/maps.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -655,7 +658,21 @@ class _DashboardPageState extends State<DashboardPage>
         final err = dashboardCubit.state.errorMessage;
         if (err != null && err.isNotEmpty) {
           dashboardCubit.dismissError();
-          AppSnackBar.show(context, err, tone: AppSnackBarTone.error);
+          final needsTopUp = err == const InsufficientCreditsFailure().message;
+          AppSnackBar.show(
+            context,
+            err,
+            tone: AppSnackBarTone.error,
+            actionLabel: needsTopUp ? 'Top up' : null,
+            onAction: needsTopUp
+                ? () {
+                    final router = GoRouter.maybeOf(context);
+                    if (router != null) {
+                      unawaited(router.push(CreditsRoutes.fullCreditsPath));
+                    }
+                  }
+                : null,
+          );
         }
       }
     } finally {

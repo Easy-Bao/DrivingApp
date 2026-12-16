@@ -106,3 +106,30 @@ func TestEntriesRejectsInvalidCursor(t *testing.T) {
 		t.Fatalf("status = %d", recorder.Code)
 	}
 }
+
+func TestEntriesIncludesTopUpReference(t *testing.T) {
+	topUpID := int64(77)
+	createdAt := time.Date(2026, 12, 16, 4, 0, 0, 0, time.UTC)
+	store := &stubStore{entries: []domain.Entry{
+		{
+			ID:             10,
+			Kind:           domain.EntryTopUp,
+			Amount:         200,
+			BalanceAfter:   295,
+			TopUpID:        &topUpID,
+			TopUpReference: "TU-ABCD2345",
+			CreatedAt:      createdAt,
+		},
+	}}
+	mux, verifier := newTestMux(t, store)
+
+	recorder := httptest.NewRecorder()
+	mux.ServeHTTP(recorder, authorized(t, verifier, security.RoleDriver, "/api/v1/drivers/me/credits/entries"))
+	if recorder.Code != http.StatusOK {
+		t.Fatalf("status = %d; body = %s", recorder.Code, recorder.Body.String())
+	}
+	want := `{"items":[{"id":10,"kind":"top_up","amount":200,"balance_after":295,"top_up_id":77,"top_up_reference":"TU-ABCD2345","created_at":"2026-12-16T04:00:00Z"}],"next_before":null}` + "\n"
+	if recorder.Body.String() != want {
+		t.Fatalf("body = %s, want %s", recorder.Body.String(), want)
+	}
+}

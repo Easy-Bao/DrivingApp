@@ -76,8 +76,9 @@ final class CreditsRepositoryImpl({required this._dataSource})
           'This screenshot is too large. Choose a smaller one.',
         ),
         415 => const ValidationFailure('Choose a JPEG or PNG screenshot.'),
-        400 || 422 => const ValidationFailure(
-          'Check the amount and screenshot, then try again.',
+        400 || 422 => ValidationFailure(
+          _extractServerMessage(error.response?.data) ??
+              'Check the amount and screenshot, then try again.',
         ),
         _ => null,
       };
@@ -112,6 +113,20 @@ final class CreditsRepositoryImpl({required this._dataSource})
       serverMessage: _unavailableMessage,
       validationMessage: _loadMessage,
     );
+  }
+
+  String? _extractServerMessage(Object? data) {
+    if (data is! Map) return null;
+    for (final key in const ['message', 'detail', 'error']) {
+      final value = data[key];
+      if (value is String) {
+        final trimmed = value.trim();
+        if (trimmed.isNotEmpty && trimmed.length <= 200) {
+          return trimmed;
+        }
+      }
+    }
+    return null;
   }
 }
 

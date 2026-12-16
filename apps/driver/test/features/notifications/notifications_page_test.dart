@@ -137,4 +137,46 @@ void main() {
       findsOneWidget,
     );
   });
+
+  testWidgets('tapping a credit top-up notification routes to credits', (
+    tester,
+  ) async {
+    final repository = _MockRepository();
+    final item = DriverNotification(
+      id: 9,
+      title: 'Top up approved',
+      body: '200 credits were added to your account.',
+      isRead: false,
+      type: 'credit_top_up',
+      createdAt: DateTime(2026, 12, 3, 14, 58),
+    );
+    when(() => repository.fetchPage()).thenAnswer(
+      (_) async =>
+          Ok(OffsetPage(items: [item], hasMore: false, nextOffset: null)),
+    );
+    when(() => repository.markRead(9)).thenAnswer((_) async => const Ok(null));
+    final cubit = NotificationsCubit(repository: repository);
+    addTearDown(cubit.close);
+    await cubit.load();
+    DriverNotification? opened;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.main,
+        home: BlocProvider.value(
+          value: cubit,
+          child: NotificationsPage(
+            now: () => DateTime(2026, 12, 3, 15),
+            onOpenNotification: (notification) => opened = notification,
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Top up approved'));
+    await tester.pump();
+
+    expect(cubit.state.items.single.isRead, isTrue);
+    expect(opened, item);
+  });
 }

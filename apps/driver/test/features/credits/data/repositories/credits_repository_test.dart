@@ -212,6 +212,44 @@ void main() {
     });
   }
 
+  test('preserves server validation detail on 422 top up errors', () async {
+    when(
+      () => dataSource.requestTopUp(
+        amount: 200,
+        payerReference: 'bad',
+        proof: Uint8List(1),
+        proofContentType: 'image/png',
+      ),
+    ).thenThrow(
+      DioException(
+        requestOptions: RequestOptions(
+          path: '/api/v1/drivers/me/credits/top-ups',
+        ),
+        response: Response<Object?>(
+          requestOptions: RequestOptions(
+            path: '/api/v1/drivers/me/credits/top-ups',
+          ),
+          statusCode: 422,
+          data: const <String, dynamic>{
+            'message': 'Check the reference number and try again.',
+          },
+        ),
+      ),
+    );
+
+    final result = await repository.requestTopUp(
+      amount: 200,
+      payerReference: 'bad',
+      proof: Uint8List(1),
+      proofContentType: 'image/png',
+    );
+
+    expect(
+      _failureOf(result)?.message,
+      'Check the reference number and try again.',
+    );
+  });
+
   test('says when top ups are not set up yet', () async {
     when(dataSource.fetchPaymentDetails).thenThrow(httpFailure(404));
 

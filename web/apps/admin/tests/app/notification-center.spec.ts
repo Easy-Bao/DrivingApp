@@ -6,6 +6,7 @@ import { useAttentionQueue } from '@/app/navigation/use-attention-queue'
 import { startSessionForTesting } from '@/core/auth/auth-session'
 import { useSosAlerts } from '@/features/trips'
 import { settlementPayload } from '../support/fake-payments-server'
+import { topUpPayload } from '../support/fake-credits-server'
 import { emergencyPayload, installFakeTripsServer } from '../support/fake-trips-server'
 
 vi.mock('vue-router', () => ({
@@ -24,6 +25,7 @@ describe('NotificationCenter', () => {
     installFakeTripsServer({
       emergencies: [emergencyPayload()],
       settlements: [settlementPayload()],
+      topUps: [topUpPayload()],
     })
   })
 
@@ -50,6 +52,7 @@ describe('NotificationCenter', () => {
       .findAll('a')
       .map((anchor) => ({ text: anchor.text(), href: anchor.attributes('href') }))
     expect(links.some((link) => link.href === '/trips/sos-alerts')).toBe(true)
+    expect(links.some((link) => link.href === '/payments/top-ups')).toBe(true)
     expect(links.some((link) => link.href === '/payments/settlements')).toBe(true)
 
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))

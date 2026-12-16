@@ -144,4 +144,40 @@ void main() {
 
     verify(repository.fetchSummary).called(2);
   });
+
+  testWidgets('disables top up button when 3 pending requests are open', (
+    tester,
+  ) async {
+    final repository = _MockCreditsRepository();
+    when(repository.fetchSummary).thenAnswer(
+      (_) async => const Ok(
+        CreditSummary(balance: 15, bookingFee: 5, canTakeBookings: true),
+      ),
+    );
+    when(repository.fetchEntries)
+        .thenAnswer((_) async => const Ok(CreditEntryPage(entries: [])));
+    when(repository.fetchTopUps).thenAnswer(
+      (_) async => Ok([
+        for (var i = 1; i <= 3; i++)
+          CreditTopUp(
+            id: i,
+            reference: 'TU-PEND000$i',
+            amount: 100,
+            status: CreditTopUpStatus.pending,
+            createdAt: DateTime.utc(2026, 12, 16, i),
+          ),
+      ]),
+    );
+
+    await _pumpPage(tester, repository);
+
+    final button = tester.widget<FilledButton>(
+      find.byKey(const ValueKey<String>('driver-credits-top-up')),
+    );
+    expect(button.onPressed, isNull);
+    expect(
+      find.byKey(const ValueKey<String>('driver-credits-pending-limit')),
+      findsOneWidget,
+    );
+  });
 }

@@ -17,7 +17,9 @@ export {
 } from '@/features/credits/domain/top-up-records'
 
 export {
+  PENDING_TOP_UPS_CACHE_KEY,
   TOP_UPS_REFRESH_MS,
+  usePendingTopUps,
   useTopUpProof,
   useTopUps,
 } from '@/features/credits/composables/use-top-ups'

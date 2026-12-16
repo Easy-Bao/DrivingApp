@@ -1,4 +1,5 @@
 import { vi } from 'vitest'
+import type { TopUpPayload } from '@/features/credits'
 import type { SettlementPayload } from '@/features/payments'
 import type {
   BidSessionPayload,
@@ -128,6 +129,7 @@ export function installFakeTripsServer(
     reports?: SafetyReportPayload[]
     emergencies?: EmergencyStopPayload[]
     settlements?: SettlementPayload[]
+    topUps?: TopUpPayload[]
   } = {},
 ) {
   const trips = structuredClone(initial.trips ?? [])
@@ -217,6 +219,9 @@ export function installFakeTripsServer(
     }
     if (path === '/v1/admin/settlements') {
       return json({ view: 'all', items: initial.settlements ?? [], has_more: false })
+    }
+    if (path === '/v1/admin/credits/top-ups') {
+      return json({ items: initial.topUps ?? [], has_more: false, next_cursor: '' })
     }
     return json({ message: 'Offline in tests.' }, 503)
   })
