@@ -44,6 +44,19 @@ WHERE (sqlc.narg(ride_id)::int IS NULL OR ride.id = sqlc.narg(ride_id)::int)
       )
       OR (sqlc.arg(view)::text = 'cancelled' AND ride.status = 'cancelled')
   )
+  AND (
+      sqlc.narg(cursor_at)::timestamptz IS NULL
+      OR (ride.created_at, ride.id) < (sqlc.narg(cursor_at)::timestamptz, sqlc.narg(cursor_id)::bigint)
+  )
+  AND (
+      sqlc.arg(search)::text = ''
+      OR ride.booking_reference ILIKE sqlc.arg(search)::text
+      OR COALESCE(passenger.name, '') ILIKE sqlc.arg(search)::text
+      OR passenger.phone ILIKE sqlc.arg(search)::text
+      OR COALESCE(NULLIF(ride.driver_name, ''), driver.name, '') ILIKE sqlc.arg(search)::text
+      OR COALESCE(driver.phone, '') ILIKE sqlc.arg(search)::text
+      OR COALESCE(ride.plate_number, '') ILIKE sqlc.arg(search)::text
+  )
 ORDER BY ride.created_at DESC, ride.id DESC
 LIMIT sqlc.arg(row_limit)::int;
 

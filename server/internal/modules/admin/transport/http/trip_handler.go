@@ -177,16 +177,18 @@ func (handler *Handler) Trips(w http.ResponseWriter, r *http.Request) {
 		response.Error(w, http.StatusBadRequest, "view must be all, active or cancelled")
 		return
 	}
-	trips, hasMore, err := handler.trips.Trips(r.Context(), view)
+	query, ok := listQueryFromRequest(w, r)
+	if !ok {
+		return
+	}
+	page, err := handler.trips.Trips(r.Context(), view, query)
 	if err != nil {
 		response.Error(w, http.StatusInternalServerError, "Trips are temporarily unavailable.")
 		return
 	}
-	items := make([]tripResponse, 0, len(trips))
-	for _, trip := range trips {
-		items = append(items, newTrip(trip))
-	}
-	response.JSON(w, http.StatusOK, map[string]any{"view": view, "items": items, "has_more": hasMore})
+	body := listPageBody(page, newTrip)
+	body["view"] = view
+	response.JSON(w, http.StatusOK, body)
 }
 
 func (handler *Handler) Trip(w http.ResponseWriter, r *http.Request) {

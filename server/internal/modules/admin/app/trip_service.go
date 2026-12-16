@@ -11,7 +11,7 @@ import (
 const TripListLimit = 200
 
 type TripReader interface {
-	Trips(ctx context.Context, view domain.TripView, rideID int, limit int) ([]domain.Trip, error)
+	Trips(ctx context.Context, view domain.TripView, rideID int, query domain.ListQuery, limit int) ([]domain.Trip, error)
 	TripEvents(ctx context.Context, rideID int) ([]domain.TripEvent, error)
 	BidSessions(ctx context.Context, view domain.BidSessionView, now time.Time, limit int) ([]domain.BidSession, error)
 }
@@ -30,22 +30,25 @@ func (service *TripService) WithClock(now func() time.Time) *TripService {
 	return service
 }
 
-func (service *TripService) Trips(ctx context.Context, view domain.TripView) ([]domain.Trip, bool, error) {
-	trips, err := service.reader.Trips(ctx, view, 0, TripListLimit+1)
+func (service *TripService) Trips(
+	ctx context.Context,
+	view domain.TripView,
+	query domain.ListQuery,
+) (domain.ListPage[domain.Trip], error) {
+	trips, err := service.reader.Trips(ctx, view, 0, query, TripListLimit+1)
 	if err != nil {
-		return nil, false, fmt.Errorf("list trips: %w", err)
+		return domain.ListPage[domain.Trip]{}, fmt.Errorf("list trips: %w", err)
 	}
-	if len(trips) > TripListLimit {
-		return trips[:TripListLimit], true, nil
-	}
-	return trips, false, nil
+	return domain.NewListPage(trips, TripListLimit, func(trip domain.Trip) domain.ListCursor {
+		return domain.ListCursor{At: trip.RequestedAt, ID: int64(trip.ID)}
+	}), nil
 }
 
 func (service *TripService) Trip(ctx context.Context, rideID int) (domain.TripDetail, error) {
 	if rideID <= 0 {
 		return domain.TripDetail{}, domain.ErrTripNotFound
 	}
-	trips, err := service.reader.Trips(ctx, domain.TripViewAll, rideID, 1)
+	trips, err := service.reader.Trips(ctx, domain.TripViewAll, rideID, domain.ListQuery{}, 1)
 	if err != nil {
 		return domain.TripDetail{}, fmt.Errorf("load trip: %w", err)
 	}

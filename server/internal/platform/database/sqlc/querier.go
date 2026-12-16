@@ -120,7 +120,7 @@ type Querier interface {
 	ListAdminSettlements(ctx context.Context, arg ListAdminSettlementsParams) ([]ListAdminSettlementsRow, error)
 	ListAdminTripEvents(ctx context.Context, rideID int32) ([]ListAdminTripEventsRow, error)
 	ListAdminTrips(ctx context.Context, arg ListAdminTripsParams) ([]ListAdminTripsRow, error)
-	ListAdminWalletLedger(ctx context.Context, rowLimit int32) ([]ListAdminWalletLedgerRow, error)
+	ListAdminWalletLedger(ctx context.Context, arg ListAdminWalletLedgerParams) ([]ListAdminWalletLedgerRow, error)
 	ListBidOffersBySession(ctx context.Context, sessionID int32) ([]BidOffer, error)
 	ListChatMessagesBefore(ctx context.Context, arg ListChatMessagesBeforeParams) ([]ChatMessage, error)
 	ListChatMessagesByRoom(ctx context.Context, arg ListChatMessagesByRoomParams) ([]ChatMessage, error)

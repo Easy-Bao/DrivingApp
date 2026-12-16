@@ -16,13 +16,15 @@ import (
 )
 
 type paymentStoreStub struct {
+	query    domain.ListQuery
 	view     domain.SettlementView
 	resolved map[int]string
 	adminID  int
 }
 
-func (stub *paymentStoreStub) Settlements(_ context.Context, view domain.SettlementView, settlementID int, _ int) ([]domain.Settlement, error) {
+func (stub *paymentStoreStub) Settlements(_ context.Context, view domain.SettlementView, settlementID int, query domain.ListQuery, _ int) ([]domain.Settlement, error) {
 	stub.view = view
+	stub.query = query
 	if settlementID == 404 {
 		return nil, nil
 	}
@@ -38,7 +40,8 @@ func (stub *paymentStoreStub) ResolveSettlement(_ context.Context, settlementID,
 	return nil
 }
 
-func (stub *paymentStoreStub) WalletLedger(context.Context, int) ([]domain.WalletLedgerEntry, error) {
+func (stub *paymentStoreStub) WalletLedger(_ context.Context, query domain.ListQuery, _ int) ([]domain.WalletLedgerEntry, error) {
+	stub.query = query
 	return []domain.WalletLedgerEntry{{ID: 1, Amount: 7200, CommissionAmount: 800, Kind: "cash_trip"}}, nil
 }
 
@@ -102,5 +105,32 @@ func TestPaymentEndpoints(t *testing.T) {
 	}
 	if body := send(http.MethodGet, "/driver-earnings", "").Body.String(); !strings.Contains(body, `"unconfirmed_trips":2`) {
 		t.Fatalf("earnings = %s", body)
+	}
+}
+
+func TestSettlementAndLedgerListsPassSearch(t *testing.T) {
+	stub := &paymentStoreStub{resolved: map[int]string{}}
+	handler := NewHandler(Services{Payments: adminapp.NewPaymentService(stub)})
+	for _, test := range []struct {
+		target string
+		serve  http.HandlerFunc
+	}{
+		{target: "/settlements?view=all&q=Xyrel", serve: handler.Settlements},
+		{target: "/wallet-ledger?q=Xyrel", serve: handler.WalletLedger},
+	} {
+		stub.query = domain.ListQuery{}
+		recorder := httptest.NewRecorder()
+		test.serve(recorder, httptest.NewRequest(http.MethodGet, test.target, nil))
+		if recorder.Code != http.StatusOK || stub.query.Search != "Xyrel" {
+			t.Fatalf("%s status = %d, query = %+v", test.target, recorder.Code, stub.query)
+		}
+		if !strings.Contains(recorder.Body.String(), `"next_cursor":""`) {
+			t.Fatalf("%s body = %s", test.target, recorder.Body.String())
+		}
+	}
+	recorder := httptest.NewRecorder()
+	handler.WalletLedger(recorder, httptest.NewRequest(http.MethodGet, "/wallet-ledger?cursor=bad", nil))
+	if recorder.Code != http.StatusBadRequest {
+		t.Fatalf("bad cursor status = %d", recorder.Code)
 	}
 }

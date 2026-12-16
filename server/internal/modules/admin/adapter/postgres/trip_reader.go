@@ -68,13 +68,18 @@ func (reader *StatsReader) Trips(
 	ctx context.Context,
 	view domain.TripView,
 	rideID int,
+	query domain.ListQuery,
 	limit int,
 ) ([]domain.Trip, error) {
 	if err := reader.validate(); err != nil {
 		return nil, err
 	}
+	cursorAt, cursorID := listCursorParams(query)
 	params := databasepostgres.ListAdminTripsParams{
 		View:     string(view),
+		CursorAt: cursorAt,
+		CursorID: cursorID,
+		Search:   query.SearchPattern(),
 		RowLimit: int32(min(limit, adminapp.TripListLimit+1)),
 	}
 	if rideID > 0 {

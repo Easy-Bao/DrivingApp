@@ -22,14 +22,18 @@ func listQueryFromRequest(w http.ResponseWriter, r *http.Request) (domain.ListQu
 	return domain.ListQuery{}, false
 }
 
-func writeListPage[T, R any](w http.ResponseWriter, page domain.ListPage[T], toResponse func(T) R) {
+func listPageBody[T, R any](page domain.ListPage[T], toResponse func(T) R) map[string]any {
 	items := make([]R, 0, len(page.Items))
 	for _, item := range page.Items {
 		items = append(items, toResponse(item))
 	}
-	response.JSON(w, http.StatusOK, map[string]any{
+	return map[string]any{
 		"items":       items,
 		"has_more":    page.HasMore(),
 		"next_cursor": page.NextCursor,
-	})
+	}
+}
+
+func writeListPage[T, R any](w http.ResponseWriter, page domain.ListPage[T], toResponse func(T) R) {
+	response.JSON(w, http.StatusOK, listPageBody(page, toResponse))
 }

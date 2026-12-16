@@ -19,13 +19,18 @@ func (reader *StatsReader) Settlements(
 	ctx context.Context,
 	view domain.SettlementView,
 	settlementID int,
+	query domain.ListQuery,
 	limit int,
 ) ([]domain.Settlement, error) {
 	if err := reader.validate(); err != nil {
 		return nil, err
 	}
+	cursorAt, cursorID := listCursorParams(query)
 	params := databasepostgres.ListAdminSettlementsParams{
 		View:     string(view),
+		CursorAt: cursorAt,
+		CursorID: cursorID,
+		Search:   query.SearchPattern(),
 		RowLimit: int32(min(limit, adminapp.PaymentListLimit+1)),
 	}
 	if settlementID > 0 {
@@ -101,11 +106,21 @@ func (reader *StatsReader) ResolveSettlement(
 	return domain.ErrSettlementNotResolvable
 }
 
-func (reader *StatsReader) WalletLedger(ctx context.Context, limit int) ([]domain.WalletLedgerEntry, error) {
+func (reader *StatsReader) WalletLedger(
+	ctx context.Context,
+	query domain.ListQuery,
+	limit int,
+) ([]domain.WalletLedgerEntry, error) {
 	if err := reader.validate(); err != nil {
 		return nil, err
 	}
-	rows, err := reader.queries.ListAdminWalletLedger(ctx, int32(min(limit, adminapp.PaymentListLimit+1)))
+	cursorAt, cursorID := listCursorParams(query)
+	rows, err := reader.queries.ListAdminWalletLedger(ctx, databasepostgres.ListAdminWalletLedgerParams{
+		CursorAt: cursorAt,
+		CursorID: cursorID,
+		Search:   query.SearchPattern(),
+		RowLimit: int32(min(limit, adminapp.PaymentListLimit+1)),
+	})
 	if err != nil {
 		return nil, fmt.Errorf("read wallet ledger: %w", err)
 	}

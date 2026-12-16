@@ -105,16 +105,18 @@ func (handler *Handler) Settlements(w http.ResponseWriter, r *http.Request) {
 		response.Error(w, http.StatusBadRequest, "view must be all or attention")
 		return
 	}
-	settlements, hasMore, err := handler.payments.Settlements(r.Context(), view)
+	query, ok := listQueryFromRequest(w, r)
+	if !ok {
+		return
+	}
+	page, err := handler.payments.Settlements(r.Context(), view, query)
 	if err != nil {
 		writePaymentError(w, err)
 		return
 	}
-	items := make([]settlementResponse, 0, len(settlements))
-	for _, settlement := range settlements {
-		items = append(items, newSettlement(settlement))
-	}
-	response.JSON(w, http.StatusOK, map[string]any{"view": view, "items": items, "has_more": hasMore})
+	body := listPageBody(page, newSettlement)
+	body["view"] = view
+	response.JSON(w, http.StatusOK, body)
 }
 
 func (handler *Handler) Settlement(w http.ResponseWriter, r *http.Request) {
@@ -163,14 +165,17 @@ func (handler *Handler) WalletLedger(w http.ResponseWriter, r *http.Request) {
 	if !handler.paymentsReady(w) {
 		return
 	}
-	entries, hasMore, err := handler.payments.WalletLedger(r.Context())
+	query, ok := listQueryFromRequest(w, r)
+	if !ok {
+		return
+	}
+	page, err := handler.payments.WalletLedger(r.Context(), query)
 	if err != nil {
 		writePaymentError(w, err)
 		return
 	}
-	items := make([]map[string]any, 0, len(entries))
-	for _, entry := range entries {
-		items = append(items, map[string]any{
+	writeListPage(w, page, func(entry domain.WalletLedgerEntry) map[string]any {
+		return map[string]any{
 			"id":                entry.ID,
 			"driver_id":         entry.DriverID,
 			"driver_name":       entry.DriverName,
@@ -180,9 +185,8 @@ func (handler *Handler) WalletLedger(w http.ResponseWriter, r *http.Request) {
 			"commission_amount": entry.CommissionAmount,
 			"kind":              entry.Kind,
 			"created_at":        entry.CreatedAt.UTC().Format(time.RFC3339),
-		})
-	}
-	response.JSON(w, http.StatusOK, map[string]any{"items": items, "has_more": hasMore})
+		}
+	})
 }
 
 func (handler *Handler) DriverEarnings(w http.ResponseWriter, r *http.Request) {

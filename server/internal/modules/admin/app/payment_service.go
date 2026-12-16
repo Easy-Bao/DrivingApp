@@ -11,9 +11,9 @@ import (
 const PaymentListLimit = 200
 
 type PaymentStore interface {
-	Settlements(ctx context.Context, view domain.SettlementView, settlementID int, limit int) ([]domain.Settlement, error)
+	Settlements(ctx context.Context, view domain.SettlementView, settlementID int, query domain.ListQuery, limit int) ([]domain.Settlement, error)
 	ResolveSettlement(ctx context.Context, settlementID, adminID int, resolution, note string, at time.Time) error
-	WalletLedger(ctx context.Context, limit int) ([]domain.WalletLedgerEntry, error)
+	WalletLedger(ctx context.Context, query domain.ListQuery, limit int) ([]domain.WalletLedgerEntry, error)
 	DriverEarnings(ctx context.Context, limit int) ([]domain.DriverEarnings, error)
 }
 
@@ -41,20 +41,22 @@ func trimPage[T any](items []T, limit int) ([]T, bool) {
 func (service *PaymentService) Settlements(
 	ctx context.Context,
 	view domain.SettlementView,
-) ([]domain.Settlement, bool, error) {
-	settlements, err := service.store.Settlements(ctx, view, 0, PaymentListLimit+1)
+	query domain.ListQuery,
+) (domain.ListPage[domain.Settlement], error) {
+	settlements, err := service.store.Settlements(ctx, view, 0, query, PaymentListLimit+1)
 	if err != nil {
-		return nil, false, fmt.Errorf("list settlements: %w", err)
+		return domain.ListPage[domain.Settlement]{}, fmt.Errorf("list settlements: %w", err)
 	}
-	items, more := trimPage(settlements, PaymentListLimit)
-	return items, more, nil
+	return domain.NewListPage(settlements, PaymentListLimit, func(settlement domain.Settlement) domain.ListCursor {
+		return domain.ListCursor{At: settlement.CreatedAt, ID: int64(settlement.ID)}
+	}), nil
 }
 
 func (service *PaymentService) Settlement(ctx context.Context, settlementID int) (domain.Settlement, error) {
 	if settlementID <= 0 {
 		return domain.Settlement{}, domain.ErrSettlementNotFound
 	}
-	settlements, err := service.store.Settlements(ctx, domain.SettlementViewAll, settlementID, 1)
+	settlements, err := service.store.Settlements(ctx, domain.SettlementViewAll, settlementID, domain.ListQuery{}, 1)
 	if err != nil {
 		return domain.Settlement{}, fmt.Errorf("load settlement: %w", err)
 	}
@@ -84,13 +86,17 @@ func (service *PaymentService) ResolveSettlement(
 	return nil
 }
 
-func (service *PaymentService) WalletLedger(ctx context.Context) ([]domain.WalletLedgerEntry, bool, error) {
-	entries, err := service.store.WalletLedger(ctx, PaymentListLimit+1)
+func (service *PaymentService) WalletLedger(
+	ctx context.Context,
+	query domain.ListQuery,
+) (domain.ListPage[domain.WalletLedgerEntry], error) {
+	entries, err := service.store.WalletLedger(ctx, query, PaymentListLimit+1)
 	if err != nil {
-		return nil, false, fmt.Errorf("list wallet ledger: %w", err)
+		return domain.ListPage[domain.WalletLedgerEntry]{}, fmt.Errorf("list wallet ledger: %w", err)
 	}
-	items, more := trimPage(entries, PaymentListLimit)
-	return items, more, nil
+	return domain.NewListPage(entries, PaymentListLimit, func(entry domain.WalletLedgerEntry) domain.ListCursor {
+		return domain.ListCursor{At: entry.CreatedAt, ID: int64(entry.ID)}
+	}), nil
 }
 
 func (service *PaymentService) DriverEarnings(ctx context.Context) ([]domain.DriverEarnings, bool, error) {

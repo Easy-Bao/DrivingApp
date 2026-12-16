@@ -43,6 +43,19 @@ WHERE (sqlc.narg(settlement_id)::int IS NULL OR settlement.id = sqlc.narg(settle
           AND review.settlement_id IS NULL
       )
   )
+  AND (
+      sqlc.narg(cursor_at)::timestamptz IS NULL
+      OR (settlement.created_at, settlement.id) < (sqlc.narg(cursor_at)::timestamptz, sqlc.narg(cursor_id)::bigint)
+  )
+  AND (
+      sqlc.arg(search)::text = ''
+      OR ride.booking_reference ILIKE sqlc.arg(search)::text
+      OR COALESCE(NULLIF(ride.driver_name, ''), driver.name, '') ILIKE sqlc.arg(search)::text
+      OR COALESCE(driver.phone, '') ILIKE sqlc.arg(search)::text
+      OR COALESCE(ride.plate_number, '') ILIKE sqlc.arg(search)::text
+      OR COALESCE(passenger.name, '') ILIKE sqlc.arg(search)::text
+      OR passenger.phone ILIKE sqlc.arg(search)::text
+  )
 ORDER BY settlement.created_at DESC, settlement.id DESC
 LIMIT sqlc.arg(row_limit)::int;
 
@@ -78,6 +91,16 @@ SELECT
 FROM wallet_ledgers AS ledger
 JOIN users AS driver ON driver.id = ledger.driver_id
 JOIN rides AS ride ON ride.id = ledger.ride_id
+WHERE (
+      sqlc.narg(cursor_at)::timestamptz IS NULL
+      OR (ledger.created_at, ledger.id) < (sqlc.narg(cursor_at)::timestamptz, sqlc.narg(cursor_id)::bigint)
+  )
+  AND (
+      sqlc.arg(search)::text = ''
+      OR COALESCE(driver.name, '') ILIKE sqlc.arg(search)::text
+      OR ride.booking_reference ILIKE sqlc.arg(search)::text
+      OR ledger.kind ILIKE sqlc.arg(search)::text
+  )
 ORDER BY ledger.created_at DESC, ledger.id DESC
 LIMIT sqlc.arg(row_limit)::int;
 

@@ -280,14 +280,30 @@ WHERE ($1::int IS NULL OR ride.id = $1::int)
       )
       OR ($2::text = 'cancelled' AND ride.status = 'cancelled')
   )
+  AND (
+      $3::timestamptz IS NULL
+      OR (ride.created_at, ride.id) < ($3::timestamptz, $4::bigint)
+  )
+  AND (
+      $5::text = ''
+      OR ride.booking_reference ILIKE $5::text
+      OR COALESCE(passenger.name, '') ILIKE $5::text
+      OR passenger.phone ILIKE $5::text
+      OR COALESCE(NULLIF(ride.driver_name, ''), driver.name, '') ILIKE $5::text
+      OR COALESCE(driver.phone, '') ILIKE $5::text
+      OR COALESCE(ride.plate_number, '') ILIKE $5::text
+  )
 ORDER BY ride.created_at DESC, ride.id DESC
-LIMIT $3::int
+LIMIT $6::int
 `
 
 type ListAdminTripsParams struct {
-	RideID   pgtype.Int4 `db:"ride_id"`
-	View     string      `db:"view"`
-	RowLimit int32       `db:"row_limit"`
+	RideID   pgtype.Int4        `db:"ride_id"`
+	View     string             `db:"view"`
+	CursorAt pgtype.Timestamptz `db:"cursor_at"`
+	CursorID pgtype.Int8        `db:"cursor_id"`
+	Search   string             `db:"search"`
+	RowLimit int32              `db:"row_limit"`
 }
 
 type ListAdminTripsRow struct {
@@ -321,7 +337,14 @@ type ListAdminTripsRow struct {
 }
 
 func (q *Queries) ListAdminTrips(ctx context.Context, arg ListAdminTripsParams) ([]ListAdminTripsRow, error) {
-	rows, err := q.db.Query(ctx, listAdminTrips, arg.RideID, arg.View, arg.RowLimit)
+	rows, err := q.db.Query(ctx, listAdminTrips,
+		arg.RideID,
+		arg.View,
+		arg.CursorAt,
+		arg.CursorID,
+		arg.Search,
+		arg.RowLimit,
+	)
 	if err != nil {
 		return nil, err
 	}

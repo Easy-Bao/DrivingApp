@@ -2,6 +2,7 @@ package http
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -18,10 +19,12 @@ type tripReaderStub struct {
 	bidView domain.BidSessionView
 	now     time.Time
 	limit   int
+	query   domain.ListQuery
 }
 
-func (stub *tripReaderStub) Trips(_ context.Context, view domain.TripView, rideID int, limit int) ([]domain.Trip, error) {
+func (stub *tripReaderStub) Trips(_ context.Context, view domain.TripView, rideID int, query domain.ListQuery, limit int) ([]domain.Trip, error) {
 	stub.views = append(stub.views, view)
+	stub.query = query
 	stub.limit = limit
 	if rideID == 404 {
 		return nil, nil
@@ -94,5 +97,30 @@ func TestTripAndBiddingEndpoints(t *testing.T) {
 	if bids.Code != http.StatusOK || stub.bidView != domain.BidSessionViewOpen || !stub.now.Equal(now) ||
 		!strings.Contains(bids.Body.String(), `"offers":[{"id":9,"driver_id":0,"driver_name":"Brandon"`) {
 		t.Fatalf("bids = %d %s", bids.Code, bids.Body.String())
+	}
+}
+
+func TestTripListPassesSearchAndCursorAndKeepsView(t *testing.T) {
+	stub := &tripReaderStub{}
+	handler := NewHandler(Services{Trips: adminapp.NewTripService(stub)})
+	cursor := domain.ListCursor{At: time.Date(2026, 12, 15, 0, 0, 0, 0, time.UTC), ID: 90}.String()
+	recorder := httptest.NewRecorder()
+	handler.Trips(recorder, httptest.NewRequest(http.MethodGet, "/trips?view=cancelled&q=7016&cursor="+cursor, nil))
+	if recorder.Code != http.StatusOK {
+		t.Fatalf("status = %d, body = %s", recorder.Code, recorder.Body.String())
+	}
+	if stub.query.Search != "7016" || stub.query.After == nil || stub.query.After.ID != 90 {
+		t.Fatalf("query = %+v", stub.query)
+	}
+	var body struct {
+		View       string `json:"view"`
+		HasMore    bool   `json:"has_more"`
+		NextCursor string `json:"next_cursor"`
+	}
+	if err := json.Unmarshal(recorder.Body.Bytes(), &body); err != nil {
+		t.Fatal(err)
+	}
+	if body.View != "cancelled" || body.HasMore || body.NextCursor != "" {
+		t.Fatalf("body = %+v", body)
 	}
 }

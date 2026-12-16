@@ -151,14 +151,30 @@ WHERE ($1::int IS NULL OR settlement.id = $1::int)
           AND review.settlement_id IS NULL
       )
   )
+  AND (
+      $3::timestamptz IS NULL
+      OR (settlement.created_at, settlement.id) < ($3::timestamptz, $4::bigint)
+  )
+  AND (
+      $5::text = ''
+      OR ride.booking_reference ILIKE $5::text
+      OR COALESCE(NULLIF(ride.driver_name, ''), driver.name, '') ILIKE $5::text
+      OR COALESCE(driver.phone, '') ILIKE $5::text
+      OR COALESCE(ride.plate_number, '') ILIKE $5::text
+      OR COALESCE(passenger.name, '') ILIKE $5::text
+      OR passenger.phone ILIKE $5::text
+  )
 ORDER BY settlement.created_at DESC, settlement.id DESC
-LIMIT $3::int
+LIMIT $6::int
 `
 
 type ListAdminSettlementsParams struct {
-	SettlementID pgtype.Int4 `db:"settlement_id"`
-	View         string      `db:"view"`
-	RowLimit     int32       `db:"row_limit"`
+	SettlementID pgtype.Int4        `db:"settlement_id"`
+	View         string             `db:"view"`
+	CursorAt     pgtype.Timestamptz `db:"cursor_at"`
+	CursorID     pgtype.Int8        `db:"cursor_id"`
+	Search       string             `db:"search"`
+	RowLimit     int32              `db:"row_limit"`
 }
 
 type ListAdminSettlementsRow struct {
@@ -192,7 +208,14 @@ type ListAdminSettlementsRow struct {
 }
 
 func (q *Queries) ListAdminSettlements(ctx context.Context, arg ListAdminSettlementsParams) ([]ListAdminSettlementsRow, error) {
-	rows, err := q.db.Query(ctx, listAdminSettlements, arg.SettlementID, arg.View, arg.RowLimit)
+	rows, err := q.db.Query(ctx, listAdminSettlements,
+		arg.SettlementID,
+		arg.View,
+		arg.CursorAt,
+		arg.CursorID,
+		arg.Search,
+		arg.RowLimit,
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -253,9 +276,26 @@ SELECT
 FROM wallet_ledgers AS ledger
 JOIN users AS driver ON driver.id = ledger.driver_id
 JOIN rides AS ride ON ride.id = ledger.ride_id
+WHERE (
+      $1::timestamptz IS NULL
+      OR (ledger.created_at, ledger.id) < ($1::timestamptz, $2::bigint)
+  )
+  AND (
+      $3::text = ''
+      OR COALESCE(driver.name, '') ILIKE $3::text
+      OR ride.booking_reference ILIKE $3::text
+      OR ledger.kind ILIKE $3::text
+  )
 ORDER BY ledger.created_at DESC, ledger.id DESC
-LIMIT $1::int
+LIMIT $4::int
 `
+
+type ListAdminWalletLedgerParams struct {
+	CursorAt pgtype.Timestamptz `db:"cursor_at"`
+	CursorID pgtype.Int8        `db:"cursor_id"`
+	Search   string             `db:"search"`
+	RowLimit int32              `db:"row_limit"`
+}
 
 type ListAdminWalletLedgerRow struct {
 	ID               int32              `db:"id"`
@@ -269,8 +309,13 @@ type ListAdminWalletLedgerRow struct {
 	CreatedAt        pgtype.Timestamptz `db:"created_at"`
 }
 
-func (q *Queries) ListAdminWalletLedger(ctx context.Context, rowLimit int32) ([]ListAdminWalletLedgerRow, error) {
-	rows, err := q.db.Query(ctx, listAdminWalletLedger, rowLimit)
+func (q *Queries) ListAdminWalletLedger(ctx context.Context, arg ListAdminWalletLedgerParams) ([]ListAdminWalletLedgerRow, error) {
+	rows, err := q.db.Query(ctx, listAdminWalletLedger,
+		arg.CursorAt,
+		arg.CursorID,
+		arg.Search,
+		arg.RowLimit,
+	)
 	if err != nil {
 		return nil, err
 	}
