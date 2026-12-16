@@ -19,6 +19,7 @@ type Store struct {
 	queries                    *databasepostgres.Queries
 	logger                     *slog.Logger
 	platformCommissionBPS      int64
+	commissionSource           func() int64
 	onlinePresenceMaxAge       time.Duration
 	allowUnverifiedTestDrivers bool
 }
@@ -27,6 +28,7 @@ type StoreConfig struct {
 	Pool                       *pgxpool.Pool
 	Logger                     *slog.Logger
 	PlatformCommissionBPS      int64
+	CommissionSource           func() int64
 	OnlinePresenceMaxAge       time.Duration
 	AllowUnverifiedTestDrivers bool
 }
@@ -50,9 +52,17 @@ func NewStore(config StoreConfig) (*Store, error) {
 		queries:                    databasepostgres.New(config.Pool),
 		logger:                     logger,
 		platformCommissionBPS:      config.PlatformCommissionBPS,
+		commissionSource:           config.CommissionSource,
 		onlinePresenceMaxAge:       onlinePresenceMaxAge,
 		allowUnverifiedTestDrivers: config.AllowUnverifiedTestDrivers,
 	}, nil
+}
+
+func (store *Store) commissionBPS() int64 {
+	if store.commissionSource != nil {
+		return store.commissionSource()
+	}
+	return store.platformCommissionBPS
 }
 
 func (store *Store) onlinePresenceCutoff() pgtype.Timestamptz {

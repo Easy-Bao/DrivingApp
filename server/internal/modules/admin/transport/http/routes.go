@@ -58,6 +58,8 @@ func (router *Router) RegisterRoutes(mux chi.Router) {
 	admin.Post(api.V1Prefix+"/admin/reviews/{id}/hide", router.handler.HideReviewComment)
 	admin.Post(api.V1Prefix+"/admin/reviews/{id}/restore", router.handler.RestoreReviewComment)
 	admin.Get(api.V1Prefix+"/admin/reports/{report}", router.handler.Report)
+	admin.Get(api.V1Prefix+"/admin/pricing", router.handler.Pricing)
+	admin.Put(api.V1Prefix+"/admin/pricing", router.handler.UpdatePricing)
 	admin.Post(api.V1Prefix+"/admin/drivers/{id}/suspend", router.handler.suspend(domain.ManagedDriverRole))
 	admin.Post(api.V1Prefix+"/admin/drivers/{id}/reactivate", router.handler.reactivate(domain.ManagedDriverRole))
 	admin.Post(api.V1Prefix+"/admin/riders/{id}/suspend", router.handler.suspend(domain.ManagedRiderRole))

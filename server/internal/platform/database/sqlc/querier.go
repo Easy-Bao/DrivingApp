@@ -83,6 +83,7 @@ type Querier interface {
 	GetPassengerProfileByUserID(ctx context.Context, userID int32) (GetPassengerProfileByUserIDRow, error)
 	GetPassengerProfileByUserIDFull(ctx context.Context, userID int32) (PassengerProfile, error)
 	GetPassengerReviewByRide(ctx context.Context, rideID int32) (PassengerReview, error)
+	GetPricingSettings(ctx context.Context) (GetPricingSettingsRow, error)
 	GetPrivateObjectByStorageKey(ctx context.Context, storageKey string) (GetPrivateObjectByStorageKeyRow, error)
 	GetReviewByRide(ctx context.Context, rideID pgtype.Int4) (Review, error)
 	GetReviewComment(ctx context.Context, reviewID int32) (string, error)
@@ -199,6 +200,7 @@ type Querier interface {
 	RevokeRefreshSessionFamilyByTokenHash(ctx context.Context, arg RevokeRefreshSessionFamilyByTokenHashParams) (int64, error)
 	RevokeUserRefreshSessions(ctx context.Context, arg RevokeUserRefreshSessionsParams) error
 	RideExists(ctx context.Context, rideID int32) (bool, error)
+	SavePricingSettings(ctx context.Context, arg SavePricingSettingsParams) (pgtype.Timestamptz, error)
 	SetPrivateObjectExternalStorageKey(ctx context.Context, arg SetPrivateObjectExternalStorageKeyParams) (int64, error)
 	SetPrivateObjectExternalStorageVerifiedAt(ctx context.Context, arg SetPrivateObjectExternalStorageVerifiedAtParams) (int64, error)
 	SettlementExists(ctx context.Context, settlementID int32) (bool, error)

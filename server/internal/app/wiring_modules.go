@@ -7,6 +7,7 @@ import (
 	"strconv"
 
 	adminapp "github.com/Easy-Bao/DrivingApp/server/internal/modules/admin/app"
+	admindomain "github.com/Easy-Bao/DrivingApp/server/internal/modules/admin/domain"
 	adminhttp "github.com/Easy-Bao/DrivingApp/server/internal/modules/admin/transport/http"
 	"github.com/Easy-Bao/DrivingApp/server/internal/modules/auth/adapter/email"
 	authredis "github.com/Easy-Bao/DrivingApp/server/internal/modules/auth/adapter/redis"
@@ -62,6 +63,9 @@ type applicationModules struct {
 
 func buildApplicationModules(dependencies httpRouterDependencies) applicationModules {
 	config := dependencies.config
+	if dependencies.pricingSource == nil {
+		dependencies.pricingSource = rideapplication.NewPricingSource(config.Pricing, nil)
+	}
 	redisClient := dependencies.redisClient
 	applicationLogger := dependencies.applicationLogger
 	authStore := dependencies.authStore
@@ -241,6 +245,7 @@ func buildApplicationModules(dependencies httpRouterDependencies) applicationMod
 			DriverStats:       rideStore,
 			SafetyReports:     rideStore,
 			PricingConfig:     config.Pricing,
+			Pricing:           dependencies.pricingSource,
 			EventPublisher:    rideEventPublisher,
 			LifecycleConfig:   config.RideLifecycle,
 			DriverLocation: rideapplication.DriverLocationReaderFunc(
@@ -293,7 +298,7 @@ func buildApplicationModules(dependencies httpRouterDependencies) applicationMod
 			}, nil
 		},
 		CalculateFare: func(query dispatchapplication.FareQuery) int64 {
-			return config.Pricing.FareAmount(rideapplication.FareQuery{
+			return dependencies.pricingSource.Current().FareAmount(rideapplication.FareQuery{
 				DistanceKm:      query.DistanceKm,
 				DurationMinutes: query.DurationMinutes,
 				PickupLatitude:  &query.PickupLatitude,
@@ -335,6 +340,16 @@ func buildApplicationModules(dependencies httpRouterDependencies) applicationMod
 			Payments:     adminapp.NewPaymentService(statsReader),
 			Reviews:      adminapp.NewReviewService(statsReader),
 			Reports:      adminapp.NewReportService(statsReader, config.ReportingLocation),
+			Pricing: adminapp.NewPricingService(
+				adminPricingManager{source: dependencies.pricingSource},
+				admindomain.OperationalSettings{
+					PassengerWait:        config.RideLifecycle.PassengerWaitDuration,
+					DriverLocationMaxAge: config.RideLifecycle.DriverLocationMaxAge,
+					ArrivalRadiusMeters:  config.RideLifecycle.ArrivalRadiusMeters,
+					BidSessionDuration:   config.Bidding.SessionDuration,
+					ReportingTimezone:    config.ReportingLocation.String(),
+				},
+			),
 		},
 		Verifier:   verifier,
 		Authorizer: adminAuthorizer,

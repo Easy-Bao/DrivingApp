@@ -151,6 +151,13 @@ type PassengerReview struct {
 	CreatedAt   pgtype.Timestamptz `db:"created_at"`
 }
 
+type PricingSetting struct {
+	ID        int16              `db:"id"`
+	Config    []byte             `db:"config"`
+	UpdatedBy pgtype.Int4        `db:"updated_by"`
+	UpdatedAt pgtype.Timestamptz `db:"updated_at"`
+}
+
 type PrivateObject struct {
 	ID                 int64              `db:"id"`
 	StorageKey         string             `db:"storage_key"`

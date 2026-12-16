@@ -67,6 +67,7 @@ type httpRouterDependencies struct {
 	sessionStore       authapp.SessionStore
 	rideStore          rideRuntimeStore
 	dispatchStore      dispatchRuntimeStore
+	pricingSource      *rideapplication.PricingSource
 	reviewStore        reviewapplication.ReviewRepository
 	profileStore       profileRuntimeStore
 	statsReader        adminapp.Store

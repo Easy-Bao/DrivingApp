@@ -181,7 +181,7 @@ func (repository *Store) AcceptOffer(
 		session,
 		profile,
 		offer,
-		repository.platformCommissionBPS,
+		repository.commissionBPS(),
 	)
 	if err != nil {
 		return dispatchapp.OfferAcceptance{}, err

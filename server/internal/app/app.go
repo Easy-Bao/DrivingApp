@@ -19,6 +19,7 @@ import (
 	documentpostgres "github.com/Easy-Bao/DrivingApp/server/internal/modules/driver/adapter/postgres"
 	reviewpostgres "github.com/Easy-Bao/DrivingApp/server/internal/modules/review/adapter/postgres"
 	ridepostgres "github.com/Easy-Bao/DrivingApp/server/internal/modules/ride/adapter/postgres"
+	rideapplication "github.com/Easy-Bao/DrivingApp/server/internal/modules/ride/app"
 	userpostgres "github.com/Easy-Bao/DrivingApp/server/internal/modules/user/adapter/postgres"
 	"github.com/Easy-Bao/DrivingApp/server/internal/platform/database"
 	"github.com/Easy-Bao/DrivingApp/server/internal/platform/httpx/middleware"
@@ -34,6 +35,7 @@ const (
 	_defaultSweepBidInterval     = 10 * time.Second
 	_defaultSweepDriverInterval  = 5 * time.Second
 	_defaultSweepObjectInterval  = time.Hour
+	_defaultPricingRefresh       = 30 * time.Second
 	_objectSweepTimeout          = 2 * time.Minute
 	_defaultBackgroundTimeout    = 10 * time.Second
 )
@@ -54,6 +56,7 @@ type Application struct {
 	sweepDriverInterval  time.Duration
 	sweepPrivateObjects  func(context.Context) (int64, error)
 	sweepObjectInterval  time.Duration
+	refreshPricing       func(context.Context) (int64, error)
 	logger               *slog.Logger
 }
 
@@ -134,11 +137,20 @@ func New(ctx context.Context, config Config) (*Application, error) {
 	if err != nil {
 		return nil, fmt.Errorf("create profile store: %w", err)
 	}
+	pricingStore, err := ridepostgres.NewPricingStore(postgresPool)
+	if err != nil {
+		return nil, fmt.Errorf("create pricing store: %w", err)
+	}
+	pricingSource := rideapplication.NewPricingSource(config.Pricing, pricingStore)
+	if err := pricingSource.Refresh(ctx); err != nil {
+		applicationLogger.Warn("load saved pricing failed; using default pricing", "error", err)
+	}
 	rideStore, err := ridepostgres.NewRideRepository(
 		ridepostgres.RideRepositoryConfig{
 			Pool:                       postgresPool,
 			Logger:                     applicationLogger,
 			PlatformCommissionBPS:      config.Pricing.PlatformCommissionBPS,
+			CommissionSource:           pricingSource.CommissionBPS,
 			OnlinePresenceMaxAge:       config.RideLifecycle.DriverLocationMaxAge,
 			AllowUnverifiedTestDrivers: config.AllowUnverifiedTestDrivers,
 		},
@@ -150,6 +162,7 @@ func New(ctx context.Context, config Config) (*Application, error) {
 		Pool:                       postgresPool,
 		Logger:                     applicationLogger,
 		PlatformCommissionBPS:      config.Pricing.PlatformCommissionBPS,
+		CommissionSource:           pricingSource.CommissionBPS,
 		OnlinePresenceMaxAge:       config.RideLifecycle.DriverLocationMaxAge,
 		AllowUnverifiedTestDrivers: config.AllowUnverifiedTestDrivers,
 	})
@@ -197,6 +210,7 @@ func New(ctx context.Context, config Config) (*Application, error) {
 		sessionStore:       sessionStore,
 		rideStore:          rideStore,
 		dispatchStore:      dispatchStore,
+		pricingSource:      pricingSource,
 		reviewStore:        reviewStore,
 		profileStore:       profileStore,
 		statsReader:        statsReader,
@@ -245,7 +259,10 @@ func New(ctx context.Context, config Config) (*Application, error) {
 		sweepDriverInterval:  _defaultSweepDriverInterval,
 		sweepPrivateObjects:  privateObjectStore.SweepOrphans,
 		sweepObjectInterval:  _defaultSweepObjectInterval,
-		logger:               applicationLogger,
+		refreshPricing: func(taskCtx context.Context) (int64, error) {
+			return 0, pricingSource.Refresh(taskCtx)
+		},
+		logger: applicationLogger,
 	}
 	closePostgresPool = false
 	closeRedis = false
@@ -345,6 +362,15 @@ func (application *Application) Run(ctx context.Context) error {
 		_objectSweepTimeout,
 		application.sweepPrivateObjects,
 	)
+	refreshPricingDone := startPeriodicTask(
+		monitorContext,
+		applicationLogger,
+		"refresh pricing",
+		_defaultPricingRefresh,
+		_defaultPricingRefresh,
+		_defaultBackgroundTimeout,
+		application.refreshPricing,
+	)
 	defer func() {
 		stopMonitoring()
 		<-monitorDone
@@ -353,6 +379,7 @@ func (application *Application) Run(ctx context.Context) error {
 		<-sweepBidsDone
 		<-sweepDriversDone
 		<-sweepObjectsDone
+		<-refreshPricingDone
 	}()
 
 	serverErrors := make(chan error, 1)

@@ -31,7 +31,7 @@ type Service struct {
 	driverStats       DriverStatisticsReader
 	safetyReports     SafetyReportStore
 	routeCalculator   RouteProvider
-	pricingConfig     PricingConfig
+	pricing           *PricingSource
 	eventPublisher    EventPublisher
 	bookingService    *BookingService
 	lifecycleService  *LifecycleService
@@ -53,6 +53,7 @@ type Dependencies struct {
 	DriverStats       DriverStatisticsReader
 	SafetyReports     SafetyReportStore
 	PricingConfig     PricingConfig
+	Pricing           *PricingSource
 	EventPublisher    EventPublisher
 	LifecycleConfig   LifecycleConfig
 	DriverLocation    DriverLocationReader
@@ -62,7 +63,10 @@ func NewService(
 	dependencies Dependencies,
 	options ...Option,
 ) *Service {
-	pricingConfig := dependencies.PricingConfig
+	pricing := dependencies.Pricing
+	if pricing == nil {
+		pricing = NewPricingSource(dependencies.PricingConfig, nil)
+	}
 	service := &Service{
 		repository:        dependencies.Repository,
 		counterparties:    dependencies.Counterparties,
@@ -72,7 +76,7 @@ func NewService(
 		driverEarnings:    dependencies.DriverEarnings,
 		driverStats:       dependencies.DriverStats,
 		safetyReports:     dependencies.SafetyReports,
-		pricingConfig:     pricingConfig,
+		pricing:           pricing,
 		eventPublisher:    dependencies.EventPublisher,
 		reportingLocation: _defaultReportingLocation,
 		logger:            slog.Default(),
@@ -86,7 +90,7 @@ func NewService(
 		Writer:            dependencies.Repository,
 		ActiveRideChecker: dependencies.ActiveRideChecker,
 		ResolveRoute:      service.authoritativeRoute,
-		CalculateFare:     pricingConfig.FareAmount,
+		CalculateFare:     func(query FareQuery) int64 { return pricing.Current().FareAmount(query) },
 		PublishRide:       service.publishRide,
 		HasRouteProvider:  service.routeCalculator != nil,
 	})
@@ -118,7 +122,7 @@ func (service *Service) log() *slog.Logger {
 }
 
 func (service *Service) PricingConfig() PricingConfig {
-	return service.pricingConfig
+	return service.pricing.Current()
 }
 func (service *Service) CreateRide(ctx context.Context, passengerID int, fareAmount int64) (domain.Ride, error) {
 	return service.bookingService.Create(ctx, passengerID, fareAmount)
@@ -318,7 +322,7 @@ func (service *Service) MarkPassengerNoShow(
 }
 
 func (service *Service) CalculateFare(distanceKm, durationMinutes float64) int64 {
-	return service.pricingConfig.FareAmount(FareQuery{DistanceKm: distanceKm, DurationMinutes: durationMinutes})
+	return service.PricingConfig().FareAmount(FareQuery{DistanceKm: distanceKm, DurationMinutes: durationMinutes})
 }
 
 func validateTrip(
