@@ -4,6 +4,7 @@ import (
 	"errors"
 	"net/http"
 	"strconv"
+	"time"
 
 	application "github.com/Easy-Bao/DrivingApp/server/internal/modules/ride/app"
 	"github.com/Easy-Bao/DrivingApp/server/internal/modules/ride/domain"
@@ -60,6 +61,9 @@ func (handler *Handler) CreateRide(w http.ResponseWriter, r *http.Request) {
 	}
 	ride, err := handler.service.CreateRideWithDetails(r.Context(), domainRide(passengerID, input))
 	if err != nil {
+		if writeBookingPaused(w, err, time.Now()) {
+			return
+		}
 		response.Error(w, rideErrorStatus(err), safeRideError(err))
 		return
 	}

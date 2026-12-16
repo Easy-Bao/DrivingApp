@@ -276,6 +276,7 @@ type Ride struct {
 	CancellationDetails        string             `db:"cancellation_details"`
 	BidSessionID               pgtype.Int4        `db:"bid_session_id"`
 	PaymentMethod              string             `db:"payment_method"`
+	AcceptedAt                 pgtype.Timestamptz `db:"accepted_at"`
 }
 
 type RideEmergencyReview struct {

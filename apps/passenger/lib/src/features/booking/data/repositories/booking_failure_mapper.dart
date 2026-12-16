@@ -1,5 +1,21 @@
 import 'package:dio/dio.dart';
 import 'package:foundation/foundation.dart';
+import 'package:passenger/src/features/booking/domain/failures/booking_failures.dart';
+
+const bookingPausedCode = 'booking_paused';
+
+BookingPausedFailure? bookingPausedFailureFrom(Object error) {
+  if (error is! DioException) return null;
+  final response = error.response;
+  if (response?.statusCode != 403) return null;
+  final data = response?.data;
+  if (data is! Map || data['code'] != bookingPausedCode) return null;
+  final message = data['message'];
+  if (message is String && message.trim().isNotEmpty) {
+    return BookingPausedFailure(message.trim());
+  }
+  return const BookingPausedFailure();
+}
 
 Failure mapBookingFailure(
   Object error, {

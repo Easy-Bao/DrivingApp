@@ -18,10 +18,11 @@ SET status = 'accepted',
     driver_name = $3,
     vehicle_type = $4,
     plate_number = $5,
-    driver_rating = $6
+    driver_rating = $6,
+    accepted_at = CURRENT_TIMESTAMP
 WHERE id = $1
   AND status = 'requested'
-RETURNING id, booking_reference, passenger_id, driver_id, status, fare_amount, ride_type, pickup_latitude, pickup_longitude, pickup_name, dropoff_latitude, dropoff_longitude, dropoff_name, distance_km, duration_minutes, driver_name, vehicle_type, plate_number, driver_rating, created_at, completed_at, arrived_at, waiting_until, cancelled_by, cancellation_reason, cancellation_responsibility, cancellation_details, bid_session_id, payment_method
+RETURNING id, booking_reference, passenger_id, driver_id, status, fare_amount, ride_type, pickup_latitude, pickup_longitude, pickup_name, dropoff_latitude, dropoff_longitude, dropoff_name, distance_km, duration_minutes, driver_name, vehicle_type, plate_number, driver_rating, created_at, completed_at, arrived_at, waiting_until, cancelled_by, cancellation_reason, cancellation_responsibility, cancellation_details, bid_session_id, payment_method, accepted_at
 `
 
 type AcceptRideFromRequestParams struct {
@@ -73,6 +74,7 @@ func (q *Queries) AcceptRideFromRequest(ctx context.Context, arg AcceptRideFromR
 		&i.CancellationDetails,
 		&i.BidSessionID,
 		&i.PaymentMethod,
+		&i.AcceptedAt,
 	)
 	return i, err
 }
@@ -97,15 +99,16 @@ INSERT INTO rides (
     pickup_latitude, pickup_longitude, pickup_name,
     dropoff_latitude, dropoff_longitude, dropoff_name,
     distance_km, duration_minutes, driver_name, vehicle_type, plate_number,
-    driver_rating, bid_session_id, booking_reference, payment_method
+    driver_rating, bid_session_id, booking_reference, payment_method, accepted_at
 )
 VALUES (
     $1, $2, 'accepted', $3, $4, $5, $6, $7, $8, $9, $10, $11,
     $12, $13, $14, $15, $16,
     COALESCE((SELECT booking_reference FROM bid_sessions WHERE id = $16), allocate_booking_reference()),
-    COALESCE((SELECT payment_method FROM bid_sessions WHERE id = $16), 'cash')
+    COALESCE((SELECT payment_method FROM bid_sessions WHERE id = $16), 'cash'),
+    CURRENT_TIMESTAMP
 )
-RETURNING id, booking_reference, passenger_id, driver_id, status, fare_amount, ride_type, pickup_latitude, pickup_longitude, pickup_name, dropoff_latitude, dropoff_longitude, dropoff_name, distance_km, duration_minutes, driver_name, vehicle_type, plate_number, driver_rating, created_at, completed_at, arrived_at, waiting_until, cancelled_by, cancellation_reason, cancellation_responsibility, cancellation_details, bid_session_id, payment_method
+RETURNING id, booking_reference, passenger_id, driver_id, status, fare_amount, ride_type, pickup_latitude, pickup_longitude, pickup_name, dropoff_latitude, dropoff_longitude, dropoff_name, distance_km, duration_minutes, driver_name, vehicle_type, plate_number, driver_rating, created_at, completed_at, arrived_at, waiting_until, cancelled_by, cancellation_reason, cancellation_responsibility, cancellation_details, bid_session_id, payment_method, accepted_at
 `
 
 type CreateAcceptedRideParams struct {
@@ -177,6 +180,7 @@ func (q *Queries) CreateAcceptedRide(ctx context.Context, arg CreateAcceptedRide
 		&i.CancellationDetails,
 		&i.BidSessionID,
 		&i.PaymentMethod,
+		&i.AcceptedAt,
 	)
 	return i, err
 }
@@ -251,7 +255,7 @@ func (q *Queries) GetBidOfferDriverForAcceptance(ctx context.Context, arg GetBid
 }
 
 const getRideByBidSessionID = `-- name: GetRideByBidSessionID :one
-SELECT ride.id, ride.booking_reference, ride.passenger_id, ride.driver_id, ride.status, ride.fare_amount, ride.ride_type, ride.pickup_latitude, ride.pickup_longitude, ride.pickup_name, ride.dropoff_latitude, ride.dropoff_longitude, ride.dropoff_name, ride.distance_km, ride.duration_minutes, ride.driver_name, ride.vehicle_type, ride.plate_number, ride.driver_rating, ride.created_at, ride.completed_at, ride.arrived_at, ride.waiting_until, ride.cancelled_by, ride.cancellation_reason, ride.cancellation_responsibility, ride.cancellation_details, ride.bid_session_id, ride.payment_method,
+SELECT ride.id, ride.booking_reference, ride.passenger_id, ride.driver_id, ride.status, ride.fare_amount, ride.ride_type, ride.pickup_latitude, ride.pickup_longitude, ride.pickup_name, ride.dropoff_latitude, ride.dropoff_longitude, ride.dropoff_name, ride.distance_km, ride.duration_minutes, ride.driver_name, ride.vehicle_type, ride.plate_number, ride.driver_rating, ride.created_at, ride.completed_at, ride.arrived_at, ride.waiting_until, ride.cancelled_by, ride.cancellation_reason, ride.cancellation_responsibility, ride.cancellation_details, ride.bid_session_id, ride.payment_method, ride.accepted_at,
     COALESCE(settlement.payment_status, 'unpaid') AS payment_status,
     COALESCE(settlement.cash_received_amount, 0)::bigint AS cash_received_amount,
     COALESCE(settlement.cash_change_amount, 0)::bigint AS cash_change_amount,
@@ -309,6 +313,7 @@ func (q *Queries) GetRideByBidSessionID(ctx context.Context, bidSessionID pgtype
 		&i.Ride.CancellationDetails,
 		&i.Ride.BidSessionID,
 		&i.Ride.PaymentMethod,
+		&i.Ride.AcceptedAt,
 		&i.PaymentStatus,
 		&i.CashReceivedAmount,
 		&i.CashChangeAmount,

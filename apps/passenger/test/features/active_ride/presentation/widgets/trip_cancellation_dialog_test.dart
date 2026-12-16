@@ -31,7 +31,13 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Cancel ride?'), findsOneWidget);
-    expect(find.text('No cancellation fee.'), findsOneWidget);
+    expect(
+      find.text(
+        'Free for 2 minutes after a driver accepts. After that, 3 '
+        'cancellations in a day pause booking for 30 minutes.',
+      ),
+      findsOneWidget,
+    );
     expect(find.text('Reason'), findsOneWidget);
     expect(find.text('Select a reason'), findsOneWidget);
     expect(find.text('Keep ride'), findsOneWidget);

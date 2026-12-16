@@ -797,6 +797,48 @@ void main() {
     );
 
     blocTest<BookingBloc, BookingState>(
+      'shows the booking pause instead of retrying',
+      build: () {
+        when(() => bookingRepository.createSession(any())).thenAnswer(
+          (_) async => const Err(
+            BookingPausedFailure(
+              'Booking is paused after several cancellations. '
+              'Try again in 25 minutes.',
+            ),
+          ),
+        );
+        return _makeBookingBloc(
+          driverRepo: driverRepo,
+          bookingRepository: bookingRepository,
+          driverProfileRepository: driverProfileRepository,
+          secureSessionService: secureSessionService,
+        );
+      },
+      act: (bloc) => bloc.add(
+        const StartOpenBookingEvent(
+          trip: pickupTrip,
+          pickupLat: 7.828,
+          pickupLng: 123.434,
+          distanceKm: 2,
+          durationMinutes: 5,
+        ),
+      ),
+      expect: () => [
+        isA<BookingSearching>(),
+        isA<BookingFailure>().having(
+          (state) => state.message,
+          'message',
+          'Booking is paused after several cancellations. '
+              'Try again in 25 minutes.',
+        ),
+      ],
+      verify: (_) {
+        verify(() => secureSessionService.deletePendingBidSessionCreation())
+            .called(greaterThanOrEqualTo(1));
+      },
+    );
+
+    blocTest<BookingBloc, BookingState>(
       'accepts a numeric session ID returned by the server',
       build: () {
         when(() => bookingRepository.createSession(any())).thenAnswer(

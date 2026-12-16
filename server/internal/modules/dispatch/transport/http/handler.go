@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"time"
 
 	creditdomain "github.com/Easy-Bao/DrivingApp/server/internal/modules/credit/domain"
 	dispatchapp "github.com/Easy-Bao/DrivingApp/server/internal/modules/dispatch/app"
@@ -287,6 +288,9 @@ func sessionIDParam(w http.ResponseWriter, r *http.Request) (int, bool) {
 }
 
 func writeDispatchError(w http.ResponseWriter, err error) {
+	if writeBookingPaused(w, err, time.Now()) {
+		return
+	}
 	if errors.Is(err, creditdomain.ErrInsufficientCredits) {
 		response.WriteProblem(w, response.Problem{
 			Status:  http.StatusPaymentRequired,

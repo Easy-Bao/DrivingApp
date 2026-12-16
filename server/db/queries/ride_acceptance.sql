@@ -138,13 +138,14 @@ INSERT INTO rides (
     pickup_latitude, pickup_longitude, pickup_name,
     dropoff_latitude, dropoff_longitude, dropoff_name,
     distance_km, duration_minutes, driver_name, vehicle_type, plate_number,
-    driver_rating, bid_session_id, booking_reference, payment_method
+    driver_rating, bid_session_id, booking_reference, payment_method, accepted_at
 )
 VALUES (
     $1, $2, 'accepted', $3, $4, $5, $6, $7, $8, $9, $10, $11,
     $12, $13, $14, $15, $16,
     COALESCE((SELECT booking_reference FROM bid_sessions WHERE id = $16), allocate_booking_reference()),
-    COALESCE((SELECT payment_method FROM bid_sessions WHERE id = $16), 'cash')
+    COALESCE((SELECT payment_method FROM bid_sessions WHERE id = $16), 'cash'),
+    CURRENT_TIMESTAMP
 )
 RETURNING *;
 
@@ -169,7 +170,8 @@ SET status = 'accepted',
     driver_name = $3,
     vehicle_type = $4,
     plate_number = $5,
-    driver_rating = $6
+    driver_rating = $6,
+    accepted_at = CURRENT_TIMESTAMP
 WHERE id = $1
   AND status = 'requested'
 RETURNING *;

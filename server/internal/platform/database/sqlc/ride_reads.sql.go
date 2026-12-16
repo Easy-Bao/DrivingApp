@@ -12,7 +12,7 @@ import (
 )
 
 const getRideByID = `-- name: GetRideByID :one
-SELECT ride.id, ride.booking_reference, ride.passenger_id, ride.driver_id, ride.status, ride.fare_amount, ride.ride_type, ride.pickup_latitude, ride.pickup_longitude, ride.pickup_name, ride.dropoff_latitude, ride.dropoff_longitude, ride.dropoff_name, ride.distance_km, ride.duration_minutes, ride.driver_name, ride.vehicle_type, ride.plate_number, ride.driver_rating, ride.created_at, ride.completed_at, ride.arrived_at, ride.waiting_until, ride.cancelled_by, ride.cancellation_reason, ride.cancellation_responsibility, ride.cancellation_details, ride.bid_session_id, ride.payment_method,
+SELECT ride.id, ride.booking_reference, ride.passenger_id, ride.driver_id, ride.status, ride.fare_amount, ride.ride_type, ride.pickup_latitude, ride.pickup_longitude, ride.pickup_name, ride.dropoff_latitude, ride.dropoff_longitude, ride.dropoff_name, ride.distance_km, ride.duration_minutes, ride.driver_name, ride.vehicle_type, ride.plate_number, ride.driver_rating, ride.created_at, ride.completed_at, ride.arrived_at, ride.waiting_until, ride.cancelled_by, ride.cancellation_reason, ride.cancellation_responsibility, ride.cancellation_details, ride.bid_session_id, ride.payment_method, ride.accepted_at,
     COALESCE(settlement.payment_status, 'unpaid') AS payment_status,
     COALESCE(settlement.cash_received_amount, 0)::bigint AS cash_received_amount,
     COALESCE(settlement.cash_change_amount, 0)::bigint AS cash_change_amount,
@@ -79,6 +79,7 @@ func (q *Queries) GetRideByID(ctx context.Context, id int32) (GetRideByIDRow, er
 		&i.Ride.CancellationDetails,
 		&i.Ride.BidSessionID,
 		&i.Ride.PaymentMethod,
+		&i.Ride.AcceptedAt,
 		&i.PaymentStatus,
 		&i.CashReceivedAmount,
 		&i.CashChangeAmount,
@@ -95,7 +96,7 @@ func (q *Queries) GetRideByID(ctx context.Context, id int32) (GetRideByIDRow, er
 }
 
 const listActiveRidesForDriver = `-- name: ListActiveRidesForDriver :many
-SELECT ride.id, ride.booking_reference, ride.passenger_id, ride.driver_id, ride.status, ride.fare_amount, ride.ride_type, ride.pickup_latitude, ride.pickup_longitude, ride.pickup_name, ride.dropoff_latitude, ride.dropoff_longitude, ride.dropoff_name, ride.distance_km, ride.duration_minutes, ride.driver_name, ride.vehicle_type, ride.plate_number, ride.driver_rating, ride.created_at, ride.completed_at, ride.arrived_at, ride.waiting_until, ride.cancelled_by, ride.cancellation_reason, ride.cancellation_responsibility, ride.cancellation_details, ride.bid_session_id, ride.payment_method,
+SELECT ride.id, ride.booking_reference, ride.passenger_id, ride.driver_id, ride.status, ride.fare_amount, ride.ride_type, ride.pickup_latitude, ride.pickup_longitude, ride.pickup_name, ride.dropoff_latitude, ride.dropoff_longitude, ride.dropoff_name, ride.distance_km, ride.duration_minutes, ride.driver_name, ride.vehicle_type, ride.plate_number, ride.driver_rating, ride.created_at, ride.completed_at, ride.arrived_at, ride.waiting_until, ride.cancelled_by, ride.cancellation_reason, ride.cancellation_responsibility, ride.cancellation_details, ride.bid_session_id, ride.payment_method, ride.accepted_at,
     COALESCE(settlement.payment_status, 'unpaid') AS payment_status,
     COALESCE(settlement.cash_received_amount, 0)::bigint AS cash_received_amount,
     COALESCE(settlement.cash_change_amount, 0)::bigint AS cash_change_amount,
@@ -160,6 +161,7 @@ func (q *Queries) ListActiveRidesForDriver(ctx context.Context, driverID pgtype.
 			&i.Ride.CancellationDetails,
 			&i.Ride.BidSessionID,
 			&i.Ride.PaymentMethod,
+			&i.Ride.AcceptedAt,
 			&i.PaymentStatus,
 			&i.CashReceivedAmount,
 			&i.CashChangeAmount,

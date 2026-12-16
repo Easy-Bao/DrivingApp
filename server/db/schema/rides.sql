@@ -29,6 +29,7 @@ CREATE TABLE rides (
     cancellation_details text NOT NULL DEFAULT '',
     bid_session_id integer,
     payment_method text NOT NULL DEFAULT 'cash',
+    accepted_at timestamptz,
     CONSTRAINT rides_booking_reference_key UNIQUE (booking_reference),
     CONSTRAINT rides_booking_reference_fkey
         FOREIGN KEY (booking_reference) REFERENCES booking_references (reference),

@@ -13,6 +13,10 @@ class TripCancellationDialog extends StatefulWidget {
     'driver_no_show': 'Driver did not arrive',
   };
 
+  static const cancellationNotice =
+      'Free for 2 minutes after a driver accepts. After that, 3 cancellations '
+      'in a day pause booking for 30 minutes.';
+
   @override
   State<TripCancellationDialog> createState() => _TripCancellationDialogState();
 }
@@ -74,7 +78,8 @@ class _TripCancellationDialogState extends State<TripCancellationDialog> {
             ),
             const SizedBox(height: AppSpacing.sm),
             Text(
-              'No cancellation fee.',
+              TripCancellationDialog.cancellationNotice,
+              key: const ValueKey('cancellation-notice'),
               style: context.textStyles.bodySmall?.copyWith(
                 color: colors.onSurfaceVariant,
               ),

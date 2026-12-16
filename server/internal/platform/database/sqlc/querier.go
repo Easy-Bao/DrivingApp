@@ -145,6 +145,7 @@ type Querier interface {
 	ListNotifications(ctx context.Context, arg ListNotificationsParams) ([]Notification, error)
 	ListOnlineDrivers(ctx context.Context, arg ListOnlineDriversParams) ([]ListOnlineDriversRow, error)
 	ListOrphanedPrivateObjects(ctx context.Context, arg ListOrphanedPrivateObjectsParams) ([]int64, error)
+	ListPassengerCancellationsSince(ctx context.Context, arg ListPassengerCancellationsSinceParams) ([]ListPassengerCancellationsSinceRow, error)
 	ListPassengerRides(ctx context.Context, arg ListPassengerRidesParams) ([]ListPassengerRidesRow, error)
 	ListPendingBidOffersForDriver(ctx context.Context, arg ListPendingBidOffersForDriverParams) ([]BidOffer, error)
 	ListPublicDriverSummaries(ctx context.Context, arg ListPublicDriverSummariesParams) ([]ListPublicDriverSummariesRow, error)

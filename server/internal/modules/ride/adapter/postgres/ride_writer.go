@@ -69,6 +69,9 @@ func (repository *RideRepository) CreateRide(ctx context.Context, value domain.R
 	if activeRide {
 		return domain.Ride{}, domain.ErrActiveBooking
 	}
+	if err := RequireBookingAllowed(ctx, transactionQueries, passengerID, now.Time); err != nil {
+		return domain.Ride{}, err
+	}
 
 	item, err := transactionQueries.CreateRide(ctx, databasepostgres.CreateRideParams{
 		PassengerID: passengerID,

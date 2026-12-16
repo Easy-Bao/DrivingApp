@@ -1,0 +1,1 @@
+ALTER TABLE rides DROP COLUMN IF EXISTS accepted_at;

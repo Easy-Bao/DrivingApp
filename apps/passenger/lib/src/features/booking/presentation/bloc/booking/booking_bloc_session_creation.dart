@@ -197,7 +197,8 @@ extension _BookingBlocSessionCreation on BookingBloc {
         if (signOutGeneration != _signOutGeneration) return;
         switch (createResult) {
           case Err(:final failure):
-            if (failure is ValidationFailure) {
+            if (failure is ValidationFailure ||
+                failure is BookingPausedFailure) {
               await _secureSessionService.deletePendingBidSessionCreation();
               _activeTrip = null;
               if (isClosed) return;

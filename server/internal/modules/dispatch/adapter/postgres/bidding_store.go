@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	dispatchdomain "github.com/Easy-Bao/DrivingApp/server/internal/modules/dispatch/domain"
+	ridepostgres "github.com/Easy-Bao/DrivingApp/server/internal/modules/ride/adapter/postgres"
 	"github.com/Easy-Bao/DrivingApp/server/internal/modules/ride/domain"
 	platformdatabase "github.com/Easy-Bao/DrivingApp/server/internal/platform/database"
 	"github.com/Easy-Bao/DrivingApp/server/internal/platform/database/pgutil"
@@ -80,6 +81,9 @@ func (repository *Store) CreateSession(
 	}
 	if activeRide {
 		return dispatchdomain.BidSession{}, domain.ErrActiveBooking
+	}
+	if err := ridepostgres.RequireBookingAllowed(ctx, transactionQueries, passengerID, now.Time); err != nil {
+		return dispatchdomain.BidSession{}, err
 	}
 	if targetDriverID.Valid {
 		if _, err := transactionQueries.GetOnlineDriverProfileForBidding(

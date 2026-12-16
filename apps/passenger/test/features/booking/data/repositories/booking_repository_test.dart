@@ -6,6 +6,7 @@ import 'package:passenger/src/features/booking/data/datasources/booking_remote_d
 import 'package:passenger/src/features/booking/data/repositories/booking_repository_impl.dart';
 import 'package:passenger/src/features/booking/domain/entities/bid_session_snapshot.dart';
 import 'package:passenger/src/features/booking/domain/entities/booking_session_request.dart';
+import 'package:passenger/src/features/booking/domain/failures/booking_failures.dart';
 import 'package:passenger/src/features/booking/domain/repositories/booking_repository.dart';
 
 class MockBookingRemoteDataSource extends Mock
@@ -137,6 +138,50 @@ void main() {
       }, (_) => fail('Expected a permission failure.'));
     },
   );
+
+  test('explains a booking pause after repeated cancellations', () async {
+    final request = RequestOptions(path: '/api/v1/bids');
+    when(() => dataSource.createSession(any())).thenThrow(
+      DioException(
+        requestOptions: request,
+        response: Response<Object?>(
+          requestOptions: request,
+          statusCode: 403,
+          data: <String, dynamic>{
+            'code': 'booking_paused',
+            'message':
+                'Booking is paused after several cancellations. '
+                'Try again in 25 minutes.',
+          },
+        ),
+        type: DioExceptionType.badResponse,
+      ),
+    );
+
+    final result = await repository.createSession(
+      const BookingSessionRequest(
+        pickupLatitude: 7.828,
+        pickupLongitude: 123.434,
+        pickupName: 'Mountain View',
+        dropoffLatitude: 7.85,
+        dropoffLongitude: 123.45,
+        dropoffName: 'Vista Slope',
+        distanceKm: 3.2,
+        durationMinutes: 8,
+        customFareAmount: 2764,
+        passengerNote: '',
+      ),
+    );
+
+    result.fold((failure) {
+      expect(failure, isA<BookingPausedFailure>());
+      expect(
+        failure.message,
+        'Booking is paused after several cancellations. '
+        'Try again in 25 minutes.',
+      );
+    }, (_) => fail('Expected a booking pause.'));
+  });
 
   test('normalizes numeric accepted ride IDs and minor-unit fare', () async {
     when(
