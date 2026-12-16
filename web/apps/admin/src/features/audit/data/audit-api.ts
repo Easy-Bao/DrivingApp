@@ -1,4 +1,5 @@
 import { httpClient } from '@/core/http/http-client'
+import { withListQuery, type ListPagePayload, type ListPageRequest } from '@/core/http/list-query'
 
 export type AuditView = 'admins' | 'all'
 
@@ -14,12 +15,11 @@ export interface AuditEventPayload {
   created_at: string
 }
 
-export interface AuditListPayload {
-  view: AuditView
-  items: AuditEventPayload[]
-  has_more: boolean
-}
-
-export function fetchAuditEvents(view: AuditView): Promise<AuditListPayload> {
-  return httpClient<AuditListPayload>(`/v1/admin/audit-events?view=${view}`)
+export function fetchAuditEvents(
+  view: AuditView,
+  request: ListPageRequest = {},
+): Promise<ListPagePayload<AuditEventPayload>> {
+  return httpClient<ListPagePayload<AuditEventPayload>>(
+    withListQuery('/v1/admin/audit-events', request, { view }),
+  )
 }

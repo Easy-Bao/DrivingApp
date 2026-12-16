@@ -31,13 +31,21 @@ function pagedServer(total: number, pageSize: number) {
   return { fetchPage, requests }
 }
 
-function mountList(fetchPage: (request: ListPageRequest) => Promise<ListPagePayload<Row>>) {
+function mountList(
+  fetchPage: (request: ListPageRequest) => Promise<ListPagePayload<Row>>,
+  view = ref('all'),
+) {
   const search = ref('')
   let list!: PagedList<Row>
   const wrapper = mount(
     defineComponent({
       setup() {
-        list = usePagedList(fetchPage, { sharedKey: 'rows-test', idOf: (row) => row.id, search })
+        list = usePagedList(fetchPage, {
+          sharedKey: 'rows-test',
+          idOf: (row) => row.id,
+          search,
+          deps: [view],
+        })
         return {}
       },
       template: '<div />',
@@ -106,6 +114,49 @@ describe('usePagedList', () => {
     await pending
     expect(list().items.value.map((row) => row.id)).toEqual([1])
     expect(list().loadingMore.value).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('starts over when another dependency changes', async () => {
+    const server = pagedServer(4, 2)
+    const view = ref('all')
+    const { wrapper, list } = mountList(server.fetchPage, view)
+    await flushPromises()
+    await list().loadMore()
+    expect(list().items.value).toHaveLength(4)
+
+    view.value = 'admins'
+    await flushPromises()
+    expect(list().items.value.map((row) => row.id)).toEqual([4, 3])
+    expect(list().canLoadMore.value).toBe(true)
+    wrapper.unmount()
+  })
+
+  it('does not report a search while the same rows refresh in the background', async () => {
+    const server = pagedServer(2, 2)
+    let release: (() => void) | null = null
+    let holdNext = false
+    const { wrapper, search, list } = mountList(async (request) => {
+      if (holdNext) await new Promise<void>((resolve) => (release = resolve))
+      return server.fetchPage(request)
+    })
+    await flushPromises()
+
+    holdNext = true
+    const background = list().firstPage.refresh()
+    await flushPromises()
+    expect(list().loading.value).toBe(true)
+    expect(list().searching.value).toBe(false)
+    release!()
+    await background
+
+    search.value = '1'
+    expect(list().searching.value).toBe(true)
+    await waitForSearch()
+    release!()
+    await flushPromises()
+    expect(list().searching.value).toBe(false)
+    expect(list().items.value.map((row) => row.id)).toEqual([1])
     wrapper.unmount()
   })
 })

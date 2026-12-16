@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import AuditLogsPage from '@/pages/admin/audit-logs.vue'
 import { auditPayload, installFakeAuditServer } from '../../support/fake-audit-server'
+import { waitForSearch } from '../../support/wait-for-search'
 
 describe('admin/audit-logs page', () => {
   it('shows admin changes, switches to everyone and searches', async () => {
@@ -34,6 +35,7 @@ describe('admin/audit-logs page', () => {
     expect(wrapper.text()).toContain('Rider')
 
     await wrapper.find('input[aria-label="Search the audit log"]').setValue('althea')
+    await waitForSearch()
     expect(wrapper.text()).toContain('Trip #41')
     expect(wrapper.text()).not.toContain('Settlement STL-16')
     wrapper.unmount()

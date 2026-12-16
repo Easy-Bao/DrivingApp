@@ -26,7 +26,14 @@ export function installFakeAuditServer(events: AuditEventPayload[]) {
     }
     const view = url.searchParams.get('view') === 'all' ? 'all' : 'admins'
     views.push(view)
-    const items = view === 'all' ? events : events.filter((event) => event.actor_role === 'admin')
+    const search = (url.searchParams.get('q') ?? '').toLowerCase()
+    const items = events.filter((event) => {
+      if (view === 'admins' && event.actor_role !== 'admin') return false
+      if (!search) return true
+      return [event.actor_name, event.action, event.target_type, event.target_id].some((field) =>
+        field.toLowerCase().includes(search),
+      )
+    })
     return new Response(JSON.stringify({ view, items, has_more: false }), {
       status: 200,
       headers: { 'Content-Type': 'application/json' },

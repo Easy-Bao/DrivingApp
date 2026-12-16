@@ -1,4 +1,4 @@
-import { computed } from 'vue'
+import { computed, type Ref } from 'vue'
 import {
   fetchReviews,
   hideReviewComment,
@@ -6,18 +6,29 @@ import {
 } from '@/features/support/data/reviews-api'
 import { toReviewRecord } from '@/features/support/domain/review-records'
 import type { ReviewRecord } from '@/features/support/types'
-import { actionFailure, attemptAction, useSharedLiveResource, type ActionResult } from '@/shared'
+import {
+  actionFailure,
+  attemptAction,
+  pagedListState,
+  usePagedList,
+  type ActionResult,
+} from '@/shared'
 
 export const REVIEWS_REFRESH_MS = 60_000
 
-export function useReviews() {
-  const resource = useSharedLiveResource('reviews', fetchReviews, {
+export interface ReviewListOptions {
+  search?: Ref<string>
+}
+
+export function useReviews(options: ReviewListOptions = {}) {
+  const list = usePagedList(fetchReviews, {
+    sharedKey: 'reviews',
+    idOf: (review) => `${review.kind}:${review.id}`,
+    search: options.search,
     intervalMs: REVIEWS_REFRESH_MS,
     fallbackError: 'Unable to load reviews. Check your connection and try again.',
   })
-  const reviews = computed<ReviewRecord[]>(() =>
-    (resource.data.value?.items ?? []).map(toReviewRecord),
-  )
+  const reviews = computed<ReviewRecord[]>(() => list.items.value.map(toReviewRecord))
 
   async function hideComment(target: ReviewRecord, rawReason: string): Promise<ActionResult> {
     const reason = rawReason.trim()
@@ -26,7 +37,7 @@ export function useReviews() {
       () => hideReviewComment(target.reviewId, reason),
       'Unable to hide this comment. Try again.',
     )
-    if (attempt.ok) await resource.refresh()
+    if (attempt.ok) await list.refresh()
     return attempt
   }
 
@@ -35,17 +46,13 @@ export function useReviews() {
       () => restoreReviewComment(target.reviewId),
       'Unable to restore this comment. Try again.',
     )
-    if (attempt.ok) await resource.refresh()
+    if (attempt.ok) await list.refresh()
     return attempt
   }
 
   return {
     reviews,
-    hasMore: computed(() => resource.data.value?.has_more ?? false),
-    loaded: computed(() => resource.data.value !== null),
-    loading: resource.loading,
-    error: resource.error,
-    refresh: resource.refresh,
+    ...pagedListState(list),
     hideComment,
     restoreComment,
   }

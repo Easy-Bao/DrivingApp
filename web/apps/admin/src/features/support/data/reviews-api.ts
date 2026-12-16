@@ -1,4 +1,5 @@
 import { httpClient } from '@/core/http/http-client'
+import { withListQuery, type ListPagePayload, type ListPageRequest } from '@/core/http/list-query'
 
 export interface ReviewPayload {
   kind: string
@@ -18,13 +19,10 @@ export interface ReviewPayload {
   hidden_by_name: string
 }
 
-export interface ReviewListPayload {
-  items: ReviewPayload[]
-  has_more: boolean
-}
-
-export function fetchReviews(): Promise<ReviewListPayload> {
-  return httpClient<ReviewListPayload>('/v1/admin/reviews')
+export function fetchReviews(
+  request: ListPageRequest = {},
+): Promise<ListPagePayload<ReviewPayload>> {
+  return httpClient<ListPagePayload<ReviewPayload>>(withListQuery('/v1/admin/reviews', request))
 }
 
 export function hideReviewComment(reviewId: number, reason: string): Promise<void> {

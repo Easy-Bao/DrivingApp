@@ -1,9 +1,5 @@
 export type { AuditActorRole, AuditEntry, AuditTone } from '@/features/audit/types'
-export type {
-  AuditEventPayload,
-  AuditListPayload,
-  AuditView,
-} from '@/features/audit/data/audit-api'
+export type { AuditEventPayload, AuditView } from '@/features/audit/data/audit-api'
 export {
   auditActionLabel,
   auditTargetLabel,

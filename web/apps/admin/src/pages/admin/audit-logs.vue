@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { ref } from 'vue'
 import {
   EmptyTableRow,
   LoadErrorBanner,
+  LoadMoreFooter,
   PageHeader,
   SearchField,
   SegmentedToggle,
@@ -21,20 +22,20 @@ const VIEW_OPTIONS: { label: string; value: AuditView }[] = [
 
 const view = ref<AuditView>('admins')
 const searchQuery = ref('')
-const { entries, hasMore, loaded, loading, error, refresh } = useAuditLog(view)
+const {
+  entries,
+  canLoadMore,
+  loadingMore,
+  loadMoreError,
+  searching,
+  loaded,
+  loading,
+  error,
+  refresh,
+  loadMore,
+} = useAuditLog(view, { search: searchQuery })
 
-const filteredEntries = computed(() => {
-  const query = searchQuery.value.trim().toLowerCase()
-  if (!query) return entries.value
-  return entries.value.filter(
-    (entry) =>
-      entry.actorName.toLowerCase().includes(query) ||
-      entry.actionLabel.toLowerCase().includes(query) ||
-      entry.target.toLowerCase().includes(query),
-  )
-})
-
-const { currentPage, itemsPerPage, paginatedItems } = useDataTable(filteredEntries, {
+const { currentPage, itemsPerPage, paginatedItems } = useDataTable(entries, {
   initialPageSize: 15,
   resetDeps: [searchQuery, view],
 })
@@ -43,7 +44,7 @@ function exportEntries() {
   exportToCsv(
     'audit-log.csv',
     ['Event', 'Time', 'Who', 'Role', 'Action', 'Record'],
-    filteredEntries.value.map((entry) => [
+    entries.value.map((entry) => [
       entry.id,
       entry.createdAt,
       entry.actorName,
@@ -85,12 +86,12 @@ function exportEntries() {
         </div>
         <div class="flex items-center gap-2 self-start md:self-auto">
           <span class="text-xs text-neutral-500 tabular-nums">
-            {{ filteredEntries.length }}{{ hasMore ? '+' : '' }} entries
+            {{ entries.length }}{{ canLoadMore ? '+' : '' }} entries
           </span>
           <button
             type="button"
             class="px-3 py-1.5 border border-neutral-300 text-xs font-semibold text-neutral-700 hover:bg-neutral-50 rounded-lg cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-            :disabled="filteredEntries.length === 0"
+            :disabled="entries.length === 0"
             @click="exportEntries"
           >
             Export CSV
@@ -99,7 +100,10 @@ function exportEntries() {
       </div>
 
       <div class="overflow-x-auto">
-        <table class="w-full min-w-[720px] text-left text-xs" :aria-busy="loading && !loaded">
+        <table
+          class="w-full min-w-[720px] text-left text-xs"
+          :aria-busy="searching || (loading && !loaded)"
+        >
           <thead class="bg-neutral-50 text-neutral-500 uppercase border-b border-neutral-100">
             <tr>
               <th class="py-3 px-4">Time</th>
@@ -129,7 +133,7 @@ function exportEntries() {
               v-if="paginatedItems.length === 0"
               :colspan="4"
               :title="
-                loaded
+                loaded && !searching
                   ? searchQuery.trim()
                     ? 'No matching entries'
                     : 'No changes recorded yet'
@@ -145,8 +149,16 @@ function exportEntries() {
 
       <TablePagination
         v-model:current-page="currentPage"
-        :total-items="filteredEntries.length"
+        :total-items="entries.length"
         :items-per-page="itemsPerPage"
+      />
+      <LoadMoreFooter
+        :can-load-more="canLoadMore"
+        :loading="loadingMore"
+        :error="loadMoreError"
+        :shown-count="entries.length"
+        noun="entries"
+        @load-more="loadMore()"
       />
     </div>
   </div>

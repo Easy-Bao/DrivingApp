@@ -15,6 +15,7 @@ export interface PagedListOptions<T> {
   sharedKey: string
   idOf: (item: T) => string | number
   search?: Ref<string>
+  deps?: Ref<unknown>[]
   intervalMs?: number
   fallbackError?: string
 }
@@ -62,13 +63,23 @@ export function usePagedList<T>(
   const appliedSearch = searchSource
     ? refDebounced(typedSearch, SEARCH_DEBOUNCE_MS)
     : computed(() => '')
+  const filters = [appliedSearch, ...(options.deps ?? [])]
+  const filterVersion = ref(0)
+  watch(filters, () => (filterVersion.value += 1), { flush: 'sync' })
+
+  const pageVersions = new WeakMap<ListPagePayload<T>, number>()
+  async function fetchFirstPage(): Promise<ListPagePayload<T>> {
+    const version = filterVersion.value
+    const page = await fetchPage({ search: appliedSearch.value })
+    pageVersions.set(page, version)
+    return page
+  }
+
   const liveOptions = { intervalMs: options.intervalMs, fallbackError: options.fallbackError }
-  const firstPage = searchSource
-    ? useLiveResource(() => fetchPage({ search: appliedSearch.value }), {
-        ...liveOptions,
-        deps: [appliedSearch],
-      })
-    : useSharedLiveResource(options.sharedKey, () => fetchPage({}), liveOptions)
+  const firstPage =
+    searchSource || options.deps?.length
+      ? useLiveResource(fetchFirstPage, { ...liveOptions, deps: filters })
+      : useSharedLiveResource(options.sharedKey, fetchFirstPage, liveOptions)
 
   const olderItems = shallowRef<T[]>([])
   const olderPageCount = ref(0)
@@ -86,7 +97,7 @@ export function usePagedList<T>(
     loadMoreError.value = null
   }
 
-  watch(appliedSearch, resetOlderPages)
+  watch(filterVersion, resetOlderPages, { flush: 'sync' })
 
   const nextCursor = computed(() =>
     olderPageCount.value > 0 ? olderNextCursor.value : nextCursorOf(firstPage.data.value),
@@ -158,7 +169,11 @@ export function usePagedList<T>(
     canLoadMore: computed(() => nextCursor.value !== ''),
     loadingMore,
     loadMoreError,
-    searching: computed(() => typedSearch.value !== appliedSearch.value || firstPage.loading.value),
+    searching: computed(() => {
+      if (typedSearch.value !== appliedSearch.value) return true
+      const page = firstPage.data.value
+      return firstPage.loading.value && (!page || pageVersions.get(page) !== filterVersion.value)
+    }),
     firstPage,
     loadMore,
     refresh,

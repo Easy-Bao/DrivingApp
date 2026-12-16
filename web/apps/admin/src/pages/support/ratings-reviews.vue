@@ -7,6 +7,7 @@ import {
   EmptyTableRow,
   formatTimestamp,
   LoadErrorBanner,
+  LoadMoreFooter,
   PageHeader,
   SearchField,
   StatusBadge,
@@ -18,10 +19,21 @@ import {
 
 type ReviewFilter = 'all' | 'comments' | 'low' | 'hidden'
 
-const { reviews, hasMore, loaded, loading, error, refresh, hideComment, restoreComment } =
-  useReviews()
-
 const searchQuery = ref('')
+const {
+  reviews,
+  canLoadMore,
+  loadingMore,
+  loadMoreError,
+  searching,
+  loaded,
+  loading,
+  error,
+  refresh,
+  loadMore,
+  hideComment,
+  restoreComment,
+} = useReviews({ search: searchQuery })
 const aboutFilter = ref<'all' | ReviewAbout>('all')
 const reviewFilter = ref<ReviewFilter>('all')
 const { message: toastMessage, tone: toastTone, showToast, dismissToast } = useToast('info')
@@ -34,7 +46,6 @@ const moderationReason = ref('')
 const lowRatingCount = computed(() => reviews.value.filter((review) => review.rating <= 2).length)
 
 const filteredReviews = computed(() => {
-  const query = searchQuery.value.trim().toLowerCase()
   return reviews.value.filter((review) => {
     const matchesAbout = aboutFilter.value === 'all' || review.about === aboutFilter.value
     const matchesFilter =
@@ -42,14 +53,7 @@ const filteredReviews = computed(() => {
       (reviewFilter.value === 'comments' && review.comment.trim().length > 0) ||
       (reviewFilter.value === 'low' && review.rating <= 2) ||
       (reviewFilter.value === 'hidden' && review.hidden)
-    const matchesSearch =
-      !query ||
-      review.id.toLowerCase().includes(query) ||
-      review.tripId.toLowerCase().includes(query) ||
-      review.author.toLowerCase().includes(query) ||
-      review.subject.toLowerCase().includes(query) ||
-      review.comment.toLowerCase().includes(query)
-    return matchesAbout && matchesFilter && matchesSearch
+    return matchesAbout && matchesFilter
   })
 })
 
@@ -164,7 +168,10 @@ function stars(rating: number): string {
       </div>
 
       <div class="overflow-x-auto">
-        <table class="min-w-[840px] w-full text-left text-xs" :aria-busy="loading && !loaded">
+        <table
+          class="min-w-[840px] w-full text-left text-xs"
+          :aria-busy="searching || (loading && !loaded)"
+        >
           <thead
             class="bg-neutral-50 text-neutral-500 uppercase border-b border-neutral-100 font-semibold"
           >
@@ -240,14 +247,14 @@ function stars(rating: number): string {
               v-if="paginatedItems.length === 0"
               :colspan="5"
               :title="
-                loading && !loaded
+                searching || (loading && !loaded)
                   ? 'Loading reviews...'
                   : hasActiveFilters
                     ? 'No matching reviews'
                     : 'No reviews yet'
               "
               :description="
-                loading && !loaded
+                searching || (loading && !loaded)
                   ? ''
                   : hasActiveFilters
                     ? 'Change the filters to see other reviews.'
@@ -265,9 +272,14 @@ function stars(rating: number): string {
         :total-items="filteredReviews.length"
         :items-per-page="itemsPerPage"
       />
-      <p v-if="hasMore" class="px-4 pb-3 text-[11px] text-neutral-500">
-        Showing the newest 200 reviews.
-      </p>
+      <LoadMoreFooter
+        :can-load-more="canLoadMore"
+        :loading="loadingMore"
+        :error="loadMoreError"
+        :shown-count="reviews.length"
+        noun="reviews"
+        @load-more="loadMore()"
+      />
     </div>
 
     <ConfirmDialog
