@@ -1,23 +1,16 @@
+import type { RouteBreadcrumb } from '@/shared/routing'
 import { navigationGroups, pinnedNavItems } from '@/app/navigation/menu'
-
-interface BreadcrumbMeta {
-  section: string
-  sectionTo: string
-  item: string
-}
+import { moduleRoutes } from '@/app/router/modules'
 
 export interface BreadcrumbItem {
   label: string
   to?: string
 }
 
-const ROUTE_BREADCRUMB_LOOKUP: Record<string, BreadcrumbMeta> = {
-  '/account/profile': { section: 'Account', sectionTo: '/account/profile', item: 'Profile' },
-  '/unauthorized': {
-    section: 'Security',
-    sectionTo: '/dashboard/overview',
-    item: 'Restricted Access',
-  },
+const ROUTE_BREADCRUMB_LOOKUP: Record<string, RouteBreadcrumb> = {}
+
+for (const route of moduleRoutes) {
+  if (route.meta?.breadcrumb) ROUTE_BREADCRUMB_LOOKUP[route.path] = route.meta.breadcrumb
 }
 
 for (const item of pinnedNavItems) {

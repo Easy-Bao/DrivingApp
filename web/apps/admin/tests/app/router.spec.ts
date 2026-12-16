@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import router from '@/app/router'
-import { allNavigationItems } from '@/app/navigation/menu'
+import { allNavigationItems, navigationGroups, pinnedNavItems } from '@/app/navigation/menu'
+import { moduleRoutes, routeModules } from '@/app/router/modules'
+import { ROUTE_NAMES } from '@/shared/routing'
 import { sanitizeRedirectPath } from '@/app/router/guards'
 import {
   lockAuthSession,
@@ -19,7 +21,9 @@ describe('router security guards', () => {
     for (const item of allNavigationItems) {
       const resolved = router.resolve(item.path)
       expect(resolved.name, `Missing route for sidebar path ${item.path}`).toBeTruthy()
-      expect(resolved.name, `Sidebar path ${item.path} hit 404 fallback`).not.toBe('/[...path]')
+      expect(resolved.name, `Sidebar path ${item.path} hit 404 fallback`).not.toBe(
+        ROUTE_NAMES.notFound,
+      )
     }
   })
 
@@ -52,7 +56,7 @@ describe('router security guards', () => {
     }
 
     const unknown = router.resolve('/legacy/retired-section')
-    expect(unknown.name).toBe('/[...path]')
+    expect(unknown.name).toBe(ROUTE_NAMES.notFound)
   })
 
   it('redirects root path to the executive overview route', async () => {
@@ -64,13 +68,13 @@ describe('router security guards', () => {
   it('blocks protected routes when the session is locked or has no refresh token', async () => {
     lockAuthSession()
     await router.push('/payments/settlements')
-    expect(router.currentRoute.value.name).toBe('/auth/login')
+    expect(router.currentRoute.value.name).toBe(ROUTE_NAMES.login)
     expect(router.currentRoute.value.query.redirect).toBe('/payments/settlements')
 
     startSessionForTesting()
     setAuthSessionForTesting({ refreshToken: null })
     await router.push('/config/app-system')
-    expect(router.currentRoute.value.name).toBe('/auth/login')
+    expect(router.currentRoute.value.name).toBe(ROUTE_NAMES.login)
   })
 
   it('neutralizes open-redirect and unsafe route parameter injection attempts', async () => {
@@ -87,19 +91,55 @@ describe('router security guards', () => {
     expect(router.currentRoute.value.path).toBe('/dashboard/overview')
 
     await router.push('/payments/settlements/bad..id')
-    expect(router.currentRoute.value.name).toBe('/[...path]')
+    expect(router.currentRoute.value.name).toBe(ROUTE_NAMES.notFound)
 
     await router.push('/users/driver-applications/<script>')
-    expect(router.currentRoute.value.name).toBe('/[...path]')
+    expect(router.currentRoute.value.name).toBe(ROUTE_NAMES.notFound)
 
     await router.push('/users/driver-applications/32')
-    expect(router.currentRoute.value.name).toBe('/users/driver-applications/[id]')
+    expect(router.currentRoute.value.name).toBe('driver-application')
   })
 
   it('lets an admin open every section', async () => {
-    for (const path of ['/config/fare-pricing', '/admin/audit-logs', '/users/drivers']) {
+    for (const [path, name] of [
+      ['/config/fare-pricing', 'fare-pricing'],
+      ['/admin/audit-logs', 'audit-logs'],
+      ['/users/drivers', 'drivers'],
+    ] as const) {
       await router.push(path)
-      expect(router.currentRoute.value.name).toBe(path)
+      expect(router.currentRoute.value.name).toBe(name)
     }
+  })
+})
+
+describe('route modules', () => {
+  it('give every route a unique name and path', () => {
+    const names = moduleRoutes.map((route) => String(route.name))
+    const paths = moduleRoutes.map((route) => route.path)
+    expect(new Set(names).size).toBe(names.length)
+    expect(new Set(paths).size).toBe(paths.length)
+    expect(names).not.toContain('undefined')
+  })
+
+  it('send every old link to a real page', () => {
+    for (const module of routeModules) {
+      for (const [legacy, target] of Object.entries(module.redirects ?? {})) {
+        const resolved = router.resolve(target)
+        expect(resolved.name, `${module.id} sends ${legacy} to ${target}`).not.toBe(
+          ROUTE_NAMES.notFound,
+        )
+        expect(moduleRoutes.some((route) => route.path === legacy)).toBe(false)
+      }
+    }
+  })
+
+  it('build the menu from the pages each feature declares', () => {
+    expect(pinnedNavItems.map((item) => item.id)).toEqual(['overview'])
+    for (const group of navigationGroups) {
+      expect(group.items.length, `${group.id} has pages`).toBeGreaterThan(0)
+    }
+    expect(
+      navigationGroups.find((group) => group.id === 'governance')?.items.map((item) => item.id),
+    ).toEqual(['operators', 'audit-logs'])
   })
 })

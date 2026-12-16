@@ -19,6 +19,7 @@ import {
 import { useNavigationBadges } from '@/app/navigation/use-navigation-badges'
 import { hasConsoleAccess, signOut, useAuthSession } from '@/core'
 import { ConfirmDialog, getInitials, useEscapeKey } from '@/shared'
+import { ROUTE_NAMES } from '@/shared/routing'
 
 const props = withDefaults(
   defineProps<{
@@ -201,7 +202,7 @@ function confirmSignOut() {
   showSignOutConfirm.value = false
   void signOut()
   emit('closeMobile')
-  void router.push({ name: '/auth/login', query: { redirect: route.fullPath } })
+  void router.push({ name: ROUTE_NAMES.login, query: { redirect: route.fullPath } })
 }
 
 function enrichItemBadge(item: NavItem): NavItem {

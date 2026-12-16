@@ -1,7 +1,7 @@
 {
   "extends": "./tsconfig.app.json",
 
-  "include": ["tests/**/*.ts", "env.d.ts", "src/route-map.d.ts"],
+  "include": ["tests/**/*.ts", "env.d.ts"],
   "exclude": [],
 
   "compilerOptions": {

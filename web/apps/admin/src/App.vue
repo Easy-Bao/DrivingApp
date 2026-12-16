@@ -15,12 +15,7 @@ const router = useRouter()
 const transitionName = ref<'slide-left' | 'slide-right' | ''>('')
 
 function isDetailRoute(route: RouteTransitionTarget): boolean {
-  return (
-    route.meta?.isDetail === true ||
-    String(route.name || '').endsWith('/[id]') ||
-    String(route.name || '').endsWith('-details') ||
-    Boolean(route.params && Object.keys(route.params).length > 0 && route.params.id)
-  )
+  return route.meta?.isDetail === true || Boolean(route.params?.id)
 }
 
 function normalizeRoutePath(rawPath?: string): string {

@@ -1,3 +1,6 @@
+import { moduleRoutes } from '@/app/router/modules'
+import type { NavGroupId, NavPlacement } from '@/shared/routing'
+
 export type NavSectionId = 'operations' | 'configuration' | 'administration'
 
 export interface NavItem {
@@ -11,7 +14,7 @@ export interface NavItem {
 }
 
 export interface NavGroup {
-  id: string
+  id: NavGroupId
   section: NavSectionId
   title: string
   icon: string
@@ -24,15 +27,7 @@ export interface NavSection {
   label: string
 }
 
-export const pinnedNavItems: readonly NavItem[] = [
-  {
-    id: 'overview',
-    label: 'Overview',
-    icon: 'lucide:layout-dashboard',
-    path: '/dashboard/overview',
-    keywords: ['dashboard', 'home', 'kpi', 'metrics', 'summary', 'executive'],
-  },
-]
+type NavGroupFrame = Omit<NavGroup, 'items'>
 
 export const navigationSections: readonly NavSection[] = [
   { id: 'operations', label: 'Operations' },
@@ -40,36 +35,13 @@ export const navigationSections: readonly NavSection[] = [
   { id: 'administration', label: 'Administration' },
 ]
 
-export const navigationGroups: NavGroup[] = [
+const NAV_GROUP_FRAMES: readonly NavGroupFrame[] = [
   {
     id: 'users',
     section: 'operations',
     title: 'Users & Fleet',
     icon: 'lucide:users',
     defaultExpanded: true,
-    items: [
-      {
-        id: 'drivers',
-        label: 'Drivers',
-        icon: 'lucide:id-card',
-        path: '/users/drivers',
-        keywords: ['fleet', 'toda', 'bao-bao', 'suspend'],
-      },
-      {
-        id: 'driver-applications',
-        label: 'Driver Applications',
-        icon: 'lucide:user-plus',
-        path: '/users/driver-applications',
-        keywords: ['onboarding', 'kyc', 'applicants', 'review'],
-      },
-      {
-        id: 'riders',
-        label: 'Riders',
-        icon: 'lucide:user',
-        path: '/users/riders',
-        keywords: ['passengers', 'customers', 'commuters'],
-      },
-    ],
   },
   {
     id: 'documents',
@@ -77,29 +49,6 @@ export const navigationGroups: NavGroup[] = [
     title: 'Compliance',
     icon: 'lucide:file-check',
     defaultExpanded: false,
-    items: [
-      {
-        id: 'document-verification',
-        label: 'Verification',
-        icon: 'lucide:file-badge',
-        path: '/documents/verification',
-        keywords: ['kyc', 'lto', 'license', 'orcr', 'mtop', 'pending'],
-      },
-      {
-        id: 'expiring-documents',
-        label: 'Expiring',
-        icon: 'lucide:file-clock',
-        path: '/documents/expiring',
-        keywords: ['renewal', 'expiry', 'documents'],
-      },
-      {
-        id: 'rejected-documents',
-        label: 'Rejected',
-        icon: 'lucide:file-x',
-        path: '/documents/rejected',
-        keywords: ['declined', 'documents', 'compliance'],
-      },
-    ],
   },
   {
     id: 'trips',
@@ -107,51 +56,6 @@ export const navigationGroups: NavGroup[] = [
     title: 'Trips & Safety',
     icon: 'lucide:route',
     defaultExpanded: false,
-    items: [
-      {
-        id: 'all-trips',
-        label: 'All Trips',
-        icon: 'lucide:navigation',
-        path: '/trips/all',
-        keywords: ['rides', 'bookings', 'history'],
-      },
-      {
-        id: 'bidding-sessions',
-        label: 'Live Bidding',
-        icon: 'lucide:gavel',
-        path: '/trips/bidding',
-        keywords: ['offers', 'bids', 'marketplace'],
-      },
-      {
-        id: 'dispatch',
-        label: 'Dispatch',
-        icon: 'lucide:radio',
-        path: '/trips/dispatch',
-        keywords: ['live', 'assign', 'surge', 'supply'],
-      },
-      {
-        id: 'cancellations-disputes',
-        label: 'Disputes',
-        icon: 'lucide:alert-triangle',
-        path: '/trips/cancellations-disputes',
-        keywords: ['cancellations', 'fault', 'fee waiver'],
-      },
-      {
-        id: 'sos-alerts',
-        label: 'SOS Alerts',
-        icon: 'lucide:siren',
-        path: '/trips/sos-alerts',
-        badgeClass: 'bg-neutral-900 text-white',
-        keywords: ['emergency', '911', 'cdrrmo', 'panic'],
-      },
-      {
-        id: 'safety-reports',
-        label: 'Safety Reports',
-        icon: 'lucide:shield-alert',
-        path: '/trips/safety-reports',
-        keywords: ['incidents', 'moderation', 'conduct'],
-      },
-    ],
   },
   {
     id: 'payments',
@@ -159,36 +63,6 @@ export const navigationGroups: NavGroup[] = [
     title: 'Finance',
     icon: 'lucide:credit-card',
     defaultExpanded: false,
-    items: [
-      {
-        id: 'settlements',
-        label: 'Settlements',
-        icon: 'lucide:coins',
-        path: '/payments/settlements',
-        keywords: ['cash', 'unpaid', 'reconcile', 'waive'],
-      },
-      {
-        id: 'transactions',
-        label: 'Wallet Ledger',
-        icon: 'lucide:receipt',
-        path: '/payments/transactions',
-        keywords: ['transactions', 'credits', 'commission'],
-      },
-      {
-        id: 'driver-earnings',
-        label: 'Earnings',
-        icon: 'lucide:banknote',
-        path: '/payments/earnings',
-        keywords: ['take-home', 'gross', 'payout'],
-      },
-      {
-        id: 'wallet',
-        label: 'Wallets',
-        icon: 'lucide:wallet-cards',
-        path: '/payments/wallet',
-        keywords: ['balances', 'credit'],
-      },
-    ],
   },
   {
     id: 'support',
@@ -196,15 +70,6 @@ export const navigationGroups: NavGroup[] = [
     title: 'Support',
     icon: 'lucide:headset',
     defaultExpanded: false,
-    items: [
-      {
-        id: 'ratings-reviews',
-        label: 'Reviews',
-        icon: 'lucide:star',
-        path: '/support/ratings-reviews',
-        keywords: ['ratings', 'feedback', 'moderation', 'comments'],
-      },
-    ],
   },
   {
     id: 'reports',
@@ -212,115 +77,45 @@ export const navigationGroups: NavGroup[] = [
     title: 'Reports',
     icon: 'lucide:bar-chart-3',
     defaultExpanded: false,
-    items: [
-      {
-        id: 'trip-reports',
-        label: 'Trips',
-        icon: 'lucide:chart-pie',
-        path: '/reports/trips',
-        keywords: ['analytics', 'volume'],
-      },
-      {
-        id: 'revenue-reports',
-        label: 'Revenue',
-        icon: 'lucide:trending-up',
-        path: '/reports/revenue',
-        keywords: ['income', 'commission', 'gmv'],
-      },
-      {
-        id: 'driver-performance',
-        label: 'Performance',
-        icon: 'lucide:award',
-        path: '/reports/driver-performance',
-        keywords: ['drivers', 'acceptance', 'leaderboard'],
-      },
-      {
-        id: 'rider-activity',
-        label: 'Activity',
-        icon: 'lucide:activity',
-        path: '/reports/rider-activity',
-        keywords: ['cohorts', 'retention', 'passengers'],
-      },
-      {
-        id: 'cancellation-report',
-        label: 'Cancellations',
-        icon: 'lucide:chart-bar',
-        path: '/reports/cancellations',
-        keywords: ['abort', 'faults'],
-      },
-      {
-        id: 'peak-hours-demand',
-        label: 'Peak Demand',
-        icon: 'lucide:flame',
-        path: '/reports/peak-hours',
-        keywords: ['rush hour', 'heatmap', 'demand'],
-      },
-      {
-        id: 'document-expiry-report',
-        label: 'Expiry Forecast',
-        icon: 'lucide:calendar-x',
-        path: '/reports/document-expiry',
-        keywords: ['renewals', 'forecast', 'compliance'],
-      },
-    ],
   },
-
   {
     id: 'pricing-config',
     section: 'configuration',
     title: 'Pricing',
     icon: 'lucide:calculator',
     defaultExpanded: true,
-    items: [
-      {
-        id: 'fare-pricing',
-        label: 'Fares & Commission',
-        icon: 'lucide:receipt-text',
-        path: '/config/fare-pricing',
-        keywords: [
-          'tariff',
-          'rates',
-          'base fare',
-          'per km',
-          'per minute',
-          'airport',
-          'discount',
-          'senior',
-          'pwd',
-          'student',
-          'commission',
-          'platform fee',
-          'bidding window',
-          'timings',
-        ],
-      },
-    ],
   },
-
   {
     id: 'governance',
     section: 'administration',
     title: 'Access & Audit',
     icon: 'lucide:lock-keyhole',
     defaultExpanded: false,
-    items: [
-      {
-        id: 'operators',
-        label: 'Operators',
-        icon: 'lucide:user-cog',
-        path: '/admin/operators',
-        keywords: ['staff', 'admins', 'suspend', 'access'],
-      },
-      {
-        id: 'audit-logs',
-        label: 'Audit Logs',
-        icon: 'lucide:history',
-        path: '/admin/audit-logs',
-        keywords: ['trail', 'events', 'history', 'changes'],
-      },
-    ],
   },
 ]
+
+function navItemsAt(placement: NavPlacement): NavItem[] {
+  return moduleRoutes.flatMap((route) => {
+    const nav = route.meta?.nav
+    if (!nav || nav.placement !== placement) return []
+    return [
+      {
+        id: String(route.name),
+        label: nav.label,
+        icon: nav.icon,
+        path: route.path,
+        keywords: nav.keywords,
+      },
+    ]
+  })
+}
+
+export const pinnedNavItems: readonly NavItem[] = navItemsAt('pinned')
+
+export const navigationGroups: NavGroup[] = NAV_GROUP_FRAMES.map((frame) => ({
+  ...frame,
+  items: navItemsAt(frame.id),
+}))
 
 export const allNavigationItems: readonly NavItem[] = [
   ...pinnedNavItems,

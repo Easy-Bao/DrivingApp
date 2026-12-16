@@ -6,11 +6,12 @@ import {
   isSessionAuthenticated,
   sanitizeRedirectPath,
 } from '@/core'
+import { ROUTE_NAMES } from '@/shared/routing'
 
 export { isSafeRouteParam, sanitizeRedirectPath }
 
 function validateDynamicParams(to: Pick<RouteLocationNormalized, 'params' | 'name'>): boolean {
-  if (to.name === '/[...path]' || !to.params) return true
+  if (to.name === ROUTE_NAMES.notFound || !to.params) return true
   for (const [key, rawValue] of Object.entries(to.params)) {
     if (key === 'path') continue
     if (Array.isArray(rawValue)) return false
@@ -21,7 +22,7 @@ function validateDynamicParams(to: Pick<RouteLocationNormalized, 'params' | 'nam
 
 export function enforceRouteSecurity(to: RouteLocationNormalized): RouteLocationRaw | true {
   if (!validateDynamicParams(to)) {
-    return { name: '/[...path]', params: { path: to.path.replace(/^\/+/, '') } }
+    return { name: ROUTE_NAMES.notFound, params: { path: to.path.replace(/^\/+/, '') } }
   }
 
   const isPublic =
@@ -30,21 +31,21 @@ export function enforceRouteSecurity(to: RouteLocationNormalized): RouteLocation
 
   if (!isPublic && !authenticated) {
     return {
-      name: '/auth/login',
+      name: ROUTE_NAMES.login,
       query: { redirect: sanitizeRedirectPath(to.fullPath) },
     }
   }
 
-  if (to.name === '/auth/login' && authenticated) {
+  if (to.name === ROUTE_NAMES.login && authenticated) {
     return sanitizeRedirectPath(to.query?.redirect)
   }
 
-  if (isPublic || to.name === '/[...path]' || to.name === '/unauthorized') {
+  if (isPublic || to.name === ROUTE_NAMES.notFound || to.name === ROUTE_NAMES.unauthorized) {
     return true
   }
 
   if (!hasConsoleAccess(getAuthSession().role)) {
-    return { name: '/unauthorized', query: { from: sanitizeRedirectPath(to.path) } }
+    return { name: ROUTE_NAMES.unauthorized, query: { from: sanitizeRedirectPath(to.path) } }
   }
 
   return true
