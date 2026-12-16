@@ -46,6 +46,7 @@ type tripResponse struct {
 	Status          string                `json:"status"`
 	FareAmount      int64                 `json:"fare_amount"`
 	RideType        string                `json:"ride_type"`
+	PaymentMethod   string                `json:"payment_method"`
 	Pickup          placeResponse         `json:"pickup"`
 	Dropoff         placeResponse         `json:"dropoff"`
 	DistanceKm      *float64              `json:"distance_km"`
@@ -130,6 +131,7 @@ func newTrip(trip domain.Trip) tripResponse {
 		Status:          trip.Status,
 		FareAmount:      trip.Fare,
 		RideType:        trip.RideType,
+		PaymentMethod:   trip.PaymentMethod,
 		Pickup:          newPlace(trip.Pickup),
 		Dropoff:         newPlace(trip.Dropoff),
 		DistanceKm:      trip.DistanceKm,

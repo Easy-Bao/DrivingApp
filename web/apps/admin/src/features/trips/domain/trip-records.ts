@@ -61,6 +61,7 @@ export function toTripRecord(payload: TripPayload): TripRecord {
     pickupPoint: payload.pickup.point,
     dropoffPoint: payload.dropoff.point,
     fareCentavos: payload.fare_amount,
+    paymentMethod: humanize(payload.payment_method || 'cash'),
     distanceKm: payload.distance_km,
     durationMinutes: payload.duration_minutes,
     status: tripStatus(payload.status),

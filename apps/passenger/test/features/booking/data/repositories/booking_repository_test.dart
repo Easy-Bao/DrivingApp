@@ -59,6 +59,7 @@ void main() {
     expect(created.bookingReference, '701612345678901');
     expect(sentBody?['target_driver_id'], 42);
     expect(sentBody?['custom_fare'], 2764);
+    expect(sentBody?['payment_method'], 'cash');
     expect(sentBody?['dropoff_latitude'], 7.85);
     expect(sentBody?['dropoff_longitude'], 123.45);
   });

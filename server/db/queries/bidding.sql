@@ -98,17 +98,18 @@ INSERT INTO bid_sessions (
     passenger_id, pickup_latitude, pickup_longitude, pickup_name,
     dropoff_latitude, dropoff_longitude, dropoff_name, passenger_note,
     distance_km, duration_minutes, offered_fare, status,
-    target_driver_id, expires_at, created_at, fare_discount
+    target_driver_id, expires_at, created_at, fare_discount, payment_method
 )
 VALUES (
     $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14,
     COALESCE(sqlc.narg('created_at')::timestamptz, CURRENT_TIMESTAMP),
-    sqlc.narg('fare_discount')
+    sqlc.narg('fare_discount'),
+    sqlc.arg('payment_method')
 )
 RETURNING id, booking_reference, passenger_id, ride_type, pickup_latitude, pickup_longitude,
     pickup_name, dropoff_latitude, dropoff_longitude, dropoff_name,
     passenger_note, distance_km, duration_minutes, offered_fare,
-    status, target_driver_id, accepted_driver_id, expires_at, created_at, fare_discount;
+    status, target_driver_id, accepted_driver_id, expires_at, created_at, fare_discount, payment_method;
 
 -- name: GetOnlineDriverProfileForBidding :one
 SELECT driver_profiles.id, driver_profiles.user_id, driver_profiles.name,
@@ -157,7 +158,7 @@ SELECT sessions.id, sessions.booking_reference, sessions.passenger_id, sessions.
     sessions.dropoff_latitude, sessions.dropoff_longitude, sessions.dropoff_name,
     sessions.passenger_note, sessions.distance_km, sessions.duration_minutes,
     sessions.offered_fare, sessions.status, sessions.target_driver_id,
-    sessions.accepted_driver_id, sessions.expires_at, sessions.created_at, sessions.fare_discount
+    sessions.accepted_driver_id, sessions.expires_at, sessions.created_at, sessions.fare_discount, sessions.payment_method
 FROM bid_sessions AS sessions
 WHERE sessions.status = 'open'
   AND sessions.expires_at > $1
@@ -170,7 +171,7 @@ SELECT sessions.id, sessions.booking_reference, sessions.passenger_id, sessions.
     sessions.dropoff_latitude, sessions.dropoff_longitude, sessions.dropoff_name,
     sessions.passenger_note, sessions.distance_km, sessions.duration_minutes,
     sessions.offered_fare, sessions.status, sessions.target_driver_id,
-    sessions.accepted_driver_id, sessions.expires_at, sessions.created_at, sessions.fare_discount
+    sessions.accepted_driver_id, sessions.expires_at, sessions.created_at, sessions.fare_discount, sessions.payment_method
 FROM bid_sessions AS sessions
 WHERE sessions.status = 'open'
   AND sessions.expires_at > $1
@@ -202,7 +203,7 @@ ORDER BY sessions.created_at, sessions.id;
 SELECT id, booking_reference, passenger_id, ride_type, pickup_latitude, pickup_longitude,
     pickup_name, dropoff_latitude, dropoff_longitude, dropoff_name,
     passenger_note, distance_km, duration_minutes, offered_fare,
-    status, target_driver_id, accepted_driver_id, expires_at, created_at, fare_discount
+    status, target_driver_id, accepted_driver_id, expires_at, created_at, fare_discount, payment_method
 FROM bid_sessions
 WHERE id = $1
 LIMIT 1;
@@ -211,7 +212,7 @@ LIMIT 1;
 SELECT id, booking_reference, passenger_id, ride_type, pickup_latitude, pickup_longitude,
     pickup_name, dropoff_latitude, dropoff_longitude, dropoff_name,
     passenger_note, distance_km, duration_minutes, offered_fare,
-    status, target_driver_id, accepted_driver_id, expires_at, created_at, fare_discount
+    status, target_driver_id, accepted_driver_id, expires_at, created_at, fare_discount, payment_method
 FROM bid_sessions
 WHERE id = $1
   AND status = 'open'
@@ -258,7 +259,7 @@ WITH cancelled AS (
         bid_sessions.dropoff_name, bid_sessions.passenger_note, bid_sessions.distance_km,
         bid_sessions.duration_minutes, bid_sessions.offered_fare, bid_sessions.status,
         bid_sessions.target_driver_id, bid_sessions.accepted_driver_id,
-        bid_sessions.expires_at, bid_sessions.created_at, bid_sessions.fare_discount
+        bid_sessions.expires_at, bid_sessions.created_at, bid_sessions.fare_discount, bid_sessions.payment_method
 ), rejected_offers AS (
     UPDATE bid_offers
     SET status = 'rejected'
@@ -271,7 +272,7 @@ SELECT cancelled.id, cancelled.booking_reference, cancelled.passenger_id,
     cancelled.dropoff_name, cancelled.passenger_note, cancelled.distance_km,
     cancelled.duration_minutes, cancelled.offered_fare, cancelled.status,
     cancelled.target_driver_id, cancelled.accepted_driver_id,
-    cancelled.expires_at, cancelled.created_at, cancelled.fare_discount
+    cancelled.expires_at, cancelled.created_at, cancelled.fare_discount, cancelled.payment_method
 FROM cancelled;
 
 -- name: CancelPendingBidOffer :one
@@ -305,7 +306,7 @@ WITH declined AS (
         bid_sessions.dropoff_name, bid_sessions.passenger_note, bid_sessions.distance_km,
         bid_sessions.duration_minutes, bid_sessions.offered_fare, bid_sessions.status,
         bid_sessions.target_driver_id, bid_sessions.accepted_driver_id,
-        bid_sessions.expires_at, bid_sessions.created_at, bid_sessions.fare_discount
+        bid_sessions.expires_at, bid_sessions.created_at, bid_sessions.fare_discount, bid_sessions.payment_method
 ), rejected_offers AS (
     UPDATE bid_offers
     SET status = 'rejected'
@@ -318,5 +319,5 @@ SELECT declined.id, declined.booking_reference, declined.passenger_id,
     declined.dropoff_name, declined.passenger_note, declined.distance_km,
     declined.duration_minutes, declined.offered_fare, declined.status,
     declined.target_driver_id, declined.accepted_driver_id,
-    declined.expires_at, declined.created_at, declined.fare_discount
+    declined.expires_at, declined.created_at, declined.fare_discount, declined.payment_method
 FROM declined;

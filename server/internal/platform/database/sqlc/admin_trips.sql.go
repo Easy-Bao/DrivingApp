@@ -241,6 +241,7 @@ SELECT
     ride.status,
     ride.fare_amount,
     ride.ride_type,
+    ride.payment_method,
     COALESCE(ride.pickup_name, '')::text AS pickup_name,
     COALESCE(ride.dropoff_name, '')::text AS dropoff_name,
     ride.pickup_latitude,
@@ -316,6 +317,7 @@ type ListAdminTripsRow struct {
 	Status                     string             `db:"status"`
 	FareAmount                 int64              `db:"fare_amount"`
 	RideType                   string             `db:"ride_type"`
+	PaymentMethod              string             `db:"payment_method"`
 	PickupName                 string             `db:"pickup_name"`
 	DropoffName                string             `db:"dropoff_name"`
 	PickupLatitude             pgtype.Float8      `db:"pickup_latitude"`
@@ -363,6 +365,7 @@ func (q *Queries) ListAdminTrips(ctx context.Context, arg ListAdminTripsParams) 
 			&i.Status,
 			&i.FareAmount,
 			&i.RideType,
+			&i.PaymentMethod,
 			&i.PickupName,
 			&i.DropoffName,
 			&i.PickupLatitude,

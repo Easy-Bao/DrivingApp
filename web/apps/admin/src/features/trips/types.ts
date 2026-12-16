@@ -28,6 +28,7 @@ export interface TripRecord {
   pickupPoint: TripPoint | null
   dropoffPoint: TripPoint | null
   fareCentavos: number
+  paymentMethod: string
   distanceKm: number | null
   durationMinutes: number | null
   status: TripStatus

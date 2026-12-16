@@ -79,6 +79,7 @@ type Trip struct {
 	Status          string
 	Fare            int64
 	RideType        string
+	PaymentMethod   string
 	Pickup          TripPlace
 	Dropoff         TripPlace
 	DistanceKm      *float64

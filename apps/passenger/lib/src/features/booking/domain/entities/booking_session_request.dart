@@ -4,6 +4,7 @@ import 'package:core_domain/core_domain.dart';
 import 'package:equatable/equatable.dart';
 import 'package:foundation/foundation.dart';
 import 'package:passenger/src/features/booking/domain/entities/fare_discount.dart';
+import 'package:passenger/src/features/booking/domain/entities/payment_method.dart';
 
 class const BookingSessionRequest({
   required this.pickupLatitude,
@@ -17,6 +18,7 @@ class const BookingSessionRequest({
   required this.customFareAmount,
   required this.passengerNote,
   this.fareDiscount = FareDiscount.none,
+  this.paymentMethod = PaymentMethod.cash,
   this.targetDriverId,
   this.idempotencyKey,
 }) extends Equatable {
@@ -31,6 +33,7 @@ class const BookingSessionRequest({
   final int customFareAmount;
   final String passengerNote;
   final FareDiscount fareDiscount;
+  final PaymentMethod paymentMethod;
   final int? targetDriverId;
   final String? idempotencyKey;
 
@@ -47,6 +50,7 @@ class const BookingSessionRequest({
         customFareAmount: customFareAmount,
         passengerNote: passengerNote,
         fareDiscount: fareDiscount,
+        paymentMethod: paymentMethod,
         targetDriverId: targetDriverId,
         idempotencyKey: idempotencyKey ?? this.idempotencyKey,
       );
@@ -63,6 +67,7 @@ class const BookingSessionRequest({
     'custom_fare': customFareAmount,
     'passenger_note': passengerNote,
     if (fareDiscount.applies) 'fare_discount': fareDiscount.wireValue,
+    'payment_method': paymentMethod.wireValue,
     if (targetDriverId != null) 'target_driver_id': targetDriverId,
   };
 
@@ -90,6 +95,7 @@ class const BookingSessionRequest({
             SafeParse.toNullableDouble(json['custom_fare'])?.round() ?? 0,
         passengerNote: SafeParse.toStringValue(json['passenger_note']),
         fareDiscount: FareDiscount.fromWire(json['fare_discount']),
+        paymentMethod: PaymentMethod.fromWire(json['payment_method']),
         targetDriverId: SafeParse.toNullableDouble(json['target_driver_id'])
             ?.round(),
       );
@@ -126,6 +132,7 @@ class const BookingSessionRequest({
     customFareAmount,
     passengerNote,
     fareDiscount,
+    paymentMethod,
     targetDriverId,
     idempotencyKey,
   ];

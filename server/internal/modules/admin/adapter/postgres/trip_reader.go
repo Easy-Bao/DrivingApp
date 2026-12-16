@@ -36,6 +36,7 @@ func tripFromRow(row databasepostgres.ListAdminTripsRow) domain.Trip {
 		Status:          row.Status,
 		Fare:            row.FareAmount,
 		RideType:        row.RideType,
+		PaymentMethod:   row.PaymentMethod,
 		Pickup:          tripPlace(row.PickupName, row.PickupLatitude, row.PickupLongitude),
 		Dropoff:         tripPlace(row.DropoffName, row.DropoffLatitude, row.DropoffLongitude),
 		DistanceKm:      optionalFloat(row.DistanceKm),

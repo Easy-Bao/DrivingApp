@@ -197,6 +197,7 @@ func fromPostgresRide(item databasepostgres.Ride) (domain.Ride, error) {
 		CancellationReason:         item.CancellationReason,
 		CancellationResponsibility: item.CancellationResponsibility,
 		CancellationDetails:        item.CancellationDetails,
+		PaymentMethod:              domain.PaymentMethodOrCash(item.PaymentMethod),
 	}, nil
 }
 

@@ -18,6 +18,7 @@ export interface TripPayload {
   status: string
   fare_amount: number
   ride_type: string
+  payment_method: string
   pickup: { name: string; point: TripPointPayload | null }
   dropoff: { name: string; point: TripPointPayload | null }
   distance_km: number | null

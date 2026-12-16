@@ -45,6 +45,7 @@ func fromPostgresBidSession(item databasepostgres.BidSession) (dispatchdomain.Bi
 		DurationMinutes:   item.DurationMinutes,
 		OfferedFareAmount: item.OfferedFare,
 		FareDiscount:      ridedomain.FareDiscount(pgutil.TextValue(item.FareDiscount)),
+		PaymentMethod:     ridedomain.PaymentMethodOrCash(item.PaymentMethod),
 		Status:            item.Status,
 		TargetDriverID:    targetDriverID,
 		AcceptedDriverID:  acceptedDriverID,
@@ -149,6 +150,7 @@ func fromPostgresRideProjection(
 		CancellationReason:         item.CancellationReason,
 		CancellationResponsibility: item.CancellationResponsibility,
 		CancellationDetails:        item.CancellationDetails,
+		PaymentMethod:              ridedomain.PaymentMethodOrCash(item.PaymentMethod),
 	}
 	if projection.PaymentStatus != "" {
 		ride.PaymentStatus = projection.PaymentStatus

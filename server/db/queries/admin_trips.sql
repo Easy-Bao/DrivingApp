@@ -5,6 +5,7 @@ SELECT
     ride.status,
     ride.fare_amount,
     ride.ride_type,
+    ride.payment_method,
     COALESCE(ride.pickup_name, '')::text AS pickup_name,
     COALESCE(ride.dropoff_name, '')::text AS dropoff_name,
     ride.pickup_latitude,

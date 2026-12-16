@@ -31,6 +31,7 @@ class RideOptionsPanel extends StatefulWidget {
     required this.selectedDiscount,
     required this.onDiscountSelected,
     required this.totalFare,
+    this.paymentMethod = PaymentMethod.cash,
     this.isExpanded = false,
     this.requiresSignIn = false,
     this.isRefreshingFare = false,
@@ -57,6 +58,7 @@ class RideOptionsPanel extends StatefulWidget {
   final FareDiscount selectedDiscount;
   final ValueChanged<FareDiscount> onDiscountSelected;
   final double totalFare;
+  final PaymentMethod paymentMethod;
   final bool isExpanded;
   final bool requiresSignIn;
   final bool isRefreshingFare;
@@ -168,7 +170,7 @@ class _RideOptionsPanelState extends State<RideOptionsPanel> {
                 ),
               ),
               const SizedBox(height: 2),
-              Text('Pay your driver in cash', style: mutedStyle),
+              Text(widget.paymentMethod.payInstruction, style: mutedStyle),
             ],
           ),
         ),

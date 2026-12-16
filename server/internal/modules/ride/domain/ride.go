@@ -40,4 +40,5 @@ type Ride struct {
 	CommissionBPS              *int64
 	CommissionAmount           int64
 	DriverPayoutAmount         int64
+	PaymentMethod              PaymentMethod
 }

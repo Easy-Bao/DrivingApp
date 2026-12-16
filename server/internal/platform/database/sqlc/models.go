@@ -52,6 +52,7 @@ type BidSession struct {
 	ExpiresAt        pgtype.Timestamptz `db:"expires_at"`
 	CreatedAt        pgtype.Timestamptz `db:"created_at"`
 	FareDiscount     pgtype.Text        `db:"fare_discount"`
+	PaymentMethod    string             `db:"payment_method"`
 }
 
 type BookingReference struct {
@@ -228,6 +229,7 @@ type Ride struct {
 	CancellationResponsibility string             `db:"cancellation_responsibility"`
 	CancellationDetails        string             `db:"cancellation_details"`
 	BidSessionID               pgtype.Int4        `db:"bid_session_id"`
+	PaymentMethod              string             `db:"payment_method"`
 }
 
 type RideEmergencyReview struct {

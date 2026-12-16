@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:passenger/src/features/booking/domain/entities/booking_session_request.dart';
 import 'package:passenger/src/features/booking/domain/entities/fare_discount.dart';
+import 'package:passenger/src/features/booking/domain/entities/payment_method.dart';
 
 void main() {
   BookingSessionRequest request({FareDiscount discount = FareDiscount.none}) =>
@@ -31,5 +32,16 @@ void main() {
   test('omits the discount when none is declared', () {
     expect(request().toJson().containsKey('fare_discount'), isFalse);
     expect(FareDiscount.fromWire('unknown'), FareDiscount.none);
+  });
+
+  test('sends cash as the payment type and keeps it in the saved payload', () {
+    final cash = request();
+
+    expect(cash.toJson()['payment_method'], 'cash');
+    expect(
+      BookingSessionRequest.fromPayload(cash.encodePayload()).paymentMethod,
+      PaymentMethod.cash,
+    );
+    expect(PaymentMethod.fromWire('card'), PaymentMethod.cash);
   });
 }

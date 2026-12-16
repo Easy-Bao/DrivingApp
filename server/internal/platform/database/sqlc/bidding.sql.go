@@ -24,7 +24,7 @@ WITH cancelled AS (
         bid_sessions.dropoff_name, bid_sessions.passenger_note, bid_sessions.distance_km,
         bid_sessions.duration_minutes, bid_sessions.offered_fare, bid_sessions.status,
         bid_sessions.target_driver_id, bid_sessions.accepted_driver_id,
-        bid_sessions.expires_at, bid_sessions.created_at, bid_sessions.fare_discount
+        bid_sessions.expires_at, bid_sessions.created_at, bid_sessions.fare_discount, bid_sessions.payment_method
 ), rejected_offers AS (
     UPDATE bid_offers
     SET status = 'rejected'
@@ -37,7 +37,7 @@ SELECT cancelled.id, cancelled.booking_reference, cancelled.passenger_id,
     cancelled.dropoff_name, cancelled.passenger_note, cancelled.distance_km,
     cancelled.duration_minutes, cancelled.offered_fare, cancelled.status,
     cancelled.target_driver_id, cancelled.accepted_driver_id,
-    cancelled.expires_at, cancelled.created_at, cancelled.fare_discount
+    cancelled.expires_at, cancelled.created_at, cancelled.fare_discount, cancelled.payment_method
 FROM cancelled
 `
 
@@ -67,6 +67,7 @@ type CancelBidSessionRow struct {
 	ExpiresAt        pgtype.Timestamptz `db:"expires_at"`
 	CreatedAt        pgtype.Timestamptz `db:"created_at"`
 	FareDiscount     pgtype.Text        `db:"fare_discount"`
+	PaymentMethod    string             `db:"payment_method"`
 }
 
 func (q *Queries) CancelBidSession(ctx context.Context, arg CancelBidSessionParams) (CancelBidSessionRow, error) {
@@ -93,6 +94,7 @@ func (q *Queries) CancelBidSession(ctx context.Context, arg CancelBidSessionPara
 		&i.ExpiresAt,
 		&i.CreatedAt,
 		&i.FareDiscount,
+		&i.PaymentMethod,
 	)
 	return i, err
 }
@@ -196,17 +198,18 @@ INSERT INTO bid_sessions (
     passenger_id, pickup_latitude, pickup_longitude, pickup_name,
     dropoff_latitude, dropoff_longitude, dropoff_name, passenger_note,
     distance_km, duration_minutes, offered_fare, status,
-    target_driver_id, expires_at, created_at, fare_discount
+    target_driver_id, expires_at, created_at, fare_discount, payment_method
 )
 VALUES (
     $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14,
     COALESCE($15::timestamptz, CURRENT_TIMESTAMP),
-    $16
+    $16,
+    $17
 )
 RETURNING id, booking_reference, passenger_id, ride_type, pickup_latitude, pickup_longitude,
     pickup_name, dropoff_latitude, dropoff_longitude, dropoff_name,
     passenger_note, distance_km, duration_minutes, offered_fare,
-    status, target_driver_id, accepted_driver_id, expires_at, created_at, fare_discount
+    status, target_driver_id, accepted_driver_id, expires_at, created_at, fare_discount, payment_method
 `
 
 type CreateBidSessionParams struct {
@@ -226,6 +229,7 @@ type CreateBidSessionParams struct {
 	ExpiresAt        pgtype.Timestamptz `db:"expires_at"`
 	CreatedAt        pgtype.Timestamptz `db:"created_at"`
 	FareDiscount     pgtype.Text        `db:"fare_discount"`
+	PaymentMethod    string             `db:"payment_method"`
 }
 
 func (q *Queries) CreateBidSession(ctx context.Context, arg CreateBidSessionParams) (BidSession, error) {
@@ -246,6 +250,7 @@ func (q *Queries) CreateBidSession(ctx context.Context, arg CreateBidSessionPara
 		arg.ExpiresAt,
 		arg.CreatedAt,
 		arg.FareDiscount,
+		arg.PaymentMethod,
 	)
 	var i BidSession
 	err := row.Scan(
@@ -269,6 +274,7 @@ func (q *Queries) CreateBidSession(ctx context.Context, arg CreateBidSessionPara
 		&i.ExpiresAt,
 		&i.CreatedAt,
 		&i.FareDiscount,
+		&i.PaymentMethod,
 	)
 	return i, err
 }
@@ -289,7 +295,7 @@ WITH declined AS (
         bid_sessions.dropoff_name, bid_sessions.passenger_note, bid_sessions.distance_km,
         bid_sessions.duration_minutes, bid_sessions.offered_fare, bid_sessions.status,
         bid_sessions.target_driver_id, bid_sessions.accepted_driver_id,
-        bid_sessions.expires_at, bid_sessions.created_at, bid_sessions.fare_discount
+        bid_sessions.expires_at, bid_sessions.created_at, bid_sessions.fare_discount, bid_sessions.payment_method
 ), rejected_offers AS (
     UPDATE bid_offers
     SET status = 'rejected'
@@ -302,7 +308,7 @@ SELECT declined.id, declined.booking_reference, declined.passenger_id,
     declined.dropoff_name, declined.passenger_note, declined.distance_km,
     declined.duration_minutes, declined.offered_fare, declined.status,
     declined.target_driver_id, declined.accepted_driver_id,
-    declined.expires_at, declined.created_at, declined.fare_discount
+    declined.expires_at, declined.created_at, declined.fare_discount, declined.payment_method
 FROM declined
 `
 
@@ -333,6 +339,7 @@ type DeclineTargetedBidSessionRow struct {
 	ExpiresAt        pgtype.Timestamptz `db:"expires_at"`
 	CreatedAt        pgtype.Timestamptz `db:"created_at"`
 	FareDiscount     pgtype.Text        `db:"fare_discount"`
+	PaymentMethod    string             `db:"payment_method"`
 }
 
 func (q *Queries) DeclineTargetedBidSession(ctx context.Context, arg DeclineTargetedBidSessionParams) (DeclineTargetedBidSessionRow, error) {
@@ -359,6 +366,7 @@ func (q *Queries) DeclineTargetedBidSession(ctx context.Context, arg DeclineTarg
 		&i.ExpiresAt,
 		&i.CreatedAt,
 		&i.FareDiscount,
+		&i.PaymentMethod,
 	)
 	return i, err
 }
@@ -488,7 +496,7 @@ const getBidSessionByID = `-- name: GetBidSessionByID :one
 SELECT id, booking_reference, passenger_id, ride_type, pickup_latitude, pickup_longitude,
     pickup_name, dropoff_latitude, dropoff_longitude, dropoff_name,
     passenger_note, distance_km, duration_minutes, offered_fare,
-    status, target_driver_id, accepted_driver_id, expires_at, created_at, fare_discount
+    status, target_driver_id, accepted_driver_id, expires_at, created_at, fare_discount, payment_method
 FROM bid_sessions
 WHERE id = $1
 LIMIT 1
@@ -518,6 +526,7 @@ func (q *Queries) GetBidSessionByID(ctx context.Context, id int32) (BidSession, 
 		&i.ExpiresAt,
 		&i.CreatedAt,
 		&i.FareDiscount,
+		&i.PaymentMethod,
 	)
 	return i, err
 }
@@ -639,7 +648,7 @@ SELECT sessions.id, sessions.booking_reference, sessions.passenger_id, sessions.
     sessions.dropoff_latitude, sessions.dropoff_longitude, sessions.dropoff_name,
     sessions.passenger_note, sessions.distance_km, sessions.duration_minutes,
     sessions.offered_fare, sessions.status, sessions.target_driver_id,
-    sessions.accepted_driver_id, sessions.expires_at, sessions.created_at, sessions.fare_discount
+    sessions.accepted_driver_id, sessions.expires_at, sessions.created_at, sessions.fare_discount, sessions.payment_method
 FROM bid_sessions AS sessions
 WHERE sessions.status = 'open'
   AND sessions.expires_at > $1
@@ -677,6 +686,7 @@ func (q *Queries) ListActiveBidSessions(ctx context.Context, expiresAt pgtype.Ti
 			&i.ExpiresAt,
 			&i.CreatedAt,
 			&i.FareDiscount,
+			&i.PaymentMethod,
 		); err != nil {
 			return nil, err
 		}
@@ -784,7 +794,7 @@ SELECT sessions.id, sessions.booking_reference, sessions.passenger_id, sessions.
     sessions.dropoff_latitude, sessions.dropoff_longitude, sessions.dropoff_name,
     sessions.passenger_note, sessions.distance_km, sessions.duration_minutes,
     sessions.offered_fare, sessions.status, sessions.target_driver_id,
-    sessions.accepted_driver_id, sessions.expires_at, sessions.created_at, sessions.fare_discount
+    sessions.accepted_driver_id, sessions.expires_at, sessions.created_at, sessions.fare_discount, sessions.payment_method
 FROM bid_sessions AS sessions
 WHERE sessions.status = 'open'
   AND sessions.expires_at > $1
@@ -834,6 +844,7 @@ func (q *Queries) ListTargetedActiveBidSessions(ctx context.Context, arg ListTar
 			&i.ExpiresAt,
 			&i.CreatedAt,
 			&i.FareDiscount,
+			&i.PaymentMethod,
 		); err != nil {
 			return nil, err
 		}
@@ -849,7 +860,7 @@ const lockActiveBidSessionForOffer = `-- name: LockActiveBidSessionForOffer :one
 SELECT id, booking_reference, passenger_id, ride_type, pickup_latitude, pickup_longitude,
     pickup_name, dropoff_latitude, dropoff_longitude, dropoff_name,
     passenger_note, distance_km, duration_minutes, offered_fare,
-    status, target_driver_id, accepted_driver_id, expires_at, created_at, fare_discount
+    status, target_driver_id, accepted_driver_id, expires_at, created_at, fare_discount, payment_method
 FROM bid_sessions
 WHERE id = $1
   AND status = 'open'
@@ -887,6 +898,7 @@ func (q *Queries) LockActiveBidSessionForOffer(ctx context.Context, arg LockActi
 		&i.ExpiresAt,
 		&i.CreatedAt,
 		&i.FareDiscount,
+		&i.PaymentMethod,
 	)
 	return i, err
 }

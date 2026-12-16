@@ -16,6 +16,7 @@ export function tripPayload(overrides: Partial<TripPayload> = {}): TripPayload {
     status: 'completed',
     fare_amount: 8550,
     ride_type: 'Solo Ride',
+    payment_method: 'cash',
     pickup: { name: 'Gaisano Mall', point: { latitude: 7.8257, longitude: 123.437 } },
     dropoff: { name: 'Medical Center, Dao', point: { latitude: 7.835, longitude: 123.45 } },
     distance_km: 4.2,

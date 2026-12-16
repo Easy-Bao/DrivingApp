@@ -31,6 +31,7 @@ describe('trips feature stores & state guards', () => {
       driver: null,
       driverId: null,
       plateNumber: null,
+      paymentMethod: 'Cash',
     })
     expect(toTripRecord(tripPayload({ status: 'in_transit' })).status).toBe('In Progress')
     expect(formatMinutes(75)).toBe('1 h 15 min')

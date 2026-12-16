@@ -13,6 +13,7 @@ type BidSessionRequest struct {
 	TargetDriverID   *int    `json:"target_driver_id"`
 	CustomFareAmount *int64  `json:"custom_fare"`
 	FareDiscount     string  `json:"fare_discount"`
+	PaymentMethod    string  `json:"payment_method"`
 }
 
 type BidOfferRequest struct {

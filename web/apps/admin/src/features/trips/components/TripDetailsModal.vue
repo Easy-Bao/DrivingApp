@@ -110,6 +110,7 @@ function handleOpenUpdate(open: boolean) {
           <div class="font-mono font-bold text-sm text-neutral-900 mt-0.5 tabular-nums">
             {{ formatCentavos(trip.fareCentavos) }}
           </div>
+          <div class="text-[11px] text-neutral-500">Paid by {{ trip.paymentMethod }}</div>
         </div>
         <div>
           <div class="text-neutral-500">Stage</div>

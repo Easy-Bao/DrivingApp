@@ -5,7 +5,7 @@ SELECT id, passenger_id, driver_id, status, fare_amount, ride_type,
     distance_km, duration_minutes, driver_name, vehicle_type, plate_number,
     driver_rating, created_at, completed_at, arrived_at, waiting_until,
     cancelled_by, cancellation_reason, cancellation_responsibility,
-    cancellation_details, bid_session_id
+    cancellation_details, bid_session_id, payment_method
 FROM rides
 WHERE id = $1
   AND status = 'requested'
@@ -130,7 +130,7 @@ WHERE id = $1
 RETURNING id, booking_reference, passenger_id, ride_type, pickup_latitude, pickup_longitude,
     pickup_name, dropoff_latitude, dropoff_longitude, dropoff_name,
     passenger_note, distance_km, duration_minutes, offered_fare,
-    status, target_driver_id, accepted_driver_id, expires_at, created_at, fare_discount;
+    status, target_driver_id, accepted_driver_id, expires_at, created_at, fare_discount, payment_method;
 
 -- name: CreateAcceptedRide :one
 INSERT INTO rides (
@@ -138,12 +138,13 @@ INSERT INTO rides (
     pickup_latitude, pickup_longitude, pickup_name,
     dropoff_latitude, dropoff_longitude, dropoff_name,
     distance_km, duration_minutes, driver_name, vehicle_type, plate_number,
-    driver_rating, bid_session_id, booking_reference
+    driver_rating, bid_session_id, booking_reference, payment_method
 )
 VALUES (
     $1, $2, 'accepted', $3, $4, $5, $6, $7, $8, $9, $10, $11,
     $12, $13, $14, $15, $16,
-    COALESCE((SELECT booking_reference FROM bid_sessions WHERE id = $16), allocate_booking_reference())
+    COALESCE((SELECT booking_reference FROM bid_sessions WHERE id = $16), allocate_booking_reference()),
+    COALESCE((SELECT payment_method FROM bid_sessions WHERE id = $16), 'cash')
 )
 RETURNING *;
 

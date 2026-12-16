@@ -48,6 +48,7 @@ type RideResponse struct {
 	CommissionBPS              *int64  `json:"commission_bps,omitempty"`
 	CommissionAmount           int64   `json:"commission_amount"`
 	DriverPayoutAmount         int64   `json:"driver_payout_amount"`
+	PaymentMethod              string  `json:"payment_method,omitempty"`
 }
 
 func NewRideResponse(ride domain.Ride) RideResponse {
@@ -91,6 +92,7 @@ func NewRideResponse(ride domain.Ride) RideResponse {
 		CommissionBPS:              ride.CommissionBPS,
 		CommissionAmount:           ride.CommissionAmount,
 		DriverPayoutAmount:         ride.DriverPayoutAmount,
+		PaymentMethod:              string(ride.PaymentMethod),
 	}
 }
 
