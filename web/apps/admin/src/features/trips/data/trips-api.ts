@@ -1,4 +1,5 @@
 import { httpClient } from '@/core/http/http-client'
+import { withListQuery, type ListPagePayload, type ListPageRequest } from '@/core/http/list-query'
 
 export interface TripPointPayload {
   latitude: number
@@ -98,8 +99,13 @@ export interface ListPayload<T> {
 export type TripView = 'all' | 'active' | 'cancelled'
 export type BidSessionView = 'all' | 'open'
 
-export function fetchTrips(view: TripView): Promise<ListPayload<TripPayload>> {
-  return httpClient<ListPayload<TripPayload>>(`/v1/admin/trips?view=${view}`)
+export function fetchTrips(
+  view: TripView,
+  request: ListPageRequest = {},
+): Promise<ListPagePayload<TripPayload>> {
+  return httpClient<ListPagePayload<TripPayload>>(
+    withListQuery('/v1/admin/trips', request, { view }),
+  )
 }
 
 export function fetchTrip(rideId: number): Promise<TripDetailPayload> {

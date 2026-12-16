@@ -88,13 +88,20 @@ export function installFakePaymentsServer(
     new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
 
   const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-    const path = new URL(String(input), 'http://localhost').pathname.replace(/^\/api/, '')
+    const url = new URL(String(input), 'http://localhost')
+    const path = url.pathname.replace(/^\/api/, '')
+    const search = (url.searchParams.get('q') ?? '').toLowerCase()
+    const matches = (...fields: string[]) =>
+      !search || fields.some((field) => field.toLowerCase().includes(search))
     const method = (init?.method ?? 'GET').toUpperCase()
     const body = init?.body ? (JSON.parse(String(init.body)) as Record<string, string>) : {}
     requests.push({ method, path, body })
 
     if (method === 'GET' && path === '/v1/admin/settlements') {
-      return json({ view: 'all', items: settlements, has_more: false })
+      const items = settlements.filter((item) =>
+        matches(item.reference, item.driver.name, item.passenger.name, item.plate_number),
+      )
+      return json({ view: 'all', items, has_more: false })
     }
     const detail = /^\/v1\/admin\/settlements\/(\d+)$/.exec(path)
     if (method === 'GET' && detail) {
@@ -115,7 +122,10 @@ export function installFakePaymentsServer(
       return new Response(null, { status: 204 })
     }
     if (method === 'GET' && path === '/v1/admin/wallet-ledger') {
-      return json({ items: initial.ledger ?? [], has_more: false })
+      const items = (initial.ledger ?? []).filter((entry) =>
+        matches(entry.driver_name, entry.reference, entry.kind),
+      )
+      return json({ items, has_more: false })
     }
     if (method === 'GET' && path === '/v1/admin/driver-earnings') {
       return json({ items: initial.earnings ?? [], has_more: false })

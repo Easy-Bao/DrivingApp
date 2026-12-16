@@ -1,4 +1,5 @@
 import { httpClient } from '@/core/http/http-client'
+import { withListQuery, type ListPagePayload, type ListPageRequest } from '@/core/http/list-query'
 
 export interface PaymentPartyPayload {
   id: number
@@ -68,8 +69,12 @@ export interface PaymentListPayload<T> {
   has_more: boolean
 }
 
-export function fetchSettlements(): Promise<PaymentListPayload<SettlementPayload>> {
-  return httpClient<PaymentListPayload<SettlementPayload>>('/v1/admin/settlements?view=all')
+export function fetchSettlements(
+  request: ListPageRequest = {},
+): Promise<ListPagePayload<SettlementPayload>> {
+  return httpClient<ListPagePayload<SettlementPayload>>(
+    withListQuery('/v1/admin/settlements', request, { view: 'all' }),
+  )
 }
 
 export function fetchSettlement(settlementId: number): Promise<SettlementPayload> {
@@ -87,8 +92,12 @@ export function submitSettlementResolution(
   })
 }
 
-export function fetchWalletLedger(): Promise<PaymentListPayload<WalletLedgerPayload>> {
-  return httpClient<PaymentListPayload<WalletLedgerPayload>>('/v1/admin/wallet-ledger')
+export function fetchWalletLedger(
+  request: ListPageRequest = {},
+): Promise<ListPagePayload<WalletLedgerPayload>> {
+  return httpClient<ListPagePayload<WalletLedgerPayload>>(
+    withListQuery('/v1/admin/wallet-ledger', request),
+  )
 }
 
 export function fetchDriverEarnings(): Promise<PaymentListPayload<DriverEarningsPayload>> {

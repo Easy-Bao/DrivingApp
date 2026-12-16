@@ -2,7 +2,13 @@ import { computed, type Ref } from 'vue'
 import { fetchRiders, reactivateAccount, suspendAccount } from '@/features/users/data/accounts-api'
 import { toRiderRecord } from '@/features/users/domain/accounts'
 import type { RiderRecord } from '@/features/users/types'
-import { actionFailure, attemptAction, usePagedList, type ActionResult } from '@/shared'
+import {
+  actionFailure,
+  attemptAction,
+  pagedListState,
+  usePagedList,
+  type ActionResult,
+} from '@/shared'
 import { ACCOUNTS_REFRESH_MS } from '@/features/users/composables/use-drivers'
 
 type AccountActionResult = ActionResult<{ message: string }>
@@ -45,16 +51,7 @@ export function useRiders(options: RiderListOptions = {}) {
 
   return {
     riders,
-    hasMore: list.hasMore,
-    canLoadMore: list.canLoadMore,
-    loadingMore: list.loadingMore,
-    loadMoreError: list.loadMoreError,
-    searching: list.searching,
-    loaded: list.loaded,
-    loading: list.loading,
-    error: list.error,
-    refresh: list.refresh,
-    loadMore: list.loadMore,
+    ...pagedListState(list),
     suspendRider,
     reactivateRider,
   }

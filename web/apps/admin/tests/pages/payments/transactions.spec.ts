@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import TransactionsPage from '@/pages/payments/transactions.vue'
 import { installFakePaymentsServer, walletLedgerPayload } from '../../support/fake-payments-server'
+import { waitForSearch } from '../../support/wait-for-search'
 
 describe('payments/transactions page', () => {
   it('lists live wallet entries with totals and search', async () => {
@@ -27,6 +28,7 @@ describe('payments/transactions page', () => {
     expect(wrapper.text()).toContain('₱6.13')
 
     await wrapper.find('input[aria-label="Search wallet ledger"]').setValue('ramon')
+    await waitForSearch()
     expect(wrapper.text()).toContain('LED-7')
     expect(wrapper.text()).not.toContain('LED-6')
   })

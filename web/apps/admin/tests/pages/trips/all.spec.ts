@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import AllTripsPage from '@/pages/trips/all.vue'
 import { installFakeTripsServer, tripPayload } from '../../support/fake-trips-server'
+import { waitForSearch } from '../../support/wait-for-search'
 
 describe('AllTripsPage', () => {
   it('filters live trips, opens the timeline and copies the booking ID', async () => {
@@ -47,6 +48,7 @@ describe('AllTripsPage', () => {
     expect(wrapper.text()).toContain('₱85.50')
 
     await wrapper.find('input[type="text"]').setValue('Althea')
+    await waitForSearch()
     expect(wrapper.text()).toContain('7016…18919')
     expect(wrapper.text()).not.toContain('7016…18921')
 

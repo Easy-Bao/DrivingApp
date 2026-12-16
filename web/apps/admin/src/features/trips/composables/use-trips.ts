@@ -2,7 +2,7 @@ import { computed, ref, watch, type Ref } from 'vue'
 import { fetchTrip, fetchTrips, type TripView } from '@/features/trips/data/trips-api'
 import { toTimelineEntry, toTripRecord } from '@/features/trips/domain/trip-records'
 import type { TripRecord, TripStatus, TripTimelineEntry } from '@/features/trips/types'
-import { describeError, useSharedLiveResource, type BadgeTone } from '@/shared'
+import { describeError, pagedListState, usePagedList, type BadgeTone } from '@/shared'
 
 export const TRIPS_REFRESH_MS = 15_000
 
@@ -13,25 +13,28 @@ export function tripStatusTone(status: TripStatus): BadgeTone {
   return 'danger'
 }
 
-export function useTripList(view: TripView) {
-  const resource = useSharedLiveResource(`trips:${view}`, () => fetchTrips(view), {
+export interface TripListOptions {
+  search?: Ref<string>
+}
+
+export function useTripList(view: TripView, options: TripListOptions = {}) {
+  const list = usePagedList((request) => fetchTrips(view, request), {
+    sharedKey: `trips:${view}`,
+    idOf: (trip) => trip.id,
+    search: options.search,
     intervalMs: TRIPS_REFRESH_MS,
     fallbackError: 'Unable to load trips. Check your connection and try again.',
   })
-  const trips = computed<TripRecord[]>(() => (resource.data.value?.items ?? []).map(toTripRecord))
+  const trips = computed<TripRecord[]>(() => list.items.value.map(toTripRecord))
   return {
     trips,
-    hasMore: computed(() => resource.data.value?.has_more ?? false),
-    loaded: computed(() => resource.data.value !== null),
-    loading: resource.loading,
-    error: resource.error,
-    updatedAt: resource.updatedAt,
-    refresh: resource.refresh,
+    ...pagedListState(list),
+    updatedAt: list.firstPage.updatedAt,
   }
 }
 
-export function useTrips() {
-  const list = useTripList('all')
+export function useTrips(options: TripListOptions = {}) {
+  const list = useTripList('all', options)
   const { trips } = list
 
   const completedCount = computed(

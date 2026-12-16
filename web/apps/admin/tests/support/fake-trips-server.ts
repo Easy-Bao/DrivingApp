@@ -186,10 +186,17 @@ export function installFakeTripsServer(
     if (path === '/v1/admin/safety-reports') return json({ items: reports, has_more: false })
     if (path === '/v1/admin/emergencies') return json({ items: emergencies, has_more: false })
     if (path === '/v1/admin/trips') {
+      const search = (url.searchParams.get('q') ?? '').toLowerCase()
       const items = trips.filter((trip) => {
-        if (view === 'active') return ACTIVE.has(trip.status)
-        if (view === 'cancelled') return trip.status === 'cancelled'
-        return true
+        if (view === 'active' && !ACTIVE.has(trip.status)) return false
+        if (view === 'cancelled' && trip.status !== 'cancelled') return false
+        if (!search) return true
+        return [
+          trip.reference,
+          trip.passenger.name,
+          trip.passenger.phone,
+          trip.driver?.name ?? '',
+        ].some((field) => field.toLowerCase().includes(search))
       })
       return json({ view, items, has_more: false })
     }

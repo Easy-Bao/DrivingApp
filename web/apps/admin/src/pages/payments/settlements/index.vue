@@ -8,6 +8,7 @@ import {
   formatCentavos,
   formatTimestamp,
   LoadErrorBanner,
+  LoadMoreFooter,
   PageHeader,
   SearchField,
   StatusBadge,
@@ -25,27 +26,29 @@ import {
 } from '@/features/payments'
 
 const router = useRouter()
-const { settlements, pendingSettlements, hasMore, loaded, loading, error, refresh } =
-  useSettlements()
-
 const searchQuery = ref('')
+const {
+  settlements,
+  pendingSettlements,
+  canLoadMore,
+  loadingMore,
+  loadMoreError,
+  searching,
+  loaded,
+  loading,
+  error,
+  refresh,
+  loadMore,
+} = useSettlements({ search: searchQuery })
 const outcomeFilter = ref<'all' | CashOutcome>('all')
 const stateFilter = ref<'all' | SettlementState>('needs_review')
 
 const filteredSettlements = computed(() => {
-  const query = searchQuery.value.trim().toLowerCase()
   return settlements.value.filter((record) => {
-    const matchesQuery =
-      !query ||
-      record.id.toLowerCase().includes(query) ||
-      record.tripId.toLowerCase().includes(query) ||
-      record.driverName.toLowerCase().includes(query) ||
-      record.passengerName.toLowerCase().includes(query) ||
-      record.plateNumber.toLowerCase().includes(query)
     const matchesOutcome =
       outcomeFilter.value === 'all' || record.cashOutcome === outcomeFilter.value
     const matchesState = stateFilter.value === 'all' || record.state === stateFilter.value
-    return matchesQuery && matchesOutcome && matchesState
+    return matchesOutcome && matchesState
   })
 })
 
@@ -196,7 +199,10 @@ function exportCsv() {
       </div>
 
       <div class="overflow-x-auto">
-        <table class="min-w-[920px] w-full text-left text-xs" :aria-busy="loading && !loaded">
+        <table
+          class="min-w-[920px] w-full text-left text-xs"
+          :aria-busy="searching || (loading && !loaded)"
+        >
           <thead
             class="bg-neutral-50 text-neutral-500 uppercase border-b border-neutral-100 font-semibold"
           >
@@ -263,7 +269,7 @@ function exportCsv() {
               v-if="paginatedItems.length === 0"
               :colspan="8"
               :title="
-                loading && !loaded
+                searching || (loading && !loaded)
                   ? 'Loading settlements...'
                   : stateFilter === 'needs_review' && !searchQuery && outcomeFilter === 'all'
                     ? 'Nothing needs review'
@@ -284,9 +290,14 @@ function exportCsv() {
         :total-items="filteredSettlements.length"
         :items-per-page="itemsPerPage"
       />
-      <p v-if="hasMore" class="px-4 pb-3 text-[11px] text-neutral-500">
-        Showing the newest 200 settlements.
-      </p>
+      <LoadMoreFooter
+        :can-load-more="canLoadMore"
+        :loading="loadingMore"
+        :error="loadMoreError"
+        :shown-count="settlements.length"
+        noun="settlements"
+        @load-more="loadMore()"
+      />
     </div>
   </div>
 </template>

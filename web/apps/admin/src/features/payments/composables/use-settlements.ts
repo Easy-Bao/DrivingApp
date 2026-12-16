@@ -16,7 +16,8 @@ import {
   actionFailure,
   attemptAction,
   describeError,
-  useSharedLiveResource,
+  pagedListState,
+  usePagedList,
   type ActionResult,
   type BadgeTone,
 } from '@/shared'
@@ -48,14 +49,19 @@ async function submitResolution(
   )
 }
 
-export function useSettlements() {
-  const resource = useSharedLiveResource('settlements', fetchSettlements, {
+export interface SettlementListOptions {
+  search?: Ref<string>
+}
+
+export function useSettlements(options: SettlementListOptions = {}) {
+  const list = usePagedList(fetchSettlements, {
+    sharedKey: 'settlements',
+    idOf: (settlement) => settlement.id,
+    search: options.search,
     intervalMs: PAYMENTS_REFRESH_MS,
     fallbackError: 'Unable to load settlements. Check your connection and try again.',
   })
-  const settlements = computed<SettlementRecord[]>(() =>
-    (resource.data.value?.items ?? []).map(toSettlementRecord),
-  )
+  const settlements = computed<SettlementRecord[]>(() => list.items.value.map(toSettlementRecord))
   const pendingSettlements = computed(() =>
     settlements.value.filter((record) => record.state === 'needs_review'),
   )
@@ -66,18 +72,14 @@ export function useSettlements() {
     note: string,
   ): Promise<ActionResult> {
     const result = await submitResolution(target, resolution, note)
-    if (result.ok) await resource.refresh()
+    if (result.ok) await list.refresh()
     return result
   }
 
   return {
     settlements,
     pendingSettlements,
-    hasMore: computed(() => resource.data.value?.has_more ?? false),
-    loaded: computed(() => resource.data.value !== null),
-    loading: resource.loading,
-    error: resource.error,
-    refresh: resource.refresh,
+    ...pagedListState(list),
     resolveSettlement,
   }
 }

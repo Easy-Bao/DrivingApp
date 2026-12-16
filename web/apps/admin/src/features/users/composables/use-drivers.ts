@@ -2,7 +2,13 @@ import { computed, type Ref } from 'vue'
 import { fetchDrivers, reactivateAccount, suspendAccount } from '@/features/users/data/accounts-api'
 import { toDriverRecord } from '@/features/users/domain/accounts'
 import type { DriverRecord } from '@/features/users/types'
-import { actionFailure, attemptAction, usePagedList, type ActionResult } from '@/shared'
+import {
+  actionFailure,
+  attemptAction,
+  pagedListState,
+  usePagedList,
+  type ActionResult,
+} from '@/shared'
 
 export const ACCOUNTS_REFRESH_MS = 30_000
 
@@ -46,16 +52,7 @@ export function useDrivers(options: DriverListOptions = {}) {
 
   return {
     drivers,
-    hasMore: list.hasMore,
-    canLoadMore: list.canLoadMore,
-    loadingMore: list.loadingMore,
-    loadMoreError: list.loadMoreError,
-    searching: list.searching,
-    loaded: list.loaded,
-    loading: list.loading,
-    error: list.error,
-    refresh: list.refresh,
-    loadMore: list.loadMore,
+    ...pagedListState(list),
     suspendDriver,
     reactivateDriver,
   }

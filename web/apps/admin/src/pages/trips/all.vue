@@ -1,11 +1,18 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { TripDetailsModal, useTrips, type TripRecord, type TripStatus } from '@/features/trips'
+import {
+  TripDetailsModal,
+  useTripList,
+  useTrips,
+  type TripRecord,
+  type TripStatus,
+} from '@/features/trips'
 import {
   BaseSelect,
   BookingIdCell,
   EmptyTableRow,
   LoadErrorBanner,
+  LoadMoreFooter,
   PageHeader,
   SearchField,
   SortableHeader,
@@ -19,21 +26,22 @@ import {
   useToast,
 } from '@/shared'
 
+const { completedCount, activeCount, averageFareCentavos, completionRateLabel, tripStatusTone } =
+  useTrips()
+
+const searchQuery = ref('')
 const {
   trips,
-  hasMore,
+  canLoadMore,
+  loadingMore,
+  loadMoreError,
+  searching,
   loaded,
   loading,
   error,
   refresh,
-  completedCount,
-  activeCount,
-  averageFareCentavos,
-  completionRateLabel,
-  tripStatusTone,
-} = useTrips()
-
-const searchQuery = ref('')
+  loadMore,
+} = useTripList('all', { search: searchQuery })
 const filterStatus = ref<'all' | TripStatus>('all')
 const selectedTrip = ref<TripRecord | null>(null)
 const { message: toastMessage, tone: toastTone, showToast, dismissToast } = useToast('success')
@@ -45,24 +53,11 @@ function resetFilters() {
   filterStatus.value = 'all'
 }
 
-const filteredTrips = computed(() => {
-  const query = searchQuery.value.trim().toLowerCase()
-  return trips.value.filter((trip) => {
-    if (filterStatus.value !== 'all' && trip.status !== filterStatus.value) {
-      return false
-    }
-    if (!query) return true
-    return (
-      trip.id.toLowerCase().includes(query) ||
-      trip.rider.toLowerCase().includes(query) ||
-      (trip.driver ?? 'unassigned').toLowerCase().includes(query) ||
-      trip.pickup.toLowerCase().includes(query) ||
-      trip.dropoff.toLowerCase().includes(query) ||
-      (trip.plateNumber ?? '').toLowerCase().includes(query) ||
-      trip.riderPhone.toLowerCase().includes(query)
-    )
-  })
-})
+const filteredTrips = computed(() =>
+  filterStatus.value === 'all'
+    ? trips.value
+    : trips.value.filter((trip) => trip.status === filterStatus.value),
+)
 
 const {
   currentPage,
@@ -185,7 +180,10 @@ const handleExport = () => {
       </div>
 
       <div class="overflow-x-auto">
-        <table class="w-full min-w-[840px] text-left text-xs" :aria-busy="loading && !loaded">
+        <table
+          class="w-full min-w-[840px] text-left text-xs"
+          :aria-busy="searching || (loading && !loaded)"
+        >
           <thead
             class="bg-neutral-50 text-neutral-500 uppercase border-b border-neutral-100 font-semibold"
           >
@@ -268,7 +266,7 @@ const handleExport = () => {
             <EmptyTableRow
               v-if="paginatedTrips.length === 0"
               :colspan="8"
-              :title="loaded ? 'No trips match these filters' : 'Loading trips…'"
+              :title="loaded && !searching ? 'No trips match these filters' : 'Loading trips…'"
               :show-reset="hasActiveFilters"
               @reset="resetFilters"
             />
@@ -281,9 +279,14 @@ const handleExport = () => {
         :total-items="filteredTrips.length"
         :items-per-page="itemsPerPage"
       />
-      <p v-if="hasMore" class="px-4 pb-3 text-[11px] text-neutral-500">
-        Showing the newest 200 trips.
-      </p>
+      <LoadMoreFooter
+        :can-load-more="canLoadMore"
+        :loading="loadingMore"
+        :error="loadMoreError"
+        :shown-count="trips.length"
+        noun="trips"
+        @load-more="loadMore()"
+      />
     </div>
 
     <TripDetailsModal :trip="selectedTrip" @close="selectedTrip = null" />

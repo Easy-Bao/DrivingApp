@@ -32,6 +32,7 @@ export { useToast } from '@/shared/composables/use-toast'
 export {
   LOAD_MORE_ERROR,
   SEARCH_DEBOUNCE_MS,
+  pagedListState,
   usePagedList,
   type PagedList,
   type PagedListOptions,

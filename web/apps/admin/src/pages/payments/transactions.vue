@@ -6,6 +6,7 @@ import {
   formatCentavos,
   formatTimestamp,
   LoadErrorBanner,
+  LoadMoreFooter,
   PageHeader,
   SearchField,
   TablePagination,
@@ -13,23 +14,21 @@ import {
 } from '@/shared'
 import { useWalletLedger } from '@/features/payments'
 
-const { entries, hasMore, loaded, loading, error, refresh } = useWalletLedger()
-
 const searchQuery = ref('')
+const {
+  entries,
+  canLoadMore,
+  loadingMore,
+  loadMoreError,
+  searching,
+  loaded,
+  loading,
+  error,
+  refresh,
+  loadMore,
+} = useWalletLedger({ search: searchQuery })
 
-const filteredEntries = computed(() => {
-  const query = searchQuery.value.trim().toLowerCase()
-  if (!query) return entries.value
-  return entries.value.filter(
-    (entry) =>
-      entry.id.toLowerCase().includes(query) ||
-      entry.tripId.toLowerCase().includes(query) ||
-      entry.driverId.toLowerCase().includes(query) ||
-      entry.driverName.toLowerCase().includes(query),
-  )
-})
-
-const { currentPage, itemsPerPage, paginatedItems } = useDataTable(filteredEntries, {
+const { currentPage, itemsPerPage, paginatedItems } = useDataTable(entries, {
   initialPageSize: 15,
   resetDeps: [searchQuery],
 })
@@ -45,7 +44,7 @@ function exportCsv() {
   exportToCsv(
     'easyride-wallet-ledger',
     ['Entry', 'Trip', 'Driver', 'Kind', 'Driver Credit PHP', 'Commission PHP', 'Recorded'],
-    filteredEntries.value.map((entry) => [
+    entries.value.map((entry) => [
       entry.id,
       entry.tripId,
       `${entry.driverName} (${entry.driverId})`,
@@ -102,7 +101,10 @@ function exportCsv() {
       </div>
 
       <div class="overflow-x-auto">
-        <table class="min-w-[760px] w-full text-left text-xs" :aria-busy="loading && !loaded">
+        <table
+          class="min-w-[760px] w-full text-left text-xs"
+          :aria-busy="searching || (loading && !loaded)"
+        >
           <thead
             class="bg-neutral-50 text-neutral-500 uppercase border-b border-neutral-100 font-semibold"
           >
@@ -142,7 +144,7 @@ function exportCsv() {
               v-if="paginatedItems.length === 0"
               :colspan="6"
               :title="
-                loading && !loaded
+                searching || (loading && !loaded)
                   ? 'Loading wallet entries...'
                   : searchQuery
                     ? 'No matching wallet entries'
@@ -164,12 +166,17 @@ function exportCsv() {
 
       <TablePagination
         v-model:current-page="currentPage"
-        :total-items="filteredEntries.length"
+        :total-items="entries.length"
         :items-per-page="itemsPerPage"
       />
-      <p v-if="hasMore" class="px-4 pb-3 text-[11px] text-neutral-500">
-        Showing the newest 200 entries.
-      </p>
+      <LoadMoreFooter
+        :can-load-more="canLoadMore"
+        :loading="loadingMore"
+        :error="loadMoreError"
+        :shown-count="entries.length"
+        noun="wallet entries"
+        @load-more="loadMore()"
+      />
     </div>
   </div>
 </template>

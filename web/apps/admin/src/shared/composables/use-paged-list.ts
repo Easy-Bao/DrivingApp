@@ -34,6 +34,21 @@ export interface PagedList<T> {
   refresh: () => Promise<void>
 }
 
+export function pagedListState<T>(list: PagedList<T>) {
+  return {
+    hasMore: list.hasMore,
+    canLoadMore: list.canLoadMore,
+    loadingMore: list.loadingMore,
+    loadMoreError: list.loadMoreError,
+    searching: list.searching,
+    loaded: list.loaded,
+    loading: list.loading,
+    error: list.error,
+    refresh: list.refresh,
+    loadMore: list.loadMore,
+  }
+}
+
 function nextCursorOf<T>(page: ListPagePayload<T> | null | undefined): string {
   return page?.has_more ? (page.next_cursor ?? '') : ''
 }
