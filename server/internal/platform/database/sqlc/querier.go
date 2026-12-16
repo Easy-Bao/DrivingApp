@@ -24,6 +24,7 @@ type Querier interface {
 	CompleteRide(ctx context.Context, arg CompleteRideParams) (Ride, error)
 	CountActiveRidesForAcceptance(ctx context.Context, driverID pgtype.Int4) (int64, error)
 	CountActiveRidesForDriver(ctx context.Context, driverID pgtype.Int4) (int64, error)
+	CountPendingCreditTopUps(ctx context.Context, driverID int32) (int32, error)
 	CountPrivateObjectsPendingExternalStorage(ctx context.Context) (int64, error)
 	CountUnreadNotifications(ctx context.Context, userID int32) (int32, error)
 	CreateAcceptedRide(ctx context.Context, arg CreateAcceptedRideParams) (Ride, error)
@@ -31,6 +32,7 @@ type Querier interface {
 	CreateAuditEvent(ctx context.Context, arg CreateAuditEventParams) (AuditEvent, error)
 	CreateBidOffer(ctx context.Context, arg CreateBidOfferParams) (BidOffer, error)
 	CreateBidSession(ctx context.Context, arg CreateBidSessionParams) (BidSession, error)
+	CreateCreditTopUp(ctx context.Context, arg CreateCreditTopUpParams) (CreditTopUp, error)
 	CreateDriverCreditEntry(ctx context.Context, arg CreateDriverCreditEntryParams) (DriverCreditEntry, error)
 	CreateDriverDocument(ctx context.Context, arg CreateDriverDocumentParams) (DriverDocument, error)
 	CreateDriverProfile(ctx context.Context, arg CreateDriverProfileParams) error
@@ -72,6 +74,7 @@ type Querier interface {
 	GetChatMessageByRoomAndID(ctx context.Context, arg GetChatMessageByRoomAndIDParams) (ChatMessage, error)
 	GetChatRoom(ctx context.Context, roomID string) (ChatRoom, error)
 	GetChatUnreadSummary(ctx context.Context, arg GetChatUnreadSummaryParams) (GetChatUnreadSummaryRow, error)
+	GetCreditPaymentSettings(ctx context.Context) (GetCreditPaymentSettingsRow, error)
 	GetDriverCreditBalance(ctx context.Context, driverID int32) (int64, error)
 	GetDriverCreditEntryByKey(ctx context.Context, idempotencyKey string) (DriverCreditEntry, error)
 	GetDriverDocumentByID(ctx context.Context, id int32) (DriverDocument, error)
@@ -113,6 +116,7 @@ type Querier interface {
 	ListAdminBidOffers(ctx context.Context, sessionIds []int32) ([]ListAdminBidOffersRow, error)
 	ListAdminBidSessions(ctx context.Context, arg ListAdminBidSessionsParams) ([]ListAdminBidSessionsRow, error)
 	ListAdminCancellationReviews(ctx context.Context, rideIds []int32) ([]ListAdminCancellationReviewsRow, error)
+	ListAdminCreditTopUps(ctx context.Context, arg ListAdminCreditTopUpsParams) ([]ListAdminCreditTopUpsRow, error)
 	ListAdminDriverApplicants(ctx context.Context, arg ListAdminDriverApplicantsParams) ([]ListAdminDriverApplicantsRow, error)
 	ListAdminDriverDocuments(ctx context.Context, arg ListAdminDriverDocumentsParams) ([]ListAdminDriverDocumentsRow, error)
 	ListAdminDriverEarnings(ctx context.Context, rowLimit int32) ([]ListAdminDriverEarningsRow, error)
@@ -131,6 +135,7 @@ type Querier interface {
 	ListChatMessagesBefore(ctx context.Context, arg ListChatMessagesBeforeParams) ([]ChatMessage, error)
 	ListChatMessagesByRoom(ctx context.Context, arg ListChatMessagesByRoomParams) ([]ChatMessage, error)
 	ListDriverCreditEntries(ctx context.Context, arg ListDriverCreditEntriesParams) ([]ListDriverCreditEntriesRow, error)
+	ListDriverCreditTopUps(ctx context.Context, arg ListDriverCreditTopUpsParams) ([]CreditTopUp, error)
 	ListDriverDocumentsByDriverID(ctx context.Context, arg ListDriverDocumentsByDriverIDParams) ([]DriverDocument, error)
 	ListDriverDocumentsForReview(ctx context.Context, arg ListDriverDocumentsForReviewParams) ([]DriverDocument, error)
 	ListDriverEarnings(ctx context.Context, arg ListDriverEarningsParams) ([]ListDriverEarningsRow, error)
@@ -150,6 +155,8 @@ type Querier interface {
 	LockChatRoom(ctx context.Context, roomID string) error
 	LockChatRoomForAppend(ctx context.Context, roomID string) (LockChatRoomForAppendRow, error)
 	LockCompletedRideForCashSettlement(ctx context.Context, arg LockCompletedRideForCashSettlementParams) (Ride, error)
+	LockCreditPaymentSettingsQRCode(ctx context.Context) (LockCreditPaymentSettingsQRCodeRow, error)
+	LockCreditTopUp(ctx context.Context, id int64) (CreditTopUp, error)
 	LockDriverCreditBalance(ctx context.Context, driverID int32) (int64, error)
 	LockDriverDocumentUploads(ctx context.Context, driverID int32) error
 	LockDriverProfileByUserID(ctx context.Context, userID int32) (DriverProfile, error)
@@ -177,6 +184,7 @@ type Querier interface {
 	MarkRideSettlementOutcome(ctx context.Context, arg MarkRideSettlementOutcomeParams) (RideSettlement, error)
 	MarkUserVerified(ctx context.Context, id int32) (int64, error)
 	MigrateChatRoomState(ctx context.Context, arg MigrateChatRoomStateParams) error
+	NotifyDriverCreditTopUpReviewed(ctx context.Context, arg NotifyDriverCreditTopUpReviewedParams) error
 	NotifyDriverDocumentReviewed(ctx context.Context, arg NotifyDriverDocumentReviewedParams) error
 	PassengerAvatarStorageKey(ctx context.Context, userID int32) (string, error)
 	ReactivateManagedUser(ctx context.Context, arg ReactivateManagedUserParams) (int32, error)
@@ -202,6 +210,7 @@ type Querier interface {
 	ResolveSettlement(ctx context.Context, arg ResolveSettlementParams) (int32, error)
 	RestoreReviewComment(ctx context.Context, reviewID int32) (int64, error)
 	ReviewCancelledRide(ctx context.Context, arg ReviewCancelledRideParams) (int32, error)
+	ReviewCreditTopUp(ctx context.Context, arg ReviewCreditTopUpParams) error
 	ReviewDriverDocument(ctx context.Context, arg ReviewDriverDocumentParams) (DriverDocument, error)
 	// A rotation leaves one live session per family. Siblings minted by a
 	// concurrent retry inside the grace window keep a short grace of their own,
@@ -213,6 +222,7 @@ type Querier interface {
 	RevokeRefreshSessionFamilyByTokenHash(ctx context.Context, arg RevokeRefreshSessionFamilyByTokenHashParams) (int64, error)
 	RevokeUserRefreshSessions(ctx context.Context, arg RevokeUserRefreshSessionsParams) error
 	RideExists(ctx context.Context, rideID int32) (bool, error)
+	SaveCreditPaymentSettings(ctx context.Context, arg SaveCreditPaymentSettingsParams) (pgtype.Timestamptz, error)
 	SavePricingSettings(ctx context.Context, arg SavePricingSettingsParams) (pgtype.Timestamptz, error)
 	SetDriverCreditBalance(ctx context.Context, arg SetDriverCreditBalanceParams) error
 	SetPrivateObjectExternalStorageKey(ctx context.Context, arg SetPrivateObjectExternalStorageKeyParams) (int64, error)

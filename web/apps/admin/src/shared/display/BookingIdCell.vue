@@ -4,11 +4,15 @@ import FloatingToast from '@/shared/feedback/FloatingToast.vue'
 import { formatBookingReference } from '@/shared/utils/format'
 import { useClipboardCopy } from '@/shared/composables/use-clipboard-copy'
 
-defineProps<{
-  bookingId: string
-}>()
+const props = withDefaults(
+  defineProps<{
+    bookingId: string
+    label?: string
+  }>(),
+  { label: 'Booking ID' },
+)
 
-const { copied, toastMessage, copy } = useClipboardCopy('Copied Booking ID')
+const { copied, toastMessage, copy } = useClipboardCopy(`Copied ${props.label}`)
 </script>
 
 <template>
@@ -18,8 +22,8 @@ const { copied, toastMessage, copy } = useClipboardCopy('Copied Booking ID')
     </span>
     <button
       type="button"
-      :title="`Copy Booking ID: ${bookingId}`"
-      :aria-label="`Copy Booking ID ${bookingId}`"
+      :title="`Copy ${label}: ${bookingId}`"
+      :aria-label="`Copy ${label} ${bookingId}`"
       class="inline-flex items-center justify-center p-1 text-neutral-500 hover:text-neutral-900 hover:bg-neutral-100 transition-colors cursor-pointer shrink-0"
       @click="copy(bookingId)"
     >

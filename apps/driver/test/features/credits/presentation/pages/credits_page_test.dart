@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:design_system/design_system.dart';
 import 'package:driver/src/features/credits/domain/entities/credit_entry.dart';
 import 'package:driver/src/features/credits/domain/entities/credit_summary.dart';
+import 'package:driver/src/features/credits/domain/entities/credit_top_up.dart';
 import 'package:driver/src/features/credits/domain/repositories/credits_repository.dart';
 import 'package:driver/src/features/credits/presentation/bloc/credits_cubit.dart';
 import 'package:driver/src/features/credits/presentation/pages/credits_page.dart';
@@ -16,8 +17,9 @@ class _MockCreditsRepository extends Mock implements CreditsRepository {}
 
 Future<void> _pumpPage(
   WidgetTester tester,
-  CreditsRepository repository,
-) async {
+  CreditsRepository repository, {
+  Future<bool?> Function()? onTopUp,
+}) async {
   await tester.pumpWidget(
     MaterialApp(
       theme: AppTheme.main,
@@ -27,7 +29,7 @@ Future<void> _pumpPage(
           unawaited(cubit.load());
           return cubit;
         },
-        child: CreditsPage(onBack: () {}),
+        child: CreditsPage(onBack: () {}, onTopUp: onTopUp),
       ),
     ),
   );
@@ -39,6 +41,8 @@ void main() {
     await tester.binding.setSurfaceSize(const Size(320, 640));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     final repository = _MockCreditsRepository();
+    when(repository.fetchTopUps)
+        .thenAnswer((_) async => const Ok(<CreditTopUp>[]));
     when(repository.fetchSummary).thenAnswer(
       (_) async => const Ok(
         CreditSummary(balance: 95, bookingFee: 5, canTakeBookings: true),
@@ -86,6 +90,8 @@ void main() {
 
   testWidgets('asks for a top up when credits run out', (tester) async {
     final repository = _MockCreditsRepository();
+    when(repository.fetchTopUps)
+        .thenAnswer((_) async => const Ok(<CreditTopUp>[]));
     when(repository.fetchSummary).thenAnswer(
       (_) async => const Ok(
         CreditSummary(balance: 3, bookingFee: 5, canTakeBookings: false),
@@ -99,5 +105,43 @@ void main() {
     expect(find.text('3'), findsOneWidget);
     expect(find.text('Top up to take bookings'), findsOneWidget);
     expect(find.text('No credit activity yet.'), findsOneWidget);
+  });
+
+  testWidgets('lists recent top ups and reloads after sending one', (
+    tester,
+  ) async {
+    final repository = _MockCreditsRepository();
+    when(repository.fetchSummary).thenAnswer(
+      (_) async => const Ok(
+        CreditSummary(balance: 3, bookingFee: 5, canTakeBookings: false),
+      ),
+    );
+    when(repository.fetchEntries)
+        .thenAnswer((_) async => const Ok(CreditEntryPage(entries: [])));
+    when(repository.fetchTopUps).thenAnswer(
+      (_) async => Ok([
+        CreditTopUp(
+          id: 2,
+          reference: 'TU-ABCD2345',
+          amount: 200,
+          status: CreditTopUpStatus.rejected,
+          createdAt: DateTime.utc(2026, 12, 16, 8),
+          rejectionReason: 'Amount does not match',
+        ),
+      ]),
+    );
+
+    await _pumpPage(tester, repository, onTopUp: () async => true);
+
+    expect(find.text('TU-ABCD2345'), findsOneWidget);
+    expect(find.text('Not approved'), findsOneWidget);
+    expect(find.text('Amount does not match'), findsOneWidget);
+
+    await tester.tap(
+      find.byKey(const ValueKey<String>('driver-credits-top-up')),
+    );
+    await tester.pumpAndSettle();
+
+    verify(repository.fetchSummary).called(2);
   });
 }

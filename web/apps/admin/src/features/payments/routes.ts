@@ -5,7 +5,6 @@ export const paymentsRoutes = defineRouteModule({
   redirects: {
     '/payments': '/payments/settlements',
     '/payment': '/payments/settlements',
-    '/payments/topups': '/payments/settlements',
     '/payments/refunds': '/payments/settlements',
   },
   routes: [

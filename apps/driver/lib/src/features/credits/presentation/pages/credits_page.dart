@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:design_system/design_system.dart';
+import 'package:driver/src/features/credits/credits_routes.dart';
 import 'package:driver/src/features/credits/domain/entities/credit_entry.dart';
 import 'package:driver/src/features/credits/domain/entities/credit_summary.dart';
 import 'package:driver/src/features/credits/presentation/bloc/credits_cubit.dart';
@@ -11,7 +12,8 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
-class const CreditsPage({super.key, this.onBack}) extends StatelessWidget {
+class const CreditsPage({super.key, this.onBack, this.onTopUp})
+    extends StatelessWidget {
   static const _loadingSummary = CreditSummary(
     balance: 100,
     bookingFee: 5,
@@ -20,6 +22,14 @@ class const CreditsPage({super.key, this.onBack}) extends StatelessWidget {
   static const _loadMoreExtent = 320.0;
 
   final VoidCallback? onBack;
+  final Future<bool?> Function()? onTopUp;
+
+  Future<void> _openTopUp(BuildContext context, CreditsCubit cubit) async {
+    final submitted =
+        await (onTopUp?.call() ??
+            const DriverCreditTopUpRoute().push<bool>(context));
+    if (submitted == true && !cubit.isClosed) await cubit.load();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -107,6 +117,25 @@ class const CreditsPage({super.key, this.onBack}) extends StatelessWidget {
           ),
         ),
       CreditBalanceSummary(summary: summary),
+      const SizedBox(height: AppSpacing.lg),
+      Center(
+        child: FilledButton(
+          key: const ValueKey<String>('driver-credits-top-up'),
+          onPressed: () => unawaited(_openTopUp(context, cubit)),
+          style: AppQuietInteraction.filledButtonStyle(context),
+          child: const Text('Top up'),
+        ),
+      ),
+      if (state.topUps.isNotEmpty) ...[
+        const SizedBox(height: AppSpacing.xxl),
+        const CreditSectionTitle('Top ups'),
+        const SizedBox(height: AppSpacing.xs),
+        for (final (index, topUp) in state.topUps.indexed) ...[
+          if (index > 0)
+            Divider(height: 1, color: context.colorScheme.outlineVariant),
+          CreditTopUpTile(key: ValueKey<String>(topUp.reference), topUp: topUp),
+        ],
+      ],
       const SizedBox(height: AppSpacing.xxl),
       const CreditSectionTitle('History'),
       const SizedBox(height: AppSpacing.xs),

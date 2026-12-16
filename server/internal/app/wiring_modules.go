@@ -175,9 +175,18 @@ func buildApplicationModules(dependencies httpRouterDependencies) applicationMod
 	})
 
 	creditRouter := credithttp.NewRouter(credithttp.Dependencies{
-		Service:       creditapplication.NewService(dependencies.creditStore),
+		Service: creditapplication.NewService(dependencies.creditStore),
+		TopUps: creditapplication.NewTopUpService(
+			dependencies.creditTopUpStore,
+			privateObjectStore,
+			http.DetectContentType,
+			creditapplication.WithMaxImageBytes(min(config.Security.UploadBodyLimit, creditapplication.DefaultMaxImageBytes)),
+		),
 		Verifier:      verifier,
+		Authorizer:    adminAuthorizer,
 		RouteSecurity: routeSecurity,
+		Audit:         adminAudit,
+		Logger:        applicationLogger,
 	})
 
 	routingProvider := mapbox.NewRoutingProvider(config.MapboxAccessToken)

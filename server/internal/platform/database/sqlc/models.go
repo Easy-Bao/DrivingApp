@@ -80,6 +80,33 @@ type ChatRoom struct {
 	UpdatedAt            pgtype.Timestamptz `db:"updated_at"`
 }
 
+type CreditPaymentSetting struct {
+	ID            int16              `db:"id"`
+	BankName      string             `db:"bank_name"`
+	AccountName   string             `db:"account_name"`
+	AccountNumber string             `db:"account_number"`
+	QrStorageKey  string             `db:"qr_storage_key"`
+	QrContentType string             `db:"qr_content_type"`
+	UpdatedBy     pgtype.Int4        `db:"updated_by"`
+	UpdatedAt     pgtype.Timestamptz `db:"updated_at"`
+}
+
+type CreditTopUp struct {
+	ID               int64              `db:"id"`
+	Reference        string             `db:"reference"`
+	DriverID         int32              `db:"driver_id"`
+	Amount           int64              `db:"amount"`
+	PaymentMethod    string             `db:"payment_method"`
+	PayerReference   string             `db:"payer_reference"`
+	ProofStorageKey  string             `db:"proof_storage_key"`
+	ProofContentType string             `db:"proof_content_type"`
+	Status           string             `db:"status"`
+	RejectionReason  string             `db:"rejection_reason"`
+	ReviewedBy       pgtype.Int4        `db:"reviewed_by"`
+	ReviewedAt       pgtype.Timestamptz `db:"reviewed_at"`
+	CreatedAt        pgtype.Timestamptz `db:"created_at"`
+}
+
 type DriverCreditAccount struct {
 	DriverID  int32              `db:"driver_id"`
 	Balance   int64              `db:"balance"`
@@ -94,6 +121,7 @@ type DriverCreditEntry struct {
 	Amount         int64              `db:"amount"`
 	BalanceAfter   int64              `db:"balance_after"`
 	RideID         pgtype.Int4        `db:"ride_id"`
+	TopUpID        pgtype.Int8        `db:"top_up_id"`
 	IdempotencyKey string             `db:"idempotency_key"`
 	CreatedAt      pgtype.Timestamptz `db:"created_at"`
 }

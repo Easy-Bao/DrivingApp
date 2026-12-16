@@ -221,6 +221,7 @@ func New(ctx context.Context, config Config) (*Application, error) {
 		statsReader:        statsReader,
 		documentStore:      documentStore,
 		creditStore:        creditStore,
+		creditTopUpStore:   creditStore,
 		chatStore:          chatStore,
 		privateObjectStore: privateObjectStore,
 		otpAttemptStore:    rateCounterStore,

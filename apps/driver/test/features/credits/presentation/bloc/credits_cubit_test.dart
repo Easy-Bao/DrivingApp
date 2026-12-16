@@ -1,5 +1,6 @@
 import 'package:driver/src/features/credits/domain/entities/credit_entry.dart';
 import 'package:driver/src/features/credits/domain/entities/credit_summary.dart';
+import 'package:driver/src/features/credits/domain/entities/credit_top_up.dart';
 import 'package:driver/src/features/credits/domain/repositories/credits_repository.dart';
 import 'package:driver/src/features/credits/presentation/bloc/credits_cubit.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -28,6 +29,8 @@ void main() {
   setUp(() {
     repository = _MockCreditsRepository();
     when(repository.fetchSummary).thenAnswer((_) async => const Ok(_summary));
+    when(repository.fetchTopUps)
+        .thenAnswer((_) async => const Ok(<CreditTopUp>[]));
   });
 
   test('loads the balance with the first page of history', () async {

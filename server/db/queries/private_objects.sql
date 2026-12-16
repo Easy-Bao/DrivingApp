@@ -75,6 +75,14 @@ WHERE po.id > sqlc.arg('after_id')
       WHERE message.image_key = po.storage_key
         AND message.image_key <> ''
   )
+  AND NOT EXISTS (
+      SELECT 1 FROM credit_top_ups AS top_up
+      WHERE top_up.proof_storage_key = po.storage_key
+  )
+  AND NOT EXISTS (
+      SELECT 1 FROM credit_payment_settings AS settings
+      WHERE settings.qr_storage_key = po.storage_key
+  )
 ORDER BY po.id
 LIMIT sqlc.arg('batch_size');
 
@@ -94,5 +102,13 @@ WHERE po.id = sqlc.arg('id')
       SELECT 1 FROM chat_messages AS message
       WHERE message.image_key = po.storage_key
         AND message.image_key <> ''
+  )
+  AND NOT EXISTS (
+      SELECT 1 FROM credit_top_ups AS top_up
+      WHERE top_up.proof_storage_key = po.storage_key
+  )
+  AND NOT EXISTS (
+      SELECT 1 FROM credit_payment_settings AS settings
+      WHERE settings.qr_storage_key = po.storage_key
   )
 RETURNING po.external_storage_key;

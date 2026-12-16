@@ -13,10 +13,10 @@ import (
 
 const createDriverCreditEntry = `-- name: CreateDriverCreditEntry :one
 INSERT INTO driver_credit_entries (
-    driver_id, kind, amount, balance_after, ride_id, idempotency_key
+    driver_id, kind, amount, balance_after, ride_id, top_up_id, idempotency_key
 )
-VALUES ($1, $2, $3, $4, $5, $6)
-RETURNING id, driver_id, kind, amount, balance_after, ride_id, idempotency_key, created_at
+VALUES ($1, $2, $3, $4, $5, $6, $7)
+RETURNING id, driver_id, kind, amount, balance_after, ride_id, top_up_id, idempotency_key, created_at
 `
 
 type CreateDriverCreditEntryParams struct {
@@ -25,6 +25,7 @@ type CreateDriverCreditEntryParams struct {
 	Amount         int64       `db:"amount"`
 	BalanceAfter   int64       `db:"balance_after"`
 	RideID         pgtype.Int4 `db:"ride_id"`
+	TopUpID        pgtype.Int8 `db:"top_up_id"`
 	IdempotencyKey string      `db:"idempotency_key"`
 }
 
@@ -35,6 +36,7 @@ func (q *Queries) CreateDriverCreditEntry(ctx context.Context, arg CreateDriverC
 		arg.Amount,
 		arg.BalanceAfter,
 		arg.RideID,
+		arg.TopUpID,
 		arg.IdempotencyKey,
 	)
 	var i DriverCreditEntry
@@ -45,6 +47,7 @@ func (q *Queries) CreateDriverCreditEntry(ctx context.Context, arg CreateDriverC
 		&i.Amount,
 		&i.BalanceAfter,
 		&i.RideID,
+		&i.TopUpID,
 		&i.IdempotencyKey,
 		&i.CreatedAt,
 	)
@@ -76,7 +79,7 @@ func (q *Queries) GetDriverCreditBalance(ctx context.Context, driverID int32) (i
 }
 
 const getDriverCreditEntryByKey = `-- name: GetDriverCreditEntryByKey :one
-SELECT id, driver_id, kind, amount, balance_after, ride_id, idempotency_key, created_at
+SELECT id, driver_id, kind, amount, balance_after, ride_id, top_up_id, idempotency_key, created_at
 FROM driver_credit_entries
 WHERE idempotency_key = $1
 `
@@ -91,6 +94,7 @@ func (q *Queries) GetDriverCreditEntryByKey(ctx context.Context, idempotencyKey 
 		&i.Amount,
 		&i.BalanceAfter,
 		&i.RideID,
+		&i.TopUpID,
 		&i.IdempotencyKey,
 		&i.CreatedAt,
 	)
@@ -99,10 +103,12 @@ func (q *Queries) GetDriverCreditEntryByKey(ctx context.Context, idempotencyKey 
 
 const listDriverCreditEntries = `-- name: ListDriverCreditEntries :many
 SELECT entry.id, entry.driver_id, entry.kind, entry.amount, entry.balance_after,
-    entry.ride_id, entry.idempotency_key, entry.created_at,
-    COALESCE(ride.booking_reference, '')::text AS booking_reference
+    entry.ride_id, entry.top_up_id, entry.idempotency_key, entry.created_at,
+    COALESCE(ride.booking_reference, '')::text AS booking_reference,
+    COALESCE(top_up.reference, '')::text AS top_up_reference
 FROM driver_credit_entries AS entry
 LEFT JOIN rides AS ride ON ride.id = entry.ride_id
+LEFT JOIN credit_top_ups AS top_up ON top_up.id = entry.top_up_id
 WHERE entry.driver_id = $1
   AND ($2::bigint IS NULL OR entry.id < $2::bigint)
 ORDER BY entry.id DESC
@@ -122,9 +128,11 @@ type ListDriverCreditEntriesRow struct {
 	Amount           int64              `db:"amount"`
 	BalanceAfter     int64              `db:"balance_after"`
 	RideID           pgtype.Int4        `db:"ride_id"`
+	TopUpID          pgtype.Int8        `db:"top_up_id"`
 	IdempotencyKey   string             `db:"idempotency_key"`
 	CreatedAt        pgtype.Timestamptz `db:"created_at"`
 	BookingReference string             `db:"booking_reference"`
+	TopUpReference   string             `db:"top_up_reference"`
 }
 
 func (q *Queries) ListDriverCreditEntries(ctx context.Context, arg ListDriverCreditEntriesParams) ([]ListDriverCreditEntriesRow, error) {
@@ -143,9 +151,11 @@ func (q *Queries) ListDriverCreditEntries(ctx context.Context, arg ListDriverCre
 			&i.Amount,
 			&i.BalanceAfter,
 			&i.RideID,
+			&i.TopUpID,
 			&i.IdempotencyKey,
 			&i.CreatedAt,
 			&i.BookingReference,
+			&i.TopUpReference,
 		); err != nil {
 			return nil, err
 		}

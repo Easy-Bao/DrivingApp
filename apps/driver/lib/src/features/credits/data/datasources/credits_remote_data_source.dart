@@ -1,9 +1,24 @@
+import 'dart:typed_data';
+
 import 'package:dio/dio.dart';
 
 abstract interface class CreditsRemoteDataSource {
   Future<Map<String, dynamic>> fetchSummary();
 
   Future<Map<String, dynamic>> fetchEntries({int? before, int limit});
+
+  Future<Map<String, dynamic>> fetchTopUps({int limit});
+
+  Future<Map<String, dynamic>> fetchPaymentDetails();
+
+  Future<Uint8List> fetchPaymentQRCode();
+
+  Future<Map<String, dynamic>> requestTopUp({
+    required int amount,
+    required String payerReference,
+    required Uint8List proof,
+    required String proofContentType,
+  });
 }
 
 class CreditsRemoteDataSourceImpl(this._dio)
@@ -26,6 +41,54 @@ class CreditsRemoteDataSourceImpl(this._dio)
     final response = await _dio.get<Map<String, dynamic>>(
       '$_basePath/entries',
       queryParameters: {'limit': limit, 'before': ?before},
+    );
+    return response.data ?? const <String, dynamic>{};
+  }
+
+  @override
+  Future<Map<String, dynamic>> fetchTopUps({int limit = 10}) async {
+    final response = await _dio.get<Map<String, dynamic>>(
+      '$_basePath/top-ups',
+      queryParameters: {'limit': limit},
+    );
+    return response.data ?? const <String, dynamic>{};
+  }
+
+  @override
+  Future<Map<String, dynamic>> fetchPaymentDetails() async {
+    final response = await _dio.get<Map<String, dynamic>>(
+      '$_basePath/payment-details',
+    );
+    return response.data ?? const <String, dynamic>{};
+  }
+
+  @override
+  Future<Uint8List> fetchPaymentQRCode() async {
+    final response = await _dio.get<List<int>>(
+      '$_basePath/payment-details/qr',
+      options: Options(responseType: ResponseType.bytes),
+    );
+    return Uint8List.fromList(response.data ?? const <int>[]);
+  }
+
+  @override
+  Future<Map<String, dynamic>> requestTopUp({
+    required int amount,
+    required String payerReference,
+    required Uint8List proof,
+    required String proofContentType,
+  }) async {
+    final response = await _dio.post<Map<String, dynamic>>(
+      '$_basePath/top-ups',
+      data: FormData.fromMap(<String, dynamic>{
+        'amount': '$amount',
+        'payer_reference': payerReference,
+        'proof': MultipartFile.fromBytes(
+          proof,
+          filename: proofContentType == 'image/png' ? 'proof.png' : 'proof.jpg',
+          contentType: DioMediaType.parse(proofContentType),
+        ),
+      }),
     );
     return response.data ?? const <String, dynamic>{};
   }

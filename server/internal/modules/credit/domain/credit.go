@@ -22,11 +22,12 @@ type EntryKind string
 const (
 	EntryWelcome    EntryKind = "welcome"
 	EntryBookingFee EntryKind = "booking_fee"
+	EntryTopUp      EntryKind = "top_up"
 )
 
 func (kind EntryKind) Valid() bool {
 	switch kind {
-	case EntryWelcome, EntryBookingFee:
+	case EntryWelcome, EntryBookingFee, EntryTopUp:
 		return true
 	default:
 		return false
@@ -44,7 +45,9 @@ type Entry struct {
 	Amount           int64
 	BalanceAfter     int64
 	RideID           *int
+	TopUpID          *int64
 	BookingReference string
+	TopUpReference   string
 	IdempotencyKey   string
 	CreatedAt        time.Time
 }
@@ -56,16 +59,25 @@ func (entry Entry) Validate() error {
 	if entry.RideID != nil && *entry.RideID <= 0 {
 		return ErrInvalidEntry
 	}
+	if entry.TopUpID != nil && *entry.TopUpID <= 0 {
+		return ErrInvalidEntry
+	}
 	return nil
 }
 
 func (entry Entry) SameAs(other Entry) bool {
-	sameRide := (entry.RideID == nil && other.RideID == nil) ||
-		(entry.RideID != nil && other.RideID != nil && *entry.RideID == *other.RideID)
 	return entry.DriverID == other.DriverID &&
 		entry.Kind == other.Kind &&
 		entry.Amount == other.Amount &&
-		sameRide
+		sameReference(entry.RideID, other.RideID) &&
+		sameReference(entry.TopUpID, other.TopUpID)
+}
+
+func sameReference[T comparable](left, right *T) bool {
+	if left == nil || right == nil {
+		return left == nil && right == nil
+	}
+	return *left == *right
 }
 
 func NextBalance(balance int64, entry Entry) (int64, error) {
@@ -96,6 +108,16 @@ func BookingFeeEntry(driverID, rideID int) Entry {
 		Amount:         -BookingFee,
 		RideID:         &rideID,
 		IdempotencyKey: "ride:" + strconv.Itoa(rideID) + ":booking-fee",
+	}
+}
+
+func TopUpEntry(driverID int, topUpID int64, amount int64) Entry {
+	return Entry{
+		DriverID:       driverID,
+		Kind:           EntryTopUp,
+		Amount:         amount,
+		TopUpID:        &topUpID,
+		IdempotencyKey: "top-up:" + strconv.FormatInt(topUpID, 10),
 	}
 }
 

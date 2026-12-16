@@ -3,6 +3,7 @@ import 'package:equatable/equatable.dart';
 enum CreditEntryKind {
   welcome('welcome', 'Welcome credits'),
   bookingFee('booking_fee', 'Booking'),
+  topUp('top_up', 'Top up'),
   other('', 'Adjustment');
 
   const CreditEntryKind(this.wireValue, this.label);
@@ -26,6 +27,7 @@ class const CreditEntry({
   required this.balanceAfter,
   required this.createdAt,
   this.bookingReference = '',
+  this.topUpReference = '',
 }) extends Equatable {
   final int id;
   final CreditEntryKind kind;
@@ -33,6 +35,7 @@ class const CreditEntry({
   final int balanceAfter;
   final DateTime createdAt;
   final String bookingReference;
+  final String topUpReference;
 
   @override
   List<Object> get props => [
@@ -42,6 +45,7 @@ class const CreditEntry({
     balanceAfter,
     createdAt,
     bookingReference,
+    topUpReference,
   ];
 }
 

@@ -1,8 +1,11 @@
+import 'dart:typed_data';
+
 import 'package:dio/dio.dart';
 import 'package:driver/src/features/credits/data/datasources/credits_remote_data_source.dart';
 import 'package:driver/src/features/credits/data/repositories/credits_repository_impl.dart';
 import 'package:driver/src/features/credits/domain/entities/credit_entry.dart';
 import 'package:driver/src/features/credits/domain/entities/credit_summary.dart';
+import 'package:driver/src/features/credits/domain/entities/credit_top_up.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:foundation/foundation.dart';
 import 'package:mocktail/mocktail.dart';
@@ -123,5 +126,108 @@ void main() {
       _failureOf(result)?.message,
       'Your session has expired. Sign in again.',
     );
+  });
+
+  DioException httpFailure(int statusCode) => DioException(
+    requestOptions: RequestOptions(path: '/api/v1/drivers/me/credits/top-ups'),
+    response: Response<Object?>(
+      requestOptions: RequestOptions(
+        path: '/api/v1/drivers/me/credits/top-ups',
+      ),
+      statusCode: statusCode,
+    ),
+  );
+
+  test('reads a submitted top up with its tracking ID', () async {
+    final proof = Uint8List.fromList([0xff, 0xd8, 0xff]);
+    when(
+      () => dataSource.requestTopUp(
+        amount: 200,
+        payerReference: 'BDO-778',
+        proof: proof,
+        proofContentType: 'image/jpeg',
+      ),
+    ).thenAnswer(
+      (_) async => <String, dynamic>{
+        'id': 4,
+        'reference': 'TU-ABCD2345',
+        'amount': 200,
+        'payment_method': 'bank_qr',
+        'status': 'pending',
+        'rejection_reason': '',
+        'created_at': '2026-12-16T08:30:00Z',
+      },
+    );
+
+    final result = await repository.requestTopUp(
+      amount: 200,
+      payerReference: '  BDO-778 ',
+      proof: proof,
+      proofContentType: 'image/jpeg',
+    );
+
+    final topUp = _valueOf(result);
+    expect(topUp?.reference, 'TU-ABCD2345');
+    expect(topUp?.status, CreditTopUpStatus.pending);
+  });
+
+  for (final (status, message) in [
+    (409, 'Wait for your pending top ups to be reviewed.'),
+    (404, 'Top ups are not available yet. Try again later.'),
+    (415, 'Choose a JPEG or PNG screenshot.'),
+  ]) {
+    test('explains a refused top up with status $status', () async {
+      when(
+        () => dataSource.requestTopUp(
+          amount: 200,
+          payerReference: '',
+          proof: Uint8List(1),
+          proofContentType: 'image/png',
+        ),
+      ).thenThrow(httpFailure(status));
+
+      final result = await repository.requestTopUp(
+        amount: 200,
+        payerReference: '',
+        proof: Uint8List(1),
+        proofContentType: 'image/png',
+      );
+
+      expect(_failureOf(result)?.message, message);
+    });
+  }
+
+  test('says when top ups are not set up yet', () async {
+    when(dataSource.fetchPaymentDetails).thenThrow(httpFailure(404));
+
+    final result = await repository.fetchPaymentDetails();
+
+    expect(
+      _failureOf(result)?.message,
+      'Top ups are not available yet. Try again later.',
+    );
+  });
+
+  test('reads approved top ups in the credit history', () async {
+    when(() => dataSource.fetchEntries(before: null)).thenAnswer(
+      (_) async => <String, dynamic>{
+        'items': [
+          {
+            'id': 50,
+            'kind': 'top_up',
+            'amount': 200,
+            'balance_after': 295,
+            'top_up_reference': 'TU-ABCD2345',
+            'created_at': '2026-12-16T09:00:00Z',
+          },
+        ],
+        'next_before': null,
+      },
+    );
+
+    final page = _valueOf(await repository.fetchEntries());
+
+    expect(page?.entries.single.kind, CreditEntryKind.topUp);
+    expect(page?.entries.single.topUpReference, 'TU-ABCD2345');
   });
 }

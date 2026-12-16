@@ -14,18 +14,24 @@ class CreditsCubit({required this._repository}) extends Cubit<CreditsState> {
     final generation = ++_generation;
     emit(state.copyWith(isLoading: true, errorMessage: null));
 
-    final (summaryResult, entriesResult) = await (
+    final (summaryResult, entriesResult, topUpsResult) = await (
       _repository.fetchSummary(),
       _repository.fetchEntries(),
+      _repository.fetchTopUps(),
     ).wait;
     if (isClosed || generation != _generation) return;
 
-    switch ((summaryResult, entriesResult)) {
-      case (Ok(value: final summary), Ok(value: final page)):
+    switch ((summaryResult, entriesResult, topUpsResult)) {
+      case (
+        Ok(value: final summary),
+        Ok(value: final page),
+        Ok(value: final topUps),
+      ):
         emit(
           state.copyWith(
             summary: summary,
             entries: page.entries,
+            topUps: topUps,
             nextBefore: page.nextBefore,
             isLoading: false,
             isLoadingMore: false,
@@ -33,7 +39,9 @@ class CreditsCubit({required this._repository}) extends Cubit<CreditsState> {
             loadMoreErrorMessage: null,
           ),
         );
-      case (Err(:final failure), _) || (_, Err(:final failure)):
+      case (Err(:final failure), _, _) ||
+          (_, Err(:final failure), _) ||
+          (_, _, Err(:final failure)):
         emit(
           state.copyWith(
             isLoading: false,

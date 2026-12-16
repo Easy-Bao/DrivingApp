@@ -74,6 +74,7 @@ type httpRouterDependencies struct {
 	statsReader        adminapp.Store
 	documentStore      documentapplication.DocumentStore
 	creditStore        creditapplication.Store
+	creditTopUpStore   creditapplication.TopUpStore
 	chatStore          chatapplication.RoomStore
 	privateObjectStore platformstorage.ObjectStore
 	otpAttemptStore    middleware.CounterStore

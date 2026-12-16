@@ -1,0 +1,135 @@
+import 'dart:typed_data';
+
+import 'package:driver/src/features/credits/domain/entities/credit_top_up.dart';
+import 'package:driver/src/features/credits/domain/repositories/credits_repository.dart';
+import 'package:driver/src/features/credits/presentation/bloc/top_up_cubit.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:foundation/foundation.dart';
+import 'package:mocktail/mocktail.dart';
+
+class _MockCreditsRepository extends Mock implements CreditsRepository {}
+
+final _png = Uint8List.fromList([
+  0x89,
+  0x50,
+  0x4e,
+  0x47,
+  0x0d,
+  0x0a,
+  0x1a,
+  0x0a,
+  0x00,
+]);
+
+const _details = CreditPaymentDetails(
+  bankName: 'BDO',
+  accountName: 'Drive Ops',
+  accountNumber: '0012 3456',
+);
+
+void main() {
+  setUpAll(() => registerFallbackValue(Uint8List(0)));
+
+  late _MockCreditsRepository repository;
+
+  setUp(() {
+    repository = _MockCreditsRepository();
+    when(repository.fetchPaymentDetails)
+        .thenAnswer((_) async => const Ok(_details));
+    when(repository.fetchPaymentQRCode).thenAnswer((_) async => Ok(_png));
+  });
+
+  test('sends the chosen amount with the screenshot', () async {
+    final created = CreditTopUp(
+      id: 4,
+      reference: 'TU-ABCD2345',
+      amount: 200,
+      status: CreditTopUpStatus.pending,
+      createdAt: DateTime.utc(2026, 12, 16),
+    );
+    when(
+      () => repository.requestTopUp(
+        amount: 200,
+        payerReference: 'BDO-778',
+        proof: any(named: 'proof'),
+        proofContentType: 'image/png',
+      ),
+    ).thenAnswer((_) async => Ok(created));
+    final cubit = TopUpCubit(repository: repository);
+    addTearDown(cubit.close);
+
+    await cubit.load();
+    cubit.selectAmount(200);
+    expect(cubit.state.canSubmit, isFalse);
+    expect(cubit.attachProof(_png), isNull);
+    expect(cubit.state.canSubmit, isTrue);
+    await cubit.submit(payerReference: 'BDO-778');
+
+    expect(cubit.state.details, _details);
+    expect(cubit.state.created, created);
+    expect(cubit.state.canSubmit, isFalse);
+  });
+
+  test('refuses screenshots that are not JPEG or PNG', () {
+    final cubit = TopUpCubit(repository: repository);
+    addTearDown(cubit.close);
+
+    final error = cubit.attachProof(Uint8List.fromList([1, 2, 3, 4]));
+
+    expect(error, 'Choose a JPEG or PNG screenshot.');
+    expect(cubit.state.proof, isNull);
+    expect(cubit.state.submitErrorMessage, error);
+  });
+
+  test('refuses screenshots larger than 5 MB', () {
+    final cubit = TopUpCubit(repository: repository);
+    addTearDown(cubit.close);
+
+    final error = cubit.attachProof(Uint8List(TopUpCubit.maxProofBytes + 1));
+
+    expect(error, 'This screenshot is larger than 5 MB. Choose a smaller one.');
+    expect(cubit.state.proof, isNull);
+  });
+
+  test('keeps the form when a top up is refused', () async {
+    const failure = BusinessRuleFailure(
+      'Wait for your pending top ups to be reviewed.',
+    );
+    when(
+      () => repository.requestTopUp(
+        amount: any(named: 'amount'),
+        payerReference: any(named: 'payerReference'),
+        proof: any(named: 'proof'),
+        proofContentType: any(named: 'proofContentType'),
+      ),
+    ).thenAnswer((_) async => const Err(failure));
+    final cubit = TopUpCubit(repository: repository);
+    addTearDown(cubit.close);
+
+    await cubit.load();
+    cubit.attachProof(_png);
+    await cubit.submit();
+
+    expect(cubit.state.created, isNull);
+    expect(cubit.state.proof, isNotNull);
+    expect(
+      cubit.state.submitErrorMessage,
+      ErrorHandler.getErrorMessage(failure),
+    );
+  });
+
+  test('shows why top ups cannot load', () async {
+    const failure = BusinessRuleFailure(
+      'Top ups are not available yet. Try again later.',
+    );
+    when(repository.fetchPaymentDetails)
+        .thenAnswer((_) async => const Err(failure));
+    final cubit = TopUpCubit(repository: repository);
+    addTearDown(cubit.close);
+
+    await cubit.load();
+
+    expect(cubit.state.details, isNull);
+    expect(cubit.state.loadErrorMessage, ErrorHandler.getErrorMessage(failure));
+  });
+}

@@ -71,6 +71,14 @@ WHERE po.id = $1
       WHERE message.image_key = po.storage_key
         AND message.image_key <> ''
   )
+  AND NOT EXISTS (
+      SELECT 1 FROM credit_top_ups AS top_up
+      WHERE top_up.proof_storage_key = po.storage_key
+  )
+  AND NOT EXISTS (
+      SELECT 1 FROM credit_payment_settings AS settings
+      WHERE settings.qr_storage_key = po.storage_key
+  )
 RETURNING po.external_storage_key
 `
 
@@ -204,6 +212,14 @@ WHERE po.id > $1
       SELECT 1 FROM chat_messages AS message
       WHERE message.image_key = po.storage_key
         AND message.image_key <> ''
+  )
+  AND NOT EXISTS (
+      SELECT 1 FROM credit_top_ups AS top_up
+      WHERE top_up.proof_storage_key = po.storage_key
+  )
+  AND NOT EXISTS (
+      SELECT 1 FROM credit_payment_settings AS settings
+      WHERE settings.qr_storage_key = po.storage_key
   )
 ORDER BY po.id
 LIMIT $3

@@ -1,28 +1,103 @@
+import 'dart:typed_data';
+
+import 'package:dio/dio.dart';
 import 'package:driver/src/features/credits/data/datasources/credits_remote_data_source.dart';
 import 'package:driver/src/features/credits/domain/entities/credit_entry.dart';
 import 'package:driver/src/features/credits/domain/entities/credit_summary.dart';
+import 'package:driver/src/features/credits/domain/entities/credit_top_up.dart';
 import 'package:driver/src/features/credits/domain/repositories/credits_repository.dart';
 import 'package:foundation/foundation.dart';
 
 final class CreditsRepositoryImpl({required this._dataSource})
     implements CreditsRepository {
+  static const _loadMessage = 'Unable to load your credits. Try again.';
+  static const _unavailableMessage =
+      'Credits are unavailable right now. Try again.';
+
   final CreditsRemoteDataSource _dataSource;
 
   @override
-  Future<Result<CreditSummary, Failure>> fetchSummary() async {
+  Future<Result<CreditSummary, Failure>> fetchSummary() =>
+      _guard(() async => parseCreditSummary(await _dataSource.fetchSummary()));
+
+  @override
+  Future<Result<CreditEntryPage, Failure>> fetchEntries({int? before}) =>
+      _guard(
+        () async => parseCreditEntryPage(
+          await _dataSource.fetchEntries(before: before),
+        ),
+      );
+
+  @override
+  Future<Result<List<CreditTopUp>, Failure>> fetchTopUps() =>
+      _guard(() async => parseCreditTopUps(await _dataSource.fetchTopUps()));
+
+  @override
+  Future<Result<CreditPaymentDetails, Failure>> fetchPaymentDetails() => _guard(
+    () async => parsePaymentDetails(await _dataSource.fetchPaymentDetails()),
+    notFound: const BusinessRuleFailure(
+      'Top ups are not available yet. Try again later.',
+    ),
+  );
+
+  @override
+  Future<Result<Uint8List, Failure>> fetchPaymentQRCode() => _guard(() async {
+    final bytes = await _dataSource.fetchPaymentQRCode();
+    if (bytes.isEmpty) {
+      throw const DataParsingException(message: 'Payment QR code is empty.');
+    }
+    return bytes;
+  });
+
+  @override
+  Future<Result<CreditTopUp, Failure>> requestTopUp({
+    required int amount,
+    required String payerReference,
+    required Uint8List proof,
+    required String proofContentType,
+  }) async {
     try {
-      return Ok(parseCreditSummary(await _dataSource.fetchSummary()));
+      final json = await _dataSource.requestTopUp(
+        amount: amount,
+        payerReference: payerReference.trim(),
+        proof: proof,
+        proofContentType: proofContentType,
+      );
+      return Ok(parseCreditTopUp(json));
+    } on DioException catch (error) {
+      final failure = switch (error.response?.statusCode) {
+        404 => const BusinessRuleFailure(
+          'Top ups are not available yet. Try again later.',
+        ),
+        409 => const BusinessRuleFailure(
+          'Wait for your pending top ups to be reviewed.',
+        ),
+        413 => const ValidationFailure(
+          'This screenshot is too large. Choose a smaller one.',
+        ),
+        415 => const ValidationFailure('Choose a JPEG or PNG screenshot.'),
+        400 || 422 => const ValidationFailure(
+          'Check the amount and screenshot, then try again.',
+        ),
+        _ => null,
+      };
+      return Err(failure ?? _mapFailure(error));
     } catch (error) {
       return Err(_mapFailure(error));
     }
   }
 
-  @override
-  Future<Result<CreditEntryPage, Failure>> fetchEntries({int? before}) async {
+  Future<Result<T, Failure>> _guard<T>(
+    Future<T> Function() load, {
+    Failure? notFound,
+  }) async {
     try {
-      return Ok(
-        parseCreditEntryPage(await _dataSource.fetchEntries(before: before)),
-      );
+      return Ok(await load());
+    } on DioException catch (error) {
+      if (notFound != null && error.response?.statusCode == 404) {
+        return Err(notFound);
+      }
+      return Err(_mapFailure(error));
     } catch (error) {
       return Err(_mapFailure(error));
     }
@@ -30,12 +105,12 @@ final class CreditsRepositoryImpl({required this._dataSource})
 
   Failure _mapFailure(Object error) {
     if (error is DataParsingException) {
-      return const ValidationFailure('Unable to load your credits. Try again.');
+      return const ValidationFailure(_loadMessage);
     }
     return FailureMapper.fromException(
       error,
-      serverMessage: 'Credits are unavailable right now. Try again.',
-      validationMessage: 'Unable to load your credits. Try again.',
+      serverMessage: _unavailableMessage,
+      validationMessage: _loadMessage,
     );
   }
 }
@@ -47,35 +122,73 @@ CreditSummary parseCreditSummary(Map<String, dynamic> json) => CreditSummary(
 );
 
 CreditEntryPage parseCreditEntryPage(Map<String, dynamic> json) {
-  final rawItems = json['items'];
-  if (rawItems is! List) {
-    throw const DataParsingException(message: 'Credit history is invalid.');
-  }
   final next = json['next_before'];
   return CreditEntryPage(
-    entries: [
-      for (final item in rawItems)
-        if (item is Map) _parseEntry(Map<String, dynamic>.from(item)),
-    ],
+    entries: _readItems(json).map(_parseEntry).toList(growable: false),
     nextBefore: next == null ? null : _readInt(json, 'next_before'),
   );
 }
 
-CreditEntry _parseEntry(Map<String, dynamic> json) {
-  final createdAt = DateTime.tryParse(
-    SafeParse.toStringValue(json['created_at']),
-  );
-  if (createdAt == null) {
-    throw const DataParsingException(message: 'Credit entry time is invalid.');
+List<CreditTopUp> parseCreditTopUps(Map<String, dynamic> json) =>
+    _readItems(json).map(parseCreditTopUp).toList(growable: false);
+
+CreditTopUp parseCreditTopUp(Map<String, dynamic> json) {
+  final status = CreditTopUpStatus.fromWire(json['status']);
+  final reference = SafeParse.toStringValue(json['reference']).trim();
+  if (status == null || reference.isEmpty) {
+    throw const DataParsingException(message: 'Top up is invalid.');
   }
-  return CreditEntry(
+  return CreditTopUp(
     id: _readInt(json, 'id'),
-    kind: CreditEntryKind.fromWire(json['kind']),
+    reference: reference,
     amount: _readInt(json, 'amount'),
-    balanceAfter: _readInt(json, 'balance_after'),
-    createdAt: createdAt,
-    bookingReference: SafeParse.toStringValue(json['booking_reference']).trim(),
+    status: status,
+    createdAt: _readTime(json, 'created_at'),
+    rejectionReason: SafeParse.toStringValue(json['rejection_reason']).trim(),
   );
+}
+
+CreditPaymentDetails parsePaymentDetails(Map<String, dynamic> json) {
+  final details = CreditPaymentDetails(
+    bankName: SafeParse.toStringValue(json['bank_name']).trim(),
+    accountName: SafeParse.toStringValue(json['account_name']).trim(),
+    accountNumber: SafeParse.toStringValue(json['account_number']).trim(),
+  );
+  if (details.bankName.isEmpty ||
+      details.accountName.isEmpty ||
+      details.accountNumber.isEmpty) {
+    throw const DataParsingException(message: 'Payment details are invalid.');
+  }
+  return details;
+}
+
+Iterable<Map<String, dynamic>> _readItems(Map<String, dynamic> json) {
+  final rawItems = json['items'];
+  if (rawItems is! List) {
+    throw const DataParsingException(message: 'Credit list is invalid.');
+  }
+  return [
+    for (final item in rawItems)
+      if (item is Map) Map<String, dynamic>.from(item),
+  ];
+}
+
+CreditEntry _parseEntry(Map<String, dynamic> json) => CreditEntry(
+  id: _readInt(json, 'id'),
+  kind: CreditEntryKind.fromWire(json['kind']),
+  amount: _readInt(json, 'amount'),
+  balanceAfter: _readInt(json, 'balance_after'),
+  createdAt: _readTime(json, 'created_at'),
+  bookingReference: SafeParse.toStringValue(json['booking_reference']).trim(),
+  topUpReference: SafeParse.toStringValue(json['top_up_reference']).trim(),
+);
+
+DateTime _readTime(Map<String, dynamic> json, String key) {
+  final value = DateTime.tryParse(SafeParse.toStringValue(json[key]));
+  if (value == null) {
+    throw DataParsingException(message: 'Credit time $key is invalid.');
+  }
+  return value;
 }
 
 int _readInt(Map<String, dynamic> json, String key) {

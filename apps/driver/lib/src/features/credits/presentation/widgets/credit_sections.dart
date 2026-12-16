@@ -1,6 +1,7 @@
 import 'package:design_system/design_system.dart';
 import 'package:driver/src/features/credits/domain/entities/credit_entry.dart';
 import 'package:driver/src/features/credits/domain/entities/credit_summary.dart';
+import 'package:driver/src/features/credits/domain/entities/credit_top_up.dart';
 import 'package:material_ui/material_ui.dart';
 
 class const CreditBalanceSummary({super.key, required this.summary})
@@ -97,6 +98,7 @@ class const CreditEntryTile({super.key, required this.entry})
     final subtitle = [
       '${localizations.formatMediumDate(createdAt)}, $time',
       if (entry.bookingReference.isNotEmpty) 'Trip ${entry.bookingReference}',
+      if (entry.topUpReference.isNotEmpty) entry.topUpReference,
     ].join(' · ');
     final isCredit = entry.amount > 0;
     final amount = isCredit ? '+${entry.amount}' : '−${entry.amount.abs()}';
@@ -155,6 +157,81 @@ class const CreditEntryTile({super.key, required this.entry})
                   ),
                 ),
               ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class const CreditTopUpTile({super.key, required this.topUp})
+    extends StatelessWidget {
+  final CreditTopUp topUp;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = context.colorScheme;
+    final textStyles = context.textStyles;
+    final localizations = MaterialLocalizations.of(context);
+    final statusColor = switch (topUp.status) {
+      CreditTopUpStatus.pending => colorScheme.onSurfaceVariant,
+      CreditTopUpStatus.approved => context.semanticColors.success,
+      CreditTopUpStatus.rejected => colorScheme.error,
+    };
+    final date = localizations.formatMediumDate(topUp.createdAt.toLocal());
+    final reason = topUp.status == CreditTopUpStatus.rejected
+        ? topUp.rejectionReason
+        : '';
+
+    return Semantics(
+      container: true,
+      label:
+          'Top up ${topUp.reference}, ${topUp.amount} credits, $date, '
+          '${topUp.status.label}. $reason',
+      excludeSemantics: true,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SelectableText(
+                    topUp.reference,
+                    style: textStyles.bodyLarge?.tabular.copyWith(
+                      fontWeight: FontWeight.w500,
+                      color: colorScheme.onSurface,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    '$date · ${topUp.amount} credits',
+                    style: textStyles.bodySmall?.tabular.copyWith(
+                      color: colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                  if (reason.isNotEmpty) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      reason,
+                      style: textStyles.bodySmall?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            const SizedBox(width: AppSpacing.md),
+            Text(
+              topUp.status.label,
+              style: textStyles.labelMedium?.copyWith(
+                fontWeight: FontWeight.w600,
+                color: statusColor,
+              ),
             ),
           ],
         ),

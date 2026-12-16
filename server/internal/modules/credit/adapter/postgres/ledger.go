@@ -35,6 +35,10 @@ func ApplyEntry(
 		}
 		dbRideID = pgtype.Int4{Int32: value, Valid: true}
 	}
+	dbTopUpID := pgtype.Int8{}
+	if entry.TopUpID != nil {
+		dbTopUpID = pgtype.Int8{Int64: *entry.TopUpID, Valid: true}
+	}
 
 	if err := queries.EnsureDriverCreditAccount(ctx, dbDriverID); err != nil {
 		return domain.Entry{}, fmt.Errorf("ensure driver credit account: %w", err)
@@ -46,7 +50,7 @@ func ApplyEntry(
 	existing, err := queries.GetDriverCreditEntryByKey(ctx, entry.IdempotencyKey)
 	switch {
 	case err == nil:
-		recorded := entryFromRecord(existing, "")
+		recorded := entryFromRecord(existing)
 		if !recorded.SameAs(entry) {
 			return domain.Entry{}, domain.ErrEntryConflict
 		}
@@ -71,12 +75,13 @@ func ApplyEntry(
 		Amount:         entry.Amount,
 		BalanceAfter:   next,
 		RideID:         dbRideID,
+		TopUpID:        dbTopUpID,
 		IdempotencyKey: entry.IdempotencyKey,
 	})
 	if err != nil {
 		return domain.Entry{}, fmt.Errorf("record driver credit entry: %w", err)
 	}
-	return entryFromRecord(created, ""), nil
+	return entryFromRecord(created), nil
 }
 
 func RequireBookingBalance(ctx context.Context, queries *databasepostgres.Queries, driverID int) error {
@@ -97,19 +102,22 @@ func RequireBookingBalance(ctx context.Context, queries *databasepostgres.Querie
 	return nil
 }
 
-func entryFromRecord(record databasepostgres.DriverCreditEntry, bookingReference string) domain.Entry {
+func entryFromRecord(record databasepostgres.DriverCreditEntry) domain.Entry {
 	entry := domain.Entry{
-		ID:               record.ID,
-		DriverID:         int(record.DriverID),
-		Kind:             domain.EntryKind(record.Kind),
-		Amount:           record.Amount,
-		BalanceAfter:     record.BalanceAfter,
-		BookingReference: bookingReference,
-		IdempotencyKey:   record.IdempotencyKey,
+		ID:             record.ID,
+		DriverID:       int(record.DriverID),
+		Kind:           domain.EntryKind(record.Kind),
+		Amount:         record.Amount,
+		BalanceAfter:   record.BalanceAfter,
+		IdempotencyKey: record.IdempotencyKey,
 	}
 	if record.RideID.Valid {
 		rideID := int(record.RideID.Int32)
 		entry.RideID = &rideID
+	}
+	if record.TopUpID.Valid {
+		topUpID := record.TopUpID.Int64
+		entry.TopUpID = &topUpID
 	}
 	if record.CreatedAt.Valid {
 		entry.CreatedAt = record.CreatedAt.Time

@@ -62,16 +62,20 @@ func (store *Store) Entries(ctx context.Context, driverID int, beforeID int64, l
 	}
 	entries := make([]domain.Entry, 0, len(rows))
 	for _, row := range rows {
-		entries = append(entries, entryFromRecord(databasepostgres.DriverCreditEntry{
+		entry := entryFromRecord(databasepostgres.DriverCreditEntry{
 			ID:             row.ID,
 			DriverID:       row.DriverID,
 			Kind:           row.Kind,
 			Amount:         row.Amount,
 			BalanceAfter:   row.BalanceAfter,
 			RideID:         row.RideID,
+			TopUpID:        row.TopUpID,
 			IdempotencyKey: row.IdempotencyKey,
 			CreatedAt:      row.CreatedAt,
-		}, row.BookingReference))
+		})
+		entry.BookingReference = row.BookingReference
+		entry.TopUpReference = row.TopUpReference
+		entries = append(entries, entry)
 	}
 	return entries, nil
 }
