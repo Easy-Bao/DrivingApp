@@ -13,3 +13,6 @@ CREATE TABLE audit_events (
 
 CREATE INDEX auditevent_actor_id_created_at
     ON audit_events (actor_id, created_at);
+
+CREATE INDEX auditevent_created_at_id
+    ON audit_events (created_at DESC, id DESC);

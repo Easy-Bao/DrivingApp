@@ -29,10 +29,12 @@ func (reader *StatsReader) Account(ctx context.Context, id int) (domain.Account,
 		return domain.Account{}, fmt.Errorf("read admin account: %w", err)
 	}
 	return domain.Account{
-		ID:     int(row.ID),
-		Name:   row.Name,
-		Email:  row.Email,
-		Role:   row.Role,
-		Status: row.AccountStatus,
+		ID:       int(row.ID),
+		Name:     row.Name,
+		Email:    row.Email,
+		Phone:    row.Phone,
+		Role:     row.Role,
+		Status:   row.AccountStatus,
+		JoinedAt: row.CreatedAt.Time,
 	}, nil
 }

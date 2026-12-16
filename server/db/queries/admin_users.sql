@@ -114,3 +114,32 @@ SELECT account_status
 FROM users
 WHERE id = sqlc.arg(id)
   AND role = sqlc.arg(role);
+
+-- name: ListAdminOperators :many
+SELECT
+    operator.id,
+    COALESCE(operator.name, '')::text AS name,
+    operator.email,
+    operator.phone,
+    operator.account_status,
+    COALESCE(suspension.reason, '')::text AS suspension_reason,
+    suspension.suspended_at,
+    operator.created_at,
+    activity.last_active_at::timestamptz AS last_active_at,
+    COALESCE(actions.action_count, 0)::bigint AS action_count
+FROM users AS operator
+LEFT JOIN user_suspensions AS suspension ON suspension.user_id = operator.id
+LEFT JOIN LATERAL (
+    SELECT max(COALESCE(session.last_used_at, session.created_at)) AS last_active_at
+    FROM refresh_sessions AS session
+    WHERE session.user_id = operator.id
+) AS activity ON true
+LEFT JOIN LATERAL (
+    SELECT count(*) AS action_count
+    FROM audit_events AS event
+    WHERE event.actor_id = operator.id
+) AS actions ON true
+WHERE operator.role = 'admin'
+  AND operator.account_status <> 'deleted'
+ORDER BY operator.created_at, operator.id
+LIMIT sqlc.arg(row_limit)::int;

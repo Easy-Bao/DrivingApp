@@ -12,7 +12,8 @@ type StatsReader interface {
 
 type Store interface {
 	StatsReader
-	AccountReader
+	AccountStore
+	OperatorStore
 	OverviewReader
 	DocumentReader
 	ApplicationReader

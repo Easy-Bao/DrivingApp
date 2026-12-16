@@ -3,6 +3,8 @@ package app
 import (
 	"context"
 	"fmt"
+	"log/slog"
+	"strconv"
 	"time"
 
 	"github.com/Easy-Bao/DrivingApp/server/internal/modules/admin/domain"
@@ -17,13 +19,23 @@ type UserStore interface {
 	Reactivate(ctx context.Context, role domain.ManagedRole, userID int) error
 }
 
+type AccessRevoker interface {
+	RevokeSubject(ctx context.Context, subject string) error
+}
+
 type UserService struct {
-	store UserStore
-	now   func() time.Time
+	store   UserStore
+	revoker AccessRevoker
+	now     func() time.Time
 }
 
 func NewUserService(store UserStore) *UserService {
 	return &UserService{store: store, now: time.Now}
+}
+
+func (service *UserService) WithAccessRevoker(revoker AccessRevoker) *UserService {
+	service.revoker = revoker
+	return service
 }
 
 func (service *UserService) WithClock(now func() time.Time) *UserService {
@@ -69,12 +81,20 @@ func (service *UserService) Suspend(
 	if userID <= 0 {
 		return domain.ErrUserNotFound
 	}
+	if role == domain.ManagedAdminRole && userID == adminID {
+		return domain.ErrCannotSuspendSelf
+	}
 	reason, err := domain.NewSuspensionReason(rawReason)
 	if err != nil {
 		return err
 	}
 	if err := service.store.Suspend(ctx, role, userID, adminID, reason, service.now().UTC()); err != nil {
 		return fmt.Errorf("suspend user: %w", err)
+	}
+	if service.revoker != nil {
+		if err := service.revoker.RevokeSubject(ctx, strconv.Itoa(userID)); err != nil {
+			slog.WarnContext(ctx, "end access of suspended account failed", "user_id", userID, "error", err)
+		}
 	}
 	return nil
 }

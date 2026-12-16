@@ -7,20 +7,24 @@ package sqlc
 
 import (
 	"context"
+
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 const getAdminAccount = `-- name: GetAdminAccount :one
-SELECT id, COALESCE(name, '')::text AS name, email, role, account_status
+SELECT id, COALESCE(name, '')::text AS name, email, phone, role, account_status, created_at
 FROM users
 WHERE id = $1
 `
 
 type GetAdminAccountRow struct {
-	ID            int32  `db:"id"`
-	Name          string `db:"name"`
-	Email         string `db:"email"`
-	Role          string `db:"role"`
-	AccountStatus string `db:"account_status"`
+	ID            int32              `db:"id"`
+	Name          string             `db:"name"`
+	Email         string             `db:"email"`
+	Phone         string             `db:"phone"`
+	Role          string             `db:"role"`
+	AccountStatus string             `db:"account_status"`
+	CreatedAt     pgtype.Timestamptz `db:"created_at"`
 }
 
 func (q *Queries) GetAdminAccount(ctx context.Context, id int32) (GetAdminAccountRow, error) {
@@ -30,8 +34,10 @@ func (q *Queries) GetAdminAccount(ctx context.Context, id int32) (GetAdminAccoun
 		&i.ID,
 		&i.Name,
 		&i.Email,
+		&i.Phone,
 		&i.Role,
 		&i.AccountStatus,
+		&i.CreatedAt,
 	)
 	return i, err
 }
@@ -54,4 +60,25 @@ func (q *Queries) GetAdminDashboardCounts(ctx context.Context) (GetAdminDashboar
 	var i GetAdminDashboardCountsRow
 	err := row.Scan(&i.UsersCount, &i.RidesCount, &i.DriverDocumentsCount)
 	return i, err
+}
+
+const updateAdminAccountName = `-- name: UpdateAdminAccountName :one
+UPDATE users
+SET name = $1,
+    updated_at = CURRENT_TIMESTAMP
+WHERE id = $2
+  AND account_status = 'active'
+RETURNING id
+`
+
+type UpdateAdminAccountNameParams struct {
+	Name pgtype.Text `db:"name"`
+	ID   int32       `db:"id"`
+}
+
+func (q *Queries) UpdateAdminAccountName(ctx context.Context, arg UpdateAdminAccountNameParams) (int32, error) {
+	row := q.db.QueryRow(ctx, updateAdminAccountName, arg.Name, arg.ID)
+	var id int32
+	err := row.Scan(&id)
+	return id, err
 }

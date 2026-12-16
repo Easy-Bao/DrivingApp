@@ -1,6 +1,9 @@
 package http
 
 import (
+	"log/slog"
+	"net/http"
+
 	"github.com/Easy-Bao/DrivingApp/server/internal/modules/admin/domain"
 	"github.com/Easy-Bao/DrivingApp/server/internal/platform/api"
 	"github.com/Easy-Bao/DrivingApp/server/internal/platform/httpx/middleware"
@@ -12,12 +15,16 @@ type Router struct {
 	handler    *Handler
 	verifier   *security.TokenManager
 	authorizer *security.AdminAuthorizer
+	audit      middleware.AuditRecorder
+	logger     *slog.Logger
 }
 
 type RouterDependencies struct {
 	Services   Services
 	Verifier   *security.TokenManager
 	Authorizer *security.AdminAuthorizer
+	Audit      middleware.AuditRecorder
+	Logger     *slog.Logger
 }
 
 func NewRouter(dependencies RouterDependencies) *Router {
@@ -25,7 +32,13 @@ func NewRouter(dependencies RouterDependencies) *Router {
 		handler:    NewHandler(dependencies.Services),
 		verifier:   dependencies.Verifier,
 		authorizer: dependencies.Authorizer,
+		audit:      dependencies.Audit,
+		logger:     dependencies.Logger,
 	}
+}
+
+func (router *Router) audited(action, targetType string, handler http.HandlerFunc) http.Handler {
+	return middleware.Audit(router.audit, router.logger, action, targetType)(handler)
 }
 
 func (router *Router) RegisterRoutes(mux chi.Router) {
@@ -34,6 +47,14 @@ func (router *Router) RegisterRoutes(mux chi.Router) {
 		middleware.RequireAdmin(router.authorizer),
 	)
 	admin.Get(api.V1Prefix+"/admin/me", router.handler.Me)
+	admin.Method(http.MethodPatch, api.V1Prefix+"/admin/me",
+		router.audited("account.renamed", "user", router.handler.UpdateMe))
+	admin.Get(api.V1Prefix+"/admin/operators", router.handler.Operators)
+	admin.Method(http.MethodPost, api.V1Prefix+"/admin/operators/{id}/suspend",
+		router.audited("operator.suspended", "user", router.handler.suspend(domain.ManagedAdminRole)))
+	admin.Method(http.MethodPost, api.V1Prefix+"/admin/operators/{id}/reactivate",
+		router.audited("operator.reactivated", "user", router.handler.reactivate(domain.ManagedAdminRole)))
+	admin.Get(api.V1Prefix+"/admin/audit-events", router.handler.AuditEvents)
 	admin.Get(api.V1Prefix+"/admin/stats", router.handler.Stats)
 	admin.Get(api.V1Prefix+"/admin/overview", router.handler.Overview)
 	admin.Get(api.V1Prefix+"/admin/documents/queue", router.handler.DriverDocuments)
@@ -44,24 +65,35 @@ func (router *Router) RegisterRoutes(mux chi.Router) {
 	admin.Get(api.V1Prefix+"/admin/trips", router.handler.Trips)
 	admin.Get(api.V1Prefix+"/admin/trips/{id}", router.handler.Trip)
 	admin.Get(api.V1Prefix+"/admin/bid-sessions", router.handler.BidSessions)
-	admin.Post(api.V1Prefix+"/admin/trips/{id}/cancellation-review", router.handler.ReviewCancellation)
+	admin.Method(http.MethodPost, api.V1Prefix+"/admin/trips/{id}/cancellation-review",
+		router.audited("trip.cancellation_reviewed", "ride", router.handler.ReviewCancellation))
 	admin.Get(api.V1Prefix+"/admin/safety-reports", router.handler.SafetyReports)
-	admin.Post(api.V1Prefix+"/admin/safety-reports/{id}/review", router.handler.ReviewSafetyReport)
+	admin.Method(http.MethodPost, api.V1Prefix+"/admin/safety-reports/{id}/review",
+		router.audited("safety_report.reviewed", "safety_report", router.handler.ReviewSafetyReport))
 	admin.Get(api.V1Prefix+"/admin/emergencies", router.handler.EmergencyStops)
-	admin.Post(api.V1Prefix+"/admin/emergencies/{id}/resolve", router.handler.ResolveEmergencyStop)
+	admin.Method(http.MethodPost, api.V1Prefix+"/admin/emergencies/{id}/resolve",
+		router.audited("emergency.resolved", "emergency", router.handler.ResolveEmergencyStop))
 	admin.Get(api.V1Prefix+"/admin/settlements", router.handler.Settlements)
 	admin.Get(api.V1Prefix+"/admin/settlements/{id}", router.handler.Settlement)
-	admin.Post(api.V1Prefix+"/admin/settlements/{id}/resolve", router.handler.ResolveSettlement)
+	admin.Method(http.MethodPost, api.V1Prefix+"/admin/settlements/{id}/resolve",
+		router.audited("settlement.resolved", "settlement", router.handler.ResolveSettlement))
 	admin.Get(api.V1Prefix+"/admin/wallet-ledger", router.handler.WalletLedger)
 	admin.Get(api.V1Prefix+"/admin/driver-earnings", router.handler.DriverEarnings)
 	admin.Get(api.V1Prefix+"/admin/reviews", router.handler.Reviews)
-	admin.Post(api.V1Prefix+"/admin/reviews/{id}/hide", router.handler.HideReviewComment)
-	admin.Post(api.V1Prefix+"/admin/reviews/{id}/restore", router.handler.RestoreReviewComment)
+	admin.Method(http.MethodPost, api.V1Prefix+"/admin/reviews/{id}/hide",
+		router.audited("review.comment_hidden", "review", router.handler.HideReviewComment))
+	admin.Method(http.MethodPost, api.V1Prefix+"/admin/reviews/{id}/restore",
+		router.audited("review.comment_restored", "review", router.handler.RestoreReviewComment))
 	admin.Get(api.V1Prefix+"/admin/reports/{report}", router.handler.Report)
 	admin.Get(api.V1Prefix+"/admin/pricing", router.handler.Pricing)
-	admin.Put(api.V1Prefix+"/admin/pricing", router.handler.UpdatePricing)
-	admin.Post(api.V1Prefix+"/admin/drivers/{id}/suspend", router.handler.suspend(domain.ManagedDriverRole))
-	admin.Post(api.V1Prefix+"/admin/drivers/{id}/reactivate", router.handler.reactivate(domain.ManagedDriverRole))
-	admin.Post(api.V1Prefix+"/admin/riders/{id}/suspend", router.handler.suspend(domain.ManagedRiderRole))
-	admin.Post(api.V1Prefix+"/admin/riders/{id}/reactivate", router.handler.reactivate(domain.ManagedRiderRole))
+	admin.Method(http.MethodPut, api.V1Prefix+"/admin/pricing",
+		router.audited("pricing.updated", "pricing", router.handler.UpdatePricing))
+	admin.Method(http.MethodPost, api.V1Prefix+"/admin/drivers/{id}/suspend",
+		router.audited("driver.suspended", "user", router.handler.suspend(domain.ManagedDriverRole)))
+	admin.Method(http.MethodPost, api.V1Prefix+"/admin/drivers/{id}/reactivate",
+		router.audited("driver.reactivated", "user", router.handler.reactivate(domain.ManagedDriverRole)))
+	admin.Method(http.MethodPost, api.V1Prefix+"/admin/riders/{id}/suspend",
+		router.audited("rider.suspended", "user", router.handler.suspend(domain.ManagedRiderRole)))
+	admin.Method(http.MethodPost, api.V1Prefix+"/admin/riders/{id}/reactivate",
+		router.audited("rider.reactivated", "user", router.handler.reactivate(domain.ManagedRiderRole)))
 }

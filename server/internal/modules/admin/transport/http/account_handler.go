@@ -3,6 +3,7 @@ package http
 import (
 	"errors"
 	"net/http"
+	"time"
 
 	"github.com/Easy-Bao/DrivingApp/server/internal/modules/admin/domain"
 	"github.com/Easy-Bao/DrivingApp/server/internal/platform/httpx/middleware"
@@ -10,10 +11,27 @@ import (
 )
 
 type accountResponse struct {
-	ID    int    `json:"id"`
-	Name  string `json:"name"`
-	Email string `json:"email"`
-	Role  string `json:"role"`
+	ID       int    `json:"id"`
+	Name     string `json:"name"`
+	Email    string `json:"email"`
+	Phone    string `json:"phone"`
+	Role     string `json:"role"`
+	JoinedAt string `json:"joined_at"`
+}
+
+func newAccountResponse(account domain.Account) accountResponse {
+	joinedAt := ""
+	if !account.JoinedAt.IsZero() {
+		joinedAt = account.JoinedAt.UTC().Format(time.RFC3339)
+	}
+	return accountResponse{
+		ID:       account.ID,
+		Name:     account.Name,
+		Email:    account.Email,
+		Phone:    account.Phone,
+		Role:     account.Role,
+		JoinedAt: joinedAt,
+	}
 }
 
 func (handler *Handler) Me(w http.ResponseWriter, r *http.Request) {
@@ -39,10 +57,5 @@ func (handler *Handler) Me(w http.ResponseWriter, r *http.Request) {
 		response.Error(w, http.StatusForbidden, "This account is not active.")
 		return
 	}
-	response.JSON(w, http.StatusOK, accountResponse{
-		ID:    account.ID,
-		Name:  account.Name,
-		Email: account.Email,
-		Role:  account.Role,
-	})
+	response.JSON(w, http.StatusOK, newAccountResponse(account))
 }

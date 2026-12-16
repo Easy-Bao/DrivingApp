@@ -141,6 +141,80 @@ func (q *Queries) ListAdminDrivers(ctx context.Context, arg ListAdminDriversPara
 	return items, nil
 }
 
+const listAdminOperators = `-- name: ListAdminOperators :many
+SELECT
+    operator.id,
+    COALESCE(operator.name, '')::text AS name,
+    operator.email,
+    operator.phone,
+    operator.account_status,
+    COALESCE(suspension.reason, '')::text AS suspension_reason,
+    suspension.suspended_at,
+    operator.created_at,
+    activity.last_active_at::timestamptz AS last_active_at,
+    COALESCE(actions.action_count, 0)::bigint AS action_count
+FROM users AS operator
+LEFT JOIN user_suspensions AS suspension ON suspension.user_id = operator.id
+LEFT JOIN LATERAL (
+    SELECT max(COALESCE(session.last_used_at, session.created_at)) AS last_active_at
+    FROM refresh_sessions AS session
+    WHERE session.user_id = operator.id
+) AS activity ON true
+LEFT JOIN LATERAL (
+    SELECT count(*) AS action_count
+    FROM audit_events AS event
+    WHERE event.actor_id = operator.id
+) AS actions ON true
+WHERE operator.role = 'admin'
+  AND operator.account_status <> 'deleted'
+ORDER BY operator.created_at, operator.id
+LIMIT $1::int
+`
+
+type ListAdminOperatorsRow struct {
+	ID               int32              `db:"id"`
+	Name             string             `db:"name"`
+	Email            string             `db:"email"`
+	Phone            string             `db:"phone"`
+	AccountStatus    string             `db:"account_status"`
+	SuspensionReason string             `db:"suspension_reason"`
+	SuspendedAt      pgtype.Timestamptz `db:"suspended_at"`
+	CreatedAt        pgtype.Timestamptz `db:"created_at"`
+	LastActiveAt     pgtype.Timestamptz `db:"last_active_at"`
+	ActionCount      int64              `db:"action_count"`
+}
+
+func (q *Queries) ListAdminOperators(ctx context.Context, rowLimit int32) ([]ListAdminOperatorsRow, error) {
+	rows, err := q.db.Query(ctx, listAdminOperators, rowLimit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListAdminOperatorsRow{}
+	for rows.Next() {
+		var i ListAdminOperatorsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Name,
+			&i.Email,
+			&i.Phone,
+			&i.AccountStatus,
+			&i.SuspensionReason,
+			&i.SuspendedAt,
+			&i.CreatedAt,
+			&i.LastActiveAt,
+			&i.ActionCount,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listAdminRiders = `-- name: ListAdminRiders :many
 SELECT
     rider.id,

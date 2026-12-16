@@ -23,6 +23,16 @@ func (reader accountReaderStub) Account(_ context.Context, id int) (domain.Accou
 	return account, nil
 }
 
+func (reader accountReaderStub) UpdateAccountName(_ context.Context, id int, name string) error {
+	account, ok := reader[id]
+	if !ok || account.Status != "active" {
+		return domain.ErrAccountNotFound
+	}
+	account.Name = name
+	reader[id] = account
+	return nil
+}
+
 func TestMeReturnsTheSignedInAdmin(t *testing.T) {
 	manager := security.NewTokenManager("admin-me-handler-test-secret")
 	handler := NewHandler(Services{Accounts: adminapp.NewAccountService(accountReaderStub{
@@ -36,7 +46,7 @@ func TestMeReturnsTheSignedInAdmin(t *testing.T) {
 		status  int
 		body    string
 	}{
-		{subject: "5", status: http.StatusOK, body: `{"id":5,"name":"Ops","email":"ops@example.test","role":"admin"}`},
+		{subject: "5", status: http.StatusOK, body: `{"id":5,"name":"Ops","email":"ops@example.test","phone":"","role":"admin","joined_at":""}`},
 		{subject: "6", status: http.StatusForbidden},
 		{subject: "7", status: http.StatusUnauthorized},
 	} {

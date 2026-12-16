@@ -62,3 +62,109 @@ func (q *Queries) CreateAuditEvent(ctx context.Context, arg CreateAuditEventPara
 	)
 	return i, err
 }
+
+const listAdminAuditEvents = `-- name: ListAdminAuditEvents :many
+SELECT
+    event.id,
+    event.actor_id,
+    COALESCE(NULLIF(actor.name, ''), actor.email, '')::text AS actor_name,
+    actor.role AS actor_role,
+    event.action,
+    event.target_type,
+    COALESCE(event.target_id, '')::text AS target_id,
+    event.outcome,
+    event.created_at
+FROM audit_events AS event
+JOIN users AS actor ON actor.id = event.actor_id
+WHERE (NOT $1::boolean OR actor.role = 'admin')
+ORDER BY event.created_at DESC, event.id DESC
+LIMIT $2::int
+`
+
+type ListAdminAuditEventsParams struct {
+	AdminsOnly bool  `db:"admins_only"`
+	RowLimit   int32 `db:"row_limit"`
+}
+
+type ListAdminAuditEventsRow struct {
+	ID         int32              `db:"id"`
+	ActorID    int32              `db:"actor_id"`
+	ActorName  string             `db:"actor_name"`
+	ActorRole  string             `db:"actor_role"`
+	Action     string             `db:"action"`
+	TargetType string             `db:"target_type"`
+	TargetID   string             `db:"target_id"`
+	Outcome    string             `db:"outcome"`
+	CreatedAt  pgtype.Timestamptz `db:"created_at"`
+}
+
+func (q *Queries) ListAdminAuditEvents(ctx context.Context, arg ListAdminAuditEventsParams) ([]ListAdminAuditEventsRow, error) {
+	rows, err := q.db.Query(ctx, listAdminAuditEvents, arg.AdminsOnly, arg.RowLimit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListAdminAuditEventsRow{}
+	for rows.Next() {
+		var i ListAdminAuditEventsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.ActorID,
+			&i.ActorName,
+			&i.ActorRole,
+			&i.Action,
+			&i.TargetType,
+			&i.TargetID,
+			&i.Outcome,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const recordAdminAuditEvent = `-- name: RecordAdminAuditEvent :exec
+INSERT INTO audit_events (
+    actor_id,
+    action,
+    target_type,
+    target_id,
+    outcome,
+    request_id
+)
+VALUES (
+    $1,
+    $2,
+    $3,
+    $4,
+    $5,
+    $6
+)
+ON CONFLICT (request_id) DO NOTHING
+`
+
+type RecordAdminAuditEventParams struct {
+	ActorID    int32       `db:"actor_id"`
+	Action     string      `db:"action"`
+	TargetType string      `db:"target_type"`
+	TargetID   pgtype.Text `db:"target_id"`
+	Outcome    string      `db:"outcome"`
+	RequestID  string      `db:"request_id"`
+}
+
+func (q *Queries) RecordAdminAuditEvent(ctx context.Context, arg RecordAdminAuditEventParams) error {
+	_, err := q.db.Exec(ctx, recordAdminAuditEvent,
+		arg.ActorID,
+		arg.Action,
+		arg.TargetType,
+		arg.TargetID,
+		arg.Outcome,
+		arg.RequestID,
+	)
+	return err
+}

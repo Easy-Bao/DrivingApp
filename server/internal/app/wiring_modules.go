@@ -153,6 +153,8 @@ func buildApplicationModules(dependencies httpRouterDependencies) applicationMod
 			RouteSecurity: routeSecurity,
 		},
 	)
+	operatorService := adminapp.NewOperatorService(statsReader)
+	adminAudit := adminhttp.NewAuditRecorder(operatorService)
 	documentRouter := documenthttp.NewRouter(documenthttp.RouterDependencies{
 		Service: documentapplication.NewDocumentService(
 			documentapplication.DocumentServiceDependencies{
@@ -162,6 +164,8 @@ func buildApplicationModules(dependencies httpRouterDependencies) applicationMod
 			documentapplication.WithContentTypeDetector(http.DetectContentType),
 			documentapplication.WithMaxDocumentBytes(config.Security.UploadBodyLimit),
 		),
+		Audit:         adminAudit,
+		Logger:        applicationLogger,
 		Verifier:      verifier,
 		Authorizer:    adminAuthorizer,
 		RouteSecurity: routeSecurity,
@@ -334,7 +338,7 @@ func buildApplicationModules(dependencies httpRouterDependencies) applicationMod
 			Overview:     adminapp.NewOverviewService(statsReader, config.ReportingLocation),
 			Documents:    adminapp.NewDocumentService(statsReader),
 			Applications: adminapp.NewApplicationService(statsReader),
-			Users:        adminapp.NewUserService(statsReader),
+			Users:        adminapp.NewUserService(statsReader).WithAccessRevoker(verifier),
 			Trips:        adminapp.NewTripService(statsReader),
 			Safety:       adminapp.NewSafetyService(statsReader),
 			Payments:     adminapp.NewPaymentService(statsReader),
@@ -350,9 +354,12 @@ func buildApplicationModules(dependencies httpRouterDependencies) applicationMod
 					ReportingTimezone:    config.ReportingLocation.String(),
 				},
 			),
+			Operators: operatorService,
 		},
 		Verifier:   verifier,
 		Authorizer: adminAuthorizer,
+		Audit:      adminAudit,
+		Logger:     applicationLogger,
 	})
 	passengerRideContextQuery := rideapplication.NewQueryService(
 		rideapplication.QueryDependencies{

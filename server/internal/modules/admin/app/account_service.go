@@ -11,19 +11,38 @@ type AccountReader interface {
 	Account(ctx context.Context, id int) (domain.Account, error)
 }
 
-type AccountService struct{ reader AccountReader }
+type AccountStore interface {
+	AccountReader
+	UpdateAccountName(ctx context.Context, id int, name string) error
+}
 
-func NewAccountService(reader AccountReader) *AccountService {
-	return &AccountService{reader: reader}
+type AccountService struct{ store AccountStore }
+
+func NewAccountService(store AccountStore) *AccountService {
+	return &AccountService{store: store}
 }
 
 func (service *AccountService) Current(ctx context.Context, id int) (domain.Account, error) {
 	if id <= 0 {
 		return domain.Account{}, domain.ErrAccountNotFound
 	}
-	account, err := service.reader.Account(ctx, id)
+	account, err := service.store.Account(ctx, id)
 	if err != nil {
 		return domain.Account{}, fmt.Errorf("read admin account: %w", err)
 	}
 	return account, nil
+}
+
+func (service *AccountService) Rename(ctx context.Context, id int, rawName string) (domain.Account, error) {
+	if id <= 0 {
+		return domain.Account{}, domain.ErrAccountNotFound
+	}
+	name, err := domain.NewAccountName(rawName)
+	if err != nil {
+		return domain.Account{}, err
+	}
+	if err := service.store.UpdateAccountName(ctx, id, name); err != nil {
+		return domain.Account{}, fmt.Errorf("rename admin account: %w", err)
+	}
+	return service.Current(ctx, id)
 }

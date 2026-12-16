@@ -102,6 +102,7 @@ type Querier interface {
 	IsDriverVerified(ctx context.Context, id int32) (bool, error)
 	ListActiveBidSessions(ctx context.Context, expiresAt pgtype.Timestamptz) ([]BidSession, error)
 	ListActiveRidesForDriver(ctx context.Context, driverID pgtype.Int4) ([]ListActiveRidesForDriverRow, error)
+	ListAdminAuditEvents(ctx context.Context, arg ListAdminAuditEventsParams) ([]ListAdminAuditEventsRow, error)
 	ListAdminBidOffers(ctx context.Context, sessionIds []int32) ([]ListAdminBidOffersRow, error)
 	ListAdminBidSessions(ctx context.Context, arg ListAdminBidSessionsParams) ([]ListAdminBidSessionsRow, error)
 	ListAdminCancellationReviews(ctx context.Context, rideIds []int32) ([]ListAdminCancellationReviewsRow, error)
@@ -110,6 +111,7 @@ type Querier interface {
 	ListAdminDriverEarnings(ctx context.Context, rowLimit int32) ([]ListAdminDriverEarningsRow, error)
 	ListAdminDrivers(ctx context.Context, arg ListAdminDriversParams) ([]ListAdminDriversRow, error)
 	ListAdminEmergencyStops(ctx context.Context, rowLimit int32) ([]ListAdminEmergencyStopsRow, error)
+	ListAdminOperators(ctx context.Context, rowLimit int32) ([]ListAdminOperatorsRow, error)
 	ListAdminOverviewBuckets(ctx context.Context, arg ListAdminOverviewBucketsParams) ([]ListAdminOverviewBucketsRow, error)
 	ListAdminReviews(ctx context.Context, rowLimit int32) ([]ListAdminReviewsRow, error)
 	ListAdminRiders(ctx context.Context, rowLimit int32) ([]ListAdminRidersRow, error)
@@ -168,6 +170,7 @@ type Querier interface {
 	NotifyDriverDocumentReviewed(ctx context.Context, arg NotifyDriverDocumentReviewedParams) error
 	PassengerAvatarStorageKey(ctx context.Context, userID int32) (string, error)
 	ReactivateManagedUser(ctx context.Context, arg ReactivateManagedUserParams) (int32, error)
+	RecordAdminAuditEvent(ctx context.Context, arg RecordAdminAuditEventParams) error
 	RecordRideReportReview(ctx context.Context, arg RecordRideReportReviewParams) error
 	RecordUserSuspension(ctx context.Context, arg RecordUserSuspensionParams) error
 	RefreshDriverProfileRating(ctx context.Context, driverID int32) error
@@ -208,6 +211,7 @@ type Querier interface {
 	SuspendManagedUser(ctx context.Context, arg SuspendManagedUserParams) (int32, error)
 	TakeSuspendedDriverOffline(ctx context.Context, driverID int32) error
 	TouchDriverOnlineLastSeen(ctx context.Context, userID int32) (int64, error)
+	UpdateAdminAccountName(ctx context.Context, arg UpdateAdminAccountNameParams) (int32, error)
 	UpdateDriverOnlineStatus(ctx context.Context, arg UpdateDriverOnlineStatusParams) (DriverProfile, error)
 	UpdateDriverProfile(ctx context.Context, arg UpdateDriverProfileParams) (DriverProfile, error)
 	UpdatePassengerAvatar(ctx context.Context, arg UpdatePassengerAvatarParams) (int64, error)

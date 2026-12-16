@@ -1,6 +1,7 @@
 package http
 
 import (
+	"log/slog"
 	"net/http"
 
 	"github.com/Easy-Bao/DrivingApp/server/internal/modules/driver/app"
@@ -15,6 +16,8 @@ type Router struct {
 	verifier      *security.TokenManager
 	authorizer    *security.AdminAuthorizer
 	routeSecurity *middleware.RouteSecurity
+	audit         middleware.AuditRecorder
+	logger        *slog.Logger
 }
 
 type RouterDependencies struct {
@@ -22,6 +25,8 @@ type RouterDependencies struct {
 	Verifier      *security.TokenManager
 	Authorizer    *security.AdminAuthorizer
 	RouteSecurity *middleware.RouteSecurity
+	Audit         middleware.AuditRecorder
+	Logger        *slog.Logger
 }
 
 func NewRouter(dependencies RouterDependencies) *Router {
@@ -30,6 +35,8 @@ func NewRouter(dependencies RouterDependencies) *Router {
 		verifier:      dependencies.Verifier,
 		authorizer:    dependencies.Authorizer,
 		routeSecurity: dependencies.RouteSecurity,
+		audit:         dependencies.Audit,
+		logger:        dependencies.Logger,
 	}
 }
 
@@ -74,7 +81,11 @@ func (router *Router) RegisterRoutes(mux chi.Router) {
 		api.V1Prefix+"/admin/documents/{id}/content",
 		router.handler.AdminContent,
 	)
-	withPolicy(middleware.RouteCommand, adminOnly).Patch(
+	withPolicy(
+		middleware.RouteCommand,
+		adminOnly,
+		middleware.Audit(router.audit, router.logger, "document.reviewed", "document"),
+	).Patch(
 		api.V1Prefix+"/admin/documents/{id}/review",
 		router.handler.Review,
 	)

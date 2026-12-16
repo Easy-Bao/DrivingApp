@@ -15,7 +15,8 @@ var (
 	ErrUserNotSuspended          = errors.New("user is not suspended")
 	ErrSuspensionReasonRequired  = errors.New("a suspension reason is required")
 	ErrSuspensionReasonTooLong   = errors.New("suspension reason is too long")
-	ErrUnsupportedManagedAccount = errors.New("only drivers and riders can be managed")
+	ErrUnsupportedManagedAccount = errors.New("only drivers, riders and admins can be managed")
+	ErrCannotSuspendSelf         = errors.New("admins cannot suspend their own account")
 )
 
 type ManagedRole string
@@ -23,10 +24,11 @@ type ManagedRole string
 const (
 	ManagedDriverRole ManagedRole = "driver"
 	ManagedRiderRole  ManagedRole = "passenger"
+	ManagedAdminRole  ManagedRole = "admin"
 )
 
 func (role ManagedRole) Valid() bool {
-	return role == ManagedDriverRole || role == ManagedRiderRole
+	return role == ManagedDriverRole || role == ManagedRiderRole || role == ManagedAdminRole
 }
 
 func NewSuspensionReason(raw string) (string, error) {

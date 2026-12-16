@@ -137,6 +137,8 @@ func writeUserError(w http.ResponseWriter, err error) {
 		response.Error(w, http.StatusNotFound, "This account was not found.")
 	case errors.Is(err, domain.ErrUserAlreadySuspended):
 		response.Error(w, http.StatusConflict, "This account is already suspended.")
+	case errors.Is(err, domain.ErrCannotSuspendSelf):
+		response.Error(w, http.StatusConflict, "You cannot suspend your own account.")
 	case errors.Is(err, domain.ErrUserNotSuspended):
 		response.Error(w, http.StatusConflict, "This account is not suspended.")
 	case errors.Is(err, domain.ErrSuspensionReasonRequired):
