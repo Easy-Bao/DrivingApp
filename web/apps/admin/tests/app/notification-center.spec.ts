@@ -4,9 +4,7 @@ import { nextTick } from 'vue'
 import NotificationCenter from '@/app/layouts/NotificationCenter.vue'
 import { useAttentionQueue } from '@/app/navigation/use-attention-queue'
 import { startSessionForTesting } from '@/core/auth/auth-session'
-import { resetPaymentsForTesting } from '@/features/payments'
 import { resetSettingsForTesting } from '@/features/settings'
-import { resetSupportForTesting } from '@/features/support'
 import { useSosAlerts } from '@/features/trips'
 import { resetUsersForTesting } from '@/features/users'
 import { settlementPayload } from '../support/fake-payments-server'
@@ -27,12 +25,10 @@ describe('NotificationCenter', () => {
   beforeEach(() => {
     resetSettingsForTesting()
     resetUsersForTesting()
-    resetPaymentsForTesting()
     installFakeTripsServer({
       emergencies: [emergencyPayload()],
       settlements: [settlementPayload()],
     })
-    resetSupportForTesting()
   })
 
   it('sums open queue items into the trigger badge and marks urgent alerts', async () => {

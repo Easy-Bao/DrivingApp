@@ -17,26 +17,4 @@ export interface ReviewRecord {
   canModerate: boolean
 }
 
-export type FaqCategory = 'Fare Bidding' | 'Driver Top-Ups' | 'Safety & SOS' | 'Documents & TODA'
-
-export type FaqAudience = 'Passenger' | 'Driver'
-
-export interface FaqArticle {
-  id: string
-  category: FaqCategory
-  audience: FaqAudience
-  question: string
-  answer: string
-  views: number
-  isPublished: boolean
-}
-
-export interface SaveFaqInput {
-  id?: string
-  category: FaqCategory
-  audience: FaqAudience
-  question: string
-  answer: string
-}
-
 export type SupportActionResult = { ok: true } | { ok: false; error: string }

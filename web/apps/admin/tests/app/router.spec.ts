@@ -14,7 +14,7 @@ describe('router security guards', () => {
   })
 
   it('resolves every sidebar navigation item path to a valid named route for admin', () => {
-    expect(allNavigationItems.length).toBeGreaterThan(30)
+    expect(allNavigationItems.length).toBeGreaterThan(20)
 
     for (const item of allNavigationItems) {
       const resolved = router.resolve(item.path)
@@ -26,14 +26,12 @@ describe('router security guards', () => {
   it('redirects legacy configuration and governance routes to their new independent namespaces', async () => {
     const legacyPairs = [
       ['/payments/fare-pricing', '/config/fare-pricing'],
-      ['/payments/commission-settings', '/config/commissions'],
-      ['/payments/methods', '/config/payment-channels'],
-      ['/settings/service-zones', '/config/service-zones'],
-      ['/settings/cities', '/config/cities'],
-      ['/settings/content', '/config/legal-policies'],
-      ['/settings/app-settings', '/config/app-system'],
+      ['/payments/commission-settings', '/config/fare-pricing'],
+      ['/config/commissions', '/config/fare-pricing'],
+      ['/config/dispatch-policy', '/config/fare-pricing'],
+      ['/config/app-system', '/config/fare-pricing'],
+      ['/settings', '/config/fare-pricing'],
       ['/settings/audit-logs', '/admin/audit-logs'],
-      ['/support/faqs', '/config/help-center'],
       ['/users/operators', '/admin/operators'],
       ['/users/roles', '/admin/roles'],
     ] as const
@@ -103,25 +101,19 @@ describe('router security guards', () => {
     await router.push('/config/fare-pricing')
     expect(router.currentRoute.value.name).toBe('/config/fare-pricing')
 
-    await router.push('/config/wallet-rules')
-    expect(router.currentRoute.value.name).toBe('/config/wallet-rules')
-
-    await router.push('/config/app-system')
+    await router.push('/admin/audit-logs')
     expect(router.currentRoute.value.name).toBe('/unauthorized')
-    expect(router.currentRoute.value.query.from).toBe('/config/app-system')
+    expect(router.currentRoute.value.query.from).toBe('/admin/audit-logs')
 
     startSessionForTesting('support')
 
-    await router.push('/config/safety-sos')
-    expect(router.currentRoute.value.name).toBe('/config/safety-sos')
+    await router.push('/config/fare-pricing')
+    expect(router.currentRoute.value.name).toBe('/unauthorized')
 
     await router.push('/payments/settlements')
     expect(router.currentRoute.value.name).toBe('/unauthorized')
 
     startSessionForTesting('fleet')
-
-    await router.push('/config/dispatch-policy')
-    expect(router.currentRoute.value.name).toBe('/config/dispatch-policy')
 
     await router.push('/admin/operators')
     expect(router.currentRoute.value.name).toBe('/unauthorized')

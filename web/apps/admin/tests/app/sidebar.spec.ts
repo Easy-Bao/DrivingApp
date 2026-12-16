@@ -2,9 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import Sidebar from '@/app/layouts/Sidebar.vue'
 import { startSessionForTesting } from '@/core/auth/auth-session'
-import { resetPaymentsForTesting } from '@/features/payments'
 import { resetSettingsForTesting } from '@/features/settings'
-import { resetSupportForTesting } from '@/features/support'
 import { useSosAlerts } from '@/features/trips'
 import { resetUsersForTesting } from '@/features/users'
 import {
@@ -25,12 +23,10 @@ describe('Sidebar', () => {
     mockPush.mockClear()
     resetSettingsForTesting()
     resetUsersForTesting()
-    resetPaymentsForTesting()
     installFakeTripsServer({
       emergencies: [emergencyPayload(), emergencyPayload({ id: 7 })],
       reports: [safetyReportPayload()],
     })
-    resetSupportForTesting()
   })
 
   it('renders branding, pinned Overview, and separated Operations, Configuration, and Administration sections', () => {
@@ -43,11 +39,11 @@ describe('Sidebar', () => {
     expect(wrapper.text()).toContain('Users & Fleet')
     expect(wrapper.text()).toContain('Trips & Safety')
     expect(wrapper.text()).toContain('Finance')
-    expect(wrapper.text()).toContain('Pricing & Billing')
-    expect(wrapper.text()).toContain('Fare Configuration')
-    expect(wrapper.text()).toContain('Dispatch & Coverage')
-    expect(wrapper.text()).toContain('Fleet & Safety')
-    expect(wrapper.text()).toContain('Content & System')
+    expect(wrapper.text()).toContain('Pricing')
+    expect(wrapper.text()).toContain('Fares & Commission')
+    expect(wrapper.text()).not.toContain('Dispatch & Coverage')
+    expect(wrapper.text()).not.toContain('Fleet & Safety')
+    expect(wrapper.text()).not.toContain('Content & System')
     expect(wrapper.text()).toContain('Access & Audit')
   })
 
@@ -60,12 +56,11 @@ describe('Sidebar', () => {
     expect(wrapper.text()).toContain('Settlements')
     expect(wrapper.text()).toContain('Finance')
 
-    await searchInput.setValue('surge')
-    expect(wrapper.text()).toContain('Fare Configuration')
-    expect(wrapper.text()).toContain('Service Zones')
+    await searchInput.setValue('commission')
+    expect(wrapper.text()).toContain('Fares & Commission')
 
-    await searchInput.setValue('no-show')
-    expect(wrapper.text()).toContain('Dispatch & Ride Policy')
+    await searchInput.setValue('bidding window')
+    expect(wrapper.text()).toContain('Fares & Commission')
   })
 
   it('toggles collapse state, displays notification counts, and shows hover flyout dropdown', async () => {
@@ -104,11 +99,10 @@ describe('Sidebar', () => {
     expect(flyout.text()).toContain('SOS Alerts')
     expect(flyout.text()).toContain('Live Bidding')
 
-    const pricingBtn = wrapper.find('button[aria-label="Pricing & Billing"]')
+    const pricingBtn = wrapper.find('button[aria-label="Pricing"]')
     await pricingBtn.trigger('mouseenter')
     const pricingFlyout = wrapper.find('[data-test="collapsed-flyout"]')
-    expect(pricingFlyout.text()).toContain('Fare Configuration')
-    expect(pricingFlyout.text()).toContain('Wallet & Top-Up Rules')
+    expect(pricingFlyout.text()).toContain('Fares & Commission')
 
     const profileBtn = wrapper.find('button[aria-label="Profile"]')
     await profileBtn.trigger('mouseenter')
@@ -135,7 +129,7 @@ describe('Sidebar', () => {
 
     const fareBtn = wrapper
       .findAll('button')
-      .find((btn) => btn.text().trim() === 'Fare Configuration')
+      .find((btn) => btn.text().trim() === 'Fares & Commission')
     expect(fareBtn).toBeDefined()
     await fareBtn!.trigger('click')
     expect(mockPush).toHaveBeenCalledWith('/config/fare-pricing')
@@ -144,7 +138,7 @@ describe('Sidebar', () => {
     expect(expandAllBtn.exists()).toBe(true)
     await expandAllBtn.trigger('click')
     expect(wrapper.text()).toContain('Audit Logs')
-    expect(wrapper.text()).toContain('Vehicle Classes')
+    expect(wrapper.text()).toContain('Fares & Commission')
   })
 
   it('shows empty search message, allows clearing, and confirms sign out', async () => {
@@ -169,13 +163,10 @@ describe('Sidebar', () => {
     const wrapper = mount(Sidebar)
 
     expect(wrapper.text()).toContain('Finance')
-    expect(wrapper.text()).toContain('Pricing & Billing')
-    expect(wrapper.text()).toContain('Fare Configuration')
-    expect(wrapper.text()).toContain('Wallet & Top-Up Rules')
+    expect(wrapper.text()).toContain('Fares & Commission')
     expect(wrapper.text()).toContain('Reports')
     expect(wrapper.text()).not.toContain('Administration')
     expect(wrapper.text()).not.toContain('Access & Audit')
-    expect(wrapper.text()).not.toContain('Dispatch & Coverage')
     expect(wrapper.text()).not.toContain('Compliance')
 
     startSessionForTesting('support')
@@ -185,11 +176,8 @@ describe('Sidebar', () => {
 
     expect(supportWrapper.text()).toContain('Reviews')
     expect(supportWrapper.text()).toContain('Safety Reports')
-    expect(supportWrapper.text()).toContain('Safety & SOS Config')
-    expect(supportWrapper.text()).toContain('Help Center')
     expect(supportWrapper.text()).not.toContain('Settlements')
-    expect(supportWrapper.text()).not.toContain('Cities & Markets')
-    expect(supportWrapper.text()).not.toContain('App & System')
+    expect(supportWrapper.text()).not.toContain('Fares & Commission')
   })
 
   it('reactively updates sidebar notification badges when underlying operational stores change', async () => {

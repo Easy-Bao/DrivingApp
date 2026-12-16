@@ -13,23 +13,9 @@ export const ROUTE_ACCESS_POLICY: readonly RoutePolicyRule[] = [
 
   // Independent Configuration modules (scoped by operational role)
   { prefix: '/config/fare-pricing', roles: ['admin', 'finance'] },
-  { prefix: '/config/commissions', roles: ['admin', 'finance'] },
-  { prefix: '/config/wallet-rules', roles: ['admin', 'finance'] },
-  { prefix: '/config/payment-channels', roles: ['admin', 'finance'] },
-  { prefix: '/config/dispatch-policy', roles: ['admin', 'fleet'] },
-  { prefix: '/config/service-zones', roles: ['admin', 'fleet'] },
-  { prefix: '/config/cities', roles: ['admin', 'fleet'] },
-  { prefix: '/config/vehicle-classes', roles: ['admin', 'fleet'] },
-  { prefix: '/config/document-rules', roles: ['admin', 'fleet'] },
-  { prefix: '/config/safety-sos', roles: ['admin', 'fleet', 'support'] },
-  { prefix: '/config/help-center', roles: ['admin', 'support', 'fleet'] },
-  { prefix: '/config/legal-policies', roles: ['admin'] },
-  { prefix: '/config/app-system', roles: ['admin'] },
   { prefix: '/config', roles: ['admin'] },
 
   // Legacy /settings/* prefixes (aligned with moved destinations)
-  { prefix: '/settings/service-zones', roles: ['admin', 'fleet'] },
-  { prefix: '/settings/cities', roles: ['admin', 'fleet'] },
   { prefix: '/settings', roles: ['admin'] },
 
   // Daily Operations

@@ -73,93 +73,9 @@ declare module 'vue-router/auto-routes' {
       Record<never, never>,
       | never
     >,
-    '/config/app-system': RouteRecordInfo<
-      '/config/app-system',
-      '/config/app-system',
-      Record<never, never>,
-      Record<never, never>,
-      | never
-    >,
-    '/config/cities': RouteRecordInfo<
-      '/config/cities',
-      '/config/cities',
-      Record<never, never>,
-      Record<never, never>,
-      | never
-    >,
-    '/config/commissions': RouteRecordInfo<
-      '/config/commissions',
-      '/config/commissions',
-      Record<never, never>,
-      Record<never, never>,
-      | never
-    >,
-    '/config/dispatch-policy': RouteRecordInfo<
-      '/config/dispatch-policy',
-      '/config/dispatch-policy',
-      Record<never, never>,
-      Record<never, never>,
-      | never
-    >,
-    '/config/document-rules': RouteRecordInfo<
-      '/config/document-rules',
-      '/config/document-rules',
-      Record<never, never>,
-      Record<never, never>,
-      | never
-    >,
     '/config/fare-pricing': RouteRecordInfo<
       '/config/fare-pricing',
       '/config/fare-pricing',
-      Record<never, never>,
-      Record<never, never>,
-      | never
-    >,
-    '/config/help-center': RouteRecordInfo<
-      '/config/help-center',
-      '/config/help-center',
-      Record<never, never>,
-      Record<never, never>,
-      | never
-    >,
-    '/config/legal-policies': RouteRecordInfo<
-      '/config/legal-policies',
-      '/config/legal-policies',
-      Record<never, never>,
-      Record<never, never>,
-      | never
-    >,
-    '/config/payment-channels': RouteRecordInfo<
-      '/config/payment-channels',
-      '/config/payment-channels',
-      Record<never, never>,
-      Record<never, never>,
-      | never
-    >,
-    '/config/safety-sos': RouteRecordInfo<
-      '/config/safety-sos',
-      '/config/safety-sos',
-      Record<never, never>,
-      Record<never, never>,
-      | never
-    >,
-    '/config/service-zones': RouteRecordInfo<
-      '/config/service-zones',
-      '/config/service-zones',
-      Record<never, never>,
-      Record<never, never>,
-      | never
-    >,
-    '/config/vehicle-classes': RouteRecordInfo<
-      '/config/vehicle-classes',
-      '/config/vehicle-classes',
-      Record<never, never>,
-      Record<never, never>,
-      | never
-    >,
-    '/config/wallet-rules': RouteRecordInfo<
-      '/config/wallet-rules',
-      '/config/wallet-rules',
       Record<never, never>,
       Record<never, never>,
       | never
@@ -421,105 +337,9 @@ declare module 'vue-router/auto-routes' {
       pathParamNames:
         | never
     }
-    'src/pages/config/app-system.vue': {
-      routes:
-        | '/config/app-system'
-      views:
-        | never
-      pathParamNames:
-        | never
-    }
-    'src/pages/config/cities.vue': {
-      routes:
-        | '/config/cities'
-      views:
-        | never
-      pathParamNames:
-        | never
-    }
-    'src/pages/config/commissions.vue': {
-      routes:
-        | '/config/commissions'
-      views:
-        | never
-      pathParamNames:
-        | never
-    }
-    'src/pages/config/dispatch-policy.vue': {
-      routes:
-        | '/config/dispatch-policy'
-      views:
-        | never
-      pathParamNames:
-        | never
-    }
-    'src/pages/config/document-rules.vue': {
-      routes:
-        | '/config/document-rules'
-      views:
-        | never
-      pathParamNames:
-        | never
-    }
     'src/pages/config/fare-pricing.vue': {
       routes:
         | '/config/fare-pricing'
-      views:
-        | never
-      pathParamNames:
-        | never
-    }
-    'src/pages/config/help-center.vue': {
-      routes:
-        | '/config/help-center'
-      views:
-        | never
-      pathParamNames:
-        | never
-    }
-    'src/pages/config/legal-policies.vue': {
-      routes:
-        | '/config/legal-policies'
-      views:
-        | never
-      pathParamNames:
-        | never
-    }
-    'src/pages/config/payment-channels.vue': {
-      routes:
-        | '/config/payment-channels'
-      views:
-        | never
-      pathParamNames:
-        | never
-    }
-    'src/pages/config/safety-sos.vue': {
-      routes:
-        | '/config/safety-sos'
-      views:
-        | never
-      pathParamNames:
-        | never
-    }
-    'src/pages/config/service-zones.vue': {
-      routes:
-        | '/config/service-zones'
-      views:
-        | never
-      pathParamNames:
-        | never
-    }
-    'src/pages/config/vehicle-classes.vue': {
-      routes:
-        | '/config/vehicle-classes'
-      views:
-        | never
-      pathParamNames:
-        | never
-    }
-    'src/pages/config/wallet-rules.vue': {
-      routes:
-        | '/config/wallet-rules'
       views:
         | never
       pathParamNames:

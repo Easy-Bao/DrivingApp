@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { SosLocationModal, useSosAlerts, type SosIncident } from '@/features/trips'
-import { useSafetyConfig } from '@/features/settings'
 import {
   ConfirmDialog,
   LoadErrorBanner,
@@ -23,7 +22,6 @@ const {
   resolvedAlertsCount,
   resolveAlert,
 } = useSosAlerts()
-const { primaryHotlineLabel } = useSafetyConfig()
 
 const statusFilter = ref<'all' | 'Active' | 'Resolved'>('Active')
 const resolving = ref(false)
@@ -82,11 +80,6 @@ const confirmResolution = async () => {
       description="Emergency stops riders and drivers trigger during a trip. Refreshes every 15 seconds."
     >
       <template #actions>
-        <span
-          class="px-2 py-1 text-xs font-mono border border-neutral-200 bg-neutral-50 text-neutral-700 rounded-lg"
-        >
-          {{ primaryHotlineLabel }}
-        </span>
         <SegmentedToggle
           v-model="statusFilter"
           aria-label="Filter SOS alerts by status"

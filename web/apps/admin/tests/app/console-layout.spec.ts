@@ -52,8 +52,8 @@ describe('ConsoleLayout', () => {
     mockRoute.path = '/config/fare-pricing'
     const configWrapper = mountLayout()
     const configNav = configWrapper.find('nav[aria-label="Breadcrumb"]')
-    expect(configNav.text()).toContain('Pricing & Billing')
-    expect(configNav.find('[aria-current="page"]').text()).toBe('Fare Configuration')
+    expect(configNav.text()).toContain('Pricing')
+    expect(configNav.find('[aria-current="page"]').text()).toBe('Fares & Commission')
   })
 
   it('nests detail record breadcrumbs under their clickable parent collection', () => {
