@@ -44,6 +44,23 @@ func TestNewListQueryCleansAndLimitsSearch(t *testing.T) {
 	}
 }
 
+func TestSearchRecordIDReadsRecordNumbers(t *testing.T) {
+	for search, want := range map[string]int64{
+		"STL-12":      12,
+		"drv-3":       3,
+		"#41":         41,
+		"41":          41,
+		"Juan":        0,
+		"STL-":        0,
+		"12 Rizal":    0,
+		"TOOLONGID-9": 0,
+	} {
+		if got := (ListQuery{Search: search}).SearchRecordID(); got != want {
+			t.Fatalf("SearchRecordID(%q) = %d, want %d", search, got, want)
+		}
+	}
+}
+
 func TestNewListPageCutsAtPageSize(t *testing.T) {
 	at := time.Date(2026, 12, 16, 0, 0, 0, 0, time.UTC)
 	cursorOf := func(id int) ListCursor { return ListCursor{At: at, ID: int64(id)} }

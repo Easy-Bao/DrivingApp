@@ -44,6 +44,7 @@ WHERE driver.role = 'driver'
       OR driver.email ILIKE sqlc.arg(search)::text
       OR driver.phone ILIKE sqlc.arg(search)::text
       OR COALESCE(profile.plate_number, '') ILIKE sqlc.arg(search)::text
+      OR driver.id = sqlc.arg(search_id)::bigint
   )
 ORDER BY driver.created_at DESC, driver.id DESC
 LIMIT sqlc.arg(row_limit)::int;
@@ -90,6 +91,7 @@ WHERE rider.role = 'passenger'
       OR COALESCE(NULLIF(profile.name, ''), rider.name, '') ILIKE sqlc.arg(search)::text
       OR rider.email ILIKE sqlc.arg(search)::text
       OR rider.phone ILIKE sqlc.arg(search)::text
+      OR rider.id = sqlc.arg(search_id)::bigint
   )
 ORDER BY rider.created_at DESC, rider.id DESC
 LIMIT sqlc.arg(row_limit)::int;

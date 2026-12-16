@@ -292,9 +292,12 @@ WHERE ($1::int IS NULL OR ride.id = $1::int)
       OR COALESCE(NULLIF(ride.driver_name, ''), driver.name, '') ILIKE $5::text
       OR COALESCE(driver.phone, '') ILIKE $5::text
       OR COALESCE(ride.plate_number, '') ILIKE $5::text
+      OR COALESCE(ride.pickup_name, '') ILIKE $5::text
+      OR COALESCE(ride.dropoff_name, '') ILIKE $5::text
+      OR ride.id = $6::bigint
   )
 ORDER BY ride.created_at DESC, ride.id DESC
-LIMIT $6::int
+LIMIT $7::int
 `
 
 type ListAdminTripsParams struct {
@@ -303,6 +306,7 @@ type ListAdminTripsParams struct {
 	CursorAt pgtype.Timestamptz `db:"cursor_at"`
 	CursorID pgtype.Int8        `db:"cursor_id"`
 	Search   string             `db:"search"`
+	SearchID int64              `db:"search_id"`
 	RowLimit int32              `db:"row_limit"`
 }
 
@@ -343,6 +347,7 @@ func (q *Queries) ListAdminTrips(ctx context.Context, arg ListAdminTripsParams) 
 		arg.CursorAt,
 		arg.CursorID,
 		arg.Search,
+		arg.SearchID,
 		arg.RowLimit,
 	)
 	if err != nil {

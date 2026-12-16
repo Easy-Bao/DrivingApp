@@ -86,9 +86,10 @@ WHERE driver.role = 'driver'
       OR driver.email ILIKE $4::text
       OR driver.phone ILIKE $4::text
       OR COALESCE(profile.plate_number, '') ILIKE $4::text
+      OR driver.id = $5::bigint
   )
 ORDER BY driver.created_at DESC, driver.id DESC
-LIMIT $5::int
+LIMIT $6::int
 `
 
 type ListAdminDriversParams struct {
@@ -96,6 +97,7 @@ type ListAdminDriversParams struct {
 	CursorAt    pgtype.Timestamptz `db:"cursor_at"`
 	CursorID    pgtype.Int8        `db:"cursor_id"`
 	Search      string             `db:"search"`
+	SearchID    int64              `db:"search_id"`
 	RowLimit    int32              `db:"row_limit"`
 }
 
@@ -124,6 +126,7 @@ func (q *Queries) ListAdminDrivers(ctx context.Context, arg ListAdminDriversPara
 		arg.CursorAt,
 		arg.CursorID,
 		arg.Search,
+		arg.SearchID,
 		arg.RowLimit,
 	)
 	if err != nil {
@@ -277,15 +280,17 @@ WHERE rider.role = 'passenger'
       OR COALESCE(NULLIF(profile.name, ''), rider.name, '') ILIKE $3::text
       OR rider.email ILIKE $3::text
       OR rider.phone ILIKE $3::text
+      OR rider.id = $4::bigint
   )
 ORDER BY rider.created_at DESC, rider.id DESC
-LIMIT $4::int
+LIMIT $5::int
 `
 
 type ListAdminRidersParams struct {
 	CursorAt pgtype.Timestamptz `db:"cursor_at"`
 	CursorID pgtype.Int8        `db:"cursor_id"`
 	Search   string             `db:"search"`
+	SearchID int64              `db:"search_id"`
 	RowLimit int32              `db:"row_limit"`
 }
 
@@ -310,6 +315,7 @@ func (q *Queries) ListAdminRiders(ctx context.Context, arg ListAdminRidersParams
 		arg.CursorAt,
 		arg.CursorID,
 		arg.Search,
+		arg.SearchID,
 		arg.RowLimit,
 	)
 	if err != nil {

@@ -39,6 +39,7 @@ func (reader *StatsReader) Drivers(
 		CursorAt:    cursorAt,
 		CursorID:    cursorID,
 		Search:      query.SearchPattern(),
+		SearchID:    query.SearchRecordID(),
 		RowLimit:    int32(min(limit, adminapp.UserListLimit+1)),
 	})
 	if err != nil {
@@ -79,6 +80,7 @@ func (reader *StatsReader) Riders(
 		CursorAt: cursorAt,
 		CursorID: cursorID,
 		Search:   query.SearchPattern(),
+		SearchID: query.SearchRecordID(),
 		RowLimit: int32(min(limit, adminapp.UserListLimit+1)),
 	})
 	if err != nil {

@@ -56,6 +56,9 @@ WHERE (sqlc.narg(ride_id)::int IS NULL OR ride.id = sqlc.narg(ride_id)::int)
       OR COALESCE(NULLIF(ride.driver_name, ''), driver.name, '') ILIKE sqlc.arg(search)::text
       OR COALESCE(driver.phone, '') ILIKE sqlc.arg(search)::text
       OR COALESCE(ride.plate_number, '') ILIKE sqlc.arg(search)::text
+      OR COALESCE(ride.pickup_name, '') ILIKE sqlc.arg(search)::text
+      OR COALESCE(ride.dropoff_name, '') ILIKE sqlc.arg(search)::text
+      OR ride.id = sqlc.arg(search_id)::bigint
   )
 ORDER BY ride.created_at DESC, ride.id DESC
 LIMIT sqlc.arg(row_limit)::int;

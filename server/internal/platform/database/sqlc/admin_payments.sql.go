@@ -163,9 +163,10 @@ WHERE ($1::int IS NULL OR settlement.id = $1::int)
       OR COALESCE(ride.plate_number, '') ILIKE $5::text
       OR COALESCE(passenger.name, '') ILIKE $5::text
       OR passenger.phone ILIKE $5::text
+      OR settlement.id = $6::bigint
   )
 ORDER BY settlement.created_at DESC, settlement.id DESC
-LIMIT $6::int
+LIMIT $7::int
 `
 
 type ListAdminSettlementsParams struct {
@@ -174,6 +175,7 @@ type ListAdminSettlementsParams struct {
 	CursorAt     pgtype.Timestamptz `db:"cursor_at"`
 	CursorID     pgtype.Int8        `db:"cursor_id"`
 	Search       string             `db:"search"`
+	SearchID     int64              `db:"search_id"`
 	RowLimit     int32              `db:"row_limit"`
 }
 
@@ -214,6 +216,7 @@ func (q *Queries) ListAdminSettlements(ctx context.Context, arg ListAdminSettlem
 		arg.CursorAt,
 		arg.CursorID,
 		arg.Search,
+		arg.SearchID,
 		arg.RowLimit,
 	)
 	if err != nil {
@@ -285,15 +288,18 @@ WHERE (
       OR COALESCE(driver.name, '') ILIKE $3::text
       OR ride.booking_reference ILIKE $3::text
       OR ledger.kind ILIKE $3::text
+      OR ledger.id = $4::bigint
+      OR ledger.driver_id = $4::bigint
   )
 ORDER BY ledger.created_at DESC, ledger.id DESC
-LIMIT $4::int
+LIMIT $5::int
 `
 
 type ListAdminWalletLedgerParams struct {
 	CursorAt pgtype.Timestamptz `db:"cursor_at"`
 	CursorID pgtype.Int8        `db:"cursor_id"`
 	Search   string             `db:"search"`
+	SearchID int64              `db:"search_id"`
 	RowLimit int32              `db:"row_limit"`
 }
 
@@ -314,6 +320,7 @@ func (q *Queries) ListAdminWalletLedger(ctx context.Context, arg ListAdminWallet
 		arg.CursorAt,
 		arg.CursorID,
 		arg.Search,
+		arg.SearchID,
 		arg.RowLimit,
 	)
 	if err != nil {

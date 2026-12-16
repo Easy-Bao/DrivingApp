@@ -55,6 +55,7 @@ WHERE (sqlc.narg(settlement_id)::int IS NULL OR settlement.id = sqlc.narg(settle
       OR COALESCE(ride.plate_number, '') ILIKE sqlc.arg(search)::text
       OR COALESCE(passenger.name, '') ILIKE sqlc.arg(search)::text
       OR passenger.phone ILIKE sqlc.arg(search)::text
+      OR settlement.id = sqlc.arg(search_id)::bigint
   )
 ORDER BY settlement.created_at DESC, settlement.id DESC
 LIMIT sqlc.arg(row_limit)::int;
@@ -100,6 +101,8 @@ WHERE (
       OR COALESCE(driver.name, '') ILIKE sqlc.arg(search)::text
       OR ride.booking_reference ILIKE sqlc.arg(search)::text
       OR ledger.kind ILIKE sqlc.arg(search)::text
+      OR ledger.id = sqlc.arg(search_id)::bigint
+      OR ledger.driver_id = sqlc.arg(search_id)::bigint
   )
 ORDER BY ledger.created_at DESC, ledger.id DESC
 LIMIT sqlc.arg(row_limit)::int;

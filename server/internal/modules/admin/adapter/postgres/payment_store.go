@@ -31,6 +31,7 @@ func (reader *StatsReader) Settlements(
 		CursorAt: cursorAt,
 		CursorID: cursorID,
 		Search:   query.SearchPattern(),
+		SearchID: query.SearchRecordID(),
 		RowLimit: int32(min(limit, adminapp.PaymentListLimit+1)),
 	}
 	if settlementID > 0 {
@@ -119,6 +120,7 @@ func (reader *StatsReader) WalletLedger(
 		CursorAt: cursorAt,
 		CursorID: cursorID,
 		Search:   query.SearchPattern(),
+		SearchID: query.SearchRecordID(),
 		RowLimit: int32(min(limit, adminapp.PaymentListLimit+1)),
 	})
 	if err != nil {

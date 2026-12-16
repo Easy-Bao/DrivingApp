@@ -2,6 +2,7 @@ package domain
 
 import (
 	"errors"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -14,6 +15,8 @@ const (
 	listCursorSeparator = "_"
 	maxListCursorTagLen = 16
 )
+
+var recordNumberPattern = regexp.MustCompile(`^(?:[A-Za-z]{1,8}-|#)?([0-9]{1,18})$`)
 
 var (
 	ErrInvalidListCursor = errors.New("invalid list cursor")
@@ -99,6 +102,18 @@ func (query ListQuery) SearchPattern() string {
 	}
 	escaped := strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`).Replace(query.Search)
 	return "%" + escaped + "%"
+}
+
+func (query ListQuery) SearchRecordID() int64 {
+	match := recordNumberPattern.FindStringSubmatch(query.Search)
+	if match == nil {
+		return 0
+	}
+	id, err := strconv.ParseInt(match[1], 10, 64)
+	if err != nil {
+		return 0
+	}
+	return id
 }
 
 type ListPage[T any] struct {

@@ -80,6 +80,7 @@ func (reader *StatsReader) Trips(
 		CursorAt: cursorAt,
 		CursorID: cursorID,
 		Search:   query.SearchPattern(),
+		SearchID: query.SearchRecordID(),
 		RowLimit: int32(min(limit, adminapp.TripListLimit+1)),
 	}
 	if rideID > 0 {
