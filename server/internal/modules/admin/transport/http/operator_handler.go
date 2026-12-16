@@ -102,26 +102,32 @@ func (handler *Handler) AuditEvents(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	view := domain.ParseAuditView(r.URL.Query().Get("view"))
-	events, hasMore, err := handler.operators.AuditEvents(r.Context(), view)
+	query, ok := listQueryFromRequest(w, r)
+	if !ok {
+		return
+	}
+	page, err := handler.operators.AuditEvents(r.Context(), view, query)
 	if err != nil {
 		response.Error(w, http.StatusInternalServerError, "The audit log is temporarily unavailable.")
 		return
 	}
-	items := make([]auditEventResponse, 0, len(events))
-	for _, event := range events {
-		items = append(items, auditEventResponse{
-			ID:         event.ID,
-			ActorID:    event.ActorID,
-			ActorName:  event.ActorName,
-			ActorRole:  event.ActorRole,
-			Action:     event.Action,
-			TargetType: event.TargetType,
-			TargetID:   event.TargetID,
-			Outcome:    event.Outcome,
-			CreatedAt:  event.CreatedAt.UTC(),
-		})
+	body := listPageBody(page, newAuditEventResponse)
+	body["view"] = view
+	response.JSON(w, http.StatusOK, body)
+}
+
+func newAuditEventResponse(event domain.AuditEvent) auditEventResponse {
+	return auditEventResponse{
+		ID:         event.ID,
+		ActorID:    event.ActorID,
+		ActorName:  event.ActorName,
+		ActorRole:  event.ActorRole,
+		Action:     event.Action,
+		TargetType: event.TargetType,
+		TargetID:   event.TargetID,
+		Outcome:    event.Outcome,
+		CreatedAt:  event.CreatedAt.UTC(),
 	}
-	response.JSON(w, http.StatusOK, map[string]any{"view": view, "items": items, "has_more": hasMore})
 }
 
 func (handler *Handler) UpdateMe(w http.ResponseWriter, r *http.Request) {

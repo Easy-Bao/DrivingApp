@@ -50,5 +50,16 @@ SELECT
 FROM audit_events AS event
 JOIN users AS actor ON actor.id = event.actor_id
 WHERE (NOT sqlc.arg(admins_only)::boolean OR actor.role = 'admin')
+  AND (
+      sqlc.narg(cursor_at)::timestamptz IS NULL
+      OR (event.created_at, event.id) < (sqlc.narg(cursor_at)::timestamptz, sqlc.narg(cursor_id)::bigint)
+  )
+  AND (
+      sqlc.arg(search)::text = ''
+      OR COALESCE(NULLIF(actor.name, ''), actor.email, '') ILIKE sqlc.arg(search)::text
+      OR event.action ILIKE sqlc.arg(search)::text
+      OR event.target_type ILIKE sqlc.arg(search)::text
+      OR COALESCE(event.target_id, '') ILIKE sqlc.arg(search)::text
+  )
 ORDER BY event.created_at DESC, event.id DESC
 LIMIT sqlc.arg(row_limit)::int;

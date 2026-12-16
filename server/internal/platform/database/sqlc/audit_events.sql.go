@@ -77,13 +77,27 @@ SELECT
 FROM audit_events AS event
 JOIN users AS actor ON actor.id = event.actor_id
 WHERE (NOT $1::boolean OR actor.role = 'admin')
+  AND (
+      $2::timestamptz IS NULL
+      OR (event.created_at, event.id) < ($2::timestamptz, $3::bigint)
+  )
+  AND (
+      $4::text = ''
+      OR COALESCE(NULLIF(actor.name, ''), actor.email, '') ILIKE $4::text
+      OR event.action ILIKE $4::text
+      OR event.target_type ILIKE $4::text
+      OR COALESCE(event.target_id, '') ILIKE $4::text
+  )
 ORDER BY event.created_at DESC, event.id DESC
-LIMIT $2::int
+LIMIT $5::int
 `
 
 type ListAdminAuditEventsParams struct {
-	AdminsOnly bool  `db:"admins_only"`
-	RowLimit   int32 `db:"row_limit"`
+	AdminsOnly bool               `db:"admins_only"`
+	CursorAt   pgtype.Timestamptz `db:"cursor_at"`
+	CursorID   pgtype.Int8        `db:"cursor_id"`
+	Search     string             `db:"search"`
+	RowLimit   int32              `db:"row_limit"`
 }
 
 type ListAdminAuditEventsRow struct {
@@ -99,7 +113,13 @@ type ListAdminAuditEventsRow struct {
 }
 
 func (q *Queries) ListAdminAuditEvents(ctx context.Context, arg ListAdminAuditEventsParams) ([]ListAdminAuditEventsRow, error) {
-	rows, err := q.db.Query(ctx, listAdminAuditEvents, arg.AdminsOnly, arg.RowLimit)
+	rows, err := q.db.Query(ctx, listAdminAuditEvents,
+		arg.AdminsOnly,
+		arg.CursorAt,
+		arg.CursorID,
+		arg.Search,
+		arg.RowLimit,
+	)
 	if err != nil {
 		return nil, err
 	}

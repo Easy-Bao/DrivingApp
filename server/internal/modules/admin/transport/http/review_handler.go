@@ -61,32 +61,36 @@ func (handler *Handler) Reviews(w http.ResponseWriter, r *http.Request) {
 	if !handler.reviewsReady(w) {
 		return
 	}
-	reviews, hasMore, err := handler.reviews.Reviews(r.Context())
+	query, ok := listQueryFromRequest(w, r)
+	if !ok {
+		return
+	}
+	page, err := handler.reviews.Reviews(r.Context(), query)
 	if err != nil {
 		writeReviewError(w, err)
 		return
 	}
-	items := make([]reviewResponse, 0, len(reviews))
-	for _, review := range reviews {
-		items = append(items, reviewResponse{
-			Kind:         string(review.Kind),
-			ID:           review.ID,
-			RideID:       review.RideID,
-			Reference:    review.Reference,
-			AuthorID:     review.AuthorID,
-			AuthorName:   review.AuthorName,
-			SubjectID:    review.SubjectID,
-			SubjectName:  review.SubjectName,
-			Rating:       review.Rating,
-			Comment:      review.Comment,
-			CreatedAt:    review.CreatedAt.UTC().Format(time.RFC3339),
-			Hidden:       review.Hidden,
-			HiddenReason: review.HiddenReason,
-			HiddenAt:     review.HiddenAt,
-			HiddenByName: review.HiddenByName,
-		})
+	writeListPage(w, page, newReviewResponse)
+}
+
+func newReviewResponse(review domain.ManagedReview) reviewResponse {
+	return reviewResponse{
+		Kind:         string(review.Kind),
+		ID:           review.ID,
+		RideID:       review.RideID,
+		Reference:    review.Reference,
+		AuthorID:     review.AuthorID,
+		AuthorName:   review.AuthorName,
+		SubjectID:    review.SubjectID,
+		SubjectName:  review.SubjectName,
+		Rating:       review.Rating,
+		Comment:      review.Comment,
+		CreatedAt:    review.CreatedAt.UTC().Format(time.RFC3339),
+		Hidden:       review.Hidden,
+		HiddenReason: review.HiddenReason,
+		HiddenAt:     review.HiddenAt,
+		HiddenByName: review.HiddenByName,
 	}
-	response.JSON(w, http.StatusOK, map[string]any{"items": items, "has_more": hasMore})
 }
 
 func (handler *Handler) HideReviewComment(w http.ResponseWriter, r *http.Request) {

@@ -49,6 +49,26 @@ FROM (
     LEFT JOIN users AS driver ON driver.id = review.driver_id
     LEFT JOIN driver_profiles AS driver_profile ON driver_profile.user_id = review.driver_id
 ) AS combined
+WHERE (
+      sqlc.narg(cursor_at)::timestamptz IS NULL
+      OR combined.created_at < sqlc.narg(cursor_at)::timestamptz
+      OR (
+          combined.created_at = sqlc.narg(cursor_at)::timestamptz
+          AND combined.kind > sqlc.arg(cursor_kind)::text
+      )
+      OR (
+          combined.created_at = sqlc.narg(cursor_at)::timestamptz
+          AND combined.kind = sqlc.arg(cursor_kind)::text
+          AND combined.id < sqlc.narg(cursor_id)::bigint
+      )
+  )
+  AND (
+      sqlc.arg(search)::text = ''
+      OR combined.author_name ILIKE sqlc.arg(search)::text
+      OR combined.subject_name ILIKE sqlc.arg(search)::text
+      OR combined.comment ILIKE sqlc.arg(search)::text
+      OR combined.reference ILIKE sqlc.arg(search)::text
+  )
 ORDER BY combined.created_at DESC, combined.kind, combined.id DESC
 LIMIT sqlc.arg(row_limit)::int;
 

@@ -11,7 +11,7 @@ import (
 const ReviewListLimit = 200
 
 type ReviewStore interface {
-	Reviews(ctx context.Context, limit int) ([]domain.ManagedReview, error)
+	Reviews(ctx context.Context, query domain.ListQuery, limit int) ([]domain.ManagedReview, error)
 	HideReviewComment(ctx context.Context, reviewID, adminID int, reason string, at time.Time) error
 	RestoreReviewComment(ctx context.Context, reviewID int) error
 }
@@ -25,13 +25,17 @@ func NewReviewService(store ReviewStore) *ReviewService {
 	return &ReviewService{store: store, now: time.Now}
 }
 
-func (service *ReviewService) Reviews(ctx context.Context) ([]domain.ManagedReview, bool, error) {
-	reviews, err := service.store.Reviews(ctx, ReviewListLimit+1)
+func (service *ReviewService) Reviews(
+	ctx context.Context,
+	query domain.ListQuery,
+) (domain.ListPage[domain.ManagedReview], error) {
+	reviews, err := service.store.Reviews(ctx, query, ReviewListLimit+1)
 	if err != nil {
-		return nil, false, fmt.Errorf("list reviews: %w", err)
+		return domain.ListPage[domain.ManagedReview]{}, fmt.Errorf("list reviews: %w", err)
 	}
-	items, more := trimPage(reviews, ReviewListLimit)
-	return items, more, nil
+	return domain.NewListPage(reviews, ReviewListLimit, func(review domain.ManagedReview) domain.ListCursor {
+		return domain.ListCursor{At: review.CreatedAt, ID: int64(review.ID), Tag: string(review.Kind)}
+	}), nil
 }
 
 func (service *ReviewService) HideComment(ctx context.Context, reviewID, adminID int, rawReason string) error {

@@ -43,13 +43,22 @@ func (reader *StatsReader) Operators(ctx context.Context, limit int) ([]domain.O
 	return operators, nil
 }
 
-func (reader *StatsReader) AuditEvents(ctx context.Context, view domain.AuditView, limit int) ([]domain.AuditEvent, error) {
+func (reader *StatsReader) AuditEvents(
+	ctx context.Context,
+	view domain.AuditView,
+	query domain.ListQuery,
+	limit int,
+) ([]domain.AuditEvent, error) {
 	if err := reader.validate(); err != nil {
 		return nil, err
 	}
+	cursorAt, cursorID := listCursorParams(query)
 	rows, err := reader.queries.ListAdminAuditEvents(ctx, databasepostgres.ListAdminAuditEventsParams{
 		AdminsOnly: view != domain.AuditViewAll,
-		RowLimit:   int32(limit),
+		CursorAt:   cursorAt,
+		CursorID:   cursorID,
+		Search:     query.SearchPattern(),
+		RowLimit:   int32(min(limit, adminapp.AuditListLimit+1)),
 	})
 	if err != nil {
 		return nil, fmt.Errorf("list audit events: %w", err)

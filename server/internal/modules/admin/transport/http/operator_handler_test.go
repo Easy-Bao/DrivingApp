@@ -16,6 +16,7 @@ import (
 )
 
 type operatorStoreStub struct {
+	query    domain.ListQuery
 	view     domain.AuditView
 	recorded []domain.AuditRecord
 }
@@ -28,8 +29,9 @@ func (stub *operatorStoreStub) Operators(context.Context, int) ([]domain.Operato
 	}, nil
 }
 
-func (stub *operatorStoreStub) AuditEvents(_ context.Context, view domain.AuditView, _ int) ([]domain.AuditEvent, error) {
+func (stub *operatorStoreStub) AuditEvents(_ context.Context, view domain.AuditView, query domain.ListQuery, _ int) ([]domain.AuditEvent, error) {
 	stub.view = view
+	stub.query = query
 	return []domain.AuditEvent{{
 		ID: 3, ActorID: 9, ActorName: "Ops Admin", ActorRole: "admin",
 		Action: "settlement.resolved", TargetType: "settlement", TargetID: "16", Outcome: "success",
@@ -124,5 +126,18 @@ func TestOperatorsAuditLogAndRename(t *testing.T) {
 	send(http.MethodGet, "/api/v1/admin/audit-events?view=bogus", "")
 	if operators.view != domain.AuditViewAdmins {
 		t.Fatalf("default view = %s", operators.view)
+	}
+}
+
+func TestAuditEventsPassSearchAndView(t *testing.T) {
+	stub := &operatorStoreStub{}
+	handler := NewHandler(Services{Operators: adminapp.NewOperatorService(stub)})
+	recorder := httptest.NewRecorder()
+	handler.AuditEvents(recorder, httptest.NewRequest(http.MethodGet, "/audit-events?view=all&q=settlement", nil))
+	if recorder.Code != http.StatusOK || stub.view != domain.AuditViewAll || stub.query.Search != "settlement" {
+		t.Fatalf("status = %d, view = %s, query = %+v", recorder.Code, stub.view, stub.query)
+	}
+	if !strings.Contains(recorder.Body.String(), `"next_cursor":""`) {
+		t.Fatalf("body = %s", recorder.Body.String())
 	}
 }

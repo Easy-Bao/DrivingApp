@@ -16,11 +16,26 @@ import (
 
 var _ adminapp.ReviewStore = (*StatsReader)(nil)
 
-func (reader *StatsReader) Reviews(ctx context.Context, limit int) ([]domain.ManagedReview, error) {
+func (reader *StatsReader) Reviews(
+	ctx context.Context,
+	query domain.ListQuery,
+	limit int,
+) ([]domain.ManagedReview, error) {
 	if err := reader.validate(); err != nil {
 		return nil, err
 	}
-	rows, err := reader.queries.ListAdminReviews(ctx, int32(min(limit, adminapp.ReviewListLimit+1)))
+	cursorAt, cursorID := listCursorParams(query)
+	cursorKind := ""
+	if query.After != nil {
+		cursorKind = query.After.Tag
+	}
+	rows, err := reader.queries.ListAdminReviews(ctx, databasepostgres.ListAdminReviewsParams{
+		CursorAt:   cursorAt,
+		CursorKind: cursorKind,
+		CursorID:   cursorID,
+		Search:     query.SearchPattern(),
+		RowLimit:   int32(min(limit, adminapp.ReviewListLimit+1)),
+	})
 	if err != nil {
 		return nil, fmt.Errorf("read reviews: %w", err)
 	}

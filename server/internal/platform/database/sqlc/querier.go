@@ -114,7 +114,7 @@ type Querier interface {
 	ListAdminEmergencyStops(ctx context.Context, rowLimit int32) ([]ListAdminEmergencyStopsRow, error)
 	ListAdminOperators(ctx context.Context, rowLimit int32) ([]ListAdminOperatorsRow, error)
 	ListAdminOverviewBuckets(ctx context.Context, arg ListAdminOverviewBucketsParams) ([]ListAdminOverviewBucketsRow, error)
-	ListAdminReviews(ctx context.Context, rowLimit int32) ([]ListAdminReviewsRow, error)
+	ListAdminReviews(ctx context.Context, arg ListAdminReviewsParams) ([]ListAdminReviewsRow, error)
 	ListAdminRiders(ctx context.Context, arg ListAdminRidersParams) ([]ListAdminRidersRow, error)
 	ListAdminSafetyReports(ctx context.Context, rowLimit int32) ([]ListAdminSafetyReportsRow, error)
 	ListAdminSettlements(ctx context.Context, arg ListAdminSettlementsParams) ([]ListAdminSettlementsRow, error)

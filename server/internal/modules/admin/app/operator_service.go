@@ -14,7 +14,7 @@ const (
 
 type OperatorStore interface {
 	Operators(ctx context.Context, limit int) ([]domain.Operator, error)
-	AuditEvents(ctx context.Context, view domain.AuditView, limit int) ([]domain.AuditEvent, error)
+	AuditEvents(ctx context.Context, view domain.AuditView, query domain.ListQuery, limit int) ([]domain.AuditEvent, error)
 	RecordAuditEvent(ctx context.Context, record domain.AuditRecord) error
 }
 
@@ -35,13 +35,18 @@ func (service *OperatorService) Operators(ctx context.Context) ([]domain.Operato
 	return items, more, nil
 }
 
-func (service *OperatorService) AuditEvents(ctx context.Context, view domain.AuditView) ([]domain.AuditEvent, bool, error) {
-	events, err := service.store.AuditEvents(ctx, view, AuditListLimit+1)
+func (service *OperatorService) AuditEvents(
+	ctx context.Context,
+	view domain.AuditView,
+	query domain.ListQuery,
+) (domain.ListPage[domain.AuditEvent], error) {
+	events, err := service.store.AuditEvents(ctx, view, query, AuditListLimit+1)
 	if err != nil {
-		return nil, false, fmt.Errorf("list audit events: %w", err)
+		return domain.ListPage[domain.AuditEvent]{}, fmt.Errorf("list audit events: %w", err)
 	}
-	items, more := trimPage(events, AuditListLimit)
-	return items, more, nil
+	return domain.NewListPage(events, AuditListLimit, func(event domain.AuditEvent) domain.ListCursor {
+		return domain.ListCursor{At: event.CreatedAt, ID: int64(event.ID)}
+	}), nil
 }
 
 func (service *OperatorService) Record(ctx context.Context, record domain.AuditRecord) error {

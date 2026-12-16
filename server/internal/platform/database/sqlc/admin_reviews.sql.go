@@ -101,9 +101,37 @@ FROM (
     LEFT JOIN users AS driver ON driver.id = review.driver_id
     LEFT JOIN driver_profiles AS driver_profile ON driver_profile.user_id = review.driver_id
 ) AS combined
+WHERE (
+      $1::timestamptz IS NULL
+      OR combined.created_at < $1::timestamptz
+      OR (
+          combined.created_at = $1::timestamptz
+          AND combined.kind > $2::text
+      )
+      OR (
+          combined.created_at = $1::timestamptz
+          AND combined.kind = $2::text
+          AND combined.id < $3::bigint
+      )
+  )
+  AND (
+      $4::text = ''
+      OR combined.author_name ILIKE $4::text
+      OR combined.subject_name ILIKE $4::text
+      OR combined.comment ILIKE $4::text
+      OR combined.reference ILIKE $4::text
+  )
 ORDER BY combined.created_at DESC, combined.kind, combined.id DESC
-LIMIT $1::int
+LIMIT $5::int
 `
+
+type ListAdminReviewsParams struct {
+	CursorAt   pgtype.Timestamptz `db:"cursor_at"`
+	CursorKind string             `db:"cursor_kind"`
+	CursorID   pgtype.Int8        `db:"cursor_id"`
+	Search     string             `db:"search"`
+	RowLimit   int32              `db:"row_limit"`
+}
 
 type ListAdminReviewsRow struct {
 	Kind         string             `db:"kind"`
@@ -123,8 +151,14 @@ type ListAdminReviewsRow struct {
 	HiddenByName string             `db:"hidden_by_name"`
 }
 
-func (q *Queries) ListAdminReviews(ctx context.Context, rowLimit int32) ([]ListAdminReviewsRow, error) {
-	rows, err := q.db.Query(ctx, listAdminReviews, rowLimit)
+func (q *Queries) ListAdminReviews(ctx context.Context, arg ListAdminReviewsParams) ([]ListAdminReviewsRow, error) {
+	rows, err := q.db.Query(ctx, listAdminReviews,
+		arg.CursorAt,
+		arg.CursorKind,
+		arg.CursorID,
+		arg.Search,
+		arg.RowLimit,
+	)
 	if err != nil {
 		return nil, err
 	}
