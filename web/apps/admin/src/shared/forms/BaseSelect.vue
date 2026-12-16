@@ -1,5 +1,6 @@
 <script setup lang="ts" generic="T extends string = string">
-import { computed, nextTick, onBeforeUnmount, ref, useId } from 'vue'
+import { computed, nextTick, ref, useId } from 'vue'
+import { onClickOutside, useEventListener } from '@vueuse/core'
 import { Icon } from '@iconify/vue'
 
 type RawOption<V extends string> = V | { label: string; value: V; disabled?: boolean }
@@ -94,22 +95,6 @@ const updatePosition = () => {
   }
 }
 
-const attachListeners = () => {
-  if (typeof document === 'undefined') return
-  document.addEventListener('pointerdown', onOutsidePointerDown, true)
-  document.addEventListener('keydown', onDocumentKeydown)
-  window.addEventListener('resize', updatePosition)
-  window.addEventListener('scroll', updatePosition, true)
-}
-
-const detachListeners = () => {
-  if (typeof document === 'undefined') return
-  document.removeEventListener('pointerdown', onOutsidePointerDown, true)
-  document.removeEventListener('keydown', onDocumentKeydown)
-  window.removeEventListener('resize', updatePosition)
-  window.removeEventListener('scroll', updatePosition, true)
-}
-
 const openMenu = async () => {
   if (props.disabled) return
   isOpen.value = true
@@ -119,14 +104,12 @@ const openMenu = async () => {
   activeIndex.value = currentIndex >= 0 ? currentIndex : 0
   await nextTick()
   updatePosition()
-  attachListeners()
 }
 
 const closeMenu = (restoreFocus = false) => {
   if (!isOpen.value) return
   isOpen.value = false
   activeIndex.value = -1
-  detachListeners()
   if (restoreFocus) {
     triggerRef.value?.focus()
   }
@@ -145,15 +128,6 @@ const selectOption = (option: NormalizedOption<T>) => {
   if (option.disabled) return
   emit('update:modelValue', option.value)
   closeMenu(true)
-}
-
-const onOutsidePointerDown = (event: PointerEvent) => {
-  const target = event.target as Node | null
-  if (!target) return
-  if (triggerRef.value?.contains(target) || menuRef.value?.contains(target)) {
-    return
-  }
-  closeMenu(false)
 }
 
 const moveActive = (delta: number) => {
@@ -211,6 +185,14 @@ const onDocumentKeydown = (event: KeyboardEvent) => {
   }
 }
 
+const openWindow = () => (isOpen.value ? window : null)
+const openDocument = () => (isOpen.value ? document : null)
+
+onClickOutside(menuRef, () => closeMenu(false), { ignore: [triggerRef] })
+useEventListener(openDocument, 'keydown', onDocumentKeydown)
+useEventListener(openWindow, 'resize', updatePosition, { passive: true })
+useEventListener(openWindow, 'scroll', updatePosition, { capture: true, passive: true })
+
 const onTriggerKeydown = (event: KeyboardEvent) => {
   if (props.disabled) return
   if (!isOpen.value && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
@@ -218,10 +200,6 @@ const onTriggerKeydown = (event: KeyboardEvent) => {
     void openMenu()
   }
 }
-
-onBeforeUnmount(() => {
-  detachListeners()
-})
 </script>
 
 <template>

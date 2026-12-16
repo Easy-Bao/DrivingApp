@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
+import { computed, nextTick, ref, useId, watch } from 'vue'
+import { useEventListener } from '@vueuse/core'
 import { useRoute, useRouter } from 'vue-router'
 import { Icon } from '@iconify/vue'
 import {
@@ -153,13 +154,7 @@ watch(
   { immediate: true },
 )
 
-onMounted(() => {
-  document.addEventListener('keydown', onGlobalKeydown)
-})
-
-onBeforeUnmount(() => {
-  document.removeEventListener('keydown', onGlobalKeydown)
-})
+useEventListener(document, 'keydown', onGlobalKeydown)
 </script>
 
 <template>

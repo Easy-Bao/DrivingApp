@@ -9,6 +9,7 @@ import {
   type Ref,
   type WatchSource,
 } from 'vue'
+import { useDocumentVisibility, useIntervalFn } from '@vueuse/core'
 import { HttpClientError } from '@/core/http/http-client'
 
 export interface LiveResourceOptions {
@@ -61,19 +62,14 @@ export function useLiveResource<T>(
     }
   }
 
-  let timer: ReturnType<typeof setInterval> | undefined
   if (options.intervalMs && options.intervalMs > 0) {
-    timer = setInterval(() => {
-      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return
-      void refresh()
+    const visibility = useDocumentVisibility()
+    useIntervalFn(() => {
+      if (visibility.value !== 'hidden') void refresh()
     }, options.intervalMs)
-  }
-
-  const onVisible = () => {
-    if (document.visibilityState === 'visible') void refresh()
-  }
-  if (timer !== undefined && typeof document !== 'undefined') {
-    document.addEventListener('visibilitychange', onVisible)
+    watch(visibility, (state, previous) => {
+      if (state === 'visible' && previous === 'hidden') void refresh()
+    })
   }
 
   if (options.deps && options.deps.length > 0) {
@@ -82,8 +78,6 @@ export function useLiveResource<T>(
 
   onScopeDispose(() => {
     disposed = true
-    if (timer !== undefined) clearInterval(timer)
-    if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', onVisible)
   })
 
   void refresh()

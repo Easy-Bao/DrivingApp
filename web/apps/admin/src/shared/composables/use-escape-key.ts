@@ -1,30 +1,8 @@
-import { onBeforeUnmount, toValue, watch, type MaybeRefOrGetter } from 'vue'
+import { toValue, type MaybeRefOrGetter } from 'vue'
+import { onKeyStroke } from '@vueuse/core'
 
 export function useEscapeKey(enabled: MaybeRefOrGetter<boolean>, onEscape: () => void): void {
-  const handleKeydown = (event: KeyboardEvent) => {
-    if (event.key === 'Escape' && toValue(enabled)) {
-      onEscape()
-    }
-  }
-
-  const detach = () => {
-    if (typeof window !== 'undefined') {
-      window.removeEventListener('keydown', handleKeydown)
-    }
-  }
-
-  watch(
-    () => toValue(enabled),
-    (isEnabled) => {
-      if (typeof window === 'undefined') return
-      if (isEnabled) {
-        window.addEventListener('keydown', handleKeydown)
-      } else {
-        detach()
-      }
-    },
-    { immediate: true },
-  )
-
-  onBeforeUnmount(detach)
+  onKeyStroke('Escape', () => {
+    if (toValue(enabled)) onEscape()
+  })
 }

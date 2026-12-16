@@ -52,7 +52,7 @@ describe('NotificationCenter', () => {
     expect(links.some((link) => link.href === '/trips/sos-alerts')).toBe(true)
     expect(links.some((link) => link.href === '/payments/settlements')).toBe(true)
 
-    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
     await nextTick()
     expect(trigger.attributes('aria-expanded')).toBe('false')
     expect(document.activeElement).toBe(trigger.element)

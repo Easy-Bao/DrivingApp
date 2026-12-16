@@ -1,9 +1,11 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, useId, watch } from 'vue'
+import { computed, ref, useId, watch } from 'vue'
+import { onClickOutside } from '@vueuse/core'
 import { useRoute } from 'vue-router'
 import { Icon } from '@iconify/vue'
 import { useAttentionQueue, type AttentionTone } from '@/app/navigation/use-attention-queue'
 import { hasConsoleAccess, useAuthSession } from '@/core'
+import { useEscapeKey } from '@/shared'
 
 const route = useRoute()
 const authSession = useAuthSession()
@@ -46,37 +48,13 @@ function togglePanel(): void {
   isOpen.value = !isOpen.value
 }
 
-function onDocumentPointerDown(event: PointerEvent): void {
-  const target = event.target as Node | null
-  if (target && rootRef.value?.contains(target)) return
-  closePanel()
-}
-
-function onDocumentKeydown(event: KeyboardEvent): void {
-  if (event.key === 'Escape') closePanel(true)
-}
-
-watch(isOpen, (open) => {
-  if (typeof document === 'undefined') return
-  if (open) {
-    document.addEventListener('pointerdown', onDocumentPointerDown, true)
-    document.addEventListener('keydown', onDocumentKeydown)
-  } else {
-    document.removeEventListener('pointerdown', onDocumentPointerDown, true)
-    document.removeEventListener('keydown', onDocumentKeydown)
-  }
-})
+onClickOutside(rootRef, () => closePanel())
+useEscapeKey(isOpen, () => closePanel(true))
 
 watch(
   () => route.path,
   () => closePanel(),
 )
-
-onBeforeUnmount(() => {
-  if (typeof document === 'undefined') return
-  document.removeEventListener('pointerdown', onDocumentPointerDown, true)
-  document.removeEventListener('keydown', onDocumentKeydown)
-})
 </script>
 
 <template>

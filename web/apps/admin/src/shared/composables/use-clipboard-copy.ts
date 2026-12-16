@@ -1,41 +1,39 @@
-import { onBeforeUnmount, ref } from 'vue'
+import { ref } from 'vue'
+import { useSupported, useTimeoutFn } from '@vueuse/core'
+
+export const COPY_FAILED_MESSAGE = 'Unable to copy. Select the text and copy it manually.'
 
 export function useClipboardCopy(successLabel = 'Copied to clipboard', durationMs = 2000) {
   const copied = ref(false)
+  const failed = ref(false)
   const toastMessage = ref<string | null>(null)
-  let resetTimer: ReturnType<typeof setTimeout> | null = null
+  const isSupported = useSupported(() => Boolean(navigator.clipboard?.writeText))
 
-  const clear = () => {
-    if (resetTimer !== null) {
-      clearTimeout(resetTimer)
-      resetTimer = null
-    }
+  const resetTimer = useTimeoutFn(() => clear(), durationMs, { immediate: false })
+
+  function clear(): void {
+    resetTimer.stop()
     copied.value = false
+    failed.value = false
     toastMessage.value = null
   }
 
-  async function copy(value: string) {
-    try {
-      if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+  async function copy(value: string): Promise<boolean> {
+    let succeeded = false
+    if (isSupported.value) {
+      try {
         await navigator.clipboard.writeText(value)
+        succeeded = true
+      } catch {
+        succeeded = false
       }
-    } catch {
-      // Ignore clipboard restrictions in non-secure browser or test contexts.
     }
-
-    copied.value = true
-    toastMessage.value = successLabel
-    if (resetTimer !== null) {
-      clearTimeout(resetTimer)
-    }
-    resetTimer = setTimeout(() => {
-      copied.value = false
-      toastMessage.value = null
-      resetTimer = null
-    }, durationMs)
+    copied.value = succeeded
+    failed.value = !succeeded
+    toastMessage.value = succeeded ? successLabel : COPY_FAILED_MESSAGE
+    resetTimer.start()
+    return succeeded
   }
 
-  onBeforeUnmount(clear)
-
-  return { copied, toastMessage, copy, clear }
+  return { copied, failed, toastMessage, copy, clear }
 }

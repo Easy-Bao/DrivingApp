@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
+import { useTimeoutFn } from '@vueuse/core'
 import { useRoute, useRouter } from 'vue-router'
 import { Icon } from '@iconify/vue'
 import { AnimatePresence, motion } from 'motion-v'
@@ -45,14 +46,9 @@ const { dynamicBadges } = useNavigationBadges()
 
 const activeFlyout = ref<FlyoutState | null>(null)
 const collapsedTooltip = ref<TooltipState | null>(null)
-let flyoutCloseTimer: ReturnType<typeof setTimeout> | null = null
-
-const clearFlyoutTimer = () => {
-  if (flyoutCloseTimer !== null) {
-    clearTimeout(flyoutCloseTimer)
-    flyoutCloseTimer = null
-  }
-}
+const flyoutCloseTimer = useTimeoutFn(() => (activeFlyout.value = null), 140, {
+  immediate: false,
+})
 
 useEscapeKey(
   () => Boolean(activeFlyout.value),
@@ -62,13 +58,9 @@ useEscapeKey(
   },
 )
 
-onBeforeUnmount(() => {
-  clearFlyoutTimer()
-})
-
 const openGroupFlyout = (group: NavGroup, event: Event) => {
   if (!effectivelyCollapsed.value) return
-  clearFlyoutTimer()
+  flyoutCloseTimer.stop()
   collapsedTooltip.value = null
   const target = event.currentTarget as HTMLElement | null
   if (!target) return
@@ -100,7 +92,7 @@ const openGroupFlyout = (group: NavGroup, event: Event) => {
 
 const openProfileFlyout = (event: Event) => {
   if (!effectivelyCollapsed.value) return
-  clearFlyoutTimer()
+  flyoutCloseTimer.stop()
   collapsedTooltip.value = null
   const target = event.currentTarget as HTMLElement | null
   if (!target) return
@@ -139,20 +131,16 @@ const openProfileFlyout = (event: Event) => {
 }
 
 const scheduleCloseFlyout = () => {
-  clearFlyoutTimer()
-  flyoutCloseTimer = setTimeout(() => {
-    activeFlyout.value = null
-    flyoutCloseTimer = null
-  }, 140)
+  flyoutCloseTimer.start()
 }
 
 const cancelCloseFlyout = () => {
-  clearFlyoutTimer()
+  flyoutCloseTimer.stop()
 }
 
 const showButtonTooltip = (label: string, event: Event) => {
   if (!effectivelyCollapsed.value) return
-  clearFlyoutTimer()
+  flyoutCloseTimer.stop()
   activeFlyout.value = null
   const target = event.currentTarget as HTMLElement | null
   if (!target) return

@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, watch } from 'vue'
+import { computed, watch } from 'vue'
+import { useTimeoutFn } from '@vueuse/core'
 import { Icon } from '@iconify/vue'
 
 export type ToastTone = 'info' | 'success' | 'warning' | 'error'
@@ -20,29 +21,22 @@ const emit = defineEmits<{
   (e: 'dismiss'): void
 }>()
 
-let dismissTimer: ReturnType<typeof setTimeout> | null = null
-
-const clearDismissTimer = () => {
-  if (dismissTimer !== null) {
-    clearTimeout(dismissTimer)
-    dismissTimer = null
-  }
-}
+const dismissTimer = useTimeoutFn(
+  () => emit('dismiss'),
+  () => props.duration,
+  {
+    immediate: false,
+  },
+)
 
 watch(
   [() => props.message, () => props.duration],
   ([message, duration]) => {
-    clearDismissTimer()
-    if (!message || duration <= 0) return
-    dismissTimer = setTimeout(() => {
-      dismissTimer = null
-      emit('dismiss')
-    }, duration)
+    dismissTimer.stop()
+    if (message && duration > 0) dismissTimer.start()
   },
   { immediate: true },
 )
-
-onBeforeUnmount(clearDismissTimer)
 
 const iconClasses = computed(() => {
   switch (props.tone) {
