@@ -1,7 +1,6 @@
 export type {
   FareForm,
   FareValues,
-  PricingSaveResult,
   PricingSettings,
   PricingSnapshot,
   RideTimings,

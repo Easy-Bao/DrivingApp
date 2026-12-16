@@ -6,16 +6,20 @@ import {
   fetchDriverApplications,
 } from '@/features/users/data/applications-api'
 import { pendingDocuments, toDriverApplication } from '@/features/users/domain/applications'
-import type {
-  ApplicationDocument,
-  DriverApplication,
-  UserActionResult,
-} from '@/features/users/types'
-import { describeLoadError, useLiveResource, useSharedLiveResource } from '@/shared'
+import type { ApplicationDocument, DriverApplication } from '@/features/users/types'
+import {
+  actionFailure,
+  attemptAction,
+  useLiveResource,
+  useSharedLiveResource,
+  type ActionResult,
+} from '@/shared'
 
 export const APPLICATIONS_REFRESH_MS = 30_000
 
 const MISSING = 'missing' as const
+
+type ApplicationActionResult = ActionResult<{ message: string }>
 
 export function useDriverApplications() {
   const resource = useSharedLiveResource('driver-applications', fetchDriverApplications, {
@@ -63,36 +67,34 @@ export function useDriverApplication(id: Ref<string | null>) {
   })
   const notFound = computed(() => driverId.value === null || resource.data.value === MISSING)
 
-  async function afterChange() {
+  async function refreshAfterReview() {
     await Promise.all([resource.refresh(), list.refresh()])
   }
 
   async function approveApplication(
     expiryDates: Record<number, string>,
-  ): Promise<UserActionResult> {
+  ): Promise<ApplicationActionResult> {
     const target = application.value
-    if (!target) return { ok: false, error: 'This application is no longer available.' }
+    if (!target) return actionFailure('This application is no longer available.')
     const pending = pendingDocuments(target)
-    if (pending.length === 0) {
-      return { ok: false, error: 'There are no documents waiting for review.' }
-    }
+    if (pending.length === 0) return actionFailure('There are no documents waiting for review.')
     const missing = pending.find((document) => document.needsExpiry && !expiryDates[document.id])
-    if (missing) return { ok: false, error: `Add the expiry date for the ${missing.docType}.` }
+    if (missing) return actionFailure(`Add the expiry date for the ${missing.docType}.`)
     for (const document of pending) {
-      try {
-        await submitDocumentReview(document.id, {
-          status: 'approved',
-          ...(document.needsExpiry ? { expires_on: expiryDates[document.id] } : {}),
-        })
-      } catch (error) {
-        await afterChange()
-        return {
-          ok: false,
-          error: describeLoadError(error, `Unable to approve the ${document.docType}. Try again.`),
-        }
+      const attempt = await attemptAction(
+        () =>
+          submitDocumentReview(document.id, {
+            status: 'approved',
+            ...(document.needsExpiry ? { expires_on: expiryDates[document.id] } : {}),
+          }),
+        `Unable to approve the ${document.docType}. Try again.`,
+      )
+      if (!attempt.ok) {
+        await refreshAfterReview()
+        return attempt
       }
     }
-    await afterChange()
+    await refreshAfterReview()
     const nowApproved = application.value?.status === 'Approved'
     return {
       ok: true,
@@ -105,20 +107,17 @@ export function useDriverApplication(id: Ref<string | null>) {
   async function rejectDocument(
     document: ApplicationDocument,
     reason: string,
-  ): Promise<UserActionResult> {
+  ): Promise<ApplicationActionResult> {
     const target = application.value
     const trimmed = reason.trim()
-    if (!target) return { ok: false, error: 'This application is no longer available.' }
-    if (!trimmed) return { ok: false, error: 'Add a reason for the rejection.' }
-    try {
-      await submitDocumentReview(document.id, { status: 'rejected', reason: trimmed })
-    } catch (error) {
-      return {
-        ok: false,
-        error: describeLoadError(error, `Unable to reject the ${document.docType}. Try again.`),
-      }
-    }
-    await afterChange()
+    if (!target) return actionFailure('This application is no longer available.')
+    if (!trimmed) return actionFailure('Add a reason for the rejection.')
+    const attempt = await attemptAction(
+      () => submitDocumentReview(document.id, { status: 'rejected', reason: trimmed }),
+      `Unable to reject the ${document.docType}. Try again.`,
+    )
+    if (!attempt.ok) return attempt
+    await refreshAfterReview()
     return { ok: true, message: `${document.docType} rejected. ${target.applicant} was told why.` }
   }
 

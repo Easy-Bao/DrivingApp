@@ -46,18 +46,21 @@ async function confirmStatusChange() {
   const target = pendingOperator.value
   if (!target || submitting.value) return
   submitting.value = true
-  const result =
-    target.standing === 'Suspended'
-      ? await reactivateOperator(target)
-      : await suspendOperator(target, statusReason.value)
-  submitting.value = false
-  if (!result.ok) {
-    showToast(result.error, 'error')
-    return
+  try {
+    const result =
+      target.standing === 'Suspended'
+        ? await reactivateOperator(target)
+        : await suspendOperator(target, statusReason.value)
+    if (!result.ok) {
+      showToast(result.error, 'error')
+      return
+    }
+    showToast(result.message, target.standing === 'Suspended' ? 'success' : 'warning')
+    pendingOperator.value = null
+    statusReason.value = ''
+  } finally {
+    submitting.value = false
   }
-  showToast(result.message, target.standing === 'Suspended' ? 'success' : 'warning')
-  pendingOperator.value = null
-  statusReason.value = ''
 }
 </script>
 

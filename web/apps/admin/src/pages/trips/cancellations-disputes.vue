@@ -95,17 +95,20 @@ async function applyResolution() {
   const target = reviewingCase.value
   if (!target || saving.value) return
   saving.value = true
-  const result = await resolveDispute(target, {
-    responsibility: decision.value,
-    auditNote: auditNote.value,
-  })
-  saving.value = false
-  if (!result.ok) {
-    formError.value = result.error
-    return
+  try {
+    const result = await resolveDispute(target, {
+      responsibility: decision.value,
+      auditNote: auditNote.value,
+    })
+    if (!result.ok) {
+      formError.value = result.error
+      return
+    }
+    showToast(`${target.tripId} marked ${responsibilityLabels[decision.value]}.`, 'success')
+    reviewingCase.value = null
+  } finally {
+    saving.value = false
   }
-  showToast(`${target.tripId} marked ${responsibilityLabels[decision.value]}.`, 'success')
-  reviewingCase.value = null
 }
 </script>
 

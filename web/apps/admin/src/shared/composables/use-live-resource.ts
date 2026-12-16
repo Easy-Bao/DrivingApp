@@ -10,7 +10,7 @@ import {
   type WatchSource,
 } from 'vue'
 import { useDocumentVisibility, useIntervalFn } from '@vueuse/core'
-import { HttpClientError } from '@/core/http/http-client'
+import { describeError } from '@/shared/utils/errors'
 
 export interface LiveResourceOptions {
   intervalMs?: number
@@ -24,13 +24,6 @@ export interface LiveResource<T> {
   error: Ref<string | null>
   updatedAt: Ref<Date | null>
   refresh: () => Promise<void>
-}
-
-export function describeLoadError(error: unknown, fallback: string): string {
-  if (error instanceof HttpClientError && error.details && typeof error.details === 'object') {
-    return error.message || fallback
-  }
-  return fallback
 }
 
 export function useLiveResource<T>(
@@ -56,7 +49,7 @@ export function useLiveResource<T>(
       updatedAt.value = new Date()
     } catch (cause) {
       if (disposed || current !== requestId) return
-      error.value = describeLoadError(cause, fallback)
+      error.value = describeError(cause, fallback)
     } finally {
       if (!disposed && current === requestId) loading.value = false
     }

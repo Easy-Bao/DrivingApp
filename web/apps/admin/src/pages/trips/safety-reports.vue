@@ -101,17 +101,20 @@ const saveModerationDecision = async () => {
   const target = inspectedReport.value
   const targetId = target.id
   saving.value = true
-  const result = await moderateReport(target, {
-    status: draftStatus.value,
-    moderationNote: moderationNote.value,
-  })
-  saving.value = false
-  if (!result.ok) {
-    modalError.value = result.error
-    return
+  try {
+    const result = await moderateReport(target, {
+      status: draftStatus.value,
+      moderationNote: moderationNote.value,
+    })
+    if (!result.ok) {
+      modalError.value = result.error
+      return
+    }
+    showToast(`${targetId} updated to ${formatSafetyStatusLabel(draftStatus.value)}.`)
+    closeModerationModal()
+  } finally {
+    saving.value = false
   }
-  showToast(`${targetId} updated to ${formatSafetyStatusLabel(draftStatus.value)}.`)
-  closeModerationModal()
 }
 
 const exportReports = () => {

@@ -2,7 +2,7 @@ import { computed, ref, watch, type Ref } from 'vue'
 import { fetchTrip, fetchTrips, type TripView } from '@/features/trips/data/trips-api'
 import { toTimelineEntry, toTripRecord } from '@/features/trips/domain/trip-records'
 import type { TripRecord, TripStatus, TripTimelineEntry } from '@/features/trips/types'
-import { describeLoadError, useSharedLiveResource, type BadgeTone } from '@/shared'
+import { describeError, useSharedLiveResource, type BadgeTone } from '@/shared'
 
 export const TRIPS_REFRESH_MS = 15_000
 
@@ -83,7 +83,7 @@ export function useTripTimeline(rideId: Ref<number | null>) {
     } catch (loadError) {
       if (current !== requestId) return
       timeline.value = []
-      error.value = describeLoadError(loadError, 'Unable to load the trip timeline.')
+      error.value = describeError(loadError, 'Unable to load the trip timeline.')
     } finally {
       if (current === requestId) loading.value = false
     }

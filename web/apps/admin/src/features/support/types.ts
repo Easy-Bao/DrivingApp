@@ -16,5 +16,3 @@ export interface ReviewRecord {
   hiddenBy: string
   canModerate: boolean
 }
-
-export type SupportActionResult = { ok: true } | { ok: false; error: string }

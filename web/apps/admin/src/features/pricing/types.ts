@@ -37,5 +37,3 @@ export interface FareForm {
   discountPhp: number | null
   commissionPercent: number | null
 }
-
-export type PricingSaveResult = { ok: true } | { ok: false; error: string }

@@ -9,12 +9,11 @@ import {
 } from '@/features/documents/data/documents-api'
 import { toDocumentRecord, toExpiringRecord } from '@/features/documents/domain/document-records'
 import type {
-  DocumentActionResult,
   DocumentView,
   DriverDocumentRecord,
   ExpiringDocumentRecord,
 } from '@/features/documents/types'
-import { describeLoadError, useSharedLiveResource } from '@/shared'
+import { actionFailure, attemptAction, useSharedLiveResource, type ActionResult } from '@/shared'
 
 export const DOCUMENTS_REFRESH_MS = 30_000
 
@@ -37,17 +36,15 @@ function useDocumentQueue(view: DocumentView) {
   }
 }
 
-async function runAction(
-  action: () => Promise<unknown>,
-  message: string,
-  fallback: string,
+type DocumentActionResult = ActionResult<{ message: string }>
+
+async function runDocumentAction(
+  task: () => Promise<unknown>,
+  successMessage: string,
+  fallbackError: string,
 ): Promise<DocumentActionResult> {
-  try {
-    await action()
-    return { ok: true, message }
-  } catch (error) {
-    return { ok: false, error: describeLoadError(error, fallback) }
-  }
+  const attempt = await attemptAction(task, fallbackError)
+  return attempt.ok ? { ok: true, message: successMessage } : attempt
 }
 
 export function useVerificationDocuments() {
@@ -57,7 +54,7 @@ export function useVerificationDocuments() {
     record: DriverDocumentRecord,
     expiresOn: string,
   ): Promise<DocumentActionResult> {
-    const result = await runAction(
+    const result = await runDocumentAction(
       () =>
         submitDocumentReview(record.id, {
           status: 'approved',
@@ -77,8 +74,8 @@ export function useVerificationDocuments() {
     reason: string,
   ): Promise<DocumentActionResult> {
     const trimmed = reason.trim()
-    if (!trimmed) return { ok: false, error: 'Add a reason for the rejection.' }
-    const result = await runAction(
+    if (!trimmed) return actionFailure('Add a reason for the rejection.')
+    const result = await runDocumentAction(
       () => submitDocumentReview(record.id, { status: 'rejected', reason: trimmed }),
       `${record.docType} rejected. ${record.driver} was told why.`,
       'Unable to reject this document. Try again.',
@@ -110,7 +107,7 @@ export function useExpiringDocuments() {
   )
 
   async function sendReminder(record: ExpiringDocumentRecord): Promise<DocumentActionResult> {
-    const result = await runAction(
+    const result = await runDocumentAction(
       () => remindExpiryRequest(record.id),
       `Reminder sent to ${record.driver}.`,
       'Unable to send the reminder. Try again.',
@@ -122,19 +119,19 @@ export function useExpiringDocuments() {
   }
 
   async function remindAllDue(): Promise<DocumentActionResult> {
-    try {
-      const { reminded } = await remindDueExpiriesRequest()
-      await queue.refresh()
-      return {
-        ok: true,
-        count: reminded,
-        message:
-          reminded === 0
-            ? 'Everyone due has already been reminded this week.'
-            : `Reminder sent to ${reminded} ${reminded === 1 ? 'driver' : 'drivers'}.`,
-      }
-    } catch (error) {
-      return { ok: false, error: describeLoadError(error, 'Unable to send reminders. Try again.') }
+    const attempt = await attemptAction(
+      remindDueExpiriesRequest,
+      'Unable to send reminders. Try again.',
+    )
+    if (!attempt.ok) return attempt
+    await queue.refresh()
+    const { reminded } = attempt.value
+    return {
+      ok: true,
+      message:
+        reminded === 0
+          ? 'Everyone due has already been reminded this week.'
+          : `Reminder sent to ${reminded} ${reminded === 1 ? 'driver' : 'drivers'}.`,
     }
   }
 
@@ -154,7 +151,7 @@ export function useRejectedDocuments() {
   const queue = useDocumentQueue('rejected')
 
   async function reopenDocument(record: DriverDocumentRecord): Promise<DocumentActionResult> {
-    const result = await runAction(
+    const result = await runDocumentAction(
       () => reopenDocumentRequest(record.id),
       `${record.ref} is back in the verification queue.`,
       'Unable to reopen this document. Try again.',

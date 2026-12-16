@@ -29,7 +29,6 @@ export { useSafeRouteParam } from '@/shared/composables/use-safe-route-param'
 export { useClipboardCopy } from '@/shared/composables/use-clipboard-copy'
 export { useToast } from '@/shared/composables/use-toast'
 export {
-  describeLoadError,
   resetSharedLiveResourcesForTesting,
   useLiveResource,
   useSharedLiveResource,
@@ -37,6 +36,20 @@ export {
   type LiveResourceOptions,
 } from '@/shared/composables/use-live-resource'
 export { getInitials } from '@/shared/utils/text'
+export {
+  FORBIDDEN_ERROR,
+  OFFLINE_ERROR,
+  RATE_LIMITED_ERROR,
+  SESSION_ENDED_ERROR,
+  describeError,
+} from '@/shared/utils/errors'
+export {
+  actionFailure,
+  attemptAction,
+  type ActionAttempt,
+  type ActionFailure,
+  type ActionResult,
+} from '@/shared/utils/action-result'
 export {
   formatTimestamp,
   getDaysUntilIsoDate,

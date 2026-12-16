@@ -142,14 +142,17 @@ async function confirmSave() {
   const values = draftValues.value
   if (!values || saving.value) return
   saving.value = true
-  const result = await save(values)
-  saving.value = false
-  if (!result.ok) {
-    showToast(result.error, 'warning')
-    return
+  try {
+    const result = await save(values)
+    if (!result.ok) {
+      showToast(result.error, 'warning')
+      return
+    }
+    if (current.value) form.value = toFareForm(current.value)
+    showToast('Prices saved. New trips use them now.')
+  } finally {
+    saving.value = false
   }
-  if (current.value) form.value = toFareForm(current.value)
-  showToast('Prices saved. New trips use them now.')
 }
 </script>
 

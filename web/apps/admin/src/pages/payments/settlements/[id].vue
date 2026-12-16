@@ -57,15 +57,18 @@ async function submitResolution() {
   const resolution = pendingResolution.value
   if (!record.value || !resolution || submitting.value) return
   submitting.value = true
-  const result = await resolve(resolution, resolutionNote.value)
-  submitting.value = false
-  if (!result.ok) {
-    showToast(result.error ?? 'Unable to save the decision. Try again.', 'warning')
-    return
+  try {
+    const result = await resolve(resolution, resolutionNote.value)
+    if (!result.ok) {
+      showToast(result.error, 'warning')
+      return
+    }
+    resolutionNote.value = ''
+    void refreshSettlements()
+    showToast(resolution === 'waived' ? 'Unpaid fare waived.' : 'Marked as paid.')
+  } finally {
+    submitting.value = false
   }
-  resolutionNote.value = ''
-  void refreshSettlements()
-  showToast(resolution === 'waived' ? 'Unpaid fare waived.' : 'Marked as paid.')
 }
 </script>
 

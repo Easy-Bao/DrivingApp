@@ -5,12 +5,15 @@ import {
   fetchAccount,
   renameAccount,
 } from '@/features/account/data/account-api'
-import { describeLoadError, useSharedLiveResource } from '@/shared'
+import { actionFailure, attemptAction, useSharedLiveResource, type ActionResult } from '@/shared'
 
 export const MIN_PASSWORD_LENGTH = 8
 export const MAX_NAME_LENGTH = 100
+export const MAX_PASSWORD_BYTES = 72
 
-export type AccountActionResult = { ok: true } | { ok: false; error: string }
+export function normalizeAccountName(rawName: string): string {
+  return rawName.trim().split(/\s+/).join(' ')
+}
 
 export function validateNewPassword(
   currentPassword: string,
@@ -21,7 +24,9 @@ export function validateNewPassword(
   if (newPassword.length < MIN_PASSWORD_LENGTH) {
     return `Use a password of at least ${MIN_PASSWORD_LENGTH} characters.`
   }
-  if (new TextEncoder().encode(newPassword).length > 72) return 'Use a shorter password.'
+  if (new TextEncoder().encode(newPassword).length > MAX_PASSWORD_BYTES) {
+    return 'Use a shorter password.'
+  }
   if (newPassword === currentPassword) {
     return 'Choose a password different from your current one.'
   }
@@ -34,38 +39,36 @@ export function useAccount() {
     fallbackError: 'Unable to load your account. Check your connection and try again.',
   })
 
-  async function rename(rawName: string): Promise<AccountActionResult> {
-    const name = rawName.trim().split(/\s+/).join(' ')
-    if (!name) return { ok: false, error: 'Enter your name.' }
-    if (name.length > MAX_NAME_LENGTH) {
-      return { ok: false, error: 'Keep your name under 100 characters.' }
+  async function rename(rawName: string): Promise<ActionResult> {
+    const name = normalizeAccountName(rawName)
+    if (!name) return actionFailure('Enter your name.')
+    if ([...name].length > MAX_NAME_LENGTH) {
+      return actionFailure(`Use ${MAX_NAME_LENGTH} characters or fewer.`)
     }
-    try {
-      resource.data.value = await renameAccount(name)
-    } catch (error) {
-      return { ok: false, error: describeLoadError(error, 'Unable to save your name. Try again.') }
-    }
-    updateSessionOperator({ operatorName: resource.data.value.name })
-    return { ok: true }
+    const attempt = await attemptAction(
+      () => renameAccount(name),
+      'Unable to save your name. Try again.',
+    )
+    if (!attempt.ok) return attempt
+    resource.data.value = attempt.value
+    updateSessionOperator({ operatorName: attempt.value.name })
+    return attempt
   }
 
   async function changePassword(
     currentPassword: string,
     newPassword: string,
     confirmPassword: string,
-  ): Promise<AccountActionResult> {
+  ): Promise<ActionResult> {
     const invalid = validateNewPassword(currentPassword, newPassword, confirmPassword)
-    if (invalid) return { ok: false, error: invalid }
-    try {
-      const payload = await changeAccountPassword(currentPassword, newPassword)
-      replaceSessionTokens(payload.data?.token ?? '', payload.data?.refreshToken ?? '')
-    } catch (error) {
-      return {
-        ok: false,
-        error: describeLoadError(error, 'Unable to change your password. Try again.'),
-      }
-    }
-    return { ok: true }
+    if (invalid) return actionFailure(invalid)
+    const attempt = await attemptAction(
+      () => changeAccountPassword(currentPassword, newPassword),
+      'Unable to change your password. Try again.',
+    )
+    if (!attempt.ok) return attempt
+    replaceSessionTokens(attempt.value.data?.token ?? '', attempt.value.data?.refreshToken ?? '')
+    return attempt
   }
 
   return {

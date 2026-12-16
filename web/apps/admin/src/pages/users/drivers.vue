@@ -88,20 +88,23 @@ async function confirmStatusUpdate() {
   if (!target || submitting.value) return
 
   submitting.value = true
-  const result =
-    target.status === 'Suspended'
-      ? await reactivateDriver(target)
-      : await suspendDriver(target, statusReason.value)
-  submitting.value = false
+  try {
+    const result =
+      target.status === 'Suspended'
+        ? await reactivateDriver(target)
+        : await suspendDriver(target, statusReason.value)
 
-  if (!result.ok) {
-    showToast(result.error, 'error')
-    return
+    if (!result.ok) {
+      showToast(result.error, 'error')
+      return
+    }
+
+    showToast(result.message, target.status === 'Suspended' ? 'success' : 'warning')
+    pendingStatusDriver.value = null
+    statusReason.value = ''
+  } finally {
+    submitting.value = false
   }
-
-  showToast(result.message, target.status === 'Suspended' ? 'warning' : 'success')
-  pendingStatusDriver.value = null
-  statusReason.value = ''
 }
 </script>
 

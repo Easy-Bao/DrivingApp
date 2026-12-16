@@ -111,30 +111,36 @@ function closeReview() {
 async function approveCurrent() {
   if (!inspectingDoc.value || !canApprove.value) return
   submitting.value = true
-  const result = await verifyDocument(
-    inspectingDoc.value,
-    inspectingDoc.value.needsExpiry ? expiresOn.value : '',
-  )
-  submitting.value = false
-  if (!result.ok) {
-    showToast(result.error, 'error')
-    return
+  try {
+    const result = await verifyDocument(
+      inspectingDoc.value,
+      inspectingDoc.value.needsExpiry ? expiresOn.value : '',
+    )
+    if (!result.ok) {
+      showToast(result.error, 'error')
+      return
+    }
+    showToast(result.message, 'success')
+    closeReview()
+  } finally {
+    submitting.value = false
   }
-  showToast(result.message, 'success')
-  closeReview()
 }
 
 async function rejectCurrent() {
   if (!inspectingDoc.value || !rejectionReason.value || submitting.value) return
   submitting.value = true
-  const result = await rejectDocument(inspectingDoc.value, rejectionReason.value)
-  submitting.value = false
-  if (!result.ok) {
-    showToast(result.error, 'error')
-    return
+  try {
+    const result = await rejectDocument(inspectingDoc.value, rejectionReason.value)
+    if (!result.ok) {
+      showToast(result.error, 'error')
+      return
+    }
+    showToast(result.message, 'warning')
+    closeReview()
+  } finally {
+    submitting.value = false
   }
-  showToast(result.message, 'warning')
-  closeReview()
 }
 </script>
 

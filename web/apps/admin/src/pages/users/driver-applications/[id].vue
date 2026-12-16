@@ -109,27 +109,33 @@ function openApprove() {
 async function handleApprove() {
   if (!approvalReady.value || submitting.value) return
   submitting.value = true
-  const result = await approveApplication({ ...expiryDates })
-  submitting.value = false
-  if (!result.ok) {
-    showToast(result.error, 'error')
-    return
+  try {
+    const result = await approveApplication({ ...expiryDates })
+    if (!result.ok) {
+      showToast(result.error, 'error')
+      return
+    }
+    showApproveDialog.value = false
+    showToast(result.message, 'success')
+  } finally {
+    submitting.value = false
   }
-  showApproveDialog.value = false
-  showToast(result.message, 'success')
 }
 
 async function handleReject() {
   if (!rejectingDoc.value || !rejectionReason.value || submitting.value) return
   submitting.value = true
-  const result = await rejectDocument(rejectingDoc.value, rejectionReason.value)
-  submitting.value = false
-  if (!result.ok) {
-    showToast(result.error, 'error')
-    return
+  try {
+    const result = await rejectDocument(rejectingDoc.value, rejectionReason.value)
+    if (!result.ok) {
+      showToast(result.error, 'error')
+      return
+    }
+    rejectingDoc.value = null
+    showToast(result.message, 'warning')
+  } finally {
+    submitting.value = false
   }
-  rejectingDoc.value = null
-  showToast(result.message, 'warning')
 }
 </script>
 

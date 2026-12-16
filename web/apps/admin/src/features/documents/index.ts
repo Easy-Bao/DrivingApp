@@ -19,7 +19,6 @@ export type {
   DriverDocumentPayload,
 } from '@/features/documents/data/documents-api'
 export type {
-  DocumentActionResult,
   DocumentView,
   DriverDocumentRecord,
   ExpiringDocumentRecord,

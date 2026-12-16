@@ -54,13 +54,16 @@ function lockConsoleSession() {
 async function saveName() {
   if (!nameChanged.value || savingName.value) return
   savingName.value = true
-  const result = await rename(fullName.value)
-  savingName.value = false
-  if (!result.ok) {
-    showToast(result.error, 'error')
-    return
+  try {
+    const result = await rename(fullName.value)
+    if (!result.ok) {
+      showToast(result.error, 'error')
+      return
+    }
+    showToast('Name saved.')
+  } finally {
+    savingName.value = false
   }
-  showToast('Name saved.')
 }
 
 function openPasswordModal() {
@@ -74,21 +77,24 @@ function openPasswordModal() {
 async function submitPasswordChange() {
   if (savingPassword.value) return
   savingPassword.value = true
-  const result = await changePassword(
-    currentPassword.value,
-    newPassword.value,
-    confirmPassword.value,
-  )
-  savingPassword.value = false
-  if (!result.ok) {
-    passwordError.value = result.error
-    return
+  try {
+    const result = await changePassword(
+      currentPassword.value,
+      newPassword.value,
+      confirmPassword.value,
+    )
+    if (!result.ok) {
+      passwordError.value = result.error
+      return
+    }
+    showPasswordModal.value = false
+    currentPassword.value = ''
+    newPassword.value = ''
+    confirmPassword.value = ''
+    showToast('Password changed. Other devices were signed out.')
+  } finally {
+    savingPassword.value = false
   }
-  showPasswordModal.value = false
-  currentPassword.value = ''
-  newPassword.value = ''
-  confirmPassword.value = ''
-  showToast('Password changed. Other devices were signed out.')
 }
 </script>
 

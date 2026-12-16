@@ -14,7 +14,6 @@ export type {
   SosIncident,
   SosSeverity,
   SosStatus,
-  TripActionResult,
   TripPoint,
   TripRecord,
   TripStatus,

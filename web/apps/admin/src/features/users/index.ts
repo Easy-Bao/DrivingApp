@@ -34,5 +34,4 @@ export type {
   OperatorRecord,
   RiderRecord,
   RiderStanding,
-  UserActionResult,
 } from '@/features/users/types'

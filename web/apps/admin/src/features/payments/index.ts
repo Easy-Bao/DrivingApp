@@ -1,7 +1,6 @@
 export type {
   CashOutcome,
   DriverEarningsRecord,
-  PaymentActionResult,
   SettlementRecord,
   SettlementResolution,
   SettlementState,

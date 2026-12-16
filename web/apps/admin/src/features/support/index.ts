@@ -1,4 +1,4 @@
-export type { ReviewAbout, ReviewRecord, SupportActionResult } from '@/features/support/types'
+export type { ReviewAbout, ReviewRecord } from '@/features/support/types'
 export type { ReviewPayload } from '@/features/support/data/reviews-api'
 
 export { toReviewRecord } from '@/features/support/domain/review-records'

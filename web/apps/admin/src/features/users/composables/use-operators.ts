@@ -5,9 +5,11 @@ import {
   suspendAccount,
 } from '@/features/users/data/accounts-api'
 import { toOperatorRecord } from '@/features/users/domain/accounts'
-import type { OperatorRecord, UserActionResult } from '@/features/users/types'
-import { describeLoadError, useSharedLiveResource } from '@/shared'
+import type { OperatorRecord } from '@/features/users/types'
+import { actionFailure, attemptAction, useSharedLiveResource, type ActionResult } from '@/shared'
 import { ACCOUNTS_REFRESH_MS } from '@/features/users/composables/use-drivers'
+
+type AccountActionResult = ActionResult<{ message: string }>
 
 export function useOperators() {
   const resource = useSharedLiveResource('operators', fetchOperators, {
@@ -21,31 +23,25 @@ export function useOperators() {
   async function suspendOperator(
     operator: OperatorRecord,
     reason: string,
-  ): Promise<UserActionResult> {
-    if (operator.isYou) return { ok: false, error: 'You cannot suspend your own account.' }
+  ): Promise<AccountActionResult> {
+    if (operator.isYou) return actionFailure('You cannot suspend your own account.')
     const trimmed = reason.trim()
-    if (!trimmed) return { ok: false, error: 'Add a reason for the suspension.' }
-    try {
-      await suspendAccount('operators', operator.operatorId, trimmed)
-    } catch (error) {
-      return {
-        ok: false,
-        error: describeLoadError(error, 'Unable to suspend this operator. Try again.'),
-      }
-    }
+    if (!trimmed) return actionFailure('Add a reason for the suspension.')
+    const attempt = await attemptAction(
+      () => suspendAccount('operators', operator.operatorId, trimmed),
+      'Unable to suspend this operator. Try again.',
+    )
+    if (!attempt.ok) return attempt
     await resource.refresh()
     return { ok: true, message: `${operator.name} is suspended and signed out.` }
   }
 
-  async function reactivateOperator(operator: OperatorRecord): Promise<UserActionResult> {
-    try {
-      await reactivateAccount('operators', operator.operatorId)
-    } catch (error) {
-      return {
-        ok: false,
-        error: describeLoadError(error, 'Unable to reactivate this operator. Try again.'),
-      }
-    }
+  async function reactivateOperator(operator: OperatorRecord): Promise<AccountActionResult> {
+    const attempt = await attemptAction(
+      () => reactivateAccount('operators', operator.operatorId),
+      'Unable to reactivate this operator. Try again.',
+    )
+    if (!attempt.ok) return attempt
     await resource.refresh()
     return { ok: true, message: `${operator.name} can sign in again.` }
   }

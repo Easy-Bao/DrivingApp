@@ -8,12 +8,18 @@ import {
 import { toSettlementRecord } from '@/features/payments/domain/payment-records'
 import type {
   CashOutcome,
-  PaymentActionResult,
   SettlementRecord,
   SettlementResolution,
   SettlementState,
 } from '@/features/payments/types'
-import { describeLoadError, useSharedLiveResource, type BadgeTone } from '@/shared'
+import {
+  actionFailure,
+  attemptAction,
+  describeError,
+  useSharedLiveResource,
+  type ActionResult,
+  type BadgeTone,
+} from '@/shared'
 
 export const PAYMENTS_REFRESH_MS = 30_000
 
@@ -29,19 +35,17 @@ export function settlementStateTone(state: SettlementState): BadgeTone {
   return 'neutral'
 }
 
-async function resolveSettlementRecord(
+async function submitResolution(
   target: SettlementRecord,
   resolution: SettlementResolution,
   rawNote: string,
-): Promise<PaymentActionResult> {
+): Promise<ActionResult> {
   const note = rawNote.trim()
-  if (!note) return { ok: false, error: 'Add a note explaining the decision.' }
-  try {
-    await submitSettlementResolution(target.settlementId, resolution, note)
-  } catch (error) {
-    return { ok: false, error: describeLoadError(error, 'Unable to save the decision. Try again.') }
-  }
-  return { ok: true }
+  if (!note) return actionFailure('Add a note explaining the decision.')
+  return attemptAction(
+    () => submitSettlementResolution(target.settlementId, resolution, note),
+    'Unable to save the decision. Try again.',
+  )
 }
 
 export function useSettlements() {
@@ -60,8 +64,8 @@ export function useSettlements() {
     target: SettlementRecord,
     resolution: SettlementResolution,
     note: string,
-  ): Promise<PaymentActionResult> {
-    const result = await resolveSettlementRecord(target, resolution, note)
+  ): Promise<ActionResult> {
+    const result = await submitResolution(target, resolution, note)
     if (result.ok) await resource.refresh()
     return result
   }
@@ -101,7 +105,7 @@ export function useSettlement(settlementId: Ref<number | null>) {
         record.value = null
         notFound.value = true
       } else {
-        error.value = describeLoadError(loadError, 'Unable to load this settlement.')
+        error.value = describeError(loadError, 'Unable to load this settlement.')
       }
     } finally {
       if (current === requestId) {
@@ -129,9 +133,9 @@ export function useSettlement(settlementId: Ref<number | null>) {
     { immediate: true },
   )
 
-  async function resolve(resolution: SettlementResolution, note: string) {
-    if (!record.value) return { ok: false, error: 'This settlement was not found.' }
-    const result = await resolveSettlementRecord(record.value, resolution, note)
+  async function resolve(resolution: SettlementResolution, note: string): Promise<ActionResult> {
+    if (!record.value) return actionFailure('This settlement was not found.')
+    const result = await submitResolution(record.value, resolution, note)
     if (result.ok && settlementId.value !== null) await load(settlementId.value)
     return result
   }

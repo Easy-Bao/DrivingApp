@@ -91,5 +91,3 @@ export interface OperatorRecord {
   actionCount: number
   isYou: boolean
 }
-
-export type UserActionResult = { ok: true; message: string } | { ok: false; error: string }

@@ -173,5 +173,3 @@ export interface SosIncident {
   resolvedBy: string
   resolvedAt: string | null
 }
-
-export type TripActionResult = { ok: true } | { ok: false; error: string }

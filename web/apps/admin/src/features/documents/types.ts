@@ -35,7 +35,3 @@ export interface VerificationChecklist {
   nameMatches: boolean
   notEdited: boolean
 }
-
-export type DocumentActionResult =
-  | { ok: true; message: string; count?: number }
-  | { ok: false; error: string }

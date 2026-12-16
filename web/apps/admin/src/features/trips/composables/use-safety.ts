@@ -20,9 +20,14 @@ import type {
   ReviewableResponsibility,
   SafetyReportRecord,
   SosIncident,
-  TripActionResult,
 } from '@/features/trips/types'
-import { describeLoadError, useSharedLiveResource, type BadgeTone } from '@/shared'
+import {
+  actionFailure,
+  attemptAction,
+  useSharedLiveResource,
+  type ActionResult,
+  type BadgeTone,
+} from '@/shared'
 
 export const SAFETY_REFRESH_MS = 15_000
 
@@ -68,19 +73,15 @@ export function useCancellationDisputes() {
   async function resolveDispute(
     target: CancellationCase,
     input: ResolveDisputeInput,
-  ): Promise<TripActionResult> {
+  ): Promise<ActionResult> {
     const note = input.auditNote.trim()
-    if (!note) return { ok: false, error: 'Add a note explaining the decision.' }
-    try {
-      await submitCancellationReview(target.rideId, input.responsibility, note)
-    } catch (error) {
-      return {
-        ok: false,
-        error: describeLoadError(error, 'Unable to save the decision. Try again.'),
-      }
-    }
-    await list.refresh()
-    return { ok: true }
+    if (!note) return actionFailure('Add a note explaining the decision.')
+    const attempt = await attemptAction(
+      () => submitCancellationReview(target.rideId, input.responsibility, note),
+      'Unable to save the decision. Try again.',
+    )
+    if (attempt.ok) await list.refresh()
+    return attempt
   }
 
   return {
@@ -125,16 +126,15 @@ export function useSafetyReports() {
   async function moderateReport(
     target: SafetyReportRecord,
     input: ModerateReportInput,
-  ): Promise<TripActionResult> {
+  ): Promise<ActionResult> {
     const note = input.moderationNote.trim()
-    if (!note) return { ok: false, error: 'Add a note explaining the decision.' }
-    try {
-      await submitSafetyReview(target.reportId, input.status, note)
-    } catch (error) {
-      return { ok: false, error: describeLoadError(error, 'Unable to save the review. Try again.') }
-    }
-    await resource.refresh()
-    return { ok: true }
+    if (!note) return actionFailure('Add a note explaining the decision.')
+    const attempt = await attemptAction(
+      () => submitSafetyReview(target.reportId, input.status, note),
+      'Unable to save the review. Try again.',
+    )
+    if (attempt.ok) await resource.refresh()
+    return attempt
   }
 
   return {
@@ -168,19 +168,15 @@ export function useSosAlerts() {
     () => alerts.value.filter((alert) => alert.status === 'Resolved').length,
   )
 
-  async function resolveAlert(target: SosIncident, summary: string): Promise<TripActionResult> {
+  async function resolveAlert(target: SosIncident, summary: string): Promise<ActionResult> {
     const note = summary.trim()
-    if (!note) return { ok: false, error: 'Confirm everyone is safe and add a short note.' }
-    try {
-      await resolveEmergencyStop(target.eventId, note)
-    } catch (error) {
-      return {
-        ok: false,
-        error: describeLoadError(error, 'Unable to resolve this alert. Try again.'),
-      }
-    }
-    await resource.refresh()
-    return { ok: true }
+    if (!note) return actionFailure('Confirm everyone is safe and add a short note.')
+    const attempt = await attemptAction(
+      () => resolveEmergencyStop(target.eventId, note),
+      'Unable to resolve this alert. Try again.',
+    )
+    if (attempt.ok) await resource.refresh()
+    return attempt
   }
 
   return {

@@ -5,8 +5,8 @@ import {
   restoreReviewComment,
 } from '@/features/support/data/reviews-api'
 import { toReviewRecord } from '@/features/support/domain/review-records'
-import type { ReviewRecord, SupportActionResult } from '@/features/support/types'
-import { describeLoadError, useSharedLiveResource } from '@/shared'
+import type { ReviewRecord } from '@/features/support/types'
+import { actionFailure, attemptAction, useSharedLiveResource, type ActionResult } from '@/shared'
 
 export const REVIEWS_REFRESH_MS = 60_000
 
@@ -19,35 +19,24 @@ export function useReviewModeration() {
     (resource.data.value?.items ?? []).map(toReviewRecord),
   )
 
-  async function hideComment(
-    target: ReviewRecord,
-    rawReason: string,
-  ): Promise<SupportActionResult> {
+  async function hideComment(target: ReviewRecord, rawReason: string): Promise<ActionResult> {
     const reason = rawReason.trim()
-    if (!reason) return { ok: false, error: 'Add a reason for hiding this comment.' }
-    try {
-      await hideReviewComment(target.reviewId, reason)
-    } catch (error) {
-      return {
-        ok: false,
-        error: describeLoadError(error, 'Unable to hide this comment. Try again.'),
-      }
-    }
-    await resource.refresh()
-    return { ok: true }
+    if (!reason) return actionFailure('Add a reason for hiding this comment.')
+    const attempt = await attemptAction(
+      () => hideReviewComment(target.reviewId, reason),
+      'Unable to hide this comment. Try again.',
+    )
+    if (attempt.ok) await resource.refresh()
+    return attempt
   }
 
-  async function restoreComment(target: ReviewRecord): Promise<SupportActionResult> {
-    try {
-      await restoreReviewComment(target.reviewId)
-    } catch (error) {
-      return {
-        ok: false,
-        error: describeLoadError(error, 'Unable to restore this comment. Try again.'),
-      }
-    }
-    await resource.refresh()
-    return { ok: true }
+  async function restoreComment(target: ReviewRecord): Promise<ActionResult> {
+    const attempt = await attemptAction(
+      () => restoreReviewComment(target.reviewId),
+      'Unable to restore this comment. Try again.',
+    )
+    if (attempt.ok) await resource.refresh()
+    return attempt
   }
 
   return {

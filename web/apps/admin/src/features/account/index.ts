@@ -4,5 +4,4 @@ export {
   MIN_PASSWORD_LENGTH,
   useAccount,
   validateNewPassword,
-  type AccountActionResult,
 } from '@/features/account/composables/use-account'

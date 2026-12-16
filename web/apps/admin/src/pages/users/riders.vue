@@ -84,20 +84,23 @@ async function confirmStandingUpdate() {
   if (!target || submitting.value) return
 
   submitting.value = true
-  const result =
-    target.standing === 'Suspended'
-      ? await reinstateRider(target)
-      : await suspendRider(target, statusReason.value)
-  submitting.value = false
+  try {
+    const result =
+      target.standing === 'Suspended'
+        ? await reinstateRider(target)
+        : await suspendRider(target, statusReason.value)
 
-  if (!result.ok) {
-    showToast(result.error, 'error')
-    return
+    if (!result.ok) {
+      showToast(result.error, 'error')
+      return
+    }
+
+    showToast(result.message, target.standing === 'Suspended' ? 'success' : 'warning')
+    pendingStatusRider.value = null
+    statusReason.value = ''
+  } finally {
+    submitting.value = false
   }
-
-  showToast(result.message, target.standing === 'Suspended' ? 'warning' : 'success')
-  pendingStatusRider.value = null
-  statusReason.value = ''
 }
 </script>
 

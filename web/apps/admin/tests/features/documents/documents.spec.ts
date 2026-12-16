@@ -100,7 +100,6 @@ describe('features/documents', () => {
     expect(expiring.expiringDocs.value[0]!.canRemind).toBe(false)
     expect(await expiring.remindAllDue()).toMatchObject({
       ok: true,
-      count: 1,
       message: 'Reminder sent to 1 driver.',
     })
   })

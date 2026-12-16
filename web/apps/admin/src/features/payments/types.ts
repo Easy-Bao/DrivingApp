@@ -61,8 +61,3 @@ export interface DriverEarningsRecord {
   unconfirmedCentavos: number
   lastTripAt: string
 }
-
-export interface PaymentActionResult {
-  ok: boolean
-  error?: string
-}
