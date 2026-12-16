@@ -48,4 +48,26 @@ describe('RejectedDocumentsPage', () => {
     expect(wrapper.text()).toContain('DOC-3 is back in the verification queue.')
     expect(wrapper.text()).not.toContain('Photo is blurry or hard to read')
   })
+
+  it('previews rejected files and hides reopen on automatic vehicle-change invalidations', async () => {
+    installFakeDocumentServer([
+      documentPayload({
+        id: 11,
+        status: 'rejected',
+        rejection_reason: 'Vehicle details changed.',
+        reviewer_name: '',
+        document_type: 'vehicle_registration',
+        replaced: false,
+      }),
+    ])
+    const wrapper = mount(RejectedDocumentsPage)
+    await flushPromises()
+
+    await button(wrapper, 'Inspect')!.trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('img[alt="Vehicle papers (OR/CR) from Rodelio Cruz"]').exists()).toBe(true)
+    expect(button(wrapper, 'Reopen for Verification')).toBeUndefined()
+    expect(wrapper.text()).toContain('Invalidated automatically when vehicle details changed.')
+  })
 })

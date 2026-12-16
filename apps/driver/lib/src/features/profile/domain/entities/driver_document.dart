@@ -52,27 +52,61 @@ class const DriverDocument({
   required this.type,
   required this.status,
   required this.contentType,
+  this.rejectionReason = '',
+  this.expiresOn,
 }) extends Equatable {
   final int id;
   final DriverDocumentType type;
   final DriverDocumentStatus status;
   final String contentType;
+  final String rejectionReason;
+  final String? expiresOn;
+
+  int? daysUntilExpiry({DateTime? now}) {
+    final raw = expiresOn?.trim() ?? '';
+    if (raw.isEmpty) return null;
+    final parts = raw.split('-');
+    if (parts.length != 3) return null;
+    final year = int.tryParse(parts[0]);
+    final month = int.tryParse(parts[1]);
+    final day = int.tryParse(parts[2]);
+    if (year == null || month == null || day == null) return null;
+    final target = DateTime.utc(year, month, day);
+    if (target.year != year || target.month != month || target.day != day) {
+      return null;
+    }
+    final clock = (now ?? DateTime.now()).toUtc();
+    final today = DateTime.utc(clock.year, clock.month, clock.day);
+    return target.difference(today).inDays;
+  }
 
   static DriverDocument? tryFromJson(Map<String, dynamic> json) {
     final type = DriverDocumentTypeValues.fromApiValue(
       json['document_type'] ?? json['documentType'],
     );
     if (type == null) return null;
+    final rawExpires = '${json['expires_on'] ?? json['expiresOn'] ?? ''}'
+        .trim();
     return DriverDocument(
       id: int.tryParse('${json['id'] ?? 0}') ?? 0,
       type: type,
       status: DriverDocumentStatusValues.parse(json['status']),
       contentType: '${json['content_type'] ?? json['contentType'] ?? ''}',
+      rejectionReason:
+          '${json['rejection_reason'] ?? json['rejectionReason'] ?? ''}'.trim(),
+      expiresOn: rawExpires.isEmpty ? null : rawExpires,
     );
   }
 
   @override
-  List<Object> get props => [id, type, status, contentType];
+  List<Object?> get props => [
+    id,
+    type,
+    status,
+    contentType,
+    rejectionReason,
+    expiresOn,
+  ];
 }
 
 class const DriverDocumentSummary(this.latest, {this.verified = false})
@@ -98,8 +132,16 @@ class const DriverDocumentSummary(this.latest, {this.verified = false})
       .where((type) => statusOf(type) == DriverDocumentStatus.approved)
       .length;
 
+  bool get hasPendingOrRejected => DriverDocumentType.values.any(
+    (type) => switch (statusOf(type)) {
+      DriverDocumentStatus.pending || DriverDocumentStatus.rejected => true,
+      DriverDocumentStatus.missing || DriverDocumentStatus.approved => false,
+    },
+  );
+
   bool get isComplete =>
-      verified || approvedCount == DriverDocumentType.values.length;
+      approvedCount == DriverDocumentType.values.length ||
+      (verified && !hasPendingOrRejected);
 
   bool get needsUpload =>
       !verified &&

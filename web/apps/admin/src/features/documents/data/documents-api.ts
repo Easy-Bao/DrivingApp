@@ -1,4 +1,4 @@
-import { httpClient, httpRequest } from '@/core/http/http-client'
+import { HttpClientError, httpClient, httpRequest } from '@/core/http/http-client'
 import type { DocumentView } from '@/features/documents/types'
 
 export interface DriverDocumentPayload {
@@ -63,7 +63,18 @@ export async function fetchDocumentContent(id: number): Promise<Blob> {
     headers: { Accept: '*/*' },
   })
   if (!response.ok) {
-    throw new Error('Unable to open this document.')
+    let message = 'Unable to open this document.'
+    try {
+      const payload = (await response.json()) as { message?: string; error?: string }
+      if (typeof payload.message === 'string' && payload.message.trim()) {
+        message = payload.message.trim()
+      } else if (typeof payload.error === 'string' && payload.error.trim()) {
+        message = payload.error.trim()
+      }
+    } catch {
+      // Keep fallback message when body is not JSON.
+    }
+    throw new HttpClientError(message, response.status)
   }
   return response.blob()
 }

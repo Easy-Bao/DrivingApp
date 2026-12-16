@@ -30,8 +30,13 @@ describe('DocumentVerificationPage', () => {
     for (const box of checkboxes) await box.setValue(true)
     expect(button(wrapper, 'Approve Document')!.attributes('disabled')).toBeDefined()
 
+    await wrapper.find('#document-expiry').setValue('2020-01-01')
+    expect(wrapper.text()).toContain('Expiry date cannot be in the past.')
+    expect(button(wrapper, 'Approve Document')!.attributes('disabled')).toBeDefined()
+
     await wrapper.find('#document-expiry').setValue('2027-08-15')
     expect(button(wrapper, 'Approve Document')!.attributes('disabled')).toBeUndefined()
+    expect(wrapper.find('button[aria-label="Rotate right"]').exists()).toBe(true)
     await button(wrapper, 'Approve Document')!.trigger('click')
     await flushPromises()
 

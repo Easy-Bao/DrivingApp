@@ -60,9 +60,11 @@ class const DocumentUploadState({
 }
 
 class DocumentUploadCubit extends Cubit<DocumentUploadState> {
-  DocumentUploadCubit(this.repository) : super(const DocumentUploadState());
+  DocumentUploadCubit(this.repository, {this.onSummaryUpdated})
+    : super(const DocumentUploadState());
 
   final DocumentRepository repository;
+  final void Function(DriverDocumentSummary summary)? onSummaryUpdated;
 
   Future<void> loadSummary() async {
     if (isClosed || state.isLoadingSummary) return;
@@ -76,13 +78,16 @@ class DocumentUploadCubit extends Cubit<DocumentUploadState> {
           summaryMessage: () => ErrorHandler.getErrorMessage(failure),
         ),
       ),
-      (summary) => emit(
-        state.copyWith(
-          isLoadingSummary: false,
-          hasLoadedSummary: true,
-          summary: summary,
-        ),
-      ),
+      (summary) {
+        emit(
+          state.copyWith(
+            isLoadingSummary: false,
+            hasLoadedSummary: true,
+            summary: summary,
+          ),
+        );
+        onSummaryUpdated?.call(summary);
+      },
     );
   }
 
@@ -114,13 +119,17 @@ class DocumentUploadCubit extends Cubit<DocumentUploadState> {
             message: () => ErrorHandler.getErrorMessage(failure),
           ),
         ),
-        (document) => emit(
-          state.copyWith(
-            status: DocumentUploadStatus.succeeded,
-            document: () => document,
-            summary: state.summary.withUpload(document),
-          ),
-        ),
+        (document) {
+          final nextSummary = state.summary.withUpload(document);
+          emit(
+            state.copyWith(
+              status: DocumentUploadStatus.succeeded,
+              document: () => document,
+              summary: nextSummary,
+            ),
+          );
+          onSummaryUpdated?.call(nextSummary);
+        },
       );
     } catch (error) {
       if (isClosed) return;

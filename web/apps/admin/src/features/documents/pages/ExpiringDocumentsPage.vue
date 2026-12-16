@@ -2,8 +2,10 @@
 import { computed, ref } from 'vue'
 import {
   BaseSelect,
+  ConfirmDialog,
   EmptyTableRow,
   LoadErrorBanner,
+  ModalDialog,
   PageHeader,
   SearchField,
   StatusBadge,
@@ -15,27 +17,34 @@ import {
   type BadgeTone,
 } from '@/shared'
 import {
+  DocumentPreviewPane,
+  useDocumentContent,
   useExpiringDocuments,
   type ExpiringDocumentRecord,
   type ExpiryStatus,
 } from '@/features/documents'
 
-const { expiringDocuments, loaded, loading, error, refresh, sendReminder, remindAllDue } =
+const { expiringDocuments, hasMore, loaded, loading, error, refresh, sendReminder, remindAllDue } =
   useExpiringDocuments()
+const preview = useDocumentContent()
 
 const searchQuery = ref('')
 const statusFilter = ref<'ALL' | 'CRITICAL' | ExpiryStatus>('ALL')
 const busyId = ref<number | null>(null)
 const remindingAll = ref(false)
+const confirmRemindAll = ref(false)
+const viewingDoc = ref<ExpiringDocumentRecord | null>(null)
 const { message: toastMessage, tone: toastTone, showToast, dismissToast } = useToast('info')
 
 const filteredExpiring = computed(() => {
   const query = searchQuery.value.trim().toLowerCase()
   return expiringDocuments.value.filter((documentRecord) => {
     if (statusFilter.value === 'CRITICAL' && documentRecord.daysLeft > 14) return false
+    if (statusFilter.value === 'Reminder Sent' && !documentRecord.remindedRecently) return false
     if (
       statusFilter.value !== 'ALL' &&
       statusFilter.value !== 'CRITICAL' &&
+      statusFilter.value !== 'Reminder Sent' &&
       documentRecord.status !== statusFilter.value
     ) {
       return false
@@ -83,26 +92,43 @@ function daysLabel(daysLeft: number): string {
   return `${daysLeft}d`
 }
 
+function openDocument(record: ExpiringDocumentRecord) {
+  viewingDoc.value = record
+  void preview.open(record.id)
+}
+
+function closeDocument() {
+  viewingDoc.value = null
+  preview.release()
+}
+
 async function handleSendReminder(record: ExpiringDocumentRecord) {
   busyId.value = record.id
-  const result = await sendReminder(record)
-  busyId.value = null
-  if (!result.ok) {
-    showToast(result.error, 'error')
-    return
+  try {
+    const result = await sendReminder(record)
+    if (!result.ok) {
+      showToast(result.error, 'error')
+      return
+    }
+    showToast(result.message, 'success')
+  } finally {
+    busyId.value = null
   }
-  showToast(result.message, 'success')
 }
 
 async function handleRemindAll() {
+  confirmRemindAll.value = false
   remindingAll.value = true
-  const result = await remindAllDue()
-  remindingAll.value = false
-  if (!result.ok) {
-    showToast(result.error, 'error')
-    return
+  try {
+    const result = await remindAllDue()
+    if (!result.ok) {
+      showToast(result.error, 'error')
+      return
+    }
+    showToast(result.message, 'success')
+  } finally {
+    remindingAll.value = false
   }
-  showToast(result.message, 'success')
 }
 </script>
 
@@ -117,7 +143,7 @@ async function handleRemindAll() {
           type="button"
           :disabled="remindingAll || dueCount === 0"
           class="px-3 py-1.5 bg-neutral-900 hover:bg-neutral-800 disabled:opacity-40 text-white text-xs font-semibold cursor-pointer press"
-          @click="handleRemindAll"
+          @click="confirmRemindAll = true"
         >
           {{ remindingAll ? 'Sending…' : `Remind All Due (${dueCount})` }}
         </button>
@@ -145,7 +171,7 @@ async function handleRemindAll() {
             aria-label="Filter expiring documents"
             :options="[
               { label: 'All Statuses', value: 'ALL' },
-              { label: 'Critical (<= 14 Days)', value: 'CRITICAL' },
+              { label: 'Critical (≤ 14 Days)', value: 'CRITICAL' },
               { label: 'Expiring Soon', value: 'Expiring Soon' },
               { label: 'Expired', value: 'Expired' },
               { label: 'Reminder Sent', value: 'Reminder Sent' },
@@ -155,9 +181,17 @@ async function handleRemindAll() {
         <span
           class="px-2.5 py-1.5 bg-neutral-50 border border-neutral-300 text-xs font-semibold text-neutral-800 tabular-nums self-start md:self-auto rounded-lg"
         >
-          Tracked: {{ filteredExpiring.length }}
+          Tracked: {{ filteredExpiring.length }}{{ hasMore && !hasActiveFilters ? '+' : '' }}
         </span>
       </div>
+
+      <p
+        v-if="hasMore"
+        class="px-4 py-2 text-[11px] text-amber-800 bg-amber-50 border-b border-amber-100"
+      >
+        Showing the first {{ expiringDocuments.length }} tracked documents. Remind All Due notifies
+        every eligible driver due within 14 days.
+      </p>
 
       <div class="overflow-x-auto">
         <table class="w-full min-w-[780px] text-left text-xs" :aria-busy="loading && !loaded">
@@ -176,7 +210,12 @@ async function handleRemindAll() {
             <tr v-for="doc in paginatedItems" :key="doc.id" class="hover:bg-neutral-50/50">
               <td class="py-3 px-4 font-mono font-bold text-neutral-900">{{ doc.ref }}</td>
               <td class="py-3 px-4">
-                <div class="font-semibold text-neutral-900">{{ doc.driver }}</div>
+                <RouterLink
+                  :to="`/users/driver-applications/${doc.driverId}`"
+                  class="font-semibold text-neutral-900 hover:underline"
+                >
+                  {{ doc.driver }}
+                </RouterLink>
                 <div class="text-[11px] font-mono text-neutral-500">{{ doc.driverPhone }}</div>
               </td>
               <td class="py-3 px-4 font-medium text-neutral-900">{{ doc.docType }}</td>
@@ -196,21 +235,49 @@ async function handleRemindAll() {
                 </div>
               </td>
               <td class="py-3 px-4 text-right">
-                <button
-                  type="button"
-                  :disabled="!doc.canRemind || busyId === doc.id"
-                  :title="doc.canRemind ? undefined : 'Reminded in the last 7 days'"
-                  class="px-3 py-1.5 border border-neutral-300 bg-white hover:bg-neutral-50 disabled:opacity-40 text-neutral-900 text-xs font-semibold cursor-pointer press"
-                  @click="handleSendReminder(doc)"
-                >
-                  {{ busyId === doc.id ? 'Sending…' : 'Send Reminder' }}
-                </button>
+                <div class="inline-flex items-center gap-2">
+                  <button
+                    type="button"
+                    class="px-2.5 py-1.5 border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-800 text-xs font-semibold cursor-pointer press"
+                    @click="openDocument(doc)"
+                  >
+                    View
+                  </button>
+                  <button
+                    type="button"
+                    :disabled="!doc.canRemind || busyId === doc.id"
+                    :aria-label="
+                      doc.canRemind
+                        ? `Send reminder to ${doc.driver}`
+                        : `${doc.driver} was reminded within the last 7 days`
+                    "
+                    class="px-3 py-1.5 border border-neutral-300 bg-white hover:bg-neutral-50 disabled:opacity-40 text-neutral-900 text-xs font-semibold cursor-pointer press"
+                    @click="handleSendReminder(doc)"
+                  >
+                    {{
+                      busyId === doc.id ? 'Sending…' : doc.canRemind ? 'Send Reminder' : 'Reminded'
+                    }}
+                  </button>
+                </div>
               </td>
             </tr>
             <EmptyTableRow
               v-if="paginatedItems.length === 0"
               :colspan="7"
-              :title="loaded ? 'No documents expiring in the next 60 days' : 'Loading documents…'"
+              :title="
+                loaded
+                  ? hasActiveFilters
+                    ? 'No matching expiring documents'
+                    : 'No documents expiring in the next 60 days'
+                  : 'Loading documents…'
+              "
+              :description="
+                loaded
+                  ? hasActiveFilters
+                    ? 'Try adjusting your search query or filters.'
+                    : 'Documents nearing expiry will appear here automatically.'
+                  : ''
+              "
               :show-reset="hasActiveFilters"
               @reset="resetFilters"
             />
@@ -224,5 +291,36 @@ async function handleRemindAll() {
         :items-per-page="itemsPerPage"
       />
     </div>
+
+    <ConfirmDialog
+      :open="confirmRemindAll"
+      title="Send expiry reminders?"
+      :description="`Send an in-app renewal reminder to all due drivers (${dueCount} shown within 14 days who were not reminded in the last 7 days)?`"
+      confirm-label="Send reminders"
+      cancel-label="Cancel"
+      @update:open="confirmRemindAll = $event"
+      @confirm="handleRemindAll"
+      @cancel="confirmRemindAll = false"
+    />
+
+    <ModalDialog
+      :open="Boolean(viewingDoc)"
+      :title="viewingDoc ? `${viewingDoc.docType} · ${viewingDoc.ref}` : ''"
+      :subtitle="viewingDoc ? `${viewingDoc.driver} · Expires ${viewingDoc.expiresOn}` : undefined"
+      size="lg"
+      close-label="Close"
+      @update:open="!$event && closeDocument()"
+    >
+      <DocumentPreviewPane
+        v-if="viewingDoc"
+        :url="preview.url.value"
+        :loading="preview.loading.value"
+        :error="preview.error.value"
+        :content-type="viewingDoc.contentType"
+        :title="viewingDoc.docType"
+        :alt="`${viewingDoc.docType} from ${viewingDoc.driver}`"
+        @retry="preview.open(viewingDoc.id)"
+      />
+    </ModalDialog>
   </div>
 </template>

@@ -1,8 +1,10 @@
+export { default as DocumentPreviewPane } from '@/features/documents/components/DocumentPreviewPane.vue'
 export { isDocumentExpired } from '@/features/documents/domain/expiry'
 export {
   REJECTION_GROUNDS,
   REMINDER_COOLDOWN_DAYS,
   documentLabel,
+  rejectionGroundsFor,
   toDocumentRecord,
   toExpiringRecord,
 } from '@/features/documents/domain/document-records'

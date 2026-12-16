@@ -89,15 +89,27 @@ func (router *Router) RegisterRoutes(mux chi.Router) {
 		api.V1Prefix+"/admin/documents/{id}/review",
 		router.handler.Review,
 	)
-	withPolicy(middleware.RouteCommand, adminOnly).Post(
+	withPolicy(
+		middleware.RouteCommand,
+		adminOnly,
+		middleware.Audit(router.audit, router.logger, "document.reopened", "document"),
+	).Post(
 		api.V1Prefix+"/admin/documents/{id}/reopen",
 		router.handler.Reopen,
 	)
-	withPolicy(middleware.RouteCommand, adminOnly).Post(
+	withPolicy(
+		middleware.RouteCommand,
+		adminOnly,
+		middleware.Audit(router.audit, router.logger, "document.expiry_reminded", "document"),
+	).Post(
 		api.V1Prefix+"/admin/documents/{id}/expiry-reminder",
 		router.handler.RemindExpiry,
 	)
-	withPolicy(middleware.RouteCommand, adminOnly).Post(
+	withPolicy(
+		middleware.RouteCommand,
+		adminOnly,
+		middleware.Audit(router.audit, router.logger, "document.expiry_reminders_sent", "document"),
+	).Post(
 		api.V1Prefix+"/admin/documents/expiry-reminders",
 		router.handler.RemindDueExpiries,
 	)

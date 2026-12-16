@@ -77,8 +77,8 @@ class _DocumentUploadPageState extends State<DocumentUploadPage> {
           ? await pickPhoto()
           : await ImagePicker().pickImage(
               source: source,
-              maxWidth: source == ImageSource.camera ? 1800 : null,
-              imageQuality: source == ImageSource.camera ? 90 : null,
+              maxWidth: 1800,
+              imageQuality: 90,
               preferredCameraDevice: _type == DriverDocumentType.facePhoto
                   ? CameraDevice.front
                   : CameraDevice.rear,
@@ -331,142 +331,198 @@ class _DocumentUploadPageState extends State<DocumentUploadPage> {
             state.document != null) {
           return _buildCompletionView(context, state.document!, state.summary);
         }
+        final isColdLoading = state.isLoadingSummary && !state.hasLoadedSummary;
+        final isInitialLoadError =
+            !state.hasLoadedSummary && state.summaryMessage != null;
+        final controlsBusy = state.isUploading || isColdLoading;
+        final selectedDocument = state.hasLoadedSummary
+            ? state.summary.latest[_type]
+            : null;
         return LayoutBuilder(
           builder: (context, constraints) {
             final horizontalPadding = constraints.maxWidth < 360
                 ? AppLayout.pagePadding
                 : AppLayout.pagePaddingWide;
-            return SingleChildScrollView(
-              physics: const ClampingScrollPhysics(),
-              padding: EdgeInsets.fromLTRB(
-                horizontalPadding,
-                AppSpacing.sm,
-                horizontalPadding,
-                AppSpacing.xxxl,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    'Submit a clear photo for review',
-                    style: textStyles.titleLarge?.copyWith(
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: -0.3,
+            return RefreshIndicator(
+              color: colorScheme.onSurface,
+              onRefresh: () =>
+                  BlocProvider.of<DocumentUploadCubit>(context).loadSummary(),
+              child: SingleChildScrollView(
+                physics: const AlwaysScrollableScrollPhysics(
+                  parent: ClampingScrollPhysics(),
+                ),
+                padding: EdgeInsets.fromLTRB(
+                  horizontalPadding,
+                  AppSpacing.sm,
+                  horizontalPadding,
+                  AppSpacing.xxxl,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Semantics(
+                      header: true,
+                      child: Text(
+                        'Submit a clear photo for review',
+                        style: textStyles.titleLarge?.copyWith(
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: -0.3,
+                        ),
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: AppSpacing.xs),
-                  Text(
-                    state.summary.isComplete ? 'All documents are approved.' : 'Upload your driver license, vehicle papers and a face photo. You can go online once all three are approved.',
-                    style: textStyles.bodySmall?.copyWith(
-                      color: colorScheme.onSurfaceVariant,
-                      height: 1.45,
+                    const SizedBox(height: AppSpacing.xs),
+                    Text(
+                      state.summary.isComplete ? 'All documents are approved.' : 'Upload your driver license, vehicle papers and a face photo. You can go online once all three are approved.',
+                      style: textStyles.bodySmall?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                        height: 1.45,
+                      ),
                     ),
-                  ),
-                  AnimatedSize(
-                    duration: AppMotion.resolveDuration(
-                      context,
-                      AppMotion.fast,
-                    ),
-                    curve: AppMotion.easeOut,
-                    alignment: Alignment.topCenter,
-                    child: state.summaryMessage != null
-                        ? Padding(
-                            padding: const EdgeInsets.only(top: AppSpacing.md),
-                            child: AppErrorBanner(
-                              message: state.summaryMessage!,
-                              onRetry: () => unawaited(
-                                BlocProvider.of<DocumentUploadCubit>(context)
-                                    .loadSummary(),
+                    AnimatedSize(
+                      duration: AppMotion.resolveDuration(
+                        context,
+                        AppMotion.fast,
+                      ),
+                      curve: AppMotion.easeOut,
+                      alignment: Alignment.topCenter,
+                      child: state.summaryMessage != null
+                          ? Padding(
+                              padding: const EdgeInsets.only(
+                                top: AppSpacing.md,
                               ),
-                            ),
-                          )
-                        : const SizedBox.shrink(),
-                  ),
-                  const SizedBox(height: AppSpacing.lg),
-                  Skeletonizer(
-                    key: const ValueKey<String>(
-                      'driver-document-summary-skeleton',
+                              child: AppErrorBanner(
+                                message: state.summaryMessage!,
+                                onRetry: () => unawaited(
+                                  BlocProvider.of<DocumentUploadCubit>(context)
+                                      .loadSummary(),
+                                ),
+                              ),
+                            )
+                          : const SizedBox.shrink(),
                     ),
-                    enabled: state.isLoadingSummary && !state.hasLoadedSummary,
-                    child: DocumentTypeSelector(
-                      selected: _type,
-                      summary: state.summary,
-                      enabled:
-                          !state.isUploading &&
-                          !(state.isLoadingSummary && !state.hasLoadedSummary),
-                      onSelected: _selectType,
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.lg),
-                  if (widget.isRequiredStep &&
-                      state.hasLoadedSummary &&
-                      !state.summary.needsUpload) ...[
-                    _AllSubmittedNotice(onContinue: widget.onContinue),
                     const SizedBox(height: AppSpacing.lg),
-                  ],
-                  DocumentPhotoPreview(
-                    guidance: _type.guidance,
-                    bytes: _draftBytes,
-                    isUploading: state.isUploading,
-                    onChoosePhoto: _choosePhoto,
-                  ),
-                  AnimatedSize(
-                    duration: AppMotion.resolveDuration(
-                      context,
-                      AppMotion.fast,
-                    ),
-                    curve: AppMotion.easeOut,
-                    alignment: Alignment.topLeft,
-                    child: _draftError != null
-                        ? Padding(
-                            padding: const EdgeInsets.only(top: AppSpacing.md),
-                            child: Semantics(
-                              liveRegion: true,
-                              child: Text(
-                                _draftError!,
-                                key: const ValueKey(
-                                  'driver-document-upload-error',
-                                ),
-                                style: textStyles.bodySmall?.copyWith(
-                                  color: colorScheme.error,
-                                  fontWeight: FontWeight.w500,
-                                ),
-                              ),
-                            ),
-                          )
-                        : const SizedBox.shrink(),
-                  ),
-                  const SizedBox(height: AppSpacing.lg),
-                  _buildPhotoSourceActions(
-                    context,
-                    availableWidth:
-                        constraints.maxWidth - (horizontalPadding * 2),
-                    isUploading: state.isUploading,
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                  FilledButton(
-                    key: const ValueKey('driver-document-submit'),
-                    onPressed: _draftBytes == null || state.isUploading
-                        ? null
-                        : _submit,
-                    style: AppQuietInteraction.filledButtonStyle(
-                      context,
-                    ).copyWith(tapTargetSize: MaterialTapTargetSize.shrinkWrap),
-                    child: state.isUploading
-                        ? SizedBox.square(
-                            dimension: 20,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: colorScheme.primary,
-                              semanticsLabel: 'Uploading document',
-                            ),
-                          )
-                        : const Text(
-                            'Submit document',
-                            textAlign: TextAlign.center,
+                    if (!isInitialLoadError) ...[
+                      ExcludeSemantics(
+                        excluding: isColdLoading,
+                        child: Skeletonizer(
+                          key: const ValueKey<String>(
+                            'driver-document-summary-skeleton',
                           ),
-                  ),
-                ],
+                          enabled: isColdLoading,
+                          child: DocumentTypeSelector(
+                            selected: _type,
+                            summary: state.summary,
+                            enabled: !controlsBusy,
+                            onSelected: _selectType,
+                          ),
+                        ),
+                      ),
+                      if (selectedDocument != null &&
+                          selectedDocument.status !=
+                              DriverDocumentStatus.missing) ...[
+                        const SizedBox(height: AppSpacing.md),
+                        DocumentStatusNotice(document: selectedDocument),
+                      ],
+                      const SizedBox(height: AppSpacing.lg),
+                      if (widget.isRequiredStep &&
+                          state.hasLoadedSummary &&
+                          !state.summary.needsUpload) ...[
+                        _AllSubmittedNotice(
+                          isComplete: state.summary.isComplete,
+                          onContinue: widget.onContinue,
+                        ),
+                        const SizedBox(height: AppSpacing.lg),
+                      ],
+                      DocumentPhotoPreview(
+                        guidance: _type.guidance,
+                        bytes: _draftBytes,
+                        isUploading: controlsBusy,
+                        onChoosePhoto: _choosePhoto,
+                      ),
+                      if (_draftBytes != null) ...[
+                        const SizedBox(height: AppSpacing.xs),
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: TextButton(
+                            key: const ValueKey<String>(
+                              'driver-document-clear-photo',
+                            ),
+                            style: AppQuietInteraction.textButtonStyle(
+                              colorScheme,
+                              foregroundColor: colorScheme.error,
+                            ),
+                            onPressed: controlsBusy
+                                ? null
+                                : () => setState(() {
+                                    _draftBytes = null;
+                                    _draftError = null;
+                                  }),
+                            child: const Text('Remove photo'),
+                          ),
+                        ),
+                      ],
+                      AnimatedSize(
+                        duration: AppMotion.resolveDuration(
+                          context,
+                          AppMotion.fast,
+                        ),
+                        curve: AppMotion.easeOut,
+                        alignment: Alignment.topLeft,
+                        child: _draftError != null
+                            ? Padding(
+                                padding: const EdgeInsets.only(
+                                  top: AppSpacing.md,
+                                ),
+                                child: Semantics(
+                                  liveRegion: true,
+                                  child: Text(
+                                    _draftError!,
+                                    key: const ValueKey(
+                                      'driver-document-upload-error',
+                                    ),
+                                    style: textStyles.bodySmall?.copyWith(
+                                      color: colorScheme.error,
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                                  ),
+                                ),
+                              )
+                            : const SizedBox.shrink(),
+                      ),
+                      const SizedBox(height: AppSpacing.lg),
+                      _buildPhotoSourceActions(
+                        context,
+                        availableWidth:
+                            constraints.maxWidth - (horizontalPadding * 2),
+                        isUploading: controlsBusy,
+                      ),
+                      const SizedBox(height: AppSpacing.md),
+                      FilledButton(
+                        key: const ValueKey('driver-document-submit'),
+                        onPressed: _draftBytes == null || controlsBusy
+                            ? null
+                            : _submit,
+                        style: AppQuietInteraction.filledButtonStyle(context)
+                            .copyWith(
+                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            ),
+                        child: state.isUploading
+                            ? SizedBox.square(
+                                dimension: 20,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: colorScheme.primary,
+                                  semanticsLabel: 'Uploading document',
+                                ),
+                              )
+                            : const Text(
+                                'Submit document',
+                                textAlign: TextAlign.center,
+                              ),
+                      ),
+                    ],
+                  ],
+                ),
               ),
             );
           },
@@ -532,8 +588,11 @@ class _DocumentUploadPageState extends State<DocumentUploadPage> {
   }
 }
 
-class const _AllSubmittedNotice({required this.onContinue})
-    extends StatelessWidget {
+class const _AllSubmittedNotice({
+  required this.isComplete,
+  required this.onContinue,
+}) extends StatelessWidget {
+  final bool isComplete;
   final VoidCallback? onContinue;
 
   @override
@@ -552,12 +611,14 @@ class const _AllSubmittedNotice({required this.onContinue})
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            'All documents submitted',
+            isComplete ? 'All documents approved' : 'All documents submitted',
             style: textStyles.titleSmall?.copyWith(fontWeight: FontWeight.w600),
           ),
           const SizedBox(height: AppSpacing.xs),
           Text(
-            'We are reviewing them. You can go online once they are approved.',
+            isComplete
+                ? 'Your account is verified. Continue to start driving.'
+                : 'We are reviewing them. You can go online once they are approved.',
             style: textStyles.bodySmall?.copyWith(
               color: colors.onSurfaceVariant,
               height: 1.45,
@@ -566,6 +627,7 @@ class const _AllSubmittedNotice({required this.onContinue})
           const SizedBox(height: AppSpacing.md),
           FilledButton(
             key: const ValueKey('driver-documents-continue'),
+            style: AppQuietInteraction.filledButtonStyle(context),
             onPressed: onContinue,
             child: const Text('Continue'),
           ),

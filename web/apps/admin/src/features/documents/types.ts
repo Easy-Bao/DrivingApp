@@ -28,6 +28,7 @@ export interface ExpiringDocumentRecord extends DriverDocumentRecord {
   daysLeft: number
   status: ExpiryStatus
   canRemind: boolean
+  remindedRecently: boolean
 }
 
 export interface VerificationChecklist {

@@ -17,7 +17,7 @@ import (
 	"github.com/go-chi/chi/v5"
 )
 
-const _maxReviewPayloadBytes int64 = 1 << 10
+const _maxReviewPayloadBytes int64 = 2 << 10
 
 type Handler struct {
 	service *app.DocumentService
@@ -107,6 +107,10 @@ func (handler *Handler) upload(
 		content,
 	)
 	if err != nil {
+		if errors.Is(err, domain.ErrUnsupportedContentType) && rawType == string(domain.FacePhoto) {
+			response.Error(writer, http.StatusUnsupportedMediaType, "Only JPEG and PNG images are supported for face photos.")
+			return
+		}
 		writeServiceError(writer, err)
 		return
 	}

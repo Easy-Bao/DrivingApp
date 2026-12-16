@@ -13,9 +13,27 @@ import type {
   DriverDocumentRecord,
   ExpiringDocumentRecord,
 } from '@/features/documents/types'
-import { actionFailure, attemptAction, useSharedLiveResource, type ActionResult } from '@/shared'
+import {
+  actionFailure,
+  attemptAction,
+  describeError,
+  refreshSharedLiveResources,
+  useSharedLiveResource,
+  type ActionResult,
+} from '@/shared'
 
 export const DOCUMENTS_REFRESH_MS = 30_000
+
+const RELATED_DOCUMENT_CACHES = [
+  'documents:pending',
+  'documents:rejected',
+  'documents:expiring',
+  'driver-applications',
+] as const
+
+async function refreshDocumentCaches() {
+  await refreshSharedLiveResources(RELATED_DOCUMENT_CACHES)
+}
 
 function useDocumentQueue(view: DocumentView) {
   const resource = useSharedLiveResource(`documents:${view}`, () => fetchDocumentQueue(view), {
@@ -64,7 +82,7 @@ export function useVerificationDocuments() {
       'Unable to approve this document. Try again.',
     )
     if (result.ok) {
-      await queue.refresh()
+      await refreshDocumentCaches()
     }
     return result
   }
@@ -81,7 +99,7 @@ export function useVerificationDocuments() {
       'Unable to reject this document. Try again.',
     )
     if (result.ok) {
-      await queue.refresh()
+      await refreshDocumentCaches()
     }
     return result
   }
@@ -113,7 +131,7 @@ export function useExpiringDocuments() {
       'Unable to send the reminder. Try again.',
     )
     if (result.ok) {
-      await queue.refresh()
+      await refreshDocumentCaches()
     }
     return result
   }
@@ -124,7 +142,7 @@ export function useExpiringDocuments() {
       'Unable to send reminders. Try again.',
     )
     if (!attempt.ok) return attempt
-    await queue.refresh()
+    await refreshDocumentCaches()
     const { reminded } = attempt.value
     return {
       ok: true,
@@ -157,7 +175,7 @@ export function useRejectedDocuments() {
       'Unable to reopen this document. Try again.',
     )
     if (result.ok) {
-      await queue.refresh()
+      await refreshDocumentCaches()
     }
     return result
   }
@@ -195,9 +213,9 @@ export function useDocumentContent() {
       const blob = await fetchDocumentContent(id)
       if (current !== requestId) return
       url.value = URL.createObjectURL(blob)
-    } catch {
+    } catch (cause) {
       if (current !== requestId) return
-      error.value = 'Unable to open this document. Try again.'
+      error.value = describeError(cause, 'Unable to open this document. Try again.')
     } finally {
       if (current === requestId) loading.value = false
     }

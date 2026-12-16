@@ -118,4 +118,36 @@ void main() {
 
     expect(cubit.state, DriverVerification.underReview);
   });
+
+  test(
+    'syncSummary updates verification immediately when documents change',
+    () {
+      final cubit = DriverVerificationCubit(
+        _Documents(Ok(_summary((_) => DriverDocumentStatus.missing))),
+      );
+      addTearDown(cubit.close);
+
+      cubit.syncSummary(_summary((_) => DriverDocumentStatus.pending));
+      expect(cubit.state, DriverVerification.underReview);
+
+      cubit.syncSummary(
+        _summary((_) => DriverDocumentStatus.approved, verified: true),
+      );
+      expect(cubit.state, DriverVerification.verified);
+    },
+  );
+
+  test(
+    'verified driver with a pending renewal is not reported as all approved',
+    () {
+      final summary = _summary(
+        (type) => type == DriverDocumentType.driverLicense
+            ? DriverDocumentStatus.pending
+            : DriverDocumentStatus.approved,
+        verified: true,
+      );
+
+      expect(summary.isComplete, isFalse);
+    },
+  );
 }

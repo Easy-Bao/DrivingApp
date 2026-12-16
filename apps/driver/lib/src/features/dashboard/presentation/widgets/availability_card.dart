@@ -10,6 +10,8 @@ class AvailabilityCard extends StatelessWidget {
     required this.statusPulse,
     required this.onChanged,
     this.offlineMessage,
+    this.offlineActionLabel,
+    this.onOfflineAction,
   });
 
   final bool isOnline;
@@ -18,6 +20,8 @@ class AvailabilityCard extends StatelessWidget {
   final Animation<double> statusPulse;
   final ValueChanged<bool>? onChanged;
   final String? offlineMessage;
+  final String? offlineActionLabel;
+  final VoidCallback? onOfflineAction;
 
   @override
   Widget build(BuildContext context) {
@@ -68,12 +72,36 @@ class AvailabilityCard extends StatelessWidget {
                               ? 'Available for ride requests nearby'
                               : offlineMessage ??
                                     'Switch online to start receiving rides',
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
                           style: context.textStyles.bodySmall?.copyWith(
                             color: context.colorScheme.onSurfaceVariant,
                           ),
                         ),
+                        if (!isOnline &&
+                            offlineActionLabel != null &&
+                            onOfflineAction != null) ...[
+                          const SizedBox(height: AppSpacing.xs),
+                          TextButton(
+                            key: const ValueKey<String>(
+                              'driver-availability-offline-action',
+                            ),
+                            style:
+                                AppQuietInteraction.textButtonStyle(
+                                  context.colorScheme,
+                                ).copyWith(
+                                  padding: const WidgetStatePropertyAll(
+                                    EdgeInsets.zero,
+                                  ),
+                                  minimumSize: const WidgetStatePropertyAll(
+                                    Size(0, AppSize.minimumTouchTarget),
+                                  ),
+                                  tapTargetSize:
+                                      MaterialTapTargetSize.shrinkWrap,
+                                  alignment: Alignment.centerLeft,
+                                ),
+                            onPressed: onOfflineAction,
+                            child: Text(offlineActionLabel!),
+                          ),
+                        ],
                       ],
                     ),
             ),

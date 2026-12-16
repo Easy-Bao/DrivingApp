@@ -149,8 +149,15 @@ const listDriverDocumentsByDriverID = `-- name: ListDriverDocumentsByDriverID :m
 SELECT id, driver_id, document_type, storage_key, status, content_type,
     size_bytes, checksum_sha256, created_at, reviewed_at, reviewed_by,
     rejection_reason, expires_on, expiry_reminder_sent_at
-FROM driver_documents
-WHERE driver_id = $1
+FROM (
+    SELECT DISTINCT ON (document_type)
+        id, driver_id, document_type, storage_key, status, content_type,
+        size_bytes, checksum_sha256, created_at, reviewed_at, reviewed_by,
+        rejection_reason, expires_on, expiry_reminder_sent_at
+    FROM driver_documents
+    WHERE driver_id = $1
+    ORDER BY document_type, created_at DESC, id DESC
+) AS latest
 ORDER BY created_at DESC, id DESC
 LIMIT $2
 `
@@ -419,6 +426,7 @@ SET status = 'pending',
     rejection_reason = ''
 WHERE document.id = $1
   AND document.status = 'rejected'
+  AND document.reviewed_by IS NOT NULL
   AND NOT EXISTS (
       SELECT 1
       FROM driver_documents AS newer

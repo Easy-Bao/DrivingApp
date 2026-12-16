@@ -36,8 +36,10 @@ final class ProfileDependencies {
   AccountCubit get accountCubit =>
       _accountCubit ??= AccountCubit(repository: repository);
 
-  DocumentUploadCubit createDocumentUploadCubit() =>
-      DocumentUploadCubit(documentRepository);
+  DocumentUploadCubit createDocumentUploadCubit() => DocumentUploadCubit(
+    documentRepository,
+    onSummaryUpdated: verificationCubit.syncSummary,
+  );
 
   late final DriverVerificationCubit verificationCubit =
       DriverVerificationCubit(documentRepository);

@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:driver/src/features/profile/data/datasources/document_remote_data_source.dart';
 import 'package:driver/src/features/profile/domain/entities/driver_document.dart';
 import 'package:driver/src/features/profile/domain/repositories/document_repository.dart';
@@ -22,10 +23,39 @@ final class DocumentRepositoryImpl implements DocumentRepository {
           contentType: contentType,
         ),
       );
+    } on DioException catch (error) {
+      final statusCode = error.response?.statusCode;
+      if (statusCode == 413) {
+        return const Err(
+          ValidationFailure(
+            'This photo is larger than 10 MB. Choose a smaller one.',
+          ),
+        );
+      }
+      if (statusCode == 415) {
+        return Err(
+          ValidationFailure(
+            type == DriverDocumentType.facePhoto
+                ? 'Choose a JPEG or PNG photo.'
+                : 'Choose a PDF, JPEG, or PNG file.',
+          ),
+        );
+      }
+      return Err(
+        FailureMapper.fromException(
+          error,
+          validationMessage: 'This document could not be accepted. Check the photo and try again.',
+          serverMessage: 'Unable to upload the document. Try again.',
+          networkMessage:
+              'Unable to upload the document. Check your connection.',
+          timeoutMessage: 'Unable to upload the document. Try again.',
+        ),
+      );
     } catch (error) {
       return Err(
         FailureMapper.fromException(
           error,
+          validationMessage: 'This document could not be accepted. Check the photo and try again.',
           serverMessage: 'Unable to upload the document. Try again.',
           networkMessage:
               'Unable to upload the document. Check your connection.',

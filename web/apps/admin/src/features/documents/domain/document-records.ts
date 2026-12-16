@@ -17,6 +17,30 @@ export const REJECTION_GROUNDS = [
   'Face is not clearly visible',
 ]
 
+const GROUNDS_BY_TYPE: Record<string, readonly string[]> = {
+  driver_license: [
+    'Photo is blurry or hard to read',
+    'Name does not match the driver',
+    'Document has expired',
+    'Wrong document uploaded',
+  ],
+  vehicle_registration: [
+    'Photo is blurry or hard to read',
+    'Plate number does not match the vehicle',
+    'Document has expired',
+    'Wrong document uploaded',
+  ],
+  face_photo: [
+    'Face is not clearly visible',
+    'Photo is blurry or hard to read',
+    'Wrong document uploaded',
+  ],
+}
+
+export function rejectionGroundsFor(type: string): readonly string[] {
+  return GROUNDS_BY_TYPE[type] ?? REJECTION_GROUNDS
+}
+
 const DOCUMENT_LABELS: Record<string, string> = {
   driver_license: 'Driver license',
   vehicle_registration: 'Vehicle papers (OR/CR)',
@@ -64,7 +88,14 @@ export function toExpiringRecord(
     record.remindedAt !== null &&
     now.getTime() - new Date(record.remindedAt).getTime() < REMINDER_COOLDOWN_DAYS * 86_400_000
   let status: ExpiryStatus = 'Expiring Soon'
-  if (remindedRecently) status = 'Reminder Sent'
-  else if (daysLeft < 0) status = 'Expired'
-  return { ...record, expiresOn: record.expiresOn, daysLeft, status, canRemind: !remindedRecently }
+  if (daysLeft < 0) status = 'Expired'
+  else if (remindedRecently) status = 'Reminder Sent'
+  return {
+    ...record,
+    expiresOn: record.expiresOn,
+    daysLeft,
+    status,
+    canRemind: !remindedRecently,
+    remindedRecently,
+  }
 }

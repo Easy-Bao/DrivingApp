@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import {
   documentLabel,
+  rejectionGroundsFor,
   toDocumentRecord,
   toExpiringRecord,
   useExpiringDocuments,
@@ -44,7 +45,22 @@ describe('features/documents', () => {
     expect(toExpiringRecord({ ...base, remindedAt: '2026-12-12T00:00:00Z' }, now)).toMatchObject({
       status: 'Reminder Sent',
       canRemind: false,
+      remindedRecently: true,
     })
+    expect(
+      toExpiringRecord(
+        { ...base, expiresOn: '2026-12-10', remindedAt: '2026-12-12T00:00:00Z' },
+        now,
+      ),
+    ).toMatchObject({
+      status: 'Expired',
+      canRemind: false,
+      remindedRecently: true,
+    })
+    expect(rejectionGroundsFor('face_photo')).not.toContain(
+      'Plate number does not match the vehicle',
+    )
+    expect(rejectionGroundsFor('vehicle_registration')).not.toContain('Face is not clearly visible')
     expect(toExpiringRecord({ ...base, remindedAt: '2026-12-01T00:00:00Z' }, now)).toMatchObject({
       status: 'Expiring Soon',
       canRemind: true,

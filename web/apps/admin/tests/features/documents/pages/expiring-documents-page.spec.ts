@@ -42,7 +42,7 @@ describe('ExpiringDocumentsPage', () => {
     expect(wrapper.text()).toContain('Remind All Due (1)')
   })
 
-  it('reminds every due driver at once', async () => {
+  it('reminds every due driver at once after confirmation', async () => {
     installFakeDocumentServer([
       documentPayload({ id: 4, status: 'approved', expires_on: '2026-12-25' }),
       documentPayload({ id: 6, status: 'approved', expires_on: '2026-12-26', driver_id: 41 }),
@@ -51,9 +51,29 @@ describe('ExpiringDocumentsPage', () => {
     await flushPromises()
 
     await button(wrapper, 'Remind All Due')!.trigger('click')
+    await button(wrapper, 'Send reminders')!.trigger('click')
     await flushPromises()
 
     expect(wrapper.text()).toContain('Reminder sent to 2 drivers.')
     expect(button(wrapper, 'Remind All Due')!.attributes('disabled')).toBeDefined()
+  })
+
+  it('keeps an expired document marked Expired even after a reminder is sent', async () => {
+    installFakeDocumentServer([
+      documentPayload({
+        id: 7,
+        status: 'approved',
+        expires_on: '2026-12-10',
+        driver_name: 'Danilo Mendoza',
+      }),
+    ])
+    const wrapper = mount(ExpiringDocumentsPage)
+    await flushPromises()
+
+    await button(wrapper, 'Send Reminder')!.trigger('click')
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('Expired')
+    expect(wrapper.text()).toContain('Reminded')
   })
 })

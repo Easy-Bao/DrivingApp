@@ -16,7 +16,7 @@ import {
   useToast,
   type BadgeTone,
 } from '@/shared'
-import { REJECTION_GROUNDS, useDocumentContent } from '@/features/documents'
+import { DocumentPreviewPane, rejectionGroundsFor, useDocumentContent } from '@/features/documents'
 import {
   pendingDocuments,
   useDriverApplication,
@@ -386,43 +386,15 @@ async function handleReject() {
       @update:open="!$event && closeDocument()"
     >
       <div v-if="viewingDoc" class="space-y-4 text-xs">
-        <div
-          class="bg-neutral-100 border border-neutral-200 p-3 flex flex-col items-center justify-center gap-2 min-h-40 rounded-lg"
-        >
-          <span v-if="preview.loading.value" class="text-neutral-500">Opening document…</span>
-          <div v-else-if="preview.error.value" class="flex flex-col items-center gap-2">
-            <span class="text-rose-700">{{ preview.error.value }}</span>
-            <button
-              type="button"
-              class="px-3 py-1 border border-neutral-300 bg-white text-neutral-800 font-semibold cursor-pointer press"
-              @click="preview.open(viewingDoc.id)"
-            >
-              Retry
-            </button>
-          </div>
-          <template v-else-if="preview.url.value">
-            <iframe
-              v-if="viewingDoc.contentType === 'application/pdf'"
-              :src="preview.url.value"
-              :title="viewingDoc.docType"
-              class="w-full h-80 border border-neutral-200 bg-white rounded-lg"
-            />
-            <img
-              v-else
-              :src="preview.url.value"
-              :alt="`${viewingDoc.docType} from ${application?.applicant ?? 'the driver'}`"
-              class="max-h-80 object-contain border border-neutral-200 bg-white rounded-lg"
-            />
-            <a
-              :href="preview.url.value"
-              target="_blank"
-              rel="noopener"
-              class="text-[11px] font-semibold text-neutral-700 underline"
-            >
-              Open full size
-            </a>
-          </template>
-        </div>
+        <DocumentPreviewPane
+          :url="preview.url.value"
+          :loading="preview.loading.value"
+          :error="preview.error.value"
+          :content-type="viewingDoc.contentType"
+          :title="viewingDoc.docType"
+          :alt="`${viewingDoc.docType} from ${application?.applicant ?? 'the driver'}`"
+          @retry="preview.open(viewingDoc.id)"
+        />
 
         <label
           v-if="viewingDoc.status === 'pending' && viewingDoc.needsExpiry && isActiveAccount"
@@ -551,7 +523,7 @@ async function handleReject() {
           aria-label="Reason for rejection"
           placeholder="Choose a reason..."
           :disabled="submitting"
-          :options="REJECTION_GROUNDS"
+          :options="rejectingDoc ? rejectionGroundsFor(rejectingDoc.type) : []"
         />
         <label
           for="application-rejection-note"

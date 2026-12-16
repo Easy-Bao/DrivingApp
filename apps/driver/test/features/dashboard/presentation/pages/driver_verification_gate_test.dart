@@ -121,7 +121,13 @@ void main() {
 
       expect(find.text('Verify your account'), findsNothing);
       expect(
-        find.text('Upload your missing documents from Account to go online.'),
+        find.text('Upload your missing documents to go online.'),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(
+          const ValueKey<String>('driver-availability-offline-action'),
+        ),
         findsOneWidget,
       );
       await tester.pumpWidget(const SizedBox());

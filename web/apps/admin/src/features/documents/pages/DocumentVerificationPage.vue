@@ -11,12 +11,15 @@ import {
   TablePagination,
   ToastBanner,
   formatTimestamp,
+  parseIsoDateParts,
   todayIsoDate,
   useDataTable,
   useToast,
 } from '@/shared'
 import {
-  REJECTION_GROUNDS,
+  DocumentPreviewPane,
+  isDocumentExpired,
+  rejectionGroundsFor,
   useDocumentContent,
   useVerificationDocuments,
   type DriverDocumentRecord,
@@ -50,7 +53,7 @@ const checklist = reactive<VerificationChecklist>({
   nameMatches: false,
   notEdited: false,
 })
-const minExpiryDate = todayIsoDate()
+const minExpiryDate = ref(todayIsoDate())
 
 const filteredDocs = computed(() => {
   const query = searchQuery.value.trim().toLowerCase()
@@ -76,10 +79,17 @@ const { currentPage, itemsPerPage, paginatedItems } = useDataTable(filteredDocs,
   resetDeps: [searchQuery, docTypeFilter],
 })
 
-const isPdf = computed(() => reviewedDocument.value?.contentType === 'application/pdf')
+const expiryError = computed(() => {
+  if (!reviewedDocument.value?.needsExpiry) return null
+  const trimmed = expiresOn.value.trim()
+  if (!trimmed) return null
+  if (!parseIsoDateParts(trimmed)) return 'Enter a valid expiry date.'
+  if (isDocumentExpired(trimmed)) return 'Expiry date cannot be in the past.'
+  return null
+})
 
 const expiryMissing = computed(
-  () => Boolean(reviewedDocument.value?.needsExpiry) && !expiresOn.value,
+  () => Boolean(reviewedDocument.value?.needsExpiry) && !expiresOn.value.trim(),
 )
 
 const canApprove = computed(
@@ -88,7 +98,12 @@ const canApprove = computed(
     checklist.nameMatches &&
     checklist.notEdited &&
     !expiryMissing.value &&
+    expiryError.value === null &&
     !submitting.value,
+)
+
+const activeRejectionGrounds = computed(() =>
+  reviewedDocument.value ? rejectionGroundsFor(reviewedDocument.value.type) : [],
 )
 
 const rejectionReason = computed(() =>
@@ -101,6 +116,7 @@ function resetFilters() {
 }
 
 function openReview(doc: DriverDocumentRecord) {
+  minExpiryDate.value = todayIsoDate()
   reviewedDocument.value = doc
   rejectingMode.value = false
   rejectionGround.value = ''
@@ -113,6 +129,7 @@ function openReview(doc: DriverDocumentRecord) {
 }
 
 function closeReview() {
+  if (submitting.value) return
   reviewedDocument.value = null
   rejectingMode.value = false
   preview.release()
@@ -124,14 +141,16 @@ async function approveReviewedDocument() {
   try {
     const result = await verifyDocument(
       reviewedDocument.value,
-      reviewedDocument.value.needsExpiry ? expiresOn.value : '',
+      reviewedDocument.value.needsExpiry ? expiresOn.value.trim() : '',
     )
     if (!result.ok) {
       showToast(result.error, 'error')
       return
     }
     showToast(result.message, 'success')
-    closeReview()
+    reviewedDocument.value = null
+    rejectingMode.value = false
+    preview.release()
   } finally {
     submitting.value = false
   }
@@ -147,7 +166,9 @@ async function rejectReviewedDocument() {
       return
     }
     showToast(result.message, 'warning')
-    closeReview()
+    reviewedDocument.value = null
+    rejectingMode.value = false
+    preview.release()
   } finally {
     submitting.value = false
   }
@@ -192,9 +213,17 @@ async function rejectReviewedDocument() {
         <span
           class="px-2.5 py-1.5 bg-neutral-50 border border-neutral-300 text-xs font-semibold text-neutral-800 tabular-nums self-start md:self-auto rounded-lg"
         >
-          Pending Queue: {{ filteredDocs.length }}{{ hasMore ? '+' : '' }}
+          Pending Queue: {{ filteredDocs.length }}{{ hasMore && !hasActiveFilters ? '+' : '' }}
         </span>
       </div>
+
+      <p
+        v-if="hasMore"
+        class="px-4 py-2 text-[11px] text-amber-800 bg-amber-50 border-b border-amber-100"
+      >
+        Showing the oldest {{ pendingDocuments.length }} pending submissions. Search and filters
+        apply to the loaded queue.
+      </p>
 
       <div class="overflow-x-auto">
         <table class="w-full min-w-[820px] text-left text-xs" :aria-busy="loading && !loaded">
@@ -213,7 +242,12 @@ async function rejectReviewedDocument() {
             <tr v-for="doc in paginatedItems" :key="doc.id" class="hover:bg-neutral-50/50">
               <td class="py-3 px-4 font-mono font-bold text-neutral-900">{{ doc.ref }}</td>
               <td class="py-3 px-4">
-                <div class="font-semibold text-neutral-900">{{ doc.driver }}</div>
+                <RouterLink
+                  :to="`/users/driver-applications/${doc.driverId}`"
+                  class="font-semibold text-neutral-900 hover:underline"
+                >
+                  {{ doc.driver }}
+                </RouterLink>
                 <div class="text-[11px] font-mono text-neutral-500">{{ doc.driverPhone }}</div>
               </td>
               <td class="py-3 px-4 font-medium text-neutral-900">{{ doc.docType }}</td>
@@ -237,7 +271,20 @@ async function rejectReviewedDocument() {
             <EmptyTableRow
               v-if="paginatedItems.length === 0"
               :colspan="7"
-              :title="loaded ? 'No documents awaiting verification' : 'Loading documents…'"
+              :title="
+                loaded
+                  ? hasActiveFilters
+                    ? 'No matching documents'
+                    : 'No documents awaiting verification'
+                  : 'Loading documents…'
+              "
+              :description="
+                loaded
+                  ? hasActiveFilters
+                    ? 'Try adjusting your search query or filters.'
+                    : 'New uploads will appear here automatically.'
+                  : ''
+              "
               :show-reset="hasActiveFilters"
               @reset="resetFilters"
             />
@@ -259,62 +306,66 @@ async function rejectReviewedDocument() {
         reviewedDocument ? `${reviewedDocument.driver} · ${reviewedDocument.docType}` : undefined
       "
       size="lg"
+      :dismissible="!submitting"
       close-label="Close"
       @update:open="!$event && closeReview()"
     >
       <div v-if="reviewedDocument" class="space-y-4 text-xs">
         <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-neutral-500">
-          <span
-            >{{ reviewedDocument.driverEmail }} ·
-            {{ reviewedDocument.vehicle || 'No vehicle' }}</span
-          >
-          <span>Submitted {{ formatTimestamp(reviewedDocument.submittedAt) }}</span>
-        </div>
-
-        <div
-          class="bg-neutral-100 border border-neutral-200 p-3 flex flex-col items-center justify-center gap-2 min-h-40 rounded-lg"
-        >
-          <span v-if="preview.loading.value" class="text-neutral-500">Opening document…</span>
-          <span v-else-if="preview.error.value" class="text-rose-700">
-            {{ preview.error.value }}
+          <span>
+            {{ reviewedDocument.driverEmail }} ·
+            {{ reviewedDocument.vehicle || 'No vehicle' }}
           </span>
-          <template v-else-if="preview.url.value">
-            <iframe
-              v-if="isPdf"
-              :src="preview.url.value"
-              :title="reviewedDocument.docType"
-              class="w-full h-80 border border-neutral-200 bg-white rounded-lg"
-            />
-            <img
-              v-else
-              :src="preview.url.value"
-              :alt="`${reviewedDocument.docType} from ${reviewedDocument.driver}`"
-              class="max-h-80 object-contain border border-neutral-200 bg-white rounded-lg"
-            />
-            <a
-              :href="preview.url.value"
-              target="_blank"
-              rel="noopener"
-              class="text-[11px] font-semibold text-neutral-700 underline"
+          <div class="flex items-center gap-3">
+            <span>Submitted {{ formatTimestamp(reviewedDocument.submittedAt) }}</span>
+            <RouterLink
+              :to="`/users/driver-applications/${reviewedDocument.driverId}`"
+              class="font-semibold text-neutral-700 hover:text-neutral-950 underline"
             >
-              Open full size
-            </a>
-          </template>
+              View application
+            </RouterLink>
+          </div>
         </div>
 
+        <DocumentPreviewPane
+          :url="preview.url.value"
+          :loading="preview.loading.value"
+          :error="preview.error.value"
+          :content-type="reviewedDocument.contentType"
+          :title="reviewedDocument.docType"
+          :alt="`${reviewedDocument.docType} from ${reviewedDocument.driver}`"
+          @retry="preview.open(reviewedDocument.id)"
+        />
+
         <div
+          v-if="!rejectingMode"
           class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 bg-neutral-50 border border-neutral-200 p-3 rounded-lg"
         >
           <label class="flex items-center space-x-2 cursor-pointer">
-            <input v-model="checklist.clearScan" type="checkbox" class="accent-neutral-900" />
+            <input
+              v-model="checklist.clearScan"
+              type="checkbox"
+              :disabled="submitting"
+              class="accent-neutral-900"
+            />
             <span class="text-neutral-800">Clear and readable</span>
           </label>
           <label class="flex items-center space-x-2 cursor-pointer">
-            <input v-model="checklist.nameMatches" type="checkbox" class="accent-neutral-900" />
+            <input
+              v-model="checklist.nameMatches"
+              type="checkbox"
+              :disabled="submitting"
+              class="accent-neutral-900"
+            />
             <span class="text-neutral-800">Matches the driver</span>
           </label>
           <label class="flex items-center space-x-2 cursor-pointer">
-            <input v-model="checklist.notEdited" type="checkbox" class="accent-neutral-900" />
+            <input
+              v-model="checklist.notEdited"
+              type="checkbox"
+              :disabled="submitting"
+              class="accent-neutral-900"
+            />
             <span class="text-neutral-800">Original, not edited</span>
           </label>
         </div>
@@ -323,16 +374,24 @@ async function rejectReviewedDocument() {
           v-if="reviewedDocument.needsExpiry && !rejectingMode"
           class="flex flex-col gap-1.5 bg-neutral-50 border border-neutral-200 p-3 rounded-lg"
         >
-          <span class="text-[11px] font-semibold uppercase text-neutral-600">Expiry date</span>
+          <span class="text-[11px] font-semibold uppercase text-neutral-600">
+            Expiry date (required)
+          </span>
           <input
             id="document-expiry"
             v-model="expiresOn"
             type="date"
+            required
             :min="minExpiryDate"
-            class="h-9 px-2 border border-neutral-300 rounded-lg bg-white text-neutral-900"
+            :disabled="submitting"
+            class="h-9 px-2 border border-neutral-300 rounded-lg bg-white text-neutral-900 disabled:bg-neutral-100"
           />
-          <span class="text-[11px] text-neutral-500">
-            As printed on the document. Drivers get a reminder 14 days before it.
+          <span v-if="expiryError" role="alert" class="text-[11px] text-rose-700">
+            {{ expiryError }}
+          </span>
+          <span v-else class="text-[11px] text-neutral-500">
+            As printed on the document. Drivers can be reminded from the Expiring queue 14 days
+            before expiry.
           </span>
         </label>
 
@@ -345,17 +404,25 @@ async function rejectReviewedDocument() {
             v-model="rejectionGround"
             aria-label="Reason for rejection"
             placeholder="Choose a reason..."
-            :options="REJECTION_GROUNDS"
+            :disabled="submitting"
+            :options="activeRejectionGrounds"
           />
+          <label for="rejection-note" class="block text-[11px] font-medium text-rose-900">
+            Additional details (optional)
+          </label>
           <textarea
             id="rejection-note"
             v-model="rejectionNote"
             rows="2"
             maxlength="300"
+            :disabled="submitting"
             placeholder="Add details for the driver (optional)"
-            class="w-full px-2 py-1.5 border border-rose-200 rounded-lg bg-white text-neutral-900"
+            class="w-full px-2 py-1.5 border border-rose-200 rounded-lg bg-white text-neutral-900 disabled:bg-neutral-100"
           />
-          <p class="text-[11px] text-rose-900/80">The driver sees this reason.</p>
+          <div class="flex items-center justify-between text-[11px] text-rose-900/80">
+            <span>The driver sees this reason on their Documents screen.</span>
+            <span class="tabular-nums">{{ rejectionNote.length }}/300</span>
+          </div>
         </div>
       </div>
 
@@ -364,7 +431,8 @@ async function rejectReviewedDocument() {
           <button
             v-if="!rejectingMode"
             type="button"
-            class="px-3 py-2 border border-rose-300 text-rose-700 hover:bg-rose-50 text-xs font-semibold cursor-pointer"
+            :disabled="submitting"
+            class="px-3 py-2 border border-rose-300 text-rose-700 hover:bg-rose-50 disabled:opacity-40 text-xs font-semibold cursor-pointer press"
             @click="rejectingMode = true"
           >
             Reject Document
@@ -372,7 +440,8 @@ async function rejectReviewedDocument() {
           <button
             v-else
             type="button"
-            class="px-3 py-2 border border-neutral-300 text-neutral-700 hover:bg-neutral-50 text-xs font-semibold cursor-pointer"
+            :disabled="submitting"
+            class="px-3 py-2 border border-neutral-300 text-neutral-700 hover:bg-neutral-50 disabled:opacity-40 text-xs font-semibold cursor-pointer press"
             @click="rejectingMode = false"
           >
             Back to Approval
@@ -381,7 +450,8 @@ async function rejectReviewedDocument() {
           <div class="flex items-center gap-2">
             <button
               type="button"
-              class="px-3 py-2 bg-white border border-neutral-300 text-neutral-700 text-xs font-semibold cursor-pointer press"
+              :disabled="submitting"
+              class="px-3 py-2 bg-white border border-neutral-300 text-neutral-700 disabled:opacity-40 text-xs font-semibold cursor-pointer press"
               @click="closeReview"
             >
               Cancel
@@ -390,7 +460,7 @@ async function rejectReviewedDocument() {
               v-if="rejectingMode"
               type="button"
               :disabled="!rejectionReason || submitting"
-              class="px-4 py-2 bg-rose-600 hover:bg-rose-700 disabled:opacity-40 text-white text-xs font-semibold cursor-pointer"
+              class="px-4 py-2 bg-rose-600 hover:bg-rose-700 disabled:opacity-40 text-white text-xs font-semibold cursor-pointer press"
               @click="rejectReviewedDocument"
             >
               {{ submitting ? 'Rejecting…' : 'Confirm Rejection' }}

@@ -14,10 +14,16 @@ import {
   useDataTable,
   useToast,
 } from '@/shared'
-import { useRejectedDocuments, type DriverDocumentRecord } from '@/features/documents'
+import {
+  DocumentPreviewPane,
+  useDocumentContent,
+  useRejectedDocuments,
+  type DriverDocumentRecord,
+} from '@/features/documents'
 
-const { rejectedDocuments, loaded, loading, error, refresh, reopenDocument } =
+const { rejectedDocuments, hasMore, loaded, loading, error, refresh, reopenDocument } =
   useRejectedDocuments()
+const preview = useDocumentContent()
 
 const searchQuery = ref('')
 const resubmissionFilter = ref<'ALL' | 'RESUBMITTED' | 'AWAITING'>('ALL')
@@ -58,16 +64,36 @@ function reviewerLabel(doc: DriverDocumentRecord): string {
   return doc.reviewerName || 'Automatic'
 }
 
-async function handleReopen(doc: DriverDocumentRecord) {
-  reopening.value = true
-  const result = await reopenDocument(doc)
-  reopening.value = false
-  if (!result.ok) {
-    showToast(result.error, 'error')
-    return
-  }
-  showToast(result.message, 'success')
+function isAutomaticInvalidation(doc: DriverDocumentRecord): boolean {
+  return !doc.reviewerName
+}
+
+function openInspect(doc: DriverDocumentRecord) {
+  reviewedDocument.value = doc
+  void preview.open(doc.id)
+}
+
+function closeInspect() {
+  if (reopening.value) return
   reviewedDocument.value = null
+  preview.release()
+}
+
+async function handleReopen(doc: DriverDocumentRecord) {
+  if (reopening.value) return
+  reopening.value = true
+  try {
+    const result = await reopenDocument(doc)
+    if (!result.ok) {
+      showToast(result.error, 'error')
+      return
+    }
+    showToast(result.message, 'success')
+    reviewedDocument.value = null
+    preview.release()
+  } finally {
+    reopening.value = false
+  }
 }
 </script>
 
@@ -107,9 +133,17 @@ async function handleReopen(doc: DriverDocumentRecord) {
         <span
           class="px-2.5 py-1.5 bg-neutral-50 border border-neutral-300 text-xs font-semibold text-neutral-800 tabular-nums self-start md:self-auto rounded-lg"
         >
-          Rejected: {{ filteredRejected.length }}
+          Rejected: {{ filteredRejected.length }}{{ hasMore && !hasActiveFilters ? '+' : '' }}
         </span>
       </div>
+
+      <p
+        v-if="hasMore"
+        class="px-4 py-2 text-[11px] text-amber-800 bg-amber-50 border-b border-amber-100"
+      >
+        Showing the latest {{ rejectedDocuments.length }} rejected uploads. Search and filters apply
+        to the loaded list.
+      </p>
 
       <div class="overflow-x-auto">
         <table class="w-full min-w-[820px] text-left text-xs" :aria-busy="loading && !loaded">
@@ -128,7 +162,12 @@ async function handleReopen(doc: DriverDocumentRecord) {
             <tr v-for="doc in paginatedItems" :key="doc.id" class="hover:bg-neutral-50/50">
               <td class="py-3 px-4 font-mono font-bold text-neutral-900">{{ doc.ref }}</td>
               <td class="py-3 px-4">
-                <div class="font-semibold text-neutral-900">{{ doc.driver }}</div>
+                <RouterLink
+                  :to="`/users/driver-applications/${doc.driverId}`"
+                  class="font-semibold text-neutral-900 hover:underline"
+                >
+                  {{ doc.driver }}
+                </RouterLink>
                 <div class="text-[11px] font-mono text-neutral-500">{{ doc.driverPhone }}</div>
               </td>
               <td class="py-3 px-4 font-medium text-neutral-900">{{ doc.docType }}</td>
@@ -151,7 +190,7 @@ async function handleReopen(doc: DriverDocumentRecord) {
                 <button
                   type="button"
                   class="px-3 py-1.5 border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-900 text-xs font-semibold cursor-pointer press"
-                  @click="reviewedDocument = doc"
+                  @click="openInspect(doc)"
                 >
                   Inspect
                 </button>
@@ -160,7 +199,20 @@ async function handleReopen(doc: DriverDocumentRecord) {
             <EmptyTableRow
               v-if="paginatedItems.length === 0"
               :colspan="7"
-              :title="loaded ? 'No rejected documents' : 'Loading documents…'"
+              :title="
+                loaded
+                  ? hasActiveFilters
+                    ? 'No matching rejected documents'
+                    : 'No rejected documents'
+                  : 'Loading documents…'
+              "
+              :description="
+                loaded
+                  ? hasActiveFilters
+                    ? 'Try adjusting your search query or filters.'
+                    : 'Rejected uploads and their reasons will appear here.'
+                  : ''
+              "
               :show-reset="hasActiveFilters"
               @reset="resetFilters"
             />
@@ -181,11 +233,21 @@ async function handleReopen(doc: DriverDocumentRecord) {
       :subtitle="
         reviewedDocument ? `${reviewedDocument.driver} · ${reviewedDocument.docType}` : undefined
       "
-      size="md"
+      size="lg"
+      :dismissible="!reopening"
       close-label="Close"
-      @update:open="!$event && (reviewedDocument = null)"
+      @update:open="!$event && closeInspect()"
     >
       <div v-if="reviewedDocument" class="space-y-3 text-xs">
+        <DocumentPreviewPane
+          :url="preview.url.value"
+          :loading="preview.loading.value"
+          :error="preview.error.value"
+          :content-type="reviewedDocument.contentType"
+          :title="reviewedDocument.docType"
+          :alt="`${reviewedDocument.docType} from ${reviewedDocument.driver}`"
+          @retry="preview.open(reviewedDocument.id)"
+        />
         <div class="p-3 bg-neutral-50 border border-neutral-200 space-y-1 rounded-lg">
           <div class="text-[11px] font-semibold uppercase text-neutral-500">Rejection Reason</div>
           <p class="text-neutral-900 font-medium">
@@ -207,18 +269,30 @@ async function handleReopen(doc: DriverDocumentRecord) {
         <p v-if="reviewedDocument.replaced" class="text-[11px] text-neutral-500">
           The driver has uploaded a newer copy. Review it from Verification.
         </p>
+        <p
+          v-else-if="isAutomaticInvalidation(reviewedDocument)"
+          class="text-[11px] text-neutral-500"
+        >
+          Invalidated automatically when vehicle details changed. The driver must upload updated
+          vehicle papers.
+        </p>
       </div>
 
       <template #footer>
         <button
           type="button"
-          class="px-3 py-2 border border-neutral-300 text-neutral-700 text-xs font-semibold cursor-pointer"
-          @click="reviewedDocument = null"
+          :disabled="reopening"
+          class="px-3 py-2 border border-neutral-300 text-neutral-700 disabled:opacity-40 text-xs font-semibold cursor-pointer"
+          @click="closeInspect"
         >
           Close
         </button>
         <button
-          v-if="reviewedDocument && !reviewedDocument.replaced"
+          v-if="
+            reviewedDocument &&
+            !reviewedDocument.replaced &&
+            !isAutomaticInvalidation(reviewedDocument)
+          "
           type="button"
           :disabled="reopening"
           class="px-4 py-2 bg-neutral-900 hover:bg-neutral-800 disabled:opacity-40 text-white text-xs font-semibold cursor-pointer press"

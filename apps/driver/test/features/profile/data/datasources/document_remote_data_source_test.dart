@@ -85,4 +85,50 @@ void main() {
     );
     expect(summary.latest, hasLength(1));
   });
+
+  test(
+    'parses rejection reasons and expiry dates from status responses',
+    () async {
+      final dio = _MockDio();
+      final dataSource = DocumentRemoteDataSourceImpl(dio);
+      when(() => dio.get<Map<String, dynamic>>(any())).thenAnswer(
+        (_) async => Response<Map<String, dynamic>>(
+          requestOptions: RequestOptions(
+            path: '/api/v1/drivers/me/documents/status',
+          ),
+          statusCode: 200,
+          data: const <String, dynamic>{
+            'verified': false,
+            'documents': <Map<String, dynamic>>[
+              {
+                'id': 10,
+                'document_type': 'driver_license',
+                'status': 'rejected',
+                'content_type': 'image/jpeg',
+                'rejection_reason': 'Photo is blurry or hard to read',
+              },
+              {
+                'id': 11,
+                'document_type': 'vehicle_registration',
+                'status': 'approved',
+                'content_type': 'image/png',
+                'expires_on': '2027-08-15',
+              },
+            ],
+          },
+        ),
+      );
+
+      final summary = await dataSource.fetchStatus();
+
+      expect(
+        summary.latest[DriverDocumentType.driverLicense]?.rejectionReason,
+        'Photo is blurry or hard to read',
+      );
+      expect(
+        summary.latest[DriverDocumentType.vehicleRegistration]?.expiresOn,
+        '2027-08-15',
+      );
+    },
+  );
 }

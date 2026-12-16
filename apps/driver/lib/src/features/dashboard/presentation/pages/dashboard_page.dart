@@ -1030,6 +1030,9 @@ class _DashboardPageState extends State<DashboardPage>
                               await Future.wait([
                                 BlocProvider.of<DashboardCubit>(context)
                                     .loadStats(),
+                                BlocProvider.of<DriverVerificationCubit>(
+                                  context,
+                                ).load(),
                                 _loadActiveTrips(),
                               ]);
                             },
@@ -1127,15 +1130,16 @@ class _DashboardPageState extends State<DashboardPage>
     final locationReady = context.select<LocationAccessCubit, bool>(
       (cubit) => cubit.state is LocationAccessReady,
     );
-    final verificationMessage = context
-        .select<DriverVerificationCubit, String?>(
-          (cubit) => switch (cubit.state) {
-            DriverVerification.needsDocuments =>
-              'Upload your missing documents from Account to go online.',
-            DriverVerification.underReview => 'Your documents are under review. You can go online once they are approved.',
-            DriverVerification.unknown || DriverVerification.verified => null,
-          },
+    final verification = context
+        .select<DriverVerificationCubit, DriverVerification>(
+          (cubit) => cubit.state,
         );
+    final verificationMessage = switch (verification) {
+      DriverVerification.needsDocuments =>
+        'Upload your missing documents to go online.',
+      DriverVerification.underReview => 'Your documents are under review. You can go online once they are approved.',
+      DriverVerification.unknown || DriverVerification.verified => null,
+    };
     final awaitingApproval = verificationMessage != null;
     final canGoOnline = locationReady && !awaitingApproval;
     return AvailabilityCard(
@@ -1144,6 +1148,12 @@ class _DashboardPageState extends State<DashboardPage>
       hasActiveRide: state.activeRide != null,
       statusPulse: _pulseAnimationController,
       offlineMessage: verificationMessage,
+      offlineActionLabel: verification == DriverVerification.needsDocuments
+          ? 'Upload documents'
+          : null,
+      onOfflineAction: verification == DriverVerification.needsDocuments
+          ? () => unawaited(const DriverDocumentsRoute().push<void>(context))
+          : null,
       onChanged: (canGoOnline || isOnline)
           ? (value) => unawaited(_toggleOnline(context, value))
           : null,

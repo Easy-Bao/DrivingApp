@@ -28,6 +28,10 @@ class DriverVerificationCubit extends Cubit<DriverVerification> {
     }
   }
 
+  void syncSummary(DriverDocumentSummary summary) {
+    if (!isClosed) emit(_verificationOf(summary));
+  }
+
   void reset() {
     if (!isClosed) emit(DriverVerification.unknown);
   }

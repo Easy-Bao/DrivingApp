@@ -3,6 +3,9 @@ import type { AuditActorRole, AuditEntry, AuditTone } from '@/features/audit/typ
 
 const ACTION_LABELS: Record<string, string> = {
   'document.reviewed': 'Reviewed a document',
+  'document.reopened': 'Reopened a rejected document',
+  'document.expiry_reminded': 'Sent a document expiry reminder',
+  'document.expiry_reminders_sent': 'Sent due document expiry reminders',
   'trip.cancellation_reviewed': 'Reviewed a cancellation',
   'safety_report.reviewed': 'Reviewed a safety report',
   'emergency.resolved': 'Resolved an SOS alert',

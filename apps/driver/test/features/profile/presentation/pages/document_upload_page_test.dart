@@ -439,6 +439,93 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('driver-documents-continue')));
     expect(continued, isTrue);
   });
+
+  testWidgets(
+    'displays the rejection reason and expiry notice for selected documents',
+    (tester) async {
+      final cubit = DocumentUploadCubit(
+        _FakeDocumentRepository(
+          documents: const <DriverDocument>[
+            DriverDocument(
+              id: 1,
+              type: DriverDocumentType.driverLicense,
+              status: DriverDocumentStatus.approved,
+              contentType: 'image/jpeg',
+              expiresOn: '2029-08-15',
+            ),
+            DriverDocument(
+              id: 2,
+              type: DriverDocumentType.vehicleRegistration,
+              status: DriverDocumentStatus.rejected,
+              contentType: 'image/jpeg',
+              rejectionReason: 'Plate number does not match the vehicle',
+            ),
+          ],
+        ),
+      );
+      addTearDown(cubit.close);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.main,
+          home: BlocProvider.value(
+            value: cubit,
+            child: const DocumentUploadPage(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text('Plate number does not match the vehicle'),
+        findsOneWidget,
+      );
+
+      await tester.tap(
+        find.byKey(const ValueKey<String>('driver-document-type-license')),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Expires 2029-08-15'), findsOneWidget);
+    },
+  );
+
+  testWidgets('allows clearing a selected draft photo', (tester) async {
+    final cubit = DocumentUploadCubit(_FakeDocumentRepository());
+    addTearDown(cubit.close);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.main,
+        home: BlocProvider.value(
+          value: cubit,
+          child: DocumentUploadPage(
+            pickPhoto: () async => _CountingXFile(_pngBytes),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await _tapChoosePhoto(tester);
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('driver-document-photo-preview')),
+      findsOneWidget,
+    );
+
+    final clearButton = find.byKey(
+      const ValueKey<String>('driver-document-clear-photo'),
+    );
+    await tester.ensureVisible(clearButton);
+    await tester.tap(clearButton);
+    await tester.pumpAndSettle();
+
+    expect(
+      find.byKey(const ValueKey('driver-document-photo-preview')),
+      findsNothing,
+    );
+  });
 }
 
 Future<void> _tapChoosePhoto(WidgetTester tester) async {
