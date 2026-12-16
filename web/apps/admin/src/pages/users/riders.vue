@@ -20,7 +20,7 @@ import {
 } from '@/shared'
 import { useRiders, type RiderRecord, type RiderStanding } from '@/features/users'
 
-const { riders, hasMore, loaded, loading, error, refresh, suspendRider, reinstateRider } =
+const { riders, hasMore, loaded, loading, error, refresh, suspendRider, reactivateRider } =
   useRiders()
 const submitting = ref(false)
 
@@ -87,7 +87,7 @@ async function confirmStandingUpdate() {
   try {
     const result =
       target.standing === 'Suspended'
-        ? await reinstateRider(target)
+        ? await reactivateRider(target)
         : await suspendRider(target, statusReason.value)
 
     if (!result.ok) {

@@ -28,7 +28,7 @@ export function useRiders() {
     return { ok: true, message: `${rider.name} is suspended and signed out.` }
   }
 
-  async function reinstateRider(rider: RiderRecord): Promise<AccountActionResult> {
+  async function reactivateRider(rider: RiderRecord): Promise<AccountActionResult> {
     const attempt = await attemptAction(
       () => reactivateAccount('riders', rider.riderId),
       'Unable to reinstate this rider. Try again.',
@@ -46,6 +46,6 @@ export function useRiders() {
     error: resource.error,
     refresh: resource.refresh,
     suspendRider,
-    reinstateRider,
+    reactivateRider,
   }
 }

@@ -29,7 +29,7 @@ describe('features/users domain & composables', () => {
   it('requires a reason before suspending drivers and riders', async () => {
     installFakeAccountsServer({ drivers: [driverPayload()], riders: [riderPayload()] })
     const { drivers, refresh: refreshDrivers, suspendDriver, reactivateDriver } = useDrivers()
-    const { riders, refresh: refreshRiders, suspendRider, reinstateRider } = useRiders()
+    const { riders, refresh: refreshRiders, suspendRider, reactivateRider } = useRiders()
     await Promise.all([refreshDrivers(), refreshRiders()])
 
     const driver = drivers.value[0]!
@@ -41,7 +41,7 @@ describe('features/users domain & composables', () => {
 
     expect((await suspendRider(riders.value[0]!, 'Chargeback')).ok).toBe(true)
     expect(riders.value[0]?.standing).toBe('Suspended')
-    expect((await reinstateRider(riders.value[0]!)).ok).toBe(true)
+    expect((await reactivateRider(riders.value[0]!)).ok).toBe(true)
     expect(riders.value[0]?.standing).toBe('Active')
   })
 

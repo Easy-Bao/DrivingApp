@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { useReviewModeration, type ReviewAbout, type ReviewRecord } from '@/features/support'
+import { useReviews, type ReviewAbout, type ReviewRecord } from '@/features/support'
 import {
   BaseSelect,
   ConfirmDialog,
@@ -19,7 +19,7 @@ import {
 type ReviewFilter = 'all' | 'comments' | 'low' | 'hidden'
 
 const { reviews, hasMore, loaded, loading, error, refresh, hideComment, restoreComment } =
-  useReviewModeration()
+  useReviews()
 
 const searchQuery = ref('')
 const aboutFilter = ref<'all' | ReviewAbout>('all')

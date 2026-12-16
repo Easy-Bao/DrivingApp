@@ -16,17 +16,18 @@ import {
 } from '@/shared'
 import { useRejectedDocuments, type DriverDocumentRecord } from '@/features/documents'
 
-const { rejectedDocs, loaded, loading, error, refresh, reopenDocument } = useRejectedDocuments()
+const { rejectedDocuments, loaded, loading, error, refresh, reopenDocument } =
+  useRejectedDocuments()
 
 const searchQuery = ref('')
 const resubmissionFilter = ref<'ALL' | 'RESUBMITTED' | 'AWAITING'>('ALL')
-const inspectingDoc = ref<DriverDocumentRecord | null>(null)
+const reviewedDocument = ref<DriverDocumentRecord | null>(null)
 const reopening = ref(false)
 const { message: toastMessage, tone: toastTone, showToast, dismissToast } = useToast('success')
 
 const filteredRejected = computed(() => {
   const query = searchQuery.value.trim().toLowerCase()
-  return rejectedDocs.value.filter((documentRecord) => {
+  return rejectedDocuments.value.filter((documentRecord) => {
     if (resubmissionFilter.value === 'RESUBMITTED' && !documentRecord.replaced) return false
     if (resubmissionFilter.value === 'AWAITING' && documentRecord.replaced) return false
     if (!query) return true
@@ -66,7 +67,7 @@ async function handleReopen(doc: DriverDocumentRecord) {
     return
   }
   showToast(result.message, 'success')
-  inspectingDoc.value = null
+  reviewedDocument.value = null
 }
 </script>
 
@@ -150,7 +151,7 @@ async function handleReopen(doc: DriverDocumentRecord) {
                 <button
                   type="button"
                   class="px-3 py-1.5 border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-900 text-xs font-semibold cursor-pointer press"
-                  @click="inspectingDoc = doc"
+                  @click="reviewedDocument = doc"
                 >
                   Inspect
                 </button>
@@ -175,33 +176,35 @@ async function handleReopen(doc: DriverDocumentRecord) {
     </div>
 
     <ModalDialog
-      :open="Boolean(inspectingDoc)"
-      :title="inspectingDoc ? `Rejection Details · ${inspectingDoc.ref}` : ''"
-      :subtitle="inspectingDoc ? `${inspectingDoc.driver} · ${inspectingDoc.docType}` : undefined"
+      :open="Boolean(reviewedDocument)"
+      :title="reviewedDocument ? `Rejection Details · ${reviewedDocument.ref}` : ''"
+      :subtitle="
+        reviewedDocument ? `${reviewedDocument.driver} · ${reviewedDocument.docType}` : undefined
+      "
       size="md"
       close-label="Close"
-      @update:open="!$event && (inspectingDoc = null)"
+      @update:open="!$event && (reviewedDocument = null)"
     >
-      <div v-if="inspectingDoc" class="space-y-3 text-xs">
+      <div v-if="reviewedDocument" class="space-y-3 text-xs">
         <div class="p-3 bg-neutral-50 border border-neutral-200 space-y-1 rounded-lg">
           <div class="text-[11px] font-semibold uppercase text-neutral-500">Rejection Reason</div>
           <p class="text-neutral-900 font-medium">
-            {{ inspectingDoc.rejectionReason || 'No reason recorded' }}
+            {{ reviewedDocument.rejectionReason || 'No reason recorded' }}
           </p>
         </div>
         <div class="grid grid-cols-2 gap-3 bg-neutral-50 border border-neutral-200 p-3 rounded-lg">
           <div>
             <div class="text-[11px] text-neutral-500">Reviewed By</div>
-            <div class="font-semibold text-neutral-900">{{ reviewerLabel(inspectingDoc) }}</div>
+            <div class="font-semibold text-neutral-900">{{ reviewerLabel(reviewedDocument) }}</div>
           </div>
           <div>
             <div class="text-[11px] text-neutral-500">Timestamp</div>
             <div class="font-semibold text-neutral-900">
-              {{ formatTimestamp(inspectingDoc.reviewedAt) }}
+              {{ formatTimestamp(reviewedDocument.reviewedAt) }}
             </div>
           </div>
         </div>
-        <p v-if="inspectingDoc.replaced" class="text-[11px] text-neutral-500">
+        <p v-if="reviewedDocument.replaced" class="text-[11px] text-neutral-500">
           The driver has uploaded a newer copy. Review it from Verification.
         </p>
       </div>
@@ -210,16 +213,16 @@ async function handleReopen(doc: DriverDocumentRecord) {
         <button
           type="button"
           class="px-3 py-2 border border-neutral-300 text-neutral-700 text-xs font-semibold cursor-pointer"
-          @click="inspectingDoc = null"
+          @click="reviewedDocument = null"
         >
           Close
         </button>
         <button
-          v-if="inspectingDoc && !inspectingDoc.replaced"
+          v-if="reviewedDocument && !reviewedDocument.replaced"
           type="button"
           :disabled="reopening"
           class="px-4 py-2 bg-neutral-900 hover:bg-neutral-800 disabled:opacity-40 text-white text-xs font-semibold cursor-pointer press"
-          @click="handleReopen(inspectingDoc)"
+          @click="handleReopen(reviewedDocument)"
         >
           {{ reopening ? 'Reopening…' : 'Reopen for Verification' }}
         </button>

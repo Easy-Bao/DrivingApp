@@ -33,7 +33,8 @@ const settlementId = computed(() => {
   const match = /^(?:STL-)?(\d+)$/i.exec(routeId.value ?? '')
   return match ? Number(match[1]) : null
 })
-const { record, loading, loaded, error, notFound, reload, resolve } = useSettlement(settlementId)
+const { record, loading, loaded, error, notFound, refresh, resolveSettlement } =
+  useSettlement(settlementId)
 const { refresh: refreshSettlements } = useSettlements()
 
 const { message: toastMessage, tone: toastTone, showToast, dismissToast } = useToast('success')
@@ -58,7 +59,7 @@ async function submitResolution() {
   if (!record.value || !resolution || submitting.value) return
   submitting.value = true
   try {
-    const result = await resolve(resolution, resolutionNote.value)
+    const result = await resolveSettlement(resolution, resolutionNote.value)
     if (!result.ok) {
       showToast(result.error, 'warning')
       return
@@ -97,7 +98,7 @@ async function submitResolution() {
       </button>
     </div>
 
-    <LoadErrorBanner v-else-if="!record" :message="error" :retrying="loading" @retry="reload()" />
+    <LoadErrorBanner v-else-if="!record" :message="error" :retrying="loading" @retry="refresh()" />
 
     <template v-else>
       <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
@@ -139,7 +140,7 @@ async function submitResolution() {
       </div>
 
       <ToastBanner :message="toastMessage" :tone="toastTone" @dismiss="dismissToast" />
-      <LoadErrorBanner :message="error" :retrying="loading" @retry="reload()" />
+      <LoadErrorBanner :message="error" :retrying="loading" @retry="refresh()" />
 
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div class="bg-white border border-neutral-200 p-5 space-y-3 rounded-xl shadow-card">

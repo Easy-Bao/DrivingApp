@@ -133,7 +133,10 @@ export function useSettlement(settlementId: Ref<number | null>) {
     { immediate: true },
   )
 
-  async function resolve(resolution: SettlementResolution, note: string): Promise<ActionResult> {
+  async function resolveSettlement(
+    resolution: SettlementResolution,
+    note: string,
+  ): Promise<ActionResult> {
     if (!record.value) return actionFailure('This settlement was not found.')
     const result = await submitResolution(record.value, resolution, note)
     if (result.ok && settlementId.value !== null) await load(settlementId.value)
@@ -146,7 +149,7 @@ export function useSettlement(settlementId: Ref<number | null>) {
     loaded,
     error,
     notFound,
-    reload: () => (settlementId.value !== null ? load(settlementId.value) : Promise.resolve()),
-    resolve,
+    refresh: () => (settlementId.value !== null ? load(settlementId.value) : Promise.resolve()),
+    resolveSettlement,
   }
 }

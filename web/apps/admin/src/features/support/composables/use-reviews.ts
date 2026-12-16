@@ -10,7 +10,7 @@ import { actionFailure, attemptAction, useSharedLiveResource, type ActionResult 
 
 export const REVIEWS_REFRESH_MS = 60_000
 
-export function useReviewModeration() {
+export function useReviews() {
   const resource = useSharedLiveResource('reviews', fetchReviews, {
     intervalMs: REVIEWS_REFRESH_MS,
     fallbackError: 'Unable to load reviews. Check your connection and try again.',

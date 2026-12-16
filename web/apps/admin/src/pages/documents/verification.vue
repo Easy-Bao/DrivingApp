@@ -23,15 +23,23 @@ import {
   type VerificationChecklist,
 } from '@/features/documents'
 
-const { pendingDocs, hasMore, loaded, loading, error, refresh, verifyDocument, rejectDocument } =
-  useVerificationDocuments()
+const {
+  pendingDocuments,
+  hasMore,
+  loaded,
+  loading,
+  error,
+  refresh,
+  verifyDocument,
+  rejectDocument,
+} = useVerificationDocuments()
 const preview = useDocumentContent()
 
 const searchQuery = ref('')
 const docTypeFilter = ref('ALL')
 const { message: toastMessage, tone: toastTone, showToast, dismissToast } = useToast('success')
 
-const inspectingDoc = ref<DriverDocumentRecord | null>(null)
+const reviewedDocument = ref<DriverDocumentRecord | null>(null)
 const rejectingMode = ref(false)
 const rejectionGround = ref('')
 const rejectionNote = ref('')
@@ -46,7 +54,7 @@ const minExpiryDate = todayIsoDate()
 
 const filteredDocs = computed(() => {
   const query = searchQuery.value.trim().toLowerCase()
-  return pendingDocs.value.filter((documentRecord) => {
+  return pendingDocuments.value.filter((documentRecord) => {
     if (docTypeFilter.value !== 'ALL' && documentRecord.type !== docTypeFilter.value) return false
     if (!query) return true
     return (
@@ -68,9 +76,11 @@ const { currentPage, itemsPerPage, paginatedItems } = useDataTable(filteredDocs,
   resetDeps: [searchQuery, docTypeFilter],
 })
 
-const isPdf = computed(() => inspectingDoc.value?.contentType === 'application/pdf')
+const isPdf = computed(() => reviewedDocument.value?.contentType === 'application/pdf')
 
-const expiryMissing = computed(() => Boolean(inspectingDoc.value?.needsExpiry) && !expiresOn.value)
+const expiryMissing = computed(
+  () => Boolean(reviewedDocument.value?.needsExpiry) && !expiresOn.value,
+)
 
 const canApprove = computed(
   () =>
@@ -91,7 +101,7 @@ function resetFilters() {
 }
 
 function openReview(doc: DriverDocumentRecord) {
-  inspectingDoc.value = doc
+  reviewedDocument.value = doc
   rejectingMode.value = false
   rejectionGround.value = ''
   rejectionNote.value = ''
@@ -103,18 +113,18 @@ function openReview(doc: DriverDocumentRecord) {
 }
 
 function closeReview() {
-  inspectingDoc.value = null
+  reviewedDocument.value = null
   rejectingMode.value = false
   preview.release()
 }
 
-async function approveCurrent() {
-  if (!inspectingDoc.value || !canApprove.value) return
+async function approveReviewedDocument() {
+  if (!reviewedDocument.value || !canApprove.value) return
   submitting.value = true
   try {
     const result = await verifyDocument(
-      inspectingDoc.value,
-      inspectingDoc.value.needsExpiry ? expiresOn.value : '',
+      reviewedDocument.value,
+      reviewedDocument.value.needsExpiry ? expiresOn.value : '',
     )
     if (!result.ok) {
       showToast(result.error, 'error')
@@ -127,11 +137,11 @@ async function approveCurrent() {
   }
 }
 
-async function rejectCurrent() {
-  if (!inspectingDoc.value || !rejectionReason.value || submitting.value) return
+async function rejectReviewedDocument() {
+  if (!reviewedDocument.value || !rejectionReason.value || submitting.value) return
   submitting.value = true
   try {
-    const result = await rejectDocument(inspectingDoc.value, rejectionReason.value)
+    const result = await rejectDocument(reviewedDocument.value, rejectionReason.value)
     if (!result.ok) {
       showToast(result.error, 'error')
       return
@@ -243,17 +253,22 @@ async function rejectCurrent() {
     </div>
 
     <ModalDialog
-      :open="Boolean(inspectingDoc)"
-      :title="inspectingDoc ? `Document Review · ${inspectingDoc.ref}` : ''"
-      :subtitle="inspectingDoc ? `${inspectingDoc.driver} · ${inspectingDoc.docType}` : undefined"
+      :open="Boolean(reviewedDocument)"
+      :title="reviewedDocument ? `Document Review · ${reviewedDocument.ref}` : ''"
+      :subtitle="
+        reviewedDocument ? `${reviewedDocument.driver} · ${reviewedDocument.docType}` : undefined
+      "
       size="lg"
       close-label="Close"
       @update:open="!$event && closeReview()"
     >
-      <div v-if="inspectingDoc" class="space-y-4 text-xs">
+      <div v-if="reviewedDocument" class="space-y-4 text-xs">
         <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-neutral-500">
-          <span>{{ inspectingDoc.driverEmail }} · {{ inspectingDoc.vehicle || 'No vehicle' }}</span>
-          <span>Submitted {{ formatTimestamp(inspectingDoc.submittedAt) }}</span>
+          <span
+            >{{ reviewedDocument.driverEmail }} ·
+            {{ reviewedDocument.vehicle || 'No vehicle' }}</span
+          >
+          <span>Submitted {{ formatTimestamp(reviewedDocument.submittedAt) }}</span>
         </div>
 
         <div
@@ -267,13 +282,13 @@ async function rejectCurrent() {
             <iframe
               v-if="isPdf"
               :src="preview.url.value"
-              :title="inspectingDoc.docType"
+              :title="reviewedDocument.docType"
               class="w-full h-80 border border-neutral-200 bg-white rounded-lg"
             />
             <img
               v-else
               :src="preview.url.value"
-              :alt="`${inspectingDoc.docType} from ${inspectingDoc.driver}`"
+              :alt="`${reviewedDocument.docType} from ${reviewedDocument.driver}`"
               class="max-h-80 object-contain border border-neutral-200 bg-white rounded-lg"
             />
             <a
@@ -305,7 +320,7 @@ async function rejectCurrent() {
         </div>
 
         <label
-          v-if="inspectingDoc.needsExpiry && !rejectingMode"
+          v-if="reviewedDocument.needsExpiry && !rejectingMode"
           class="flex flex-col gap-1.5 bg-neutral-50 border border-neutral-200 p-3 rounded-lg"
         >
           <span class="text-[11px] font-semibold uppercase text-neutral-600">Expiry date</span>
@@ -376,7 +391,7 @@ async function rejectCurrent() {
               type="button"
               :disabled="!rejectionReason || submitting"
               class="px-4 py-2 bg-rose-600 hover:bg-rose-700 disabled:opacity-40 text-white text-xs font-semibold cursor-pointer"
-              @click="rejectCurrent"
+              @click="rejectReviewedDocument"
             >
               {{ submitting ? 'Rejecting…' : 'Confirm Rejection' }}
             </button>
@@ -385,7 +400,7 @@ async function rejectCurrent() {
               type="button"
               :disabled="!canApprove"
               class="px-4 py-2 bg-neutral-900 hover:bg-neutral-800 disabled:opacity-40 text-white text-xs font-semibold cursor-pointer press"
-              @click="approveCurrent"
+              @click="approveReviewedDocument"
             >
               {{ submitting ? 'Approving…' : 'Approve Document' }}
             </button>

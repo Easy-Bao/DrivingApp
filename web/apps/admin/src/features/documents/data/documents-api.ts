@@ -44,15 +44,15 @@ export function submitDocumentReview(
   })
 }
 
-export function reopenDocumentRequest(id: number): Promise<unknown> {
+export function requestDocumentReopen(id: number): Promise<unknown> {
   return httpClient(`/v1/admin/documents/${id}/reopen`, { method: 'POST' })
 }
 
-export function remindExpiryRequest(id: number): Promise<unknown> {
+export function sendExpiryReminder(id: number): Promise<unknown> {
   return httpClient(`/v1/admin/documents/${id}/expiry-reminder`, { method: 'POST' })
 }
 
-export function remindDueExpiriesRequest(): Promise<{ reminded: number }> {
+export function sendDueExpiryReminders(): Promise<{ reminded: number }> {
   return httpClient<{ reminded: number }>('/v1/admin/documents/expiry-reminders', {
     method: 'POST',
   })

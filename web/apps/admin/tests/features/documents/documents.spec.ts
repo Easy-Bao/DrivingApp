@@ -59,27 +59,27 @@ describe('features/documents', () => {
     ])
     const queue = inScope(() => useVerificationDocuments())
     await flushPromises()
-    expect(queue.pendingDocs.value.map((record) => record.id)).toEqual([1, 2])
+    expect(queue.pendingDocuments.value.map((record) => record.id)).toEqual([1, 2])
 
-    const approved = await queue.verifyDocument(queue.pendingDocs.value[0]!, '2027-05-01')
+    const approved = await queue.verifyDocument(queue.pendingDocuments.value[0]!, '2027-05-01')
     expect(approved).toEqual({ ok: true, message: 'Driver license approved for Rodelio Cruz.' })
     expect(server.calls.find((call) => call.method === 'PATCH')?.body).toEqual({
       status: 'approved',
       expires_on: '2027-05-01',
     })
-    expect(queue.pendingDocs.value.map((record) => record.id)).toEqual([2])
+    expect(queue.pendingDocuments.value.map((record) => record.id)).toEqual([2])
 
-    expect(await queue.rejectDocument(queue.pendingDocs.value[0]!, '  ')).toEqual({
+    expect(await queue.rejectDocument(queue.pendingDocuments.value[0]!, '  ')).toEqual({
       ok: false,
       error: 'Add a reason for the rejection.',
     })
     const rejected = await queue.rejectDocument(
-      queue.pendingDocs.value[0]!,
+      queue.pendingDocuments.value[0]!,
       'Face is not clearly visible',
     )
     expect(rejected.ok).toBe(true)
     expect(server.documents.get(2)?.rejection_reason).toBe('Face is not clearly visible')
-    expect(queue.pendingDocs.value).toHaveLength(0)
+    expect(queue.pendingDocuments.value).toHaveLength(0)
   })
 
   it('reopens rejections and reminds drivers about expiring documents', async () => {
@@ -92,12 +92,12 @@ describe('features/documents', () => {
     const expiring = inScope(() => useExpiringDocuments())
     await flushPromises()
 
-    expect((await rejected.reopenDocument(rejected.rejectedDocs.value[0]!)).ok).toBe(true)
-    expect(rejected.rejectedDocs.value).toHaveLength(0)
+    expect((await rejected.reopenDocument(rejected.rejectedDocuments.value[0]!)).ok).toBe(true)
+    expect(rejected.rejectedDocuments.value).toHaveLength(0)
 
-    expect(expiring.expiringDocs.value).toHaveLength(2)
-    expect((await expiring.sendReminder(expiring.expiringDocs.value[0]!)).ok).toBe(true)
-    expect(expiring.expiringDocs.value[0]!.canRemind).toBe(false)
+    expect(expiring.expiringDocuments.value).toHaveLength(2)
+    expect((await expiring.sendReminder(expiring.expiringDocuments.value[0]!)).ok).toBe(true)
+    expect(expiring.expiringDocuments.value[0]!.canRemind).toBe(false)
     expect(await expiring.remindAllDue()).toMatchObject({
       ok: true,
       message: 'Reminder sent to 1 driver.',

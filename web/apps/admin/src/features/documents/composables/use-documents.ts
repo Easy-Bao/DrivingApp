@@ -2,9 +2,9 @@ import { computed, onScopeDispose, ref } from 'vue'
 import {
   fetchDocumentContent,
   fetchDocumentQueue,
-  remindDueExpiriesRequest,
-  remindExpiryRequest,
-  reopenDocumentRequest,
+  sendDueExpiryReminders,
+  sendExpiryReminder,
+  requestDocumentReopen,
   submitDocumentReview,
 } from '@/features/documents/data/documents-api'
 import { toDocumentRecord, toExpiringRecord } from '@/features/documents/domain/document-records'
@@ -87,7 +87,7 @@ export function useVerificationDocuments() {
   }
 
   return {
-    pendingDocs: queue.documents,
+    pendingDocuments: queue.documents,
     hasMore: queue.hasMore,
     loaded: queue.loaded,
     loading: queue.loading,
@@ -100,7 +100,7 @@ export function useVerificationDocuments() {
 
 export function useExpiringDocuments() {
   const queue = useDocumentQueue('expiring')
-  const expiringDocs = computed<ExpiringDocumentRecord[]>(() =>
+  const expiringDocuments = computed<ExpiringDocumentRecord[]>(() =>
     queue.documents.value
       .map((record) => toExpiringRecord(record))
       .filter((record): record is ExpiringDocumentRecord => record !== null),
@@ -108,7 +108,7 @@ export function useExpiringDocuments() {
 
   async function sendReminder(record: ExpiringDocumentRecord): Promise<DocumentActionResult> {
     const result = await runDocumentAction(
-      () => remindExpiryRequest(record.id),
+      () => sendExpiryReminder(record.id),
       `Reminder sent to ${record.driver}.`,
       'Unable to send the reminder. Try again.',
     )
@@ -120,7 +120,7 @@ export function useExpiringDocuments() {
 
   async function remindAllDue(): Promise<DocumentActionResult> {
     const attempt = await attemptAction(
-      remindDueExpiriesRequest,
+      sendDueExpiryReminders,
       'Unable to send reminders. Try again.',
     )
     if (!attempt.ok) return attempt
@@ -136,7 +136,7 @@ export function useExpiringDocuments() {
   }
 
   return {
-    expiringDocs,
+    expiringDocuments,
     hasMore: queue.hasMore,
     loaded: queue.loaded,
     loading: queue.loading,
@@ -152,7 +152,7 @@ export function useRejectedDocuments() {
 
   async function reopenDocument(record: DriverDocumentRecord): Promise<DocumentActionResult> {
     const result = await runDocumentAction(
-      () => reopenDocumentRequest(record.id),
+      () => requestDocumentReopen(record.id),
       `${record.ref} is back in the verification queue.`,
       'Unable to reopen this document. Try again.',
     )
@@ -163,7 +163,7 @@ export function useRejectedDocuments() {
   }
 
   return {
-    rejectedDocs: queue.documents,
+    rejectedDocuments: queue.documents,
     hasMore: queue.hasMore,
     loaded: queue.loaded,
     loading: queue.loading,

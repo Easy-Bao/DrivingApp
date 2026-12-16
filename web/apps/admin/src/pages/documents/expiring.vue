@@ -20,7 +20,7 @@ import {
   type ExpiryStatus,
 } from '@/features/documents'
 
-const { expiringDocs, loaded, loading, error, refresh, sendReminder, remindAllDue } =
+const { expiringDocuments, loaded, loading, error, refresh, sendReminder, remindAllDue } =
   useExpiringDocuments()
 
 const searchQuery = ref('')
@@ -31,7 +31,7 @@ const { message: toastMessage, tone: toastTone, showToast, dismissToast } = useT
 
 const filteredExpiring = computed(() => {
   const query = searchQuery.value.trim().toLowerCase()
-  return expiringDocs.value.filter((documentRecord) => {
+  return expiringDocuments.value.filter((documentRecord) => {
     if (statusFilter.value === 'CRITICAL' && documentRecord.daysLeft > 14) return false
     if (
       statusFilter.value !== 'ALL' &&
@@ -52,7 +52,7 @@ const filteredExpiring = computed(() => {
 
 const dueCount = computed(
   () =>
-    expiringDocs.value.filter(
+    expiringDocuments.value.filter(
       (documentRecord) => documentRecord.daysLeft <= 14 && documentRecord.canRemind,
     ).length,
 )

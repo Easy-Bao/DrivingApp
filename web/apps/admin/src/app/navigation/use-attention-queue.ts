@@ -17,8 +17,8 @@ export interface AttentionItem {
 
 export function useAttentionQueue() {
   const { applications } = useDriverApplications()
-  const { pendingDocs } = useVerificationDocuments()
-  const { expiringDocs } = useExpiringDocuments()
+  const { pendingDocuments } = useVerificationDocuments()
+  const { expiringDocuments } = useExpiringDocuments()
   const { pendingSettlements } = useSettlements()
   const { activeAlertsCount } = useSosAlerts()
   const { openReportCount } = useSafetyReports()
@@ -54,7 +54,7 @@ export function useAttentionQueue() {
       label: 'Documents to verify',
       icon: 'lucide:file-badge',
       path: '/documents/verification',
-      count: pendingDocs.value.length,
+      count: pendingDocuments.value.length,
       tone: 'neutral',
     },
     {
@@ -62,7 +62,7 @@ export function useAttentionQueue() {
       label: 'Documents expiring soon',
       icon: 'lucide:file-clock',
       path: '/documents/expiring',
-      count: expiringDocs.value.length,
+      count: expiringDocuments.value.length,
       tone: 'warning',
     },
     {
