@@ -1,5 +1,4 @@
 import { computed } from 'vue'
-import { useAuditLogs } from '@/features/settings'
 import { fetchDrivers, reactivateAccount, suspendAccount } from '@/features/users/data/accounts-api'
 import { toDriverRecord } from '@/features/users/domain/accounts'
 import type { DriverRecord, UserActionResult } from '@/features/users/types'
@@ -8,7 +7,6 @@ import { describeLoadError, useSharedLiveResource } from '@/shared'
 export const ACCOUNTS_REFRESH_MS = 30_000
 
 export function useDrivers() {
-  const { appendAuditLog } = useAuditLogs()
   const resource = useSharedLiveResource('drivers', fetchDrivers, {
     intervalMs: ACCOUNTS_REFRESH_MS,
     fallbackError: 'Unable to load drivers. Check your connection and try again.',
@@ -28,12 +26,6 @@ export function useDrivers() {
         error: describeLoadError(error, 'Unable to suspend this driver. Try again.'),
       }
     }
-    appendAuditLog({
-      action: 'DRIVER_SUSPENDED',
-      targetEntity: `${driver.id} · ${driver.name}`,
-      payload: { reason: trimmed },
-      severity: 'Warning',
-    })
     await resource.refresh()
     return { ok: true, message: `${driver.name} is suspended and signed out.` }
   }
@@ -47,12 +39,6 @@ export function useDrivers() {
         error: describeLoadError(error, 'Unable to reactivate this driver. Try again.'),
       }
     }
-    appendAuditLog({
-      action: 'DRIVER_REACTIVATED',
-      targetEntity: `${driver.id} · ${driver.name}`,
-      payload: { status: 'Active' },
-      severity: 'Info',
-    })
     await resource.refresh()
     return { ok: true, message: `${driver.name} can sign in again.` }
   }

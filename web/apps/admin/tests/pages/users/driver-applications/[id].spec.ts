@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
-import { resetSettingsForTesting } from '@/features/settings'
 import DriverApplicationDetailsPage from '@/pages/users/driver-applications/[id].vue'
 import {
   applicationPayload,
@@ -22,7 +21,6 @@ function button(wrapper: ReturnType<typeof mount>, text: string) {
 describe('DriverApplicationDetailsPage', () => {
   beforeEach(() => {
     routeState.params.id = '32'
-    resetSettingsForTesting()
   })
 
   it('shows the applicant and documents and approves with expiry dates', async () => {

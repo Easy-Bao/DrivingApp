@@ -1,5 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest'
-import { resetSettingsForTesting } from '@/features/settings'
+import { describe, expect, it } from 'vitest'
 import {
   formatKilometres,
   formatMinutes,
@@ -22,10 +21,6 @@ import {
 } from '../../support/fake-trips-server'
 
 describe('trips feature stores & state guards', () => {
-  beforeEach(() => {
-    resetSettingsForTesting()
-  })
-
   it('maps live trips and bidding sessions', () => {
     const active = toTripRecord(
       tripPayload({ status: 'requested', driver: null, plate_number: '' }),

@@ -1,6 +1,5 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
-import { resetSettingsForTesting, useAuditLogs } from '@/features/settings'
 import FarePricingPage from '@/pages/config/fare-pricing.vue'
 import { installFakePricingServer, pricingPayload } from '../../support/fake-pricing-server'
 
@@ -15,10 +14,6 @@ function dialogButton(label: string) {
 }
 
 describe('config/fare-pricing page', () => {
-  beforeEach(() => {
-    resetSettingsForTesting()
-  })
-
   it('shows live prices and timings, then saves new prices after confirming', async () => {
     const server = installFakePricingServer()
     const wrapper = mount(FarePricingPage, { attachTo: document.body })
@@ -47,7 +42,6 @@ describe('config/fare-pricing page', () => {
     expect(wrapper.text()).toContain('Prices saved. New trips use them now.')
     expect(wrapper.text()).toContain('Last changed by Ops Admin')
     expect(wrapper.text()).toContain('No changes.')
-    expect(useAuditLogs().logs.value[0]?.action).toBe('PRICING_UPDATED')
     wrapper.unmount()
   })
 

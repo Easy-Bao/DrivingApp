@@ -1,5 +1,4 @@
 import { computed } from 'vue'
-import { useAuditLogs } from '@/features/settings'
 import { fetchRiders, reactivateAccount, suspendAccount } from '@/features/users/data/accounts-api'
 import { toRiderRecord } from '@/features/users/domain/accounts'
 import type { RiderRecord, UserActionResult } from '@/features/users/types'
@@ -7,7 +6,6 @@ import { describeLoadError, useSharedLiveResource } from '@/shared'
 import { ACCOUNTS_REFRESH_MS } from '@/features/users/composables/use-drivers'
 
 export function useRiders() {
-  const { appendAuditLog } = useAuditLogs()
   const resource = useSharedLiveResource('riders', fetchRiders, {
     intervalMs: ACCOUNTS_REFRESH_MS,
     fallbackError: 'Unable to load riders. Check your connection and try again.',
@@ -27,12 +25,6 @@ export function useRiders() {
         error: describeLoadError(error, 'Unable to suspend this rider. Try again.'),
       }
     }
-    appendAuditLog({
-      action: 'RIDER_SUSPENDED',
-      targetEntity: `${rider.id} · ${rider.name}`,
-      payload: { reason: trimmed },
-      severity: 'Warning',
-    })
     await resource.refresh()
     return { ok: true, message: `${rider.name} is suspended and signed out.` }
   }
@@ -46,12 +38,6 @@ export function useRiders() {
         error: describeLoadError(error, 'Unable to reinstate this rider. Try again.'),
       }
     }
-    appendAuditLog({
-      action: 'RIDER_REINSTATED',
-      targetEntity: `${rider.id} · ${rider.name}`,
-      payload: { standing: 'Active' },
-      severity: 'Info',
-    })
     await resource.refresh()
     return { ok: true, message: `${rider.name} can book rides again.` }
   }

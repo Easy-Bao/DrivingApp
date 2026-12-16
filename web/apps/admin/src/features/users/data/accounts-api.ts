@@ -40,7 +40,18 @@ export interface AccountListPayload<T> {
   has_more: boolean
 }
 
-export type ManagedAccountKind = 'drivers' | 'riders'
+export interface OperatorPayload extends StandingPayload {
+  id: number
+  name: string
+  email: string
+  phone: string
+  joined_at: string
+  last_active_at: string | null
+  action_count: number
+  is_you: boolean
+}
+
+export type ManagedAccountKind = 'drivers' | 'riders' | 'operators'
 
 export function fetchDrivers(): Promise<AccountListPayload<ManagedDriverPayload>> {
   return httpClient<AccountListPayload<ManagedDriverPayload>>('/v1/admin/drivers')
@@ -48,6 +59,10 @@ export function fetchDrivers(): Promise<AccountListPayload<ManagedDriverPayload>
 
 export function fetchRiders(): Promise<AccountListPayload<ManagedRiderPayload>> {
   return httpClient<AccountListPayload<ManagedRiderPayload>>('/v1/admin/riders')
+}
+
+export function fetchOperators(): Promise<AccountListPayload<OperatorPayload>> {
+  return httpClient<AccountListPayload<OperatorPayload>>('/v1/admin/operators')
 }
 
 export function suspendAccount(

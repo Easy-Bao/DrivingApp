@@ -9,7 +9,6 @@ import {
   useRejectedDocuments,
   useVerificationDocuments,
 } from '@/features/documents'
-import { useAuditLogs } from '@/features/settings'
 import { documentPayload, installFakeDocumentServer } from '../../support/fake-document-server'
 
 function inScope<T>(factory: () => T): T {
@@ -81,10 +80,6 @@ describe('features/documents', () => {
     expect(rejected.ok).toBe(true)
     expect(server.documents.get(2)?.rejection_reason).toBe('Face is not clearly visible')
     expect(queue.pendingDocs.value).toHaveLength(0)
-
-    const actions = useAuditLogs().logs.value.map((entry) => entry.action)
-    expect(actions).toContain('DOCUMENT_APPROVED')
-    expect(actions).toContain('DOCUMENT_REJECTED')
   })
 
   it('reopens rejections and reminds drivers about expiring documents', async () => {

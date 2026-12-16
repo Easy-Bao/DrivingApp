@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
-import { useAuditLogs } from '@/features/settings'
 import CancellationsDisputesPage from '@/pages/trips/cancellations-disputes.vue'
 import { installFakeTripsServer, tripPayload } from '../../support/fake-trips-server'
 
@@ -26,7 +25,6 @@ describe('CancellationsDisputesPage', () => {
     })
     const wrapper = mount(CancellationsDisputesPage)
     await flushPromises()
-    const { logs } = useAuditLogs()
 
     expect(wrapper.text()).toContain('701600000000001')
     expect(wrapper.text()).not.toContain('701600000000002')
@@ -57,6 +55,5 @@ describe('CancellationsDisputesPage', () => {
     })
     expect(wrapper.text()).toContain('701600000000001 marked Driver Fault.')
     expect(wrapper.text()).toContain('No cancelled trip needs a review.')
-    expect(logs.value[0]?.action).toBe('DISPUTE_RESOLVED')
   })
 })

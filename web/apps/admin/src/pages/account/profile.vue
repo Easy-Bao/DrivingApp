@@ -1,69 +1,69 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { ROLE_PROFILES, signOut, updateOperatorProfile, useAuthSession } from '@/core'
-import { ModalDialog, PageHeader, StatusBadge, ToastBanner, getInitials, useToast } from '@/shared'
+import { signOut, useAuthSession } from '@/core'
+import {
+  LoadErrorBanner,
+  ModalDialog,
+  PageHeader,
+  StatusBadge,
+  ToastBanner,
+  formatTimestamp,
+  getInitials,
+  useToast,
+} from '@/shared'
+import { MIN_PASSWORD_LENGTH, useAccount } from '@/features/account'
 
 const router = useRouter()
 const authSession = useAuthSession()
-
-const lockConsoleSession = () => {
-  void signOut()
-  void router.push({ name: '/auth/login', query: { redirect: '/account/profile' } })
-}
+const { account, loading, error, refresh, rename, changePassword } = useAccount()
+const { message: toastMessage, tone: toastTone, showToast, dismissToast } = useToast('success')
 
 const fullName = ref(authSession.value.operatorName)
-const email = ref(authSession.value.operatorEmail)
-const phone = ref('+63 917 801 7016')
-const regionHub = ref('Main Hub')
-const mfaMethod = ref<'authenticator' | 'hardware_key'>('authenticator')
+const savingName = ref(false)
 
 watch(
-  () => [authSession.value.operatorName, authSession.value.operatorEmail] as const,
-  ([nextName, nextEmail]) => {
-    fullName.value = nextName
-    email.value = nextEmail
+  () => account.value?.name,
+  (name) => {
+    if (name !== undefined) fullName.value = name
   },
+  { immediate: true },
 )
 
-const roleLabel = computed(() =>
-  authSession.value.role ? ROLE_PROFILES[authSession.value.role].label : 'Session Locked',
+const displayName = computed(
+  () => account.value?.name || authSession.value.operatorName || authSession.value.operatorEmail,
 )
-const employeeCode = computed(() => authSession.value.userId?.toUpperCase() || 'OP-SESSION')
-
-const { message: toastMessage, tone: toastTone, showToast, dismissToast } = useToast('success')
+const email = computed(() => account.value?.email || authSession.value.operatorEmail)
+const initials = computed(() => getInitials(displayName.value, 'AD'))
+const nameChanged = computed(
+  () => fullName.value.trim() !== (account.value?.name ?? authSession.value.operatorName).trim(),
+)
 
 const showPasswordModal = ref(false)
 const currentPassword = ref('')
 const newPassword = ref('')
 const confirmPassword = ref('')
 const passwordError = ref('')
+const savingPassword = ref(false)
 
-const initials = computed(() => getInitials(fullName.value, 'AD'))
+function lockConsoleSession() {
+  void signOut()
+  void router.push({ name: '/auth/login', query: { redirect: '/account/profile' } })
+}
 
-const saveProfile = () => {
-  const result = updateOperatorProfile({
-    operatorName: fullName.value,
-    operatorEmail: email.value,
-  })
+async function saveName() {
+  if (!nameChanged.value || savingName.value) return
+  savingName.value = true
+  const result = await rename(fullName.value)
+  savingName.value = false
   if (!result.ok) {
     showToast(result.error, 'error')
     return
   }
-  showToast('Operator profile preferences updated.', 'success')
+  showToast('Name saved.')
 }
 
-const toggleMfaMethod = () => {
-  mfaMethod.value = mfaMethod.value === 'authenticator' ? 'hardware_key' : 'authenticator'
-  showToast(
-    mfaMethod.value === 'hardware_key'
-      ? 'Primary MFA switched to FIDO2 Hardware Security Key.'
-      : 'Primary MFA switched to Authenticator TOTP App.',
-    'info',
-  )
-}
-
-const openPasswordModal = () => {
+function openPasswordModal() {
   currentPassword.value = ''
   newPassword.value = ''
   confirmPassword.value = ''
@@ -71,37 +71,41 @@ const openPasswordModal = () => {
   showPasswordModal.value = true
 }
 
-const submitPasswordRotation = () => {
-  if (newPassword.value.length < 10) {
-    passwordError.value = 'New passphrase must be at least 10 characters.'
-    return
-  }
-  if (newPassword.value !== confirmPassword.value) {
-    passwordError.value = 'New passphrase confirmation does not match.'
+async function submitPasswordChange() {
+  if (savingPassword.value) return
+  savingPassword.value = true
+  const result = await changePassword(
+    currentPassword.value,
+    newPassword.value,
+    confirmPassword.value,
+  )
+  savingPassword.value = false
+  if (!result.ok) {
+    passwordError.value = result.error
     return
   }
   showPasswordModal.value = false
-  showToast('Session credentials rotated and active tokens refreshed.', 'success')
+  currentPassword.value = ''
+  newPassword.value = ''
+  confirmPassword.value = ''
+  showToast('Password changed. Other devices were signed out.')
 }
 </script>
 
 <template>
   <div class="space-y-6 w-full">
-    <PageHeader
-      title="Profile"
-      description="Manage account details, hub assignment, and security settings."
-    >
+    <PageHeader title="Profile" description="Your account details and password.">
       <template #actions>
         <button
           type="button"
-          class="px-4 py-2 bg-white border border-neutral-200 text-xs font-semibold text-neutral-800 hover:bg-neutral-50 cursor-pointer press"
+          class="px-4 py-2 bg-white border border-neutral-200 text-xs font-semibold text-neutral-800 hover:bg-neutral-50 rounded-lg cursor-pointer press"
           @click="openPasswordModal"
         >
-          Rotate Password
+          Change Password
         </button>
         <button
           type="button"
-          class="px-4 py-2 bg-neutral-900 text-white text-xs font-semibold hover:bg-neutral-800 cursor-pointer press"
+          class="px-4 py-2 bg-neutral-900 text-white text-xs font-semibold hover:bg-neutral-800 rounded-lg cursor-pointer press"
           @click="lockConsoleSession"
         >
           Lock Session
@@ -110,23 +114,22 @@ const submitPasswordRotation = () => {
     </PageHeader>
 
     <ToastBanner :message="toastMessage" :tone="toastTone" @dismiss="dismissToast" />
+    <LoadErrorBanner :message="error" :retrying="loading" @retry="refresh()" />
 
     <form
       class="bg-white border border-neutral-200 p-6 space-y-6 rounded-xl shadow-card"
-      @submit.prevent="saveProfile"
+      @submit.prevent="saveName"
     >
       <div class="flex flex-col sm:flex-row sm:items-center gap-4 border-b border-neutral-100 pb-6">
         <div
-          class="w-16 h-16 bg-neutral-900 text-white flex items-center justify-center font-bold text-xl shrink-0"
+          class="w-16 h-16 bg-neutral-900 text-white flex items-center justify-center font-bold text-xl shrink-0 rounded-xl"
         >
           {{ initials }}
         </div>
         <div class="space-y-1">
-          <h2 class="text-base font-bold text-neutral-900">{{ fullName }}</h2>
-          <p class="text-xs text-neutral-500 font-mono">
-            {{ email }} · {{ phone }} · Operator ID: {{ employeeCode }}
-          </p>
-          <StatusBadge :label="roleLabel" tone="success" />
+          <h2 class="text-base font-bold text-neutral-900">{{ displayName }}</h2>
+          <p class="text-xs text-neutral-500">{{ email }}</p>
+          <StatusBadge label="Admin" tone="success" />
         </div>
       </div>
 
@@ -139,128 +142,101 @@ const submitPasswordRotation = () => {
             id="profile-full-name"
             v-model="fullName"
             type="text"
-            class="w-full px-3 py-2 bg-white border border-neutral-200 text-xs text-neutral-900 focus:outline-none focus:border-neutral-900"
+            maxlength="100"
+            autocomplete="name"
+            class="w-full px-3 py-2 bg-white border border-neutral-200 rounded-lg text-xs text-neutral-900 focus:outline-none focus:border-neutral-900"
           />
         </div>
         <div>
-          <label for="profile-email" class="block font-semibold text-neutral-700 mb-1">
-            Work Email Address
-          </label>
-          <input
-            id="profile-email"
-            v-model="email"
-            type="email"
-            class="w-full px-3 py-2 bg-white border border-neutral-200 text-xs text-neutral-900 focus:outline-none focus:border-neutral-900"
-          />
+          <div class="block font-semibold text-neutral-700 mb-1">Email</div>
+          <div
+            class="px-3 py-2 bg-neutral-50 border border-neutral-200 rounded-lg text-neutral-700"
+          >
+            {{ email }}
+          </div>
         </div>
         <div>
-          <label for="profile-phone" class="block font-semibold text-neutral-700 mb-1">
-            Contact
-          </label>
-          <input
-            id="profile-phone"
-            v-model="phone"
-            type="tel"
-            class="w-full px-3 py-2 bg-white border border-neutral-200 text-xs font-mono text-neutral-900 focus:outline-none focus:border-neutral-900"
-          />
+          <div class="block font-semibold text-neutral-700 mb-1">Phone</div>
+          <div
+            class="px-3 py-2 bg-neutral-50 border border-neutral-200 rounded-lg font-mono text-neutral-700"
+          >
+            {{ account?.phone || '—' }}
+          </div>
         </div>
         <div>
-          <label for="profile-hub" class="block font-semibold text-neutral-700 mb-1"> Hub </label>
-          <input
-            id="profile-hub"
-            v-model="regionHub"
-            type="text"
-            class="w-full px-3 py-2 bg-white border border-neutral-200 text-xs text-neutral-900 focus:outline-none focus:border-neutral-900"
-          />
+          <div class="block font-semibold text-neutral-700 mb-1">Member Since</div>
+          <div
+            class="px-3 py-2 bg-neutral-50 border border-neutral-200 rounded-lg text-neutral-700"
+          >
+            {{ account?.joined_at ? formatTimestamp(account.joined_at) : '—' }}
+          </div>
         </div>
       </div>
 
       <div
         class="pt-4 border-t border-neutral-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
       >
-        <div>
-          <span class="text-xs font-semibold text-neutral-900">
-            Two-Factor Authentication (2FA)
-          </span>
-          <p class="text-[11px] text-neutral-500">
-            Active factor:
-            {{
-              mfaMethod === 'authenticator'
-                ? 'Time-Based Authenticator App (TOTP)'
-                : 'FIDO2 Hardware Security Key'
-            }}
-          </p>
-        </div>
-        <div class="flex items-center gap-2">
-          <StatusBadge label="Enforced" tone="success" />
-          <button
-            type="button"
-            @click="toggleMfaMethod"
-            class="px-3 py-1.5 bg-neutral-100 hover:bg-neutral-200 text-neutral-800 text-xs font-medium transition-colors cursor-pointer"
-          >
-            Switch 2FA Factor
-          </button>
-        </div>
-      </div>
-
-      <div class="flex justify-end pt-2">
+        <p class="text-[11px] text-neutral-500">
+          Email and phone are changed by your technical team.
+        </p>
         <button
           type="submit"
-          class="px-4 py-2 bg-neutral-900 text-white text-xs font-semibold hover:bg-neutral-800 cursor-pointer press"
+          class="px-4 py-2 bg-neutral-900 text-white text-xs font-semibold hover:bg-neutral-800 rounded-lg cursor-pointer press disabled:opacity-50 disabled:cursor-not-allowed"
+          :disabled="!nameChanged || savingName"
         >
-          Save Profile Changes
+          {{ savingName ? 'Saving...' : 'Save Name' }}
         </button>
       </div>
     </form>
 
     <ModalDialog
       v-model:open="showPasswordModal"
-      title="Rotate Account Password"
+      title="Change Password"
       size="md"
       close-label="Close"
     >
       <form
-        id="rotate-password-form"
+        id="change-password-form"
         class="space-y-3 text-xs"
-        @submit.prevent="submitPasswordRotation"
+        @submit.prevent="submitPasswordChange"
       >
         <div>
-          <label for="rotate-current-password" class="block font-semibold text-neutral-700 mb-1">
+          <label for="current-password" class="block font-semibold text-neutral-700 mb-1">
             Current Password
           </label>
           <input
-            id="rotate-current-password"
+            id="current-password"
             v-model="currentPassword"
             type="password"
             autocomplete="current-password"
             required
-            class="w-full px-3 py-2 border border-neutral-200 focus:outline-none focus:border-neutral-900"
+            class="w-full px-3 py-2 border border-neutral-200 rounded-lg focus:outline-none focus:border-neutral-900"
           />
         </div>
         <div>
-          <label for="rotate-new-password" class="block font-semibold text-neutral-700 mb-1">
-            New Passphrase (min. 10 chars)
+          <label for="new-password" class="block font-semibold text-neutral-700 mb-1">
+            New Password (at least {{ MIN_PASSWORD_LENGTH }} characters)
           </label>
           <input
-            id="rotate-new-password"
+            id="new-password"
             v-model="newPassword"
             type="password"
             autocomplete="new-password"
             required
-            class="w-full px-3 py-2 border border-neutral-200 focus:outline-none focus:border-neutral-900"
+            class="w-full px-3 py-2 border border-neutral-200 rounded-lg focus:outline-none focus:border-neutral-900"
           />
         </div>
         <div>
-          <label for="rotate-confirm-password" class="block font-semibold text-neutral-700 mb-1">
-            Confirm Passphrase
+          <label for="confirm-password" class="block font-semibold text-neutral-700 mb-1">
+            Confirm New Password
           </label>
           <input
-            id="rotate-confirm-password"
+            id="confirm-password"
             v-model="confirmPassword"
             type="password"
             autocomplete="new-password"
             required
-            class="w-full px-3 py-2 border border-neutral-200 focus:outline-none focus:border-neutral-900"
+            class="w-full px-3 py-2 border border-neutral-200 rounded-lg focus:outline-none focus:border-neutral-900"
           />
         </div>
         <p v-if="passwordError" role="alert" class="text-rose-600 font-medium">
@@ -271,17 +247,18 @@ const submitPasswordRotation = () => {
       <template #footer>
         <button
           type="button"
-          class="px-4 py-2 bg-white border border-neutral-200 text-xs font-semibold text-neutral-700 hover:bg-neutral-50 cursor-pointer press"
+          class="px-4 py-2 bg-white border border-neutral-200 text-xs font-semibold text-neutral-700 hover:bg-neutral-50 rounded-lg cursor-pointer press"
           @click="showPasswordModal = false"
         >
           Cancel
         </button>
         <button
           type="submit"
-          form="rotate-password-form"
-          class="px-4 py-2 bg-neutral-900 text-white text-xs font-semibold hover:bg-neutral-800 cursor-pointer press"
+          form="change-password-form"
+          class="px-4 py-2 bg-neutral-900 text-white text-xs font-semibold hover:bg-neutral-800 rounded-lg cursor-pointer press disabled:opacity-50"
+          :disabled="savingPassword"
         >
-          Update Password
+          {{ savingPassword ? 'Saving...' : 'Change Password' }}
         </button>
       </template>
     </ModalDialog>

@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
-import { resetSettingsForTesting } from '@/features/settings'
 import ExpiringDocumentsPage from '@/pages/documents/expiring.vue'
 import { documentPayload, installFakeDocumentServer } from '../../support/fake-document-server'
 
@@ -12,7 +11,6 @@ describe('ExpiringDocumentsPage', () => {
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(new Date('2026-12-15T04:00:00Z'))
-    resetSettingsForTesting()
   })
 
   it('lists expiring and expired documents and reminds one driver', async () => {

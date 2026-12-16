@@ -1,6 +1,5 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
-import { resetSettingsForTesting, useAuditLogs } from '@/features/settings'
 import RatingsReviewsPage from '@/pages/support/ratings-reviews.vue'
 import { installFakeReviewsServer, reviewPayload } from '../../support/fake-reviews-server'
 
@@ -9,10 +8,6 @@ function button(wrapper: ReturnType<typeof mount>, label: string) {
 }
 
 describe('support/ratings-reviews page', () => {
-  beforeEach(() => {
-    resetSettingsForTesting()
-  })
-
   it('hides and restores a comment about a driver', async () => {
     const server = installFakeReviewsServer([
       reviewPayload(),
@@ -20,7 +15,6 @@ describe('support/ratings-reviews page', () => {
     ])
     const wrapper = mount(RatingsReviewsPage, { attachTo: document.body })
     await flushPromises()
-    const { logs } = useAuditLogs()
 
     expect(wrapper.text()).toContain('RVD-5')
     expect(wrapper.text()).toContain('RVR-5')
@@ -47,7 +41,6 @@ describe('support/ratings-reviews page', () => {
     })
     expect(wrapper.text()).toContain('Comment hidden.')
     expect(wrapper.text()).toContain('Insulting language.')
-    expect(logs.value[0]?.action).toBe('REVIEW_COMMENT_HIDDEN')
 
     await button(wrapper, 'Restore')!.trigger('click')
     await flushPromises()

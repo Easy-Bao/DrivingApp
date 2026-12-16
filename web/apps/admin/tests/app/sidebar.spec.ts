@@ -2,9 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import Sidebar from '@/app/layouts/Sidebar.vue'
 import { startSessionForTesting } from '@/core/auth/auth-session'
-import { resetSettingsForTesting } from '@/features/settings'
 import { useSosAlerts } from '@/features/trips'
-import { resetUsersForTesting } from '@/features/users'
 import {
   emergencyPayload,
   installFakeTripsServer,
@@ -21,8 +19,6 @@ vi.mock('vue-router', () => ({
 describe('Sidebar', () => {
   beforeEach(() => {
     mockPush.mockClear()
-    resetSettingsForTesting()
-    resetUsersForTesting()
     installFakeTripsServer({
       emergencies: [emergencyPayload(), emergencyPayload({ id: 7 })],
       reports: [safetyReportPayload()],

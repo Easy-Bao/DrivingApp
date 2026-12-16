@@ -1,5 +1,14 @@
-import type { ManagedDriverPayload, ManagedRiderPayload } from '@/features/users/data/accounts-api'
-import type { DriverRecord, DriverStatus, RiderRecord } from '@/features/users/types'
+import type {
+  ManagedDriverPayload,
+  ManagedRiderPayload,
+  OperatorPayload,
+} from '@/features/users/data/accounts-api'
+import type {
+  DriverRecord,
+  DriverStatus,
+  OperatorRecord,
+  RiderRecord,
+} from '@/features/users/types'
 
 function driverStatus(payload: ManagedDriverPayload): DriverStatus {
   if (payload.account_status === 'suspended') return 'Suspended'
@@ -45,5 +54,22 @@ export function toRiderRecord(payload: ManagedRiderPayload): RiderRecord {
     suspensionReason: payload.suspension_reason,
     suspendedAt: payload.suspended_at,
     joinedAt: payload.joined_at,
+  }
+}
+
+export function toOperatorRecord(payload: OperatorPayload): OperatorRecord {
+  return {
+    id: `OPR-${payload.id}`,
+    operatorId: payload.id,
+    name: payload.name || payload.email,
+    email: payload.email,
+    phone: payload.phone,
+    standing: payload.account_status === 'suspended' ? 'Suspended' : 'Active',
+    suspensionReason: payload.suspension_reason,
+    suspendedAt: payload.suspended_at,
+    joinedAt: payload.joined_at,
+    lastActiveAt: payload.last_active_at ?? '',
+    actionCount: payload.action_count,
+    isYou: payload.is_you,
   }
 }

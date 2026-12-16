@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
-import { resetSettingsForTesting } from '@/features/settings'
 import SosAlertsPage from '@/pages/trips/sos-alerts.vue'
 import { emergencyPayload, installFakeTripsServer } from '../../support/fake-trips-server'
 
@@ -23,7 +22,6 @@ function serveAlerts() {
 
 describe('SosAlertsPage', () => {
   it('shows live counts, real call links and resolves an alert', async () => {
-    resetSettingsForTesting()
     const server = serveAlerts()
     const wrapper = mount(SosAlertsPage)
     await flushPromises()

@@ -1,7 +1,6 @@
 import { computed, type Ref } from 'vue'
 import { HttpClientError } from '@/core'
 import { submitDocumentReview } from '@/features/documents'
-import { useAuditLogs } from '@/features/settings'
 import {
   fetchDriverApplication,
   fetchDriverApplications,
@@ -38,7 +37,6 @@ export function useDriverApplications() {
 
 export function useDriverApplication(id: Ref<string | null>) {
   const list = useDriverApplications()
-  const { appendAuditLog } = useAuditLogs()
   const driverId = computed(() => {
     const parsed = Number(id.value)
     return Number.isInteger(parsed) && parsed > 0 ? parsed : null
@@ -94,12 +92,6 @@ export function useDriverApplication(id: Ref<string | null>) {
         }
       }
     }
-    appendAuditLog({
-      action: 'DRIVER_APPLICATION_APPROVED',
-      targetEntity: `${target.ref} · ${target.applicant}`,
-      payload: { documents: pending.map((document) => document.docType).join(', ') },
-      severity: 'Info',
-    })
     await afterChange()
     const nowApproved = application.value?.status === 'Approved'
     return {
@@ -126,12 +118,6 @@ export function useDriverApplication(id: Ref<string | null>) {
         error: describeLoadError(error, `Unable to reject the ${document.docType}. Try again.`),
       }
     }
-    appendAuditLog({
-      action: 'DRIVER_APPLICATION_REJECTED',
-      targetEntity: `${target.ref} · ${target.applicant}`,
-      payload: { docType: document.docType, reason: trimmed },
-      severity: 'Warning',
-    })
     await afterChange()
     return { ok: true, message: `${document.docType} rejected. ${target.applicant} was told why.` }
   }

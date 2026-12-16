@@ -351,23 +351,12 @@ export function startSessionForTesting(role: OperatorRole = 'admin'): void {
   })
 }
 
-export function updateOperatorProfile(patch: {
-  operatorName: string
-  operatorEmail: string
-}): { ok: true; session: AuthSession } | { ok: false; error: string } {
-  if (!isSessionAuthenticated()) {
-    return { ok: false, error: 'Sign in before updating your profile.' }
-  }
-  const nextName = patch.operatorName.trim()
-  const nextEmail = patch.operatorEmail.trim()
-  if (!nextName || !nextEmail.includes('@')) {
-    return { ok: false, error: 'Enter a valid full name and email address before saving.' }
-  }
-  const updated: AuthSession = {
-    ...sessionState.value,
-    operatorName: nextName,
-    operatorEmail: nextEmail,
-  }
-  setSession(updated)
-  return { ok: true, session: updated }
+export function updateSessionOperator(patch: { operatorName: string }): void {
+  if (!isSessionAuthenticated()) return
+  setSession({ ...sessionState.value, operatorName: patch.operatorName.trim() })
+}
+
+export function replaceSessionTokens(token: string, refreshToken: string): void {
+  if (!isSessionAuthenticated() || !nonEmpty(token) || !nonEmpty(refreshToken)) return
+  setSession({ ...sessionState.value, token, refreshToken, expiresAt: tokenExpiry(token) })
 }

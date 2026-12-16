@@ -1,7 +1,6 @@
 import { effectScope, ref } from 'vue'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
-import { resetSettingsForTesting, useAuditLogs } from '@/features/settings'
 import { toDriverApplication, useDriverApplication } from '@/features/users'
 import {
   applicationDocument,
@@ -10,10 +9,6 @@ import {
 } from '../../support/fake-application-server'
 
 describe('driver applications', () => {
-  beforeEach(() => {
-    resetSettingsForTesting()
-  })
-
   it('maps applications into the three required document slots', () => {
     const application = toDriverApplication(
       applicationPayload({
@@ -65,7 +60,6 @@ describe('driver applications', () => {
       { status: 'approved' },
     ])
     expect(detail.application.value?.status).toBe('Approved')
-    expect(useAuditLogs().logs.value[0]?.action).toBe('DRIVER_APPLICATION_APPROVED')
 
     id.value = '40'
     await flushPromises()

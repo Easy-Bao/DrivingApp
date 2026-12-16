@@ -4,9 +4,7 @@ import { nextTick } from 'vue'
 import NotificationCenter from '@/app/layouts/NotificationCenter.vue'
 import { useAttentionQueue } from '@/app/navigation/use-attention-queue'
 import { startSessionForTesting } from '@/core/auth/auth-session'
-import { resetSettingsForTesting } from '@/features/settings'
 import { useSosAlerts } from '@/features/trips'
-import { resetUsersForTesting } from '@/features/users'
 import { settlementPayload } from '../support/fake-payments-server'
 import { emergencyPayload, installFakeTripsServer } from '../support/fake-trips-server'
 
@@ -23,8 +21,6 @@ function mountCenter() {
 
 describe('NotificationCenter', () => {
   beforeEach(() => {
-    resetSettingsForTesting()
-    resetUsersForTesting()
     installFakeTripsServer({
       emergencies: [emergencyPayload()],
       settlements: [settlementPayload()],

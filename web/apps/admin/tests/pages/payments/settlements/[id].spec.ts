@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
-import { resetSettingsForTesting, useAuditLogs } from '@/features/settings'
 import SettlementDetailPage from '@/pages/payments/settlements/[id].vue'
 import { installFakePaymentsServer, settlementPayload } from '../../../support/fake-payments-server'
 
@@ -17,7 +16,6 @@ function findButton(wrapper: ReturnType<typeof mount>, label: string) {
 
 describe('payments/settlements/[id] page', () => {
   beforeEach(() => {
-    resetSettingsForTesting()
     routeId = '16'
   })
 
@@ -25,7 +23,6 @@ describe('payments/settlements/[id] page', () => {
     const server = installFakePaymentsServer({ settlements: [settlementPayload()] })
     const wrapper = mount(SettlementDetailPage, { attachTo: document.body })
     await flushPromises()
-    const { logs } = useAuditLogs()
 
     expect(wrapper.text()).toContain('Settlement STL-16')
     expect(wrapper.text()).toContain('Needs Review')
@@ -50,7 +47,6 @@ describe('payments/settlements/[id] page', () => {
     expect(wrapper.text()).toContain('Rider paid less after a detour.')
     expect(findButton(wrapper, 'Waive Unpaid Fare')).toBeUndefined()
     expect(findButton(wrapper, 'Mark as Paid')).toBeDefined()
-    expect(logs.value[0]?.action).toBe('SETTLEMENT_WAIVED')
     wrapper.unmount()
   })
 

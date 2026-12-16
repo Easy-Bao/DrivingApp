@@ -77,36 +77,19 @@ export interface RiderRecord {
   joinedAt: string
 }
 
-export interface OperatorAccount {
+export interface OperatorRecord {
   id: string
+  operatorId: number
   name: string
   email: string
-  role: string
-  department: string
-  mfaEnabled: boolean
-  lastActive: string
-  status: 'Active' | 'Suspended'
-}
-
-export interface RbacRole {
-  id: string
-  name: string
-  usersCount: number
-  summary: string
-  scopes: string[]
-}
-
-export interface InviteOperatorInput {
-  name: string
-  email: string
-  role: string
-}
-
-export interface SaveRoleInput {
-  id?: string
-  name: string
-  description: string
-  scopes: string[]
+  phone: string
+  standing: RiderStanding
+  suspensionReason: string
+  suspendedAt: string | null
+  joinedAt: string
+  lastActiveAt: string
+  actionCount: number
+  isYou: boolean
 }
 
 export type UserActionResult = { ok: true; message: string } | { ok: false; error: string }

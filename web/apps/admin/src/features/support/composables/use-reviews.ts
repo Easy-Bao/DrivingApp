@@ -1,5 +1,4 @@
 import { computed } from 'vue'
-import { useAuditLogs } from '@/features/settings'
 import {
   fetchReviews,
   hideReviewComment,
@@ -12,7 +11,6 @@ import { describeLoadError, useSharedLiveResource } from '@/shared'
 export const REVIEWS_REFRESH_MS = 60_000
 
 export function useReviewModeration() {
-  const { appendAuditLog } = useAuditLogs()
   const resource = useSharedLiveResource('reviews', fetchReviews, {
     intervalMs: REVIEWS_REFRESH_MS,
     fallbackError: 'Unable to load reviews. Check your connection and try again.',
@@ -35,12 +33,6 @@ export function useReviewModeration() {
         error: describeLoadError(error, 'Unable to hide this comment. Try again.'),
       }
     }
-    appendAuditLog({
-      action: 'REVIEW_COMMENT_HIDDEN',
-      targetEntity: `${target.id} (${target.tripId})`,
-      severity: 'Warning',
-      payload: { reason },
-    })
     await resource.refresh()
     return { ok: true }
   }
@@ -54,12 +46,6 @@ export function useReviewModeration() {
         error: describeLoadError(error, 'Unable to restore this comment. Try again.'),
       }
     }
-    appendAuditLog({
-      action: 'REVIEW_COMMENT_RESTORED',
-      targetEntity: `${target.id} (${target.tripId})`,
-      severity: 'Info',
-      payload: {},
-    })
     await resource.refresh()
     return { ok: true }
   }

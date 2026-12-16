@@ -1,5 +1,3 @@
-import { resetStaffForTesting } from '@/features/users/composables/use-staff'
-
 export {
   APPLICATIONS_REFRESH_MS,
   useDriverApplication,
@@ -16,14 +14,15 @@ export type {
   DriverApplicationPayload,
 } from '@/features/users/data/applications-api'
 export { ACCOUNTS_REFRESH_MS, useDrivers } from '@/features/users/composables/use-drivers'
-export { toDriverRecord, toRiderRecord } from '@/features/users/domain/accounts'
+export { toDriverRecord, toOperatorRecord, toRiderRecord } from '@/features/users/domain/accounts'
 export type {
   AccountListPayload,
   ManagedDriverPayload,
   ManagedRiderPayload,
+  OperatorPayload,
 } from '@/features/users/data/accounts-api'
 export { useRiders } from '@/features/users/composables/use-riders'
-export { useOperators, useRoles } from '@/features/users/composables/use-staff'
+export { useOperators } from '@/features/users/composables/use-operators'
 export type {
   ApplicationDocument,
   ApplicationDocumentSlot,
@@ -32,15 +31,8 @@ export type {
   DriverApplication,
   DriverRecord,
   DriverStatus,
-  InviteOperatorInput,
-  OperatorAccount,
-  RbacRole,
+  OperatorRecord,
   RiderRecord,
   RiderStanding,
-  SaveRoleInput,
   UserActionResult,
 } from '@/features/users/types'
-
-export function resetUsersForTesting(): void {
-  resetStaffForTesting()
-}

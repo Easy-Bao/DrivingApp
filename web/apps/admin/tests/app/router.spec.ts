@@ -33,7 +33,8 @@ describe('router security guards', () => {
       ['/settings', '/config/fare-pricing'],
       ['/settings/audit-logs', '/admin/audit-logs'],
       ['/users/operators', '/admin/operators'],
-      ['/users/roles', '/admin/roles'],
+      ['/users/roles', '/admin/operators'],
+      ['/admin/roles', '/admin/operators'],
     ] as const
 
     for (const [legacy, expected] of legacyPairs) {

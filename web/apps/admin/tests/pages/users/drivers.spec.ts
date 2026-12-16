@@ -1,14 +1,9 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
-import { resetSettingsForTesting, useAuditLogs } from '@/features/settings'
 import DriversPage from '@/pages/users/drivers.vue'
 import { driverPayload, installFakeAccountsServer } from '../../support/fake-accounts-server'
 
 describe('users/drivers page', () => {
-  beforeEach(() => {
-    resetSettingsForTesting()
-  })
-
   it('lists live drivers and suspends one with a reason', async () => {
     const server = installFakeAccountsServer({
       drivers: [
@@ -25,7 +20,6 @@ describe('users/drivers page', () => {
     })
     const wrapper = mount(DriversPage)
     await flushPromises()
-    const { logs } = useAuditLogs()
 
     expect(wrapper.text()).toContain('Brandon Lee')
     expect(wrapper.text()).toContain('₱420.50')
@@ -44,7 +38,6 @@ describe('users/drivers page', () => {
     expect(server.accounts.drivers.get(32)?.suspension_reason).toBe('Failed vehicle check.')
     expect(wrapper.text()).toContain('Brandon Lee is suspended and signed out.')
     expect(wrapper.findAll('button').some((b) => b.text().trim() === 'Reactivate')).toBe(true)
-    expect(logs.value[0]?.action).toBe('DRIVER_SUSPENDED')
   })
 
   it('shows a retry banner when drivers cannot load', async () => {

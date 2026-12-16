@@ -1,5 +1,5 @@
 import { vi } from 'vitest'
-import type { ManagedDriverPayload, ManagedRiderPayload } from '@/features/users'
+import type { ManagedDriverPayload, ManagedRiderPayload, OperatorPayload } from '@/features/users'
 
 export function driverPayload(overrides: Partial<ManagedDriverPayload> = {}): ManagedDriverPayload {
   return {
@@ -42,12 +42,36 @@ export function riderPayload(overrides: Partial<ManagedRiderPayload> = {}): Mana
   }
 }
 
+export function operatorPayload(overrides: Partial<OperatorPayload> = {}): OperatorPayload {
+  return {
+    id: 12,
+    name: 'Second Admin',
+    email: 'second@example.test',
+    phone: '+639170000012',
+    joined_at: '2026-10-01T02:00:00Z',
+    last_active_at: '2026-12-16T01:00:00Z',
+    action_count: 3,
+    is_you: false,
+    account_status: 'active',
+    suspension_reason: '',
+    suspended_at: null,
+    ...overrides,
+  }
+}
+
+type AccountKind = 'drivers' | 'riders' | 'operators'
+
 export function installFakeAccountsServer(
-  initial: { drivers?: ManagedDriverPayload[]; riders?: ManagedRiderPayload[] } = {},
+  initial: {
+    drivers?: ManagedDriverPayload[]
+    riders?: ManagedRiderPayload[]
+    operators?: OperatorPayload[]
+  } = {},
 ) {
   const accounts = {
     drivers: new Map((initial.drivers ?? []).map((item) => [item.id, structuredClone(item)])),
     riders: new Map((initial.riders ?? []).map((item) => [item.id, structuredClone(item)])),
+    operators: new Map((initial.operators ?? []).map((item) => [item.id, structuredClone(item)])),
   }
   const json = (body: unknown, status = 200) =>
     new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
@@ -55,17 +79,22 @@ export function installFakeAccountsServer(
   const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const path = new URL(String(input), 'http://localhost').pathname.replace(/^\/api/, '')
     const method = (init?.method ?? 'GET').toUpperCase()
-    const list = /^\/v1\/admin\/(drivers|riders)$/.exec(path)
+    const list = /^\/v1\/admin\/(drivers|riders|operators)$/.exec(path)
     if (method === 'GET' && list) {
-      const kind = list[1] as 'drivers' | 'riders'
+      const kind = list[1] as AccountKind
       return json({ items: [...accounts[kind].values()], has_more: false })
     }
-    const action = /^\/v1\/admin\/(drivers|riders)\/(\d+)\/(suspend|reactivate)$/.exec(path)
+    const action = /^\/v1\/admin\/(drivers|riders|operators)\/(\d+)\/(suspend|reactivate)$/.exec(
+      path,
+    )
     if (method === 'POST' && action) {
-      const kind = action[1] as 'drivers' | 'riders'
+      const kind = action[1] as AccountKind
       const account = accounts[kind].get(Number(action[2]))
       if (!account) return json({ message: 'This account was not found.' }, 404)
       if (action[3] === 'suspend') {
+        if ('is_you' in account && account.is_you) {
+          return json({ message: 'You cannot suspend your own account.' }, 409)
+        }
         const reason = String((JSON.parse(String(init?.body)) as { reason?: string }).reason ?? '')
         if (!reason.trim()) return json({ message: 'Add a reason for the suspension.' }, 422)
         if (account.account_status === 'suspended') {

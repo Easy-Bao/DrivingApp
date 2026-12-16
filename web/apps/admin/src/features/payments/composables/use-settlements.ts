@@ -1,6 +1,5 @@
 import { computed, ref, watch, type Ref } from 'vue'
 import { HttpClientError } from '@/core/http/http-client'
-import { useAuditLogs } from '@/features/settings'
 import {
   fetchSettlement,
   fetchSettlements,
@@ -34,7 +33,6 @@ async function resolveSettlementRecord(
   target: SettlementRecord,
   resolution: SettlementResolution,
   rawNote: string,
-  appendAuditLog: ReturnType<typeof useAuditLogs>['appendAuditLog'],
 ): Promise<PaymentActionResult> {
   const note = rawNote.trim()
   if (!note) return { ok: false, error: 'Add a note explaining the decision.' }
@@ -43,17 +41,10 @@ async function resolveSettlementRecord(
   } catch (error) {
     return { ok: false, error: describeLoadError(error, 'Unable to save the decision. Try again.') }
   }
-  appendAuditLog({
-    action: resolution === 'waived' ? 'SETTLEMENT_WAIVED' : 'SETTLEMENT_RECONCILED',
-    targetEntity: `${target.id} (${target.tripId})`,
-    severity: resolution === 'waived' ? 'Warning' : 'Info',
-    payload: { resolution, note, shortfallCentavos: target.shortfallCentavos },
-  })
   return { ok: true }
 }
 
 export function useSettlements() {
-  const { appendAuditLog } = useAuditLogs()
   const resource = useSharedLiveResource('settlements', fetchSettlements, {
     intervalMs: PAYMENTS_REFRESH_MS,
     fallbackError: 'Unable to load settlements. Check your connection and try again.',
@@ -70,7 +61,7 @@ export function useSettlements() {
     resolution: SettlementResolution,
     note: string,
   ): Promise<PaymentActionResult> {
-    const result = await resolveSettlementRecord(target, resolution, note, appendAuditLog)
+    const result = await resolveSettlementRecord(target, resolution, note)
     if (result.ok) await resource.refresh()
     return result
   }
@@ -88,7 +79,6 @@ export function useSettlements() {
 }
 
 export function useSettlement(settlementId: Ref<number | null>) {
-  const { appendAuditLog } = useAuditLogs()
   const record = ref<SettlementRecord | null>(null)
   const loading = ref(false)
   const loaded = ref(false)
@@ -141,7 +131,7 @@ export function useSettlement(settlementId: Ref<number | null>) {
 
   async function resolve(resolution: SettlementResolution, note: string) {
     if (!record.value) return { ok: false, error: 'This settlement was not found.' }
-    const result = await resolveSettlementRecord(record.value, resolution, note, appendAuditLog)
+    const result = await resolveSettlementRecord(record.value, resolution, note)
     if (result.ok && settlementId.value !== null) await load(settlementId.value)
     return result
   }

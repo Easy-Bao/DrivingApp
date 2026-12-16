@@ -1,12 +1,10 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
-import { resetSettingsForTesting } from '@/features/settings'
 import RidersPage from '@/pages/users/riders.vue'
 import { installFakeAccountsServer, riderPayload } from '../../support/fake-accounts-server'
 
 describe('RidersPage', () => {
   beforeEach(() => {
-    resetSettingsForTesting()
     installFakeAccountsServer({
       riders: [
         riderPayload(),

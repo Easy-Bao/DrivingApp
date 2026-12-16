@@ -1,26 +1,20 @@
-import { beforeEach, describe, expect, it } from 'vitest'
-import { resetSettingsForTesting, useAuditLogs } from '@/features/settings'
+import { describe, expect, it } from 'vitest'
 import {
-  resetUsersForTesting,
   toDriverRecord,
+  toOperatorRecord,
   toRiderRecord,
   useDrivers,
   useOperators,
   useRiders,
-  useRoles,
 } from '@/features/users'
 import {
   driverPayload,
   installFakeAccountsServer,
+  operatorPayload,
   riderPayload,
 } from '../../support/fake-accounts-server'
 
 describe('features/users domain & composables', () => {
-  beforeEach(() => {
-    resetSettingsForTesting()
-    resetUsersForTesting()
-  })
-
   it('maps live driver and rider accounts', () => {
     const driver = toDriverRecord(driverPayload({ verified: false, plate_number: '' }))
     expect(driver).toMatchObject({
@@ -32,59 +26,45 @@ describe('features/users domain & composables', () => {
     expect(toRiderRecord(riderPayload({ name: '' })).name).toBe('althea@example.test')
   })
 
-  it('requires a reason before suspending and logs live account changes', async () => {
+  it('requires a reason before suspending drivers and riders', async () => {
     installFakeAccountsServer({ drivers: [driverPayload()], riders: [riderPayload()] })
     const { drivers, refresh: refreshDrivers, suspendDriver, reactivateDriver } = useDrivers()
     const { riders, refresh: refreshRiders, suspendRider, reinstateRider } = useRiders()
-    const { logs } = useAuditLogs()
     await Promise.all([refreshDrivers(), refreshRiders()])
 
     const driver = drivers.value[0]!
     expect((await suspendDriver(driver, '  ')).ok).toBe(false)
     expect((await suspendDriver(driver, 'Repeated declines')).ok).toBe(true)
     expect(drivers.value[0]?.status).toBe('Suspended')
-    expect(logs.value[0]?.action).toBe('DRIVER_SUSPENDED')
     expect((await suspendDriver(drivers.value[0]!, 'Again')).ok).toBe(false)
     expect((await reactivateDriver(drivers.value[0]!)).ok).toBe(true)
-    expect(logs.value[0]?.action).toBe('DRIVER_REACTIVATED')
 
     expect((await suspendRider(riders.value[0]!, 'Chargeback')).ok).toBe(true)
     expect(riders.value[0]?.standing).toBe('Suspended')
     expect((await reinstateRider(riders.value[0]!)).ok).toBe(true)
     expect(riders.value[0]?.standing).toBe('Active')
-    expect(logs.value[0]?.action).toBe('RIDER_REINSTATED')
   })
 
-  it('protects root operator account and records RBAC/operator audit events', () => {
-    const { operators, updateOperatorRole, toggleOperatorMfa, inviteOperator, suspendOperator } =
-      useOperators()
-    const { roles, saveRole } = useRoles()
-    const { logs } = useAuditLogs()
-
-    const rootUpdate = updateOperatorRole('ADM-001', 'Support')
-    expect(rootUpdate.ok).toBe(false)
-    const rootSuspend = suspendOperator('ADM-001')
-    expect(rootSuspend.ok).toBe(false)
-
-    const invite = inviteOperator({
-      name: 'Marco Dizon',
-      email: 'marco.dizon@pagadian.ph',
-      role: 'Support',
+  it('maps operators and suspends only other admins', async () => {
+    installFakeAccountsServer({
+      operators: [operatorPayload({ id: 9, name: 'Ops Admin', is_you: true }), operatorPayload()],
     })
-    expect(invite.ok).toBe(true)
-    expect(operators.value.some((op) => op.email === 'marco.dizon@pagadian.ph')).toBe(true)
-    expect(logs.value[0]?.action).toBe('OPERATOR_INVITED')
+    const { operators, refresh, suspendOperator, reactivateOperator } = useOperators()
+    await refresh()
 
-    expect(toggleOperatorMfa('ADM-002').ok).toBe(true)
-    expect(logs.value[0]?.action).toBe('OPERATOR_MFA_UPDATED')
-
-    const saved = saveRole({
-      name: 'Night Shift Dispatch',
-      description: 'Monitor overnight trips',
-      scopes: ['view:overview', 'view:trips'],
+    expect(toOperatorRecord(operatorPayload({ name: '', last_active_at: null }))).toMatchObject({
+      id: 'OPR-12',
+      name: 'second@example.test',
+      lastActiveAt: '',
+      standing: 'Active',
     })
-    expect(saved.ok).toBe(true)
-    expect(roles.value.some((role) => role.name === 'Night Shift Dispatch')).toBe(true)
-    expect(logs.value[0]?.action).toBe('RBAC_ROLE_CREATED')
+    const [self, other] = operators.value
+    expect((await suspendOperator(self!, 'Testing')).ok).toBe(false)
+    expect((await suspendOperator(other!, '  ')).ok).toBe(false)
+    expect((await suspendOperator(other!, 'Left the team')).ok).toBe(true)
+    expect(operators.value[1]?.standing).toBe('Suspended')
+    expect(operators.value[1]?.suspensionReason).toBe('Left the team')
+    expect((await reactivateOperator(operators.value[1]!)).ok).toBe(true)
+    expect(operators.value[1]?.standing).toBe('Active')
   })
 })

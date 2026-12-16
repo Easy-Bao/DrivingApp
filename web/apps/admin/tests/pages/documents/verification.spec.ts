@@ -1,6 +1,5 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
-import { resetSettingsForTesting } from '@/features/settings'
 import DocumentVerificationPage from '@/pages/documents/verification.vue'
 import { documentPayload, installFakeDocumentServer } from '../../support/fake-document-server'
 
@@ -9,10 +8,6 @@ function button(wrapper: ReturnType<typeof mount>, text: string) {
 }
 
 describe('DocumentVerificationPage', () => {
-  beforeEach(() => {
-    resetSettingsForTesting()
-  })
-
   it('shows the uploaded file and needs the checks and an expiry date before approving', async () => {
     const server = installFakeDocumentServer([documentPayload({ id: 7 })])
     const wrapper = mount(DocumentVerificationPage)

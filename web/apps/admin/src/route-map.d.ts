@@ -59,13 +59,6 @@ declare module 'vue-router/auto-routes' {
       Record<never, never>,
       | never
     >,
-    '/admin/roles': RouteRecordInfo<
-      '/admin/roles',
-      '/admin/roles',
-      Record<never, never>,
-      Record<never, never>,
-      | never
-    >,
     '/auth/login': RouteRecordInfo<
       '/auth/login',
       '/auth/login',
@@ -316,14 +309,6 @@ declare module 'vue-router/auto-routes' {
     'src/pages/admin/operators.vue': {
       routes:
         | '/admin/operators'
-      views:
-        | never
-      pathParamNames:
-        | never
-    }
-    'src/pages/admin/roles.vue': {
-      routes:
-        | '/admin/roles'
       views:
         | never
       pathParamNames:

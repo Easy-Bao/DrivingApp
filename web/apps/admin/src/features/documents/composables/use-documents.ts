@@ -14,7 +14,6 @@ import type {
   DriverDocumentRecord,
   ExpiringDocumentRecord,
 } from '@/features/documents/types'
-import { useAuditLogs } from '@/features/settings'
 import { describeLoadError, useSharedLiveResource } from '@/shared'
 
 export const DOCUMENTS_REFRESH_MS = 30_000
@@ -53,7 +52,6 @@ async function runAction(
 
 export function useVerificationDocuments() {
   const queue = useDocumentQueue('pending')
-  const { appendAuditLog } = useAuditLogs()
 
   async function verifyDocument(
     record: DriverDocumentRecord,
@@ -69,12 +67,6 @@ export function useVerificationDocuments() {
       'Unable to approve this document. Try again.',
     )
     if (result.ok) {
-      appendAuditLog({
-        action: 'DOCUMENT_APPROVED',
-        targetEntity: `${record.ref} · ${record.driver}`,
-        payload: { docType: record.docType, expiresOn: expiresOn || 'none' },
-        severity: 'Info',
-      })
       await queue.refresh()
     }
     return result
@@ -92,12 +84,6 @@ export function useVerificationDocuments() {
       'Unable to reject this document. Try again.',
     )
     if (result.ok) {
-      appendAuditLog({
-        action: 'DOCUMENT_REJECTED',
-        targetEntity: `${record.ref} · ${record.driver}`,
-        payload: { docType: record.docType, reason: trimmed },
-        severity: 'Warning',
-      })
       await queue.refresh()
     }
     return result
@@ -117,7 +103,6 @@ export function useVerificationDocuments() {
 
 export function useExpiringDocuments() {
   const queue = useDocumentQueue('expiring')
-  const { appendAuditLog } = useAuditLogs()
   const expiringDocs = computed<ExpiringDocumentRecord[]>(() =>
     queue.documents.value
       .map((record) => toExpiringRecord(record))
@@ -131,12 +116,6 @@ export function useExpiringDocuments() {
       'Unable to send the reminder. Try again.',
     )
     if (result.ok) {
-      appendAuditLog({
-        action: 'EXPIRY_REMINDER_SENT',
-        targetEntity: `${record.ref} · ${record.driver}`,
-        payload: { docType: record.docType, expiryDate: record.expiresOn },
-        severity: 'Info',
-      })
       await queue.refresh()
     }
     return result
@@ -145,12 +124,6 @@ export function useExpiringDocuments() {
   async function remindAllDue(): Promise<DocumentActionResult> {
     try {
       const { reminded } = await remindDueExpiriesRequest()
-      appendAuditLog({
-        action: 'EXPIRY_REMINDER_BROADCAST',
-        targetEntity: `Expiring documents (${reminded} drivers)`,
-        payload: { notifiedCount: reminded },
-        severity: 'Info',
-      })
       await queue.refresh()
       return {
         ok: true,
@@ -179,7 +152,6 @@ export function useExpiringDocuments() {
 
 export function useRejectedDocuments() {
   const queue = useDocumentQueue('rejected')
-  const { appendAuditLog } = useAuditLogs()
 
   async function reopenDocument(record: DriverDocumentRecord): Promise<DocumentActionResult> {
     const result = await runAction(
@@ -188,12 +160,6 @@ export function useRejectedDocuments() {
       'Unable to reopen this document. Try again.',
     )
     if (result.ok) {
-      appendAuditLog({
-        action: 'DOCUMENT_REOPENED',
-        targetEntity: `${record.ref} · ${record.driver}`,
-        payload: { docType: record.docType, status: 'Pending Review' },
-        severity: 'Info',
-      })
       await queue.refresh()
     }
     return result

@@ -1,6 +1,5 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
-import { resetSettingsForTesting } from '@/features/settings'
 import RejectedDocumentsPage from '@/pages/documents/rejected.vue'
 import { documentPayload, installFakeDocumentServer } from '../../support/fake-document-server'
 
@@ -9,10 +8,6 @@ function button(wrapper: ReturnType<typeof mount>, text: string) {
 }
 
 describe('RejectedDocumentsPage', () => {
-  beforeEach(() => {
-    resetSettingsForTesting()
-  })
-
   it('shows the reason and reviewer and reopens a rejection for review', async () => {
     const server = installFakeDocumentServer([
       documentPayload({

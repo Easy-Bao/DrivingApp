@@ -1,5 +1,4 @@
 import { computed } from 'vue'
-import { useAuditLogs } from '@/features/settings'
 import { useTripList } from '@/features/trips/composables/use-trips'
 import {
   fetchEmergencyStops,
@@ -59,7 +58,6 @@ export interface ResolveDisputeInput {
 }
 
 export function useCancellationDisputes() {
-  const { appendAuditLog } = useAuditLogs()
   const list = useTripList('cancelled')
   const disputes = computed<CancellationCase[]>(() =>
     list.trips.value
@@ -81,12 +79,6 @@ export function useCancellationDisputes() {
         error: describeLoadError(error, 'Unable to save the decision. Try again.'),
       }
     }
-    appendAuditLog({
-      action: 'DISPUTE_RESOLVED',
-      targetEntity: `${target.id} (${target.tripId})`,
-      severity: 'Info',
-      payload: { responsibility: input.responsibility, reason: note },
-    })
     await list.refresh()
     return { ok: true }
   }
@@ -109,7 +101,6 @@ export interface ModerateReportInput {
 }
 
 export function useSafetyReports() {
-  const { appendAuditLog } = useAuditLogs()
   const resource = useSharedLiveResource('safety-reports', fetchSafetyReports, {
     intervalMs: SAFETY_REFRESH_MS,
     fallbackError: 'Unable to load safety reports. Check your connection and try again.',
@@ -142,12 +133,6 @@ export function useSafetyReports() {
     } catch (error) {
       return { ok: false, error: describeLoadError(error, 'Unable to save the review. Try again.') }
     }
-    appendAuditLog({
-      action: 'SAFETY_REPORT_MODERATED',
-      targetEntity: `${target.id} (${target.tripId})`,
-      severity: target.severity === 'critical' ? 'Critical' : 'Warning',
-      payload: { status: input.status, moderationNote: note },
-    })
     await resource.refresh()
     return { ok: true }
   }
@@ -169,7 +154,6 @@ export function useSafetyReports() {
 }
 
 export function useSosAlerts() {
-  const { appendAuditLog } = useAuditLogs()
   const resource = useSharedLiveResource('emergencies', fetchEmergencyStops, {
     intervalMs: SAFETY_REFRESH_MS,
     fallbackError: 'Unable to load SOS alerts. Check your connection and try again.',
@@ -195,12 +179,6 @@ export function useSosAlerts() {
         error: describeLoadError(error, 'Unable to resolve this alert. Try again.'),
       }
     }
-    appendAuditLog({
-      action: 'SOS_ALERT_RESOLVED',
-      targetEntity: `${target.id} (${target.tripId})`,
-      severity: 'Warning',
-      payload: { summary: note },
-    })
     await resource.refresh()
     return { ok: true }
   }

@@ -1,69 +1,55 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { useAuditLogs, type AuditLogEntry, type AuditSeverity } from '@/features/settings'
 import {
-  BaseSelect,
   EmptyTableRow,
-  ModalDialog,
+  LoadErrorBanner,
   PageHeader,
   SearchField,
+  SegmentedToggle,
   StatusBadge,
   TablePagination,
   exportToCsv,
+  formatTimestamp,
   useDataTable,
 } from '@/shared'
+import { useAuditLog, type AuditView } from '@/features/audit'
 
-const { logs } = useAuditLogs()
+const VIEW_OPTIONS: { label: string; value: AuditView }[] = [
+  { label: 'Admins', value: 'admins' },
+  { label: 'Everyone', value: 'all' },
+]
 
+const view = ref<AuditView>('admins')
 const searchQuery = ref('')
-const severityFilter = ref<'All' | AuditSeverity>('All')
-const inspectedLog = ref<AuditLogEntry | null>(null)
+const { entries, hasMore, loaded, loading, error, refresh } = useAuditLog(view)
 
-const filteredLogs = computed(() => {
+const filteredEntries = computed(() => {
   const query = searchQuery.value.trim().toLowerCase()
-  return logs.value.filter((log) => {
-    const matchesSeverity = severityFilter.value === 'All' || log.severity === severityFilter.value
-    const matchesSearch =
-      !query ||
-      log.id.toLowerCase().includes(query) ||
-      log.actor.toLowerCase().includes(query) ||
-      log.action.toLowerCase().includes(query) ||
-      log.targetEntity.toLowerCase().includes(query)
-    return matchesSeverity && matchesSearch
-  })
+  if (!query) return entries.value
+  return entries.value.filter(
+    (entry) =>
+      entry.actorName.toLowerCase().includes(query) ||
+      entry.actionLabel.toLowerCase().includes(query) ||
+      entry.target.toLowerCase().includes(query),
+  )
 })
 
-const hasActiveFilters = computed(
-  () => searchQuery.value.trim().length > 0 || severityFilter.value !== 'All',
-)
-
-const resetFilters = () => {
-  searchQuery.value = ''
-  severityFilter.value = 'All'
-}
-
-const {
-  currentPage,
-  itemsPerPage,
-  paginatedItems: paginatedLogs,
-} = useDataTable(filteredLogs, {
-  initialPageSize: 10,
-  resetDeps: [searchQuery, severityFilter],
+const { currentPage, itemsPerPage, paginatedItems } = useDataTable(filteredEntries, {
+  initialPageSize: 15,
+  resetDeps: [searchQuery, view],
 })
 
-const exportAuditLogs = () => {
+function exportEntries() {
   exportToCsv(
-    'admin-audit-logs.csv',
-    ['Event ID', 'Timestamp', 'Operator', 'Role', 'Action', 'Target', 'Severity', 'IP'],
-    filteredLogs.value.map((log) => [
-      log.id,
-      log.timestamp,
-      log.actor,
-      log.role,
-      log.action,
-      log.targetEntity,
-      log.severity,
-      log.ipAddress,
+    'audit-log.csv',
+    ['Event', 'Time', 'Who', 'Role', 'Action', 'Record'],
+    filteredEntries.value.map((entry) => [
+      entry.id,
+      entry.createdAt,
+      entry.actorName,
+      entry.actorRoleLabel,
+      entry.actionLabel,
+      entry.target,
     ]),
   )
 }
@@ -73,35 +59,39 @@ const exportAuditLogs = () => {
   <div class="space-y-6">
     <PageHeader
       title="Audit Logs"
-      description="Inspect role updates, wallet adjustments, suspensions, and tariff changes."
-    />
+      description="Changes made in this console, newest first. Everyone also shows trip events from drivers and riders."
+    >
+      <template #actions>
+        <SegmentedToggle
+          v-model="view"
+          aria-label="Choose whose actions to show"
+          :options="VIEW_OPTIONS"
+        />
+      </template>
+    </PageHeader>
+
+    <LoadErrorBanner :message="error" :retrying="loading" @retry="refresh()" />
 
     <div class="bg-white border border-neutral-200 overflow-hidden rounded-xl shadow-card">
       <div
-        class="p-4 border-b border-neutral-100 flex flex-col gap-3 md:flex-row md:items-center md:justify-between"
+        class="p-4 border-b border-neutral-100 flex flex-col md:flex-row md:items-center md:justify-between gap-3"
       >
-        <SearchField
-          v-model="searchQuery"
-          placeholder="Search event ID, operator, action, or target entity..."
-          aria-label="Search audit logs"
-          class="md:w-80"
-        />
-
-        <div class="flex flex-wrap items-center gap-2">
-          <BaseSelect
-            v-model="severityFilter"
-            aria-label="Filter by audit severity"
-            :options="[
-              { label: 'All Severities', value: 'All' },
-              { label: 'Critical', value: 'Critical' },
-              { label: 'Warning', value: 'Warning' },
-              { label: 'Info', value: 'Info' },
-            ]"
+        <div class="w-full sm:w-64">
+          <SearchField
+            v-model="searchQuery"
+            placeholder="Search who, action, record..."
+            aria-label="Search the audit log"
           />
+        </div>
+        <div class="flex items-center gap-2 self-start md:self-auto">
+          <span class="text-xs text-neutral-500 tabular-nums">
+            {{ filteredEntries.length }}{{ hasMore ? '+' : '' }} entries
+          </span>
           <button
             type="button"
-            class="px-3 py-1.5 bg-white border border-neutral-300 text-xs font-medium text-neutral-700 hover:bg-neutral-50 cursor-pointer shrink-0 press"
-            @click="exportAuditLogs"
+            class="px-3 py-1.5 border border-neutral-300 text-xs font-semibold text-neutral-700 hover:bg-neutral-50 rounded-lg cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+            :disabled="filteredEntries.length === 0"
+            @click="exportEntries"
           >
             Export CSV
           </button>
@@ -109,64 +99,45 @@ const exportAuditLogs = () => {
       </div>
 
       <div class="overflow-x-auto">
-        <table class="min-w-[840px] w-full text-left text-xs">
-          <thead
-            class="bg-neutral-50 text-neutral-500 uppercase border-b border-neutral-100 font-semibold"
-          >
+        <table class="w-full min-w-[720px] text-left text-xs" :aria-busy="loading && !loaded">
+          <thead class="bg-neutral-50 text-neutral-500 uppercase border-b border-neutral-100">
             <tr>
-              <th class="py-3 px-4">Event &amp; Time</th>
-              <th class="py-3 px-4">Operator</th>
-              <th class="py-3 px-4">Mutation Action</th>
-              <th class="py-3 px-4">Target Entity</th>
-              <th class="py-3 px-4">Severity</th>
-              <th class="py-3 px-4 text-right">Payload</th>
+              <th class="py-3 px-4">Time</th>
+              <th class="py-3 px-4">Who</th>
+              <th class="py-3 px-4">Action</th>
+              <th class="py-3 px-4">Record</th>
             </tr>
           </thead>
-          <tbody class="divide-y divide-neutral-100">
-            <tr
-              v-for="log in paginatedLogs"
-              :key="log.id"
-              class="hover:bg-neutral-50/70 transition-colors"
-            >
+          <tbody class="divide-y divide-neutral-100 text-neutral-700">
+            <tr v-for="entry in paginatedItems" :key="entry.id" class="hover:bg-neutral-50/50">
+              <td class="py-3 px-4 whitespace-nowrap">{{ formatTimestamp(entry.createdAt) }}</td>
               <td class="py-3 px-4">
-                <div class="font-mono font-bold text-neutral-900">{{ log.id }}</div>
-                <div class="text-[11px] font-mono text-neutral-500">{{ log.timestamp }}</div>
+                <div class="font-semibold text-neutral-900">{{ entry.actorName }}</div>
+                <div class="text-[11px] text-neutral-500">{{ entry.actorRoleLabel }}</div>
               </td>
-              <td class="py-3 px-4">
-                <div class="font-semibold text-neutral-900">{{ log.actor }}</div>
-                <div class="text-[11px] text-neutral-500">{{ log.role }}</div>
-              </td>
-              <td class="py-3 px-4 font-mono text-neutral-800">{{ log.action }}</td>
-              <td class="py-3 px-4 text-neutral-700">{{ log.targetEntity }}</td>
               <td class="py-3 px-4">
                 <StatusBadge
-                  :label="log.severity"
-                  :tone="
-                    log.severity === 'Critical'
-                      ? 'danger'
-                      : log.severity === 'Warning'
-                        ? 'warning'
-                        : 'info'
-                  "
+                  v-if="entry.tone === 'warning'"
+                  :label="entry.actionLabel"
+                  tone="warning"
                 />
+                <span v-else class="text-neutral-800">{{ entry.actionLabel }}</span>
               </td>
-              <td class="py-3 px-4 text-right">
-                <button
-                  type="button"
-                  class="px-3 py-1 border border-neutral-300 bg-white text-neutral-800 text-xs font-medium hover:bg-neutral-50 cursor-pointer press"
-                  @click="inspectedLog = log"
-                >
-                  Inspect Payload
-                </button>
-              </td>
+              <td class="py-3 px-4 font-mono">{{ entry.target }}</td>
             </tr>
             <EmptyTableRow
-              v-if="paginatedLogs.length === 0"
-              :colspan="6"
-              title="No audit log entries match your current filter"
-              description="Adjust the severity filter or search query to inspect immutable admin records."
-              :show-reset="hasActiveFilters"
-              @reset="resetFilters"
+              v-if="paginatedItems.length === 0"
+              :colspan="4"
+              :title="
+                loaded
+                  ? searchQuery.trim()
+                    ? 'No matching entries'
+                    : 'No changes recorded yet'
+                  : 'Loading audit log…'
+              "
+              description=""
+              :show-reset="Boolean(searchQuery.trim())"
+              @reset="searchQuery = ''"
             />
           </tbody>
         </table>
@@ -174,66 +145,9 @@ const exportAuditLogs = () => {
 
       <TablePagination
         v-model:current-page="currentPage"
-        :total-items="filteredLogs.length"
+        :total-items="filteredEntries.length"
         :items-per-page="itemsPerPage"
       />
     </div>
-
-    <ModalDialog
-      :open="inspectedLog !== null"
-      :title="inspectedLog ? `Audit Payload · ${inspectedLog.id}` : ''"
-      :subtitle="inspectedLog?.timestamp"
-      size="md"
-      @update:open="
-        (open) => {
-          if (!open) inspectedLog = null
-        }
-      "
-    >
-      <template v-if="inspectedLog" #header-meta>
-        <StatusBadge
-          :label="inspectedLog.severity"
-          :tone="
-            inspectedLog.severity === 'Critical'
-              ? 'danger'
-              : inspectedLog.severity === 'Warning'
-                ? 'warning'
-                : 'info'
-          "
-        />
-      </template>
-
-      <div v-if="inspectedLog" class="space-y-2 text-xs">
-        <div>
-          <span class="text-neutral-500">Operator:</span> {{ inspectedLog.actor }} ({{
-            inspectedLog.role
-          }})
-        </div>
-        <div>
-          <span class="text-neutral-500">Source IP:</span>
-          <span class="font-mono">{{ inspectedLog.ipAddress }}</span>
-        </div>
-        <div>
-          <span class="text-neutral-500">Action:</span>
-          <span class="font-mono font-bold">{{ inspectedLog.action }}</span>
-        </div>
-        <div>
-          <div class="text-neutral-500 mb-1">Recorded State Diff</div>
-          <pre class="bg-neutral-950 text-emerald-300 p-3 font-mono text-[11px] overflow-x-auto">{{
-            inspectedLog.payloadDiff
-          }}</pre>
-        </div>
-      </div>
-
-      <template #footer>
-        <button
-          type="button"
-          class="px-3 py-1.5 bg-neutral-900 text-white text-xs font-medium hover:bg-neutral-800 cursor-pointer press"
-          @click="inspectedLog = null"
-        >
-          Close
-        </button>
-      </template>
-    </ModalDialog>
   </div>
 </template>
