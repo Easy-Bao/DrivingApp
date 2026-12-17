@@ -74,6 +74,15 @@ describe('TopUpsPage', () => {
       rejection_reason: 'The transfer has not arrived',
     })
     expect(wrapper.text()).toContain('TU-WXYZ2345 rejected. The driver was told why.')
+
+    button('Rejected')!.click()
+    await flushPromises()
+    expect(wrapper.text()).toContain('TU-WXYZ2345')
+    expect(wrapper.text()).toContain('The transfer has not arrived')
+    expect(wrapper.text()).toContain('Ops Admin')
+    expect(
+      wrapper.findAll('a').some((link) => link.attributes('href') === '/payments/top-up-history'),
+    ).toBe(true)
     wrapper.unmount()
   })
 })

@@ -7,7 +7,7 @@ import {
   rejectTopUp,
   type TopUpStatusFilter,
 } from '@/features/credits/data/credits-api'
-import { toTopUpRecord } from '@/features/credits/domain/top-up-records'
+import { isReviewedTopUp, toTopUpRecord } from '@/features/credits/domain/top-up-records'
 import type { TopUpRecord } from '@/features/credits/types'
 import {
   actionFailure,
@@ -25,6 +25,13 @@ export const PENDING_TOP_UPS_CACHE_KEY = 'credits:pending-top-ups'
 export interface TopUpListOptions {
   search: Ref<string>
   status: Ref<TopUpStatusFilter>
+}
+
+export type TopUpHistoryFilter = 'reviewed' | 'approved' | 'rejected'
+
+export interface TopUpHistoryOptions {
+  search: Ref<string>
+  status: Ref<TopUpHistoryFilter>
 }
 
 export function usePendingTopUps() {
@@ -106,6 +113,26 @@ export function useTopUps(options: TopUpListOptions) {
   }
 
   return { topUps, ...pagedListState(list), approve, reject }
+}
+
+export function useTopUpHistory(options: TopUpHistoryOptions) {
+  const apiStatus = computed<TopUpStatusFilter>(() =>
+    options.status.value === 'reviewed' ? 'all' : options.status.value,
+  )
+  const list = usePagedList((request) => fetchTopUps(apiStatus.value, request), {
+    sharedKey: 'credit-top-up-history',
+    idOf: (topUp) => topUp.id,
+    search: options.search,
+    deps: [apiStatus],
+    intervalMs: TOP_UPS_REFRESH_MS,
+    fallbackError: 'Unable to load top-up history. Check your connection and try again.',
+  })
+  const topUps = computed<TopUpRecord[]>(() => {
+    const records = list.items.value.map(toTopUpRecord)
+    return options.status.value === 'reviewed' ? records.filter(isReviewedTopUp) : records
+  })
+
+  return { topUps, ...pagedListState(list) }
 }
 
 export function usePrivateImage(load: (id: number) => Promise<Blob>, failure: string) {

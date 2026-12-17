@@ -62,9 +62,14 @@ export function installFakeCreditsServer(
 
     if (path === '/v1/admin/credits/top-ups' && method === 'GET') {
       const status = url.searchParams.get('status') ?? 'pending'
-      const items = [...state.topUps.values()].filter(
-        (topUp) => status === 'all' || topUp.status === status,
-      )
+      const search = (url.searchParams.get('q') ?? '').trim().toLowerCase()
+      const items = [...state.topUps.values()].filter((topUp) => {
+        if (status !== 'all' && topUp.status !== status) return false
+        if (!search) return true
+        return [topUp.reference, topUp.payer_reference, topUp.driver.name, topUp.driver.phone].some(
+          (field) => field.toLowerCase().includes(search),
+        )
+      })
       return json({ items, has_more: false, next_cursor: '' })
     }
     const review = path.match(/^\/v1\/admin\/credits\/top-ups\/(\d+)\/(approve|reject|proof)$/)

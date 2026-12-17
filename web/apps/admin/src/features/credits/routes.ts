@@ -20,6 +20,27 @@ export const creditsRoutes = defineRouteModule({
       },
     },
     {
+      path: '/payments/top-up-history',
+      name: 'credit-top-up-history',
+      component: () => import('@/features/credits/pages/TopUpHistoryPage.vue'),
+      meta: {
+        nav: {
+          placement: 'payments',
+          label: 'Top-up History',
+          icon: 'lucide:history',
+          keywords: [
+            'credits',
+            'top-up',
+            'history',
+            'approved',
+            'rejected',
+            'receipt',
+            'driver balance',
+          ],
+        },
+      },
+    },
+    {
       path: '/config/top-up-payment',
       name: 'top-up-payment',
       component: () => import('@/features/credits/pages/TopUpPaymentPage.vue'),

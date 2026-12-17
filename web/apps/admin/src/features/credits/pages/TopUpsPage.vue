@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue'
+import { computed, inject, reactive, ref, watch } from 'vue'
+import { routeLocationKey } from 'vue-router'
 import {
   BaseSelect,
   BookingIdCell,
@@ -9,6 +10,7 @@ import {
   ModalDialog,
   PageHeader,
   SearchField,
+  SegmentedToggle,
   StatusBadge,
   TablePagination,
   ToastBanner,
@@ -29,8 +31,38 @@ import {
   type TopUpStatusFilter,
 } from '@/features/credits'
 
-const searchQuery = ref('')
-const statusFilter = ref<TopUpStatusFilter>('pending')
+const route = inject(routeLocationKey, null)
+
+function readQueryValue(value: unknown): string {
+  if (Array.isArray(value)) return typeof value[0] === 'string' ? value[0] : ''
+  return typeof value === 'string' ? value : ''
+}
+
+function parseStatusFilter(value: unknown): TopUpStatusFilter {
+  const normalized = readQueryValue(value).trim().toLowerCase()
+  if (
+    normalized === 'pending' ||
+    normalized === 'approved' ||
+    normalized === 'rejected' ||
+    normalized === 'all'
+  ) {
+    return normalized
+  }
+  return 'pending'
+}
+
+const searchQuery = ref(readQueryValue(route?.query.q))
+const statusFilter = ref<TopUpStatusFilter>(parseStatusFilter(route?.query.status))
+
+if (route) {
+  watch(
+    () => [route.query.q, route.query.status] as const,
+    ([nextQuery, nextStatus]) => {
+      if (nextQuery !== undefined) searchQuery.value = readQueryValue(nextQuery)
+      if (nextStatus !== undefined) statusFilter.value = parseStatusFilter(nextStatus)
+    },
+  )
+}
 const {
   topUps,
   canLoadMore,
@@ -58,6 +90,7 @@ const checklist = reactive({ received: false, amountMatches: false })
 const hasActiveFilters = computed(
   () => searchQuery.value.trim().length > 0 || statusFilter.value !== 'pending',
 )
+const showDecisionColumn = computed(() => statusFilter.value !== 'pending')
 const { currentPage, itemsPerPage, paginatedItems } = useDataTable(topUps, {
   initialPageSize: 10,
   resetDeps: [searchQuery, statusFilter],
@@ -141,12 +174,20 @@ async function rejectReviewed() {
       description="Check each bank payment before adding credits. Drivers need credits to take bookings."
     >
       <template #actions>
-        <RouterLink
-          to="/config/top-up-payment"
-          class="px-3 py-1.5 border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-700 text-xs font-semibold rounded-lg"
-        >
-          Payment QR settings
-        </RouterLink>
+        <div class="flex flex-wrap items-center gap-2">
+          <RouterLink
+            to="/payments/top-up-history"
+            class="px-3 py-1.5 border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-700 text-xs font-semibold rounded-lg"
+          >
+            Top-up history
+          </RouterLink>
+          <RouterLink
+            to="/config/top-up-payment"
+            class="px-3 py-1.5 border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-700 text-xs font-semibold rounded-lg"
+          >
+            Payment QR settings
+          </RouterLink>
+        </div>
       </template>
     </PageHeader>
 
@@ -165,7 +206,7 @@ async function rejectReviewed() {
           class="md:w-96"
         />
         <div class="flex flex-wrap items-center gap-2">
-          <BaseSelect
+          <SegmentedToggle
             v-model="statusFilter"
             aria-label="Filter by top-up status"
             :options="[
@@ -200,6 +241,7 @@ async function rejectReviewed() {
               <th class="py-3 px-4">Amount</th>
               <th class="py-3 px-4">Bank Reference</th>
               <th class="py-3 px-4">Status</th>
+              <th v-if="showDecisionColumn" class="py-3 px-4">Decision</th>
               <th class="py-3 px-4 text-right">Action</th>
             </tr>
           </thead>
@@ -236,6 +278,25 @@ async function rejectReviewed() {
                   :tone="topUpStatusTone(topUp.status)"
                 />
               </td>
+              <td v-if="showDecisionColumn" class="py-3 px-4 max-w-xs">
+                <template v-if="topUp.status === 'pending'">
+                  <span class="text-neutral-500">Awaiting review</span>
+                </template>
+                <template v-else>
+                  <div
+                    v-if="topUp.status === 'rejected'"
+                    class="text-rose-800 font-medium line-clamp-2"
+                    :title="topUp.rejectionReason || 'No reason recorded'"
+                  >
+                    {{ topUp.rejectionReason || 'No reason recorded' }}
+                  </div>
+                  <div v-else class="text-emerald-800 font-medium">Credits added</div>
+                  <div class="text-[11px] text-neutral-500 mt-0.5">
+                    {{ topUp.reviewerName || 'An admin'
+                    }}{{ topUp.reviewedAt ? ` · ${formatTimestamp(topUp.reviewedAt)}` : '' }}
+                  </div>
+                </template>
+              </td>
               <td class="py-3 px-4 text-right">
                 <button
                   type="button"
@@ -248,7 +309,7 @@ async function rejectReviewed() {
             </tr>
             <EmptyTableRow
               v-if="paginatedItems.length === 0"
-              :colspan="6"
+              :colspan="showDecisionColumn ? 7 : 6"
               :title="
                 searching || (loading && !loaded)
                   ? 'Loading top-ups...'
@@ -260,7 +321,7 @@ async function rejectReviewed() {
                 searching || (loading && !loaded)
                   ? ''
                   : statusFilter === 'pending' && !searchQuery.trim()
-                    ? 'New driver bank transfers will appear here for confirmation.'
+                    ? 'New driver bank transfers will appear here for confirmation. Check Top-up History for approved and rejected requests.'
                     : 'Try clearing the search or switching the status filter.'
               "
               :show-reset="hasActiveFilters"

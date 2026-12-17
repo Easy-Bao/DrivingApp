@@ -25,6 +25,17 @@ export function formatCredits(amount: number): string {
   return `${amount.toLocaleString('en-PH')} credits`
 }
 
+export function isReviewedTopUp(record: Pick<TopUpRecord, 'status'>): boolean {
+  return record.status === 'approved' || record.status === 'rejected'
+}
+
+export function topUpHistoryPathForDriver(driver: { phone?: string; name?: string }): string {
+  const query = driver.phone?.trim() || driver.name?.trim() || ''
+  return query
+    ? `/payments/top-up-history?q=${encodeURIComponent(query)}`
+    : '/payments/top-up-history'
+}
+
 export function toTopUpRecord(payload: TopUpPayload): TopUpRecord {
   return {
     id: payload.id,

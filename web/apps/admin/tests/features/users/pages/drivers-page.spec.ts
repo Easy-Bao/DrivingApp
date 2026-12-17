@@ -38,6 +38,11 @@ describe('users/drivers page', () => {
     expect(server.accounts.drivers.get(32)?.suspension_reason).toBe('Failed vehicle check.')
     expect(wrapper.text()).toContain('Brandon Lee is suspended and signed out.')
     expect(wrapper.findAll('button').some((b) => b.text().trim() === 'Reactivate')).toBe(true)
+
+    const inspectBtn = wrapper.findAll('button').find((b) => b.text().trim() === 'Inspect')
+    await inspectBtn!.trigger('click')
+    const historyLink = wrapper.findAll('a').find((a) => a.text().trim() === 'Top-up History')
+    expect(historyLink?.attributes('href')).toBe('/payments/top-up-history?q=%2B639171112233')
   })
 
   it('shows a retry banner when drivers cannot load', async () => {

@@ -9,17 +9,22 @@ export type {
 
 export {
   formatCredits,
+  isReviewedTopUp,
   TOP_UP_REJECTION_GROUNDS,
   TOP_UP_STATUS_LABELS,
   toPaymentDetailsRecord,
+  topUpHistoryPathForDriver,
   topUpStatusTone,
   toTopUpRecord,
 } from '@/features/credits/domain/top-up-records'
+
+export type { TopUpHistoryFilter } from '@/features/credits/composables/use-top-ups'
 
 export {
   PENDING_TOP_UPS_CACHE_KEY,
   TOP_UPS_REFRESH_MS,
   usePendingTopUps,
+  useTopUpHistory,
   useTopUpProof,
   useTopUps,
 } from '@/features/credits/composables/use-top-ups'

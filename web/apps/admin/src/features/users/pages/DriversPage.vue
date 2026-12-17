@@ -19,6 +19,7 @@ import {
   useToast,
   type BadgeTone,
 } from '@/shared'
+import { topUpHistoryPathForDriver } from '@/features/credits'
 import { useDrivers, type DriverRecord, type DriverStatus } from '@/features/users'
 
 const searchQuery = ref('')
@@ -318,13 +319,25 @@ async function confirmStatusUpdate() {
       </div>
 
       <template #footer>
-        <button
-          type="button"
-          class="px-4 py-2 bg-neutral-900 text-white text-xs font-semibold cursor-pointer press"
-          @click="inspectedDriver = null"
+        <div
+          v-if="inspectedDriver"
+          class="w-full flex flex-wrap items-center justify-between gap-2"
         >
-          Done
-        </button>
+          <RouterLink
+            :to="topUpHistoryPathForDriver(inspectedDriver)"
+            class="px-3 py-2 border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-700 text-xs font-semibold rounded-md"
+            @click="inspectedDriver = null"
+          >
+            Top-up History
+          </RouterLink>
+          <button
+            type="button"
+            class="px-4 py-2 bg-neutral-900 text-white text-xs font-semibold cursor-pointer press"
+            @click="inspectedDriver = null"
+          >
+            Done
+          </button>
+        </div>
       </template>
     </ModalDialog>
 
