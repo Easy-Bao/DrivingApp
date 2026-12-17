@@ -84,6 +84,9 @@ const {
   resetDeps: [searchQuery, severityFilter, statusFilter],
 })
 
+const formatSeverityLabel = (severity: ReportSeverity): string =>
+  severity.charAt(0).toUpperCase() + severity.slice(1)
+
 const openModerationModal = (report: SafetyReportRecord) => {
   inspectedReport.value = report
   draftStatus.value = report.status === 'submitted' ? 'under_review' : report.status
@@ -92,6 +95,7 @@ const openModerationModal = (report: SafetyReportRecord) => {
 }
 
 const closeModerationModal = () => {
+  if (saving.value) return
   inspectedReport.value = null
   modalError.value = null
 }
@@ -101,6 +105,7 @@ const saveModerationDecision = async () => {
   const target = inspectedReport.value
   const targetId = target.id
   saving.value = true
+  modalError.value = null
   try {
     const result = await moderateReport(target, {
       status: draftStatus.value,
@@ -111,14 +116,19 @@ const saveModerationDecision = async () => {
       return
     }
     showToast(`${targetId} updated to ${formatSafetyStatusLabel(draftStatus.value)}.`)
-    closeModerationModal()
+    inspectedReport.value = null
+    modalError.value = null
   } finally {
     saving.value = false
   }
 }
 
 const exportReports = () => {
-  exportToCsv(
+  if (filteredReports.value.length === 0) {
+    showToast('No matching safety reports to export.', 'warning')
+    return
+  }
+  const ok = exportToCsv(
     'safety-reports.csv',
     [
       'Report ID',
@@ -142,6 +152,10 @@ const exportReports = () => {
       report.severity,
       report.status,
     ]),
+  )
+  showToast(
+    ok ? 'Safety reports exported.' : 'Unable to export safety reports in this browser.',
+    ok ? 'success' : 'error',
   )
 }
 </script>
@@ -171,7 +185,7 @@ const exportReports = () => {
         <div class="flex flex-wrap items-center gap-2">
           <span
             v-if="criticalOpenCount > 0"
-            class="px-2.5 py-1 bg-neutral-50 border border-neutral-300 text-[11px] font-semibold text-neutral-800 tabular-nums"
+            class="px-2.5 py-1 rounded-lg bg-rose-50 border border-rose-200 text-[11px] font-semibold text-rose-800 tabular-nums"
           >
             Critical: {{ criticalOpenCount }}
           </span>
@@ -197,8 +211,17 @@ const exportReports = () => {
             ]"
           />
           <button
+            v-if="hasActiveFilters"
             type="button"
-            class="px-3 py-1.5 bg-white border border-neutral-300 text-xs font-medium text-neutral-700 hover:bg-neutral-50 cursor-pointer press"
+            class="h-8 px-2.5 rounded-lg text-xs font-medium text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100 cursor-pointer transition-colors"
+            @click="resetFilters"
+          >
+            Reset
+          </button>
+          <button
+            type="button"
+            :disabled="filteredReports.length === 0"
+            class="px-3 py-1.5 rounded-lg bg-white border border-neutral-300 text-xs font-medium text-neutral-700 hover:bg-neutral-50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer press"
             @click="exportReports"
           >
             Export
@@ -253,7 +276,7 @@ const exportReports = () => {
               </td>
               <td class="py-3.5 px-4">
                 <StatusBadge
-                  :label="item.severity.toUpperCase()"
+                  :label="formatSeverityLabel(item.severity)"
                   :tone="safetySeverityTone(item.severity)"
                 />
               </td>
@@ -266,7 +289,7 @@ const exportReports = () => {
               <td class="py-3.5 px-4 text-right">
                 <button
                   type="button"
-                  class="px-3 py-1 bg-neutral-900 text-white text-xs font-medium hover:bg-neutral-800 cursor-pointer press"
+                  class="px-3 py-1 rounded-lg bg-neutral-900 text-white text-xs font-medium hover:bg-neutral-800 cursor-pointer press"
                   @click="openModerationModal(item)"
                 >
                   Review
@@ -276,7 +299,22 @@ const exportReports = () => {
             <EmptyTableRow
               v-if="paginatedReports.length === 0"
               :colspan="6"
-              :title="loaded ? 'No safety reports match these filters' : 'Loading safety reports…'"
+              :loading="!loaded"
+              :icon="hasActiveFilters ? 'lucide:search-x' : 'lucide:shield-check'"
+              :title="
+                !loaded
+                  ? 'Loading safety reports…'
+                  : hasActiveFilters
+                    ? 'No safety reports match these filters'
+                    : 'No safety reports filed'
+              "
+              :description="
+                !loaded
+                  ? undefined
+                  : hasActiveFilters
+                    ? 'Try adjusting your search query, severity, or status filter.'
+                    : 'Rider and driver safety incident reports will appear here.'
+              "
               :show-reset="hasActiveFilters"
               @reset="resetFilters"
             />
@@ -296,6 +334,7 @@ const exportReports = () => {
 
     <ModalDialog
       :open="Boolean(inspectedReport)"
+      :dismissible="!saving"
       :title="inspectedReport ? `Safety Report · ${inspectedReport.id}` : ''"
       :subtitle="
         inspectedReport
@@ -309,7 +348,7 @@ const exportReports = () => {
       <template #header-meta>
         <StatusBadge
           v-if="inspectedReport"
-          :label="inspectedReport.severity.toUpperCase()"
+          :label="formatSeverityLabel(inspectedReport.severity)"
           :tone="safetySeverityTone(inspectedReport.severity)"
         />
       </template>
@@ -359,6 +398,7 @@ const exportReports = () => {
           <div class="text-xs font-medium text-neutral-700 mb-1">Status</div>
           <BaseSelect
             v-model="draftStatus"
+            :disabled="saving"
             aria-label="Updated moderation status"
             :full-width="true"
             :options="[
@@ -370,23 +410,35 @@ const exportReports = () => {
         </div>
 
         <div>
-          <label
-            for="safety-moderation-note"
-            class="block text-xs font-medium text-neutral-700 mb-1"
-          >
-            Note
-          </label>
+          <div class="flex items-center justify-between gap-2 mb-1">
+            <label for="safety-moderation-note" class="block text-xs font-medium text-neutral-700">
+              Note <span class="font-normal text-neutral-500">(required)</span>
+            </label>
+            <span class="text-[11px] font-mono tabular-nums text-neutral-500">
+              {{ moderationNote.length }}/1000
+            </span>
+          </div>
           <textarea
             id="safety-moderation-note"
             v-model="moderationNote"
+            :disabled="saving"
+            required
+            :aria-invalid="Boolean(modalError) || undefined"
+            :aria-describedby="modalError ? 'safety-modal-error' : undefined"
             rows="3"
             maxlength="1000"
             placeholder="What you checked and what was done"
-            class="w-full px-3 py-2 border border-neutral-300 text-xs bg-white text-neutral-900 focus:outline-none focus:border-neutral-900"
+            class="w-full px-3 py-2 rounded-lg border border-neutral-300 text-xs bg-white text-neutral-900 focus:outline-none focus:border-neutral-900 focus:ring-1 focus:ring-neutral-900 disabled:bg-neutral-50 disabled:text-neutral-500 disabled:cursor-not-allowed"
+            @input="modalError = null"
           />
         </div>
 
-        <p v-if="modalError" role="alert" class="text-xs font-medium text-rose-700">
+        <p
+          v-if="modalError"
+          id="safety-modal-error"
+          role="alert"
+          class="text-xs font-medium text-rose-700"
+        >
           {{ modalError }}
         </p>
       </div>
@@ -394,14 +446,15 @@ const exportReports = () => {
       <template #footer>
         <button
           type="button"
-          class="px-3 py-1.5 border border-neutral-300 text-xs font-medium text-neutral-700 hover:bg-neutral-50 cursor-pointer"
+          :disabled="saving"
+          class="px-3 py-1.5 rounded-lg border border-neutral-200 bg-white text-xs font-medium text-neutral-700 hover:bg-neutral-50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer press"
           @click="closeModerationModal"
         >
           Cancel
         </button>
         <button
           type="button"
-          class="px-3 py-1.5 bg-neutral-900 text-white text-xs font-medium hover:bg-neutral-800 disabled:opacity-40 cursor-pointer press"
+          class="px-3 py-1.5 rounded-lg bg-neutral-900 text-white text-xs font-medium hover:bg-neutral-800 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer press"
           :disabled="saving || !moderationNote.trim()"
           @click="saveModerationDecision"
         >

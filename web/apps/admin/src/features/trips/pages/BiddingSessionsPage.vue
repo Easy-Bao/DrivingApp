@@ -3,10 +3,12 @@ import { computed, ref } from 'vue'
 import { useBiddingSessions, type BidSession, type BidSessionStatus } from '@/features/trips'
 import {
   BaseSelect,
+  BookingIdCell,
   EmptyTableRow,
   LoadErrorBanner,
   ModalDialog,
   PageHeader,
+  RouteTimeline,
   SearchField,
   StatusBadge,
   TablePagination,
@@ -75,6 +77,11 @@ function offerTone(status: string) {
   if (status === 'rejected') return 'neutral'
   return 'info'
 }
+
+function formatStatusLabel(status: string): string {
+  if (!status) return 'Unknown'
+  return status.charAt(0).toUpperCase() + status.slice(1)
+}
 </script>
 
 <template>
@@ -102,12 +109,12 @@ function offerTone(status: string) {
           <span
             class="px-2.5 py-1 bg-neutral-50 border border-neutral-300 text-[11px] font-semibold text-neutral-800 tabular-nums rounded-lg"
           >
-            Open: {{ openSessionCount }}
+            Open: {{ loaded ? openSessionCount : '—' }}
           </span>
           <span
             class="px-2.5 py-1 bg-neutral-50 border border-neutral-300 text-[11px] font-semibold text-neutral-800 tabular-nums rounded-lg"
           >
-            Matched: {{ acceptanceRateLabel }}
+            Matched: {{ loaded ? acceptanceRateLabel : '—' }}
           </span>
           <BaseSelect
             v-model="statusFilter"
@@ -121,6 +128,14 @@ function offerTone(status: string) {
               { label: 'Cancelled', value: 'cancelled' },
             ]"
           />
+          <button
+            v-if="hasActiveFilters"
+            type="button"
+            class="h-8 px-2.5 rounded-lg text-xs font-medium text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100 cursor-pointer transition-colors"
+            @click="resetFilters"
+          >
+            Reset
+          </button>
         </div>
       </div>
 
@@ -145,9 +160,13 @@ function offerTone(status: string) {
               :key="session.id"
               class="hover:bg-neutral-50/70 transition-colors"
             >
-              <td class="py-3 px-4">
+              <td class="py-3 px-4 whitespace-nowrap">
                 <div class="font-mono font-bold text-neutral-900">{{ session.id }}</div>
-                <div class="text-[11px] font-mono text-neutral-500">{{ session.bookingRef }}</div>
+                <BookingIdCell
+                  v-if="session.bookingRef"
+                  :booking-id="session.bookingRef"
+                  label="Booking Reference"
+                />
               </td>
               <td class="py-3 px-4">
                 <div class="font-semibold text-neutral-900">{{ session.passenger }}</div>
@@ -185,7 +204,7 @@ function offerTone(status: string) {
               </td>
               <td class="py-3 px-4">
                 <StatusBadge
-                  :label="session.status.toUpperCase()"
+                  :label="formatStatusLabel(session.status)"
                   :tone="bidSessionStatusTone(session.status)"
                 />
               </td>
@@ -202,10 +221,21 @@ function offerTone(status: string) {
             <EmptyTableRow
               v-if="paginatedSessions.length === 0"
               :colspan="7"
+              :loading="!loaded"
+              :icon="hasActiveFilters ? 'lucide:search-x' : 'lucide:gavel'"
               :title="
-                loaded
-                  ? 'No bidding sessions match the selected filters'
-                  : 'Loading bidding sessions…'
+                !loaded
+                  ? 'Loading bidding sessions…'
+                  : hasActiveFilters
+                    ? 'No bidding sessions match the selected filters'
+                    : 'No bidding sessions yet'
+              "
+              :description="
+                !loaded
+                  ? undefined
+                  : hasActiveFilters
+                    ? 'Try adjusting your search query or session status filter.'
+                    : 'Live rider fare offers will appear here automatically.'
               "
               :show-reset="hasActiveFilters"
               @reset="resetFilters"
@@ -236,13 +266,24 @@ function offerTone(status: string) {
       close-label="Close offer inspector"
       @update:open="(open) => !open && (inspectedSession = null)"
     >
+      <template v-if="inspectedSession" #header-meta>
+        <StatusBadge
+          :label="formatStatusLabel(inspectedSession.status)"
+          :tone="bidSessionStatusTone(inspectedSession.status)"
+        />
+      </template>
+
       <div v-if="inspectedSession" class="space-y-4 text-xs">
+        <div class="p-3.5 bg-neutral-50 border border-neutral-200 rounded-lg">
+          <RouteTimeline :pickup="inspectedSession.pickup" :dropoff="inspectedSession.dropoff" />
+        </div>
+
         <div
           class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-neutral-50 p-3 border border-neutral-200 rounded-lg"
         >
           <div>
             <div class="text-neutral-500">Rider Offer</div>
-            <div class="font-bold font-mono text-neutral-900">
+            <div class="font-bold font-mono tabular-nums text-neutral-900">
               {{ formatCentavos(inspectedSession.passengerOfferCentavos) }}
             </div>
           </div>
@@ -273,7 +314,7 @@ function offerTone(status: string) {
             class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 border border-neutral-200 text-xs rounded-lg"
           >
             <div>
-              <div class="font-bold text-neutral-900">
+              <div class="font-bold text-neutral-900 tabular-nums">
                 {{ offer.driverName }} · {{ formatCentavos(offer.fareCentavos) }}
               </div>
               <div class="text-[11px] font-mono text-neutral-500">
@@ -281,7 +322,7 @@ function offerTone(status: string) {
                 · {{ formatTimestamp(offer.createdAt) }}
               </div>
             </div>
-            <StatusBadge :label="offer.status.toUpperCase()" :tone="offerTone(offer.status)" />
+            <StatusBadge :label="formatStatusLabel(offer.status)" :tone="offerTone(offer.status)" />
           </div>
         </div>
       </div>
@@ -289,7 +330,7 @@ function offerTone(status: string) {
       <template #footer>
         <button
           type="button"
-          class="px-4 py-2 bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-semibold cursor-pointer press"
+          class="px-4 py-2 rounded-lg bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-semibold cursor-pointer press"
           @click="inspectedSession = null"
         >
           Close

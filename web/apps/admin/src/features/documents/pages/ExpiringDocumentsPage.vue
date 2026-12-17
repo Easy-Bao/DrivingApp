@@ -117,7 +117,7 @@ async function handleSendReminder(record: ExpiringDocumentRecord) {
 }
 
 async function handleRemindAll() {
-  confirmRemindAll.value = false
+  if (remindingAll.value) return
   remindingAll.value = true
   try {
     const result = await remindAllDue()
@@ -125,6 +125,7 @@ async function handleRemindAll() {
       showToast(result.error, 'error')
       return
     }
+    confirmRemindAll.value = false
     showToast(result.message, 'success')
   } finally {
     remindingAll.value = false
@@ -142,7 +143,7 @@ async function handleRemindAll() {
         <button
           type="button"
           :disabled="remindingAll || dueCount === 0"
-          class="px-3 py-1.5 bg-neutral-900 hover:bg-neutral-800 disabled:opacity-40 text-white text-xs font-semibold cursor-pointer press"
+          class="px-3 py-1.5 rounded-lg bg-neutral-900 hover:bg-neutral-800 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-semibold cursor-pointer press"
           @click="confirmRemindAll = true"
         >
           {{ remindingAll ? 'Sending…' : `Remind All Due (${dueCount})` }}
@@ -177,6 +178,14 @@ async function handleRemindAll() {
               { label: 'Reminder Sent', value: 'Reminder Sent' },
             ]"
           />
+          <button
+            v-if="hasActiveFilters"
+            type="button"
+            class="h-8 px-2.5 rounded-lg text-xs font-medium text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100 cursor-pointer transition-colors"
+            @click="resetFilters"
+          >
+            Reset
+          </button>
         </div>
         <span
           class="px-2.5 py-1.5 bg-neutral-50 border border-neutral-300 text-xs font-semibold text-neutral-800 tabular-nums self-start md:self-auto rounded-lg"
@@ -238,7 +247,7 @@ async function handleRemindAll() {
                 <div class="inline-flex items-center gap-2">
                   <button
                     type="button"
-                    class="px-2.5 py-1.5 border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-800 text-xs font-semibold cursor-pointer press"
+                    class="px-2.5 py-1.5 rounded-lg border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-800 text-xs font-semibold cursor-pointer press"
                     @click="openDocument(doc)"
                   >
                     View
@@ -246,12 +255,17 @@ async function handleRemindAll() {
                   <button
                     type="button"
                     :disabled="!doc.canRemind || busyId === doc.id"
+                    :title="
+                      doc.canRemind
+                        ? 'Send renewal reminder'
+                        : 'Already reminded within the last 7 days'
+                    "
                     :aria-label="
                       doc.canRemind
                         ? `Send reminder to ${doc.driver}`
                         : `${doc.driver} was reminded within the last 7 days`
                     "
-                    class="px-3 py-1.5 border border-neutral-300 bg-white hover:bg-neutral-50 disabled:opacity-40 text-neutral-900 text-xs font-semibold cursor-pointer press"
+                    class="px-3 py-1.5 rounded-lg border border-neutral-300 bg-white hover:bg-neutral-50 disabled:opacity-40 disabled:cursor-not-allowed text-neutral-900 text-xs font-semibold cursor-pointer press"
                     @click="handleSendReminder(doc)"
                   >
                     {{
@@ -264,6 +278,8 @@ async function handleRemindAll() {
             <EmptyTableRow
               v-if="paginatedItems.length === 0"
               :colspan="7"
+              :loading="!loaded"
+              :icon="hasActiveFilters ? 'lucide:search-x' : 'lucide:calendar-clock'"
               :title="
                 loaded
                   ? hasActiveFilters
@@ -276,7 +292,7 @@ async function handleRemindAll() {
                   ? hasActiveFilters
                     ? 'Try adjusting your search query or filters.'
                     : 'Documents nearing expiry will appear here automatically.'
-                  : ''
+                  : undefined
               "
               :show-reset="hasActiveFilters"
               @reset="resetFilters"
@@ -294,9 +310,12 @@ async function handleRemindAll() {
 
     <ConfirmDialog
       :open="confirmRemindAll"
+      :submitting="remindingAll"
+      :close-on-confirm="false"
       title="Send expiry reminders?"
       :description="`Send an in-app renewal reminder to all due drivers (${dueCount} shown within 14 days who were not reminded in the last 7 days)?`"
       confirm-label="Send reminders"
+      submitting-label="Sending…"
       cancel-label="Cancel"
       @update:open="confirmRemindAll = $event"
       @confirm="handleRemindAll"

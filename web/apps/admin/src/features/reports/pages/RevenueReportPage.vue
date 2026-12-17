@@ -61,29 +61,29 @@ function exportRows() {
     <ReportFilterBar v-model:range="range" :can-export="rows.length > 0" @export="exportRows" />
     <LoadErrorBanner :message="error" :retrying="loading" @retry="refresh()" />
 
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4" :aria-busy="loading && !loaded">
       <div class="bg-white border border-neutral-200 p-4 rounded-xl shadow-card">
         <span class="text-xs font-medium text-neutral-500">Fares Paid</span>
         <div class="text-xl font-bold font-mono tabular-nums text-neutral-900 mt-1">
-          {{ formatCentavos(totals.gross) }}
+          {{ loaded ? formatCentavos(totals.gross) : '—' }}
         </div>
       </div>
       <div class="bg-white border border-neutral-200 p-4 rounded-xl shadow-card">
         <span class="text-xs font-medium text-neutral-500">Commission</span>
         <div class="text-xl font-bold font-mono tabular-nums text-neutral-900 mt-1">
-          {{ formatCentavos(totals.commission) }}
+          {{ loaded ? formatCentavos(totals.commission) : '—' }}
         </div>
       </div>
       <div class="bg-white border border-neutral-200 p-4 rounded-xl shadow-card">
         <span class="text-xs font-medium text-neutral-500">Driver Payout</span>
         <div class="text-xl font-bold font-mono tabular-nums text-neutral-900 mt-1">
-          {{ formatCentavos(totals.payout) }}
+          {{ loaded ? formatCentavos(totals.payout) : '—' }}
         </div>
       </div>
       <div class="bg-white border border-neutral-200 p-4 rounded-xl shadow-card">
         <span class="text-xs font-medium text-neutral-500">Unconfirmed Cash</span>
         <div class="text-xl font-bold font-mono tabular-nums text-neutral-900 mt-1">
-          {{ formatCentavos(totals.unconfirmed) }}
+          {{ loaded ? formatCentavos(totals.unconfirmed) : '—' }}
         </div>
       </div>
     </div>
@@ -127,11 +127,13 @@ function exportRows() {
             <EmptyTableRow
               v-if="rows.length === 0"
               :colspan="6"
-              :title="
-                loading && !loaded ? 'Loading report...' : 'No completed trips in this period'
-              "
+              :loading="loading && !loaded"
+              icon="lucide:trending-up"
+              :title="loading && !loaded ? 'Loading report…' : 'No completed trips in this period'"
               :description="
-                loading && !loaded ? '' : `Nothing was completed in: ${REPORT_RANGE_LABELS[range]}.`
+                loading && !loaded
+                  ? undefined
+                  : `Nothing was completed in: ${REPORT_RANGE_LABELS[range]}.`
               "
             />
           </tbody>

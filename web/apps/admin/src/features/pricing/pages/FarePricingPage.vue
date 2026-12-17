@@ -144,8 +144,9 @@ async function confirmSave() {
   saving.value = true
   try {
     const result = await save(values)
+    confirmOpen.value = false
     if (!result.ok) {
-      showToast(result.error, 'warning')
+      showToast(result.error, 'error')
       return
     }
     if (current.value) form.value = toFareForm(current.value)
@@ -168,10 +169,11 @@ async function confirmSave() {
 
     <div
       v-if="!current && loading"
+      role="status"
       class="bg-white border border-neutral-200 p-8 text-center text-xs text-neutral-500 rounded-xl shadow-card"
       aria-busy="true"
     >
-      Loading pricing...
+      Loading pricing…
     </div>
 
     <template v-if="current && form">
@@ -204,9 +206,10 @@ async function confirmSave() {
                 type="number"
                 min="0"
                 :step="field.step"
+                :disabled="saving"
                 inputmode="decimal"
                 :aria-describedby="`pricing-${field.key}-hint`"
-                class="w-full px-3 py-1.5 bg-white border border-neutral-300 rounded-lg font-mono text-neutral-900 tabular-nums"
+                class="w-full px-3 py-1.5 bg-white border border-neutral-300 rounded-lg font-mono text-neutral-900 tabular-nums focus:outline-none focus:border-neutral-900 focus:ring-1 focus:ring-neutral-900 disabled:bg-neutral-100 disabled:text-neutral-500 disabled:cursor-not-allowed"
               />
               <span v-if="field.unit !== '₱'" class="text-neutral-500 font-mono">
                 {{ field.unit }}
@@ -246,14 +249,14 @@ async function confirmSave() {
           <p
             class="text-xs"
             :class="formError ? 'text-rose-700' : 'text-neutral-500'"
-            role="status"
+            :role="formError ? 'alert' : 'status'"
           >
             {{ formError ?? (dirty ? 'You have unsaved changes.' : 'No changes.') }}
           </p>
           <div class="flex items-center gap-2">
             <button
               type="button"
-              class="px-3.5 py-1.5 border border-neutral-300 text-xs font-semibold text-neutral-700 hover:bg-neutral-50 rounded-lg cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              class="px-3.5 py-1.5 border border-neutral-300 bg-white text-xs font-semibold text-neutral-700 hover:bg-neutral-50 rounded-lg cursor-pointer press disabled:opacity-50 disabled:cursor-not-allowed"
               :disabled="!dirty || saving"
               @click="resetForm"
             >
@@ -264,7 +267,7 @@ async function confirmSave() {
               class="px-3.5 py-1.5 bg-neutral-900 text-white text-xs font-semibold hover:bg-neutral-800 rounded-lg cursor-pointer press disabled:opacity-50 disabled:cursor-not-allowed"
               :disabled="!canSave"
             >
-              {{ saving ? 'Saving...' : 'Save Prices' }}
+              {{ saving ? 'Saving…' : 'Save Prices' }}
             </button>
           </div>
         </div>
@@ -314,6 +317,8 @@ async function confirmSave() {
 
     <ConfirmDialog
       v-model:open="confirmOpen"
+      :submitting="saving"
+      :close-on-confirm="false"
       title="Save New Prices"
       :description="
         draftValues
@@ -321,6 +326,7 @@ async function confirmSave() {
           : ''
       "
       confirm-label="Save Prices"
+      submitting-label="Saving…"
       tone="amber"
       @confirm="confirmSave"
     />

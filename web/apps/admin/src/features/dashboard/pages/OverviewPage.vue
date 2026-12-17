@@ -46,7 +46,14 @@ const timeframeOptions = [
   { label: '30 Days', value: '30d' },
 ] as const
 
-const { trips, tripStatusTone } = useTrips()
+const {
+  trips,
+  loading: tripsLoading,
+  loaded: tripsLoaded,
+  error: tripsError,
+  refresh: refreshTrips,
+  tripStatusTone,
+} = useTrips()
 const statusFilter = ref<'all' | TripStatus>('all')
 const selectedTrip = ref<TripRecord | null>(null)
 
@@ -140,7 +147,7 @@ const {
             <span
               class="rounded-full bg-neutral-100 px-2 py-0.5 text-[11px] font-semibold text-neutral-600 tabular-nums"
             >
-              {{ filteredTrips.length }}
+              {{ tripsLoaded ? filteredTrips.length : '—' }}
             </span>
           </div>
 
@@ -165,7 +172,11 @@ const {
           </div>
         </div>
 
-        <div class="overflow-x-auto">
+        <div v-if="tripsError" class="p-4 border-b border-neutral-100">
+          <LoadErrorBanner :message="tripsError" :retrying="tripsLoading" @retry="refreshTrips()" />
+        </div>
+
+        <div class="overflow-x-auto" :aria-busy="tripsLoading && !tripsLoaded">
           <table class="w-full min-w-[780px] text-left text-xs">
             <thead
               class="bg-neutral-50 text-neutral-500 border-b border-neutral-100 uppercase font-semibold"
@@ -216,7 +227,22 @@ const {
               <EmptyTableRow
                 v-if="paginatedTrips.length === 0"
                 :colspan="7"
-                title="No dispatches match the selected status"
+                :loading="tripsLoading && !tripsLoaded"
+                :icon="statusFilter === 'all' ? 'lucide:navigation' : 'lucide:search-x'"
+                :title="
+                  tripsLoading && !tripsLoaded
+                    ? 'Loading recent dispatches…'
+                    : statusFilter === 'all'
+                      ? 'No recent dispatches yet'
+                      : 'No dispatches match the selected status'
+                "
+                :description="
+                  tripsLoading && !tripsLoaded
+                    ? undefined
+                    : statusFilter === 'all'
+                      ? 'New passenger rides will appear here as they are booked.'
+                      : 'Try selecting another status filter or reset to view all dispatches.'
+                "
                 :show-reset="statusFilter !== 'all'"
                 @reset="statusFilter = 'all'"
               />

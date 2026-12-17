@@ -72,17 +72,17 @@ function exportCsv() {
 
     <LoadErrorBanner :message="error" :retrying="loading" @retry="refresh()" />
 
-    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4" :aria-busy="loading && !loaded">
       <div class="bg-white border border-neutral-200 p-4 rounded-xl shadow-card">
         <span class="text-xs font-medium text-neutral-500">Total Balance</span>
         <div class="text-xl font-bold font-mono tabular-nums text-neutral-900 mt-1">
-          {{ formatCentavos(totalBalanceCentavos) }}
+          {{ loaded ? formatCentavos(totalBalanceCentavos) : '—' }}
         </div>
       </div>
       <div class="bg-white border border-neutral-200 p-4 rounded-xl shadow-card">
         <span class="text-xs font-medium text-neutral-500">Drivers With a Balance</span>
         <div class="text-xl font-bold font-mono tabular-nums text-neutral-900 mt-1">
-          {{ fundedWallets }} / {{ wallets.length }}
+          {{ loaded ? `${fundedWallets} / ${wallets.length}` : '—' }}
         </div>
       </div>
     </div>
@@ -100,13 +100,14 @@ function exportCsv() {
         <div class="flex flex-wrap items-center gap-2">
           <RouterLink
             to="/payments/transactions"
-            class="px-3 py-1.5 border border-neutral-300 bg-white text-neutral-700 text-xs font-medium hover:bg-neutral-50 press"
+            class="px-3 py-1.5 rounded-lg border border-neutral-300 bg-white text-neutral-700 text-xs font-medium hover:bg-neutral-50 press"
           >
             View Ledger
           </RouterLink>
           <button
             type="button"
-            class="px-3 py-1.5 border border-neutral-300 bg-white text-neutral-700 text-xs font-medium hover:bg-neutral-50 cursor-pointer press"
+            :disabled="filteredWallets.length === 0"
+            class="px-3 py-1.5 rounded-lg border border-neutral-300 bg-white text-neutral-700 text-xs font-medium hover:bg-neutral-50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer press"
             @click="exportCsv"
           >
             Export CSV
@@ -156,8 +157,22 @@ function exportCsv() {
             <EmptyTableRow
               v-if="paginatedItems.length === 0"
               :colspan="5"
-              :title="loading && !loaded ? 'Loading wallets...' : 'No matching wallets'"
-              :description="loading && !loaded ? '' : 'Try another search.'"
+              :loading="loading && !loaded"
+              :icon="searchQuery ? 'lucide:search-x' : 'lucide:wallet'"
+              :title="
+                loading && !loaded
+                  ? 'Loading wallets…'
+                  : searchQuery
+                    ? 'No matching wallets'
+                    : 'No driver wallets yet'
+              "
+              :description="
+                loading && !loaded
+                  ? undefined
+                  : searchQuery
+                    ? 'Try another search.'
+                    : 'Driver wallet balances appear here once drivers complete confirmed cash trips.'
+              "
               :show-reset="Boolean(searchQuery)"
               @reset="searchQuery = ''"
             />

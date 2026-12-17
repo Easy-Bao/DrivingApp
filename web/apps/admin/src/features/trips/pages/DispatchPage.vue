@@ -40,7 +40,24 @@ function closesIn(expiresAt: string): string {
     <PageHeader
       title="Dispatch"
       description="Requests waiting for a driver, rides underway and drivers online. Refreshes every 15 seconds."
-    />
+    >
+      <template #actions>
+        <div class="flex flex-wrap items-center gap-2">
+          <RouterLink
+            to="/trips/bidding"
+            class="h-8 px-3 inline-flex items-center rounded-lg border border-neutral-200 bg-white hover:bg-neutral-50 text-xs font-semibold text-neutral-700 transition-colors press"
+          >
+            Live Bidding
+          </RouterLink>
+          <RouterLink
+            to="/trips/all"
+            class="h-8 px-3 inline-flex items-center rounded-lg border border-neutral-200 bg-white hover:bg-neutral-50 text-xs font-semibold text-neutral-700 transition-colors press"
+          >
+            All Trips
+          </RouterLink>
+        </div>
+      </template>
+    </PageHeader>
 
     <LoadErrorBanner :message="error" :retrying="loading" @retry="refresh()" />
 
@@ -62,7 +79,7 @@ function closesIn(expiresAt: string): string {
         <div class="text-xl font-bold tabular-nums text-neutral-900 mt-1">
           {{ loaded ? onlineDrivers.length : '—' }}
         </div>
-        <div v-if="loaded" class="text-[11px] text-neutral-500 mt-0.5">
+        <div v-if="loaded" class="text-[11px] text-neutral-500 mt-0.5 tabular-nums">
           {{ availableDriverCount }} free · {{ onlineDrivers.length - availableDriverCount }} on a
           trip
         </div>
@@ -93,8 +110,14 @@ function closesIn(expiresAt: string): string {
             </tr>
           </thead>
           <tbody class="divide-y divide-neutral-100">
-            <tr v-for="request in waitingRequests" :key="request.id">
-              <td class="py-3 px-4 font-mono text-neutral-900">{{ request.bookingRef }}</td>
+            <tr
+              v-for="request in waitingRequests"
+              :key="request.id"
+              class="hover:bg-neutral-50/60 transition-colors"
+            >
+              <td class="py-3 px-4 whitespace-nowrap">
+                <BookingIdCell :booking-id="request.bookingRef" label="Booking Reference" />
+              </td>
               <td class="py-3 px-4">
                 <div class="font-semibold text-neutral-900">{{ request.passenger }}</div>
                 <div class="text-[11px] font-mono text-neutral-500">
@@ -150,7 +173,11 @@ function closesIn(expiresAt: string): string {
             </tr>
           </thead>
           <tbody class="divide-y divide-neutral-100">
-            <tr v-for="ride in activeRides" :key="ride.rideId">
+            <tr
+              v-for="ride in activeRides"
+              :key="ride.rideId"
+              class="hover:bg-neutral-50/60 transition-colors"
+            >
               <td class="py-3 px-4 whitespace-nowrap">
                 <BookingIdCell :booking-id="ride.id" />
               </td>
@@ -198,7 +225,7 @@ function closesIn(expiresAt: string): string {
       <div class="p-4 border-b border-neutral-100">
         <h2 id="online-heading" class="font-bold text-sm text-neutral-900">Drivers Online</h2>
       </div>
-      <ul class="divide-y divide-neutral-100 text-xs">
+      <ul class="divide-y divide-neutral-100 text-xs" :aria-busy="loading && !loaded">
         <li
           v-for="driver in onlineDrivers"
           :key="driver.id"

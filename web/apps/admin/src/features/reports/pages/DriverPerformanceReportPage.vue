@@ -102,11 +102,13 @@ function exportRows() {
             <EmptyTableRow
               v-if="rows.length === 0"
               :colspan="6"
-              :title="
-                loading && !loaded ? 'Loading report...' : 'No driver activity in this period'
-              "
+              :loading="loading && !loaded"
+              icon="lucide:car"
+              :title="loading && !loaded ? 'Loading report…' : 'No driver activity in this period'"
               :description="
-                loading && !loaded ? '' : `No trips or offers in: ${REPORT_RANGE_LABELS[range]}.`
+                loading && !loaded
+                  ? undefined
+                  : `No trips or offers in: ${REPORT_RANGE_LABELS[range]}.`
               "
             />
           </tbody>

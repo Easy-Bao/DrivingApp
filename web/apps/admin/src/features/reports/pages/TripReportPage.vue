@@ -50,32 +50,35 @@ function exportRows() {
     <ReportFilterBar v-model:range="range" :can-export="rows.length > 0" @export="exportRows" />
     <LoadErrorBanner :message="error" :retrying="loading" @retry="refresh()" />
 
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4" :aria-busy="loading && !loaded">
       <div class="bg-white border border-neutral-200 p-4 rounded-xl shadow-card">
         <span class="text-xs font-medium text-neutral-500">Requested</span>
         <div class="text-xl font-bold font-mono tabular-nums text-neutral-900 mt-1">
-          {{ totals.requested.toLocaleString() }}
+          {{ loaded ? totals.requested.toLocaleString() : '—' }}
         </div>
       </div>
       <div class="bg-white border border-neutral-200 p-4 rounded-xl shadow-card">
         <span class="text-xs font-medium text-neutral-500">Completed</span>
         <div class="text-xl font-bold font-mono tabular-nums text-neutral-900 mt-1">
-          {{ totals.completed.toLocaleString() }}
-          <span class="text-xs font-medium text-neutral-500">
-            {{ percent(totals.completed, totals.requested) }}
-          </span>
+          <template v-if="loaded">
+            {{ totals.completed.toLocaleString() }}
+            <span class="text-xs font-medium text-neutral-500">
+              {{ percent(totals.completed, totals.requested) }}
+            </span>
+          </template>
+          <template v-else>—</template>
         </div>
       </div>
       <div class="bg-white border border-neutral-200 p-4 rounded-xl shadow-card">
         <span class="text-xs font-medium text-neutral-500">Cancelled</span>
         <div class="text-xl font-bold font-mono tabular-nums text-neutral-900 mt-1">
-          {{ totals.cancelled.toLocaleString() }}
+          {{ loaded ? totals.cancelled.toLocaleString() : '—' }}
         </div>
       </div>
       <div class="bg-white border border-neutral-200 p-4 rounded-xl shadow-card">
         <span class="text-xs font-medium text-neutral-500">Completed Fares</span>
         <div class="text-xl font-bold font-mono tabular-nums text-neutral-900 mt-1">
-          {{ formatCentavos(totals.fares) }}
+          {{ loaded ? formatCentavos(totals.fares) : '—' }}
         </div>
       </div>
     </div>
@@ -113,9 +116,13 @@ function exportRows() {
             <EmptyTableRow
               v-if="rows.length === 0"
               :colspan="6"
-              :title="loading && !loaded ? 'Loading report...' : 'No trips in this period'"
+              :loading="loading && !loaded"
+              icon="lucide:navigation"
+              :title="loading && !loaded ? 'Loading report…' : 'No trips in this period'"
               :description="
-                loading && !loaded ? '' : `Nothing was requested in: ${REPORT_RANGE_LABELS[range]}.`
+                loading && !loaded
+                  ? undefined
+                  : `Nothing was requested in: ${REPORT_RANGE_LABELS[range]}.`
               "
             />
           </tbody>

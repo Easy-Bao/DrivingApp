@@ -24,7 +24,12 @@ const props = defineProps<{
 }>()
 
 const rideId = computed(() => props.trip?.rideId ?? null)
-const { timeline, loading: timelineLoading, error: timelineError } = useTripTimeline(rideId)
+const {
+  timeline,
+  loading: timelineLoading,
+  error: timelineError,
+  reload: reloadTimeline,
+} = useTripTimeline(rideId)
 
 const emit = defineEmits<{
   (e: 'close'): void
@@ -64,7 +69,7 @@ function handleOpenUpdate(open: boolean) {
           type="button"
           title="Copy Booking ID"
           aria-label="Copy Booking ID"
-          class="inline-flex items-center gap-1 p-1 text-neutral-500 hover:text-neutral-900 hover:bg-neutral-100 transition-colors cursor-pointer shrink-0"
+          class="inline-flex items-center gap-1 p-1 rounded-md text-neutral-500 hover:text-neutral-900 hover:bg-neutral-100 transition-colors cursor-pointer shrink-0"
           @click="copyBookingId(trip.id)"
         >
           <Icon
@@ -168,7 +173,20 @@ function handleOpenUpdate(open: boolean) {
         <p v-if="timelineLoading && timeline.length === 0" class="text-neutral-500">
           Loading timeline…
         </p>
-        <p v-else-if="timelineError" class="text-rose-700">{{ timelineError }}</p>
+        <div
+          v-else-if="timelineError"
+          role="alert"
+          class="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-800"
+        >
+          <span>{{ timelineError }}</span>
+          <button
+            type="button"
+            class="px-2.5 py-1 rounded-md bg-white border border-rose-200 hover:bg-rose-100 text-[11px] font-semibold text-rose-800 cursor-pointer press shrink-0"
+            @click="reloadTimeline()"
+          >
+            Try again
+          </button>
+        </div>
         <p v-else-if="timeline.length === 0" class="text-neutral-500">No changes recorded yet.</p>
         <ol v-else class="border-l border-neutral-200 pl-3 space-y-2">
           <li v-for="entry in timeline" :key="entry.id">
@@ -187,14 +205,14 @@ function handleOpenUpdate(open: boolean) {
         :to="
           trip?.status === 'Cancelled' ? '/trips/cancellations-disputes' : '/payments/settlements'
         "
-        class="px-3.5 py-2 bg-neutral-100 hover:bg-neutral-200 text-neutral-800 text-xs font-semibold transition-colors"
+        class="px-3.5 py-2 rounded-lg bg-neutral-100 hover:bg-neutral-200 text-neutral-800 text-xs font-semibold transition-colors press"
         @click="handleOpenUpdate(false)"
       >
         {{ trip?.status === 'Cancelled' ? 'Disputes' : 'Settlements' }}
       </RouterLink>
       <button
         type="button"
-        class="px-4 py-2 bg-neutral-900 text-white text-xs font-semibold hover:bg-neutral-800 cursor-pointer press"
+        class="px-4 py-2 rounded-lg bg-neutral-900 text-white text-xs font-semibold hover:bg-neutral-800 cursor-pointer press"
         @click="handleOpenUpdate(false)"
       >
         Close

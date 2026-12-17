@@ -18,7 +18,7 @@ const emit = defineEmits<{
     <span>{{ message }}</span>
     <button
       type="button"
-      class="h-8 px-3 rounded-lg text-xs font-semibold bg-white border border-rose-200 hover:bg-rose-100 transition-colors"
+      class="h-8 px-3 rounded-lg text-xs font-semibold bg-white border border-rose-200 hover:bg-rose-100 transition-colors cursor-pointer press disabled:opacity-50 disabled:cursor-not-allowed"
       :disabled="retrying"
       @click="emit('retry')"
     >

@@ -65,6 +65,7 @@ function resetView() {
 
 <template>
   <div
+    :aria-busy="loading || undefined"
     class="bg-neutral-100 border border-neutral-200 p-3 flex flex-col items-center justify-center gap-2 min-h-40 rounded-lg text-xs"
   >
     <span v-if="loading" role="status" class="text-neutral-500">{{ loadingText }}</span>
@@ -74,7 +75,7 @@ function resetView() {
       </span>
       <button
         type="button"
-        class="px-3 py-1 border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-800 text-xs font-semibold cursor-pointer press"
+        class="px-3 py-1 rounded-lg border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-800 text-xs font-semibold cursor-pointer press"
         @click="emit('retry')"
       >
         Retry
@@ -90,7 +91,7 @@ function resetView() {
             type="button"
             :disabled="zoomIndex === 0"
             aria-label="Zoom out"
-            class="px-2 py-1 border border-neutral-300 bg-white hover:bg-neutral-50 disabled:opacity-40 text-neutral-700 font-semibold cursor-pointer"
+            class="px-2 py-1 rounded-md border border-neutral-300 bg-white hover:bg-neutral-50 disabled:opacity-40 disabled:cursor-not-allowed text-neutral-700 font-semibold cursor-pointer press"
             @click="zoomOut"
           >
             <Icon icon="lucide:zoom-out" class="text-xs" aria-hidden="true" />
@@ -102,7 +103,7 @@ function resetView() {
             type="button"
             :disabled="zoomIndex === ZOOM_STEPS.length - 1"
             aria-label="Zoom in"
-            class="px-2 py-1 border border-neutral-300 bg-white hover:bg-neutral-50 disabled:opacity-40 text-neutral-700 font-semibold cursor-pointer"
+            class="px-2 py-1 rounded-md border border-neutral-300 bg-white hover:bg-neutral-50 disabled:opacity-40 disabled:cursor-not-allowed text-neutral-700 font-semibold cursor-pointer press"
             @click="zoomIn"
           >
             <Icon icon="lucide:zoom-in" class="text-xs" aria-hidden="true" />
@@ -110,7 +111,7 @@ function resetView() {
           <button
             type="button"
             aria-label="Rotate left"
-            class="ml-1 px-2 py-1 border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-700 font-semibold cursor-pointer"
+            class="ml-1 px-2 py-1 rounded-md border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-700 font-semibold cursor-pointer press"
             @click="rotateLeft"
           >
             <Icon icon="lucide:rotate-ccw" class="text-xs" aria-hidden="true" />
@@ -118,7 +119,7 @@ function resetView() {
           <button
             type="button"
             aria-label="Rotate right"
-            class="px-2 py-1 border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-700 font-semibold cursor-pointer"
+            class="px-2 py-1 rounded-md border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-700 font-semibold cursor-pointer press"
             @click="rotateRight"
           >
             <Icon icon="lucide:rotate-cw" class="text-xs" aria-hidden="true" />

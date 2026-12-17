@@ -38,7 +38,7 @@ const rangeOptions = (Object.keys(REPORT_RANGE_LABELS) as ReportRange[]).map((va
 
     <button
       type="button"
-      class="px-3 py-1.5 bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-semibold cursor-pointer press disabled:opacity-50 disabled:cursor-not-allowed self-start sm:self-auto"
+      class="px-3 py-1.5 rounded-lg bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-semibold cursor-pointer press disabled:opacity-50 disabled:cursor-not-allowed self-start sm:self-auto"
       :disabled="!canExport"
       @click="emit('export')"
     >

@@ -208,6 +208,14 @@ async function rejectReviewedDocument() {
               { label: 'Face Photo', value: 'face_photo' },
             ]"
           />
+          <button
+            v-if="hasActiveFilters"
+            type="button"
+            class="h-8 px-2.5 rounded-lg text-xs font-medium text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100 cursor-pointer transition-colors"
+            @click="resetFilters"
+          >
+            Reset
+          </button>
         </div>
 
         <span
@@ -261,7 +269,7 @@ async function rejectReviewedDocument() {
               <td class="py-3 px-4 text-right">
                 <button
                   type="button"
-                  class="px-3 py-1.5 bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-semibold cursor-pointer press"
+                  class="px-3 py-1.5 rounded-lg bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-semibold cursor-pointer press"
                   @click="openReview(doc)"
                 >
                   Review Document
@@ -271,6 +279,8 @@ async function rejectReviewedDocument() {
             <EmptyTableRow
               v-if="paginatedItems.length === 0"
               :colspan="7"
+              :loading="!loaded"
+              :icon="hasActiveFilters ? 'lucide:search-x' : 'lucide:file-check-2'"
               :title="
                 loaded
                   ? hasActiveFilters
@@ -283,7 +293,7 @@ async function rejectReviewedDocument() {
                   ? hasActiveFilters
                     ? 'Try adjusting your search query or filters.'
                     : 'New uploads will appear here automatically.'
-                  : ''
+                  : undefined
               "
               :show-reset="hasActiveFilters"
               @reset="resetFilters"
@@ -384,7 +394,7 @@ async function rejectReviewedDocument() {
             required
             :min="minExpiryDate"
             :disabled="submitting"
-            class="h-9 px-2 border border-neutral-300 rounded-lg bg-white text-neutral-900 disabled:bg-neutral-100"
+            class="h-9 px-2.5 border border-neutral-300 rounded-lg bg-white text-neutral-900 focus:outline-none focus:border-neutral-900 focus:ring-1 focus:ring-neutral-900 disabled:bg-neutral-100 disabled:cursor-not-allowed"
           />
           <span v-if="expiryError" role="alert" class="text-[11px] text-rose-700">
             {{ expiryError }}
@@ -417,7 +427,7 @@ async function rejectReviewedDocument() {
             maxlength="300"
             :disabled="submitting"
             placeholder="Add details for the driver (optional)"
-            class="w-full px-2 py-1.5 border border-rose-200 rounded-lg bg-white text-neutral-900 disabled:bg-neutral-100"
+            class="w-full px-2.5 py-2 border border-rose-200 rounded-lg bg-white text-neutral-900 focus:outline-none focus:border-rose-700 focus:ring-1 focus:ring-rose-700 disabled:bg-neutral-100 disabled:cursor-not-allowed"
           />
           <div class="flex items-center justify-between text-[11px] text-rose-900/80">
             <span>The driver sees this reason on their Documents screen.</span>
@@ -432,7 +442,7 @@ async function rejectReviewedDocument() {
             v-if="!rejectingMode"
             type="button"
             :disabled="submitting"
-            class="px-3 py-2 border border-rose-300 text-rose-700 hover:bg-rose-50 disabled:opacity-40 text-xs font-semibold cursor-pointer press"
+            class="px-3 py-2 rounded-lg border border-rose-300 bg-white text-rose-700 hover:bg-rose-50 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-semibold cursor-pointer press"
             @click="rejectingMode = true"
           >
             Reject Document
@@ -441,7 +451,7 @@ async function rejectReviewedDocument() {
             v-else
             type="button"
             :disabled="submitting"
-            class="px-3 py-2 border border-neutral-300 text-neutral-700 hover:bg-neutral-50 disabled:opacity-40 text-xs font-semibold cursor-pointer press"
+            class="px-3 py-2 rounded-lg border border-neutral-300 bg-white text-neutral-700 hover:bg-neutral-50 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-semibold cursor-pointer press"
             @click="rejectingMode = false"
           >
             Back to Approval
@@ -451,7 +461,7 @@ async function rejectReviewedDocument() {
             <button
               type="button"
               :disabled="submitting"
-              class="px-3 py-2 bg-white border border-neutral-300 text-neutral-700 disabled:opacity-40 text-xs font-semibold cursor-pointer press"
+              class="px-3 py-2 rounded-lg bg-white border border-neutral-300 hover:bg-neutral-50 text-neutral-700 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-semibold cursor-pointer press"
               @click="closeReview"
             >
               Cancel
@@ -460,7 +470,7 @@ async function rejectReviewedDocument() {
               v-if="rejectingMode"
               type="button"
               :disabled="!rejectionReason || submitting"
-              class="px-4 py-2 bg-rose-600 hover:bg-rose-700 disabled:opacity-40 text-white text-xs font-semibold cursor-pointer press"
+              class="px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-semibold cursor-pointer press"
               @click="rejectReviewedDocument"
             >
               {{ submitting ? 'Rejecting…' : 'Confirm Rejection' }}
@@ -469,7 +479,7 @@ async function rejectReviewedDocument() {
               v-else
               type="button"
               :disabled="!canApprove"
-              class="px-4 py-2 bg-neutral-900 hover:bg-neutral-800 disabled:opacity-40 text-white text-xs font-semibold cursor-pointer press"
+              class="px-4 py-2 rounded-lg bg-neutral-900 hover:bg-neutral-800 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-semibold cursor-pointer press"
               @click="approveReviewedDocument"
             >
               {{ submitting ? 'Approving…' : 'Approve Document' }}

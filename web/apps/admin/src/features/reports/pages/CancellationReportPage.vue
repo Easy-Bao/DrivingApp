@@ -56,11 +56,11 @@ function exportRows() {
     <ReportFilterBar v-model:range="range" :can-export="rows.length > 0" @export="exportRows" />
     <LoadErrorBanner :message="error" :retrying="loading" @retry="refresh()" />
 
-    <div class="grid grid-cols-2 lg:grid-cols-5 gap-4">
+    <div class="grid grid-cols-2 lg:grid-cols-5 gap-4" :aria-busy="loading && !loaded">
       <div class="bg-white border border-neutral-200 p-4 rounded-xl shadow-card">
         <span class="text-xs font-medium text-neutral-500">Cancelled Trips</span>
         <div class="text-xl font-bold font-mono tabular-nums text-neutral-900 mt-1">
-          {{ total.toLocaleString() }}
+          {{ loaded ? total.toLocaleString() : '—' }}
         </div>
       </div>
       <div
@@ -119,10 +119,12 @@ function exportRows() {
             <EmptyTableRow
               v-if="rows.length === 0"
               :colspan="6"
-              :title="loading && !loaded ? 'Loading report...' : 'No cancellations in this period'"
+              :loading="loading && !loaded"
+              icon="lucide:ban"
+              :title="loading && !loaded ? 'Loading report…' : 'No cancellations in this period'"
               :description="
                 loading && !loaded
-                  ? ''
+                  ? undefined
                   : `No trips were cancelled in: ${REPORT_RANGE_LABELS[range]}.`
               "
             />

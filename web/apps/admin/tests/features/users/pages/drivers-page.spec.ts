@@ -43,6 +43,8 @@ describe('users/drivers page', () => {
     await inspectBtn!.trigger('click')
     const historyLink = wrapper.findAll('a').find((a) => a.text().trim() === 'Top-up History')
     expect(historyLink?.attributes('href')).toBe('/payments/top-up-history?q=%2B639171112233')
+    const applicationLink = wrapper.findAll('a').find((a) => a.text().trim() === 'View Application')
+    expect(applicationLink?.attributes('href')).toBe('/users/driver-applications/32')
   })
 
   it('shows a retry banner when drivers cannot load', async () => {

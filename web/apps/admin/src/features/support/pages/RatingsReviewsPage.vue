@@ -42,6 +42,7 @@ const targetReview = ref<ReviewRecord | null>(null)
 const pendingAction = ref<'hide' | 'restore'>('hide')
 const dialogOpen = ref(false)
 const moderationReason = ref('')
+const submitting = ref(false)
 
 const lowRatingCount = computed(() => reviews.value.filter((review) => review.rating <= 2).length)
 
@@ -84,19 +85,25 @@ function openModeration(entry: ReviewRecord, action: 'hide' | 'restore') {
 
 async function confirmModeration() {
   const target = targetReview.value
-  if (!target) return
+  if (!target || submitting.value) return
   const action = pendingAction.value
-  const result =
-    action === 'hide'
-      ? await hideComment(target, moderationReason.value)
-      : await restoreComment(target)
-  if (!result.ok) {
-    showToast(result.error, 'error')
-    return
+  submitting.value = true
+  try {
+    const result =
+      action === 'hide'
+        ? await hideComment(target, moderationReason.value)
+        : await restoreComment(target)
+    if (!result.ok) {
+      showToast(result.error, 'error')
+      return
+    }
+    showToast(action === 'hide' ? 'Comment hidden.' : 'Comment restored.', 'success')
+    dialogOpen.value = false
+    targetReview.value = null
+    moderationReason.value = ''
+  } finally {
+    submitting.value = false
   }
-  showToast(action === 'hide' ? 'Comment hidden.' : 'Comment restored.', 'info')
-  targetReview.value = null
-  moderationReason.value = ''
 }
 
 function stars(rating: number): string {
@@ -130,7 +137,7 @@ function stars(rating: number): string {
           </span>
           <span
             v-if="lowRatingCount > 0"
-            class="px-2.5 py-1 bg-neutral-50 border border-neutral-300 text-[11px] font-semibold text-neutral-800 tabular-nums"
+            class="px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-200 text-[11px] font-semibold text-amber-800 tabular-nums"
           >
             2 stars or less: {{ lowRatingCount }}
           </span>
@@ -159,7 +166,7 @@ function stars(rating: number): string {
           <button
             v-if="hasActiveFilters"
             type="button"
-            class="px-3 py-1.5 border border-neutral-300 bg-white text-neutral-700 text-xs font-medium hover:bg-neutral-50 cursor-pointer press"
+            class="h-8 px-2.5 rounded-lg text-xs font-medium text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100 cursor-pointer transition-colors"
             @click="resetFilters"
           >
             Reset
@@ -209,7 +216,9 @@ function stars(rating: number): string {
               <td class="py-3.5 px-4 max-w-sm text-neutral-700">
                 <div
                   v-if="review.comment"
+                  class="line-clamp-3"
                   :class="review.hidden ? 'line-through text-neutral-400' : ''"
+                  :title="review.comment"
                 >
                   {{ review.comment }}
                 </div>
@@ -227,7 +236,7 @@ function stars(rating: number): string {
                   <button
                     v-if="review.hidden"
                     type="button"
-                    class="px-2.5 py-1 border border-neutral-300 bg-white text-neutral-700 text-xs font-medium hover:bg-neutral-50 cursor-pointer press"
+                    class="px-2.5 py-1 rounded-lg border border-neutral-300 bg-white text-neutral-700 text-xs font-medium hover:bg-neutral-50 cursor-pointer press"
                     @click="openModeration(review, 'restore')"
                   >
                     Restore
@@ -235,7 +244,7 @@ function stars(rating: number): string {
                   <button
                     v-else
                     type="button"
-                    class="px-2.5 py-1 border border-neutral-300 bg-white text-neutral-700 text-xs font-medium hover:bg-neutral-50 cursor-pointer press"
+                    class="px-2.5 py-1 rounded-lg border border-neutral-300 bg-white text-neutral-700 text-xs font-medium hover:bg-neutral-50 cursor-pointer press"
                     @click="openModeration(review, 'hide')"
                   >
                     Hide Comment
@@ -246,16 +255,18 @@ function stars(rating: number): string {
             <EmptyTableRow
               v-if="paginatedItems.length === 0"
               :colspan="5"
+              :loading="searching || (loading && !loaded)"
+              :icon="hasActiveFilters ? 'lucide:search-x' : 'lucide:star'"
               :title="
                 searching || (loading && !loaded)
-                  ? 'Loading reviews...'
+                  ? 'Loading reviews…'
                   : hasActiveFilters
                     ? 'No matching reviews'
                     : 'No reviews yet'
               "
               :description="
                 searching || (loading && !loaded)
-                  ? ''
+                  ? undefined
                   : hasActiveFilters
                     ? 'Change the filters to see other reviews.'
                     : 'Reviews appear once riders and drivers rate a trip.'
@@ -285,6 +296,8 @@ function stars(rating: number): string {
     <ConfirmDialog
       v-model:open="dialogOpen"
       v-model:reason="moderationReason"
+      :submitting="submitting"
+      :close-on-confirm="false"
       :title="
         pendingAction === 'hide'
           ? `Hide Comment · ${targetReview?.id ?? ''}`
@@ -296,9 +309,10 @@ function stars(rating: number): string {
           : 'The driver will see this comment again.'
       "
       :confirm-label="pendingAction === 'hide' ? 'Hide Comment' : 'Restore'"
+      :submitting-label="pendingAction === 'hide' ? 'Hiding…' : 'Restoring…'"
       :tone="pendingAction === 'hide' ? 'rose' : 'neutral'"
       :require-reason="pendingAction === 'hide'"
-      reason-label="Reason (required)"
+      reason-label="Reason"
       reason-placeholder="e.g., Insulting language."
       @confirm="confirmModeration"
     />

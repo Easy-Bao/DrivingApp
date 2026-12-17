@@ -51,26 +51,29 @@ function exportRows() {
     <ReportFilterBar v-model:range="range" :can-export="rows.length > 0" @export="exportRows" />
     <LoadErrorBanner :message="error" :retrying="loading" @retry="refresh()" />
 
-    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4" :aria-busy="loading && !loaded">
       <div class="bg-white border border-neutral-200 p-4 rounded-xl shadow-card">
         <span class="text-xs font-medium text-neutral-500">Riders</span>
         <div class="text-xl font-bold font-mono tabular-nums text-neutral-900 mt-1">
-          {{ totals.riders.toLocaleString() }}
+          {{ loaded ? totals.riders.toLocaleString() : '—' }}
         </div>
       </div>
       <div class="bg-white border border-neutral-200 p-4 rounded-xl shadow-card">
         <span class="text-xs font-medium text-neutral-500">Active in Period</span>
         <div class="text-xl font-bold font-mono tabular-nums text-neutral-900 mt-1">
-          {{ totals.active.toLocaleString() }}
-          <span class="text-xs font-medium text-neutral-500">
-            {{ percent(totals.active, totals.riders) }}
-          </span>
+          <template v-if="loaded">
+            {{ totals.active.toLocaleString() }}
+            <span class="text-xs font-medium text-neutral-500">
+              {{ percent(totals.active, totals.riders) }}
+            </span>
+          </template>
+          <template v-else>—</template>
         </div>
       </div>
       <div class="bg-white border border-neutral-200 p-4 rounded-xl shadow-card">
         <span class="text-xs font-medium text-neutral-500">Rider Spend</span>
         <div class="text-xl font-bold font-mono tabular-nums text-neutral-900 mt-1">
-          {{ formatCentavos(totals.spend) }}
+          {{ loaded ? formatCentavos(totals.spend) : '—' }}
         </div>
       </div>
     </div>
@@ -113,8 +116,10 @@ function exportRows() {
             <EmptyTableRow
               v-if="rows.length === 0"
               :colspan="6"
-              :title="loading && !loaded ? 'Loading report...' : 'No riders yet'"
-              :description="loading && !loaded ? '' : 'Cohorts appear once riders sign up.'"
+              :loading="loading && !loaded"
+              icon="lucide:users"
+              :title="loading && !loaded ? 'Loading report…' : 'No riders yet'"
+              :description="loading && !loaded ? undefined : 'Cohorts appear once riders sign up.'"
             />
           </tbody>
         </table>

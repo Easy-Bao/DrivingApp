@@ -31,6 +31,7 @@ const accountNumber = ref('')
 const qrFile = ref<File | null>(null)
 const qrPreview = ref<string | null>(null)
 const fileError = ref('')
+const previewBroken = ref(false)
 const saving = ref(false)
 const confirmOverwrite = ref(false)
 const fileInput = ref<HTMLInputElement | null>(null)
@@ -116,6 +117,10 @@ const canSave = computed(
 const showForm = computed(() => loaded.value && (Boolean(details.value) || missing.value))
 const shownQrCode = computed(() => qrPreview.value ?? qrCodeUrl.value)
 
+watch(shownQrCode, () => {
+  previewBroken.value = false
+})
+
 function requestSubmit() {
   if (!canSave.value) return
   if (details.value) {
@@ -127,7 +132,6 @@ function requestSubmit() {
 
 async function executeSave() {
   if (!canSave.value) return
-  confirmOverwrite.value = false
   saving.value = true
   try {
     const result = await save({ ...trimmed.value, qrCode: qrFile.value })
@@ -135,6 +139,7 @@ async function executeSave() {
       showToast(result.error, 'error')
       return
     }
+    confirmOverwrite.value = false
     clearSelectedFile()
     showToast('Payment details saved. Drivers see them on their next top-up.', 'success')
   } finally {
@@ -150,12 +155,20 @@ async function executeSave() {
       description="The bank account and QR code drivers pay to when they buy credits. One credit costs ₱1."
     >
       <template #actions>
-        <RouterLink
-          to="/payments/top-ups"
-          class="px-3 py-1.5 border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-700 text-xs font-semibold rounded-lg"
-        >
-          Credit Top-ups
-        </RouterLink>
+        <div class="flex flex-wrap items-center gap-2">
+          <RouterLink
+            to="/payments/top-ups"
+            class="px-3 py-1.5 border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-700 text-xs font-semibold rounded-lg press"
+          >
+            Credit Top-ups
+          </RouterLink>
+          <RouterLink
+            to="/payments/top-up-history"
+            class="px-3 py-1.5 border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-700 text-xs font-semibold rounded-lg press"
+          >
+            Top-up history
+          </RouterLink>
+        </div>
       </template>
     </PageHeader>
 
@@ -174,6 +187,7 @@ async function executeSave() {
     <div
       v-if="!loaded && loading"
       role="status"
+      aria-busy="true"
       class="bg-white border border-neutral-200 rounded-xl shadow-card p-6 text-xs text-neutral-500"
     >
       Loading top-up payment details…
@@ -194,7 +208,8 @@ async function executeSave() {
             :disabled="saving"
             maxlength="80"
             autocomplete="off"
-            class="h-9 px-2 border border-neutral-300 rounded-lg bg-white text-neutral-900 disabled:opacity-60"
+            placeholder="e.g. BDO Unibank"
+            class="h-9 px-2.5 border border-neutral-300 rounded-lg bg-white text-neutral-900 placeholder:text-neutral-400 focus:outline-none focus:border-neutral-900 focus:ring-1 focus:ring-neutral-900 disabled:opacity-60 disabled:cursor-not-allowed"
           />
         </label>
         <label class="flex flex-col gap-1.5">
@@ -206,7 +221,8 @@ async function executeSave() {
             :disabled="saving"
             maxlength="80"
             autocomplete="off"
-            class="h-9 px-2 border border-neutral-300 rounded-lg bg-white text-neutral-900 disabled:opacity-60"
+            placeholder="e.g. EasyRide Operations"
+            class="h-9 px-2.5 border border-neutral-300 rounded-lg bg-white text-neutral-900 placeholder:text-neutral-400 focus:outline-none focus:border-neutral-900 focus:ring-1 focus:ring-neutral-900 disabled:opacity-60 disabled:cursor-not-allowed"
           />
         </label>
         <label class="flex flex-col gap-1.5">
@@ -218,7 +234,8 @@ async function executeSave() {
             :disabled="saving"
             maxlength="40"
             autocomplete="off"
-            class="h-9 px-2 border border-neutral-300 rounded-lg bg-white font-mono text-neutral-900 disabled:opacity-60"
+            placeholder="e.g. 0012 3456 7890"
+            class="h-9 px-2.5 border border-neutral-300 rounded-lg bg-white font-mono text-neutral-900 placeholder:text-neutral-400 focus:outline-none focus:border-neutral-900 focus:ring-1 focus:ring-neutral-900 disabled:opacity-60 disabled:cursor-not-allowed"
           />
         </label>
         <div class="flex flex-col gap-1.5">
@@ -260,7 +277,7 @@ async function executeSave() {
           <button
             type="submit"
             :disabled="!canSave"
-            class="px-4 py-2 bg-neutral-900 hover:bg-neutral-800 disabled:opacity-40 text-white text-xs font-semibold cursor-pointer press"
+            class="px-4 py-2 rounded-lg bg-neutral-900 hover:bg-neutral-800 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-semibold cursor-pointer press"
           >
             {{ saving ? 'Saving…' : 'Save Payment Details' }}
           </button>
@@ -274,15 +291,33 @@ async function executeSave() {
       <div
         class="flex flex-col items-center justify-center gap-2 bg-neutral-50 border border-neutral-200 rounded-lg p-3 min-h-56"
       >
+        <span
+          v-if="qrPreview"
+          class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-semibold"
+        >
+          New QR preview (unsaved)
+        </span>
         <div
-          v-if="shownQrCode"
+          v-if="shownQrCode && !previewBroken"
           class="p-2 bg-white border border-neutral-200 rounded-lg flex items-center justify-center"
         >
           <img
             :src="shownQrCode"
             alt="Payment QR code drivers scan"
             class="max-h-52 object-contain"
+            @error="previewBroken = true"
           />
+        </div>
+        <div v-else-if="previewBroken" class="flex flex-col items-center gap-2 text-center">
+          <span role="alert" class="text-xs text-rose-700">Could not preview this QR image.</span>
+          <button
+            v-if="!qrPreview"
+            type="button"
+            class="px-3 py-1 rounded-lg border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-800 text-xs font-semibold cursor-pointer press"
+            @click="retryQrCode()"
+          >
+            Retry
+          </button>
         </div>
         <span v-else-if="qrCodeLoading" role="status" class="text-xs text-neutral-500">
           Loading QR code…
@@ -291,7 +326,7 @@ async function executeSave() {
           <span role="alert" class="text-xs text-rose-700">{{ qrCodeError }}</span>
           <button
             type="button"
-            class="px-3 py-1 border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-800 text-xs font-semibold cursor-pointer press"
+            class="px-3 py-1 rounded-lg border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-800 text-xs font-semibold cursor-pointer press"
             @click="retryQrCode()"
           >
             Retry
@@ -303,9 +338,12 @@ async function executeSave() {
 
     <ConfirmDialog
       :open="confirmOverwrite"
+      :submitting="saving"
+      :close-on-confirm="false"
       title="Update live top-up payment details?"
       description="Drivers will immediately see the updated bank account and QR code on their next top-up request."
       confirm-label="Save changes"
+      submitting-label="Saving…"
       tone="amber"
       @update:open="confirmOverwrite = $event"
       @confirm="executeSave"

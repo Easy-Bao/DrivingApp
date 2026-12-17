@@ -26,8 +26,14 @@ import {
   useToast,
 } from '@/shared'
 
-const { completedCount, activeCount, averageFareCentavos, completionRateLabel, tripStatusTone } =
-  useTrips()
+const {
+  completedCount,
+  activeCount,
+  averageFareCentavos,
+  completionRateLabel,
+  loaded: statsLoaded,
+  tripStatusTone,
+} = useTrips()
 
 const searchQuery = ref('')
 const {
@@ -77,6 +83,10 @@ const {
 })
 
 const handleExport = () => {
+  if (filteredTrips.value.length === 0) {
+    showToast('No matching trips to export.', 'warning')
+    return
+  }
   const ok = exportToCsv(
     'easyride-trips.csv',
     [
@@ -87,7 +97,7 @@ const handleExport = () => {
       'Plate',
       'Pick Up',
       'Drop Off',
-      'Trip Fare',
+      'Trip Fare (PHP)',
       'Status',
     ],
     filteredTrips.value.map((trip) => [
@@ -98,13 +108,13 @@ const handleExport = () => {
       trip.plateNumber ?? '',
       trip.pickup,
       trip.dropoff,
-      formatCentavos(trip.fareCentavos),
+      (trip.fareCentavos / 100).toFixed(2),
       trip.status,
     ]),
   )
   showToast(
-    ok ? 'Trip history exported.' : 'No matching trips to export.',
-    ok ? 'success' : 'warning',
+    ok ? 'Trip history exported.' : 'Unable to export trip history in this browser.',
+    ok ? 'success' : 'error',
   )
 }
 </script>
@@ -119,29 +129,29 @@ const handleExport = () => {
     <ToastBanner :message="toastMessage" :tone="toastTone" @dismiss="dismissToast" />
     <LoadErrorBanner :message="error" :retrying="loading" @retry="refresh()" />
 
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4" :aria-busy="!statsLoaded">
       <div class="bg-white p-4 border border-neutral-200 rounded-xl shadow-card">
         <span class="text-xs text-neutral-500 font-medium">Completed</span>
         <div class="text-xl font-bold tabular-nums text-neutral-900 mt-1">
-          {{ completedCount }}
+          {{ statsLoaded ? completedCount : '—' }}
         </div>
       </div>
       <div class="bg-white p-4 border border-neutral-200 rounded-xl shadow-card">
         <span class="text-xs text-neutral-500 font-medium">Active</span>
         <div class="text-xl font-bold tabular-nums text-neutral-900 mt-1">
-          {{ activeCount }}
+          {{ statsLoaded ? activeCount : '—' }}
         </div>
       </div>
       <div class="bg-white p-4 border border-neutral-200 rounded-xl shadow-card">
         <span class="text-xs text-neutral-500 font-medium">Avg Completed Fare</span>
         <div class="text-xl font-bold tabular-nums text-neutral-900 mt-1">
-          {{ formatCentavos(averageFareCentavos) }}
+          {{ statsLoaded ? formatCentavos(averageFareCentavos) : '—' }}
         </div>
       </div>
       <div class="bg-white p-4 border border-neutral-200 rounded-xl shadow-card">
         <span class="text-xs text-neutral-500 font-medium">Completion Rate</span>
         <div class="text-xl font-bold tabular-nums text-neutral-900 mt-1">
-          {{ completionRateLabel }}
+          {{ statsLoaded ? completionRateLabel : '—' }}
         </div>
       </div>
     </div>
@@ -170,8 +180,17 @@ const handleExport = () => {
             ]"
           />
           <button
+            v-if="hasActiveFilters"
             type="button"
-            class="px-3 py-1.5 bg-white border border-neutral-300 text-xs font-semibold text-neutral-700 hover:bg-neutral-50 cursor-pointer press"
+            class="h-8 px-2.5 rounded-lg text-xs font-medium text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100 cursor-pointer transition-colors"
+            @click="resetFilters"
+          >
+            Reset
+          </button>
+          <button
+            type="button"
+            :disabled="filteredTrips.length === 0"
+            class="px-3 py-1.5 rounded-lg bg-white border border-neutral-300 text-xs font-semibold text-neutral-700 hover:bg-neutral-50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer press"
             @click="handleExport"
           >
             Export
@@ -266,7 +285,22 @@ const handleExport = () => {
             <EmptyTableRow
               v-if="paginatedTrips.length === 0"
               :colspan="8"
-              :title="loaded && !searching ? 'No trips match these filters' : 'Loading trips…'"
+              :loading="searching || (loading && !loaded)"
+              :icon="hasActiveFilters ? 'lucide:search-x' : 'lucide:navigation'"
+              :title="
+                searching || (loading && !loaded)
+                  ? 'Loading trips…'
+                  : hasActiveFilters
+                    ? 'No trips match these filters'
+                    : 'No trips recorded yet'
+              "
+              :description="
+                searching || (loading && !loaded)
+                  ? undefined
+                  : hasActiveFilters
+                    ? 'Try adjusting your search query or status filter.'
+                    : 'Booked passenger trips will appear here automatically.'
+              "
               :show-reset="hasActiveFilters"
               @reset="resetFilters"
             />

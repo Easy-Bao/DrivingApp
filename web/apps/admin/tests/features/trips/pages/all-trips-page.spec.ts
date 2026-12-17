@@ -94,4 +94,14 @@ describe('AllTripsPage', () => {
     expect(wrapper.text()).toContain('Waited 10 minutes')
     expect(wrapper.text()).toContain('No changes recorded yet.')
   })
+
+  it('disables CSV export when there are no matching trips', async () => {
+    installFakeTripsServer({ trips: [] })
+    const wrapper = mount(AllTripsPage)
+    await flushPromises()
+
+    const exportBtn = wrapper.findAll('button').find((button) => button.text().trim() === 'Export')
+    expect(exportBtn?.attributes('disabled')).toBeDefined()
+    expect(wrapper.text()).toContain('No trips recorded yet')
+  })
 })

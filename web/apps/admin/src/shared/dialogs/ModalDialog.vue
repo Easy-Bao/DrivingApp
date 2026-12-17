@@ -194,7 +194,7 @@ useEscapeKey(() => props.open && props.dismissible, closeDialog)
                   type="button"
                   :disabled="!dismissible"
                   :aria-label="closeLabel"
-                  class="size-8 flex items-center justify-center text-neutral-500 hover:text-neutral-900 hover:bg-neutral-100 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                  class="size-8 rounded-lg flex items-center justify-center text-neutral-500 hover:text-neutral-900 hover:bg-neutral-100 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
                   @click="closeDialog"
                 >
                   <Icon icon="lucide:x" class="text-base" aria-hidden="true" />

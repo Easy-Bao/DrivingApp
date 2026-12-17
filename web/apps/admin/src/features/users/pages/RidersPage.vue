@@ -131,11 +131,19 @@ async function confirmStandingUpdate() {
             v-model="standingFilter"
             aria-label="Filter riders by standing"
             :options="[
-              { label: 'All', value: 'ALL' },
+              { label: 'All Statuses', value: 'ALL' },
               { label: 'Active', value: 'Active' },
               { label: 'Suspended', value: 'Suspended' },
             ]"
           />
+          <button
+            v-if="hasActiveFilters"
+            type="button"
+            class="h-8 px-2.5 rounded-lg text-xs font-medium text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100 cursor-pointer transition-colors"
+            @click="resetFilters"
+          >
+            Reset
+          </button>
         </div>
         <span
           class="px-2.5 py-1.5 bg-neutral-50 border border-neutral-300 text-xs font-semibold text-neutral-800 tabular-nums self-start md:self-auto rounded-lg"
@@ -185,7 +193,7 @@ async function confirmStandingUpdate() {
               <td class="py-3 px-4 font-mono">{{ rider.phone }}</td>
               <td class="py-3 px-4 font-mono tabular-nums">{{ rider.cancelledTrips }}</td>
               <td class="py-3 px-4 font-mono tabular-nums">{{ rider.totalTrips }}</td>
-              <td class="py-3 px-4 font-mono font-semibold text-neutral-900">
+              <td class="py-3 px-4 font-mono font-semibold text-neutral-900 tabular-nums">
                 {{ formatCentavos(rider.lifetimeSpendCentavos) }}
               </td>
               <td class="py-3 px-4 font-bold text-neutral-900 tabular-nums">
@@ -205,7 +213,12 @@ async function confirmStandingUpdate() {
                 </button>
                 <button
                   type="button"
-                  class="text-xs text-neutral-700 hover:text-neutral-900 font-medium cursor-pointer"
+                  class="text-xs font-medium cursor-pointer"
+                  :class="
+                    rider.standing === 'Suspended'
+                      ? 'text-emerald-700 hover:text-emerald-900'
+                      : 'text-rose-700 hover:text-rose-900'
+                  "
                   @click="openStandingDialog(rider)"
                 >
                   {{ rider.standing === 'Suspended' ? 'Reinstate' : 'Suspend' }}
@@ -215,7 +228,22 @@ async function confirmStandingUpdate() {
             <EmptyTableRow
               v-if="paginatedItems.length === 0"
               :colspan="9"
-              :title="loaded && !searching ? 'No matching riders' : 'Loading riders…'"
+              :loading="!loaded || searching"
+              :icon="hasActiveFilters ? 'lucide:search-x' : 'lucide:users'"
+              :title="
+                !loaded || searching
+                  ? 'Loading riders…'
+                  : hasActiveFilters
+                    ? 'No matching riders'
+                    : 'No riders yet'
+              "
+              :description="
+                !loaded || searching
+                  ? undefined
+                  : hasActiveFilters
+                    ? 'Try adjusting your search query or filters.'
+                    : 'Registered passenger accounts will appear here automatically.'
+              "
               :show-reset="hasActiveFilters"
               @reset="resetFilters"
             />
@@ -246,32 +274,53 @@ async function confirmStandingUpdate() {
       close-label="Close"
       @update:open="!$event && (inspectedRider = null)"
     >
-      <div v-if="inspectedRider" class="space-y-4 text-xs">
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <div class="text-[11px] text-neutral-500">Phone</div>
-            <div class="font-mono font-semibold text-neutral-900">{{ inspectedRider.phone }}</div>
-          </div>
-          <div>
-            <div class="text-[11px] text-neutral-500">Lifetime Spend</div>
-            <div class="font-mono font-bold text-neutral-900">
-              {{ formatCentavos(inspectedRider.lifetimeSpendCentavos) }}
-            </div>
+      <template v-if="inspectedRider" #header-meta>
+        <StatusBadge
+          :label="inspectedRider.standing"
+          :tone="standingTone(inspectedRider.standing)"
+        />
+      </template>
+
+      <div v-if="inspectedRider" class="grid grid-cols-2 gap-3 text-xs">
+        <div>
+          <div class="text-[11px] text-neutral-500">Phone</div>
+          <div class="font-mono font-semibold text-neutral-900">{{ inspectedRider.phone }}</div>
+        </div>
+        <div>
+          <div class="text-[11px] text-neutral-500">Lifetime Spend</div>
+          <div class="font-mono font-bold text-neutral-900 tabular-nums">
+            {{ formatCentavos(inspectedRider.lifetimeSpendCentavos) }}
           </div>
         </div>
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <div class="text-[11px] text-neutral-500">Completed Trips</div>
-            <div class="font-semibold text-neutral-900">{{ inspectedRider.totalTrips }}</div>
+        <div>
+          <div class="text-[11px] text-neutral-500">Completed Trips</div>
+          <div class="font-semibold text-neutral-900 tabular-nums">
+            {{ inspectedRider.totalTrips }}
           </div>
-          <div>
-            <div class="text-[11px] text-neutral-500">Joined</div>
-            <div class="text-neutral-800">{{ formatTimestamp(inspectedRider.joinedAt) }}</div>
+        </div>
+        <div>
+          <div class="text-[11px] text-neutral-500">Cancelled Trips</div>
+          <div class="font-semibold text-neutral-900 tabular-nums">
+            {{ inspectedRider.cancelledTrips }}
           </div>
+        </div>
+        <div>
+          <div class="text-[11px] text-neutral-500">Rating</div>
+          <div class="font-semibold text-neutral-900 tabular-nums">
+            {{
+              inspectedRider.ratingCount > 0
+                ? `★ ${inspectedRider.rating.toFixed(2)} (${inspectedRider.ratingCount})`
+                : 'No ratings yet'
+            }}
+          </div>
+        </div>
+        <div>
+          <div class="text-[11px] text-neutral-500">Joined</div>
+          <div class="text-neutral-800">{{ formatTimestamp(inspectedRider.joinedAt) }}</div>
         </div>
         <div
           v-if="inspectedRider.suspensionReason"
-          class="p-2.5 bg-rose-50 border border-rose-200 text-rose-800 rounded-lg"
+          class="col-span-2 p-2.5 bg-rose-50 border border-rose-200 text-rose-800 rounded-lg"
         >
           <span class="font-semibold"
             >Suspended {{ formatTimestamp(inspectedRider.suspendedAt) }}:</span
@@ -283,7 +332,7 @@ async function confirmStandingUpdate() {
       <template #footer>
         <button
           type="button"
-          class="px-4 py-2 bg-neutral-900 text-white text-xs font-semibold cursor-pointer press"
+          class="px-4 py-2 rounded-lg bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-semibold cursor-pointer press"
           @click="inspectedRider = null"
         >
           Done
@@ -294,6 +343,8 @@ async function confirmStandingUpdate() {
     <ConfirmDialog
       v-model:reason="statusReason"
       :open="Boolean(pendingStatusRider)"
+      :submitting="submitting"
+      :close-on-confirm="false"
       :title="pendingStatusRider?.standing === 'Suspended' ? 'Reinstate Rider' : 'Suspend Rider'"
       :description="
         pendingStatusRider
@@ -305,6 +356,9 @@ async function confirmStandingUpdate() {
       :tone="pendingStatusRider?.standing === 'Suspended' ? 'emerald' : 'rose'"
       :confirm-label="
         pendingStatusRider?.standing === 'Suspended' ? 'Reinstate Rider' : 'Suspend Rider'
+      "
+      :submitting-label="
+        pendingStatusRider?.standing === 'Suspended' ? 'Reinstating…' : 'Suspending…'
       "
       :require-reason="pendingStatusRider?.standing !== 'Suspended'"
       reason-label="Suspension Reason"

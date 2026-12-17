@@ -691,7 +691,7 @@ const hasNoSearchMatches = computed(
         <button
           type="button"
           class="flex items-center gap-2.5 overflow-hidden text-left cursor-pointer"
-          aria-label="Profile"
+          :aria-label="effectivelyCollapsed ? 'Profile' : undefined"
           :aria-expanded="effectivelyCollapsed ? activeFlyout?.id === 'profile' : undefined"
           :aria-haspopup="effectivelyCollapsed ? 'menu' : undefined"
           @mouseenter="effectivelyCollapsed ? openProfileFlyout($event) : undefined"

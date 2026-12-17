@@ -71,4 +71,12 @@ describe('payments/settlements/[id] page', () => {
     await flushPromises()
     expect(invalid.text()).toContain('Settlement Not Found')
   })
+
+  it('keeps the back button available when loading the settlement fails', async () => {
+    const wrapper = mount(SettlementDetailPage)
+    await flushPromises()
+
+    expect(wrapper.find('[role="alert"]').text()).toContain('Offline in tests.')
+    expect(findButton(wrapper, 'Back')).toBeDefined()
+  })
 })

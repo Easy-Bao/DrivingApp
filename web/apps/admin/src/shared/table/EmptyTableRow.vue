@@ -1,17 +1,22 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { Icon } from '@iconify/vue'
 
-withDefaults(
+const props = withDefaults(
   defineProps<{
     colspan: number
     title?: string
     description?: string
+    icon?: string
+    loading?: boolean
     showReset?: boolean
     resetLabel?: string
   }>(),
   {
     title: 'No matching records',
-    description: 'Try adjusting your search query or filters.',
+    description: undefined,
+    icon: 'lucide:search-x',
+    loading: false,
     showReset: false,
     resetLabel: 'Reset filters',
   },
@@ -20,21 +25,37 @@ withDefaults(
 const emit = defineEmits<{
   (e: 'reset'): void
 }>()
+
+const resolvedDescription = computed(() => {
+  if (props.description !== undefined) return props.description
+  return props.loading ? '' : 'Try adjusting your search query or filters.'
+})
 </script>
 
 <template>
   <tr>
     <td :colspan="colspan" class="px-4 py-12 text-center">
-      <div class="mx-auto max-w-sm flex flex-col items-center gap-2">
+      <div
+        class="mx-auto max-w-sm flex flex-col items-center gap-2"
+        :role="loading ? 'status' : undefined"
+        :aria-live="loading ? 'polite' : undefined"
+      >
         <span
           class="size-10 mb-1 flex items-center justify-center rounded-full bg-neutral-100 ring-4 ring-neutral-50"
         >
-          <Icon icon="lucide:search-x" class="text-base text-neutral-500" aria-hidden="true" />
+          <Icon
+            :icon="loading ? 'lucide:loader-2' : icon"
+            class="text-base text-neutral-500"
+            :class="loading ? 'animate-spin' : ''"
+            aria-hidden="true"
+          />
         </span>
         <p class="text-[13px] font-semibold text-neutral-800">{{ title }}</p>
-        <p v-if="description" class="text-[11px] text-neutral-500">{{ description }}</p>
+        <p v-if="resolvedDescription" class="text-[11px] text-neutral-500">
+          {{ resolvedDescription }}
+        </p>
         <button
-          v-if="showReset"
+          v-if="showReset && !loading"
           type="button"
           class="mt-1 h-8 px-3 rounded-lg text-xs font-medium bg-white border border-neutral-200 shadow-xs text-neutral-700 hover:bg-neutral-50 hover:text-neutral-900 press cursor-pointer"
           @click="emit('reset')"

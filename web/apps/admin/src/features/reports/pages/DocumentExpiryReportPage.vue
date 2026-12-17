@@ -86,17 +86,20 @@ function exportRows() {
     </ReportFilterBar>
     <LoadErrorBanner :message="error" :retrying="loading" @retry="refresh()" />
 
-    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4" :aria-busy="loading && !loaded">
       <div class="bg-white border border-neutral-200 p-4 rounded-xl shadow-card">
         <span class="text-xs font-medium text-neutral-500">Already Expired</span>
-        <div class="text-xl font-bold font-mono tabular-nums text-neutral-900 mt-1">
-          {{ expiredTotal }}
+        <div
+          class="text-xl font-bold font-mono tabular-nums mt-1"
+          :class="loaded && expiredTotal > 0 ? 'text-rose-700' : 'text-neutral-900'"
+        >
+          {{ loaded ? expiredTotal : '—' }}
         </div>
       </div>
       <div class="bg-white border border-neutral-200 p-4 rounded-xl shadow-card">
         <span class="text-xs font-medium text-neutral-500">Expiring This Month or Later</span>
         <div class="text-xl font-bold font-mono tabular-nums text-neutral-900 mt-1">
-          {{ upcomingTotal }}
+          {{ loaded ? upcomingTotal : '—' }}
         </div>
       </div>
     </div>
@@ -143,9 +146,13 @@ function exportRows() {
             <EmptyTableRow
               v-if="months.length === 0"
               :colspan="documentTypes.length + 2"
-              :title="loading && !loaded ? 'Loading report...' : 'No documents expiring soon'"
+              :loading="loading && !loaded"
+              icon="lucide:calendar-clock"
+              :title="loading && !loaded ? 'Loading report…' : 'No documents expiring soon'"
               :description="
-                loading && !loaded ? '' : 'No approved document expires in the next six months.'
+                loading && !loaded
+                  ? undefined
+                  : 'No approved document expires in the next six months.'
               "
             />
           </tbody>

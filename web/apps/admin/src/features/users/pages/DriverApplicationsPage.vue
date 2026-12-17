@@ -119,6 +119,14 @@ function navigateToDetails(id: string) {
             aria-label="Filter applications by status"
             :options="statusOptions"
           />
+          <button
+            v-if="hasActiveFilters"
+            type="button"
+            class="h-8 px-2.5 rounded-lg text-xs font-medium text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100 cursor-pointer transition-colors"
+            @click="resetFilters"
+          >
+            Reset
+          </button>
         </div>
         <span
           class="px-2.5 py-1.5 bg-neutral-50 border border-neutral-300 text-xs font-semibold tabular-nums text-neutral-800 self-start lg:self-auto rounded-lg"
@@ -195,7 +203,7 @@ function navigateToDetails(id: string) {
               <td class="py-3 px-4 text-right whitespace-nowrap">
                 <button
                   type="button"
-                  class="px-3 py-1.5 font-semibold text-xs transition-colors cursor-pointer press"
+                  class="px-3 py-1.5 rounded-lg font-semibold text-xs transition-colors cursor-pointer press"
                   :class="
                     application.status === 'Pending Review'
                       ? 'bg-neutral-900 hover:bg-neutral-800 text-white'
@@ -212,6 +220,8 @@ function navigateToDetails(id: string) {
             <EmptyTableRow
               v-if="paginatedApplications.length === 0"
               :colspan="7"
+              :loading="!loaded"
+              :icon="hasActiveFilters ? 'lucide:search-x' : 'lucide:file-check-2'"
               :title="
                 loaded
                   ? hasActiveFilters
@@ -224,7 +234,7 @@ function navigateToDetails(id: string) {
                   ? hasActiveFilters
                     ? 'Try adjusting your search query or filters.'
                     : 'New driver sign-ups will appear here automatically.'
-                  : ''
+                  : undefined
               "
               :show-reset="hasActiveFilters"
               @reset="resetFilters"

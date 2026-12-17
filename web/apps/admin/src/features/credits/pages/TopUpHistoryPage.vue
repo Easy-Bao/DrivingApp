@@ -182,13 +182,13 @@ function exportHistoryCsv() {
         <div class="flex flex-wrap items-center gap-2">
           <RouterLink
             to="/payments/top-ups"
-            class="px-3 py-1.5 border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-700 text-xs font-semibold rounded-lg"
+            class="px-3 py-1.5 border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-700 text-xs font-semibold rounded-lg press"
           >
             Pending queue{{ pendingTopUps.length > 0 ? ` (${pendingTopUps.length})` : '' }}
           </RouterLink>
           <RouterLink
             to="/config/top-up-payment"
-            class="px-3 py-1.5 border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-700 text-xs font-semibold rounded-lg"
+            class="px-3 py-1.5 border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-700 text-xs font-semibold rounded-lg press"
           >
             Payment QR settings
           </RouterLink>
@@ -198,24 +198,25 @@ function exportHistoryCsv() {
 
     <LoadErrorBanner :message="error" :retrying="loading" @retry="refresh()" />
 
-    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4" :aria-busy="loading && !loaded">
       <template v-if="statusFilter === 'reviewed'">
         <div class="bg-white border border-neutral-200 p-4 rounded-xl shadow-card">
           <span class="text-xs font-medium text-neutral-500">Approved Top-ups</span>
           <div class="text-xl font-bold font-mono tabular-nums text-neutral-900 mt-1">
-            {{ approvedRecords.length }}{{ hasMore ? '+' : '' }}
+            {{ loaded ? `${approvedRecords.length}${hasMore ? '+' : ''}` : '—' }}
           </div>
-          <p class="text-[11px] font-mono text-emerald-700 mt-0.5">
+          <p v-if="loaded" class="text-[11px] font-mono text-emerald-700 mt-0.5 tabular-nums">
             +{{ formatCredits(approvedCredits) }}
           </p>
         </div>
         <div class="bg-white border border-neutral-200 p-4 rounded-xl shadow-card">
           <span class="text-xs font-medium text-neutral-500">Rejected Top-ups</span>
           <div class="text-xl font-bold font-mono tabular-nums text-neutral-900 mt-1">
-            {{ rejectedRecords.length }}{{ hasMore ? '+' : '' }}
+            {{ loaded ? `${rejectedRecords.length}${hasMore ? '+' : ''}` : '—' }}
           </div>
           <p
-            class="text-[11px] font-mono mt-0.5"
+            v-if="loaded"
+            class="text-[11px] font-mono mt-0.5 tabular-nums"
             :class="rejectedRecords.length > 0 ? 'text-rose-700' : 'text-neutral-500'"
           >
             {{ formatPhp(rejectedAmount) }} declined
@@ -224,9 +225,9 @@ function exportHistoryCsv() {
         <div class="bg-white border border-neutral-200 p-4 rounded-xl shadow-card">
           <span class="text-xs font-medium text-neutral-500">Reviewed Shown</span>
           <div class="text-xl font-bold font-mono tabular-nums text-neutral-900 mt-1">
-            {{ topUps.length }}{{ hasMore ? '+' : '' }}
+            {{ loaded ? `${topUps.length}${hasMore ? '+' : ''}` : '—' }}
           </div>
-          <p class="text-[11px] text-neutral-500 mt-0.5">
+          <p v-if="loaded" class="text-[11px] text-neutral-500 mt-0.5 tabular-nums">
             {{ uniqueDriversCount }} {{ uniqueDriversCount === 1 ? 'driver' : 'drivers' }}
           </p>
         </div>
@@ -236,19 +237,19 @@ function exportHistoryCsv() {
         <div class="bg-white border border-neutral-200 p-4 rounded-xl shadow-card">
           <span class="text-xs font-medium text-neutral-500">Approved Shown</span>
           <div class="text-xl font-bold font-mono tabular-nums text-neutral-900 mt-1">
-            {{ approvedRecords.length }}{{ hasMore ? '+' : '' }}
+            {{ loaded ? `${approvedRecords.length}${hasMore ? '+' : ''}` : '—' }}
           </div>
         </div>
         <div class="bg-white border border-neutral-200 p-4 rounded-xl shadow-card">
           <span class="text-xs font-medium text-neutral-500">Credits Added</span>
           <div class="text-xl font-bold font-mono tabular-nums text-emerald-700 mt-1">
-            +{{ formatCredits(approvedCredits) }}
+            {{ loaded ? `+${formatCredits(approvedCredits)}` : '—' }}
           </div>
         </div>
         <div class="bg-white border border-neutral-200 p-4 rounded-xl shadow-card">
           <span class="text-xs font-medium text-neutral-500">Drivers Credited</span>
           <div class="text-xl font-bold font-mono tabular-nums text-neutral-900 mt-1">
-            {{ uniqueDriversCount }}
+            {{ loaded ? uniqueDriversCount : '—' }}
           </div>
         </div>
       </template>
@@ -257,19 +258,19 @@ function exportHistoryCsv() {
         <div class="bg-white border border-neutral-200 p-4 rounded-xl shadow-card">
           <span class="text-xs font-medium text-neutral-500">Rejected Shown</span>
           <div class="text-xl font-bold font-mono tabular-nums text-neutral-900 mt-1">
-            {{ rejectedRecords.length }}{{ hasMore ? '+' : '' }}
+            {{ loaded ? `${rejectedRecords.length}${hasMore ? '+' : ''}` : '—' }}
           </div>
         </div>
         <div class="bg-white border border-neutral-200 p-4 rounded-xl shadow-card">
           <span class="text-xs font-medium text-neutral-500">Declined Amount</span>
           <div class="text-xl font-bold font-mono tabular-nums text-rose-700 mt-1">
-            {{ formatPhp(rejectedAmount) }}
+            {{ loaded ? formatPhp(rejectedAmount) : '—' }}
           </div>
         </div>
         <div class="bg-white border border-neutral-200 p-4 rounded-xl shadow-card">
           <span class="text-xs font-medium text-neutral-500">Affected Drivers</span>
           <div class="text-xl font-bold font-mono tabular-nums text-neutral-900 mt-1">
-            {{ uniqueDriversCount }}
+            {{ loaded ? uniqueDriversCount : '—' }}
           </div>
         </div>
       </template>
@@ -298,7 +299,7 @@ function exportHistoryCsv() {
           <button
             v-if="hasActiveFilters"
             type="button"
-            class="px-3 py-1.5 border border-neutral-300 bg-white text-neutral-700 text-xs font-medium hover:bg-neutral-50 cursor-pointer press"
+            class="h-8 px-2.5 rounded-lg text-xs font-medium text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100 cursor-pointer transition-colors"
             @click="resetFilters"
           >
             Reset
@@ -306,7 +307,7 @@ function exportHistoryCsv() {
           <button
             type="button"
             :disabled="topUps.length === 0"
-            class="px-3 py-1.5 border border-neutral-300 bg-white text-neutral-700 text-xs font-medium hover:bg-neutral-50 disabled:opacity-40 cursor-pointer press"
+            class="px-3 py-1.5 rounded-lg border border-neutral-300 bg-white text-neutral-700 text-xs font-medium hover:bg-neutral-50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer press"
             @click="exportHistoryCsv"
           >
             Export CSV
@@ -399,7 +400,7 @@ function exportHistoryCsv() {
               <td class="py-3 px-4 text-right whitespace-nowrap">
                 <button
                   type="button"
-                  class="px-3 py-1.5 border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-800 font-semibold text-xs cursor-pointer press"
+                  class="px-3 py-1.5 rounded-lg border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-800 font-semibold text-xs cursor-pointer press"
                   @click="openDetails(topUp)"
                 >
                   View
@@ -409,8 +410,10 @@ function exportHistoryCsv() {
             <EmptyTableRow
               v-if="paginatedItems.length === 0"
               :colspan="7"
+              :loading="searching || (loading && !loaded)"
+              :icon="searchQuery.trim() ? 'lucide:search-x' : 'lucide:history'"
               :title="emptyTitle"
-              :description="emptyDescription"
+              :description="searching || (loading && !loaded) ? undefined : emptyDescription"
               :show-reset="hasActiveFilters"
               @reset="resetFilters"
             />
@@ -516,14 +519,14 @@ function exportHistoryCsv() {
         <div v-if="inspected" class="w-full flex flex-wrap items-center justify-between gap-2">
           <button
             type="button"
-            class="px-3 py-2 border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-700 text-xs font-semibold cursor-pointer press"
+            class="px-3 py-2 rounded-lg border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-700 text-xs font-semibold cursor-pointer press"
             @click="filterByDriver(inspected)"
           >
             Filter driver history
           </button>
           <button
             type="button"
-            class="px-4 py-2 bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-semibold cursor-pointer press"
+            class="px-4 py-2 rounded-lg bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-semibold cursor-pointer press"
             @click="closeDetails"
           >
             Close

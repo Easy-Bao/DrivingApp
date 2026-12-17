@@ -129,6 +129,14 @@ async function handleReopen(doc: DriverDocumentRecord) {
               { label: 'Awaiting Driver Re-upload', value: 'AWAITING' },
             ]"
           />
+          <button
+            v-if="hasActiveFilters"
+            type="button"
+            class="h-8 px-2.5 rounded-lg text-xs font-medium text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100 cursor-pointer transition-colors"
+            @click="resetFilters"
+          >
+            Reset
+          </button>
         </div>
         <span
           class="px-2.5 py-1.5 bg-neutral-50 border border-neutral-300 text-xs font-semibold text-neutral-800 tabular-nums self-start md:self-auto rounded-lg"
@@ -189,7 +197,7 @@ async function handleReopen(doc: DriverDocumentRecord) {
               <td class="py-3 px-4 text-right">
                 <button
                   type="button"
-                  class="px-3 py-1.5 border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-900 text-xs font-semibold cursor-pointer press"
+                  class="px-3 py-1.5 rounded-lg border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-900 text-xs font-semibold cursor-pointer press"
                   @click="openInspect(doc)"
                 >
                   Inspect
@@ -199,6 +207,8 @@ async function handleReopen(doc: DriverDocumentRecord) {
             <EmptyTableRow
               v-if="paginatedItems.length === 0"
               :colspan="7"
+              :loading="!loaded"
+              :icon="hasActiveFilters ? 'lucide:search-x' : 'lucide:file-x-2'"
               :title="
                 loaded
                   ? hasActiveFilters
@@ -211,7 +221,7 @@ async function handleReopen(doc: DriverDocumentRecord) {
                   ? hasActiveFilters
                     ? 'Try adjusting your search query or filters.'
                     : 'Rejected uploads and their reasons will appear here.'
-                  : ''
+                  : undefined
               "
               :show-reset="hasActiveFilters"
               @reset="resetFilters"
@@ -266,8 +276,16 @@ async function handleReopen(doc: DriverDocumentRecord) {
             </div>
           </div>
         </div>
-        <p v-if="reviewedDocument.replaced" class="text-[11px] text-neutral-500">
-          The driver has uploaded a newer copy. Review it from Verification.
+        <p v-if="reviewedDocument.replaced" class="text-[11px] text-neutral-600">
+          The driver has uploaded a newer copy. Review it from
+          <RouterLink
+            to="/documents/verification"
+            class="font-semibold text-neutral-900 underline hover:text-neutral-700"
+            @click="closeInspect"
+          >
+            Verification
+          </RouterLink>
+          .
         </p>
         <p
           v-else-if="isAutomaticInvalidation(reviewedDocument)"
@@ -282,7 +300,7 @@ async function handleReopen(doc: DriverDocumentRecord) {
         <button
           type="button"
           :disabled="reopening"
-          class="px-3 py-2 border border-neutral-300 text-neutral-700 disabled:opacity-40 text-xs font-semibold cursor-pointer"
+          class="px-3 py-2 rounded-lg bg-white border border-neutral-300 hover:bg-neutral-50 text-neutral-700 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-semibold cursor-pointer press"
           @click="closeInspect"
         >
           Close
@@ -295,7 +313,7 @@ async function handleReopen(doc: DriverDocumentRecord) {
           "
           type="button"
           :disabled="reopening"
-          class="px-4 py-2 bg-neutral-900 hover:bg-neutral-800 disabled:opacity-40 text-white text-xs font-semibold cursor-pointer press"
+          class="px-4 py-2 rounded-lg bg-neutral-900 hover:bg-neutral-800 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-semibold cursor-pointer press"
           @click="handleReopen(reviewedDocument)"
         >
           {{ reopening ? 'Reopening…' : 'Reopen for Verification' }}

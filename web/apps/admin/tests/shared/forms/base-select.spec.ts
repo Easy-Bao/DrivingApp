@@ -87,4 +87,24 @@ describe('BaseSelect', () => {
     expect(wrapper.emitted('update:modelValue')?.[0]).toEqual(['Gamma'])
     expect(wrapper.find('[role="listbox"]').exists()).toBe(false)
   })
+
+  it('forwards ariaLabelledby to the listbox and closes the menu on Tab', async () => {
+    const wrapper = mount(BaseSelect, {
+      props: {
+        modelValue: 'Alpha',
+        ariaLabelledby: 'tier-label-id',
+        options: ['Alpha', 'Beta'],
+      },
+    })
+
+    const trigger = wrapper.find('button[role="combobox"]')
+    await trigger.trigger('click')
+
+    const listbox = wrapper.find('[role="listbox"]')
+    expect(listbox.attributes('aria-labelledby')).toBe('tier-label-id')
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab' }))
+    await wrapper.vm.$nextTick()
+    expect(wrapper.find('[role="listbox"]').exists()).toBe(false)
+  })
 })

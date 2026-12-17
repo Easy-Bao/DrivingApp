@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import {
   BaseSelect,
+  BookingIdCell,
   EmptyTableRow,
   exportToCsv,
   formatCentavos,
@@ -121,25 +122,25 @@ function exportCsv() {
 
     <LoadErrorBanner :message="error" :retrying="loading" @retry="refresh()" />
 
-    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4" :aria-busy="loading && !loaded">
       <div class="bg-white border border-neutral-200 p-4 rounded-xl shadow-card">
         <span class="text-xs font-medium text-neutral-500">Fares Paid</span>
         <div class="text-xl font-bold font-mono tabular-nums text-neutral-900 mt-1">
-          {{ formatCentavos(totalPaidCentavos) }}
+          {{ loaded ? formatCentavos(totalPaidCentavos) : '—' }}
         </div>
       </div>
       <div class="bg-white border border-neutral-200 p-4 rounded-xl shadow-card">
-        <span class="text-xs font-medium text-neutral-500">
-          Unconfirmed Cash ({{ pendingSettlements.length }})
+        <span class="text-xs font-medium text-neutral-500 tabular-nums">
+          Unconfirmed Cash ({{ loaded ? pendingSettlements.length : '—' }})
         </span>
         <div class="text-xl font-bold font-mono tabular-nums text-neutral-900 mt-1">
-          {{ formatCentavos(totalShortfallCentavos) }}
+          {{ loaded ? formatCentavos(totalShortfallCentavos) : '—' }}
         </div>
       </div>
       <div class="bg-white border border-neutral-200 p-4 rounded-xl shadow-card">
         <span class="text-xs font-medium text-neutral-500">Commission Earned</span>
         <div class="text-xl font-bold font-mono tabular-nums text-neutral-900 mt-1">
-          {{ formatCentavos(totalCommissionCentavos) }}
+          {{ loaded ? formatCentavos(totalCommissionCentavos) : '—' }}
         </div>
       </div>
     </div>
@@ -183,14 +184,15 @@ function exportCsv() {
           <button
             v-if="hasActiveFilters"
             type="button"
-            class="px-3 py-1.5 border border-neutral-300 bg-white text-neutral-700 text-xs font-medium hover:bg-neutral-50 cursor-pointer press"
+            class="h-8 px-2.5 rounded-lg text-xs font-medium text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100 cursor-pointer transition-colors"
             @click="resetFilters"
           >
             Reset
           </button>
           <button
             type="button"
-            class="px-3 py-1.5 border border-neutral-300 bg-white text-neutral-700 text-xs font-medium hover:bg-neutral-50 cursor-pointer press"
+            :disabled="filteredSettlements.length === 0"
+            class="px-3 py-1.5 rounded-lg border border-neutral-300 bg-white text-neutral-700 text-xs font-medium hover:bg-neutral-50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer press"
             @click="exportCsv"
           >
             Export CSV
@@ -225,9 +227,11 @@ function exportCsv() {
             >
               <td class="py-3 px-4">
                 <div class="font-mono font-bold text-neutral-900">{{ record.id }}</div>
-                <div class="text-[11px] font-mono text-neutral-500">
-                  {{ record.tripId }} ·
-                  {{ formatTimestamp(record.completedAt || record.recordedAt) }}
+                <div
+                  class="flex flex-wrap items-center gap-1 text-[11px] font-mono text-neutral-500"
+                >
+                  <BookingIdCell :booking-id="record.tripId" label="Booking ID" />
+                  <span>· {{ formatTimestamp(record.completedAt || record.recordedAt) }}</span>
                 </div>
               </td>
               <td class="py-3 px-4">
@@ -255,10 +259,15 @@ function exportCsv() {
                   :tone="settlementStateTone(record.state)"
                 />
               </td>
-              <td class="py-3 px-4 text-right">
+              <td class="py-3 px-4 text-right whitespace-nowrap">
                 <button
                   type="button"
-                  class="px-3 py-1.5 bg-neutral-900 hover:bg-neutral-800 text-white font-semibold text-xs cursor-pointer press"
+                  class="px-3 py-1.5 rounded-lg font-semibold text-xs cursor-pointer press"
+                  :class="
+                    record.state === 'needs_review'
+                      ? 'bg-neutral-900 hover:bg-neutral-800 text-white'
+                      : 'border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-800'
+                  "
                   @click="router.push(`/payments/settlements/${record.settlementId}`)"
                 >
                   {{ record.state === 'needs_review' ? 'Review' : 'View' }}
@@ -268,15 +277,23 @@ function exportCsv() {
             <EmptyTableRow
               v-if="paginatedItems.length === 0"
               :colspan="8"
+              :loading="searching || (loading && !loaded)"
+              :icon="
+                stateFilter === 'needs_review' && !searchQuery && outcomeFilter === 'all'
+                  ? 'lucide:check-circle-2'
+                  : 'lucide:search-x'
+              "
               :title="
                 searching || (loading && !loaded)
-                  ? 'Loading settlements...'
+                  ? 'Loading settlements…'
                   : stateFilter === 'needs_review' && !searchQuery && outcomeFilter === 'all'
                     ? 'Nothing needs review'
                     : 'No matching settlements'
               "
               :description="
-                loading && !loaded ? '' : 'Change the filters to see other settlements.'
+                searching || (loading && !loaded)
+                  ? undefined
+                  : 'Change the filters to see other settlements.'
               "
               :show-reset="hasActiveFilters"
               @reset="resetFilters"

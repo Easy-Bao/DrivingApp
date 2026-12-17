@@ -90,8 +90,17 @@ describe('ProfilePage', () => {
     await flushPromises()
     expect(document.body.textContent).toContain('Your current password is incorrect.')
 
+    const toggleVisibilityBtn = Array.from(document.body.querySelectorAll('button')).find((btn) =>
+      btn.textContent?.includes('Show passwords'),
+    ) as HTMLButtonElement | undefined
+    expect(toggleVisibilityBtn).toBeDefined()
+    toggleVisibilityBtn!.click()
+    await flushPromises()
+    expect((document.body.querySelector('#new-password') as HTMLInputElement).type).toBe('text')
+
     typeInto('#current-password', 'old-password')
     await flushPromises()
+    expect(document.body.textContent).not.toContain('Your current password is incorrect.')
     ;(document.body.querySelector('#change-password-form') as HTMLFormElement).dispatchEvent(
       new Event('submit'),
     )

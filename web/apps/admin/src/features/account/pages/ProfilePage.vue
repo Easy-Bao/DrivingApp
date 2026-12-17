@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
+import { Icon } from '@iconify/vue'
 import { signOut, useAuthSession } from '@/core'
 import {
   LoadErrorBanner,
@@ -44,6 +45,7 @@ const showPasswordModal = ref(false)
 const currentPassword = ref('')
 const newPassword = ref('')
 const confirmPassword = ref('')
+const showPasswords = ref(false)
 const passwordError = ref('')
 const savingPassword = ref(false)
 
@@ -71,12 +73,19 @@ function openPasswordModal() {
   currentPassword.value = ''
   newPassword.value = ''
   confirmPassword.value = ''
+  showPasswords.value = false
   passwordError.value = ''
   showPasswordModal.value = true
 }
 
+function closePasswordModal() {
+  if (savingPassword.value) return
+  showPasswordModal.value = false
+}
+
 async function submitPasswordChange() {
   if (savingPassword.value) return
+  passwordError.value = ''
   savingPassword.value = true
   try {
     const result = await changePassword(
@@ -124,6 +133,7 @@ async function submitPasswordChange() {
     <LoadErrorBanner :message="error" :retrying="loading" @retry="refresh()" />
 
     <form
+      :aria-busy="loading && !account"
       class="bg-white border border-neutral-200 p-6 space-y-6 rounded-xl shadow-card"
       @submit.prevent="saveName"
     >
@@ -149,9 +159,10 @@ async function submitPasswordChange() {
             id="profile-full-name"
             v-model="fullName"
             type="text"
+            :disabled="savingName"
             maxlength="100"
             autocomplete="name"
-            class="w-full px-3 py-2 bg-white border border-neutral-200 rounded-lg text-xs text-neutral-900 focus:outline-none focus:border-neutral-900"
+            class="w-full px-3 py-2 bg-white border border-neutral-200 rounded-lg text-xs text-neutral-900 focus:outline-none focus:border-neutral-900 focus:ring-1 focus:ring-neutral-900 disabled:bg-neutral-50 disabled:text-neutral-500 disabled:cursor-not-allowed"
           />
         </div>
         <div>
@@ -191,22 +202,40 @@ async function submitPasswordChange() {
           class="px-4 py-2 bg-neutral-900 text-white text-xs font-semibold hover:bg-neutral-800 rounded-lg cursor-pointer press disabled:opacity-50 disabled:cursor-not-allowed"
           :disabled="!nameChanged || savingName"
         >
-          {{ savingName ? 'Saving...' : 'Save Name' }}
+          {{ savingName ? 'Saving…' : 'Save Name' }}
         </button>
       </div>
     </form>
 
     <ModalDialog
-      v-model:open="showPasswordModal"
+      :open="showPasswordModal"
+      :dismissible="!savingPassword"
       title="Change Password"
       size="md"
       close-label="Close"
+      @update:open="(open) => !open && closePasswordModal()"
     >
       <form
         id="change-password-form"
         class="space-y-3 text-xs"
         @submit.prevent="submitPasswordChange"
       >
+        <div class="flex items-center justify-end">
+          <button
+            type="button"
+            :disabled="savingPassword"
+            :aria-pressed="showPasswords"
+            class="inline-flex items-center gap-1.5 text-[11px] font-medium text-neutral-600 hover:text-neutral-900 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+            @click="showPasswords = !showPasswords"
+          >
+            <Icon
+              :icon="showPasswords ? 'lucide:eye-off' : 'lucide:eye'"
+              class="text-xs"
+              aria-hidden="true"
+            />
+            <span>{{ showPasswords ? 'Hide passwords' : 'Show passwords' }}</span>
+          </button>
+        </div>
         <div>
           <label for="current-password" class="block font-semibold text-neutral-700 mb-1">
             Current Password
@@ -214,10 +243,14 @@ async function submitPasswordChange() {
           <input
             id="current-password"
             v-model="currentPassword"
-            type="password"
+            :type="showPasswords ? 'text' : 'password'"
+            :disabled="savingPassword"
+            :aria-invalid="Boolean(passwordError) || undefined"
+            :aria-describedby="passwordError ? 'profile-password-error' : undefined"
             autocomplete="current-password"
             required
-            class="w-full px-3 py-2 border border-neutral-200 rounded-lg focus:outline-none focus:border-neutral-900"
+            class="w-full px-3 py-2 border border-neutral-200 rounded-lg focus:outline-none focus:border-neutral-900 focus:ring-1 focus:ring-neutral-900 disabled:bg-neutral-50 disabled:cursor-not-allowed"
+            @input="passwordError = ''"
           />
         </div>
         <div>
@@ -227,10 +260,14 @@ async function submitPasswordChange() {
           <input
             id="new-password"
             v-model="newPassword"
-            type="password"
+            :type="showPasswords ? 'text' : 'password'"
+            :disabled="savingPassword"
+            :aria-invalid="Boolean(passwordError) || undefined"
+            :aria-describedby="passwordError ? 'profile-password-error' : undefined"
             autocomplete="new-password"
             required
-            class="w-full px-3 py-2 border border-neutral-200 rounded-lg focus:outline-none focus:border-neutral-900"
+            class="w-full px-3 py-2 border border-neutral-200 rounded-lg focus:outline-none focus:border-neutral-900 focus:ring-1 focus:ring-neutral-900 disabled:bg-neutral-50 disabled:cursor-not-allowed"
+            @input="passwordError = ''"
           />
         </div>
         <div>
@@ -240,13 +277,22 @@ async function submitPasswordChange() {
           <input
             id="confirm-password"
             v-model="confirmPassword"
-            type="password"
+            :type="showPasswords ? 'text' : 'password'"
+            :disabled="savingPassword"
+            :aria-invalid="Boolean(passwordError) || undefined"
+            :aria-describedby="passwordError ? 'profile-password-error' : undefined"
             autocomplete="new-password"
             required
-            class="w-full px-3 py-2 border border-neutral-200 rounded-lg focus:outline-none focus:border-neutral-900"
+            class="w-full px-3 py-2 border border-neutral-200 rounded-lg focus:outline-none focus:border-neutral-900 focus:ring-1 focus:ring-neutral-900 disabled:bg-neutral-50 disabled:cursor-not-allowed"
+            @input="passwordError = ''"
           />
         </div>
-        <p v-if="passwordError" role="alert" class="text-rose-600 font-medium">
+        <p
+          v-if="passwordError"
+          id="profile-password-error"
+          role="alert"
+          class="text-rose-600 font-medium"
+        >
           {{ passwordError }}
         </p>
       </form>
@@ -254,18 +300,19 @@ async function submitPasswordChange() {
       <template #footer>
         <button
           type="button"
-          class="px-4 py-2 bg-white border border-neutral-200 text-xs font-semibold text-neutral-700 hover:bg-neutral-50 rounded-lg cursor-pointer press"
-          @click="showPasswordModal = false"
+          :disabled="savingPassword"
+          class="px-4 py-2 bg-white border border-neutral-200 text-xs font-semibold text-neutral-700 hover:bg-neutral-50 rounded-lg disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer press"
+          @click="closePasswordModal"
         >
           Cancel
         </button>
         <button
           type="submit"
           form="change-password-form"
-          class="px-4 py-2 bg-neutral-900 text-white text-xs font-semibold hover:bg-neutral-800 rounded-lg cursor-pointer press disabled:opacity-50"
+          class="px-4 py-2 bg-neutral-900 text-white text-xs font-semibold hover:bg-neutral-800 rounded-lg cursor-pointer press disabled:opacity-50 disabled:cursor-not-allowed"
           :disabled="savingPassword"
         >
-          {{ savingPassword ? 'Saving...' : 'Change Password' }}
+          {{ savingPassword ? 'Saving…' : 'Change Password' }}
         </button>
       </template>
     </ModalDialog>

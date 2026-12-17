@@ -7,8 +7,10 @@ import {
   PageHeader,
   SearchField,
   StatusBadge,
+  TablePagination,
   ToastBanner,
   formatTimestamp,
+  useDataTable,
   useToast,
 } from '@/shared'
 import { useOperators, type OperatorRecord } from '@/features/users'
@@ -36,6 +38,15 @@ const filteredOperators = computed(() => {
 const activeCount = computed(
   () => operators.value.filter((operator) => operator.standing === 'Active').length,
 )
+
+const {
+  currentPage,
+  itemsPerPage,
+  paginatedItems: paginatedOperators,
+} = useDataTable(filteredOperators, {
+  initialPageSize: 10,
+  resetDeps: [searchQuery],
+})
 
 function openStatusDialog(operator: OperatorRecord) {
   statusReason.value = ''
@@ -92,6 +103,13 @@ async function confirmStatusChange() {
         </span>
       </div>
 
+      <p
+        v-if="hasMore"
+        class="px-4 py-2 text-[11px] text-amber-800 bg-amber-50 border-b border-amber-100"
+      >
+        Showing the latest {{ operators.length }} operators. Search applies to the loaded entries.
+      </p>
+
       <div class="overflow-x-auto">
         <table class="w-full min-w-[760px] text-left text-xs" :aria-busy="loading && !loaded">
           <thead class="bg-neutral-50 text-neutral-500 uppercase border-b border-neutral-100">
@@ -106,7 +124,7 @@ async function confirmStatusChange() {
           </thead>
           <tbody class="divide-y divide-neutral-100 text-neutral-700">
             <tr
-              v-for="operator in filteredOperators"
+              v-for="operator in paginatedOperators"
               :key="operator.id"
               class="hover:bg-neutral-50/50 align-top"
             >
@@ -141,7 +159,12 @@ async function confirmStatusChange() {
                 <button
                   v-if="!operator.isYou"
                   type="button"
-                  class="text-xs text-neutral-700 hover:text-neutral-900 font-medium cursor-pointer"
+                  class="text-xs font-medium cursor-pointer"
+                  :class="
+                    operator.standing === 'Suspended'
+                      ? 'text-emerald-700 hover:text-emerald-900'
+                      : 'text-rose-700 hover:text-rose-900'
+                  "
                   @click="openStatusDialog(operator)"
                 >
                   {{ operator.standing === 'Suspended' ? 'Reactivate' : 'Suspend' }}
@@ -149,16 +172,36 @@ async function confirmStatusChange() {
               </td>
             </tr>
             <EmptyTableRow
-              v-if="filteredOperators.length === 0"
+              v-if="paginatedOperators.length === 0"
               :colspan="6"
-              :title="loaded ? 'No matching operators' : 'Loading operators…'"
-              description=""
+              :loading="!loaded"
+              :icon="searchQuery.trim() ? 'lucide:search-x' : 'lucide:shield'"
+              :title="
+                !loaded
+                  ? 'Loading operators…'
+                  : searchQuery.trim()
+                    ? 'No matching operators'
+                    : 'No operators yet'
+              "
+              :description="
+                !loaded
+                  ? undefined
+                  : searchQuery.trim()
+                    ? 'Try adjusting your search query.'
+                    : 'Operator accounts appear here once provisioned.'
+              "
               :show-reset="Boolean(searchQuery.trim())"
               @reset="searchQuery = ''"
             />
           </tbody>
         </table>
       </div>
+
+      <TablePagination
+        v-model:current-page="currentPage"
+        :total-items="filteredOperators.length"
+        :items-per-page="itemsPerPage"
+      />
     </div>
 
     <p class="text-xs text-neutral-500">
@@ -168,6 +211,8 @@ async function confirmStatusChange() {
     <ConfirmDialog
       v-model:reason="statusReason"
       :open="Boolean(pendingOperator)"
+      :submitting="submitting"
+      :close-on-confirm="false"
       :title="
         pendingOperator?.standing === 'Suspended' ? 'Reactivate Operator' : 'Suspend Operator'
       "
@@ -180,6 +225,9 @@ async function confirmStatusChange() {
       "
       :tone="pendingOperator?.standing === 'Suspended' ? 'emerald' : 'rose'"
       :confirm-label="pendingOperator?.standing === 'Suspended' ? 'Reactivate' : 'Suspend'"
+      :submitting-label="
+        pendingOperator?.standing === 'Suspended' ? 'Reactivating…' : 'Suspending…'
+      "
       :require-reason="pendingOperator?.standing !== 'Suspended'"
       reason-label="Suspension Reason"
       reason-placeholder="Why is this operator being suspended?"

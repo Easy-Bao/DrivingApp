@@ -44,6 +44,6 @@ describe('BiddingPage', () => {
     await flushPromises()
 
     expect(wrapper.text()).toContain('Open: 0')
-    expect(wrapper.text()).toContain('EXPIRED')
+    expect(wrapper.text()).toContain('Expired')
   })
 })

@@ -34,4 +34,37 @@ describe('useEscapeKey', () => {
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
     expect(onEscape).toHaveBeenCalledTimes(1)
   })
+
+  it('closes only the most recently activated handler when stacked modals are open', async () => {
+    const closeBase = vi.fn()
+    const closeTop = vi.fn()
+    const baseOpen = ref(false)
+    const topOpen = ref(false)
+
+    const Harness = defineComponent({
+      setup() {
+        useEscapeKey(topOpen, closeTop)
+        useEscapeKey(baseOpen, closeBase)
+        return {}
+      },
+      template: '<div />',
+    })
+
+    const wrapper = mount(Harness)
+    baseOpen.value = true
+    topOpen.value = true
+    await wrapper.vm.$nextTick()
+
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', cancelable: true }))
+    expect(closeTop).toHaveBeenCalledTimes(1)
+    expect(closeBase).not.toHaveBeenCalled()
+
+    topOpen.value = false
+    await wrapper.vm.$nextTick()
+
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', cancelable: true }))
+    expect(closeBase).toHaveBeenCalledTimes(1)
+
+    wrapper.unmount()
+  })
 })

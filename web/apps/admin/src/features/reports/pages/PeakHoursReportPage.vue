@@ -106,9 +106,13 @@ function exportRows() {
             <EmptyTableRow
               v-if="rows.length === 0"
               :colspan="5"
-              :title="loading && !loaded ? 'Loading report...' : 'No requests in this period'"
+              :loading="loading && !loaded"
+              icon="lucide:clock"
+              :title="loading && !loaded ? 'Loading report…' : 'No requests in this period'"
               :description="
-                loading && !loaded ? '' : `Nothing was requested in: ${REPORT_RANGE_LABELS[range]}.`
+                loading && !loaded
+                  ? undefined
+                  : `Nothing was requested in: ${REPORT_RANGE_LABELS[range]}.`
               "
             />
           </tbody>

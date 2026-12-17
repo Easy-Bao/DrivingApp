@@ -143,6 +143,14 @@ async function confirmStatusUpdate() {
               { label: 'Suspended', value: 'Suspended' },
             ]"
           />
+          <button
+            v-if="hasActiveFilters"
+            type="button"
+            class="h-8 px-2.5 rounded-lg text-xs font-medium text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100 cursor-pointer transition-colors"
+            @click="resetFilters"
+          >
+            Reset
+          </button>
         </div>
 
         <span
@@ -241,7 +249,22 @@ async function confirmStatusUpdate() {
             <EmptyTableRow
               v-if="paginatedItems.length === 0"
               :colspan="9"
-              :title="loaded && !searching ? 'No matching drivers' : 'Loading drivers…'"
+              :loading="!loaded || searching"
+              :icon="hasActiveFilters ? 'lucide:search-x' : 'lucide:car'"
+              :title="
+                !loaded || searching
+                  ? 'Loading drivers…'
+                  : hasActiveFilters
+                    ? 'No matching drivers'
+                    : 'No drivers yet'
+              "
+              :description="
+                !loaded || searching
+                  ? undefined
+                  : hasActiveFilters
+                    ? 'Try adjusting your search query or filters.'
+                    : 'Registered driver accounts will appear here automatically.'
+              "
               :show-reset="hasActiveFilters"
               @reset="resetFilters"
             />
@@ -272,6 +295,10 @@ async function confirmStatusUpdate() {
       close-label="Close"
       @update:open="!$event && (inspectedDriver = null)"
     >
+      <template v-if="inspectedDriver" #header-meta>
+        <StatusBadge :label="inspectedDriver.status" :tone="statusTone(inspectedDriver.status)" />
+      </template>
+
       <div v-if="inspectedDriver" class="grid grid-cols-2 gap-3 text-xs">
         <div>
           <div class="text-[11px] text-neutral-500">Phone</div>
@@ -279,33 +306,47 @@ async function confirmStatusUpdate() {
         </div>
         <div>
           <div class="text-[11px] text-neutral-500">Wallet Balance</div>
-          <div class="font-mono font-bold text-neutral-900">
+          <div
+            class="font-mono font-bold tabular-nums"
+            :class="
+              inspectedDriver.walletBalanceCentavos < 0 ? 'text-rose-700' : 'text-neutral-900'
+            "
+          >
             {{ formatCentavos(inspectedDriver.walletBalanceCentavos) }}
           </div>
         </div>
         <div>
           <div class="text-[11px] text-neutral-500">Vehicle</div>
           <div class="font-semibold text-neutral-900">
-            {{ inspectedDriver.vehicle || '—' }} {{ inspectedDriver.plate }}
+            {{ inspectedDriver.vehicle || '—' }}
+            <span v-if="inspectedDriver.plate" class="font-mono text-neutral-500">
+              · {{ inspectedDriver.plate }}
+            </span>
           </div>
         </div>
         <div>
-          <div class="text-[11px] text-neutral-500">Joined</div>
-          <div class="text-neutral-800">{{ formatTimestamp(inspectedDriver.joinedAt) }}</div>
+          <div class="text-[11px] text-neutral-500">Availability</div>
+          <div class="font-semibold text-neutral-900">
+            {{ inspectedDriver.online ? 'Online' : 'Offline' }}
+          </div>
         </div>
         <div>
           <div class="text-[11px] text-neutral-500">Completed Trips</div>
-          <div class="font-semibold text-neutral-900">{{ inspectedDriver.trips }}</div>
+          <div class="font-semibold text-neutral-900 tabular-nums">{{ inspectedDriver.trips }}</div>
         </div>
         <div>
           <div class="text-[11px] text-neutral-500">Rating</div>
-          <div class="font-semibold text-neutral-900">
+          <div class="font-semibold text-neutral-900 tabular-nums">
             {{
               inspectedDriver.ratingCount > 0
-                ? `${inspectedDriver.rating.toFixed(2)} from ${inspectedDriver.ratingCount}`
+                ? `★ ${inspectedDriver.rating.toFixed(2)} (${inspectedDriver.ratingCount})`
                 : 'No ratings yet'
             }}
           </div>
+        </div>
+        <div class="col-span-2">
+          <div class="text-[11px] text-neutral-500">Joined</div>
+          <div class="text-neutral-800">{{ formatTimestamp(inspectedDriver.joinedAt) }}</div>
         </div>
         <div
           v-if="inspectedDriver.suspensionReason"
@@ -323,16 +364,25 @@ async function confirmStatusUpdate() {
           v-if="inspectedDriver"
           class="w-full flex flex-wrap items-center justify-between gap-2"
         >
-          <RouterLink
-            :to="topUpHistoryPathForDriver(inspectedDriver)"
-            class="px-3 py-2 border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-700 text-xs font-semibold rounded-md"
-            @click="inspectedDriver = null"
-          >
-            Top-up History
-          </RouterLink>
+          <div class="flex flex-wrap items-center gap-2">
+            <RouterLink
+              :to="topUpHistoryPathForDriver(inspectedDriver)"
+              class="px-3 py-2 border border-neutral-200 bg-white hover:bg-neutral-50 text-neutral-700 text-xs font-semibold rounded-lg press"
+              @click="inspectedDriver = null"
+            >
+              Top-up History
+            </RouterLink>
+            <RouterLink
+              :to="`/users/driver-applications/${inspectedDriver.driverId}`"
+              class="px-3 py-2 border border-neutral-200 bg-white hover:bg-neutral-50 text-neutral-700 text-xs font-semibold rounded-lg press"
+              @click="inspectedDriver = null"
+            >
+              View Application
+            </RouterLink>
+          </div>
           <button
             type="button"
-            class="px-4 py-2 bg-neutral-900 text-white text-xs font-semibold cursor-pointer press"
+            class="px-4 py-2 rounded-lg bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-semibold cursor-pointer press"
             @click="inspectedDriver = null"
           >
             Done
@@ -344,6 +394,8 @@ async function confirmStatusUpdate() {
     <ConfirmDialog
       v-model:reason="statusReason"
       :open="Boolean(pendingStatusDriver)"
+      :submitting="submitting"
+      :close-on-confirm="false"
       :title="pendingStatusDriver?.status === 'Suspended' ? 'Reactivate Driver' : 'Suspend Driver'"
       :description="
         pendingStatusDriver
@@ -355,6 +407,9 @@ async function confirmStatusUpdate() {
       :tone="pendingStatusDriver?.status === 'Suspended' ? 'emerald' : 'rose'"
       :confirm-label="
         pendingStatusDriver?.status === 'Suspended' ? 'Reactivate Driver' : 'Suspend Driver'
+      "
+      :submitting-label="
+        pendingStatusDriver?.status === 'Suspended' ? 'Reactivating…' : 'Suspending…'
       "
       :require-reason="pendingStatusDriver?.status !== 'Suspended'"
       reason-label="Suspension Reason"

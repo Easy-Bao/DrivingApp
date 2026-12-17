@@ -14,6 +14,7 @@ import {
   StatusBadge,
   TablePagination,
   ToastBanner,
+  exportToCsv,
   formatPhp,
   formatTimestamp,
   useDataTable,
@@ -58,7 +59,8 @@ if (route) {
   watch(
     () => [route.query.q, route.query.status] as const,
     ([nextQuery, nextStatus]) => {
-      if (nextQuery !== undefined) searchQuery.value = readQueryValue(nextQuery)
+      const parsedQuery = readQueryValue(nextQuery)
+      if (parsedQuery !== searchQuery.value) searchQuery.value = parsedQuery
       if (nextStatus !== undefined) statusFilter.value = parseStatusFilter(nextStatus)
     },
   )
@@ -109,6 +111,37 @@ const balanceAfterApproval = computed(() =>
 function resetFilters() {
   searchQuery.value = ''
   statusFilter.value = 'pending'
+}
+
+function exportTopUpsCsv() {
+  if (topUps.value.length === 0) return
+  exportToCsv(
+    `easyride-top-ups-${statusFilter.value}`,
+    [
+      'Top-up ID',
+      'Driver',
+      'Phone',
+      'Amount PHP',
+      'Bank Reference',
+      'Status',
+      'Rejection Reason',
+      'Reviewed By',
+      'Submitted',
+      'Reviewed',
+    ],
+    topUps.value.map((topUp) => [
+      topUp.reference,
+      topUp.driverName,
+      topUp.driverPhone,
+      topUp.amount.toFixed(2),
+      topUp.payerReference,
+      TOP_UP_STATUS_LABELS[topUp.status],
+      topUp.rejectionReason,
+      topUp.reviewerName || '',
+      topUp.createdAt,
+      topUp.reviewedAt ?? '',
+    ]),
+  )
 }
 
 function openReview(topUp: TopUpRecord) {
@@ -177,13 +210,13 @@ async function rejectReviewed() {
         <div class="flex flex-wrap items-center gap-2">
           <RouterLink
             to="/payments/top-up-history"
-            class="px-3 py-1.5 border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-700 text-xs font-semibold rounded-lg"
+            class="px-3 py-1.5 border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-700 text-xs font-semibold rounded-lg press"
           >
             Top-up history
           </RouterLink>
           <RouterLink
             to="/config/top-up-payment"
-            class="px-3 py-1.5 border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-700 text-xs font-semibold rounded-lg"
+            class="px-3 py-1.5 border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-700 text-xs font-semibold rounded-lg press"
           >
             Payment QR settings
           </RouterLink>
@@ -219,10 +252,18 @@ async function rejectReviewed() {
           <button
             v-if="hasActiveFilters"
             type="button"
-            class="px-3 py-1.5 border border-neutral-300 bg-white text-neutral-700 text-xs font-medium hover:bg-neutral-50 cursor-pointer press"
+            class="h-8 px-2.5 rounded-lg text-xs font-medium text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100 cursor-pointer transition-colors"
             @click="resetFilters"
           >
             Reset
+          </button>
+          <button
+            type="button"
+            :disabled="topUps.length === 0"
+            class="px-3 py-1.5 rounded-lg border border-neutral-300 bg-white text-neutral-700 text-xs font-medium hover:bg-neutral-50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer press"
+            @click="exportTopUpsCsv"
+          >
+            Export CSV
           </button>
         </div>
       </div>
@@ -297,10 +338,15 @@ async function rejectReviewed() {
                   </div>
                 </template>
               </td>
-              <td class="py-3 px-4 text-right">
+              <td class="py-3 px-4 text-right whitespace-nowrap">
                 <button
                   type="button"
-                  class="px-3 py-1.5 bg-neutral-900 hover:bg-neutral-800 text-white font-semibold text-xs cursor-pointer press"
+                  class="px-3 py-1.5 rounded-lg font-semibold text-xs cursor-pointer press"
+                  :class="
+                    topUp.status === 'pending'
+                      ? 'bg-neutral-900 hover:bg-neutral-800 text-white'
+                      : 'border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-800'
+                  "
                   @click="openReview(topUp)"
                 >
                   {{ topUp.status === 'pending' ? 'Review' : 'View' }}
@@ -310,16 +356,22 @@ async function rejectReviewed() {
             <EmptyTableRow
               v-if="paginatedItems.length === 0"
               :colspan="showDecisionColumn ? 7 : 6"
+              :loading="searching || (loading && !loaded)"
+              :icon="
+                statusFilter === 'pending' && !searchQuery.trim()
+                  ? 'lucide:check-circle-2'
+                  : 'lucide:search-x'
+              "
               :title="
                 searching || (loading && !loaded)
-                  ? 'Loading top-ups...'
+                  ? 'Loading top-ups…'
                   : statusFilter === 'pending' && !searchQuery.trim()
                     ? 'No top-ups waiting for review'
                     : 'No matching top-ups'
               "
               :description="
                 searching || (loading && !loaded)
-                  ? ''
+                  ? undefined
                   : statusFilter === 'pending' && !searchQuery.trim()
                     ? 'New driver bank transfers will appear here for confirmation. Check Top-up History for approved and rejected requests.'
                     : 'Try clearing the search or switching the status filter.'
@@ -359,6 +411,13 @@ async function rejectReviewed() {
       close-label="Close"
       @update:open="!$event && closeReview()"
     >
+      <template v-if="reviewed" #header-meta>
+        <StatusBadge
+          :label="TOP_UP_STATUS_LABELS[reviewed.status]"
+          :tone="topUpStatusTone(reviewed.status)"
+        />
+      </template>
+
       <div v-if="reviewed" class="space-y-4 text-xs">
         <dl class="grid grid-cols-2 sm:grid-cols-4 gap-3">
           <div>
@@ -470,7 +529,7 @@ async function rejectReviewed() {
               rows="2"
               maxlength="300"
               placeholder="Add details for the driver (optional)"
-              class="w-full px-2 py-1.5 border border-rose-200 rounded-lg bg-white text-neutral-900 disabled:opacity-60"
+              class="w-full px-2.5 py-2 border border-rose-200 rounded-lg bg-white text-neutral-900 focus:outline-none focus:border-rose-700 focus:ring-1 focus:ring-rose-700 disabled:opacity-60 disabled:cursor-not-allowed"
             />
             <p class="text-[11px] text-rose-900/80">The driver sees this reason.</p>
           </div>
@@ -483,7 +542,7 @@ async function rejectReviewed() {
             v-if="!rejectingMode"
             type="button"
             :disabled="submitting"
-            class="px-3 py-2 border border-rose-300 text-rose-700 hover:bg-rose-50 disabled:opacity-40 text-xs font-semibold cursor-pointer press"
+            class="px-3 py-2 rounded-lg border border-rose-300 bg-white text-rose-700 hover:bg-rose-50 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-semibold cursor-pointer press"
             @click="rejectingMode = true"
           >
             Reject Top-up
@@ -492,7 +551,7 @@ async function rejectReviewed() {
             v-else
             type="button"
             :disabled="submitting"
-            class="px-3 py-2 border border-neutral-300 text-neutral-700 hover:bg-neutral-50 disabled:opacity-40 text-xs font-semibold cursor-pointer press"
+            class="px-3 py-2 rounded-lg border border-neutral-300 bg-white text-neutral-700 hover:bg-neutral-50 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-semibold cursor-pointer press"
             @click="rejectingMode = false"
           >
             Back to Approval
@@ -501,7 +560,7 @@ async function rejectReviewed() {
             <button
               type="button"
               :disabled="submitting"
-              class="px-3 py-2 bg-white border border-neutral-300 text-neutral-700 disabled:opacity-40 text-xs font-semibold cursor-pointer press"
+              class="px-3 py-2 rounded-lg bg-white border border-neutral-300 hover:bg-neutral-50 text-neutral-700 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-semibold cursor-pointer press"
               @click="closeReview"
             >
               Cancel
@@ -510,7 +569,7 @@ async function rejectReviewed() {
               v-if="rejectingMode"
               type="button"
               :disabled="!rejectionReason || submitting"
-              class="px-4 py-2 bg-rose-600 hover:bg-rose-700 disabled:opacity-40 text-white text-xs font-semibold cursor-pointer press"
+              class="px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-semibold cursor-pointer press"
               @click="rejectReviewed"
             >
               {{ submitting ? 'Rejecting…' : 'Confirm Rejection' }}
@@ -519,7 +578,7 @@ async function rejectReviewed() {
               v-else
               type="button"
               :disabled="!canApprove"
-              class="px-4 py-2 bg-neutral-900 hover:bg-neutral-800 disabled:opacity-40 text-white text-xs font-semibold cursor-pointer press"
+              class="px-4 py-2 rounded-lg bg-neutral-900 hover:bg-neutral-800 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-semibold cursor-pointer press"
               @click="approveReviewed"
             >
               {{ submitting ? 'Approving…' : 'Approve and Add Credits' }}

@@ -423,7 +423,7 @@ async function handleReject() {
           <button
             type="button"
             :disabled="submitting"
-            class="px-3 py-2 border border-rose-300 text-rose-700 hover:bg-rose-50 disabled:opacity-40 text-xs font-semibold cursor-pointer press"
+            class="px-3 py-2 rounded-lg border border-rose-300 bg-white text-rose-700 hover:bg-rose-50 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-semibold cursor-pointer press"
             @click="viewingDoc && openReject(viewingDoc)"
           >
             Reject
@@ -432,7 +432,7 @@ async function handleReject() {
             <button
               type="button"
               :disabled="submitting"
-              class="px-3 py-2 border border-neutral-300 text-neutral-700 disabled:opacity-40 text-xs font-semibold cursor-pointer"
+              class="px-3 py-2 rounded-lg border border-neutral-200 bg-white hover:bg-neutral-50 text-neutral-700 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-semibold cursor-pointer press"
               @click="closeDocument"
             >
               Close
@@ -441,7 +441,7 @@ async function handleReject() {
               v-if="isActiveAccount"
               type="button"
               :disabled="!canApproveViewingDoc"
-              class="px-4 py-2 bg-neutral-900 hover:bg-neutral-800 disabled:opacity-40 text-white text-xs font-semibold cursor-pointer press"
+              class="px-4 py-2 rounded-lg bg-neutral-900 hover:bg-neutral-800 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-semibold cursor-pointer press"
               @click="handleApproveViewingDoc"
             >
               {{ submitting ? 'Approving…' : 'Approve Document' }}
@@ -492,7 +492,7 @@ async function handleReject() {
         <button
           type="button"
           :disabled="submitting"
-          class="px-3 py-2 border border-neutral-300 text-neutral-700 disabled:opacity-40 text-xs font-semibold cursor-pointer"
+          class="px-3 py-2 rounded-lg border border-neutral-200 bg-white hover:bg-neutral-50 text-neutral-700 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-semibold cursor-pointer press"
           @click="closeApprove"
         >
           Cancel
@@ -500,7 +500,7 @@ async function handleReject() {
         <button
           type="button"
           :disabled="!approvalReady || submitting"
-          class="px-4 py-2 bg-neutral-900 hover:bg-neutral-800 disabled:opacity-40 text-white text-xs font-semibold cursor-pointer press"
+          class="px-4 py-2 rounded-lg bg-neutral-900 hover:bg-neutral-800 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-semibold cursor-pointer press"
           @click="handleApprove"
         >
           {{ submitting ? 'Approving…' : 'Approve and Verify' }}
@@ -517,14 +517,23 @@ async function handleReject() {
       close-label="Cancel"
       @update:open="!$event && closeReject()"
     >
-      <div class="space-y-2 text-xs">
-        <BaseSelect
-          v-model="rejectionGround"
-          aria-label="Reason for rejection"
-          placeholder="Choose a reason..."
-          :disabled="submitting"
-          :options="rejectingDoc ? rejectionGroundsFor(rejectingDoc.type) : []"
-        />
+      <div class="space-y-2.5 text-xs">
+        <div class="space-y-1">
+          <span
+            id="application-rejection-ground-label"
+            class="block text-[11px] font-medium text-neutral-700"
+          >
+            Reason for rejection
+          </span>
+          <BaseSelect
+            v-model="rejectionGround"
+            aria-labelledby="application-rejection-ground-label"
+            placeholder="Choose a reason..."
+            full-width
+            :disabled="submitting"
+            :options="rejectingDoc ? rejectionGroundsFor(rejectingDoc.type) : []"
+          />
+        </div>
         <label
           for="application-rejection-note"
           class="block text-[11px] font-medium text-neutral-700"
@@ -538,7 +547,7 @@ async function handleReject() {
           maxlength="300"
           :disabled="submitting"
           placeholder="Add details for the driver (optional)"
-          class="w-full px-2 py-1.5 border border-neutral-300 rounded-lg bg-white text-neutral-900 disabled:bg-neutral-100"
+          class="w-full px-2.5 py-2 border border-neutral-300 rounded-lg bg-white text-neutral-900 focus:outline-none focus:border-neutral-900 focus:ring-1 focus:ring-neutral-900 disabled:bg-neutral-100 disabled:cursor-not-allowed"
         />
         <div class="flex items-center justify-between text-[11px] text-neutral-500">
           <span>The driver sees this reason and can upload again.</span>
@@ -549,7 +558,7 @@ async function handleReject() {
         <button
           type="button"
           :disabled="submitting"
-          class="px-3 py-2 border border-neutral-300 text-neutral-700 disabled:opacity-40 text-xs font-semibold cursor-pointer"
+          class="px-3 py-2 rounded-lg border border-neutral-200 bg-white hover:bg-neutral-50 text-neutral-700 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-semibold cursor-pointer press"
           @click="closeReject"
         >
           Cancel
@@ -557,7 +566,7 @@ async function handleReject() {
         <button
           type="button"
           :disabled="!rejectionReason || submitting"
-          class="px-4 py-2 bg-rose-600 hover:bg-rose-700 disabled:opacity-40 text-white text-xs font-semibold cursor-pointer press"
+          class="px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-semibold cursor-pointer press"
           @click="handleReject"
         >
           {{ submitting ? 'Rejecting…' : 'Confirm Rejection' }}

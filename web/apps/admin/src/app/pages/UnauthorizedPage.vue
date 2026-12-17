@@ -22,7 +22,7 @@ function signInAgain() {
 <template>
   <div class="min-h-[60dvh] w-full flex items-center justify-center p-4 sm:p-6">
     <div
-      class="w-full max-w-md bg-white border border-neutral-300 p-6 sm:p-8 text-center space-y-5 rounded-xl"
+      class="w-full max-w-md bg-white border border-neutral-200 shadow-card p-6 sm:p-8 text-center space-y-5 rounded-xl"
     >
       <div class="space-y-1.5">
         <p class="text-[11px] font-mono font-bold uppercase tracking-wider text-neutral-500">
@@ -39,13 +39,13 @@ function signInAgain() {
       <div class="flex flex-col sm:flex-row items-center justify-center gap-2.5 pt-2">
         <RouterLink
           to="/dashboard/overview"
-          class="w-full sm:w-auto px-4 py-2 bg-white border border-neutral-300 hover:bg-neutral-50 text-xs font-semibold text-neutral-800 transition-colors"
+          class="w-full sm:w-auto px-4 py-2 rounded-lg bg-white border border-neutral-200 hover:bg-neutral-50 text-xs font-semibold text-neutral-800 transition-colors press"
         >
           Overview
         </RouterLink>
         <button
           type="button"
-          class="w-full sm:w-auto px-4 py-2 bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-semibold cursor-pointer press"
+          class="w-full sm:w-auto px-4 py-2 rounded-lg bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-semibold cursor-pointer press"
           @click="signInAgain"
         >
           Use Another Account

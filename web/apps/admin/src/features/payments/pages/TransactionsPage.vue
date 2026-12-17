@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import {
+  BookingIdCell,
   EmptyTableRow,
   exportToCsv,
   formatCentavos,
@@ -68,21 +69,30 @@ function exportCsv() {
     <PageHeader
       title="Wallet Ledger"
       description="Trip earnings credited to driver wallets and commission kept per trip. For booking credits, see Credit Top-ups."
-    />
+    >
+      <template #actions>
+        <RouterLink
+          to="/payments/top-ups"
+          class="px-3 py-1.5 border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-700 text-xs font-semibold rounded-lg press"
+        >
+          Credit Top-ups
+        </RouterLink>
+      </template>
+    </PageHeader>
 
     <LoadErrorBanner :message="error" :retrying="loading" @retry="refresh()" />
 
-    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4" :aria-busy="loading && !loaded">
       <div class="bg-white border border-neutral-200 p-4 rounded-xl shadow-card">
         <span class="text-xs font-medium text-neutral-500">Credited to Drivers</span>
         <div class="text-xl font-bold font-mono tabular-nums text-neutral-900 mt-1">
-          {{ formatCentavos(totalCreditedCentavos) }}
+          {{ loaded ? formatCentavos(totalCreditedCentavos) : '—' }}
         </div>
       </div>
       <div class="bg-white border border-neutral-200 p-4 rounded-xl shadow-card">
         <span class="text-xs font-medium text-neutral-500">Commission Kept</span>
         <div class="text-xl font-bold font-mono tabular-nums text-neutral-900 mt-1">
-          {{ formatCentavos(totalCommissionCentavos) }}
+          {{ loaded ? formatCentavos(totalCommissionCentavos) : '—' }}
         </div>
       </div>
     </div>
@@ -99,7 +109,8 @@ function exportCsv() {
         />
         <button
           type="button"
-          class="px-3 py-1.5 border border-neutral-300 bg-white text-neutral-700 text-xs font-medium hover:bg-neutral-50 cursor-pointer press self-start md:self-auto"
+          :disabled="entries.length === 0"
+          class="px-3 py-1.5 rounded-lg border border-neutral-300 bg-white text-neutral-700 text-xs font-medium hover:bg-neutral-50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer press self-start md:self-auto"
           @click="exportCsv"
         >
           Export CSV
@@ -131,7 +142,7 @@ function exportCsv() {
             >
               <td class="py-3 px-4">
                 <div class="font-mono font-bold text-neutral-900">{{ entry.id }}</div>
-                <div class="text-[11px] font-mono text-neutral-500">{{ entry.tripId }}</div>
+                <BookingIdCell v-if="entry.tripId" :booking-id="entry.tripId" label="Booking ID" />
               </td>
               <td class="py-3 px-4">
                 <div class="font-semibold text-neutral-900">{{ entry.driverName }}</div>
@@ -152,16 +163,18 @@ function exportCsv() {
             <EmptyTableRow
               v-if="paginatedItems.length === 0"
               :colspan="6"
+              :loading="searching || (loading && !loaded)"
+              :icon="searchQuery ? 'lucide:search-x' : 'lucide:receipt'"
               :title="
                 searching || (loading && !loaded)
-                  ? 'Loading wallet entries...'
+                  ? 'Loading wallet entries…'
                   : searchQuery
                     ? 'No matching wallet entries'
                     : 'No wallet entries yet'
               "
               :description="
-                loading && !loaded
-                  ? ''
+                searching || (loading && !loaded)
+                  ? undefined
                   : searchQuery
                     ? 'Try another search.'
                     : 'Entries appear once a driver confirms cash payment for a trip.'

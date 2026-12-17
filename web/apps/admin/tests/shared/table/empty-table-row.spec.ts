@@ -26,4 +26,23 @@ describe('EmptyTableRow', () => {
 
     wrapper.unmount()
   })
+
+  it('renders a spinner and hides filter guidance while loading', () => {
+    const wrapper = mount(EmptyTableRow, {
+      props: {
+        colspan: 5,
+        title: 'Loading drivers…',
+        loading: true,
+        showReset: true,
+      },
+      attachTo: document.createElement('tbody'),
+    })
+
+    expect(wrapper.text()).toContain('Loading drivers…')
+    expect(wrapper.text()).not.toContain('Try adjusting your search query or filters.')
+    expect(wrapper.find('button').exists()).toBe(false)
+    expect(wrapper.find('[role="status"]').exists()).toBe(true)
+
+    wrapper.unmount()
+  })
 })

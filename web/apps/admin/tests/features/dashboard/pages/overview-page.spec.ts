@@ -82,4 +82,38 @@ describe('OverviewPage', () => {
     expect(overviewCalls()).toBe(2)
     expect(wrapper.find('[role="alert"]').exists()).toBe(false)
   })
+
+  it('surfaces a recent dispatches load error with retry', async () => {
+    let tripCalls = 0
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = new URL(String(input), 'http://localhost')
+        if (url.pathname.endsWith('/v1/admin/trips')) {
+          tripCalls += 1
+          if (tripCalls === 1) {
+            return new Response(JSON.stringify({ message: 'Recent dispatches timed out.' }), {
+              status: 500,
+            })
+          }
+          return new Response(JSON.stringify({ view: 'all', items: [], has_more: false }), {
+            status: 200,
+          })
+        }
+        return new Response(JSON.stringify(overviewPayload('today')), { status: 200 })
+      }),
+    )
+
+    const wrapper = mount(OverviewPage)
+    await flushPromises()
+
+    expect(wrapper.find('[role="alert"]').text()).toContain('Recent dispatches timed out.')
+    const retryBtn = wrapper.findAll('button').find((button) => button.text() === 'Try again')
+    await retryBtn!.trigger('click')
+    await flushPromises()
+
+    expect(tripCalls).toBe(2)
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false)
+    expect(wrapper.text()).toContain('No recent dispatches yet')
+  })
 })

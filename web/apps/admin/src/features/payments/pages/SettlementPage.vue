@@ -57,9 +57,10 @@ async function submitResolution() {
   try {
     const result = await resolveSettlement(resolution, resolutionNote.value)
     if (!result.ok) {
-      showToast(result.error, 'warning')
+      showToast(result.error, 'error')
       return
     }
+    pendingResolution.value = null
     resolutionNote.value = ''
     void refreshSettlements()
     showToast(resolution === 'waived' ? 'Unpaid fare waived.' : 'Marked as paid.')
@@ -71,12 +72,22 @@ async function submitResolution() {
 
 <template>
   <div class="space-y-6">
+    <button
+      type="button"
+      class="inline-flex items-center space-x-1.5 text-xs font-semibold text-neutral-700 hover:text-neutral-900 cursor-pointer"
+      @click="goBack"
+    >
+      <Icon icon="lucide:arrow-left" class="text-sm" aria-hidden="true" />
+      <span>Back</span>
+    </button>
+
     <div
       v-if="loading && !loaded"
+      role="status"
       class="bg-white border border-neutral-200 p-8 text-center text-xs text-neutral-500 rounded-xl shadow-card"
       aria-busy="true"
     >
-      Loading settlement...
+      Loading settlement…
     </div>
 
     <div
@@ -87,7 +98,7 @@ async function submitResolution() {
       <p class="text-xs text-neutral-500">This settlement does not exist.</p>
       <button
         type="button"
-        class="px-4 py-2 bg-neutral-900 text-white text-xs font-medium hover:bg-neutral-800 cursor-pointer press"
+        class="px-4 py-2 rounded-lg bg-neutral-900 text-white text-xs font-medium hover:bg-neutral-800 cursor-pointer press"
         @click="goBack"
       >
         Back to Settlements
@@ -99,14 +110,6 @@ async function submitResolution() {
     <template v-else>
       <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <button
-            type="button"
-            class="inline-flex items-center space-x-1.5 text-xs font-medium text-neutral-500 hover:text-neutral-900 mb-2 cursor-pointer"
-            @click="goBack"
-          >
-            <Icon icon="lucide:arrow-left" class="text-sm" aria-hidden="true" />
-            <span>Back</span>
-          </button>
           <div class="flex flex-wrap items-center gap-3">
             <h1 class="text-2xl font-bold tracking-tight text-neutral-900">
               Settlement {{ record.id }}
@@ -173,13 +176,13 @@ async function submitResolution() {
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
             <div>
               <div class="text-neutral-500">Cash Received</div>
-              <div class="font-mono font-bold text-neutral-900 mt-0.5">
+              <div class="font-mono font-bold tabular-nums text-neutral-900 mt-0.5">
                 {{ formatCentavos(record.cashReceivedCentavos) }}
               </div>
             </div>
             <div>
               <div class="text-neutral-500">Change Given</div>
-              <div class="font-mono font-semibold text-neutral-700 mt-0.5">
+              <div class="font-mono font-semibold tabular-nums text-neutral-700 mt-0.5">
                 {{ formatCentavos(record.cashChangeCentavos) }}
               </div>
             </div>
@@ -187,19 +190,19 @@ async function submitResolution() {
               <div class="text-neutral-500">
                 Commission ({{ formatBpsAsPercent(record.commissionBps) }})
               </div>
-              <div class="font-mono font-semibold text-neutral-900 mt-0.5">
+              <div class="font-mono font-semibold tabular-nums text-neutral-900 mt-0.5">
                 {{ formatCentavos(record.commissionCentavos) }}
               </div>
             </div>
             <div>
               <div class="text-neutral-500">Driver Payout</div>
-              <div class="font-mono font-semibold text-neutral-900 mt-0.5">
+              <div class="font-mono font-semibold tabular-nums text-neutral-900 mt-0.5">
                 {{ formatCentavos(record.driverPayoutCentavos) }}
               </div>
             </div>
             <div>
               <div class="text-neutral-500">Unpaid</div>
-              <div class="font-mono font-bold text-neutral-900 mt-0.5">
+              <div class="font-mono font-bold tabular-nums text-neutral-900 mt-0.5">
                 {{ formatCentavos(record.shortfallCentavos) }}
               </div>
             </div>
@@ -255,7 +258,7 @@ async function submitResolution() {
           <button
             v-if="record.state !== 'waived'"
             type="button"
-            class="px-4 py-2 border border-neutral-300 bg-white text-neutral-800 font-semibold hover:bg-neutral-50 cursor-pointer press disabled:opacity-50"
+            class="px-4 py-2 rounded-lg border border-neutral-300 bg-white text-neutral-800 font-semibold hover:bg-neutral-50 cursor-pointer press disabled:opacity-50 disabled:cursor-not-allowed"
             :disabled="submitting"
             @click="openResolution('waived')"
           >
@@ -264,7 +267,7 @@ async function submitResolution() {
           <button
             v-if="record.state !== 'reconciled'"
             type="button"
-            class="px-4 py-2 bg-neutral-900 text-white font-semibold hover:bg-neutral-800 cursor-pointer press disabled:opacity-50"
+            class="px-4 py-2 rounded-lg bg-neutral-900 text-white font-semibold hover:bg-neutral-800 cursor-pointer press disabled:opacity-50 disabled:cursor-not-allowed"
             :disabled="submitting"
             @click="openResolution('reconciled')"
           >
@@ -276,6 +279,8 @@ async function submitResolution() {
       <ConfirmDialog
         v-model:open="dialogOpen"
         v-model:reason="resolutionNote"
+        :submitting="submitting"
+        :close-on-confirm="false"
         :title="pendingResolution === 'waived' ? `Waive ${record.id}` : `Mark ${record.id} as Paid`"
         :description="
           pendingResolution === 'waived'
@@ -283,9 +288,10 @@ async function submitResolution() {
             : 'Record that the full fare was collected in cash.'
         "
         :confirm-label="pendingResolution === 'waived' ? 'Waive' : 'Mark as Paid'"
+        :submitting-label="pendingResolution === 'waived' ? 'Waiving…' : 'Saving…'"
         :tone="pendingResolution === 'waived' ? 'rose' : 'neutral'"
         :require-reason="true"
-        reason-label="Note (required)"
+        reason-label="Note"
         :reason-placeholder="
           pendingResolution === 'waived'
             ? 'e.g., Rider paid less after a route change.'

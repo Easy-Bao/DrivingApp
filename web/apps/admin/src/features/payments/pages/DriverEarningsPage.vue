@@ -101,23 +101,23 @@ function exportCsv() {
 
     <LoadErrorBanner :message="error" :retrying="loading" @retry="refresh()" />
 
-    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4" :aria-busy="loading && !loaded">
       <div class="bg-white border border-neutral-200 p-4 rounded-xl shadow-card">
         <span class="text-xs font-medium text-neutral-500">Fares Paid</span>
         <div class="text-xl font-bold font-mono tabular-nums text-neutral-900 mt-1">
-          {{ formatCentavos(totalGrossCentavos) }}
+          {{ loaded ? formatCentavos(totalGrossCentavos) : '—' }}
         </div>
       </div>
       <div class="bg-white border border-neutral-200 p-4 rounded-xl shadow-card">
         <span class="text-xs font-medium text-neutral-500">Commission</span>
         <div class="text-xl font-bold font-mono tabular-nums text-neutral-900 mt-1">
-          {{ formatCentavos(totalCommissionCentavos) }}
+          {{ loaded ? formatCentavos(totalCommissionCentavos) : '—' }}
         </div>
       </div>
       <div class="bg-white border border-neutral-200 p-4 rounded-xl shadow-card">
         <span class="text-xs font-medium text-neutral-500">Driver Take-Home</span>
         <div class="text-xl font-bold font-mono tabular-nums text-neutral-900 mt-1">
-          {{ formatCentavos(totalPayoutCentavos) }}
+          {{ loaded ? formatCentavos(totalPayoutCentavos) : '—' }}
         </div>
       </div>
     </div>
@@ -145,14 +145,15 @@ function exportCsv() {
           <button
             v-if="hasActiveFilters"
             type="button"
-            class="px-3 py-1.5 border border-neutral-300 bg-white text-neutral-700 text-xs font-medium hover:bg-neutral-50 cursor-pointer press"
+            class="h-8 px-2.5 rounded-lg text-xs font-medium text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100 cursor-pointer transition-colors"
             @click="resetFilters"
           >
             Reset
           </button>
           <button
             type="button"
-            class="px-3 py-1.5 border border-neutral-300 bg-white text-neutral-700 text-xs font-medium hover:bg-neutral-50 cursor-pointer press"
+            :disabled="filteredEarnings.length === 0"
+            class="px-3 py-1.5 rounded-lg border border-neutral-300 bg-white text-neutral-700 text-xs font-medium hover:bg-neutral-50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer press"
             @click="exportCsv"
           >
             Export CSV
@@ -214,8 +215,22 @@ function exportCsv() {
             <EmptyTableRow
               v-if="paginatedItems.length === 0"
               :colspan="7"
-              :title="loading && !loaded ? 'Loading driver earnings...' : 'No matching drivers'"
-              :description="loading && !loaded ? '' : 'Change the filters to see other drivers.'"
+              :loading="loading && !loaded"
+              :icon="hasActiveFilters ? 'lucide:search-x' : 'lucide:banknote'"
+              :title="
+                loading && !loaded
+                  ? 'Loading driver earnings…'
+                  : hasActiveFilters
+                    ? 'No matching drivers'
+                    : 'No driver earnings yet'
+              "
+              :description="
+                loading && !loaded
+                  ? undefined
+                  : hasActiveFilters
+                    ? 'Change the filters to see other drivers.'
+                    : 'Confirmed cash trip earnings will appear here automatically.'
+              "
               :show-reset="hasActiveFilters"
               @reset="resetFilters"
             />

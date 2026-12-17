@@ -53,4 +53,34 @@ describe('ConfirmDialog', () => {
     expect(wrapper.emitted('cancel')).toBeTruthy()
     expect(wrapper.emitted('update:open')?.[0]).toEqual([false])
   })
+
+  it('stays open when closeOnConfirm is false and locks dismissal while submitting', async () => {
+    const wrapper = mount(ConfirmDialog, {
+      props: {
+        open: true,
+        title: 'Suspend Driver',
+        description: 'Suspend this driver account.',
+        confirmLabel: 'Suspend Driver',
+        submittingLabel: 'Suspending…',
+        requireReason: true,
+        reason: 'Policy breach',
+        closeOnConfirm: false,
+        submitting: false,
+      },
+    })
+
+    const confirmButton = wrapper
+      .findAll('button')
+      .find((button) => button.text().includes('Suspend Driver'))
+    await confirmButton!.trigger('click')
+    expect(wrapper.emitted('confirm')).toHaveLength(1)
+    expect(wrapper.emitted('update:open')).toBeUndefined()
+
+    await wrapper.setProps({ submitting: true })
+    expect(wrapper.text()).toContain('Suspending…')
+    expect(wrapper.find('textarea').attributes('disabled')).toBeDefined()
+
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    expect(wrapper.emitted('cancel')).toBeUndefined()
+  })
 })

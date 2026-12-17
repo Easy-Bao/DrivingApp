@@ -8,21 +8,29 @@ const props = withDefaults(
     title: string
     description: string
     confirmLabel?: string
+    submittingLabel?: string
     cancelLabel?: string
     tone?: 'neutral' | 'emerald' | 'rose' | 'amber'
     requireReason?: boolean
     reasonLabel?: string
     reasonPlaceholder?: string
     reason?: string
+    reasonMaxLength?: number
+    submitting?: boolean
+    closeOnConfirm?: boolean
   }>(),
   {
     confirmLabel: 'Confirm',
+    submittingLabel: undefined,
     cancelLabel: 'Cancel',
     tone: 'neutral',
     requireReason: false,
     reasonLabel: 'Reason / Audit Note',
     reasonPlaceholder: 'Enter brief operational reason...',
     reason: '',
+    reasonMaxLength: 500,
+    submitting: false,
+    closeOnConfirm: true,
   },
 )
 
@@ -36,6 +44,7 @@ const emit = defineEmits<{
 const reasonInputId = useId()
 
 const canConfirm = computed(() => {
+  if (props.submitting) return false
   if (!props.requireReason) return true
   return props.reason.trim().length > 0
 })
@@ -54,6 +63,7 @@ const confirmClasses = computed(() => {
 })
 
 function closeDialog() {
+  if (props.submitting) return
   emit('update:open', false)
   emit('cancel')
 }
@@ -69,7 +79,9 @@ function handleOpenUpdate(nextOpen: boolean) {
 function handleConfirm() {
   if (!canConfirm.value) return
   emit('confirm')
-  emit('update:open', false)
+  if (props.closeOnConfirm) {
+    emit('update:open', false)
+  }
 }
 </script>
 
@@ -78,6 +90,7 @@ function handleConfirm() {
     :open="open"
     :title="title"
     size="md"
+    :dismissible="!submitting"
     close-label="Close confirmation dialog"
     @update:open="handleOpenUpdate"
   >
@@ -87,16 +100,25 @@ function handleConfirm() {
       </p>
 
       <div v-if="requireReason" class="space-y-1.5">
-        <label :for="reasonInputId" class="block text-xs font-semibold text-neutral-700">
-          {{ reasonLabel }}
-        </label>
+        <div class="flex items-center justify-between gap-2">
+          <label :for="reasonInputId" class="block text-xs font-semibold text-neutral-700">
+            {{ reasonLabel }}
+            <span class="font-normal text-neutral-500">(required)</span>
+          </label>
+          <span class="text-[11px] font-mono tabular-nums text-neutral-400">
+            {{ reason.length }}/{{ reasonMaxLength }}
+          </span>
+        </div>
         <textarea
           :id="reasonInputId"
           :value="reason"
+          :disabled="submitting"
+          :required="requireReason"
           :aria-required="requireReason || undefined"
+          :maxlength="reasonMaxLength"
           rows="3"
           :placeholder="reasonPlaceholder"
-          class="w-full px-3 py-2 text-xs bg-white border border-neutral-200 rounded-lg placeholder:text-neutral-500 focus:outline-none focus:border-neutral-900 focus:ring-1 focus:ring-neutral-900"
+          class="w-full px-3 py-2 text-xs bg-white border border-neutral-200 rounded-lg placeholder:text-neutral-500 focus:outline-none focus:border-neutral-900 focus:ring-1 focus:ring-neutral-900 disabled:bg-neutral-50 disabled:text-neutral-500 disabled:cursor-not-allowed"
           @input="emit('update:reason', ($event.target as HTMLTextAreaElement).value)"
         />
       </div>
@@ -105,7 +127,8 @@ function handleConfirm() {
     <template #footer>
       <button
         type="button"
-        class="h-9 px-4 text-xs font-semibold text-neutral-700 bg-white border border-neutral-200 hover:bg-neutral-50 press cursor-pointer"
+        :disabled="submitting"
+        class="h-9 px-4 rounded-lg text-xs font-semibold text-neutral-700 bg-white border border-neutral-200 hover:bg-neutral-50 press cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
         @click="closeDialog"
       >
         {{ cancelLabel }}
@@ -113,11 +136,12 @@ function handleConfirm() {
       <button
         type="button"
         :disabled="!canConfirm"
-        class="h-9 px-4 text-xs font-semibold press cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+        :aria-busy="submitting || undefined"
+        class="h-9 px-4 rounded-lg text-xs font-semibold press cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
         :class="confirmClasses"
         @click="handleConfirm"
       >
-        {{ confirmLabel }}
+        {{ submitting ? (submittingLabel ?? 'Processing…') : confirmLabel }}
       </button>
     </template>
   </ModalDialog>

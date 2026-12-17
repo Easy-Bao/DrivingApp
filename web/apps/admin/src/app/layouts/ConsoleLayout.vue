@@ -60,7 +60,7 @@ const breadcrumbs = computed(() =>
       >
         <button
           type="button"
-          class="lg:hidden size-9 flex items-center justify-center border border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-50 shadow-xs press cursor-pointer shrink-0"
+          class="lg:hidden size-9 rounded-lg flex items-center justify-center border border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-50 shadow-xs press cursor-pointer shrink-0"
           aria-label="Open navigation menu"
           @click="mobileNavOpen = true"
         >
@@ -104,6 +104,7 @@ const breadcrumbs = computed(() =>
             type="button"
             class="hidden md:flex h-8 w-60 items-center gap-2 pl-2.5 pr-1.5 rounded-lg border border-neutral-200 bg-white text-xs text-neutral-400 shadow-xs hover:border-neutral-300 hover:text-neutral-600 transition-colors cursor-pointer"
             aria-haspopup="dialog"
+            aria-keyshortcuts="Meta+K Control+K"
             @click="commandPaletteOpen = true"
           >
             <Icon icon="lucide:search" class="text-sm shrink-0" aria-hidden="true" />
@@ -119,6 +120,7 @@ const breadcrumbs = computed(() =>
             class="md:hidden size-9 flex items-center justify-center rounded-lg text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 transition-colors cursor-pointer"
             aria-label="Search pages"
             aria-haspopup="dialog"
+            aria-keyshortcuts="Meta+K Control+K"
             @click="commandPaletteOpen = true"
           >
             <Icon icon="lucide:search" class="text-base" aria-hidden="true" />

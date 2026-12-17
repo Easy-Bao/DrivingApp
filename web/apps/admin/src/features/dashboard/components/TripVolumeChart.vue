@@ -166,7 +166,7 @@ const trendStrokeColor = computed(() => (activeMetric.value === 'trips' ? '#10b9
         <svg
           :viewBox="`0 0 ${chartWidth} ${chartHeight}`"
           class="w-full min-w-[380px] h-48 select-none"
-          role="img"
+          role="group"
           aria-label="Trip volume and fare revenue chart"
         >
           <g v-for="tick in gridTicks" :key="tick.index">

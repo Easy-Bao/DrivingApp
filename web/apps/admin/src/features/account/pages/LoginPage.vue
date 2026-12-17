@@ -39,15 +39,15 @@ async function submitSignIn() {
 
 <template>
   <div class="min-h-screen min-h-dvh bg-neutral-100 flex items-center justify-center p-4 sm:p-6">
-    <div class="w-full max-w-md bg-white border border-neutral-300 shadow-sm rounded-lg">
-      <div class="px-5 sm:px-6 py-4 sm:py-5 border-b border-neutral-200">
+    <div class="w-full max-w-md bg-white border border-neutral-200 shadow-card rounded-xl">
+      <div class="px-5 sm:px-6 py-4 sm:py-5 border-b border-neutral-100">
         <h1 class="text-base font-bold text-neutral-900 tracking-tight">EasyRide Admin</h1>
       </div>
 
       <form class="p-5 sm:p-6 space-y-4 text-xs" @submit.prevent="submitSignIn">
         <div
           v-if="route.query.redirect"
-          class="p-3 bg-neutral-50 border border-neutral-300 text-neutral-800 text-xs rounded-lg"
+          class="p-3 bg-neutral-50 border border-neutral-200 text-neutral-800 text-xs rounded-lg"
         >
           Sign in to continue to
           <span class="font-mono font-semibold">{{ redirectTarget }}</span
@@ -60,10 +60,13 @@ async function submitSignIn() {
             id="operator-email"
             v-model="email"
             type="email"
+            required
             autocomplete="username"
             placeholder="you@example.com"
             :disabled="submitting"
-            class="w-full px-3 py-2 bg-white border border-neutral-300 text-xs text-neutral-900 focus:outline-none focus:border-neutral-900 focus:ring-1 focus:ring-neutral-900"
+            :aria-invalid="Boolean(errorMessage) || undefined"
+            :aria-describedby="errorMessage ? 'login-error' : undefined"
+            class="w-full px-3 py-2 rounded-lg bg-white border border-neutral-300 text-xs text-neutral-900 focus:outline-none focus:border-neutral-900 focus:ring-1 focus:ring-neutral-900 disabled:bg-neutral-50 disabled:cursor-not-allowed"
             @input="clearError"
           />
         </div>
@@ -77,16 +80,21 @@ async function submitSignIn() {
               id="operator-password"
               v-model="password"
               :type="showPassword ? 'text' : 'password'"
+              required
               autocomplete="current-password"
               placeholder="Your password"
               :disabled="submitting"
-              class="w-full px-3 pr-9 py-2 bg-white border border-neutral-300 text-xs text-neutral-900 focus:outline-none focus:border-neutral-900 focus:ring-1 focus:ring-neutral-900"
+              :aria-invalid="Boolean(errorMessage) || undefined"
+              :aria-describedby="errorMessage ? 'login-error' : undefined"
+              class="w-full px-3 pr-9 py-2 rounded-lg bg-white border border-neutral-300 text-xs text-neutral-900 focus:outline-none focus:border-neutral-900 focus:ring-1 focus:ring-neutral-900 disabled:bg-neutral-50 disabled:cursor-not-allowed"
               @input="clearError"
             />
             <button
               type="button"
+              :disabled="submitting"
+              :aria-pressed="showPassword"
               :aria-label="showPassword ? 'Hide password' : 'Show password'"
-              class="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-neutral-500 hover:text-neutral-900 transition-colors cursor-pointer"
+              class="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded-md text-neutral-500 hover:text-neutral-900 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
               @click="showPassword = !showPassword"
             >
               <Icon
@@ -100,8 +108,9 @@ async function submitSignIn() {
 
         <div
           v-if="errorMessage"
+          id="login-error"
           role="alert"
-          class="p-2.5 bg-neutral-50 border border-neutral-300 border-l-2 border-l-rose-600 text-neutral-900"
+          class="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-800"
         >
           {{ errorMessage }}
         </div>
@@ -109,7 +118,7 @@ async function submitSignIn() {
         <button
           type="submit"
           :disabled="submitting"
-          class="w-full py-2.5 px-4 bg-neutral-900 hover:bg-neutral-800 disabled:opacity-60 disabled:cursor-wait text-white text-xs font-semibold cursor-pointer press"
+          class="w-full py-2.5 px-4 rounded-lg bg-neutral-900 hover:bg-neutral-800 disabled:opacity-60 disabled:cursor-wait text-white text-xs font-semibold cursor-pointer press"
         >
           {{ submitting ? 'Signing in…' : 'Sign in' }}
         </button>

@@ -181,6 +181,8 @@ const onDocumentKeydown = (event: KeyboardEvent) => {
   } else if (event.key === 'End') {
     event.preventDefault()
     moveActiveToBoundary('last')
+  } else if (event.key === 'Tab') {
+    closeMenu(false)
   } else if (event.key === 'Enter' || event.key === ' ') {
     const active = normalizedOptions.value[activeIndex.value]
     if (active && !active.disabled) {
@@ -246,7 +248,8 @@ const onTriggerKeydown = (event: KeyboardEvent) => {
         :id="listboxId"
         ref="menuRef"
         role="listbox"
-        :aria-label="ariaLabel"
+        :aria-label="ariaLabelledby ? undefined : ariaLabel"
+        :aria-labelledby="ariaLabelledby || undefined"
         :style="menuStyle"
         class="fixed z-[100] bg-white rounded-xl ring-1 ring-neutral-950/8 shadow-raised p-1 max-h-64 overflow-y-auto"
       >

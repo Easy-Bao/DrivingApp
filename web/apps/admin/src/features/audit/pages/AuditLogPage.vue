@@ -90,7 +90,7 @@ function exportEntries() {
           </span>
           <button
             type="button"
-            class="px-3 py-1.5 border border-neutral-300 text-xs font-semibold text-neutral-700 hover:bg-neutral-50 rounded-lg cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+            class="px-3 py-1.5 bg-white border border-neutral-300 text-xs font-semibold text-neutral-700 hover:bg-neutral-50 rounded-lg cursor-pointer press disabled:opacity-50 disabled:cursor-not-allowed"
             :disabled="entries.length === 0"
             @click="exportEntries"
           >
@@ -127,11 +127,13 @@ function exportEntries() {
                 />
                 <span v-else class="text-neutral-800">{{ entry.actionLabel }}</span>
               </td>
-              <td class="py-3 px-4 font-mono">{{ entry.target }}</td>
+              <td class="py-3 px-4 font-mono max-w-xs break-all">{{ entry.target }}</td>
             </tr>
             <EmptyTableRow
               v-if="paginatedItems.length === 0"
               :colspan="4"
+              :loading="searching || (loading && !loaded)"
+              :icon="searchQuery.trim() ? 'lucide:search-x' : 'lucide:history'"
               :title="
                 loaded && !searching
                   ? searchQuery.trim()
@@ -139,7 +141,13 @@ function exportEntries() {
                     : 'No changes recorded yet'
                   : 'Loading audit log…'
               "
-              description=""
+              :description="
+                loaded && !searching
+                  ? searchQuery.trim()
+                    ? 'Try adjusting your search query.'
+                    : 'Admin changes and console activity will appear here automatically.'
+                  : undefined
+              "
               :show-reset="Boolean(searchQuery.trim())"
               @reset="searchQuery = ''"
             />

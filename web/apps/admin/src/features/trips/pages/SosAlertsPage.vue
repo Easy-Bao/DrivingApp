@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import { SosLocationModal, useSosAlerts, type SosIncident } from '@/features/trips'
 import {
+  BookingIdCell,
   ConfirmDialog,
   LoadErrorBanner,
   PageHeader,
@@ -60,16 +61,19 @@ const confirmResolution = async () => {
   const target = resolvingAlert.value
   const targetId = target.id
   resolving.value = true
-  const result = await resolveAlert(target, resolutionNote.value)
-  resolving.value = false
-  if (!result.ok) {
-    showToast(result.error)
-    return
+  try {
+    const result = await resolveAlert(target, resolutionNote.value)
+    if (!result.ok) {
+      showToast(result.error, 'error')
+      return
+    }
+    showToast(`${targetId} resolved.`, 'success')
+    resolveModalOpen.value = false
+    resolvingAlert.value = null
+    resolutionNote.value = ''
+  } finally {
+    resolving.value = false
   }
-  showToast(`${targetId} resolved.`)
-  resolveModalOpen.value = false
-  resolvingAlert.value = null
-  resolutionNote.value = ''
 }
 </script>
 
@@ -94,23 +98,34 @@ const confirmResolution = async () => {
     <div class="space-y-3" :aria-busy="loading && !loaded">
       <div
         v-if="filteredAlerts.length === 0"
-        class="bg-white border border-neutral-200 p-8 text-center text-xs text-neutral-500 rounded-xl shadow-card"
+        class="bg-white border border-neutral-200 p-8 text-center text-xs text-neutral-500 rounded-xl shadow-card space-y-2.5"
       >
-        {{
-          !loaded
-            ? 'Loading SOS alerts…'
-            : statusFilter === 'Active'
-              ? 'No active SOS alerts.'
-              : 'No SOS alerts match the selected filter.'
-        }}
+        <p>
+          {{
+            !loaded
+              ? 'Loading SOS alerts…'
+              : statusFilter === 'Active'
+                ? 'No active SOS alerts.'
+                : 'No SOS alerts match the selected filter.'
+          }}
+        </p>
+        <button
+          v-if="loaded && statusFilter !== 'all' && alerts.length > 0"
+          type="button"
+          class="h-8 px-3 rounded-lg bg-white border border-neutral-200 hover:bg-neutral-50 text-xs font-medium text-neutral-700 cursor-pointer press"
+          @click="statusFilter = 'all'"
+        >
+          Show all alerts ({{ alerts.length }})
+        </button>
       </div>
       <div
         v-for="alert in filteredAlerts"
         :key="alert.id"
+        class="bg-white p-4 rounded-xl shadow-card"
         :class="
           alert.status === 'Active'
-            ? 'bg-white border border-neutral-300 border-l-2 border-l-neutral-900 p-4'
-            : 'bg-white border border-neutral-200 p-4'
+            ? 'border border-rose-200 border-l-4 border-l-rose-600'
+            : 'border border-neutral-200'
         "
       >
         <div
@@ -126,15 +141,16 @@ const confirmResolution = async () => {
               :label="alert.status"
               :tone="alert.status === 'Active' ? 'danger' : 'success'"
             />
-            <span class="text-xs text-neutral-500 font-mono">
-              {{ alert.tripId }} · {{ formatTimestamp(alert.timeTriggered) }}
+            <span class="inline-flex items-center gap-1.5 text-xs text-neutral-500 font-mono">
+              <BookingIdCell :booking-id="alert.tripId" label="Booking ID" />
+              <span>· {{ formatTimestamp(alert.timeTriggered) }}</span>
             </span>
           </div>
 
           <div class="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              class="px-3 py-1.5 bg-white border border-neutral-300 text-neutral-700 text-xs font-medium hover:bg-neutral-50 cursor-pointer press"
+              class="px-3 py-1.5 rounded-lg bg-white border border-neutral-300 text-neutral-700 text-xs font-medium hover:bg-neutral-50 cursor-pointer press"
               @click="locationAlert = alert"
             >
               Location
@@ -142,21 +158,21 @@ const confirmResolution = async () => {
             <a
               v-if="alert.driverPhone"
               :href="telLink(alert.driverPhone)"
-              class="px-3 py-1.5 bg-white border border-neutral-300 text-neutral-700 text-xs font-medium hover:bg-neutral-50"
+              class="px-3 py-1.5 rounded-lg bg-white border border-neutral-300 text-neutral-700 text-xs font-medium hover:bg-neutral-50 transition-colors press"
             >
               Call Driver
             </a>
             <a
               v-if="alert.riderPhone"
               :href="telLink(alert.riderPhone)"
-              class="px-3 py-1.5 bg-white border border-neutral-300 text-neutral-700 text-xs font-medium hover:bg-neutral-50"
+              class="px-3 py-1.5 rounded-lg bg-white border border-neutral-300 text-neutral-700 text-xs font-medium hover:bg-neutral-50 transition-colors press"
             >
               Call Rider
             </a>
             <button
               v-if="alert.status === 'Active'"
               type="button"
-              class="px-3 py-1.5 bg-neutral-900 text-white text-xs font-medium hover:bg-neutral-800 cursor-pointer press"
+              class="px-3 py-1.5 rounded-lg bg-neutral-900 text-white text-xs font-medium hover:bg-neutral-800 cursor-pointer press"
               @click="openResolveDialog(alert)"
             >
               Resolve
@@ -206,9 +222,12 @@ const confirmResolution = async () => {
     <ConfirmDialog
       v-model:open="resolveModalOpen"
       v-model:reason="resolutionNote"
+      :submitting="resolving"
+      :close-on-confirm="false"
       :title="`Resolve ${resolvingAlert?.id ?? ''}`"
       description="Only resolve once everyone involved is confirmed safe."
       confirm-label="Resolve"
+      submitting-label="Resolving…"
       tone="neutral"
       :require-reason="true"
       reason-label="Resolution Note"

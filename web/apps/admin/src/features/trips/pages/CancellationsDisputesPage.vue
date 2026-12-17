@@ -225,7 +225,7 @@ async function applyResolution() {
           <button
             v-if="hasActiveFilters"
             type="button"
-            class="px-3 py-1.5 border border-neutral-300 bg-white text-neutral-700 text-xs font-medium hover:bg-neutral-50 cursor-pointer press"
+            class="h-8 px-2.5 rounded-lg text-xs font-medium text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100 cursor-pointer transition-colors"
             @click="resetFilters"
           >
             Reset
@@ -276,10 +276,16 @@ async function applyResolution() {
               <td class="py-3 px-4 font-medium text-neutral-900">{{ dispute.cancelledBy }}</td>
               <td class="py-3 px-4 text-neutral-600 max-w-xs">
                 <div>{{ dispute.reason }}</div>
-                <div v-if="dispute.details" class="text-neutral-700 mt-0.5">
+                <div
+                  v-if="dispute.details"
+                  class="text-neutral-700 mt-0.5 line-clamp-2"
+                  :title="dispute.details"
+                >
                   “{{ dispute.details }}”
                 </div>
-                <div class="text-[11px] text-neutral-500 mt-0.5">{{ dispute.route }}</div>
+                <div class="text-[11px] text-neutral-500 mt-0.5 truncate" :title="dispute.route">
+                  {{ dispute.route }}
+                </div>
               </td>
               <td class="py-3 px-4">
                 <StatusBadge
@@ -289,7 +295,9 @@ async function applyResolution() {
               </td>
               <td class="py-3 px-4 max-w-xs">
                 <template v-if="dispute.reviewNote">
-                  <div class="text-neutral-800">{{ dispute.reviewNote }}</div>
+                  <div class="text-neutral-800 line-clamp-2" :title="dispute.reviewNote">
+                    {{ dispute.reviewNote }}
+                  </div>
                   <div class="text-[11px] text-neutral-500 mt-0.5">
                     {{ dispute.reviewedBy || 'Admin'
                     }}{{ dispute.reviewedAt ? ` · ${formatTimestamp(dispute.reviewedAt)}` : '' }}
@@ -301,14 +309,14 @@ async function applyResolution() {
                 <div class="inline-flex items-center gap-1.5">
                   <button
                     type="button"
-                    class="px-2.5 py-1 border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-700 text-xs font-semibold cursor-pointer press"
+                    class="px-2.5 py-1 rounded-lg border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-700 text-xs font-semibold cursor-pointer press"
                     @click="openTripDetails(dispute.trip)"
                   >
                     View Trip
                   </button>
                   <button
                     type="button"
-                    class="px-2.5 py-1 bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-semibold cursor-pointer press"
+                    class="px-2.5 py-1 rounded-lg bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-semibold cursor-pointer press"
                     @click="openResolutionModal(dispute)"
                   >
                     {{ dispute.needsReview ? 'Review' : 'Change' }}
@@ -319,6 +327,12 @@ async function applyResolution() {
             <EmptyTableRow
               v-if="paginatedCases.length === 0"
               :colspan="6"
+              :loading="searching || (loading && !loaded)"
+              :icon="
+                statusFilter === 'NEEDS_REVIEW' && !searchQuery.trim()
+                  ? 'lucide:check-circle-2'
+                  : 'lucide:search-x'
+              "
               :title="
                 searching || (loading && !loaded)
                   ? 'Loading cancelled trips…'
@@ -328,7 +342,7 @@ async function applyResolution() {
               "
               :description="
                 searching || (loading && !loaded)
-                  ? ''
+                  ? undefined
                   : statusFilter === 'NEEDS_REVIEW' && !searchQuery.trim()
                     ? 'Disputed cancellations waiting for a fault decision will appear here.'
                     : 'Try clearing the search or switching the status filter.'
@@ -416,7 +430,7 @@ async function applyResolution() {
         <div>
           <div class="flex items-center justify-between gap-2 mb-1">
             <label for="dispute-audit-note" class="block font-semibold text-neutral-700">
-              Note
+              Note <span class="font-normal text-neutral-500">(required)</span>
             </label>
             <span class="text-[11px] font-mono tabular-nums text-neutral-500">
               {{ auditNote.length }}/500
@@ -426,21 +440,26 @@ async function applyResolution() {
             id="dispute-audit-note"
             v-model="auditNote"
             :disabled="saving"
+            :aria-invalid="Boolean(formError) || undefined"
+            :aria-describedby="formError ? 'dispute-form-error' : undefined"
             rows="3"
             required
             maxlength="500"
             placeholder="What you checked and why you decided this"
-            class="w-full px-3 py-2 border border-neutral-200 rounded-lg focus:outline-none focus:border-neutral-900 disabled:opacity-60"
+            class="w-full px-3 py-2 border border-neutral-200 rounded-lg focus:outline-none focus:border-neutral-900 focus:ring-1 focus:ring-neutral-900 disabled:bg-neutral-50 disabled:opacity-60 disabled:cursor-not-allowed"
+            @input="formError = ''"
           />
         </div>
-        <p v-if="formError" role="alert" class="text-rose-700">{{ formError }}</p>
+        <p v-if="formError" id="dispute-form-error" role="alert" class="text-rose-700">
+          {{ formError }}
+        </p>
       </form>
 
       <template #footer>
         <button
           type="button"
           :disabled="saving"
-          class="px-4 py-2 bg-white border border-neutral-200 text-xs font-semibold text-neutral-700 disabled:opacity-40 cursor-pointer press"
+          class="px-4 py-2 rounded-lg bg-white border border-neutral-200 hover:bg-neutral-50 text-xs font-semibold text-neutral-700 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer press"
           @click="closeResolutionModal"
         >
           Cancel
@@ -449,7 +468,7 @@ async function applyResolution() {
           type="submit"
           form="dispute-resolution-form"
           :disabled="!auditNote.trim() || saving"
-          class="px-4 py-2 bg-neutral-900 text-white text-xs font-semibold hover:bg-neutral-800 disabled:opacity-40 cursor-pointer press"
+          class="px-4 py-2 rounded-lg bg-neutral-900 text-white text-xs font-semibold hover:bg-neutral-800 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer press"
         >
           {{ saving ? 'Saving…' : 'Save Decision' }}
         </button>
