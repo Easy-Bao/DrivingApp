@@ -181,6 +181,45 @@ class TopUpCubit({required this._repository}) extends Cubit<TopUpState> {
     );
   }
 
+  void nextStep() {
+    if (isClosed || state.isSubmitting || state.created != null) return;
+    switch (state.step) {
+      case TopUpStep.amount:
+        if (!state.canAdvanceFromAmount) return;
+        emit(state.copyWith(step: TopUpStep.payment, submitErrorMessage: null));
+      case TopUpStep.payment:
+        if (!state.canAdvanceFromPayment) return;
+        emit(state.copyWith(step: TopUpStep.proof, submitErrorMessage: null));
+      case TopUpStep.proof:
+        return;
+    }
+  }
+
+  bool previousStep() {
+    if (isClosed || state.isSubmitting || state.created != null) return false;
+    switch (state.step) {
+      case TopUpStep.amount:
+        return false;
+      case TopUpStep.payment:
+        emit(state.copyWith(step: TopUpStep.amount, submitErrorMessage: null));
+        return true;
+      case TopUpStep.proof:
+        emit(state.copyWith(step: TopUpStep.payment, submitErrorMessage: null));
+        return true;
+    }
+  }
+
+  void goToStep(TopUpStep target) {
+    if (isClosed ||
+        state.isSubmitting ||
+        state.created != null ||
+        target == state.step) {
+      return;
+    }
+    if (target != TopUpStep.amount && !state.canAdvanceFromAmount) return;
+    emit(state.copyWith(step: target, submitErrorMessage: null));
+  }
+
   Future<void> submit({String payerReference = ''}) async {
     final proof = state.proof;
     final contentType = state.proofContentType;

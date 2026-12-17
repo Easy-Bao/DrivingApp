@@ -86,6 +86,9 @@ class const CreditsPage({super.key, this.onBack, this.onTopUp})
     CreditsState state,
     CreditsCubit cubit,
   ) {
+    final colorScheme = context.colorScheme;
+    final semantic = context.semanticColors;
+    final textStyles = context.textStyles;
     final summary = state.summary;
     if (summary == null) {
       if (state.errorMessage case final errorMessage?) {
@@ -126,52 +129,148 @@ class const CreditsPage({super.key, this.onBack, this.onTopUp})
           ),
         ),
       CreditBalanceSummary(summary: summary),
-      const SizedBox(height: AppSpacing.lg),
+      const SizedBox(height: AppSpacing.md),
       FilledButton(
         key: const ValueKey<String>('driver-credits-top-up'),
         onPressed: hasPendingLimit
             ? null
             : () => unawaited(_openTopUp(context, cubit)),
         style: AppQuietInteraction.filledButtonStyle(context),
-        child: const Text('Top up'),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            AppIcon(
+              AppIcons.plus,
+              size: 16,
+              color: hasPendingLimit
+                  ? colorScheme.onSurfaceVariant.withValues(alpha: 0.45)
+                  : colorScheme.onPrimary,
+            ),
+            const SizedBox(width: AppSpacing.sm),
+            const Text('Top up'),
+          ],
+        ),
       ),
       if (hasPendingLimit) ...[
         const SizedBox(height: AppSpacing.sm),
-        Text(
-          'You have ${CreditTopUp.maxPendingCount} top ups under review. '
-          'Wait for one to be reviewed before sending another.',
+        Container(
           key: const ValueKey<String>('driver-credits-pending-limit'),
-          textAlign: TextAlign.center,
-          style: context.textStyles.bodySmall?.copyWith(
-            color: context.colorScheme.onSurfaceVariant,
+          padding: const EdgeInsets.all(AppSpacing.md),
+          decoration: BoxDecoration(
+            color: semantic.warningContainer,
+            borderRadius: BorderRadius.circular(AppRadius.md),
+            border: Border.all(color: semantic.warning.withValues(alpha: 0.3)),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.only(top: 1),
+                child: AppIcon(
+                  AppIcons.clock,
+                  size: 16,
+                  color: semantic.onWarningContainer,
+                ),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: Text(
+                  'You have ${CreditTopUp.maxPendingCount} top ups under review. '
+                  'Wait for one to be reviewed before sending another.',
+                  style: textStyles.bodySmall?.copyWith(
+                    color: semantic.onWarningContainer,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       ],
       if (state.topUps.isNotEmpty) ...[
         const SizedBox(height: AppSpacing.xxl),
-        const CreditSectionTitle('Top ups'),
-        const SizedBox(height: AppSpacing.xs),
-        for (final (index, topUp) in state.topUps.indexed) ...[
-          if (index > 0)
-            Divider(height: 1, color: context.colorScheme.outlineVariant),
-          CreditTopUpTile(key: ValueKey<String>(topUp.reference), topUp: topUp),
-        ],
+        CreditSectionTitle(
+          'Top ups',
+          trailing: pendingCount > 0 ? '$pendingCount under review' : null,
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        AppSurfaceCard(
+          color: colorScheme.surfaceContainerLowest,
+          padding: EdgeInsets.zero,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final (index, topUp) in state.topUps.indexed) ...[
+                if (index > 0)
+                  Divider(
+                    height: 1,
+                    indent: AppSpacing.lg,
+                    endIndent: AppSpacing.lg,
+                    color: colorScheme.outlineVariant,
+                  ),
+                CreditTopUpTile(
+                  key: ValueKey<String>(topUp.reference),
+                  topUp: topUp,
+                ),
+              ],
+            ],
+          ),
+        ),
       ],
       const SizedBox(height: AppSpacing.xxl),
       const CreditSectionTitle('History'),
-      const SizedBox(height: AppSpacing.xs),
+      const SizedBox(height: AppSpacing.sm),
       if (state.entries.isEmpty)
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
-          child: Text(
-            'No credit activity yet.',
-            style: context.textStyles.bodyMedium?.copyWith(
-              color: context.colorScheme.onSurfaceVariant,
-            ),
+        AppSurfaceCard(
+          color: colorScheme.surfaceContainerLowest,
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.lg,
+            vertical: AppSpacing.xl,
+          ),
+          child: Column(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: colorScheme.surfaceContainerHigh,
+                  shape: BoxShape.circle,
+                ),
+                alignment: Alignment.center,
+                child: AppIcon(
+                  AppIcons.receipt,
+                  size: 18,
+                  color: colorScheme.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              Text(
+                'No credit activity yet.',
+                style: textStyles.bodyMedium?.copyWith(
+                  fontWeight: FontWeight.w500,
+                  color: colorScheme.onSurface,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.xs),
+              Text(
+                'Booking fees, approved top ups, and refunds will appear here.',
+                textAlign: TextAlign.center,
+                style: textStyles.bodySmall?.copyWith(
+                  color: colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ],
           ),
         )
       else
-        ..._buildEntries(context, state.entries),
+        AppSurfaceCard(
+          color: colorScheme.surfaceContainerLowest,
+          padding: EdgeInsets.zero,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: _buildEntries(context, state.entries).toList(),
+          ),
+        ),
       if (state.isLoadingMore)
         const Padding(
           padding: EdgeInsets.symmetric(vertical: AppSpacing.lg),
@@ -194,8 +293,8 @@ class const CreditsPage({super.key, this.onBack, this.onTopUp})
       Text(
         '1 credit = ₱1 · ${summary.bookingFee} credits per booking.',
         textAlign: TextAlign.center,
-        style: context.textStyles.bodySmall?.tabular.copyWith(
-          color: context.colorScheme.onSurfaceVariant,
+        style: textStyles.bodySmall?.tabular.copyWith(
+          color: colorScheme.onSurfaceVariant,
         ),
       ),
     ];
@@ -205,9 +304,15 @@ class const CreditsPage({super.key, this.onBack, this.onTopUp})
     BuildContext context,
     List<CreditEntry> entries,
   ) sync* {
+    final dividerColor = context.colorScheme.outlineVariant;
     for (final (index, entry) in entries.indexed) {
       if (index > 0) {
-        yield Divider(height: 1, color: context.colorScheme.outlineVariant);
+        yield Divider(
+          height: 1,
+          indent: AppSpacing.lg,
+          endIndent: AppSpacing.lg,
+          color: dividerColor,
+        );
       }
       yield CreditEntryTile(key: ValueKey<int>(entry.id), entry: entry);
     }

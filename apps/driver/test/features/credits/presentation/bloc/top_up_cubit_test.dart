@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:driver/src/features/credits/domain/entities/credit_top_up.dart';
 import 'package:driver/src/features/credits/domain/repositories/credits_repository.dart';
 import 'package:driver/src/features/credits/presentation/bloc/top_up_cubit.dart';
+import 'package:driver/src/features/credits/presentation/bloc/top_up_state.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:foundation/foundation.dart';
 import 'package:mocktail/mocktail.dart';
@@ -191,4 +192,33 @@ void main() {
       'This screenshot is larger than 5 MB.',
     );
   });
+
+  test(
+    'advances and steps back through amount, payment, and proof stages',
+    () async {
+      final cubit = TopUpCubit(repository: repository);
+      addTearDown(cubit.close);
+      await cubit.load();
+
+      expect(cubit.state.step, TopUpStep.amount);
+      expect(cubit.previousStep(), isFalse);
+
+      cubit.setCustomAmount('10');
+      cubit.nextStep();
+      expect(cubit.state.step, TopUpStep.amount);
+
+      cubit.setCustomAmount('250');
+      cubit.nextStep();
+      expect(cubit.state.step, TopUpStep.payment);
+
+      cubit.nextStep();
+      expect(cubit.state.step, TopUpStep.proof);
+
+      expect(cubit.previousStep(), isTrue);
+      expect(cubit.state.step, TopUpStep.payment);
+
+      cubit.goToStep(TopUpStep.amount);
+      expect(cubit.state.step, TopUpStep.amount);
+    },
+  );
 }

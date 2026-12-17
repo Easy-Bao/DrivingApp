@@ -14,6 +14,7 @@ class const CreditBalanceSummary({super.key, required this.summary})
   @override
   Widget build(BuildContext context) {
     final colorScheme = context.colorScheme;
+    final semantic = context.semanticColors;
     final textStyles = context.textStyles;
     final isNegative = summary.balance < 0;
     final formattedBalance = isNegative
@@ -31,64 +32,135 @@ class const CreditBalanceSummary({super.key, required this.summary})
     final captionColor = !summary.canTakeBookings
         ? colorScheme.error
         : summary.isLow
-        ? context.semanticColors.warning
+        ? semantic.warning
         : colorScheme.onSurfaceVariant;
     final emphasizeCaption = !summary.canTakeBookings || summary.isLow;
 
+    final (statusLabel, statusIcon, badgeBg, badgeFg) = !summary.canTakeBookings
+        ? (
+            'Top up required',
+            AppIcons.alertCircle,
+            colorScheme.errorContainer,
+            colorScheme.onErrorContainer,
+          )
+        : summary.isLow
+        ? (
+            'Running low',
+            AppIcons.alertTriangle,
+            semantic.warningContainer,
+            semantic.onWarningContainer,
+          )
+        : (
+            'Ready for bookings',
+            AppIcons.checkCircle,
+            semantic.successContainer,
+            semantic.onSuccessContainer,
+          );
+
     return Semantics(
       container: true,
-      label: '${summary.balance} credits. $caption',
+      label: '${summary.balance} credits. $statusLabel. $caption',
       excludeSemantics: true,
-      child: Column(
-        children: [
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              formattedBalance,
-              key: const ValueKey<String>('driver-credit-balance'),
-              style: textStyles.displayLarge?.tabular.copyWith(
-                fontSize: 44,
-                fontWeight: FontWeight.w600,
-                letterSpacing: -1.2,
-                color: isNegative ? colorScheme.error : colorScheme.onSurface,
+      child: AppSurfaceCard(
+        color: colorScheme.surfaceContainerLowest,
+        padding: const EdgeInsets.all(AppSpacing.xl),
+        child: Column(
+          children: [
+            Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.md,
+                vertical: AppSpacing.xs,
+              ),
+              decoration: BoxDecoration(
+                color: badgeBg,
+                borderRadius: BorderRadius.circular(AppRadius.pill),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  AppIcon(statusIcon, size: 14, color: badgeFg),
+                  const SizedBox(width: AppSpacing.xs),
+                  Flexible(
+                    child: Text(
+                      statusLabel,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: textStyles.labelSmall?.copyWith(
+                        color: badgeFg,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
-          ),
-          Text(
-            'credits',
-            style: textStyles.bodyMedium?.copyWith(
-              color: colorScheme.onSurfaceVariant,
+            const SizedBox(height: AppSpacing.md),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                formattedBalance,
+                key: const ValueKey<String>('driver-credit-balance'),
+                style: textStyles.displayLarge?.tabular.copyWith(
+                  fontSize: 44,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: -1.2,
+                  color: isNegative ? colorScheme.error : colorScheme.onSurface,
+                ),
+              ),
             ),
-          ),
-          const SizedBox(height: AppSpacing.md),
-          Text(
-            caption,
-            textAlign: TextAlign.center,
-            style: textStyles.bodyMedium?.tabular.copyWith(
-              color: captionColor,
-              fontWeight: emphasizeCaption ? FontWeight.w500 : null,
+            Text(
+              'credits',
+              style: textStyles.bodyMedium?.copyWith(
+                color: colorScheme.onSurfaceVariant,
+              ),
             ),
-          ),
-        ],
+            const SizedBox(height: AppSpacing.md),
+            Text(
+              caption,
+              textAlign: TextAlign.center,
+              style: textStyles.bodyMedium?.tabular.copyWith(
+                color: captionColor,
+                fontWeight: emphasizeCaption ? FontWeight.w500 : null,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
 }
 
-class const CreditSectionTitle(this.text, {super.key}) extends StatelessWidget {
+class const CreditSectionTitle(this.text, {super.key, this.trailing})
+    extends StatelessWidget {
   final String text;
+  final String? trailing;
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = context.colorScheme;
+    final textStyles = context.textStyles;
     return Semantics(
       header: true,
-      child: Text(
-        text,
-        style: context.textStyles.titleMedium?.copyWith(
-          fontWeight: FontWeight.w600,
-          letterSpacing: -0.2,
-          color: context.colorScheme.onSurface,
-        ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              text,
+              style: textStyles.titleMedium?.copyWith(
+                fontWeight: FontWeight.w600,
+                letterSpacing: -0.2,
+                color: colorScheme.onSurface,
+              ),
+            ),
+          ),
+          if (trailing case final trailingText?)
+            Text(
+              trailingText,
+              style: textStyles.labelSmall?.tabular.copyWith(
+                color: colorScheme.onSurfaceVariant,
+              ),
+            ),
+        ],
       ),
     );
   }
@@ -101,6 +173,7 @@ class const CreditEntryTile({super.key, required this.entry})
   @override
   Widget build(BuildContext context) {
     final colorScheme = context.colorScheme;
+    final semantic = context.semanticColors;
     final textStyles = context.textStyles;
     final localizations = MaterialLocalizations.of(context);
     final createdAt = entry.createdAt.toLocal();
@@ -130,10 +203,29 @@ class const CreditEntryTile({super.key, required this.entry})
         ? 'added'
         : 'used';
     final amountColor = isCredit
-        ? context.semanticColors.success
+        ? semantic.success
         : isPenalty
         ? colorScheme.error
         : colorScheme.onSurface;
+    final (iconData, iconBg, iconFg) = isCredit
+        ? (
+            entry.kind == CreditEntryKind.topUp
+                ? AppIcons.wallet
+                : AppIcons.plus,
+            semantic.successContainer,
+            semantic.onSuccessContainer,
+          )
+        : isPenalty
+        ? (
+            AppIcons.alertTriangle,
+            colorScheme.errorContainer,
+            colorScheme.onErrorContainer,
+          )
+        : (
+            AppIcons.route,
+            colorScheme.surfaceContainerHigh,
+            colorScheme.onSurfaceVariant,
+          );
 
     return Semantics(
       container: true,
@@ -143,18 +235,32 @@ class const CreditEntryTile({super.key, required this.entry})
           'Balance ${entry.balanceAfter}.',
       excludeSemantics: true,
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.lg,
+          vertical: AppSpacing.md,
+        ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                color: iconBg,
+                borderRadius: BorderRadius.circular(AppRadius.md),
+              ),
+              alignment: Alignment.center,
+              child: AppIcon(iconData, size: 17, color: iconFg),
+            ),
+            const SizedBox(width: AppSpacing.md),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     entry.kind.label,
-                    style: textStyles.bodyLarge?.copyWith(
-                      fontWeight: FontWeight.w500,
+                    style: textStyles.bodyMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
                       color: colorScheme.onSurface,
                     ),
                   ),
@@ -174,8 +280,8 @@ class const CreditEntryTile({super.key, required this.entry})
               children: [
                 Text(
                   amount,
-                  style: textStyles.bodyLarge?.tabular.copyWith(
-                    fontWeight: FontWeight.w600,
+                  style: textStyles.bodyMedium?.tabular.copyWith(
+                    fontWeight: FontWeight.w700,
                     color: amountColor,
                   ),
                 ),
@@ -211,12 +317,26 @@ class const CreditTopUpTile({super.key, required this.topUp})
   @override
   Widget build(BuildContext context) {
     final colorScheme = context.colorScheme;
+    final semantic = context.semanticColors;
     final textStyles = context.textStyles;
     final localizations = MaterialLocalizations.of(context);
-    final statusColor = switch (topUp.status) {
-      CreditTopUpStatus.pending => context.semanticColors.info,
-      CreditTopUpStatus.approved => context.semanticColors.success,
-      CreditTopUpStatus.rejected => colorScheme.error,
+
+    final (statusIcon, badgeBg, badgeFg) = switch (topUp.status) {
+      CreditTopUpStatus.pending => (
+        AppIcons.clock,
+        semantic.infoContainer,
+        semantic.onInfoContainer,
+      ),
+      CreditTopUpStatus.approved => (
+        AppIcons.checkCircle,
+        semantic.successContainer,
+        semantic.onSuccessContainer,
+      ),
+      CreditTopUpStatus.rejected => (
+        AppIcons.alertCircle,
+        colorScheme.errorContainer,
+        colorScheme.onErrorContainer,
+      ),
     };
     final date = localizations.formatMediumDate(topUp.createdAt.toLocal());
     final reason = topUp.status == CreditTopUpStatus.rejected
@@ -226,55 +346,74 @@ class const CreditTopUpTile({super.key, required this.topUp})
     return Semantics(
       container: true,
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.lg,
+          AppSpacing.md,
+          AppSpacing.sm,
+          AppSpacing.md,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    SelectableText(
-                      topUp.reference,
-                      style: textStyles.bodyLarge?.tabular.copyWith(
-                        fontWeight: FontWeight.w500,
-                        color: colorScheme.onSurface,
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    color: badgeBg,
+                    borderRadius: BorderRadius.circular(AppRadius.md),
+                  ),
+                  alignment: Alignment.center,
+                  child: AppIcon(statusIcon, size: 17, color: badgeFg),
+                ),
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Wrap(
+                        spacing: AppSpacing.sm,
+                        runSpacing: AppSpacing.xs,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          SelectableText(
+                            topUp.reference,
+                            style: textStyles.bodyMedium?.tabular.copyWith(
+                              fontWeight: FontWeight.w600,
+                              color: colorScheme.onSurface,
+                            ),
+                          ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: AppSpacing.sm,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: badgeBg,
+                              borderRadius: BorderRadius.circular(
+                                AppRadius.pill,
+                              ),
+                            ),
+                            child: Text(
+                              topUp.status.label,
+                              style: textStyles.labelSmall?.copyWith(
+                                fontWeight: FontWeight.w600,
+                                color: badgeFg,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      '$date · ${topUp.amount} credits',
-                      style: textStyles.bodySmall?.tabular.copyWith(
-                        color: colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                    if (reason.isNotEmpty) ...[
-                      const SizedBox(height: AppSpacing.xs),
+                      const SizedBox(height: 3),
                       Text(
-                        reason,
-                        style: textStyles.bodySmall?.copyWith(
-                          color: colorScheme.error,
+                        '$date · ${topUp.amount} credits',
+                        style: textStyles.bodySmall?.tabular.copyWith(
+                          color: colorScheme.onSurfaceVariant,
                         ),
                       ),
                     ],
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(width: AppSpacing.sm),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.only(top: AppSpacing.xs),
-                  child: Text(
-                    topUp.status.label,
-                    style: textStyles.labelMedium?.copyWith(
-                      fontWeight: FontWeight.w600,
-                      color: statusColor,
-                    ),
                   ),
                 ),
                 IconButton(
@@ -295,6 +434,29 @@ class const CreditTopUpTile({super.key, required this.topUp})
                 ),
               ],
             ),
+            if (reason.isNotEmpty) ...[
+              const SizedBox(height: AppSpacing.sm),
+              Padding(
+                padding: const EdgeInsets.only(right: AppSpacing.sm),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.md,
+                    vertical: AppSpacing.sm,
+                  ),
+                  decoration: BoxDecoration(
+                    color: colorScheme.errorContainer,
+                    borderRadius: BorderRadius.circular(AppRadius.md),
+                  ),
+                  child: Text(
+                    reason,
+                    style: textStyles.bodySmall?.copyWith(
+                      color: colorScheme.onErrorContainer,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ],
         ),
       ),
