@@ -3,7 +3,6 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { nextTick } from 'vue'
 import NotificationCenter from '@/app/layouts/NotificationCenter.vue'
 import { useAttentionQueue } from '@/app/navigation/use-attention-queue'
-import { startSessionForTesting } from '@/core/auth/auth-session'
 import { useSosAlerts } from '@/features/trips'
 import { settlementPayload } from '../support/fake-payments-server'
 import { topUpPayload } from '../support/fake-credits-server'
@@ -16,7 +15,12 @@ vi.mock('vue-router', () => ({
 function mountCenter() {
   return mount(NotificationCenter, {
     attachTo: document.body,
-    global: { stubs: { Icon: { template: '<span />' } } },
+    global: {
+      stubs: {
+        Icon: { template: '<span />' },
+        Transition: { props: ['name'], template: '<slot />' },
+      },
+    },
   })
 }
 
@@ -59,6 +63,74 @@ describe('NotificationCenter', () => {
     await nextTick()
     expect(trigger.attributes('aria-expanded')).toBe('false')
     expect(document.activeElement).toBe(trigger.element)
+    wrapper.unmount()
+  })
+
+  it('cascades from category sub-dropdowns into expandable item detail panels with direct actions', async () => {
+    const wrapper = mountCenter()
+    await flushPromises()
+
+    await wrapper.find('[data-test="notification-trigger"]').trigger('click')
+
+    const sosCategory = wrapper.find('[data-nav-id="sos-alerts"]')
+    expect(
+      sosCategory.find('[data-test="notification-category-trigger"]').attributes('aria-expanded'),
+    ).toBe('true')
+    expect(sosCategory.find('[data-test="notification-category-panel"]').exists()).toBe(true)
+
+    const topUpCategory = wrapper.find('[data-nav-id="credit-top-ups"]')
+    const topUpCategoryTrigger = topUpCategory.find('[data-test="notification-category-trigger"]')
+    expect(topUpCategoryTrigger.attributes('aria-expanded')).toBe('false')
+    expect(topUpCategory.text()).toContain('Rodelio Cruz · ₱200.00')
+
+    await topUpCategoryTrigger.trigger('click')
+    expect(topUpCategoryTrigger.attributes('aria-expanded')).toBe('true')
+    expect(topUpCategory.find('[data-test="notification-category-panel"]').exists()).toBe(true)
+
+    const entryTrigger = topUpCategory.find('[data-test="notification-entry-trigger"]')
+    expect(entryTrigger.attributes('aria-expanded')).toBe('false')
+    await entryTrigger.trigger('click')
+    expect(entryTrigger.attributes('aria-expanded')).toBe('true')
+
+    const detailPanel = topUpCategory.find('[data-test="notification-entry-panel"]')
+    expect(detailPanel.exists()).toBe(true)
+    expect(detailPanel.text()).toContain('TU-ABCD2345')
+    expect(detailPanel.text()).toContain('BDO-778')
+    expect(detailPanel.text()).toContain('203 credits')
+
+    const primaryAction = detailPanel.find('[data-test="notification-entry-primary-action"]')
+    expect(primaryAction.attributes('href')).toBe('/payments/top-ups?q=TU-ABCD2345')
+    const secondaryAction = detailPanel.find('[data-test="notification-entry-secondary-action"]')
+    expect(secondaryAction.attributes('href')).toBe('/payments/top-up-history?q=%2B639171234567')
+
+    await topUpCategoryTrigger.trigger('click')
+    expect(topUpCategoryTrigger.attributes('aria-expanded')).toBe('false')
+    expect(topUpCategory.find('[data-test="notification-category-panel"]').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('supports priority filtering and expanding or collapsing all category dropdowns', async () => {
+    const wrapper = mountCenter()
+    await flushPromises()
+
+    await wrapper.find('[data-test="notification-trigger"]').trigger('click')
+
+    await wrapper.find('[data-test="notification-filter-urgent"]').trigger('click')
+    expect(wrapper.find('[data-nav-id="sos-alerts"]').exists()).toBe(true)
+    expect(wrapper.find('[data-nav-id="credit-top-ups"]').exists()).toBe(false)
+
+    await wrapper.find('[data-test="notification-filter-all"]').trigger('click')
+    expect(wrapper.find('[data-nav-id="credit-top-ups"]').exists()).toBe(true)
+
+    const toggleAll = wrapper.find('[data-test="notification-toggle-all"]')
+    expect(toggleAll.text()).toBe('Expand all')
+    await toggleAll.trigger('click')
+    expect(wrapper.findAll('[data-test="notification-category-panel"]')).toHaveLength(3)
+    expect(toggleAll.text()).toBe('Collapse all')
+
+    await toggleAll.trigger('click')
+    expect(toggleAll.text()).toBe('Expand all')
+    expect(wrapper.findAll('[data-test="notification-category-panel"]')).toHaveLength(0)
     wrapper.unmount()
   })
 

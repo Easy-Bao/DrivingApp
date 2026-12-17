@@ -253,6 +253,25 @@ select optgroup {
   opacity: 0;
 }
 
+.subdropdown-enter-active {
+  transition:
+    opacity var(--duration-fast) var(--ease-out),
+    transform var(--duration-fast) var(--ease-out);
+}
+
+.subdropdown-leave-active {
+  transition: opacity 100ms var(--ease-out);
+}
+
+.subdropdown-enter-from {
+  opacity: 0;
+  transform: translateY(-4px);
+}
+
+.subdropdown-leave-to {
+  opacity: 0;
+}
+
 .toast-enter-active {
   transition:
     translate var(--duration-overlay) var(--ease-out),
@@ -274,7 +293,8 @@ select optgroup {
 @media (prefers-reduced-motion: reduce) {
   .dialog-enter-from .dialog-panel,
   .dialog-leave-to .dialog-panel,
-  .popover-enter-from {
+  .popover-enter-from,
+  .subdropdown-enter-from {
     transform: none;
   }
 
