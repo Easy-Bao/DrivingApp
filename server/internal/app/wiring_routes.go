@@ -31,9 +31,7 @@ func registerApplicationRoutes(
 	modules.ridesRouter.RegisterRoutes(router)
 	modules.dispatchRouter.RegisterRoutes(router)
 	modules.reviewRouter.RegisterRoutes(router)
-	router.With(routeSecurity.Middleware(middleware.RouteRead)).Group(func(admin chi.Router) {
-		modules.adminRouter.RegisterRoutes(admin)
-	})
+	modules.adminRouter.RegisterRoutes(router)
 	placeshttp.NewRouter(modules.locationService, modules.verifier, routeSecurity).RegisterRoutes(router)
 	ridehttp.NewPassengerContextRouter(ridehttp.PassengerContextDependencies{
 		Query:         modules.passengerRideContextQuery,

@@ -10,6 +10,7 @@ import (
 
 	creditapp "github.com/Easy-Bao/DrivingApp/server/internal/modules/credit/app"
 	"github.com/Easy-Bao/DrivingApp/server/internal/modules/credit/domain"
+	"github.com/Easy-Bao/DrivingApp/server/internal/platform/httpx/middleware"
 	"github.com/Easy-Bao/DrivingApp/server/internal/platform/security"
 	"github.com/go-chi/chi/v5"
 )
@@ -131,5 +132,61 @@ func TestEntriesIncludesTopUpReference(t *testing.T) {
 	want := `{"items":[{"id":10,"kind":"top_up","amount":200,"balance_after":295,"top_up_id":77,"top_up_reference":"TU-ABCD2345","created_at":"2026-12-16T04:00:00Z"}],"next_before":null}` + "\n"
 	if recorder.Body.String() != want {
 		t.Fatalf("body = %s, want %s", recorder.Body.String(), want)
+	}
+}
+
+type creditAuditSpy struct {
+	entries []middleware.AuditEntry
+}
+
+func (spy *creditAuditSpy) RecordAudit(_ context.Context, entry middleware.AuditEntry) error {
+	spy.entries = append(spy.entries, entry)
+	return nil
+}
+
+func TestAdminTopUpIdempotentReplayRecordsSingleAuditEvent(t *testing.T) {
+	t.Parallel()
+
+	verifier := security.NewTokenManager("credit-router-audit-test-secret")
+	token, err := verifier.IssueWithRole("7", security.RoleAdmin)
+	if err != nil {
+		t.Fatal(err)
+	}
+	topUpStore := &stubTopUpStore{}
+	audit := &creditAuditSpy{}
+	routeSecurity := middleware.NewRouteSecurity(middleware.RouteSecurityDependencies{
+		Config: middleware.DefaultSecurityConfig(),
+		Idempotency: middleware.NewIdempotency(
+			middleware.IdempotencyDependencies{Store: middleware.NewMemoryIdempotencyStore()},
+			middleware.WithIdempotencyExpiration(time.Minute),
+		),
+	})
+	mux := chi.NewRouter()
+	mux.Use(middleware.RequestID)
+	NewRouter(Dependencies{
+		Service:       creditapp.NewService(&stubStore{}),
+		TopUps:        creditapp.NewTopUpService(topUpStore, &stubObjects{}, http.DetectContentType),
+		Verifier:      verifier,
+		Authorizer:    security.NewAdminAuthorizer(""),
+		RouteSecurity: routeSecurity,
+		Audit:         audit,
+	}).RegisterRoutes(mux)
+
+	send := func() *httptest.ResponseRecorder {
+		request := httptest.NewRequest(http.MethodPost, "/api/v1/admin/credits/top-ups/5/approve", nil)
+		request.Header.Set("Authorization", "Bearer "+token)
+		request.Header.Set("Idempotency-Key", "approve-topup-5")
+		recorder := httptest.NewRecorder()
+		mux.ServeHTTP(recorder, request)
+		return recorder
+	}
+
+	first := send()
+	replay := send()
+	if first.Code != http.StatusOK || replay.Code != http.StatusOK {
+		t.Fatalf("statuses = (%d, %d), want (200, 200)", first.Code, replay.Code)
+	}
+	if len(topUpStore.reviewed) != 1 || len(audit.entries) != 1 {
+		t.Fatalf("reviewed = %d, audit entries = %d, want 1 each", len(topUpStore.reviewed), len(audit.entries))
 	}
 }

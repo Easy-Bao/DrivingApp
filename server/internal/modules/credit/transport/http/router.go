@@ -65,28 +65,28 @@ func (router *Router) RegisterRoutes(mux chi.Router) {
 		return
 	}
 	adminOnly := middleware.RequireAdmin(router.authorizer)
-	audited := func(action, targetType string) func(http.Handler) http.Handler {
-		return middleware.Audit(router.audit, router.logger, action, targetType)
+	audited := func(action, targetType string, handler http.HandlerFunc) http.Handler {
+		return middleware.Audit(router.audit, router.logger, action, targetType)(handler)
 	}
 	adminPath := api.V1Prefix + "/admin/credits"
 	withPolicy(middleware.RouteRead, adminOnly).Get(adminPath+"/payment-details", router.topUps.AdminPaymentDetails)
 	withPolicy(middleware.RouteRead, adminOnly).Get(adminPath+"/payment-details/qr", router.topUps.PaymentQRCode)
-	withPolicy(
-		middleware.RouteDocumentUpload,
-		adminOnly,
-		audited("credit_payment_details.updated", "credit_payment_details"),
-	).Put(adminPath+"/payment-details", router.topUps.SavePaymentDetails)
+	withPolicy(middleware.RouteDocumentUpload, adminOnly).Method(
+		http.MethodPut,
+		adminPath+"/payment-details",
+		audited("credit_payment_details.updated", "credit_payment_details", router.topUps.SavePaymentDetails),
+	)
 	withPolicy(middleware.RouteRead, adminOnly).Get(adminPath+"/top-ups", router.topUps.AdminTopUps)
 	withPolicy(middleware.RouteRead, adminOnly).Get(adminPath+"/top-ups/{id}", router.topUps.AdminTopUp)
 	withPolicy(middleware.RouteRead, adminOnly).Get(adminPath+"/top-ups/{id}/proof", router.topUps.Proof)
-	withPolicy(
-		middleware.RouteCommand,
-		adminOnly,
-		audited("credit_top_up.approved", "credit_top_up"),
-	).Post(adminPath+"/top-ups/{id}/approve", router.topUps.Approve)
-	withPolicy(
-		middleware.RouteCommand,
-		adminOnly,
-		audited("credit_top_up.rejected", "credit_top_up"),
-	).Post(adminPath+"/top-ups/{id}/reject", router.topUps.Reject)
+	withPolicy(middleware.RouteCommand, adminOnly).Method(
+		http.MethodPost,
+		adminPath+"/top-ups/{id}/approve",
+		audited("credit_top_up.approved", "credit_top_up", router.topUps.Approve),
+	)
+	withPolicy(middleware.RouteCommand, adminOnly).Method(
+		http.MethodPost,
+		adminPath+"/top-ups/{id}/reject",
+		audited("credit_top_up.rejected", "credit_top_up", router.topUps.Reject),
+	)
 }

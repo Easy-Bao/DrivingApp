@@ -76,41 +76,32 @@ func (router *Router) RegisterRoutes(mux chi.Router) {
 		driverOnly,
 		middleware.DeprecationPrefix(legacyPath+"/", canonicalPath+"/"),
 	).Get(legacyPath+"/{id}/content", router.handler.DriverContent)
+	audited := func(action, targetType string, handler http.HandlerFunc) http.Handler {
+		return middleware.Audit(router.audit, router.logger, action, targetType)(handler)
+	}
 	withPolicy(middleware.RouteRead, adminOnly).Get(api.V1Prefix+"/admin/documents", router.handler.ReviewQueue)
 	withPolicy(middleware.RouteRead, adminOnly).Get(
 		api.V1Prefix+"/admin/documents/{id}/content",
 		router.handler.AdminContent,
 	)
-	withPolicy(
-		middleware.RouteCommand,
-		adminOnly,
-		middleware.Audit(router.audit, router.logger, "document.reviewed", "document"),
-	).Patch(
+	withPolicy(middleware.RouteCommand, adminOnly).Method(
+		http.MethodPatch,
 		api.V1Prefix+"/admin/documents/{id}/review",
-		router.handler.Review,
+		audited("document.reviewed", "document", router.handler.Review),
 	)
-	withPolicy(
-		middleware.RouteCommand,
-		adminOnly,
-		middleware.Audit(router.audit, router.logger, "document.reopened", "document"),
-	).Post(
+	withPolicy(middleware.RouteCommand, adminOnly).Method(
+		http.MethodPost,
 		api.V1Prefix+"/admin/documents/{id}/reopen",
-		router.handler.Reopen,
+		audited("document.reopened", "document", router.handler.Reopen),
 	)
-	withPolicy(
-		middleware.RouteCommand,
-		adminOnly,
-		middleware.Audit(router.audit, router.logger, "document.expiry_reminded", "document"),
-	).Post(
+	withPolicy(middleware.RouteCommand, adminOnly).Method(
+		http.MethodPost,
 		api.V1Prefix+"/admin/documents/{id}/expiry-reminder",
-		router.handler.RemindExpiry,
+		audited("document.expiry_reminded", "document", router.handler.RemindExpiry),
 	)
-	withPolicy(
-		middleware.RouteCommand,
-		adminOnly,
-		middleware.Audit(router.audit, router.logger, "document.expiry_reminders_sent", "document"),
-	).Post(
+	withPolicy(middleware.RouteCommand, adminOnly).Method(
+		http.MethodPost,
 		api.V1Prefix+"/admin/documents/expiry-reminders",
-		router.handler.RemindDueExpiries,
+		audited("document.expiry_reminders_sent", "document", router.handler.RemindDueExpiries),
 	)
 }
