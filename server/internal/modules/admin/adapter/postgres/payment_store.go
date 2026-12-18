@@ -8,6 +8,7 @@ import (
 
 	adminapp "github.com/Easy-Bao/DrivingApp/server/internal/modules/admin/app"
 	"github.com/Easy-Bao/DrivingApp/server/internal/modules/admin/domain"
+	"github.com/Easy-Bao/DrivingApp/server/internal/platform/database/pgutil"
 	databasepostgres "github.com/Easy-Bao/DrivingApp/server/internal/platform/database/sqlc"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -32,10 +33,14 @@ func (reader *StatsReader) Settlements(
 		CursorID: cursorID,
 		Search:   query.SearchPattern(),
 		SearchID: query.SearchRecordID(),
-		RowLimit: int32(min(limit, adminapp.PaymentListLimit+1)),
+		RowLimit: clampRowLimit(limit, adminapp.PaymentListLimit+1),
 	}
 	if settlementID > 0 {
-		params.SettlementID = pgtype.Int4{Int32: int32(settlementID), Valid: true}
+		dbSettlementID, err := pgutil.ToPositiveInt32(settlementID, "settlement id")
+		if err != nil {
+			return []domain.Settlement{}, nil
+		}
+		params.SettlementID = pgtype.Int4{Int32: dbSettlementID, Valid: true}
 	}
 	rows, err := reader.queries.ListAdminSettlements(ctx, params)
 	if err != nil {
@@ -84,12 +89,20 @@ func (reader *StatsReader) ResolveSettlement(
 	if err := reader.validate(); err != nil {
 		return err
 	}
-	_, err := reader.queries.ResolveSettlement(ctx, databasepostgres.ResolveSettlementParams{
+	dbSettlementID, err := pgutil.ToPositiveInt32(settlementID, "settlement id")
+	if err != nil {
+		return domain.ErrSettlementNotFound
+	}
+	reviewedBy, err := optionalAdminID(adminID)
+	if err != nil {
+		return err
+	}
+	_, err = reader.queries.ResolveSettlement(ctx, databasepostgres.ResolveSettlementParams{
 		Resolution:   resolution,
 		Note:         note,
-		ReviewedBy:   adminReference(adminID),
+		ReviewedBy:   reviewedBy,
 		ReviewedAt:   pgtype.Timestamptz{Time: at, Valid: true},
-		SettlementID: int32(settlementID),
+		SettlementID: dbSettlementID,
 	})
 	if err == nil {
 		return nil
@@ -97,7 +110,7 @@ func (reader *StatsReader) ResolveSettlement(
 	if !errors.Is(err, pgx.ErrNoRows) {
 		return fmt.Errorf("record settlement resolution: %w", err)
 	}
-	exists, existsErr := reader.queries.SettlementExists(ctx, int32(settlementID))
+	exists, existsErr := reader.queries.SettlementExists(ctx, dbSettlementID)
 	if existsErr != nil {
 		return fmt.Errorf("check settlement: %w", existsErr)
 	}
@@ -121,7 +134,7 @@ func (reader *StatsReader) WalletLedger(
 		CursorID: cursorID,
 		Search:   query.SearchPattern(),
 		SearchID: query.SearchRecordID(),
-		RowLimit: int32(min(limit, adminapp.PaymentListLimit+1)),
+		RowLimit: clampRowLimit(limit, adminapp.PaymentListLimit+1),
 	})
 	if err != nil {
 		return nil, fmt.Errorf("read wallet ledger: %w", err)
@@ -147,7 +160,7 @@ func (reader *StatsReader) DriverEarnings(ctx context.Context, limit int) ([]dom
 	if err := reader.validate(); err != nil {
 		return nil, err
 	}
-	rows, err := reader.queries.ListAdminDriverEarnings(ctx, int32(min(limit, adminapp.PaymentListLimit+1)))
+	rows, err := reader.queries.ListAdminDriverEarnings(ctx, clampRowLimit(limit, adminapp.PaymentListLimit+1))
 	if err != nil {
 		return nil, fmt.Errorf("read driver earnings: %w", err)
 	}

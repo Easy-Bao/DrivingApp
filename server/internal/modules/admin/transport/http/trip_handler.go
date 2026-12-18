@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/Easy-Bao/DrivingApp/server/internal/modules/admin/domain"
+	sharedrequest "github.com/Easy-Bao/DrivingApp/server/internal/platform/httpx/request"
 	"github.com/Easy-Bao/DrivingApp/server/internal/platform/httpx/response"
 )
 
@@ -197,9 +198,8 @@ func (handler *Handler) Trip(w http.ResponseWriter, r *http.Request) {
 	if !handler.tripsReady(w) {
 		return
 	}
-	rideID, ok := userIDParam(r)
+	rideID, ok := sharedrequest.PositiveIntParam(w, r, "id", "invalid trip id")
 	if !ok {
-		response.Error(w, http.StatusBadRequest, "invalid trip id")
 		return
 	}
 	detail, err := handler.trips.Trip(r.Context(), rideID)

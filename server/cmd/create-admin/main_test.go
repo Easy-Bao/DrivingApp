@@ -170,6 +170,59 @@ func TestRunExplainsSetupProblems(t *testing.T) {
 	}
 }
 
+func TestRunRefusesRedirectsWithoutLeakingSetupToken(t *testing.T) {
+	targetCalled := false
+	target := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		targetCalled = true
+		if r.Header.Get(adminhttp.AdminSetupTokenHeader) != "" {
+			t.Errorf("setup token leaked to redirect target")
+		}
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	defer target.Close()
+
+	redirector := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, target.URL+"/api/v1/admin/setup", http.StatusFound)
+	}))
+	defer redirector.Close()
+
+	var output strings.Builder
+	err := run(
+		t.Context(),
+		[]string{"-url", redirector.URL, "-email", "ops@example.test", "-name", "Ops", "-phone", "+639171234567", "-password-stdin"},
+		environment(map[string]string{"ADMIN_SETUP_TOKEN": testToken}),
+		strings.NewReader("correct-horse\n"),
+		&output,
+		&fakeConsole{},
+		redirector.Client(),
+	)
+	if err == nil || !strings.Contains(err.Error(), "redirect status 302") {
+		t.Fatalf("redirect error = %v, want redirect refusal", err)
+	}
+	if targetCalled {
+		t.Fatal("setup client followed redirect")
+	}
+}
+
+func TestRunReturnsContextCanceledError(t *testing.T) {
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	api := newSetupAPI(t, http.StatusCreated, `{"id":41}`)
+	var output strings.Builder
+	err := run(
+		ctx,
+		[]string{"-url", api.URL, "-email", "ops@example.test", "-name", "Ops", "-phone", "+639171234567", "-password-stdin"},
+		environment(map[string]string{"ADMIN_SETUP_TOKEN": testToken}),
+		strings.NewReader("correct-horse\n"),
+		&output,
+		&fakeConsole{},
+		api.Client(),
+	)
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("canceled run() error = %v, want context.Canceled", err)
+	}
+}
+
 func TestRunStopsBeforeAskingWhenSetupIsNotOpen(t *testing.T) {
 	for name, test := range map[string]struct {
 		status int

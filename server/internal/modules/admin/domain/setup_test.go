@@ -22,6 +22,7 @@ func TestNewAdminSetupRejectsBadInput(t *testing.T) {
 		want                         error
 	}{
 		"email":         {"not-an-email", "Ops", "+639171234567", "longenough", ErrAdminSetupEmail},
+		"long email":    {strings.Repeat("a", 250) + "@b.com", "Ops", "+639171234567", "longenough", ErrAdminSetupEmail},
 		"name":          {"ops@example.test", "  ", "+639171234567", "longenough", ErrAccountNameEmpty},
 		"local phone":   {"ops@example.test", "Ops", "09171234567", "longenough", ErrAdminSetupPhone},
 		"short pass":    {"ops@example.test", "Ops", "+639171234567", "short", ErrAdminSetupPassword},

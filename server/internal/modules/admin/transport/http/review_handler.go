@@ -101,9 +101,8 @@ func (handler *Handler) HideReviewComment(w http.ResponseWriter, r *http.Request
 	if !ok {
 		return
 	}
-	reviewID, ok := userIDParam(r)
+	reviewID, ok := sharedrequest.PositiveIntParam(w, r, "id", "invalid review id")
 	if !ok {
-		response.Error(w, http.StatusBadRequest, "invalid review id")
 		return
 	}
 	var payload hideReviewRequest
@@ -122,9 +121,8 @@ func (handler *Handler) RestoreReviewComment(w http.ResponseWriter, r *http.Requ
 	if !handler.reviewsReady(w) {
 		return
 	}
-	reviewID, ok := userIDParam(r)
+	reviewID, ok := sharedrequest.PositiveIntParam(w, r, "id", "invalid review id")
 	if !ok {
-		response.Error(w, http.StatusBadRequest, "invalid review id")
 		return
 	}
 	if err := handler.reviews.RestoreComment(r.Context(), reviewID); err != nil {

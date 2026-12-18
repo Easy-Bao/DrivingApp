@@ -11,19 +11,13 @@ import (
 	"github.com/Easy-Bao/DrivingApp/server/internal/modules/admin/domain"
 	creditpostgres "github.com/Easy-Bao/DrivingApp/server/internal/modules/credit/adapter/postgres"
 	platformdatabase "github.com/Easy-Bao/DrivingApp/server/internal/platform/database"
+	"github.com/Easy-Bao/DrivingApp/server/internal/platform/database/pgutil"
 	databasepostgres "github.com/Easy-Bao/DrivingApp/server/internal/platform/database/sqlc"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
 var _ adminapp.SafetyStore = (*StatsReader)(nil)
-
-func adminReference(adminID int) pgtype.Int4 {
-	if adminID <= 0 {
-		return pgtype.Int4{}
-	}
-	return pgtype.Int4{Int32: int32(adminID), Valid: true}
-}
 
 func (reader *StatsReader) cancellationReviews(
 	ctx context.Context,
@@ -58,10 +52,14 @@ func (reader *StatsReader) ReviewCancellation(
 	if err := reader.validate(); err != nil {
 		return err
 	}
-	if adminID <= 0 {
+	dbAdminID, err := pgutil.ToPositiveInt32(adminID, "admin id")
+	if err != nil {
 		return errors.New("review cancellation: admin is required")
 	}
-	id := int32(rideID)
+	id, err := pgutil.ToPositiveInt32(rideID, "ride id")
+	if err != nil {
+		return domain.ErrTripNotFound
+	}
 	transaction, err := reader.pool.Begin(ctx)
 	if err != nil {
 		return fmt.Errorf("begin cancellation review: %w", err)
@@ -86,7 +84,7 @@ func (reader *StatsReader) ReviewCancellation(
 	}
 	if err := queries.CreateRideEvent(ctx, databasepostgres.CreateRideEventParams{
 		RideID:         id,
-		ActorID:        int32(adminID),
+		ActorID:        dbAdminID,
 		EventType:      domain.CancellationReviewedEvent,
 		FromStatus:     "cancelled",
 		ToStatus:       "cancelled",
@@ -109,7 +107,7 @@ func (reader *StatsReader) SafetyReports(ctx context.Context, limit int) ([]doma
 	if err := reader.validate(); err != nil {
 		return nil, err
 	}
-	rows, err := reader.queries.ListAdminSafetyReports(ctx, int32(min(limit, adminapp.SafetyListLimit+1)))
+	rows, err := reader.queries.ListAdminSafetyReports(ctx, clampRowLimit(limit, adminapp.SafetyListLimit+1))
 	if err != nil {
 		return nil, fmt.Errorf("read safety reports: %w", err)
 	}
@@ -148,6 +146,14 @@ func (reader *StatsReader) ReviewSafetyReport(
 	if err := reader.validate(); err != nil {
 		return err
 	}
+	dbReportID, err := pgutil.ToPositiveInt32(reportID, "safety report id")
+	if err != nil {
+		return domain.ErrSafetyReportNotFound
+	}
+	reviewedBy, err := optionalAdminID(adminID)
+	if err != nil {
+		return err
+	}
 	transaction, err := reader.pool.Begin(ctx)
 	if err != nil {
 		return fmt.Errorf("begin safety review: %w", err)
@@ -156,7 +162,7 @@ func (reader *StatsReader) ReviewSafetyReport(
 	queries := reader.queries.WithTx(transaction)
 	if _, err := queries.UpdateRideReportStatus(ctx, databasepostgres.UpdateRideReportStatusParams{
 		Status: status,
-		ID:     int32(reportID),
+		ID:     dbReportID,
 	}); err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return domain.ErrSafetyReportNotFound
@@ -164,9 +170,9 @@ func (reader *StatsReader) ReviewSafetyReport(
 		return fmt.Errorf("update safety report: %w", err)
 	}
 	if err := queries.RecordRideReportReview(ctx, databasepostgres.RecordRideReportReviewParams{
-		ReportID:   int32(reportID),
+		ReportID:   dbReportID,
 		Note:       note,
-		ReviewedBy: adminReference(adminID),
+		ReviewedBy: reviewedBy,
 		ReviewedAt: pgtype.Timestamptz{Time: at, Valid: true},
 	}); err != nil {
 		return fmt.Errorf("record safety review: %w", err)
@@ -181,7 +187,7 @@ func (reader *StatsReader) EmergencyStops(ctx context.Context, limit int) ([]dom
 	if err := reader.validate(); err != nil {
 		return nil, err
 	}
-	rows, err := reader.queries.ListAdminEmergencyStops(ctx, int32(min(limit, adminapp.SafetyListLimit+1)))
+	rows, err := reader.queries.ListAdminEmergencyStops(ctx, clampRowLimit(limit, adminapp.SafetyListLimit+1))
 	if err != nil {
 		return nil, fmt.Errorf("read emergency stops: %w", err)
 	}
@@ -221,9 +227,13 @@ func (reader *StatsReader) ResolveEmergencyStop(
 	if err := reader.validate(); err != nil {
 		return err
 	}
-	_, err := reader.queries.ResolveEmergencyStop(ctx, databasepostgres.ResolveEmergencyStopParams{
+	resolvedBy, err := optionalAdminID(adminID)
+	if err != nil {
+		return err
+	}
+	_, err = reader.queries.ResolveEmergencyStop(ctx, databasepostgres.ResolveEmergencyStopParams{
 		Summary:    summary,
-		ResolvedBy: adminReference(adminID),
+		ResolvedBy: resolvedBy,
 		ResolvedAt: pgtype.Timestamptz{Time: at, Valid: true},
 		EventID:    eventID,
 	})

@@ -67,10 +67,18 @@ type createdAdmin struct {
 	Name  string `json:"name"`
 }
 
+func newSetupHTTPClient() *http.Client {
+	return &http.Client{
+		CheckRedirect: func(*http.Request, []*http.Request) error {
+			return http.ErrUseLastResponse
+		},
+	}
+}
+
 func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	err := run(ctx, os.Args[1:], os.Getenv, os.Stdin, os.Stdout, terminalConsole{file: os.Stdin}, http.DefaultClient)
+	err := run(ctx, os.Args[1:], os.Getenv, os.Stdin, os.Stdout, terminalConsole{file: os.Stdin}, newSetupHTTPClient())
 	if errors.Is(err, flag.ErrHelp) {
 		return
 	}
@@ -372,12 +380,27 @@ func sendSetupRequest(
 	if body != nil {
 		request.Header.Set("Content-Type", "application/json")
 	}
+	if client == nil {
+		client = newSetupHTTPClient()
+	} else if client.CheckRedirect == nil {
+		cloned := *client
+		cloned.CheckRedirect = func(*http.Request, []*http.Request) error {
+			return http.ErrUseLastResponse
+		}
+		client = &cloned
+	}
 	request.Header.Set(adminhttp.AdminSetupTokenHeader, token)
 	response, err := client.Do(request)
 	if err != nil {
+		if ctx.Err() != nil {
+			return nil, nil, ctx.Err()
+		}
 		return nil, nil, fmt.Errorf("cannot reach the API at %s; start it with `just server` and try again", baseURL)
 	}
 	defer response.Body.Close()
+	if response.StatusCode >= http.StatusMultipleChoices && response.StatusCode < http.StatusBadRequest {
+		return nil, nil, fmt.Errorf("the API at %s returned redirect status %d; pass the final HTTPS URL directly", baseURL, response.StatusCode)
+	}
 	payload, err := io.ReadAll(io.LimitReader(response.Body, maxResponseSize))
 	if err != nil {
 		return nil, nil, fmt.Errorf("read response: %w", err)

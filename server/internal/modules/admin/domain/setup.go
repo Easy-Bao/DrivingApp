@@ -9,6 +9,7 @@ import (
 )
 
 const (
+	MaxAdminEmailLength      = 254
 	MinAdminPasswordLength   = 8
 	MaxAdminPasswordBytes    = 72
 	MinAdminSetupTokenLength = 32
@@ -54,6 +55,9 @@ func NewAdminSetup(rawEmail, rawName, rawPhone, password string) (AdminSetup, er
 
 func NewAdminEmail(raw string) (string, error) {
 	email := strings.ToLower(strings.TrimSpace(raw))
+	if len(email) > MaxAdminEmailLength {
+		return "", ErrAdminSetupEmail
+	}
 	if parsed, err := mail.ParseAddress(email); err != nil || parsed.Address != email {
 		return "", ErrAdminSetupEmail
 	}

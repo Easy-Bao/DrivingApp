@@ -7,6 +7,7 @@ import (
 
 	adminapp "github.com/Easy-Bao/DrivingApp/server/internal/modules/admin/app"
 	"github.com/Easy-Bao/DrivingApp/server/internal/modules/admin/domain"
+	"github.com/Easy-Bao/DrivingApp/server/internal/platform/database/pgutil"
 	databasepostgres "github.com/Easy-Bao/DrivingApp/server/internal/platform/database/sqlc"
 	"github.com/jackc/pgx/v5/pgtype"
 )
@@ -82,10 +83,14 @@ func (reader *StatsReader) Trips(
 		CursorID: cursorID,
 		Search:   query.SearchPattern(),
 		SearchID: query.SearchRecordID(),
-		RowLimit: int32(min(limit, adminapp.TripListLimit+1)),
+		RowLimit: clampRowLimit(limit, adminapp.TripListLimit+1),
 	}
 	if rideID > 0 {
-		params.RideID = pgtype.Int4{Int32: int32(rideID), Valid: true}
+		dbRideID, err := pgutil.ToPositiveInt32(rideID, "ride id")
+		if err != nil {
+			return []domain.Trip{}, nil
+		}
+		params.RideID = pgtype.Int4{Int32: dbRideID, Valid: true}
 	}
 	rows, err := reader.queries.ListAdminTrips(ctx, params)
 	if err != nil {
@@ -115,7 +120,11 @@ func (reader *StatsReader) TripEvents(ctx context.Context, rideID int) ([]domain
 	if err := reader.validate(); err != nil {
 		return nil, err
 	}
-	rows, err := reader.queries.ListAdminTripEvents(ctx, int32(rideID))
+	dbRideID, err := pgutil.ToPositiveInt32(rideID, "ride id")
+	if err != nil {
+		return nil, err
+	}
+	rows, err := reader.queries.ListAdminTripEvents(ctx, dbRideID)
 	if err != nil {
 		return nil, fmt.Errorf("read trip events: %w", err)
 	}
@@ -149,7 +158,7 @@ func (reader *StatsReader) BidSessions(
 	rows, err := reader.queries.ListAdminBidSessions(ctx, databasepostgres.ListAdminBidSessionsParams{
 		View:     string(view),
 		Now:      pgtype.Timestamptz{Time: now, Valid: true},
-		RowLimit: int32(min(limit, adminapp.TripListLimit+1)),
+		RowLimit: clampRowLimit(limit, adminapp.TripListLimit+1),
 	})
 	if err != nil {
 		return nil, fmt.Errorf("read bid sessions: %w", err)

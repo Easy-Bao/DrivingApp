@@ -9,6 +9,7 @@ import (
 
 	adminapp "github.com/Easy-Bao/DrivingApp/server/internal/modules/admin/app"
 	"github.com/Easy-Bao/DrivingApp/server/internal/modules/admin/domain"
+	"github.com/Easy-Bao/DrivingApp/server/internal/platform/database/pgutil"
 	databasepostgres "github.com/Easy-Bao/DrivingApp/server/internal/platform/database/sqlc"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -35,7 +36,7 @@ func (reader *StatsReader) Reviews(
 		CursorID:   cursorID,
 		Search:     query.SearchPattern(),
 		SearchID:   query.SearchRecordID(),
-		RowLimit:   int32(min(limit, adminapp.ReviewListLimit+1)),
+		RowLimit:   clampRowLimit(limit, adminapp.ReviewListLimit+1),
 	})
 	if err != nil {
 		return nil, fmt.Errorf("read reviews: %w", err)
@@ -73,7 +74,15 @@ func (reader *StatsReader) HideReviewComment(
 	if err := reader.validate(); err != nil {
 		return err
 	}
-	comment, err := reader.queries.GetReviewComment(ctx, int32(reviewID))
+	dbReviewID, err := pgutil.ToPositiveInt32(reviewID, "review id")
+	if err != nil {
+		return domain.ErrReviewNotFound
+	}
+	hiddenBy, err := optionalAdminID(adminID)
+	if err != nil {
+		return err
+	}
+	comment, err := reader.queries.GetReviewComment(ctx, dbReviewID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return domain.ErrReviewNotFound
 	}
@@ -84,9 +93,9 @@ func (reader *StatsReader) HideReviewComment(
 		return domain.ErrReviewHasNoComment
 	}
 	if err := reader.queries.HideReviewComment(ctx, databasepostgres.HideReviewCommentParams{
-		ReviewID: int32(reviewID),
+		ReviewID: dbReviewID,
 		Reason:   reason,
-		HiddenBy: adminReference(adminID),
+		HiddenBy: hiddenBy,
 		HiddenAt: pgtype.Timestamptz{Time: at, Valid: true},
 	}); err != nil {
 		return fmt.Errorf("record hidden review comment: %w", err)
@@ -98,14 +107,18 @@ func (reader *StatsReader) RestoreReviewComment(ctx context.Context, reviewID in
 	if err := reader.validate(); err != nil {
 		return err
 	}
-	restored, err := reader.queries.RestoreReviewComment(ctx, int32(reviewID))
+	dbReviewID, err := pgutil.ToPositiveInt32(reviewID, "review id")
+	if err != nil {
+		return domain.ErrReviewNotFound
+	}
+	restored, err := reader.queries.RestoreReviewComment(ctx, dbReviewID)
 	if err != nil {
 		return fmt.Errorf("restore review comment: %w", err)
 	}
 	if restored > 0 {
 		return nil
 	}
-	if _, err := reader.queries.GetReviewComment(ctx, int32(reviewID)); errors.Is(err, pgx.ErrNoRows) {
+	if _, err := reader.queries.GetReviewComment(ctx, dbReviewID); errors.Is(err, pgx.ErrNoRows) {
 		return domain.ErrReviewNotFound
 	} else if err != nil {
 		return fmt.Errorf("read review comment: %w", err)

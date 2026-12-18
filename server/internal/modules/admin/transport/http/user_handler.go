@@ -3,14 +3,12 @@ package http
 import (
 	"errors"
 	"net/http"
-	"strconv"
 	"time"
 
 	"github.com/Easy-Bao/DrivingApp/server/internal/modules/admin/domain"
 	"github.com/Easy-Bao/DrivingApp/server/internal/platform/httpx/middleware"
 	sharedrequest "github.com/Easy-Bao/DrivingApp/server/internal/platform/httpx/request"
 	"github.com/Easy-Bao/DrivingApp/server/internal/platform/httpx/response"
-	"github.com/go-chi/chi/v5"
 )
 
 const maxSuspensionPayloadBytes = 4 << 10
@@ -158,11 +156,6 @@ func writeUserError(w http.ResponseWriter, err error) {
 	}
 }
 
-func userIDParam(r *http.Request) (int, bool) {
-	id, err := strconv.Atoi(chi.URLParam(r, "id"))
-	return id, err == nil && id > 0
-}
-
 func (handler *Handler) suspend(role domain.ManagedRole) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if !handler.usersReady(w) {
@@ -173,9 +166,8 @@ func (handler *Handler) suspend(role domain.ManagedRole) http.HandlerFunc {
 			response.Error(w, http.StatusUnauthorized, "Your session has expired. Please sign in again to continue.")
 			return
 		}
-		userID, ok := userIDParam(r)
+		userID, ok := sharedrequest.PositiveIntParam(w, r, "id", "invalid account id")
 		if !ok {
-			response.Error(w, http.StatusBadRequest, "invalid account id")
 			return
 		}
 		var payload suspendRequest
@@ -196,9 +188,8 @@ func (handler *Handler) reactivate(role domain.ManagedRole) http.HandlerFunc {
 		if !handler.usersReady(w) {
 			return
 		}
-		userID, ok := userIDParam(r)
+		userID, ok := sharedrequest.PositiveIntParam(w, r, "id", "invalid account id")
 		if !ok {
-			response.Error(w, http.StatusBadRequest, "invalid account id")
 			return
 		}
 		if err := handler.users.Reactivate(r.Context(), role, userID); err != nil {

@@ -38,6 +38,10 @@ func (repository *RideRepository) DriverTrips(
 	if err != nil {
 		return nil, err
 	}
+	beforeID, err := pgutil.ToNonNegativeInt32(history.BeforeID, "trip history cursor id")
+	if err != nil {
+		return nil, err
+	}
 	items, err := repository.queries.ListDriverRides(ctx, databasepostgres.ListDriverRidesParams{
 		DriverID:        pgtype.Int4{Int32: dbDriverID, Valid: true},
 		ActiveOnly:      history.ActiveOnly,
@@ -48,7 +52,7 @@ func (repository *RideRepository) DriverTrips(
 		Offset:          offset,
 		Limit:           limit,
 		BeforeCreatedAt: pgtype.Timestamptz{Time: history.BeforeCreatedAt, Valid: !history.BeforeCreatedAt.IsZero()},
-		BeforeID:        int32(history.BeforeID),
+		BeforeID:        beforeID,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("list driver rides: %w", err)
@@ -85,6 +89,10 @@ func (repository *RideRepository) PassengerRides(
 	if err != nil {
 		return nil, err
 	}
+	beforeID, err := pgutil.ToNonNegativeInt32(history.BeforeID, "trip history cursor id")
+	if err != nil {
+		return nil, err
+	}
 	items, err := repository.queries.ListPassengerRides(ctx, databasepostgres.ListPassengerRidesParams{
 		PassengerID:     dbPassengerID,
 		Status:          historyStatus(history.TripHistoryFilter),
@@ -94,7 +102,7 @@ func (repository *RideRepository) PassengerRides(
 		Offset:          offset,
 		Limit:           limit,
 		BeforeCreatedAt: pgtype.Timestamptz{Time: history.BeforeCreatedAt, Valid: !history.BeforeCreatedAt.IsZero()},
-		BeforeID:        int32(history.BeforeID),
+		BeforeID:        beforeID,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("list passenger rides: %w", err)

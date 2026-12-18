@@ -28,6 +28,14 @@ func readinessURL(port string) string {
 	return "http://" + net.JoinHostPort("127.0.0.1", port) + "/readyz"
 }
 
+func newProbeClient() *http.Client {
+	return &http.Client{
+		CheckRedirect: func(*http.Request, []*http.Request) error {
+			return http.ErrUseLastResponse
+		},
+	}
+}
+
 func probe(ctx context.Context, url string) error {
 	ctx, cancel := context.WithTimeout(ctx, _probeTimeout)
 	defer cancel()
@@ -35,7 +43,7 @@ func probe(ctx context.Context, url string) error {
 	if err != nil {
 		return fmt.Errorf("build readiness request: %w", err)
 	}
-	response, err := http.DefaultClient.Do(request)
+	response, err := newProbeClient().Do(request)
 	if err != nil {
 		return fmt.Errorf("request readiness: %w", err)
 	}

@@ -19,7 +19,7 @@ func (reader *StatsReader) Operators(ctx context.Context, limit int) ([]domain.O
 	if err := reader.validate(); err != nil {
 		return nil, err
 	}
-	rows, err := reader.queries.ListAdminOperators(ctx, int32(limit))
+	rows, err := reader.queries.ListAdminOperators(ctx, clampRowLimit(limit, adminapp.OperatorListLimit+1))
 	if err != nil {
 		return nil, fmt.Errorf("list operators: %w", err)
 	}
@@ -59,7 +59,7 @@ func (reader *StatsReader) AuditEvents(
 		CursorID:   cursorID,
 		Search:     query.SearchPattern(),
 		SearchID:   query.SearchRecordID(),
-		RowLimit:   int32(min(limit, adminapp.AuditListLimit+1)),
+		RowLimit:   clampRowLimit(limit, adminapp.AuditListLimit+1),
 	})
 	if err != nil {
 		return nil, fmt.Errorf("list audit events: %w", err)

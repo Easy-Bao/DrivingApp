@@ -9,6 +9,7 @@ import (
 	adminapp "github.com/Easy-Bao/DrivingApp/server/internal/modules/admin/app"
 	"github.com/Easy-Bao/DrivingApp/server/internal/modules/admin/domain"
 	platformdatabase "github.com/Easy-Bao/DrivingApp/server/internal/platform/database"
+	"github.com/Easy-Bao/DrivingApp/server/internal/platform/database/pgutil"
 	databasepostgres "github.com/Easy-Bao/DrivingApp/server/internal/platform/database/sqlc"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -40,7 +41,7 @@ func (reader *StatsReader) Drivers(
 		CursorID:    cursorID,
 		Search:      query.SearchPattern(),
 		SearchID:    query.SearchRecordID(),
-		RowLimit:    int32(min(limit, adminapp.UserListLimit+1)),
+		RowLimit:    clampRowLimit(limit, adminapp.UserListLimit+1),
 	})
 	if err != nil {
 		return nil, fmt.Errorf("read drivers: %w", err)
@@ -81,7 +82,7 @@ func (reader *StatsReader) Riders(
 		CursorID: cursorID,
 		Search:   query.SearchPattern(),
 		SearchID: query.SearchRecordID(),
-		RowLimit: int32(min(limit, adminapp.UserListLimit+1)),
+		RowLimit: clampRowLimit(limit, adminapp.UserListLimit+1),
 	})
 	if err != nil {
 		return nil, fmt.Errorf("read riders: %w", err)
@@ -112,8 +113,8 @@ func (reader *StatsReader) userStateError(
 	userID int32,
 	wrongState error,
 ) error {
-	_, err := queries.GetManagedUserState(ctx, databasepostgres.GetManagedUserStateParams{ID: userID, Role: string(role)})
-	if errors.Is(err, pgx.ErrNoRows) {
+	status, err := queries.GetManagedUserState(ctx, databasepostgres.GetManagedUserStateParams{ID: userID, Role: string(role)})
+	if errors.Is(err, pgx.ErrNoRows) || (err == nil && status == "deleted") {
 		return domain.ErrUserNotFound
 	}
 	if err != nil {
@@ -133,7 +134,14 @@ func (reader *StatsReader) Suspend(
 	if err := reader.validate(); err != nil {
 		return err
 	}
-	id := int32(userID)
+	id, err := pgutil.ToPositiveInt32(userID, "user id")
+	if err != nil {
+		return domain.ErrUserNotFound
+	}
+	suspendedBy, err := optionalAdminID(adminID)
+	if err != nil {
+		return err
+	}
 	transaction, err := reader.pool.Begin(ctx)
 	if err != nil {
 		return fmt.Errorf("begin suspension: %w", err)
@@ -145,10 +153,6 @@ func (reader *StatsReader) Suspend(
 			return reader.userStateError(ctx, queries, role, id, domain.ErrUserAlreadySuspended)
 		}
 		return fmt.Errorf("suspend account: %w", err)
-	}
-	suspendedBy := pgtype.Int4{}
-	if adminID > 0 {
-		suspendedBy = pgtype.Int4{Int32: int32(adminID), Valid: true}
 	}
 	if err := queries.RecordUserSuspension(ctx, databasepostgres.RecordUserSuspensionParams{
 		UserID:      id,
@@ -179,7 +183,10 @@ func (reader *StatsReader) Reactivate(ctx context.Context, role domain.ManagedRo
 	if err := reader.validate(); err != nil {
 		return err
 	}
-	id := int32(userID)
+	id, err := pgutil.ToPositiveInt32(userID, "user id")
+	if err != nil {
+		return domain.ErrUserNotFound
+	}
 	transaction, err := reader.pool.Begin(ctx)
 	if err != nil {
 		return fmt.Errorf("begin reactivation: %w", err)

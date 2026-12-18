@@ -27,7 +27,17 @@ func NewStore(pool *pgxpool.Pool) (*Store, error) {
 	return &Store{pool: pool, queries: databasepostgres.New(pool)}, nil
 }
 
+func (store *Store) validate() error {
+	if store == nil || store.pool == nil || store.queries == nil {
+		return errors.New("postgresql credit store is not initialized")
+	}
+	return nil
+}
+
 func (store *Store) Balance(ctx context.Context, driverID int) (int64, error) {
+	if err := store.validate(); err != nil {
+		return 0, err
+	}
 	dbDriverID, err := pgutil.ToPositiveInt32(driverID, "driver id")
 	if err != nil {
 		return 0, err
@@ -40,6 +50,9 @@ func (store *Store) Balance(ctx context.Context, driverID int) (int64, error) {
 }
 
 func (store *Store) Entries(ctx context.Context, driverID int, beforeID int64, limit int) ([]domain.Entry, error) {
+	if err := store.validate(); err != nil {
+		return nil, err
+	}
 	dbDriverID, err := pgutil.ToPositiveInt32(driverID, "driver id")
 	if err != nil {
 		return nil, err

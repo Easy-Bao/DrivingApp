@@ -33,7 +33,7 @@ func (reader *StatsReader) DriverDocuments(
 	rows, err := reader.queries.ListAdminDriverDocuments(ctx, databasepostgres.ListAdminDriverDocumentsParams{
 		View:       string(view),
 		ExpiringBy: pgtype.Date{Time: expiringBy, Valid: true},
-		RowLimit:   int32(min(limit, adminapp.DocumentListLimit+1)),
+		RowLimit:   clampRowLimit(limit, adminapp.DocumentListLimit+1),
 	})
 	if err != nil {
 		return nil, fmt.Errorf("read driver documents: %w", err)

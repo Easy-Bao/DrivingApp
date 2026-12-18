@@ -21,6 +21,9 @@ const _topUpReferenceConstraint = "credit_top_ups_reference_key"
 var _ creditapp.TopUpStore = (*Store)(nil)
 
 func (store *Store) PaymentDetails(ctx context.Context) (domain.PaymentDetails, error) {
+	if err := store.validate(); err != nil {
+		return domain.PaymentDetails{}, err
+	}
 	row, err := store.queries.GetCreditPaymentSettings(ctx)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return domain.PaymentDetails{}, domain.ErrPaymentDetailsMissing
@@ -49,6 +52,9 @@ func (store *Store) SavePaymentDetails(
 	adminID int,
 	at time.Time,
 ) (string, error) {
+	if err := store.validate(); err != nil {
+		return "", err
+	}
 	dbAdminID, err := pgutil.ToPositiveInt32(adminID, "admin id")
 	if err != nil {
 		return "", err
@@ -93,6 +99,9 @@ func (store *Store) SavePaymentDetails(
 }
 
 func (store *Store) CreateTopUp(ctx context.Context, topUp creditapp.NewTopUp) (domain.TopUp, error) {
+	if err := store.validate(); err != nil {
+		return domain.TopUp{}, err
+	}
 	dbDriverID, err := pgutil.ToPositiveInt32(topUp.Request.DriverID, "driver id")
 	if err != nil {
 		return domain.TopUp{}, err
@@ -139,6 +148,9 @@ func (store *Store) CreateTopUp(ctx context.Context, topUp creditapp.NewTopUp) (
 }
 
 func (store *Store) DriverTopUps(ctx context.Context, driverID int, beforeID int64, limit int) ([]domain.TopUp, error) {
+	if err := store.validate(); err != nil {
+		return nil, err
+	}
 	dbDriverID, err := pgutil.ToPositiveInt32(driverID, "driver id")
 	if err != nil {
 		return nil, err
@@ -178,6 +190,9 @@ func (store *Store) AdminTopUp(ctx context.Context, id int64) (domain.TopUp, err
 }
 
 func (store *Store) adminTopUps(ctx context.Context, id int64, query creditapp.AdminTopUpQuery) ([]domain.TopUp, error) {
+	if err := store.validate(); err != nil {
+		return nil, err
+	}
 	dbLimit, err := pgutil.ToPositiveInt32(query.Limit, "limit")
 	if err != nil {
 		return nil, err
@@ -224,6 +239,9 @@ func (store *Store) ReviewTopUp(
 	decision domain.TopUpDecision,
 	at time.Time,
 ) error {
+	if err := store.validate(); err != nil {
+		return err
+	}
 	dbAdminID, err := pgutil.ToPositiveInt32(adminID, "admin id")
 	if err != nil {
 		return err

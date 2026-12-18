@@ -426,7 +426,11 @@ func (repository *UserRepository) UpdateEmailAndRevokeSessions(
 func (repository *UserRepository) withProfile(ctx context.Context, account domain.User) (domain.User, error) {
 	switch account.Role {
 	case domain.Driver:
-		profile, err := repository.queries.GetDriverProfileByUserID(ctx, int32(account.ID))
+		userID, err := pgutil.ToPositiveInt32(account.ID, "user id")
+		if err != nil {
+			return domain.User{}, err
+		}
+		profile, err := repository.queries.GetDriverProfileByUserID(ctx, userID)
 		if err != nil {
 			return domain.User{}, fmt.Errorf("find driver profile for user %d: %w", account.ID, err)
 		}
@@ -434,7 +438,11 @@ func (repository *UserRepository) withProfile(ctx context.Context, account domai
 		account.VehicleType = profile.VehicleType
 		account.PlateNumber = profile.PlateNumber
 	case domain.Passenger:
-		profile, err := repository.queries.GetPassengerProfileByUserID(ctx, int32(account.ID))
+		userID, err := pgutil.ToPositiveInt32(account.ID, "user id")
+		if err != nil {
+			return domain.User{}, err
+		}
+		profile, err := repository.queries.GetPassengerProfileByUserID(ctx, userID)
 		if err != nil {
 			return domain.User{}, fmt.Errorf("find passenger profile for user %d: %w", account.ID, err)
 		}

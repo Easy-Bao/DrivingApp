@@ -3,12 +3,11 @@ package http
 import (
 	"errors"
 	"net/http"
-	"strconv"
 	"time"
 
 	"github.com/Easy-Bao/DrivingApp/server/internal/modules/admin/domain"
+	sharedrequest "github.com/Easy-Bao/DrivingApp/server/internal/platform/httpx/request"
 	"github.com/Easy-Bao/DrivingApp/server/internal/platform/httpx/response"
-	"github.com/go-chi/chi/v5"
 )
 
 type applicationDocumentResponse struct {
@@ -87,9 +86,8 @@ func (handler *Handler) DriverApplication(w http.ResponseWriter, r *http.Request
 		response.Error(w, http.StatusInternalServerError, "Driver applications are temporarily unavailable.")
 		return
 	}
-	driverID, err := strconv.Atoi(chi.URLParam(r, "id"))
-	if err != nil || driverID <= 0 {
-		response.Error(w, http.StatusBadRequest, "invalid driver id")
+	driverID, ok := sharedrequest.PositiveIntParam(w, r, "id", "invalid driver id")
+	if !ok {
 		return
 	}
 	application, err := handler.applications.Get(r.Context(), driverID)

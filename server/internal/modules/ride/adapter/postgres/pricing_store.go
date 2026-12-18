@@ -8,6 +8,7 @@ import (
 	"time"
 
 	application "github.com/Easy-Bao/DrivingApp/server/internal/modules/ride/app"
+	"github.com/Easy-Bao/DrivingApp/server/internal/platform/database/pgutil"
 	databasepostgres "github.com/Easy-Bao/DrivingApp/server/internal/platform/database/sqlc"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -58,7 +59,11 @@ func (store *PricingStore) SavePricing(
 	}
 	editor := pgtype.Int4{}
 	if adminID > 0 {
-		editor = pgtype.Int4{Int32: int32(adminID), Valid: true}
+		dbAdminID, err := pgutil.ToPositiveInt32(adminID, "admin id")
+		if err != nil {
+			return application.StoredPricing{}, err
+		}
+		editor = pgtype.Int4{Int32: dbAdminID, Valid: true}
 	}
 	updatedAt, err := store.queries.SavePricingSettings(ctx, databasepostgres.SavePricingSettingsParams{
 		Config:    encoded,

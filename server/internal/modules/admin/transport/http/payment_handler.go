@@ -123,9 +123,8 @@ func (handler *Handler) Settlement(w http.ResponseWriter, r *http.Request) {
 	if !handler.paymentsReady(w) {
 		return
 	}
-	settlementID, ok := userIDParam(r)
+	settlementID, ok := sharedrequest.PositiveIntParam(w, r, "id", "invalid settlement id")
 	if !ok {
-		response.Error(w, http.StatusBadRequest, "invalid settlement id")
 		return
 	}
 	settlement, err := handler.payments.Settlement(r.Context(), settlementID)
@@ -144,9 +143,8 @@ func (handler *Handler) ResolveSettlement(w http.ResponseWriter, r *http.Request
 	if !ok {
 		return
 	}
-	settlementID, ok := userIDParam(r)
+	settlementID, ok := sharedrequest.PositiveIntParam(w, r, "id", "invalid settlement id")
 	if !ok {
-		response.Error(w, http.StatusBadRequest, "invalid settlement id")
 		return
 	}
 	var payload settlementResolutionRequest

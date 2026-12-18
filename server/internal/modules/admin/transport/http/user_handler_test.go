@@ -138,6 +138,12 @@ func TestDriverAndRiderListsAndSuspensions(t *testing.T) {
 	if code := post("/drivers/32/reactivate", ``).Code; code != http.StatusConflict {
 		t.Fatalf("second reactivate = %d", code)
 	}
+	if code := post("/drivers/4294967297/suspend", `{"reason":"Overflow"}`).Code; code != http.StatusBadRequest {
+		t.Fatalf("overflow suspend id = %d, want 400", code)
+	}
+	if code := post("/drivers/4294967297/reactivate", ``).Code; code != http.StatusBadRequest {
+		t.Fatalf("overflow reactivate id = %d, want 400", code)
+	}
 }
 
 func TestDriverListPagesAndSearches(t *testing.T) {

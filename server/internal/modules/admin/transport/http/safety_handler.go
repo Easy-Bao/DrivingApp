@@ -120,9 +120,8 @@ func (handler *Handler) ReviewCancellation(w http.ResponseWriter, r *http.Reques
 	if !ok {
 		return
 	}
-	rideID, ok := userIDParam(r)
+	rideID, ok := sharedrequest.PositiveIntParam(w, r, "id", "invalid trip id")
 	if !ok {
-		response.Error(w, http.StatusBadRequest, "invalid trip id")
 		return
 	}
 	var payload cancellationReviewRequest
@@ -178,9 +177,8 @@ func (handler *Handler) ReviewSafetyReport(w http.ResponseWriter, r *http.Reques
 	if !ok {
 		return
 	}
-	reportID, ok := userIDParam(r)
+	reportID, ok := sharedrequest.PositiveIntParam(w, r, "id", "invalid report id")
 	if !ok {
-		response.Error(w, http.StatusBadRequest, "invalid report id")
 		return
 	}
 	var payload safetyReviewRequest

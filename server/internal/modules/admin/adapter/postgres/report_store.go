@@ -73,7 +73,7 @@ func (reader *StatsReader) DriverPerformance(
 		return nil, err
 	}
 	rows, err := reader.queries.ReportDriverPerformance(ctx, databasepostgres.ReportDriverPerformanceParams{
-		RowLimit: int32(min(limit, adminapp.ReportDriverLimit)), RangeStart: reportBound(window.Start), RangeEnd: reportBound(window.End),
+		RowLimit: clampRowLimit(limit, adminapp.ReportDriverLimit), RangeStart: reportBound(window.Start), RangeEnd: reportBound(window.End),
 	})
 	if err != nil {
 		return nil, fmt.Errorf("read driver performance: %w", err)

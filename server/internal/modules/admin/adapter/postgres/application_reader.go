@@ -6,6 +6,7 @@ import (
 
 	adminapp "github.com/Easy-Bao/DrivingApp/server/internal/modules/admin/app"
 	"github.com/Easy-Bao/DrivingApp/server/internal/modules/admin/domain"
+	"github.com/Easy-Bao/DrivingApp/server/internal/platform/database/pgutil"
 	databasepostgres "github.com/Easy-Bao/DrivingApp/server/internal/platform/database/sqlc"
 	"github.com/jackc/pgx/v5/pgtype"
 )
@@ -21,10 +22,14 @@ func (reader *StatsReader) DriverApplications(
 		return nil, err
 	}
 	params := databasepostgres.ListAdminDriverApplicantsParams{
-		RowLimit: int32(min(limit, adminapp.ApplicationListLimit+1)),
+		RowLimit: clampRowLimit(limit, adminapp.ApplicationListLimit+1),
 	}
 	if driverID != nil {
-		params.DriverID = pgtype.Int4{Int32: int32(*driverID), Valid: true}
+		dbDriverID, err := pgutil.ToPositiveInt32(*driverID, "driver id")
+		if err != nil {
+			return nil, nil
+		}
+		params.DriverID = pgtype.Int4{Int32: dbDriverID, Valid: true}
 	}
 	rows, err := reader.queries.ListAdminDriverApplicants(ctx, params)
 	if err != nil {
