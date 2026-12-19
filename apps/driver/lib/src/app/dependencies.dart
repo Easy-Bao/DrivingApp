@@ -163,6 +163,10 @@ final class AppDependencies {
     messaging: _pushMessaging,
   );
 
+  late final ForegroundPushPresenter pushPresenter = ForegroundPushPresenter(
+    messaging: _pushMessaging,
+  );
+
   late final ActiveRideDependencies activeRide = ActiveRideDependencies(
     rideRepository: () => rideRepository,
   );
