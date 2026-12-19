@@ -403,7 +403,7 @@ class RideFlowCubit({
     _isActionInFlight = true;
     try {
       final result = await action(rideId);
-      if (!_isCurrentAction(actionGeneration)) return false;
+      if (!_isCurrentAction(actionGeneration)) return result is Ok;
       if (result case Err(:final failure)) {
         emit(RideFlowError(ErrorHandler.getErrorMessage(failure)));
         return false;

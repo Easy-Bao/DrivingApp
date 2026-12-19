@@ -327,6 +327,7 @@ class _DriverTripPageState extends State<DriverTripPage> {
       return;
     }
     if (state is RideFlowTerminal) {
+      if (_busyAction == DriverTripBusyAction.canceling) return;
       if (_isCancellationSheetOpen && mounted) {
         unawaited(Navigator.of(context).maybePop());
       }
@@ -615,7 +616,11 @@ class _DriverTripPageState extends State<DriverTripPage> {
     } finally {
       _isCancellationSheetOpen = false;
     }
-    if (!mounted || choice == null) return;
+    if (!mounted) return;
+    if (choice == null) {
+      if (_rideCubit.state is RideFlowTerminal) await _finishTrip();
+      return;
+    }
     final isSafety = RideCancellationSheet.safetyReasons.contains(
       choice.reason,
     );

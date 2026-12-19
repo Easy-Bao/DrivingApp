@@ -792,6 +792,44 @@ void main() {
     await cubit.close();
   });
 
+  test('a cancel the server accepted succeeds even when the cancelled event arrives first', () async {
+    final response = Completer<Result<RideSnapshot, Failure>>();
+    when(
+      () => mockRideRepository.cancelRide(
+        rideId: 'test-ride-id',
+        reason: 'vehicle_problem',
+        details: '',
+      ),
+    ).thenAnswer((_) => response.future);
+    final cubit = _makeCubit(mockRideRepository, mockSessionService);
+    await cubit.resumeRide(
+      rideId: 'test-ride-id',
+      status: 'accepted',
+      passengerName: 'Juan Dela Cruz',
+    );
+
+    final cancel = cubit.cancelRide(reason: 'vehicle_problem');
+    await cubit.handleExternalTerminalRide(
+      rideId: 'test-ride-id',
+      status: 'cancelled',
+    );
+    expect(cubit.state, isA<RideFlowTerminal>());
+    response.complete(
+      const Ok(
+        RideSnapshot(
+          id: 'test-ride-id',
+          status: 'cancelled',
+          pickupName: 'Pickup',
+          dropoffName: 'Dropoff',
+        ),
+      ),
+    );
+
+    expect(await cancel, isTrue);
+    expect(cubit.state, isA<RideFlowTerminal>());
+    await cubit.close();
+  });
+
   test('ends the server ride for safety and clears the active flow', () async {
     when(
       () => mockRideRepository.emergencyStop(

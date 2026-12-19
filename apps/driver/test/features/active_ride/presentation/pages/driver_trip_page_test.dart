@@ -413,4 +413,148 @@ void main() {
     expect(find.byType(SnackBar), findsNothing);
     expect(find.text('Dispatch Home'), findsOneWidget);
   });
+
+  testWidgets(
+    'a cancel confirmed after the cancelled event closes the sheet and returns to dispatch',
+    (tester) async {
+      final harness = await _pushTripFromDispatch(tester);
+      final response = Completer<bool>();
+      when(
+        () => harness.ride.cancelRide(
+          reason: 'vehicle_problem',
+          details: any(named: 'details'),
+        ),
+      ).thenAnswer((_) => response.future);
+
+      await tester.tap(find.text('Cancel ride').first);
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byKey(const ValueKey('driver-cancellation-reason-dropdown')),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Vehicle problem').last);
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byKey(const ValueKey('confirm-driver-cancel-ride-button')),
+      );
+      await tester.pump();
+
+      harness.states.add(
+        const RideFlowTerminal(
+          rideId: 'trip-cancel',
+          status: 'cancelled',
+          message: 'This trip was canceled.',
+        ),
+      );
+      await tester.pump();
+      response.complete(true);
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text('The ride could not be canceled. Please try again.'),
+        findsNothing,
+      );
+      expect(find.text('Reason for cancellation'), findsNothing);
+      expect(find.text('Dispatch Home'), findsOneWidget);
+      expect(harness.tripClosed(), isTrue);
+    },
+  );
+}
+
+typedef _TripHarness = ({
+  _RideCubit ride,
+  StreamController<RideState> states,
+  bool Function() tripClosed,
+});
+
+Future<_TripHarness> _pushTripFromDispatch(WidgetTester tester) async {
+  final oldLocation = GeolocatorPlatform.instance;
+  GeolocatorPlatform.instance = _Location();
+  MapboxMapsFlutterPlatform.instance = _MapPlatform();
+  addTearDown(() => GeolocatorPlatform.instance = oldLocation);
+  await LocationService.getCurrentPosition();
+
+  final ride = _RideCubit();
+  final map = _MapBloc();
+  final session = _Session();
+  final completionHandler = _CompletionHandler();
+  final lifecycle = AppLifecycleCoordinator();
+  final states = StreamController<RideState>.broadcast();
+  whenListen(
+    ride,
+    states.stream,
+    initialState: const RideFlowNavigatingToPickup(
+      passengerName: 'Alex',
+      pickupLatitude: 14.6,
+      pickupLongitude: 120.9,
+      destinationLatitude: 14.7,
+      destinationLongitude: 121,
+    ),
+  );
+  when(() => map.state).thenReturn(const LiveMapInitial());
+  when(() => map.stream).thenAnswer((_) => const Stream.empty());
+  when(() => session.readDriverId()).thenAnswer((_) async => '');
+  when(() => ride.activeRideId).thenReturn('trip-cancel');
+  when(() => ride.activePassengerName).thenReturn('Alex');
+  when(() => ride.canMarkPassengerNoShow).thenReturn(false);
+  when(() => ride.passengerNoShowTimeRemaining).thenReturn(null);
+  when(() => ride.reset()).thenAnswer((_) async {});
+  when(() => completionHandler.afterRideCompleted(rideId: any(named: 'rideId')))
+      .thenAnswer((_) async {});
+
+  var tripClosed = false;
+  final router = GoRouter(
+    initialLocation: DashboardRoutes.fullDashboardPath,
+    routes: [
+      GoRoute(
+        path: DashboardRoutes.fullDashboardPath,
+        name: DashboardRoutes.dashboard,
+        builder: (context, _) => Scaffold(
+          body: Column(
+            children: [
+              const Text('Dispatch Home'),
+              TextButton(
+                onPressed: () =>
+                    context.push<void>('/trip').then((_) => tripClosed = true),
+                child: const Text('Open trip'),
+              ),
+            ],
+          ),
+        ),
+      ),
+      GoRoute(
+        path: '/trip',
+        builder: (_, _) => DriverTripPage(
+          rideId: 'trip-cancel',
+          pickup: 'Pickup street',
+          dropoff: 'Destination street',
+          distance: 3,
+          fare: 40,
+          chatRepositoryFactory: _Factory(),
+          sessionService: session,
+          lifecycleCoordinator: lifecycle,
+          rideCompletionHandler: completionHandler,
+        ),
+      ),
+    ],
+  );
+  addTearDown(() async {
+    router.dispose();
+    await states.close();
+    await lifecycle.dispose();
+  });
+
+  await tester.pumpWidget(
+    MultiBlocProvider(
+      providers: [
+        BlocProvider<RideFlowCubit>.value(value: ride),
+        BlocProvider<LiveMapBloc>.value(value: map),
+      ],
+      child: MaterialApp.router(theme: AppTheme.main, routerConfig: router),
+    ),
+  );
+  await tester.tap(find.text('Open trip'));
+  await tester.pumpAndSettle();
+  expect(find.text('Dispatch Home'), findsNothing);
+  return (ride: ride, states: states, tripClosed: () => tripClosed);
 }
