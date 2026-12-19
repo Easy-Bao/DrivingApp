@@ -2,6 +2,7 @@ import 'package:driver/src/core/session/session_store.dart';
 import 'package:driver/src/core/session/storage_keys.dart';
 import 'package:driver/src/features/auth/data/datasources/auth_endpoints.dart';
 import 'package:driver/src/features/auth/domain/entities/auth_credentials.dart';
+import 'package:driver/src/features/auth/domain/entities/google_sign_in_outcome.dart';
 import 'package:driver/src/features/auth/domain/entities/sign_up_result.dart';
 import 'package:driver/src/features/auth/domain/repositories/auth_repository.dart';
 import 'package:foundation/foundation.dart';
@@ -11,6 +12,12 @@ const _signInInvalid = 'Check your email and password and try again.';
 const _signUpFailed = 'Could not create your account. Try again.';
 const _signUpInvalid = 'Check your details and try again.';
 const _alreadyRegistered = 'This email or phone number is already registered.';
+const _googleFailed = 'Google sign-in failed. Try again.';
+const _googleUnavailable = 'Google sign-in is unavailable right now.';
+const _passengerAccount =
+    'This email belongs to a passenger account. Use the passenger app.';
+const _phoneRegistered = 'This phone number is already registered.';
+const _accountSuspended = 'This account is suspended.';
 const _resetRequestFailed =
     'Could not send the verification code. Check your email and try again.';
 const _verifyFailed = 'Could not verify your code. Try again.';
@@ -54,6 +61,54 @@ final class AuthRepositoryImpl({
         failure is ValidationFailure
             ? const BusinessRuleFailure(_signInInvalid)
             : failure,
+      );
+    }
+  }
+
+  @override
+  Future<Result<GoogleSignInOutcome, Failure>> signInWithGoogle({
+    required String idToken,
+    String? name,
+    String? phone,
+    String? vehicleType,
+    String? plateNumber,
+  }) async {
+    final completingProfile = phone != null;
+    try {
+      final response = await _remoteDataSource.postData(
+        AuthEndpoints.google,
+        requestBody: {
+          'id_token': idToken,
+          'role': 'driver',
+          'name': ?name,
+          'phone': ?phone,
+          'vehicle_type': ?vehicleType,
+          'plate_number': ?plateNumber,
+        },
+      );
+      final profileRequest = GoogleProfileRequest.fromResponse(response);
+      if (profileRequest != null) {
+        return Ok(
+          GoogleProfileNeeded(
+            email: profileRequest.email,
+            name: profileRequest.name,
+          ),
+        );
+      }
+      return Ok(GoogleSignedIn(await _startSession(response, remember: true)));
+    } catch (error) {
+      final message = switch (error) {
+        ServerException(statusCode: 401) => _googleFailed,
+        ServerException(statusCode: 403) => _accountSuspended,
+        ServerException(statusCode: 409) =>
+          completingProfile ? _phoneRegistered : _passengerAccount,
+        ServerException(statusCode: 400 || 422) => _signUpInvalid,
+        ServerException(statusCode: 503) => _googleUnavailable,
+        _ => null,
+      };
+      if (message != null) return Err(BusinessRuleFailure(message));
+      return Err(
+        FailureMapper.fromException(error, serverMessage: _signInFailed),
       );
     }
   }

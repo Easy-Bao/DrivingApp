@@ -35,7 +35,11 @@ final class AuthDependencies {
     },
   );
 
-  SignInBloc createSignInBloc() => SignInBloc(repository);
+  late final GoogleIdTokenSource googleIdTokenSource =
+      PluginGoogleIdTokenSource();
+
+  SignInBloc createSignInBloc() =>
+      SignInBloc(repository, googleIdTokenSource: googleIdTokenSource);
 
   SignUpCubit createSignUpCubit() => SignUpCubit(repository);
 

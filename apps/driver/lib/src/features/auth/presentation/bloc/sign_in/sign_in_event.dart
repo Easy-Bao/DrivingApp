@@ -17,3 +17,5 @@ final class const SignInSubmitted({
   @override
   List<Object?> get props => [email, password, rememberMe];
 }
+
+final class const SignInWithGoogleRequested() extends SignInEvent;
