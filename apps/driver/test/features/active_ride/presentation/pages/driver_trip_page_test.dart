@@ -459,6 +459,38 @@ void main() {
       expect(harness.tripClosed(), isTrue);
     },
   );
+
+  testWidgets(
+    'a ride that ends under an open dialog closes the trip for dispatch',
+    (tester) async {
+      final harness = await _pushTripFromDispatch(tester);
+      final tripContext = tester.element(find.byType(DriverTripPage));
+      unawaited(
+        showDialog<void>(
+          context: tripContext,
+          builder: (_) => const PopScope(
+            canPop: false,
+            child: AlertDialog(content: Text('New ride request')),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      harness.states.add(
+        const RideFlowTerminal(
+          rideId: 'trip-cancel',
+          status: 'cancelled',
+          message: 'This trip was canceled.',
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('New ride request'), findsNothing);
+      expect(find.text('Dispatch Home'), findsOneWidget);
+      expect(harness.tripClosed(), isTrue);
+      expect(tester.takeException(), isNull);
+    },
+  );
 }
 
 typedef _TripHarness = ({

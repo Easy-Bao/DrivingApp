@@ -376,8 +376,7 @@ class _DriverTripPageState extends State<DriverTripPage> {
     if (!mounted) return;
     final route = ModalRoute.of(context);
     if (route != null && route.isActive && !route.isCurrent) {
-      Navigator.of(context).removeRoute(route);
-      return;
+      Navigator.of(context).popUntil((candidate) => candidate == route);
     }
     if (context.canPop()) {
       context.pop();
