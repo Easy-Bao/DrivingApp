@@ -11,6 +11,7 @@ import 'package:passenger/src/features/driver_profile/domain/entities/driver_rev
 import 'package:passenger/src/features/home/home_routes.dart';
 import 'package:passenger/src/features/ride_history/presentation/bloc/ride_details/ride_details_cubit.dart';
 import 'package:passenger/src/features/ride_history/ride_history_routes.dart';
+import 'package:skeletonizer/skeletonizer.dart';
 
 class TripCompletionPage extends StatefulWidget {
   const TripCompletionPage({
@@ -136,6 +137,10 @@ class _TripCompletionPageState extends State<TripCompletionPage> {
             state.hasLoadedReview &&
             state.reviewErrorMessage == null;
         final busy = state.isSubmittingReview;
+        final isLoadingReview =
+            state.isLoading ||
+            state.isLoadingReview ||
+            (!state.hasLoadedReview && state.reviewErrorMessage == null);
         final horizontalPadding = MediaQuery.sizeOf(context).width < 360
             ? AppLayout.pagePadding
             : AppLayout.pagePaddingWide;
@@ -234,73 +239,73 @@ class _TripCompletionPageState extends State<TripCompletionPage> {
                         ),
                         if (canRate) ...[
                           const SizedBox(height: AppSpacing.xl),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              for (var star = 1; star <= 5; star++)
-                                Builder(
-                                  builder: (context) {
-                                    final activeRating =
-                                        review?.rating.round() ?? _rating;
-                                    final isSelected = star <= activeRating;
-                                    return Semantics(
-                                      selected: isSelected,
-                                      child: IconButton(
-                                        tooltip:
-                                            '$star star${star == 1 ? '' : 's'}',
-                                        style:
-                                            AppQuietInteraction.iconButtonStyle(
-                                              colors,
+                          Skeletonizer(
+                            key: const ValueKey<String>(
+                              'passenger-review-stars',
+                            ),
+                            enabled: isLoadingReview,
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                for (var star = 1; star <= 5; star++)
+                                  Builder(
+                                    builder: (context) {
+                                      final activeRating =
+                                          review?.rating.round() ?? _rating;
+                                      final isSelected = star <= activeRating;
+                                      return Semantics(
+                                        selected: isSelected,
+                                        child: IconButton(
+                                          tooltip:
+                                              '$star star${star == 1 ? '' : 's'}',
+                                          style:
+                                              AppQuietInteraction.iconButtonStyle(
+                                                colors,
+                                              ),
+                                          onPressed:
+                                              reviewReady &&
+                                                  !busy &&
+                                                  review == null
+                                              ? () {
+                                                  unawaited(
+                                                    HapticFeedback.selectionClick(),
+                                                  );
+                                                  setState(() {
+                                                    _rating = star;
+                                                    _localRatingError = null;
+                                                  });
+                                                }
+                                              : null,
+                                          icon: AnimatedScale(
+                                            scale: star == activeRating
+                                                ? 1.08
+                                                : 1.0,
+                                            duration: AppMotion.resolveDuration(
+                                              context,
+                                              AppMotion.fast,
                                             ),
-                                        onPressed:
-                                            reviewReady &&
-                                                !busy &&
-                                                review == null
-                                            ? () {
-                                                unawaited(
-                                                  HapticFeedback.selectionClick(),
-                                                );
-                                                setState(() {
-                                                  _rating = star;
-                                                  _localRatingError = null;
-                                                });
-                                              }
-                                            : null,
-                                        icon: AnimatedScale(
-                                          scale: star == activeRating
-                                              ? 1.08
-                                              : 1.0,
-                                          duration: AppMotion.resolveDuration(
-                                            context,
-                                            AppMotion.fast,
-                                          ),
-                                          curve: AppMotion.easeOut,
-                                          child: AppIcon(
-                                            isSelected
-                                                ? AppIcons.starFilled
-                                                : AppIcons.star,
-                                            size: 34,
-                                            color: isSelected
-                                                ? context.semanticColors.rating
-                                                : colors.outlineVariant,
+                                            curve: AppMotion.easeOut,
+                                            child: AppIcon(
+                                              isSelected
+                                                  ? AppIcons.starFilled
+                                                  : AppIcons.star,
+                                              size: 34,
+                                              color: isSelected
+                                                  ? context
+                                                        .semanticColors
+                                                        .rating
+                                                  : colors.outlineVariant,
+                                            ),
                                           ),
                                         ),
-                                      ),
-                                    );
-                                  },
-                                ),
-                            ],
+                                      );
+                                    },
+                                  ),
+                              ],
+                            ),
                           ),
-                          if (state.isLoading ||
-                              state.isLoadingReview ||
-                              (!state.hasLoadedReview &&
-                                  state.reviewErrorMessage == null))
-                            const Padding(
-                              padding: EdgeInsets.only(top: AppSpacing.sm),
-                              child: Center(
-                                child: CircularProgressIndicator.adaptive(),
-                              ),
-                            )
+                          if (isLoadingReview)
+                            const SizedBox.shrink()
                           else if (state.reviewErrorMessage
                               case final reviewErrorMessage?) ...[
                             const SizedBox(height: AppSpacing.sm),

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:core_domain/core_domain.dart';
 import 'package:design_system/design_system.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -14,6 +16,7 @@ import 'package:passenger/src/features/home/home_routes.dart';
 import 'package:passenger/src/features/ride_history/presentation/bloc/ride_details/ride_details_cubit.dart';
 import 'package:passenger/src/features/ride_history/presentation/pages/trip_completion_page.dart';
 import 'package:passenger/src/features/ride_history/ride_history_routes.dart';
+import 'package:skeletonizer/skeletonizer.dart';
 
 class _TrackRepository extends Mock implements TrackRepository {}
 
@@ -99,6 +102,34 @@ void main() {
     );
     await tester.pumpAndSettle();
   }
+
+  testWidgets('shows the stars as a skeleton while the review loads', (
+    tester,
+  ) async {
+    final review = Completer<Result<DriverReview?, Failure>>();
+    when(() => profile.fetchMyRideReview('ride-1'))
+        .thenAnswer((_) => review.future);
+
+    await tester.pumpWidget(
+      MaterialApp.router(theme: AppTheme.main, routerConfig: router),
+    );
+    await tester.pump();
+    await tester.pump();
+
+    Skeletonizer stars() => tester.widget<Skeletonizer>(
+      find.byKey(const ValueKey<String>('passenger-review-stars')),
+    );
+    expect(stars().enabled, isTrue);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+
+    review.complete(const Ok<DriverReview?, Failure>(null));
+    await tester.pumpAndSettle();
+
+    expect(stars().enabled, isFalse);
+    await tester.tap(find.byTooltip('4 stars'));
+    await tester.pump();
+    expect(find.text('Comment (optional)'), findsOneWidget);
+  });
 
   testWidgets('completion has one finish action and no mandatory rating', (
     tester,
