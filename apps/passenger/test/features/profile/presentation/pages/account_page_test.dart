@@ -49,26 +49,34 @@ void main() {
     );
   }
 
-  testWidgets('shows progress only until account details are available', (
-    tester,
-  ) async {
-    final cachedProfile = profileCubit.state;
-    final states = StreamController<ProfileState>();
-    addTearDown(states.close);
-    whenListen(
-      profileCubit,
-      states.stream,
-      initialState: const ProfileState(isLoading: true),
-    );
+  testWidgets(
+    'shows a profile skeleton only until account details are available',
+    (tester) async {
+      final cachedProfile = profileCubit.state;
+      final states = StreamController<ProfileState>();
+      addTearDown(states.close);
+      whenListen(
+        profileCubit,
+        states.stream,
+        initialState: const ProfileState(isLoading: true),
+      );
 
-    await tester.pumpWidget(buildSubject());
-    expect(find.byType(LinearProgressIndicator), findsOneWidget);
+      await tester.pumpWidget(buildSubject());
+      expect(
+        find.byKey(const ValueKey<String>('passenger-account-profile-loading')),
+        findsOneWidget,
+      );
+      expect(find.byType(LinearProgressIndicator), findsNothing);
 
-    states.add(cachedProfile.copyWith(isLoading: true));
-    await tester.pump();
-    expect(find.text('Test Passenger'), findsOneWidget);
-    expect(find.byType(LinearProgressIndicator), findsNothing);
-  });
+      states.add(cachedProfile.copyWith(isLoading: true));
+      await tester.pump();
+      expect(find.text('Test Passenger'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey<String>('passenger-account-profile-loading')),
+        findsNothing,
+      );
+    },
+  );
 
   testWidgets('opens personal details from the profile card', (tester) async {
     await tester.pumpWidget(buildSubject());

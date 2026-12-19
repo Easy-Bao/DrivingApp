@@ -10,6 +10,7 @@ import 'package:passenger/src/features/profile/presentation/widgets/profile_avat
 import 'package:passenger/src/features/profile/profile_routes.dart';
 import 'package:passenger/src/features/saved_places/saved_places_routes.dart';
 import 'package:passenger/src/features/settings/settings_routes.dart';
+import 'package:skeletonizer/skeletonizer.dart';
 
 class AccountPage extends StatelessWidget {
   const AccountPage({super.key, this.onLogout});
@@ -61,21 +62,31 @@ class AccountPage extends StatelessWidget {
                           return Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              _AccountProfileCard(
-                                state: visibleState,
-                                sessionName: sessionName,
-                                onTap: isAuthenticated
-                                    ? () => unawaited(
-                                        const ProfileInfoRoute().push<void>(
-                                          context,
-                                        ),
-                                      )
-                                    : null,
-                              ),
-                              if (visibleState.isInitialLoading) ...[
-                                const SizedBox(height: AppSpacing.md),
-                                const LinearProgressIndicator(minHeight: 2),
-                              ],
+                              if (visibleState.isInitialLoading)
+                                const ExcludeSemantics(
+                                  child: Skeletonizer(
+                                    key: ValueKey<String>(
+                                      'passenger-account-profile-loading',
+                                    ),
+                                    child: _AccountProfileCard(
+                                      state: _loadingProfile,
+                                      sessionName: '',
+                                      onTap: null,
+                                    ),
+                                  ),
+                                )
+                              else
+                                _AccountProfileCard(
+                                  state: visibleState,
+                                  sessionName: sessionName,
+                                  onTap: isAuthenticated
+                                      ? () => unawaited(
+                                          const ProfileInfoRoute().push<void>(
+                                            context,
+                                          ),
+                                        )
+                                      : null,
+                                ),
                               if (isAuthenticated)
                                 if (visibleState.errorMessage
                                     case final errorMessage?) ...[
@@ -215,6 +226,11 @@ class AccountPage extends StatelessWidget {
     );
   }
 }
+
+const _loadingProfile = ProfileState(
+  name: 'Passenger Name',
+  phone: '09170000000',
+);
 
 class _AccountProfileCard extends StatelessWidget {
   const _AccountProfileCard({

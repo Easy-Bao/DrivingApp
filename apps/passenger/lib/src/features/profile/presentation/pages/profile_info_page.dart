@@ -17,6 +17,7 @@ import 'package:passenger/src/features/profile/presentation/profile_display.dart
 import 'package:passenger/src/features/profile/presentation/widgets/profile_avatar.dart';
 import 'package:passenger/src/features/profile/presentation/widgets/profile_info_sections.dart';
 import 'package:passenger/src/features/profile/presentation/widgets/profile_photo_viewer.dart';
+import 'package:skeletonizer/skeletonizer.dart';
 
 class ProfileInfoPage extends StatefulWidget {
   const ProfileInfoPage({super.key, this.pickPhoto});
@@ -36,6 +37,7 @@ class _ProfileInfoPageState extends State<ProfileInfoPage> {
   ];
 
   final _nameController = TextEditingController();
+  final _loadingNameController = TextEditingController(text: 'Passenger Name');
   final _avatarKey = GlobalKey();
 
   String _gender = 'Prefer not to say';
@@ -67,6 +69,7 @@ class _ProfileInfoPageState extends State<ProfileInfoPage> {
   @override
   void dispose() {
     _nameController.dispose();
+    _loadingNameController.dispose();
     super.dispose();
   }
 
@@ -447,10 +450,6 @@ class _ProfileInfoPageState extends State<ProfileInfoPage> {
                               builder: (context, profileState) => Column(
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
                                 children: [
-                                  if (profileState.isInitialLoading) ...[
-                                    const LinearProgressIndicator(minHeight: 2),
-                                    const SizedBox(height: AppSpacing.lg),
-                                  ],
                                   if (!_isSaving && !_isDirty)
                                     if (profileState.errorMessage
                                         case final errorMessage?) ...[
@@ -466,49 +465,24 @@ class _ProfileInfoPageState extends State<ProfileInfoPage> {
                                 ],
                               ),
                             ),
-                            ProfileInfoHero(
-                              avatarKey: _avatarKey,
-                              hidePhoto: _isViewingPhoto,
-                              initials: profileInitials(_displayedName),
-                              avatarPath: _avatarPath,
-                              avatar: _avatar,
-                              onPickPhoto: () => unawaited(_openPhotoActions()),
-                            ),
-                            const SizedBox(height: AppSpacing.xxxl),
-                            const ProfileInfoSectionHeader(title: 'Profile'),
-                            const SizedBox(height: AppSpacing.sm),
-                            ProfileInfoEditableCard(
-                              nameController: _nameController,
-                              nameError: _nameError,
-                              gender: _gender,
-                              genderOptions: _genderOptions,
-                              onGenderChanged: (gender) {
-                                setState(() {
-                                  _gender = gender;
-                                  _isDirty = _draftHasChanges;
-                                });
-                              },
-                            ),
-                            const SizedBox(height: AppSpacing.xxl),
-                            const ProfileInfoSectionHeader(title: 'Contact'),
-                            const SizedBox(height: AppSpacing.sm),
-                            ProfileInfoContactCard(
-                              phone: _phone,
-                              email: _email,
-                            ),
-                            const SizedBox(height: AppSpacing.sm),
-                            Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: AppSpacing.xs,
-                              ),
-                              child: Text(
-                                'Your mobile number and email are linked to '
-                                "your sign-in and can't be changed here.",
-                                style: context.textStyles.bodySmall?.copyWith(
-                                  color: colorScheme.onSurfaceVariant,
-                                  height: 1.4,
-                                ),
-                              ),
+                            BlocBuilder<ProfileCubit, ProfileState>(
+                              buildWhen: (previous, current) =>
+                                  previous.isInitialLoading !=
+                                  current.isInitialLoading,
+                              builder: (context, profileState) =>
+                                  profileState.isInitialLoading
+                                  ? ExcludeSemantics(
+                                      child: Skeletonizer(
+                                        key: const ValueKey<String>(
+                                          'passenger-profile-info-loading',
+                                        ),
+                                        child: _profileSections(
+                                          context,
+                                          loading: true,
+                                        ),
+                                      ),
+                                    )
+                                  : _profileSections(context, loading: false),
                             ),
                           ],
                         ),
@@ -521,6 +495,59 @@ class _ProfileInfoPageState extends State<ProfileInfoPage> {
           ),
         ),
       ),
+    );
+  }
+
+  Widget _profileSections(BuildContext context, {required bool loading}) {
+    final colorScheme = context.colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ProfileInfoHero(
+          avatarKey: loading ? null : _avatarKey,
+          hidePhoto: _isViewingPhoto,
+          initials: profileInitials(
+            loading ? _loadingNameController.text : _displayedName,
+          ),
+          avatarPath: loading ? '' : _avatarPath,
+          avatar: loading ? null : _avatar,
+          onPickPhoto: loading ? () {} : () => unawaited(_openPhotoActions()),
+        ),
+        const SizedBox(height: AppSpacing.xxxl),
+        const ProfileInfoSectionHeader(title: 'Profile'),
+        const SizedBox(height: AppSpacing.sm),
+        ProfileInfoEditableCard(
+          nameController: loading ? _loadingNameController : _nameController,
+          nameError: loading ? null : _nameError,
+          gender: _gender,
+          genderOptions: _genderOptions,
+          onGenderChanged: (gender) {
+            setState(() {
+              _gender = gender;
+              _isDirty = _draftHasChanges;
+            });
+          },
+        ),
+        const SizedBox(height: AppSpacing.xxl),
+        const ProfileInfoSectionHeader(title: 'Contact'),
+        const SizedBox(height: AppSpacing.sm),
+        ProfileInfoContactCard(
+          phone: loading ? '09170000000' : _phone,
+          email: loading ? 'passenger@example.com' : _email,
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
+          child: Text(
+            'Your mobile number and email are linked to '
+            "your sign-in and can't be changed here.",
+            style: context.textStyles.bodySmall?.copyWith(
+              color: colorScheme.onSurfaceVariant,
+              height: 1.4,
+            ),
+          ),
+        ),
+      ],
     );
   }
 

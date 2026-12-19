@@ -63,7 +63,7 @@ void main() {
     );
   }
 
-  testWidgets('keeps personal details visible without a refresh bar', (
+  testWidgets('shows a details skeleton only until the profile is available', (
     tester,
   ) async {
     final cachedProfile = profileCubit.state;
@@ -76,12 +76,19 @@ void main() {
     );
 
     await tester.pumpWidget(buildSubject());
-    expect(find.byType(LinearProgressIndicator), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey<String>('passenger-profile-info-loading')),
+      findsOneWidget,
+    );
+    expect(find.byType(LinearProgressIndicator), findsNothing);
 
     states.add(cachedProfile.copyWith(isLoading: true));
     await tester.pump();
     expect(find.text('Test Passenger'), findsWidgets);
-    expect(find.byType(LinearProgressIndicator), findsNothing);
+    expect(
+      find.byKey(const ValueKey<String>('passenger-profile-info-loading')),
+      findsNothing,
+    );
   });
 
   testWidgets('is editable immediately and reveals Save only after a change', (
