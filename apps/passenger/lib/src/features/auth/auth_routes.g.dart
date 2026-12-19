@@ -77,23 +77,28 @@ RouteBase get $signUpRoute => GoRouteData.$route(
 );
 
 mixin $SignUpRoute on GoRouteData {
-  static SignUpRoute _fromState(GoRouterState state) => const SignUpRoute();
+  static SignUpRoute _fromState(GoRouterState state) =>
+      SignUpRoute($extra: state.extra as GoogleSignUpDraft?);
+
+  SignUpRoute get _self => this as SignUpRoute;
 
   @override
   String get location => GoRouteData.$location('/auth/signup');
 
   @override
-  void go(BuildContext context) => context.go(location);
+  void go(BuildContext context) => context.go(location, extra: _self.$extra);
 
   @override
-  Future<T?> push<T>(BuildContext context) => context.push<T>(location);
+  Future<T?> push<T>(BuildContext context) =>
+      context.push<T>(location, extra: _self.$extra);
 
   @override
   void pushReplacement(BuildContext context) =>
-      context.pushReplacement(location);
+      context.pushReplacement(location, extra: _self.$extra);
 
   @override
-  void replace(BuildContext context) => context.replace(location);
+  void replace(BuildContext context) =>
+      context.replace(location, extra: _self.$extra);
 }
 
 RouteBase get $forgotPasswordRoute => GoRouteData.$route(

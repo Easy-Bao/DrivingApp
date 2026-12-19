@@ -2,6 +2,7 @@ import 'package:design_system/design_system.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:passenger/src/app/dependencies.dart';
+import 'package:passenger/src/features/auth/domain/entities/google_sign_in_outcome.dart';
 import 'package:passenger/src/features/auth/presentation/pages/forgot_password_page.dart';
 import 'package:passenger/src/features/auth/presentation/pages/reset_password_confirm_page.dart';
 import 'package:passenger/src/features/auth/presentation/pages/sign_in_page.dart';
@@ -79,7 +80,9 @@ class SignInRoute extends GoRouteData with $SignInRoute {
 
 @TypedGoRoute<SignUpRoute>(path: AuthRoutes.signupPath, name: AuthRoutes.signup)
 class SignUpRoute extends GoRouteData with $SignUpRoute {
-  const SignUpRoute();
+  const SignUpRoute({this.$extra});
+
+  final GoogleSignUpDraft? $extra;
 
   @override
   Page<void> buildPage(BuildContext context, GoRouterState state) =>
@@ -88,6 +91,7 @@ class SignUpRoute extends GoRouteData with $SignUpRoute {
         name: state.name,
         child: SignUpPage(
           signUpBloc: context.dependencies.auth.createSignUpBloc(),
+          googleDraft: $extra,
         ),
       );
 }

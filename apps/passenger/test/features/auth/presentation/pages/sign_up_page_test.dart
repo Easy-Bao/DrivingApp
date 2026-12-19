@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:passenger/src/features/auth/auth_routes.dart';
 import 'package:passenger/src/features/auth/domain/entities/auth_credentials.dart';
+import 'package:passenger/src/features/auth/domain/entities/google_sign_in_outcome.dart';
 import 'package:passenger/src/features/auth/domain/entities/session.dart';
 import 'package:passenger/src/features/auth/domain/entities/sign_up_result.dart';
 import 'package:passenger/src/features/auth/domain/repositories/auth_repository.dart';
@@ -245,5 +246,52 @@ void main() {
 
     expect(find.text('Passenger Home'), findsOneWidget);
     expect(find.byType(SnackBar), findsNothing);
+  });
+
+  testWidgets('finishes a Google account with only a mobile number', (
+    tester,
+  ) async {
+    final repository = _AuthRepository();
+    when(
+      () => repository.signInWithGoogle(
+        idToken: 'id-token',
+        name: 'Ana Cruz',
+        phone: '+639171234567',
+      ),
+    ).thenAnswer(
+      (_) async => const Err(
+        BusinessRuleFailure('This phone number is already registered.'),
+      ),
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.main,
+        home: SignUpPage(
+          signUpBloc: SignUpBloc(repository),
+          googleDraft: const GoogleSignUpDraft(
+            idToken: 'id-token',
+            email: 'ana@example.com',
+            name: 'Ana Cruz',
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Finish signing up'), findsOneWidget);
+    expect(find.text('Email'), findsNothing);
+    expect(find.text('Password'), findsNothing);
+    await tester.enterText(
+      find.byKey(const ValueKey<String>('passenger-signup-phone')),
+      '09171234567',
+    );
+    await tester.ensureVisible(find.byType(FilledButton));
+    await tester.tap(find.byType(FilledButton));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('This phone number is already registered.'),
+      findsOneWidget,
+    );
   });
 }

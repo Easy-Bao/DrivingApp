@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:foundation/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:passenger/src/features/auth/domain/entities/auth_credentials.dart';
+import 'package:passenger/src/features/auth/domain/entities/google_sign_in_outcome.dart';
 import 'package:passenger/src/features/auth/domain/entities/sign_up_result.dart';
 import 'package:passenger/src/features/auth/domain/repositories/auth_repository.dart';
 import 'package:passenger/src/features/auth/presentation/bloc/forgot_password/forgot_password_bloc.dart';
@@ -18,6 +19,13 @@ class _UnusedAuthRepository implements AuthRepository {
     required String email,
     required String password,
     bool rememberMe = false,
+  }) => Future.error(UnimplementedError());
+
+  @override
+  Future<Result<GoogleSignInOutcome, Failure>> signInWithGoogle({
+    required String idToken,
+    String? name,
+    String? phone,
   }) => Future.error(UnimplementedError());
 
   @override

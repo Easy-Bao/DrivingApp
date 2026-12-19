@@ -1,5 +1,6 @@
 import 'package:foundation/foundation.dart';
 import 'package:passenger/src/features/auth/domain/entities/auth_credentials.dart';
+import 'package:passenger/src/features/auth/domain/entities/google_sign_in_outcome.dart';
 import 'package:passenger/src/features/auth/domain/entities/sign_up_result.dart';
 
 abstract interface class AuthRepository {
@@ -7,6 +8,12 @@ abstract interface class AuthRepository {
     required String email,
     required String password,
     bool rememberMe = false,
+  });
+
+  Future<Result<GoogleSignInOutcome, Failure>> signInWithGoogle({
+    required String idToken,
+    String? name,
+    String? phone,
   });
 
   Future<Result<SignUpResult, Failure>> registerPassenger({

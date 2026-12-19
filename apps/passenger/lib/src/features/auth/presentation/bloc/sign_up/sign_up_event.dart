@@ -19,3 +19,16 @@ final class const SignUpSubmitted({
   @override
   List<Object?> get props => [name, email, phone, password];
 }
+
+final class const SignUpGoogleSubmitted({
+  required this.draft,
+  required this.name,
+  required this.phone,
+}) extends SignUpEvent {
+  final GoogleSignUpDraft draft;
+  final String name;
+  final String phone;
+
+  @override
+  List<Object?> get props => [draft, name, phone];
+}

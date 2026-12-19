@@ -87,6 +87,12 @@ class _SigninPageContentState extends State<_SigninPageContent> {
     );
   }
 
+  void _signInWithGoogle(BuildContext context) {
+    _dismissedError = null;
+    FocusScope.of(context).unfocus();
+    BlocProvider.of<SignInBloc>(context).add(const SignInWithGoogleRequested());
+  }
+
   @override
   Widget build(BuildContext context) {
     return BlocConsumer<SignInBloc, SignInState>(
@@ -100,6 +106,8 @@ class _SigninPageContentState extends State<_SigninPageContent> {
             ),
           );
           const HomeRoute().go(context);
+        } else if (state is SignInGoogleProfileNeeded) {
+          unawaited(SignUpRoute($extra: state.draft).push<void>(context));
         } else if (state is SignInNeedsVerification) {
           unawaited(
             VerifyOtpRoute($extra: VerifyOtpRouteExtra(email: state.email))
@@ -109,6 +117,7 @@ class _SigninPageContentState extends State<_SigninPageContent> {
       },
       builder: (context, state) {
         final isLoading = state is SignInLoading;
+        final isGoogleLoading = state is SignInLoading && state.viaGoogle;
         return AppAuthLayout(
           onBack: () => const HomeRoute().go(context),
           title: 'Sign in to EasyRide',
@@ -228,7 +237,7 @@ class _SigninPageContentState extends State<_SigninPageContent> {
             const SizedBox(height: AppSpacing.lg),
             FilledButton(
               onPressed: isLoading ? null : () => _submitSignIn(context),
-              child: isLoading
+              child: isLoading && !isGoogleLoading
                   ? SizedBox(
                       width: 20,
                       height: 20,
@@ -239,6 +248,12 @@ class _SigninPageContentState extends State<_SigninPageContent> {
                       ),
                     )
                   : const Text('Sign in'),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            GoogleSignInButton(
+              key: const ValueKey<String>('passenger-signin-google'),
+              isLoading: isGoogleLoading,
+              onPressed: isLoading ? null : () => _signInWithGoogle(context),
             ),
             const SizedBox(height: AppSpacing.lg),
             Wrap(
