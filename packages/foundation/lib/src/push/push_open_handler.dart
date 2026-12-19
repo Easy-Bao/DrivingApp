@@ -13,8 +13,8 @@ final class PushOpenHandler {
 
   Future<void> start(PushOpenCallback onOpened) async {
     await stop();
-    _subscription = _messaging.openedData.listen(onOpened);
     try {
+      _subscription = _messaging.openedData.listen(onOpened);
       final initial = await _messaging.initialOpenedData();
       if (initial != null && initial.isNotEmpty) onOpened(initial);
     } catch (error, stackTrace) {

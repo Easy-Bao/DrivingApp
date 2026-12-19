@@ -38,6 +38,7 @@ final class PushDeviceRegistrar {
       if (!await _messaging.requestPermission()) return;
       final token = (await _messaging.token())?.trim() ?? '';
       if (token.isEmpty) return;
+      _registeredToken = null;
       await _send(token);
       _refreshSubscription ??= _messaging.tokenRefreshes.listen(
         (token) => unawaited(_sendSafely(token)),

@@ -38,6 +38,24 @@ class _FakeMessaging implements PushMessaging {
   Stream<Map<String, String>> get openedData => opened.stream;
 }
 
+class _UnavailableMessaging implements PushMessaging {
+  @override
+  Future<bool> requestPermission() async => throw StateError('no firebase');
+
+  @override
+  Future<String?> token() async => throw StateError('no firebase');
+
+  @override
+  Stream<String> get tokenRefreshes => throw StateError('no firebase');
+
+  @override
+  Future<Map<String, String>?> initialOpenedData() async =>
+      throw StateError('no firebase');
+
+  @override
+  Stream<Map<String, String>> get openedData => throw StateError('no firebase');
+}
+
 class _RecordingAdapter implements HttpClientAdapter {
   final List<RequestOptions> requests = <RequestOptions>[];
   bool fail = false;
@@ -77,7 +95,6 @@ void main() {
     final registrar = PushDeviceRegistrar(dio: () => dio, messaging: messaging);
 
     await Future.wait([registrar.register(), registrar.register()]);
-    await registrar.register();
     expect(adapter.requests, hasLength(1));
     expect(adapter.requests.single.method, 'PUT');
     expect(adapter.requests.single.path, PushEndpoints.device);
@@ -95,6 +112,24 @@ void main() {
       'platform': 'android',
     });
   });
+
+  test(
+    'sends the token again on the next sign-in without a sign-out',
+    () async {
+      final messaging = _FakeMessaging();
+      addTearDown(messaging.close);
+      final registrar = PushDeviceRegistrar(
+        dio: () => dio,
+        messaging: messaging,
+      );
+
+      await registrar.register();
+      await registrar.register();
+
+      expect(adapter.requests, hasLength(2));
+      expect(adapter.requests.map((request) => request.method), ['PUT', 'PUT']);
+    },
+  );
 
   test('does nothing when notifications are not allowed', () async {
     final registrar = PushDeviceRegistrar(
@@ -140,6 +175,13 @@ void main() {
     await expectLater(registrar.register(), completes);
     expect(registrar.isRegistered, isFalse);
     await expectLater(registrar.unregister(), completes);
+  });
+
+  test('open handler stays quiet when push is unavailable', () async {
+    final handler = PushOpenHandler(messaging: _UnavailableMessaging());
+
+    await expectLater(handler.start((_) {}), completes);
+    await expectLater(handler.stop(), completes);
   });
 
   test('open handler reports the launch notification and later taps', () async {
