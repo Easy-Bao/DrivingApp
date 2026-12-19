@@ -1,6 +1,7 @@
 import 'package:chat/src/presentation/bloc/chat_state.dart';
 import 'package:design_system/design_system.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:skeletonizer/skeletonizer.dart';
 
 class const ChatConnectionErrorBanner({
   super.key,
@@ -39,13 +40,7 @@ class const ChatEmptyState({
   Widget build(BuildContext context) {
     final colors = context.colorScheme;
     if (state.isConnecting || state.isLoadingHistory) {
-      return Center(
-        child: CircularProgressIndicator(
-          strokeWidth: 2,
-          color: colors.onSurface,
-          semanticsLabel: 'Loading messages',
-        ),
-      );
+      return const ChatMessagesSkeleton();
     }
     if (!state.isAccessDenied &&
         state.errorMessage != null &&
@@ -86,6 +81,56 @@ class const ChatEmptyState({
         'No messages yet',
         style: context.textStyles.bodyMedium?.copyWith(
           color: colors.onSurfaceVariant,
+        ),
+      ),
+    );
+  }
+}
+
+class const ChatMessagesSkeleton({super.key}) extends StatelessWidget {
+  static const _bubbles = <(bool, double, double)>[
+    (false, 0.62, 44),
+    (true, 0.48, 40),
+    (false, 0.4, 40),
+    (true, 0.66, 60),
+    (false, 0.54, 44),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      label: 'Loading messages',
+      child: ExcludeSemantics(
+        child: LayoutBuilder(
+          builder: (context, constraints) => Skeletonizer.zone(
+            key: const ValueKey<String>('chat-messages-loading-skeleton'),
+            child: ListView(
+              reverse: true,
+              physics: const NeverScrollableScrollPhysics(),
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.lg,
+                vertical: AppSpacing.md,
+              ),
+              children: [
+                for (final (outgoing, widthFactor, height) in _bubbles)
+                  Padding(
+                    padding: const EdgeInsets.only(top: AppSpacing.sm),
+                    child: Align(
+                      alignment: outgoing
+                          ? Alignment.centerRight
+                          : Alignment.centerLeft,
+                      child: Bone(
+                        width: constraints.maxWidth * widthFactor,
+                        height: height,
+                        borderRadius: const BorderRadius.all(
+                          Radius.circular(AppRadius.lg),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
         ),
       ),
     );
