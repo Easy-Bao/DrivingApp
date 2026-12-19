@@ -36,7 +36,7 @@ func (reader *StatsReader) Drivers(
 	}
 	cursorAt, cursorID := listCursorParams(query)
 	rows, err := reader.queries.ListAdminDrivers(ctx, databasepostgres.ListAdminDriversParams{
-		OnlineSince: pgtype.Timestamptz{Time: onlineSince, Valid: true},
+		OnlineSince: pgutil.ToTimestamptz(onlineSince),
 		CursorAt:    cursorAt,
 		CursorID:    cursorID,
 		Search:      query.SearchPattern(),
@@ -157,14 +157,14 @@ func (reader *StatsReader) Suspend(
 	if err := queries.RecordUserSuspension(ctx, databasepostgres.RecordUserSuspensionParams{
 		UserID:      id,
 		Reason:      reason,
-		SuspendedAt: pgtype.Timestamptz{Time: at, Valid: true},
+		SuspendedAt: pgutil.ToTimestamptz(at),
 		SuspendedBy: suspendedBy,
 	}); err != nil {
 		return fmt.Errorf("record suspension: %w", err)
 	}
 	if err := queries.RevokeUserRefreshSessions(ctx, databasepostgres.RevokeUserRefreshSessionsParams{
 		UserID:    id,
-		RevokedAt: pgtype.Timestamptz{Time: at, Valid: true},
+		RevokedAt: pgutil.ToTimestamptz(at),
 	}); err != nil {
 		return fmt.Errorf("end sessions of suspended account: %w", err)
 	}

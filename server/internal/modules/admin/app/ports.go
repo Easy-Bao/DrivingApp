@@ -2,9 +2,12 @@ package app
 
 import (
 	"context"
+	"errors"
 
 	"github.com/Easy-Bao/DrivingApp/server/internal/modules/admin/domain"
 )
+
+var errStoreNotConfigured = errors.New("admin store is not configured")
 
 type StatsReader interface {
 	Stats(ctx context.Context) (domain.Stats, error)

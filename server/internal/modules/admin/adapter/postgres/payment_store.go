@@ -101,7 +101,7 @@ func (reader *StatsReader) ResolveSettlement(
 		Resolution:   resolution,
 		Note:         note,
 		ReviewedBy:   reviewedBy,
-		ReviewedAt:   pgtype.Timestamptz{Time: at, Valid: true},
+		ReviewedAt:   pgutil.ToTimestamptz(at),
 		SettlementID: dbSettlementID,
 	})
 	if err == nil {

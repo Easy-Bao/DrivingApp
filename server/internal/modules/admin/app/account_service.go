@@ -23,6 +23,9 @@ func NewAccountService(store AccountStore) *AccountService {
 }
 
 func (service *AccountService) Current(ctx context.Context, id int) (domain.Account, error) {
+	if service == nil || service.store == nil {
+		return domain.Account{}, fmt.Errorf("read admin account: %w", errStoreNotConfigured)
+	}
 	if id <= 0 {
 		return domain.Account{}, domain.ErrAccountNotFound
 	}
@@ -34,6 +37,9 @@ func (service *AccountService) Current(ctx context.Context, id int) (domain.Acco
 }
 
 func (service *AccountService) Rename(ctx context.Context, id int, rawName string) (domain.Account, error) {
+	if service == nil || service.store == nil {
+		return domain.Account{}, fmt.Errorf("rename admin account: %w", errStoreNotConfigured)
+	}
 	if id <= 0 {
 		return domain.Account{}, domain.ErrAccountNotFound
 	}

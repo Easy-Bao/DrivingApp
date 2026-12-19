@@ -42,6 +42,36 @@ type settlementResolutionRequest struct {
 	Note       string `json:"note"`
 }
 
+type walletLedgerEntryResponse struct {
+	ID               int    `json:"id"`
+	DriverID         int    `json:"driver_id"`
+	DriverName       string `json:"driver_name"`
+	RideID           int    `json:"ride_id"`
+	Reference        string `json:"reference"`
+	Amount           int64  `json:"amount"`
+	CommissionAmount int64  `json:"commission_amount"`
+	Kind             string `json:"kind"`
+	CreatedAt        string `json:"created_at"`
+}
+
+type driverEarningsResponse struct {
+	DriverID          int        `json:"driver_id"`
+	Name              string     `json:"name"`
+	Phone             string     `json:"phone"`
+	PlateNumber       string     `json:"plate_number"`
+	AccountStatus     string     `json:"account_status"`
+	Balance           int64      `json:"balance"`
+	BalanceUpdatedAt  *time.Time `json:"balance_updated_at"`
+	CompletedTrips    int64      `json:"completed_trips"`
+	PaidTrips         int64      `json:"paid_trips"`
+	GrossPaid         int64      `json:"gross_paid"`
+	CommissionPaid    int64      `json:"commission_paid"`
+	PayoutPaid        int64      `json:"payout_paid"`
+	UnconfirmedTrips  int64      `json:"unconfirmed_trips"`
+	UnconfirmedAmount int64      `json:"unconfirmed_amount"`
+	LastTripAt        *time.Time `json:"last_trip_at"`
+}
+
 func newSettlement(settlement domain.Settlement) settlementResponse {
 	return settlementResponse{
 		ID:                 settlement.ID,
@@ -148,7 +178,7 @@ func (handler *Handler) ResolveSettlement(w http.ResponseWriter, r *http.Request
 		return
 	}
 	var payload settlementResolutionRequest
-	if sharedrequest.DecodeJSONV2(w, r, &payload, maxSafetyPayloadBytes) != nil {
+	if sharedrequest.DecodeJSONV2(w, r, &payload, maxReviewPayloadBytes) != nil {
 		response.Error(w, http.StatusBadRequest, "invalid resolution payload")
 		return
 	}
@@ -172,17 +202,17 @@ func (handler *Handler) WalletLedger(w http.ResponseWriter, r *http.Request) {
 		writePaymentError(w, err)
 		return
 	}
-	writeListPage(w, page, func(entry domain.WalletLedgerEntry) map[string]any {
-		return map[string]any{
-			"id":                entry.ID,
-			"driver_id":         entry.DriverID,
-			"driver_name":       entry.DriverName,
-			"ride_id":           entry.RideID,
-			"reference":         entry.Reference,
-			"amount":            entry.Amount,
-			"commission_amount": entry.CommissionAmount,
-			"kind":              entry.Kind,
-			"created_at":        entry.CreatedAt.UTC().Format(time.RFC3339),
+	writeListPage(w, page, func(entry domain.WalletLedgerEntry) walletLedgerEntryResponse {
+		return walletLedgerEntryResponse{
+			ID:               entry.ID,
+			DriverID:         entry.DriverID,
+			DriverName:       entry.DriverName,
+			RideID:           entry.RideID,
+			Reference:        entry.Reference,
+			Amount:           entry.Amount,
+			CommissionAmount: entry.CommissionAmount,
+			Kind:             entry.Kind,
+			CreatedAt:        entry.CreatedAt.UTC().Format(time.RFC3339),
 		}
 	})
 }
@@ -196,24 +226,24 @@ func (handler *Handler) DriverEarnings(w http.ResponseWriter, r *http.Request) {
 		writePaymentError(w, err)
 		return
 	}
-	items := make([]map[string]any, 0, len(earnings))
+	items := make([]driverEarningsResponse, 0, len(earnings))
 	for _, row := range earnings {
-		items = append(items, map[string]any{
-			"driver_id":          row.DriverID,
-			"name":               row.Name,
-			"phone":              row.Phone,
-			"plate_number":       row.PlateNumber,
-			"account_status":     row.AccountStatus,
-			"balance":            row.Balance,
-			"balance_updated_at": row.BalanceUpdatedAt,
-			"completed_trips":    row.CompletedTrips,
-			"paid_trips":         row.PaidTrips,
-			"gross_paid":         row.GrossPaid,
-			"commission_paid":    row.CommissionPaid,
-			"payout_paid":        row.PayoutPaid,
-			"unconfirmed_trips":  row.UnconfirmedTrips,
-			"unconfirmed_amount": row.UnconfirmedAmount,
-			"last_trip_at":       row.LastTripAt,
+		items = append(items, driverEarningsResponse{
+			DriverID:          row.DriverID,
+			Name:              row.Name,
+			Phone:             row.Phone,
+			PlateNumber:       row.PlateNumber,
+			AccountStatus:     row.AccountStatus,
+			Balance:           row.Balance,
+			BalanceUpdatedAt:  row.BalanceUpdatedAt,
+			CompletedTrips:    row.CompletedTrips,
+			PaidTrips:         row.PaidTrips,
+			GrossPaid:         row.GrossPaid,
+			CommissionPaid:    row.CommissionPaid,
+			PayoutPaid:        row.PayoutPaid,
+			UnconfirmedTrips:  row.UnconfirmedTrips,
+			UnconfirmedAmount: row.UnconfirmedAmount,
+			LastTripAt:        row.LastTripAt,
 		})
 	}
 	response.JSON(w, http.StatusOK, map[string]any{"items": items, "has_more": hasMore})

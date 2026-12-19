@@ -39,6 +39,9 @@ func (service *SafetyService) ReviewCancellation(
 	rawResponsibility string,
 	rawNote string,
 ) error {
+	if service == nil || service.store == nil {
+		return fmt.Errorf("review cancellation: %w", errStoreNotConfigured)
+	}
 	if rideID <= 0 {
 		return domain.ErrTripNotFound
 	}
@@ -53,14 +56,15 @@ func (service *SafetyService) ReviewCancellation(
 }
 
 func (service *SafetyService) SafetyReports(ctx context.Context) ([]domain.SafetyReport, bool, error) {
+	if service == nil || service.store == nil {
+		return nil, false, fmt.Errorf("list safety reports: %w", errStoreNotConfigured)
+	}
 	reports, err := service.store.SafetyReports(ctx, SafetyListLimit+1)
 	if err != nil {
 		return nil, false, fmt.Errorf("list safety reports: %w", err)
 	}
-	if len(reports) > SafetyListLimit {
-		return reports[:SafetyListLimit], true, nil
-	}
-	return reports, false, nil
+	items, more := trimPage(reports, SafetyListLimit)
+	return items, more, nil
 }
 
 func (service *SafetyService) ReviewSafetyReport(
@@ -70,6 +74,9 @@ func (service *SafetyService) ReviewSafetyReport(
 	rawStatus string,
 	rawNote string,
 ) error {
+	if service == nil || service.store == nil {
+		return fmt.Errorf("review safety report: %w", errStoreNotConfigured)
+	}
 	if reportID <= 0 {
 		return domain.ErrSafetyReportNotFound
 	}
@@ -84,14 +91,15 @@ func (service *SafetyService) ReviewSafetyReport(
 }
 
 func (service *SafetyService) EmergencyStops(ctx context.Context) ([]domain.EmergencyStop, bool, error) {
+	if service == nil || service.store == nil {
+		return nil, false, fmt.Errorf("list emergency stops: %w", errStoreNotConfigured)
+	}
 	stops, err := service.store.EmergencyStops(ctx, SafetyListLimit+1)
 	if err != nil {
 		return nil, false, fmt.Errorf("list emergency stops: %w", err)
 	}
-	if len(stops) > SafetyListLimit {
-		return stops[:SafetyListLimit], true, nil
-	}
-	return stops, false, nil
+	items, more := trimPage(stops, SafetyListLimit)
+	return items, more, nil
 }
 
 func (service *SafetyService) ResolveEmergencyStop(
@@ -100,6 +108,9 @@ func (service *SafetyService) ResolveEmergencyStop(
 	adminID int,
 	rawSummary string,
 ) error {
+	if service == nil || service.store == nil {
+		return fmt.Errorf("resolve emergency stop: %w", errStoreNotConfigured)
+	}
 	if eventID <= 0 {
 		return domain.ErrEmergencyNotFound
 	}

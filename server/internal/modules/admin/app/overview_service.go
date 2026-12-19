@@ -80,6 +80,9 @@ func planOverview(selected domain.OverviewRange, now time.Time, location *time.L
 }
 
 func (service *OverviewService) Overview(ctx context.Context, selected domain.OverviewRange) (domain.Overview, error) {
+	if service == nil || service.reader == nil {
+		return domain.Overview{}, fmt.Errorf("read overview: %w", errStoreNotConfigured)
+	}
 	now := service.now()
 	plan := planOverview(selected, now, service.location)
 	current, err := service.reader.OverviewTotals(ctx, plan.current)

@@ -14,7 +14,6 @@ import (
 	"github.com/Easy-Bao/DrivingApp/server/internal/platform/database/pgutil"
 	databasepostgres "github.com/Easy-Bao/DrivingApp/server/internal/platform/database/sqlc"
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgtype"
 )
 
 var _ adminapp.SafetyStore = (*StatsReader)(nil)
@@ -173,7 +172,7 @@ func (reader *StatsReader) ReviewSafetyReport(
 		ReportID:   dbReportID,
 		Note:       note,
 		ReviewedBy: reviewedBy,
-		ReviewedAt: pgtype.Timestamptz{Time: at, Valid: true},
+		ReviewedAt: pgutil.ToTimestamptz(at),
 	}); err != nil {
 		return fmt.Errorf("record safety review: %w", err)
 	}
@@ -234,7 +233,7 @@ func (reader *StatsReader) ResolveEmergencyStop(
 	_, err = reader.queries.ResolveEmergencyStop(ctx, databasepostgres.ResolveEmergencyStopParams{
 		Summary:    summary,
 		ResolvedBy: resolvedBy,
-		ResolvedAt: pgtype.Timestamptz{Time: at, Valid: true},
+		ResolvedAt: pgutil.ToTimestamptz(at),
 		EventID:    eventID,
 	})
 	if err == nil {

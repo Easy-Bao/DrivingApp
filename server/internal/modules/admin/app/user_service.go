@@ -26,15 +26,23 @@ type AccessRevoker interface {
 type UserService struct {
 	store   UserStore
 	revoker AccessRevoker
+	logger  *slog.Logger
 	now     func() time.Time
 }
 
 func NewUserService(store UserStore) *UserService {
-	return &UserService{store: store, now: time.Now}
+	return &UserService{store: store, logger: slog.Default(), now: time.Now}
 }
 
 func (service *UserService) WithAccessRevoker(revoker AccessRevoker) *UserService {
 	service.revoker = revoker
+	return service
+}
+
+func (service *UserService) WithLogger(logger *slog.Logger) *UserService {
+	if logger != nil {
+		service.logger = logger
+	}
 	return service
 }
 
@@ -43,10 +51,20 @@ func (service *UserService) WithClock(now func() time.Time) *UserService {
 	return service
 }
 
+func (service *UserService) log() *slog.Logger {
+	if service != nil && service.logger != nil {
+		return service.logger
+	}
+	return slog.Default()
+}
+
 func (service *UserService) Drivers(
 	ctx context.Context,
 	query domain.ListQuery,
 ) (domain.ListPage[domain.ManagedDriver], error) {
+	if service == nil || service.store == nil {
+		return domain.ListPage[domain.ManagedDriver]{}, fmt.Errorf("list drivers: %w", errStoreNotConfigured)
+	}
 	drivers, err := service.store.Drivers(ctx, service.now().Add(-onlineDriverWindow), query, UserListLimit+1)
 	if err != nil {
 		return domain.ListPage[domain.ManagedDriver]{}, fmt.Errorf("list drivers: %w", err)
@@ -60,6 +78,9 @@ func (service *UserService) Riders(
 	ctx context.Context,
 	query domain.ListQuery,
 ) (domain.ListPage[domain.ManagedRider], error) {
+	if service == nil || service.store == nil {
+		return domain.ListPage[domain.ManagedRider]{}, fmt.Errorf("list riders: %w", errStoreNotConfigured)
+	}
 	riders, err := service.store.Riders(ctx, query, UserListLimit+1)
 	if err != nil {
 		return domain.ListPage[domain.ManagedRider]{}, fmt.Errorf("list riders: %w", err)
@@ -76,6 +97,9 @@ func (service *UserService) Suspend(
 	adminID int,
 	rawReason string,
 ) error {
+	if service == nil || service.store == nil {
+		return fmt.Errorf("suspend user: %w", errStoreNotConfigured)
+	}
 	if !role.Valid() {
 		return domain.ErrUnsupportedManagedAccount
 	}
@@ -94,13 +118,16 @@ func (service *UserService) Suspend(
 	}
 	if service.revoker != nil {
 		if err := service.revoker.RevokeSubject(ctx, strconv.Itoa(userID)); err != nil {
-			slog.WarnContext(ctx, "end access of suspended account failed", "user_id", userID, "error", err)
+			service.log().WarnContext(ctx, "end access of suspended account failed", "user_id", userID, "error", err)
 		}
 	}
 	return nil
 }
 
 func (service *UserService) Reactivate(ctx context.Context, role domain.ManagedRole, userID int) error {
+	if service == nil || service.store == nil {
+		return fmt.Errorf("reactivate user: %w", errStoreNotConfigured)
+	}
 	if !role.Valid() {
 		return domain.ErrUnsupportedManagedAccount
 	}

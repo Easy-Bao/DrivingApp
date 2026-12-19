@@ -29,6 +29,9 @@ func (service *ReviewService) Reviews(
 	ctx context.Context,
 	query domain.ListQuery,
 ) (domain.ListPage[domain.ManagedReview], error) {
+	if service == nil || service.store == nil {
+		return domain.ListPage[domain.ManagedReview]{}, fmt.Errorf("list reviews: %w", errStoreNotConfigured)
+	}
 	reviews, err := service.store.Reviews(ctx, query, ReviewListLimit+1)
 	if err != nil {
 		return domain.ListPage[domain.ManagedReview]{}, fmt.Errorf("list reviews: %w", err)
@@ -39,6 +42,9 @@ func (service *ReviewService) Reviews(
 }
 
 func (service *ReviewService) HideComment(ctx context.Context, reviewID, adminID int, rawReason string) error {
+	if service == nil || service.store == nil {
+		return fmt.Errorf("hide review comment: %w", errStoreNotConfigured)
+	}
 	if reviewID <= 0 {
 		return domain.ErrReviewNotFound
 	}
@@ -53,6 +59,9 @@ func (service *ReviewService) HideComment(ctx context.Context, reviewID, adminID
 }
 
 func (service *ReviewService) RestoreComment(ctx context.Context, reviewID int) error {
+	if service == nil || service.store == nil {
+		return fmt.Errorf("restore review comment: %w", errStoreNotConfigured)
+	}
 	if reviewID <= 0 {
 		return domain.ErrReviewNotFound
 	}

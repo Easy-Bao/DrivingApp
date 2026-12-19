@@ -13,8 +13,6 @@ import (
 	"github.com/Easy-Bao/DrivingApp/server/internal/platform/httpx/response"
 )
 
-const maxAccountPayloadBytes = 4 << 10
-
 type operatorResponse struct {
 	ID           int        `json:"id"`
 	Name         string     `json:"name"`
@@ -69,9 +67,8 @@ func (handler *Handler) Operators(w http.ResponseWriter, r *http.Request) {
 		response.Error(w, http.StatusInternalServerError, "Operators are temporarily unavailable.")
 		return
 	}
-	principal, ok := middleware.PrincipalFromRequest(r)
+	adminID, ok := handler.adminPrincipal(w, r)
 	if !ok {
-		response.Error(w, http.StatusUnauthorized, "Your session has expired. Please sign in again to continue.")
 		return
 	}
 	operators, hasMore, err := handler.operators.Operators(r.Context())
@@ -89,7 +86,7 @@ func (handler *Handler) Operators(w http.ResponseWriter, r *http.Request) {
 			JoinedAt:         operator.JoinedAt.UTC().Format(time.RFC3339),
 			LastActiveAt:     operator.LastActiveAt,
 			ActionCount:      operator.ActionCount,
-			IsYou:            operator.ID == principal.UserID,
+			IsYou:            operator.ID == adminID,
 			standingResponse: newStanding(operator.Standing),
 		})
 	}
@@ -140,7 +137,7 @@ func (handler *Handler) UpdateMe(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var payload renameRequest
-	if sharedrequest.DecodeJSONV2(w, r, &payload, maxAccountPayloadBytes) != nil {
+	if sharedrequest.DecodeJSONV2(w, r, &payload, maxSmallPayloadBytes) != nil {
 		response.Error(w, http.StatusBadRequest, "invalid account payload")
 		return
 	}

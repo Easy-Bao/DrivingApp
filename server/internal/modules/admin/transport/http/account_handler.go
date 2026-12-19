@@ -6,7 +6,6 @@ import (
 	"time"
 
 	"github.com/Easy-Bao/DrivingApp/server/internal/modules/admin/domain"
-	"github.com/Easy-Bao/DrivingApp/server/internal/platform/httpx/middleware"
 	"github.com/Easy-Bao/DrivingApp/server/internal/platform/httpx/response"
 )
 
@@ -35,16 +34,15 @@ func newAccountResponse(account domain.Account) accountResponse {
 }
 
 func (handler *Handler) Me(w http.ResponseWriter, r *http.Request) {
-	principal, ok := middleware.PrincipalFromRequest(r)
+	adminID, ok := handler.adminPrincipal(w, r)
 	if !ok {
-		response.Error(w, http.StatusUnauthorized, "Your session has expired. Please sign in again to continue.")
 		return
 	}
 	if handler == nil || handler.accounts == nil {
 		response.Error(w, http.StatusInternalServerError, "Your account is temporarily unavailable.")
 		return
 	}
-	account, err := handler.accounts.Current(r.Context(), principal.UserID)
+	account, err := handler.accounts.Current(r.Context(), adminID)
 	if errors.Is(err, domain.ErrAccountNotFound) {
 		response.Error(w, http.StatusUnauthorized, "Your session has expired. Please sign in again to continue.")
 		return

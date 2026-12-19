@@ -46,6 +46,9 @@ func (service *ReportService) Report(
 	kind domain.ReportKind,
 	reportRange domain.ReportRange,
 ) (domain.Report, error) {
+	if service == nil || service.store == nil {
+		return domain.Report{}, fmt.Errorf("build %s report: %w", kind, errStoreNotConfigured)
+	}
 	now := service.now()
 	start, end := reportRange.Bounds(now, service.location)
 	window := domain.ReportWindow{Range: reportRange, Start: start, End: end, Timezone: service.location.String()}

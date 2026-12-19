@@ -35,6 +35,9 @@ func (service *TripService) Trips(
 	view domain.TripView,
 	query domain.ListQuery,
 ) (domain.ListPage[domain.Trip], error) {
+	if service == nil || service.reader == nil {
+		return domain.ListPage[domain.Trip]{}, fmt.Errorf("list trips: %w", errStoreNotConfigured)
+	}
 	trips, err := service.reader.Trips(ctx, view, 0, query, TripListLimit+1)
 	if err != nil {
 		return domain.ListPage[domain.Trip]{}, fmt.Errorf("list trips: %w", err)
@@ -45,6 +48,9 @@ func (service *TripService) Trips(
 }
 
 func (service *TripService) Trip(ctx context.Context, rideID int) (domain.TripDetail, error) {
+	if service == nil || service.reader == nil {
+		return domain.TripDetail{}, fmt.Errorf("load trip: %w", errStoreNotConfigured)
+	}
 	if rideID <= 0 {
 		return domain.TripDetail{}, domain.ErrTripNotFound
 	}
@@ -66,12 +72,13 @@ func (service *TripService) BidSessions(
 	ctx context.Context,
 	view domain.BidSessionView,
 ) ([]domain.BidSession, bool, error) {
+	if service == nil || service.reader == nil {
+		return nil, false, fmt.Errorf("list bid sessions: %w", errStoreNotConfigured)
+	}
 	sessions, err := service.reader.BidSessions(ctx, view, service.now(), TripListLimit+1)
 	if err != nil {
 		return nil, false, fmt.Errorf("list bid sessions: %w", err)
 	}
-	if len(sessions) > TripListLimit {
-		return sessions[:TripListLimit], true, nil
-	}
-	return sessions, false, nil
+	items, more := trimPage(sessions, TripListLimit)
+	return items, more, nil
 }

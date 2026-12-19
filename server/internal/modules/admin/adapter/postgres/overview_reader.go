@@ -7,23 +7,19 @@ import (
 
 	adminapp "github.com/Easy-Bao/DrivingApp/server/internal/modules/admin/app"
 	"github.com/Easy-Bao/DrivingApp/server/internal/modules/admin/domain"
+	"github.com/Easy-Bao/DrivingApp/server/internal/platform/database/pgutil"
 	databasepostgres "github.com/Easy-Bao/DrivingApp/server/internal/platform/database/sqlc"
-	"github.com/jackc/pgx/v5/pgtype"
 )
 
 var _ adminapp.OverviewReader = (*StatsReader)(nil)
-
-func timestamptz(at time.Time) pgtype.Timestamptz {
-	return pgtype.Timestamptz{Time: at, Valid: true}
-}
 
 func (reader *StatsReader) OverviewTotals(ctx context.Context, period domain.Period) (domain.OverviewTotals, error) {
 	if err := reader.validate(); err != nil {
 		return domain.OverviewTotals{}, err
 	}
 	row, err := reader.queries.GetAdminOverviewTotals(ctx, databasepostgres.GetAdminOverviewTotalsParams{
-		PeriodStart: timestamptz(period.Start),
-		PeriodEnd:   timestamptz(period.End),
+		PeriodStart: pgutil.ToTimestamptz(period.Start),
+		PeriodEnd:   pgutil.ToTimestamptz(period.End),
 	})
 	if err != nil {
 		return domain.OverviewTotals{}, fmt.Errorf("read overview totals: %w", err)
@@ -49,8 +45,8 @@ func (reader *StatsReader) OverviewBuckets(
 		return nil, err
 	}
 	rows, err := reader.queries.ListAdminOverviewBuckets(ctx, databasepostgres.ListAdminOverviewBucketsParams{
-		PeriodStart:   timestamptz(period.Start),
-		PeriodEnd:     timestamptz(period.End),
+		PeriodStart:   pgutil.ToTimestamptz(period.Start),
+		PeriodEnd:     pgutil.ToTimestamptz(period.End),
 		BucketSeconds: bucket.Seconds(),
 	})
 	if err != nil {
@@ -71,7 +67,7 @@ func (reader *StatsReader) LiveCounts(ctx context.Context, onlineSince time.Time
 	if err := reader.validate(); err != nil {
 		return domain.LiveCounts{}, err
 	}
-	row, err := reader.queries.GetAdminLiveCounts(ctx, timestamptz(onlineSince))
+	row, err := reader.queries.GetAdminLiveCounts(ctx, pgutil.ToTimestamptz(onlineSince))
 	if err != nil {
 		return domain.LiveCounts{}, fmt.Errorf("read live counts: %w", err)
 	}

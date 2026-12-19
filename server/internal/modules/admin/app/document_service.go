@@ -40,13 +40,14 @@ func (service *DocumentService) List(
 	ctx context.Context,
 	view domain.DocumentView,
 ) ([]domain.DriverDocument, bool, error) {
+	if service == nil || service.reader == nil {
+		return nil, false, fmt.Errorf("list driver documents: %w", errStoreNotConfigured)
+	}
 	expiringBy := service.now().UTC().AddDate(0, 0, ExpiringDocumentDays)
 	documents, err := service.reader.DriverDocuments(ctx, view, expiringBy, DocumentListLimit+1)
 	if err != nil {
 		return nil, false, fmt.Errorf("list driver documents: %w", err)
 	}
-	if len(documents) > DocumentListLimit {
-		return documents[:DocumentListLimit], true, nil
-	}
-	return documents, false, nil
+	items, more := trimPage(documents, DocumentListLimit)
+	return items, more, nil
 }

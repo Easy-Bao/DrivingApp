@@ -7,15 +7,12 @@ import (
 
 	adminapp "github.com/Easy-Bao/DrivingApp/server/internal/modules/admin/app"
 	"github.com/Easy-Bao/DrivingApp/server/internal/modules/admin/domain"
+	"github.com/Easy-Bao/DrivingApp/server/internal/platform/database/pgutil"
 	databasepostgres "github.com/Easy-Bao/DrivingApp/server/internal/platform/database/sqlc"
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
 var _ adminapp.ReportStore = (*StatsReader)(nil)
-
-func reportBound(value time.Time) pgtype.Timestamptz {
-	return pgtype.Timestamptz{Time: value, Valid: true}
-}
 
 func reportDate(value pgtype.Date) time.Time {
 	if !value.Valid {
@@ -29,7 +26,7 @@ func (reader *StatsReader) TripsByDay(ctx context.Context, window domain.ReportW
 		return nil, err
 	}
 	rows, err := reader.queries.ReportTripsByDay(ctx, databasepostgres.ReportTripsByDayParams{
-		Tz: window.Timezone, RangeStart: reportBound(window.Start), RangeEnd: reportBound(window.End),
+		Tz: window.Timezone, RangeStart: pgutil.ToTimestamptz(window.Start), RangeEnd: pgutil.ToTimestamptz(window.End),
 	})
 	if err != nil {
 		return nil, fmt.Errorf("read trips by day: %w", err)
@@ -49,7 +46,7 @@ func (reader *StatsReader) RevenueByDay(ctx context.Context, window domain.Repor
 		return nil, err
 	}
 	rows, err := reader.queries.ReportRevenueByDay(ctx, databasepostgres.ReportRevenueByDayParams{
-		Tz: window.Timezone, RangeStart: reportBound(window.Start), RangeEnd: reportBound(window.End),
+		Tz: window.Timezone, RangeStart: pgutil.ToTimestamptz(window.Start), RangeEnd: pgutil.ToTimestamptz(window.End),
 	})
 	if err != nil {
 		return nil, fmt.Errorf("read revenue by day: %w", err)
@@ -73,7 +70,7 @@ func (reader *StatsReader) DriverPerformance(
 		return nil, err
 	}
 	rows, err := reader.queries.ReportDriverPerformance(ctx, databasepostgres.ReportDriverPerformanceParams{
-		RowLimit: clampRowLimit(limit, adminapp.ReportDriverLimit), RangeStart: reportBound(window.Start), RangeEnd: reportBound(window.End),
+		RowLimit: clampRowLimit(limit, adminapp.ReportDriverLimit), RangeStart: pgutil.ToTimestamptz(window.Start), RangeEnd: pgutil.ToTimestamptz(window.End),
 	})
 	if err != nil {
 		return nil, fmt.Errorf("read driver performance: %w", err)
@@ -94,7 +91,7 @@ func (reader *StatsReader) RiderCohorts(ctx context.Context, window domain.Repor
 		return nil, err
 	}
 	rows, err := reader.queries.ReportRiderCohorts(ctx, databasepostgres.ReportRiderCohortsParams{
-		Tz: window.Timezone, RangeStart: reportBound(window.Start), RangeEnd: reportBound(window.End),
+		Tz: window.Timezone, RangeStart: pgutil.ToTimestamptz(window.Start), RangeEnd: pgutil.ToTimestamptz(window.End),
 	})
 	if err != nil {
 		return nil, fmt.Errorf("read rider cohorts: %w", err)
@@ -114,7 +111,7 @@ func (reader *StatsReader) Cancellations(ctx context.Context, window domain.Repo
 		return nil, err
 	}
 	rows, err := reader.queries.ReportCancellations(ctx, databasepostgres.ReportCancellationsParams{
-		RangeStart: reportBound(window.Start), RangeEnd: reportBound(window.End),
+		RangeStart: pgutil.ToTimestamptz(window.Start), RangeEnd: pgutil.ToTimestamptz(window.End),
 	})
 	if err != nil {
 		return nil, fmt.Errorf("read cancellations: %w", err)
@@ -134,7 +131,7 @@ func (reader *StatsReader) PeakHours(ctx context.Context, window domain.ReportWi
 		return nil, err
 	}
 	rows, err := reader.queries.ReportPeakHours(ctx, databasepostgres.ReportPeakHoursParams{
-		Tz: window.Timezone, RangeStart: reportBound(window.Start), RangeEnd: reportBound(window.End),
+		Tz: window.Timezone, RangeStart: pgutil.ToTimestamptz(window.Start), RangeEnd: pgutil.ToTimestamptz(window.End),
 	})
 	if err != nil {
 		return nil, fmt.Errorf("read peak hours: %w", err)

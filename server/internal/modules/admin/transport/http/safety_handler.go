@@ -7,13 +7,10 @@ import (
 	"time"
 
 	"github.com/Easy-Bao/DrivingApp/server/internal/modules/admin/domain"
-	"github.com/Easy-Bao/DrivingApp/server/internal/platform/httpx/middleware"
 	sharedrequest "github.com/Easy-Bao/DrivingApp/server/internal/platform/httpx/request"
 	"github.com/Easy-Bao/DrivingApp/server/internal/platform/httpx/response"
 	"github.com/go-chi/chi/v5"
 )
-
-const maxSafetyPayloadBytes = 8 << 10
 
 type cancellationReviewRequest struct {
 	Responsibility string `json:"responsibility"`
@@ -103,15 +100,6 @@ func writeSafetyError(w http.ResponseWriter, err error) {
 	}
 }
 
-func (handler *Handler) adminPrincipal(w http.ResponseWriter, r *http.Request) (int, bool) {
-	principal, ok := middleware.PrincipalFromRequest(r)
-	if !ok {
-		response.Error(w, http.StatusUnauthorized, "Your session has expired. Please sign in again to continue.")
-		return 0, false
-	}
-	return principal.UserID, true
-}
-
 func (handler *Handler) ReviewCancellation(w http.ResponseWriter, r *http.Request) {
 	if !handler.safetyReady(w) {
 		return
@@ -125,7 +113,7 @@ func (handler *Handler) ReviewCancellation(w http.ResponseWriter, r *http.Reques
 		return
 	}
 	var payload cancellationReviewRequest
-	if sharedrequest.DecodeJSONV2(w, r, &payload, maxSafetyPayloadBytes) != nil {
+	if sharedrequest.DecodeJSONV2(w, r, &payload, maxReviewPayloadBytes) != nil {
 		response.Error(w, http.StatusBadRequest, "invalid review payload")
 		return
 	}
@@ -182,7 +170,7 @@ func (handler *Handler) ReviewSafetyReport(w http.ResponseWriter, r *http.Reques
 		return
 	}
 	var payload safetyReviewRequest
-	if sharedrequest.DecodeJSONV2(w, r, &payload, maxSafetyPayloadBytes) != nil {
+	if sharedrequest.DecodeJSONV2(w, r, &payload, maxReviewPayloadBytes) != nil {
 		response.Error(w, http.StatusBadRequest, "invalid review payload")
 		return
 	}
@@ -243,7 +231,7 @@ func (handler *Handler) ResolveEmergencyStop(w http.ResponseWriter, r *http.Requ
 		return
 	}
 	var payload emergencyResolutionRequest
-	if sharedrequest.DecodeJSONV2(w, r, &payload, maxSafetyPayloadBytes) != nil {
+	if sharedrequest.DecodeJSONV2(w, r, &payload, maxReviewPayloadBytes) != nil {
 		response.Error(w, http.StatusBadRequest, "invalid resolution payload")
 		return
 	}

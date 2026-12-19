@@ -9,9 +9,9 @@ import (
 	adminapp "github.com/Easy-Bao/DrivingApp/server/internal/modules/admin/app"
 	"github.com/Easy-Bao/DrivingApp/server/internal/modules/admin/domain"
 	platformdatabase "github.com/Easy-Bao/DrivingApp/server/internal/platform/database"
+	"github.com/Easy-Bao/DrivingApp/server/internal/platform/database/pgutil"
 	databasepostgres "github.com/Easy-Bao/DrivingApp/server/internal/platform/database/sqlc"
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgtype"
 )
 
 const adminCreatedAction = "operator.created"
@@ -72,7 +72,7 @@ func (reader *StatsReader) CreateFirstAdmin(
 		return 0, domain.ErrAdminSetupClosed
 	}
 	id, err := queries.CreateAdminAccount(ctx, databasepostgres.CreateAdminAccountParams{
-		Name:         pgtype.Text{String: setup.Name, Valid: true},
+		Name:         pgutil.ToText(setup.Name),
 		Phone:        setup.Phone,
 		Email:        setup.Email,
 		PasswordHash: passwordHash,
@@ -87,7 +87,7 @@ func (reader *StatsReader) CreateFirstAdmin(
 		ActorID:    id,
 		Action:     adminCreatedAction,
 		TargetType: "user",
-		TargetID:   pgtype.Text{String: strconv.Itoa(int(id)), Valid: true},
+		TargetID:   pgutil.ToText(strconv.Itoa(int(id))),
 		Outcome:    "success",
 		RequestID:  requestID,
 	}); err != nil {

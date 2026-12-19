@@ -157,7 +157,7 @@ func (reader *StatsReader) BidSessions(
 	}
 	rows, err := reader.queries.ListAdminBidSessions(ctx, databasepostgres.ListAdminBidSessionsParams{
 		View:     string(view),
-		Now:      pgtype.Timestamptz{Time: now, Valid: true},
+		Now:      pgutil.ToTimestamptz(now),
 		RowLimit: clampRowLimit(limit, adminapp.TripListLimit+1),
 	})
 	if err != nil {

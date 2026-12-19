@@ -106,7 +106,7 @@ func (handler *Handler) HideReviewComment(w http.ResponseWriter, r *http.Request
 		return
 	}
 	var payload hideReviewRequest
-	if sharedrequest.DecodeJSONV2(w, r, &payload, maxSafetyPayloadBytes) != nil {
+	if sharedrequest.DecodeJSONV2(w, r, &payload, maxReviewPayloadBytes) != nil {
 		response.Error(w, http.StatusBadRequest, "invalid hide payload")
 		return
 	}

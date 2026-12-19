@@ -14,7 +14,6 @@ import (
 
 const (
 	AdminSetupTokenHeader  = "X-Admin-Setup-Token"
-	maxSetupPayloadBytes   = 4 << 10
 	setupUnavailableReason = "Admin setup is temporarily unavailable."
 )
 
@@ -68,7 +67,7 @@ func (handler *Handler) SetupAdmin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var payload adminSetupRequest
-	if sharedrequest.DecodeJSONV2(w, r, &payload, maxSetupPayloadBytes) != nil {
+	if sharedrequest.DecodeJSONV2(w, r, &payload, maxSmallPayloadBytes) != nil {
 		response.Error(w, http.StatusBadRequest, "invalid admin setup payload")
 		return
 	}

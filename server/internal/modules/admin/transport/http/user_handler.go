@@ -6,12 +6,9 @@ import (
 	"time"
 
 	"github.com/Easy-Bao/DrivingApp/server/internal/modules/admin/domain"
-	"github.com/Easy-Bao/DrivingApp/server/internal/platform/httpx/middleware"
 	sharedrequest "github.com/Easy-Bao/DrivingApp/server/internal/platform/httpx/request"
 	"github.com/Easy-Bao/DrivingApp/server/internal/platform/httpx/response"
 )
-
-const maxSuspensionPayloadBytes = 4 << 10
 
 type standingResponse struct {
 	Status           string     `json:"account_status"`
@@ -161,9 +158,8 @@ func (handler *Handler) suspend(role domain.ManagedRole) http.HandlerFunc {
 		if !handler.usersReady(w) {
 			return
 		}
-		principal, ok := middleware.PrincipalFromRequest(r)
+		adminID, ok := handler.adminPrincipal(w, r)
 		if !ok {
-			response.Error(w, http.StatusUnauthorized, "Your session has expired. Please sign in again to continue.")
 			return
 		}
 		userID, ok := sharedrequest.PositiveIntParam(w, r, "id", "invalid account id")
@@ -171,11 +167,11 @@ func (handler *Handler) suspend(role domain.ManagedRole) http.HandlerFunc {
 			return
 		}
 		var payload suspendRequest
-		if sharedrequest.DecodeJSONV2(w, r, &payload, maxSuspensionPayloadBytes) != nil {
+		if sharedrequest.DecodeJSONV2(w, r, &payload, maxSmallPayloadBytes) != nil {
 			response.Error(w, http.StatusBadRequest, "invalid suspension payload")
 			return
 		}
-		if err := handler.users.Suspend(r.Context(), role, userID, principal.UserID, payload.Reason); err != nil {
+		if err := handler.users.Suspend(r.Context(), role, userID, adminID, payload.Reason); err != nil {
 			writeUserError(w, err)
 			return
 		}

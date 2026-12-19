@@ -31,18 +31,14 @@ func (service *PaymentService) WithClock(now func() time.Time) *PaymentService {
 	return service
 }
 
-func trimPage[T any](items []T, limit int) ([]T, bool) {
-	if len(items) > limit {
-		return items[:limit], true
-	}
-	return items, false
-}
-
 func (service *PaymentService) Settlements(
 	ctx context.Context,
 	view domain.SettlementView,
 	query domain.ListQuery,
 ) (domain.ListPage[domain.Settlement], error) {
+	if service == nil || service.store == nil {
+		return domain.ListPage[domain.Settlement]{}, fmt.Errorf("list settlements: %w", errStoreNotConfigured)
+	}
 	settlements, err := service.store.Settlements(ctx, view, 0, query, PaymentListLimit+1)
 	if err != nil {
 		return domain.ListPage[domain.Settlement]{}, fmt.Errorf("list settlements: %w", err)
@@ -53,6 +49,9 @@ func (service *PaymentService) Settlements(
 }
 
 func (service *PaymentService) Settlement(ctx context.Context, settlementID int) (domain.Settlement, error) {
+	if service == nil || service.store == nil {
+		return domain.Settlement{}, fmt.Errorf("load settlement: %w", errStoreNotConfigured)
+	}
 	if settlementID <= 0 {
 		return domain.Settlement{}, domain.ErrSettlementNotFound
 	}
@@ -73,6 +72,9 @@ func (service *PaymentService) ResolveSettlement(
 	rawResolution string,
 	rawNote string,
 ) error {
+	if service == nil || service.store == nil {
+		return fmt.Errorf("resolve settlement: %w", errStoreNotConfigured)
+	}
 	if settlementID <= 0 {
 		return domain.ErrSettlementNotFound
 	}
@@ -90,6 +92,9 @@ func (service *PaymentService) WalletLedger(
 	ctx context.Context,
 	query domain.ListQuery,
 ) (domain.ListPage[domain.WalletLedgerEntry], error) {
+	if service == nil || service.store == nil {
+		return domain.ListPage[domain.WalletLedgerEntry]{}, fmt.Errorf("list wallet ledger: %w", errStoreNotConfigured)
+	}
 	entries, err := service.store.WalletLedger(ctx, query, PaymentListLimit+1)
 	if err != nil {
 		return domain.ListPage[domain.WalletLedgerEntry]{}, fmt.Errorf("list wallet ledger: %w", err)
@@ -100,6 +105,9 @@ func (service *PaymentService) WalletLedger(
 }
 
 func (service *PaymentService) DriverEarnings(ctx context.Context) ([]domain.DriverEarnings, bool, error) {
+	if service == nil || service.store == nil {
+		return nil, false, fmt.Errorf("list driver earnings: %w", errStoreNotConfigured)
+	}
 	earnings, err := service.store.DriverEarnings(ctx, PaymentListLimit+1)
 	if err != nil {
 		return nil, false, fmt.Errorf("list driver earnings: %w", err)

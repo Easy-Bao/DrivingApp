@@ -22,17 +22,21 @@ func NewApplicationService(reader ApplicationReader) *ApplicationService {
 }
 
 func (service *ApplicationService) List(ctx context.Context) ([]domain.DriverApplication, bool, error) {
+	if service == nil || service.reader == nil {
+		return nil, false, fmt.Errorf("list driver applications: %w", errStoreNotConfigured)
+	}
 	applications, err := service.reader.DriverApplications(ctx, nil, ApplicationListLimit+1)
 	if err != nil {
 		return nil, false, fmt.Errorf("list driver applications: %w", err)
 	}
-	if len(applications) > ApplicationListLimit {
-		return applications[:ApplicationListLimit], true, nil
-	}
-	return applications, false, nil
+	items, more := trimPage(applications, ApplicationListLimit)
+	return items, more, nil
 }
 
 func (service *ApplicationService) Get(ctx context.Context, driverID int) (domain.DriverApplication, error) {
+	if service == nil || service.reader == nil {
+		return domain.DriverApplication{}, fmt.Errorf("load driver application: %w", errStoreNotConfigured)
+	}
 	if driverID <= 0 {
 		return domain.DriverApplication{}, domain.ErrApplicationNotFound
 	}

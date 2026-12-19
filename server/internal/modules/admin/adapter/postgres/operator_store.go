@@ -10,7 +10,6 @@ import (
 	"github.com/Easy-Bao/DrivingApp/server/internal/platform/database/pgutil"
 	databasepostgres "github.com/Easy-Bao/DrivingApp/server/internal/platform/database/sqlc"
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgtype"
 )
 
 var _ adminapp.OperatorStore = (*StatsReader)(nil)
@@ -26,15 +25,11 @@ func (reader *StatsReader) Operators(ctx context.Context, limit int) ([]domain.O
 	operators := make([]domain.Operator, 0, len(rows))
 	for _, row := range rows {
 		operators = append(operators, domain.Operator{
-			ID:    int(row.ID),
-			Name:  row.Name,
-			Email: row.Email,
-			Phone: row.Phone,
-			Standing: domain.AccountStanding{
-				Status:           row.AccountStatus,
-				SuspensionReason: row.SuspensionReason,
-				SuspendedAt:      optionalTime(row.SuspendedAt),
-			},
+			ID:           int(row.ID),
+			Name:         row.Name,
+			Email:        row.Email,
+			Phone:        row.Phone,
+			Standing:     standing(row.AccountStatus, row.SuspensionReason, row.SuspendedAt),
 			JoinedAt:     row.CreatedAt.Time,
 			LastActiveAt: optionalTime(row.LastActiveAt),
 			ActionCount:  row.ActionCount,
@@ -89,15 +84,11 @@ func (reader *StatsReader) RecordAuditEvent(ctx context.Context, record domain.A
 	if err != nil {
 		return err
 	}
-	target := pgtype.Text{}
-	if record.TargetID != "" {
-		target = pgtype.Text{String: record.TargetID, Valid: true}
-	}
 	if err := reader.queries.RecordAdminAuditEvent(ctx, databasepostgres.RecordAdminAuditEventParams{
 		ActorID:    actorID,
 		Action:     record.Action,
 		TargetType: record.TargetType,
-		TargetID:   target,
+		TargetID:   pgutil.ToNonEmptyText(record.TargetID),
 		Outcome:    "success",
 		RequestID:  record.RequestID,
 	}); err != nil {
@@ -116,7 +107,7 @@ func (reader *StatsReader) UpdateAccountName(ctx context.Context, id int, name s
 	}
 	if _, err := reader.queries.UpdateAdminAccountName(ctx, databasepostgres.UpdateAdminAccountNameParams{
 		ID:   dbID,
-		Name: pgtype.Text{String: name, Valid: true},
+		Name: pgutil.ToText(name),
 	}); err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return domain.ErrAccountNotFound

@@ -9,10 +9,10 @@ import (
 
 	adminapp "github.com/Easy-Bao/DrivingApp/server/internal/modules/admin/app"
 	"github.com/Easy-Bao/DrivingApp/server/internal/modules/admin/domain"
+	platformdatabase "github.com/Easy-Bao/DrivingApp/server/internal/platform/database"
 	"github.com/Easy-Bao/DrivingApp/server/internal/platform/database/pgutil"
 	databasepostgres "github.com/Easy-Bao/DrivingApp/server/internal/platform/database/sqlc"
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgtype"
 )
 
 var _ adminapp.ReviewStore = (*StatsReader)(nil)
@@ -82,7 +82,13 @@ func (reader *StatsReader) HideReviewComment(
 	if err != nil {
 		return err
 	}
-	comment, err := reader.queries.GetReviewComment(ctx, dbReviewID)
+	transaction, err := reader.pool.Begin(ctx)
+	if err != nil {
+		return fmt.Errorf("begin review moderation: %w", err)
+	}
+	defer platformdatabase.Rollback(ctx, transaction)
+	queries := reader.queries.WithTx(transaction)
+	comment, err := queries.GetReviewComment(ctx, dbReviewID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return domain.ErrReviewNotFound
 	}
@@ -92,13 +98,16 @@ func (reader *StatsReader) HideReviewComment(
 	if strings.TrimSpace(comment) == "" {
 		return domain.ErrReviewHasNoComment
 	}
-	if err := reader.queries.HideReviewComment(ctx, databasepostgres.HideReviewCommentParams{
+	if err := queries.HideReviewComment(ctx, databasepostgres.HideReviewCommentParams{
 		ReviewID: dbReviewID,
 		Reason:   reason,
 		HiddenBy: hiddenBy,
-		HiddenAt: pgtype.Timestamptz{Time: at, Valid: true},
+		HiddenAt: pgutil.ToTimestamptz(at),
 	}); err != nil {
 		return fmt.Errorf("record hidden review comment: %w", err)
+	}
+	if err := transaction.Commit(ctx); err != nil {
+		return fmt.Errorf("commit review moderation: %w", err)
 	}
 	return nil
 }
@@ -118,9 +127,11 @@ func (reader *StatsReader) RestoreReviewComment(ctx context.Context, reviewID in
 	if restored > 0 {
 		return nil
 	}
-	if _, err := reader.queries.GetReviewComment(ctx, dbReviewID); errors.Is(err, pgx.ErrNoRows) {
+	_, err = reader.queries.GetReviewComment(ctx, dbReviewID)
+	if errors.Is(err, pgx.ErrNoRows) {
 		return domain.ErrReviewNotFound
-	} else if err != nil {
+	}
+	if err != nil {
 		return fmt.Errorf("read review comment: %w", err)
 	}
 	return domain.ErrReviewNotHidden

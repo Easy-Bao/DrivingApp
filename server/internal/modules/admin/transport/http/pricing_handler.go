@@ -3,6 +3,7 @@ package http
 import (
 	"errors"
 	"net/http"
+	"time"
 
 	"github.com/Easy-Bao/DrivingApp/server/internal/modules/admin/domain"
 	sharedrequest "github.com/Easy-Bao/DrivingApp/server/internal/platform/httpx/request"
@@ -19,44 +20,84 @@ type pricingRequest struct {
 	CommissionBPS    int64   `json:"commission_bps"`
 }
 
-func newPricingBody(pricing domain.PricingSettings, operational domain.OperationalSettings) map[string]any {
-	return map[string]any{
-		"pricing": map[string]any{
-			"base_fare":         pricing.BaseFare,
-			"base_distance_km":  pricing.BaseDistanceKm,
-			"per_kilometer":     pricing.PerKilometer,
-			"per_minute":        pricing.PerMinute,
-			"airport_surcharge": pricing.AirportSurcharge,
-			"fare_discount":     pricing.FareDiscount,
-			"commission_bps":    pricing.CommissionBPS,
-			"airport_zone": map[string]any{
-				"latitude":      pricing.AirportZone.Latitude,
-				"longitude":     pricing.AirportZone.Longitude,
-				"radius_meters": pricing.AirportZone.RadiusMeters,
+type airportZoneResponse struct {
+	Latitude     float64 `json:"latitude"`
+	Longitude    float64 `json:"longitude"`
+	RadiusMeters float64 `json:"radius_meters"`
+}
+
+type ratingPricingResponse struct {
+	MinimumRating    float64 `json:"minimum_rating"`
+	HighRatingBonus  float64 `json:"high_rating_bonus"`
+	LowRatingPenalty float64 `json:"low_rating_penalty"`
+	SurgeCap         float64 `json:"surge_cap"`
+}
+
+type pricingSectionResponse struct {
+	BaseFare         int64                 `json:"base_fare"`
+	BaseDistanceKm   float64               `json:"base_distance_km"`
+	PerKilometer     int64                 `json:"per_kilometer"`
+	PerMinute        int64                 `json:"per_minute"`
+	AirportSurcharge int64                 `json:"airport_surcharge"`
+	FareDiscount     int64                 `json:"fare_discount"`
+	CommissionBPS    int64                 `json:"commission_bps"`
+	AirportZone      airportZoneResponse   `json:"airport_zone"`
+	RatingPricing    ratingPricingResponse `json:"rating_pricing"`
+	Customized       bool                  `json:"customized"`
+	UpdatedAt        *time.Time            `json:"updated_at"`
+	UpdatedByName    string                `json:"updated_by_name"`
+}
+
+type operationsSectionResponse struct {
+	PassengerWaitSeconds        int64   `json:"passenger_wait_seconds"`
+	DriverLocationMaxAgeSeconds int64   `json:"driver_location_max_age_seconds"`
+	ArrivalRadiusMeters         float64 `json:"arrival_radius_meters"`
+	BidSessionSeconds           int64   `json:"bid_session_seconds"`
+	ReportingTimezone           string  `json:"reporting_timezone"`
+}
+
+type pricingSettingsResponse struct {
+	Pricing    pricingSectionResponse    `json:"pricing"`
+	Operations operationsSectionResponse `json:"operations"`
+}
+
+func newPricingBody(pricing domain.PricingSettings, operational domain.OperationalSettings) pricingSettingsResponse {
+	return pricingSettingsResponse{
+		Pricing: pricingSectionResponse{
+			BaseFare:         pricing.BaseFare,
+			BaseDistanceKm:   pricing.BaseDistanceKm,
+			PerKilometer:     pricing.PerKilometer,
+			PerMinute:        pricing.PerMinute,
+			AirportSurcharge: pricing.AirportSurcharge,
+			FareDiscount:     pricing.FareDiscount,
+			CommissionBPS:    pricing.CommissionBPS,
+			AirportZone: airportZoneResponse{
+				Latitude:     pricing.AirportZone.Latitude,
+				Longitude:    pricing.AirportZone.Longitude,
+				RadiusMeters: pricing.AirportZone.RadiusMeters,
 			},
-			"rating_pricing": map[string]any{
-				"minimum_rating":     pricing.RatingPricing.MinimumRating,
-				"high_rating_bonus":  pricing.RatingPricing.HighRatingBonus,
-				"low_rating_penalty": pricing.RatingPricing.LowRatingPenalty,
-				"surge_cap":          pricing.RatingPricing.SurgeCap,
+			RatingPricing: ratingPricingResponse{
+				MinimumRating:    pricing.RatingPricing.MinimumRating,
+				HighRatingBonus:  pricing.RatingPricing.HighRatingBonus,
+				LowRatingPenalty: pricing.RatingPricing.LowRatingPenalty,
+				SurgeCap:         pricing.RatingPricing.SurgeCap,
 			},
-			"customized":      pricing.Customized,
-			"updated_at":      pricing.UpdatedAt,
-			"updated_by_name": pricing.UpdatedByName,
+			Customized:    pricing.Customized,
+			UpdatedAt:     pricing.UpdatedAt,
+			UpdatedByName: pricing.UpdatedByName,
 		},
-		"operations": map[string]any{
-			"passenger_wait_seconds":          int64(operational.PassengerWait.Seconds()),
-			"driver_location_max_age_seconds": int64(operational.DriverLocationMaxAge.Seconds()),
-			"arrival_radius_meters":           operational.ArrivalRadiusMeters,
-			"bid_session_seconds":             int64(operational.BidSessionDuration.Seconds()),
-			"reporting_timezone":              operational.ReportingTimezone,
+		Operations: operationsSectionResponse{
+			PassengerWaitSeconds:        int64(operational.PassengerWait.Seconds()),
+			DriverLocationMaxAgeSeconds: int64(operational.DriverLocationMaxAge.Seconds()),
+			ArrivalRadiusMeters:         operational.ArrivalRadiusMeters,
+			BidSessionSeconds:           int64(operational.BidSessionDuration.Seconds()),
+			ReportingTimezone:           operational.ReportingTimezone,
 		},
 	}
 }
 
 func writePricingError(w http.ResponseWriter, err error) {
-	var pricingErr domain.PricingError
-	if errors.As(err, &pricingErr) {
+	if pricingErr, ok := errors.AsType[domain.PricingError](err); ok {
 		response.Error(w, http.StatusUnprocessableEntity, pricingErr.Message)
 		return
 	}
@@ -86,7 +127,7 @@ func (handler *Handler) UpdatePricing(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var payload pricingRequest
-	if sharedrequest.DecodeJSONV2(w, r, &payload, maxSafetyPayloadBytes) != nil {
+	if sharedrequest.DecodeJSONV2(w, r, &payload, maxSmallPayloadBytes) != nil {
 		response.Error(w, http.StatusBadRequest, "invalid pricing payload")
 		return
 	}
@@ -103,6 +144,5 @@ func (handler *Handler) UpdatePricing(w http.ResponseWriter, r *http.Request) {
 		writePricingError(w, err)
 		return
 	}
-	_, operational, _ := handler.pricing.Settings(r.Context())
-	response.JSON(w, http.StatusOK, newPricingBody(pricing, operational))
+	response.JSON(w, http.StatusOK, newPricingBody(pricing, handler.pricing.Operational()))
 }

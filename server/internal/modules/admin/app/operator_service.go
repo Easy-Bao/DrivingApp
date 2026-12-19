@@ -27,6 +27,9 @@ func NewOperatorService(store OperatorStore) *OperatorService {
 }
 
 func (service *OperatorService) Operators(ctx context.Context) ([]domain.Operator, bool, error) {
+	if service == nil || service.store == nil {
+		return nil, false, fmt.Errorf("list operators: %w", errStoreNotConfigured)
+	}
 	operators, err := service.store.Operators(ctx, OperatorListLimit+1)
 	if err != nil {
 		return nil, false, fmt.Errorf("list operators: %w", err)
@@ -40,6 +43,9 @@ func (service *OperatorService) AuditEvents(
 	view domain.AuditView,
 	query domain.ListQuery,
 ) (domain.ListPage[domain.AuditEvent], error) {
+	if service == nil || service.store == nil {
+		return domain.ListPage[domain.AuditEvent]{}, fmt.Errorf("list audit events: %w", errStoreNotConfigured)
+	}
 	events, err := service.store.AuditEvents(ctx, view, query, AuditListLimit+1)
 	if err != nil {
 		return domain.ListPage[domain.AuditEvent]{}, fmt.Errorf("list audit events: %w", err)
@@ -50,6 +56,9 @@ func (service *OperatorService) AuditEvents(
 }
 
 func (service *OperatorService) Record(ctx context.Context, record domain.AuditRecord) error {
+	if service == nil || service.store == nil {
+		return fmt.Errorf("record audit event: %w", errStoreNotConfigured)
+	}
 	if record.ActorID <= 0 || record.Action == "" || record.TargetType == "" || record.RequestID == "" {
 		return fmt.Errorf("record audit event: incomplete entry")
 	}

@@ -21,6 +21,13 @@ func NewPricingService(manager PricingManager, operational domain.OperationalSet
 	return &PricingService{manager: manager, operational: operational}
 }
 
+func (service *PricingService) Operational() domain.OperationalSettings {
+	if service == nil {
+		return domain.OperationalSettings{}
+	}
+	return service.operational
+}
+
 func (service *PricingService) Settings(ctx context.Context) (domain.PricingSettings, domain.OperationalSettings, error) {
 	if service == nil || service.manager == nil {
 		return domain.PricingSettings{}, domain.OperationalSettings{}, domain.ErrPricingUnavailable
