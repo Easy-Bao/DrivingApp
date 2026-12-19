@@ -16,13 +16,18 @@ class NotificationsCubit extends Cubit<NotificationsState> {
   Future<void> load() async {
     final generation = ++_generation;
     emit(state.copyWith(isLoading: true, clearError: true));
+    final lostItemsRequest = _repository.fetchLostItems();
     final result = await _repository.fetchPage();
+    final lostItems = (await lostItemsRequest).getOrElse(
+      (_) => state.lostItems,
+    );
     if (isClosed || generation != _generation) return;
     switch (result) {
       case Ok(value: final page):
         emit(
           NotificationsState(
             items: page.items,
+            lostItems: lostItems,
             hasLoaded: true,
             hasMore: page.hasMore,
             nextOffset: page.nextOffset,
@@ -31,10 +36,42 @@ class NotificationsCubit extends Cubit<NotificationsState> {
       case Err(:final failure):
         emit(
           state.copyWith(
+            lostItems: lostItems,
             isLoading: false,
             errorMessage: ErrorHandler.getErrorMessage(failure),
           ),
         );
+    }
+  }
+
+  Future<String?> answerLostItem(
+    int reportId, {
+    required bool found,
+    String note = '',
+  }) async {
+    if (state.answeringLostItemId != null) return null;
+    emit(state.copyWith(answeringLostItemId: reportId));
+    final result = await _repository.answerLostItem(
+      reportId: reportId,
+      found: found,
+      note: note,
+    );
+    if (isClosed) return null;
+    switch (result) {
+      case Ok():
+        emit(
+          state.copyWith(
+            lostItems: [
+              for (final item in state.lostItems)
+                if (item.id != reportId) item,
+            ],
+            clearAnsweringLostItem: true,
+          ),
+        );
+        return null;
+      case Err(:final failure):
+        emit(state.copyWith(clearAnsweringLostItem: true));
+        return ErrorHandler.getErrorMessage(failure);
     }
   }
 

@@ -30,6 +30,7 @@ type Service struct {
 	driverEarnings    DriverEarningsReader
 	driverStats       DriverStatisticsReader
 	safetyReports     SafetyReportStore
+	lostItems         LostItemStore
 	routeCalculator   RouteProvider
 	pricing           *PricingSource
 	eventPublisher    EventPublisher
@@ -52,6 +53,7 @@ type Dependencies struct {
 	DriverEarnings    DriverEarningsReader
 	DriverStats       DriverStatisticsReader
 	SafetyReports     SafetyReportStore
+	LostItems         LostItemStore
 	PricingConfig     PricingConfig
 	Pricing           *PricingSource
 	EventPublisher    EventPublisher
@@ -76,6 +78,7 @@ func NewService(
 		driverEarnings:    dependencies.DriverEarnings,
 		driverStats:       dependencies.DriverStats,
 		safetyReports:     dependencies.SafetyReports,
+		lostItems:         dependencies.LostItems,
 		pricing:           pricing,
 		eventPublisher:    dependencies.EventPublisher,
 		reportingLocation: _defaultReportingLocation,

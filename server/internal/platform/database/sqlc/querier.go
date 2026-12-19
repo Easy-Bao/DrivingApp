@@ -37,6 +37,7 @@ type Querier interface {
 	CreateDriverDocument(ctx context.Context, arg CreateDriverDocumentParams) (DriverDocument, error)
 	CreateDriverProfile(ctx context.Context, arg CreateDriverProfileParams) error
 	CreateExternalPrivateObject(ctx context.Context, arg CreateExternalPrivateObjectParams) error
+	CreateLostItemReport(ctx context.Context, arg CreateLostItemReportParams) (LostItemReport, error)
 	CreatePassengerProfile(ctx context.Context, arg CreatePassengerProfileParams) error
 	CreatePassengerReview(ctx context.Context, arg CreatePassengerReviewParams) (PassengerReview, error)
 	CreateRefreshSession(ctx context.Context, arg CreateRefreshSessionParams) error
@@ -79,12 +80,14 @@ type Querier interface {
 	GetDriverCreditBalance(ctx context.Context, driverID int32) (int64, error)
 	GetDriverCreditEntryByKey(ctx context.Context, idempotencyKey string) (DriverCreditEntry, error)
 	GetDriverDocumentByID(ctx context.Context, id int32) (DriverDocument, error)
+	GetDriverLostItemReport(ctx context.Context, arg GetDriverLostItemReportParams) (LostItemReport, error)
 	GetDriverOnlinePresence(ctx context.Context, userID int32) (GetDriverOnlinePresenceRow, error)
 	GetDriverProfileByUserID(ctx context.Context, userID int32) (GetDriverProfileByUserIDRow, error)
 	GetDriverProfileByUserIDFull(ctx context.Context, userID int32) (DriverProfile, error)
 	GetDriverRealtimeAccess(ctx context.Context, arg GetDriverRealtimeAccessParams) (GetDriverRealtimeAccessRow, error)
 	GetDriverReviewByRideAndPassenger(ctx context.Context, arg GetDriverReviewByRideAndPassengerParams) (Review, error)
 	GetDriverStats(ctx context.Context, arg GetDriverStatsParams) (GetDriverStatsRow, error)
+	GetLostItemReportByRide(ctx context.Context, arg GetLostItemReportByRideParams) (GetLostItemReportByRideRow, error)
 	GetManagedUserState(ctx context.Context, arg GetManagedUserStateParams) (string, error)
 	GetNextExternalPrivateObjectForVerification(ctx context.Context, afterID int64) (GetNextExternalPrivateObjectForVerificationRow, error)
 	GetNextPrivateObjectForExternalStorageMigration(ctx context.Context) (GetNextPrivateObjectForExternalStorageMigrationRow, error)
@@ -140,6 +143,7 @@ type Querier interface {
 	ListDriverDocumentsByDriverID(ctx context.Context, arg ListDriverDocumentsByDriverIDParams) ([]DriverDocument, error)
 	ListDriverDocumentsForReview(ctx context.Context, arg ListDriverDocumentsForReviewParams) ([]DriverDocument, error)
 	ListDriverEarnings(ctx context.Context, arg ListDriverEarningsParams) ([]ListDriverEarningsRow, error)
+	ListDriverPendingLostItemReports(ctx context.Context, driverID int32) ([]ListDriverPendingLostItemReportsRow, error)
 	ListDriverReviews(ctx context.Context, arg ListDriverReviewsParams) ([]ListDriverReviewsRow, error)
 	ListDriverRides(ctx context.Context, arg ListDriverRidesParams) ([]ListDriverRidesRow, error)
 	ListLatestDriverDocumentsForDrivers(ctx context.Context, driverIds []int32) ([]ListLatestDriverDocumentsForDriversRow, error)
@@ -188,6 +192,7 @@ type Querier interface {
 	MigrateChatRoomState(ctx context.Context, arg MigrateChatRoomStateParams) error
 	NotifyDriverCreditTopUpReviewed(ctx context.Context, arg NotifyDriverCreditTopUpReviewedParams) error
 	NotifyDriverDocumentReviewed(ctx context.Context, arg NotifyDriverDocumentReviewedParams) error
+	NotifyLostItemReport(ctx context.Context, arg NotifyLostItemReportParams) error
 	PassengerAvatarStorageKey(ctx context.Context, userID int32) (string, error)
 	PhoneTakenByAnotherUser(ctx context.Context, arg PhoneTakenByAnotherUserParams) (bool, error)
 	ReactivateManagedUser(ctx context.Context, arg ReactivateManagedUserParams) (int32, error)
@@ -211,6 +216,7 @@ type Querier interface {
 	RequireDriverVehicleReview(ctx context.Context, driverID int32) error
 	ResolveEmergencyStop(ctx context.Context, arg ResolveEmergencyStopParams) (int64, error)
 	ResolveSettlement(ctx context.Context, arg ResolveSettlementParams) (int32, error)
+	RespondLostItemReport(ctx context.Context, arg RespondLostItemReportParams) (LostItemReport, error)
 	RestoreReviewComment(ctx context.Context, reviewID int32) (int64, error)
 	ReviewCancelledRide(ctx context.Context, arg ReviewCancelledRideParams) (int32, error)
 	ReviewCreditTopUp(ctx context.Context, arg ReviewCreditTopUpParams) error

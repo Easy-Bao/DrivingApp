@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:foundation/foundation.dart';
 import 'package:maps/maps.dart';
 import 'package:passenger/src/features/active_ride/active_ride.dart';
@@ -251,6 +252,58 @@ final class TrackRepositoryImpl({required this._remoteDataSource})
           error,
           serverMessage: 'Unable to submit the safety report right now.',
           validationMessage: 'Choose a valid report category and description.',
+        ),
+      );
+    }
+  }
+
+  @override
+  Future<Result<LostItemReport, Failure>> reportLostItem({
+    required String rideId,
+    required String description,
+  }) async {
+    try {
+      final data = await _remoteDataSource.reportLostItem(
+        rideId: rideId,
+        description: description,
+      );
+      final report = LostItemReport.fromJson(data);
+      if (report.id.isEmpty) {
+        return const Err(
+          ServerFailure('Unable to send the report. Try again.'),
+        );
+      }
+      return Ok(report);
+    } catch (error) {
+      final message = switch (error) {
+        DioException(response: Response(statusCode: 403)) =>
+          'Lost items can be reported within 7 days of a completed trip.',
+        DioException(response: Response(statusCode: 409)) =>
+          'You already reported a lost item for this trip.',
+        _ => null,
+      };
+      if (message != null) return Err(BusinessRuleFailure(message));
+      return Err(
+        FailureMapper.fromException(
+          error,
+          serverMessage: 'Unable to send the report. Try again.',
+          validationMessage: 'Describe the item in 500 characters or fewer.',
+        ),
+      );
+    }
+  }
+
+  @override
+  Future<Result<LostItemReport?, Failure>> fetchLostItem(String rideId) async {
+    try {
+      final data = await _remoteDataSource.fetchLostItem(rideId);
+      if (data == null) return const Ok(null);
+      return Ok(LostItemReport.fromJson(data));
+    } catch (error) {
+      return Err(
+        FailureMapper.fromException(
+          error,
+          serverMessage: 'Lost item status is unavailable.',
         ),
       );
     }

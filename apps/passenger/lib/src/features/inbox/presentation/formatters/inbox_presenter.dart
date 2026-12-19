@@ -22,7 +22,7 @@ final class InboxPresenter(
     if (title.contains('receipt') || message.contains('receipt')) {
       return InboxNotificationCategory.receipt;
     }
-    if (notification.type == 'ride') {
+    if (_isRideNotice(notification)) {
       return InboxNotificationCategory.ride;
     }
     return InboxNotificationCategory.general;
@@ -61,10 +61,12 @@ final class InboxPresenter(
         notifications
             .where((item) => item.type == 'chat' || item.type == 'driver')
             .toList(),
-      InboxFilter.rides =>
-        notifications.where((item) => item.type == 'ride').toList(),
+      InboxFilter.rides => notifications.where(_isRideNotice).toList(),
     };
   }
+
+  static bool _isRideNotice(InboxNotification notification) =>
+      notification.type == 'ride' || notification.type == 'lost_item';
 
   Map<String, List<InboxNotification>> groupByDate(
     List<InboxNotification> notifications,

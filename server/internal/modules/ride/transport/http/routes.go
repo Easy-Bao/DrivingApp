@@ -47,10 +47,12 @@ func (router *Router) RegisterRoutes(mux chi.Router) {
 	withAuthenticatedPolicy(middleware.RouteCommand).Post(apiPrefix+"/rides/{id}/cancel", router.handler.CancelRide)
 	withAuthenticatedPolicy(middleware.RouteCommand).Post(apiPrefix+"/rides/{id}/emergency-stop", router.handler.EmergencyStop)
 	withAuthenticatedPolicy(middleware.RouteCommand).Post(apiPrefix+"/rides/{id}/reports", router.handler.CreateSafetyReport)
+	withAuthenticatedPolicy(middleware.RouteRead).Get(apiPrefix+"/rides/{id}/lost-item", router.handler.LostItemReport)
 	withAuthenticatedPolicy(middleware.RouteRead).Get(apiPrefix+"/rides/{id}", router.handler.GetRide)
 	withAuthenticatedPolicy(middleware.RouteRead).Get(apiPrefix+"/rides/{id}/counterparty", router.handler.Counterparty)
 
 	withAuthenticatedPolicy(middleware.RouteCommand, passengerOnly).Post(apiPrefix+"/rides", router.handler.CreateRide)
+	withAuthenticatedPolicy(middleware.RouteCommand, passengerOnly).Post(apiPrefix+"/rides/{id}/lost-item", router.handler.ReportLostItem)
 	withAuthenticatedPolicy(middleware.RouteRead, passengerOnly).Get(apiPrefix+"/passengers/{id}/rides", router.handler.PassengerRides)
 	withAuthenticatedPolicy(middleware.RouteRead, passengerOnly).Get(
 		apiPrefix+"/passengers/{id}/activity-summary",
@@ -63,6 +65,8 @@ func (router *Router) RegisterRoutes(mux chi.Router) {
 	withAuthenticatedPolicy(middleware.RouteCommand, driverOnly).Post(apiPrefix+"/rides/{id}/complete", router.handler.CompleteTrip)
 	withAuthenticatedPolicy(middleware.RouteCommand, driverOnly).Post(apiPrefix+"/rides/{id}/no-show", router.handler.MarkPassengerNoShow)
 	withAuthenticatedPolicy(middleware.RouteCommand, driverOnly).Post(apiPrefix+"/rides/{id}/cash-settle", router.handler.SettleCash)
+	withAuthenticatedPolicy(middleware.RouteRead, driverOnly).Get(apiPrefix+"/drivers/me/lost-items", router.handler.PendingLostItemReports)
+	withAuthenticatedPolicy(middleware.RouteCommand, driverOnly).Post(apiPrefix+"/lost-items/{id}/answer", router.handler.AnswerLostItem)
 	withAuthenticatedPolicy(middleware.RouteRead, driverOnly).Get(apiPrefix+"/drivers/{id}/stats", router.handler.DriverStats)
 	withAuthenticatedPolicy(middleware.RouteRead, driverOnly).Get(apiPrefix+"/drivers/{id}/earnings", router.handler.DriverEarnings)
 	withAuthenticatedPolicy(middleware.RouteRead, driverOnly).Get(apiPrefix+"/drivers/{id}/trips", router.handler.DriverTrips)

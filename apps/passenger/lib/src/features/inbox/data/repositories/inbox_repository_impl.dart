@@ -12,7 +12,7 @@ final class InboxRepositoryImpl({required this.remoteDataSource})
   final InboxRemoteDataSource remoteDataSource;
 
   static const _maxPagesPerRequest = 3;
-  static const _shownTypes = {'ride', 'driver', 'chat'};
+  static const _shownTypes = {'ride', 'driver', 'chat', 'lost_item'};
 
   static List<InboxNotification> _shownNotifications(
     List<Map<String, dynamic>> items,

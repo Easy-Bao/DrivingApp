@@ -10,6 +10,14 @@ abstract interface class NotificationsRemoteDataSource {
   Future<void> markRead(int notificationId);
 
   Future<void> markAllRead();
+
+  Future<List<Map<String, dynamic>>> fetchLostItems();
+
+  Future<void> answerLostItem({
+    required int reportId,
+    required bool found,
+    required String note,
+  });
 }
 
 final class NotificationsRemoteDataSourceImpl(this._dio)
@@ -42,5 +50,30 @@ final class NotificationsRemoteDataSourceImpl(this._dio)
   @override
   Future<void> markAllRead() async {
     await _dio.post<void>('$_path/read-all');
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> fetchLostItems() async {
+    final response = await _dio.get<Map<String, dynamic>>(
+      '/api/v1/drivers/me/lost-items',
+    );
+    final items = response.data?['items'];
+    if (items is! List) return const [];
+    return [
+      for (final item in items)
+        decodeObjectMap(item, message: 'Lost item report is invalid.'),
+    ];
+  }
+
+  @override
+  Future<void> answerLostItem({
+    required int reportId,
+    required bool found,
+    required String note,
+  }) async {
+    await _dio.post<void>(
+      '/api/v1/lost-items/$reportId/answer',
+      data: {'found': found, 'note': note},
+    );
   }
 }

@@ -53,6 +53,23 @@ type SafetyReportStore interface {
 	CreateSafetyReport(ctx context.Context, report domain.SafetyReport) (domain.SafetyReport, error)
 }
 
+type LostItemStore interface {
+	CreateLostItemReport(
+		ctx context.Context,
+		rideID, passengerID int,
+		description string,
+		completedAfter time.Time,
+	) (domain.LostItemReport, error)
+	LostItemReportForRide(ctx context.Context, rideID, userID int) (domain.LostItemReport, error)
+	PendingDriverLostItemReports(ctx context.Context, driverID int) ([]domain.LostItemReport, error)
+	RespondLostItemReport(
+		ctx context.Context,
+		reportID, driverID int,
+		status domain.LostItemStatus,
+		note string,
+	) (domain.LostItemReport, error)
+}
+
 type CounterpartyReader interface {
 	Counterparty(ctx context.Context, rideID, actorID int) (domain.Counterparty, error)
 }

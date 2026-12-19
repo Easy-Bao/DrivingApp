@@ -309,14 +309,16 @@ func domainRide(passengerID int, input CreateRideRequest) domain.Ride {
 
 func rideErrorStatus(err error) int {
 	switch {
-	case errors.Is(err, domain.ErrRideNotFound):
+	case errors.Is(err, domain.ErrRideNotFound),
+		errors.Is(err, domain.ErrLostItemNotFound):
 		return http.StatusNotFound
 	case errors.Is(err, domain.ErrInvalidTrip),
 		errors.Is(err, domain.ErrInvalidFareDiscount),
 		errors.Is(err, domain.ErrInvalidSettlement),
 		errors.Is(err, domain.ErrInvalidCancellation),
 		errors.Is(err, domain.ErrInvalidEmergencyStop),
-		errors.Is(err, domain.ErrSafetyReportInvalid):
+		errors.Is(err, domain.ErrSafetyReportInvalid),
+		errors.Is(err, domain.ErrLostItemInvalid):
 		return http.StatusBadRequest
 	case errors.Is(err, domain.ErrArrivalLocation):
 		return http.StatusUnprocessableEntity
@@ -325,9 +327,12 @@ func rideErrorStatus(err error) int {
 		errors.Is(err, domain.ErrRouteUnavailable):
 		return http.StatusServiceUnavailable
 	case errors.Is(err, domain.ErrSafetyReportNotAllowed),
+		errors.Is(err, domain.ErrLostItemNotAllowed),
 		errors.Is(err, domain.ErrUnauthorizedRide):
 		return http.StatusForbidden
 	case errors.Is(err, domain.ErrSafetyReportAlreadySent),
+		errors.Is(err, domain.ErrLostItemAlreadyReported),
+		errors.Is(err, domain.ErrLostItemAlreadyAnswered),
 		errors.Is(err, domain.ErrActiveBooking),
 		errors.Is(err, domain.ErrDriverCapacityReached),
 		errors.Is(err, domain.ErrDriverUnavailable),
@@ -349,6 +354,16 @@ func safeRideError(err error) string {
 	switch {
 	case errors.Is(err, domain.ErrRideNotFound):
 		return "Ride not found."
+	case errors.Is(err, domain.ErrLostItemNotFound):
+		return "No lost item report for this trip."
+	case errors.Is(err, domain.ErrLostItemInvalid):
+		return "Describe the item in 500 characters or fewer."
+	case errors.Is(err, domain.ErrLostItemNotAllowed):
+		return "Lost items can be reported within 7 days of a completed trip."
+	case errors.Is(err, domain.ErrLostItemAlreadyReported):
+		return "You already reported a lost item for this trip."
+	case errors.Is(err, domain.ErrLostItemAlreadyAnswered):
+		return "This report was already answered."
 	case errors.Is(err, domain.ErrInvalidTrip):
 		return "The route details are invalid."
 	case errors.Is(err, domain.ErrInvalidFareDiscount):

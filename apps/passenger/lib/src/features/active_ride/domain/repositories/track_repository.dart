@@ -42,6 +42,13 @@ abstract interface class TrackRepository {
     required String description,
   });
 
+  Future<Result<LostItemReport, Failure>> reportLostItem({
+    required String rideId,
+    required String description,
+  });
+
+  Future<Result<LostItemReport?, Failure>> fetchLostItem(String rideId);
+
   Future<Result<void, Failure>> publishPassengerLocation({
     required String rideId,
     required double latitude,

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:design_system/design_system.dart';
 import 'package:driver/src/features/credits/credits_routes.dart';
 import 'package:driver/src/features/notifications/domain/entities/driver_notification.dart';
+import 'package:driver/src/features/notifications/domain/entities/lost_item_request.dart';
 import 'package:driver/src/features/notifications/presentation/bloc/notifications_cubit.dart';
 import 'package:driver/src/features/notifications/presentation/bloc/notifications_state.dart';
 import 'package:driver/src/features/profile/profile_routes.dart';
@@ -91,6 +92,32 @@ class const NotificationsPage({super.key, this.now, this.onOpenNotification})
                             )
                           : const SizedBox.shrink(),
                     ),
+                    if (state.lostItems.isNotEmpty) ...[
+                      const _GroupLabel('Lost items'),
+                      for (final request in state.lostItems)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                          child: _LostItemCard(
+                            request: request,
+                            timeLabel: notificationTimeLabel(
+                              request.createdAt,
+                              clock,
+                            ),
+                            onAnswer: (found) => unawaited(
+                              showLostItemAnswerSheet(
+                                context,
+                                found: found,
+                                onSubmit: (note) => cubit.answerLostItem(
+                                  request.id,
+                                  found: found,
+                                  note: note,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      const SizedBox(height: AppSpacing.md),
+                    ],
                     AnimatedSize(
                       duration: AppMotion.resolveDuration(
                         context,
@@ -110,7 +137,9 @@ class const NotificationsPage({super.key, this.now, this.onOpenNotification})
                     ),
                     if (state.isLoading && state.items.isEmpty)
                       const _NotificationsLoadingSkeleton()
-                    else if (state.hasLoaded && state.items.isEmpty)
+                    else if (state.hasLoaded &&
+                        state.items.isEmpty &&
+                        state.lostItems.isEmpty)
                       const _NotificationsEmpty(),
                     for (final group in groupNotificationsByDay(
                       state.items,
@@ -480,6 +509,243 @@ class const _NotificationsLoadingSkeleton() extends StatelessWidget {
                 ),
               ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class const _LostItemCard({
+  required this.request,
+  required this.timeLabel,
+  required this.onAnswer,
+}) extends StatelessWidget {
+  final LostItemRequest request;
+  final String timeLabel;
+  final ValueChanged<bool> onAnswer;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = context.colorScheme;
+    final textStyles = context.textStyles;
+    final route = [
+      request.pickupName,
+      request.dropoffName,
+    ].where((part) => part.isNotEmpty).join(' to ');
+    return Container(
+      key: ValueKey<String>('driver-lost-item-${request.id}'),
+      padding: const EdgeInsets.all(AppSpacing.md),
+      decoration: BoxDecoration(
+        color: colorScheme.surfaceContainerLowest,
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        border: Border.all(color: colorScheme.outlineVariant),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Text(
+                  request.description,
+                  style: textStyles.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: colorScheme.onSurface,
+                  ),
+                ),
+              ),
+              if (timeLabel.isNotEmpty) ...[
+                const SizedBox(width: AppSpacing.sm),
+                Text(
+                  timeLabel,
+                  style: textStyles.bodySmall?.tabular.copyWith(
+                    color: colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ],
+          ),
+          if (route.isNotEmpty) ...[
+            const SizedBox(height: AppSpacing.xs),
+            Text(
+              route,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: textStyles.bodyMedium?.copyWith(
+                color: colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+          const SizedBox(height: AppSpacing.md),
+          Text(
+            'Check your vehicle, then let the rider know.',
+            style: textStyles.bodySmall?.copyWith(
+              color: colorScheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton(
+                  key: ValueKey<String>('driver-lost-item-${request.id}-none'),
+                  style: AppQuietInteraction.outlinedButtonStyle(context),
+                  onPressed: () => onAnswer(false),
+                  child: const Text('Not found'),
+                ),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: FilledButton(
+                  key: ValueKey<String>('driver-lost-item-${request.id}-found'),
+                  style: AppQuietInteraction.filledButtonStyle(context),
+                  onPressed: () => onAnswer(true),
+                  child: const Text('Found it'),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+Future<void> showLostItemAnswerSheet(
+  BuildContext context, {
+  required bool found,
+  required Future<String?> Function(String note) onSubmit,
+}) {
+  return showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    showDragHandle: true,
+    useSafeArea: true,
+    backgroundColor: context.colorScheme.surfaceContainerLowest,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(
+        top: Radius.circular(AppRadius.sheet),
+      ),
+    ),
+    builder: (_) => _LostItemAnswerForm(found: found, onSubmit: onSubmit),
+  );
+}
+
+class _LostItemAnswerForm extends StatefulWidget {
+  const _LostItemAnswerForm({required this.found, required this.onSubmit});
+
+  final bool found;
+  final Future<String?> Function(String note) onSubmit;
+
+  @override
+  State<_LostItemAnswerForm> createState() => _LostItemAnswerFormState();
+}
+
+class _LostItemAnswerFormState extends State<_LostItemAnswerForm> {
+  final _noteController = TextEditingController();
+  bool _isSending = false;
+  String? _errorMessage;
+
+  @override
+  void dispose() {
+    _noteController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _send() async {
+    if (_isSending) return;
+    setState(() {
+      _isSending = true;
+      _errorMessage = null;
+    });
+    final error = await widget.onSubmit(_noteController.text.trim());
+    if (!mounted) return;
+    if (error == null) {
+      Navigator.of(context).pop();
+      return;
+    }
+    setState(() {
+      _isSending = false;
+      _errorMessage = error;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = context.colorScheme;
+    final textStyles = context.textStyles;
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.xxl,
+            AppSpacing.xs,
+            AppSpacing.xxl,
+            AppSpacing.lg,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Semantics(
+                header: true,
+                child: Text(
+                  widget.found ? 'You found the item' : 'Item not found',
+                  style: textStyles.headlineSmall?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              Text(
+                widget.found
+                    ? 'The rider gets a notice in their inbox. Add how they can get it back.'
+                    : 'The rider gets a notice that the item was not in your vehicle.',
+                style: textStyles.bodyMedium?.copyWith(
+                  color: colorScheme.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.lg),
+              TextField(
+                key: const ValueKey<String>('driver-lost-item-note'),
+                controller: _noteController,
+                minLines: 2,
+                maxLines: 4,
+                maxLength: 300,
+                enabled: !_isSending,
+                textCapitalization: TextCapitalization.sentences,
+                decoration: InputDecoration(
+                  labelText: 'Note (optional)',
+                  hintText: widget.found
+                      ? 'Message me to arrange pickup'
+                      : 'Checked the seats and trunk',
+                  alignLabelWithHint: true,
+                ),
+              ),
+              if (_errorMessage case final error?) ...[
+                const SizedBox(height: AppSpacing.sm),
+                Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    error,
+                    style: textStyles.bodyMedium?.copyWith(
+                      color: colorScheme.error,
+                    ),
+                  ),
+                ),
+              ],
+              const SizedBox(height: AppSpacing.lg),
+              FilledButton(
+                key: const ValueKey<String>('driver-lost-item-send'),
+                style: AppQuietInteraction.filledButtonStyle(context),
+                onPressed: _isSending ? null : _send,
+                child: Text(_isSending ? 'Sending…' : 'Send to rider'),
+              ),
+            ],
+          ),
         ),
       ),
     );

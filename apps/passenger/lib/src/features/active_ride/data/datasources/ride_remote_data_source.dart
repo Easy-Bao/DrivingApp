@@ -32,6 +32,13 @@ abstract class RideRemoteDataSource {
   });
 
   Future<Map<String, dynamic>> fetchCounterparty(String rideId);
+
+  Future<Map<String, dynamic>> reportLostItem({
+    required String rideId,
+    required String description,
+  });
+
+  Future<Map<String, dynamic>?> fetchLostItem(String rideId);
 }
 
 class RideRemoteDataSourceImpl(this._dio) implements RideRemoteDataSource {
@@ -120,5 +127,30 @@ class RideRemoteDataSourceImpl(this._dio) implements RideRemoteDataSource {
       '/api/v1/rides/${Uri.encodeComponent(rideId)}/counterparty',
     );
     return response.data ?? const <String, dynamic>{};
+  }
+
+  @override
+  Future<Map<String, dynamic>> reportLostItem({
+    required String rideId,
+    required String description,
+  }) async {
+    final response = await _dio.post<Map<String, dynamic>>(
+      '/api/v1/rides/${Uri.encodeComponent(rideId)}/lost-item',
+      data: {'description': description},
+    );
+    return response.data ?? const <String, dynamic>{};
+  }
+
+  @override
+  Future<Map<String, dynamic>?> fetchLostItem(String rideId) async {
+    try {
+      final response = await _dio.get<Map<String, dynamic>>(
+        '/api/v1/rides/${Uri.encodeComponent(rideId)}/lost-item',
+      );
+      return response.data;
+    } on DioException catch (error) {
+      if (error.response?.statusCode == 404) return null;
+      rethrow;
+    }
   }
 }

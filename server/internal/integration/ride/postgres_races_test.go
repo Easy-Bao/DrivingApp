@@ -755,6 +755,7 @@ func newPostgresRideFixture(t *testing.T) *postgresRideFixture {
 		"ride_settlements.sql",
 		"ride_events.sql",
 		"ride_reports.sql",
+		"lost_item_reports.sql",
 		"driver_wallet_accounts.sql",
 		"wallet_ledgers.sql",
 		"audit_events.sql",

@@ -9,6 +9,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:passenger/src/core/session/session_store.dart';
+import 'package:passenger/src/features/active_ride/domain/entities/lost_item_report.dart';
 import 'package:passenger/src/features/active_ride/domain/repositories/track_repository.dart';
 import 'package:passenger/src/features/chat/chat_routes.dart';
 import 'package:passenger/src/features/driver_profile/domain/entities/driver_review.dart';
@@ -20,13 +21,86 @@ import 'package:passenger/src/features/ride_history/ride_history.dart';
 class _DetailsCubit extends MockCubit<RideDetailsState>
     implements RideDetailsCubit {}
 
-class _TrackRepository extends Mock implements TrackRepository {}
+class _TrackRepository extends Mock implements TrackRepository {
+  _TrackRepository() {
+    when(() => fetchLostItem(any())).thenAnswer((_) async => const Ok(null));
+  }
+}
 
 class _SessionStore extends Mock implements SessionStore {}
 
 class _ProfileRepository extends Mock implements DriverProfileRepository {}
 
 void main() {
+  testWidgets('a completed trip lets the passenger report a lost item', (
+    tester,
+  ) async {
+    final cubit = _DetailsCubit();
+    final trackRepository = _TrackRepository();
+    when(() => cubit.state).thenReturn(const RideDetailsState());
+    when(() => cubit.load('receipt')).thenAnswer((_) async {});
+    when(
+      () => trackRepository.reportLostItem(
+        rideId: 'receipt',
+        description: 'Black umbrella',
+      ),
+    ).thenAnswer(
+      (_) async => const Ok(
+        LostItemReport(
+          id: '4',
+          description: 'Black umbrella',
+          status: LostItemStatus.pending,
+        ),
+      ),
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.main,
+        home: RideDetailsPage(
+          trackRepository: trackRepository,
+          sessionService: _SessionStore(),
+          profileRepository: _ProfileRepository(),
+          detailsCubit: cubit,
+          initialRide: const RideSnapshot(
+            id: 'receipt',
+            status: 'completed',
+            pickupName: 'Receipt pickup',
+            dropoffName: 'Receipt destination',
+            fareAmount: 2860,
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    verify(() => trackRepository.fetchLostItem('receipt')).called(1);
+
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('passenger-report-lost-item')),
+    );
+    await tester.tap(find.byKey(const ValueKey('passenger-report-lost-item')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('lost-item-description')),
+      'Black umbrella',
+    );
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('lost-item-submit')));
+    await tester.pumpAndSettle();
+    expect(find.text('Report sent'), findsOneWidget);
+    await tester.tap(find.text('Done'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Lost item reported. Waiting for your driver.'),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey('passenger-report-lost-item')),
+      findsNothing,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets(
     'receipt shows route and fare directly without redundant completion controls',
     (tester) async {

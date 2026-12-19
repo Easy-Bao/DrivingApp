@@ -1,5 +1,6 @@
 import 'package:design_system/design_system.dart';
 import 'package:driver/src/features/notifications/domain/entities/driver_notification.dart';
+import 'package:driver/src/features/notifications/domain/entities/lost_item_request.dart';
 import 'package:driver/src/features/notifications/domain/repositories/notifications_repository.dart';
 import 'package:driver/src/features/notifications/presentation/bloc/notifications_cubit.dart';
 import 'package:driver/src/features/notifications/presentation/bloc/notifications_state.dart';
@@ -10,7 +11,11 @@ import 'package:foundation/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 
-class _MockRepository extends Mock implements NotificationsRepository {}
+class _MockRepository extends Mock implements NotificationsRepository {
+  _MockRepository() {
+    when(fetchLostItems).thenAnswer((_) async => const Ok([]));
+  }
+}
 
 void main() {
   Future<NotificationsCubit> show(
@@ -178,5 +183,70 @@ void main() {
 
     expect(cubit.state.items.single.isRead, isTrue);
     expect(opened, item);
+  });
+
+  testWidgets('a driver answers a lost item report from the list', (
+    tester,
+  ) async {
+    final repository = _MockRepository();
+    when(() => repository.fetchPage()).thenAnswer(
+      (_) async =>
+          const Ok(OffsetPage(items: [], hasMore: false, nextOffset: null)),
+    );
+    when(repository.fetchLostItems).thenAnswer(
+      (_) async => const Ok([
+        LostItemRequest(
+          id: 7,
+          description: 'Black umbrella',
+          pickupName: 'City Hall',
+          dropoffName: 'Plaza Luz',
+        ),
+      ]),
+    );
+    when(
+      () => repository.answerLostItem(
+        reportId: 7,
+        found: true,
+        note: 'Message me to meet',
+      ),
+    ).thenAnswer((_) async => const Ok(null));
+    final cubit = NotificationsCubit(repository: repository);
+    addTearDown(cubit.close);
+    await cubit.load();
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.main,
+        home: BlocProvider.value(
+          value: cubit,
+          child: NotificationsPage(now: () => DateTime(2026, 12, 3, 15)),
+        ),
+      ),
+    );
+
+    expect(find.text('Black umbrella'), findsOneWidget);
+    expect(find.text('City Hall to Plaza Luz'), findsOneWidget);
+    expect(find.text('No notifications yet'), findsNothing);
+    await tester.tap(
+      find.byKey(const ValueKey<String>('driver-lost-item-7-found')),
+    );
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey<String>('driver-lost-item-note')),
+      'Message me to meet',
+    );
+    await tester.tap(
+      find.byKey(const ValueKey<String>('driver-lost-item-send')),
+    );
+    await tester.pumpAndSettle();
+
+    verify(
+      () => repository.answerLostItem(
+        reportId: 7,
+        found: true,
+        note: 'Message me to meet',
+      ),
+    ).called(1);
+    expect(find.text('Black umbrella'), findsNothing);
+    expect(tester.takeException(), isNull);
   });
 }

@@ -1,8 +1,11 @@
 import 'package:driver/src/features/notifications/domain/entities/driver_notification.dart';
+import 'package:driver/src/features/notifications/domain/entities/lost_item_request.dart';
 import 'package:equatable/equatable.dart';
 
 final class const NotificationsState({
   this.items = const [],
+  this.lostItems = const [],
+  this.answeringLostItemId,
   this.isLoading = false,
   this.isLoadingMore = false,
   this.hasLoaded = false,
@@ -11,6 +14,8 @@ final class const NotificationsState({
   this.errorMessage,
 }) extends Equatable {
   final List<DriverNotification> items;
+  final List<LostItemRequest> lostItems;
+  final int? answeringLostItemId;
   final bool isLoading;
   final bool isLoadingMore;
   final bool hasLoaded;
@@ -22,6 +27,9 @@ final class const NotificationsState({
 
   NotificationsState copyWith({
     List<DriverNotification>? items,
+    List<LostItemRequest>? lostItems,
+    int? answeringLostItemId,
+    bool clearAnsweringLostItem = false,
     bool? isLoading,
     bool? isLoadingMore,
     bool? hasLoaded,
@@ -32,6 +40,10 @@ final class const NotificationsState({
     bool clearError = false,
   }) => NotificationsState(
     items: items ?? this.items,
+    lostItems: lostItems ?? this.lostItems,
+    answeringLostItemId: clearAnsweringLostItem
+        ? null
+        : answeringLostItemId ?? this.answeringLostItemId,
     isLoading: isLoading ?? this.isLoading,
     isLoadingMore: isLoadingMore ?? this.isLoadingMore,
     hasLoaded: hasLoaded ?? this.hasLoaded,
@@ -43,6 +55,8 @@ final class const NotificationsState({
   @override
   List<Object?> get props => [
     items,
+    lostItems,
+    answeringLostItemId,
     isLoading,
     isLoadingMore,
     hasLoaded,

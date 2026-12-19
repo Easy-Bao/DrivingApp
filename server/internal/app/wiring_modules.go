@@ -266,6 +266,7 @@ func buildApplicationModules(dependencies httpRouterDependencies) applicationMod
 			DriverEarnings:    rideStore,
 			DriverStats:       rideStore,
 			SafetyReports:     rideStore,
+			LostItems:         rideStore,
 			PricingConfig:     config.Pricing,
 			Pricing:           dependencies.pricingSource,
 			EventPublisher:    rideEventPublisher,

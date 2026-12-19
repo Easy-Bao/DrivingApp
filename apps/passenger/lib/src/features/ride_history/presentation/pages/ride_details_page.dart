@@ -16,6 +16,7 @@ import 'package:passenger/src/features/chat/chat_routes.dart';
 import 'package:passenger/src/features/driver_profile/domain/repositories/driver_profile_repository.dart';
 import 'package:passenger/src/features/home/home_routes.dart';
 import 'package:passenger/src/features/ride_history/presentation/bloc/ride_details/ride_details_cubit.dart';
+import 'package:passenger/src/features/ride_history/presentation/widgets/lost_item_sheet.dart';
 import 'package:passenger/src/features/ride_history/presentation/widgets/ride_details_sections.dart';
 import 'package:passenger/src/features/ride_history/ride_history.dart';
 import 'package:passenger/src/features/ride_history/ride_history_routes.dart';
@@ -88,6 +89,8 @@ class _RideDetailsPageState extends State<RideDetailsPage> {
   late final bool _ownsDetailsCubit;
   String? _contactError;
   bool _hasReportedSafetyIssue = false;
+  LostItemReport? _lostItem;
+  bool _hasRequestedLostItem = false;
 
   String? get _rideId =>
       widget.ride?.id ?? widget.initialRide?.id ?? widget.rideId;
@@ -107,7 +110,43 @@ class _RideDetailsPageState extends State<RideDetailsPage> {
     if (rideId != null) {
       unawaited(_detailsCubit.load(rideId));
       _loadReviewIfEligible(_detailsCubit.state);
+      _loadLostItemIfEligible(_detailsCubit.state);
     }
+  }
+
+  void _loadLostItemIfEligible(RideDetailsState state) {
+    if (_hasRequestedLostItem) return;
+    final status =
+        (state.ride ?? widget.initialRide)?.status ?? widget.ride?.status;
+    final rideId = state.rideId.isNotEmpty ? state.rideId : _rideId;
+    if (rideId == null || status?.toLowerCase() != 'completed') return;
+    _hasRequestedLostItem = true;
+    unawaited(_loadLostItem(rideId));
+  }
+
+  Future<void> _loadLostItem(String rideId) async {
+    final result = await widget.trackRepository.fetchLostItem(rideId);
+    if (!mounted) return;
+    result.fold((_) {}, (report) {
+      if (report != null) setState(() => _lostItem = report);
+    });
+  }
+
+  Future<void> _reportLostItem(String rideId) async {
+    final report = await showLostItemSheet(
+      context,
+      onSubmit: (description) async {
+        final result = await widget.trackRepository.reportLostItem(
+          rideId: rideId,
+          description: description,
+        );
+        return result.fold(
+          (failure) => (null, failure.message),
+          (report) => (report, null),
+        );
+      },
+    );
+    if (report != null && mounted) setState(() => _lostItem = report);
   }
 
   void _loadReviewIfEligible(RideDetailsState state) {
@@ -250,7 +289,10 @@ class _RideDetailsPageState extends State<RideDetailsPage> {
       bloc: _detailsCubit,
       listenWhen: (previous, current) =>
           previous.ride != current.ride || previous.rideId != current.rideId,
-      listener: (_, state) => _loadReviewIfEligible(state),
+      listener: (_, state) {
+        _loadReviewIfEligible(state);
+        _loadLostItemIfEligible(state);
+      },
       builder: (context, state) {
         final ride = widget.ride;
         final snapshot = state.ride ?? widget.initialRide;
@@ -476,6 +518,32 @@ class _RideDetailsPageState extends State<RideDetailsPage> {
                       ),
                       child: Divider(height: 1, color: hairline),
                     ),
+                    if (isCompleted && rideId != null && rideId.isNotEmpty)
+                      if (_lostItem case final lostItem?) ...[
+                        RideDetailsLostItemStatus(report: lostItem),
+                        const SizedBox(height: AppSpacing.sm),
+                      ] else
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: TextButton.icon(
+                            key: const ValueKey('passenger-report-lost-item'),
+                            onPressed: () => unawaited(_reportLostItem(rideId)),
+                            style:
+                                AppQuietInteraction.textButtonStyle(
+                                  colors,
+                                  foregroundColor: colors.onSurfaceVariant,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: AppSpacing.xs,
+                                  ),
+                                ).copyWith(
+                                  minimumSize: const WidgetStatePropertyAll(
+                                    Size(0, AppSize.minimumTouchTarget),
+                                  ),
+                                ),
+                            icon: const AppIcon(AppIcons.lifeBuoy, size: 16),
+                            label: const Text('Report a lost item'),
+                          ),
+                        ),
                     Align(
                       alignment: Alignment.centerLeft,
                       child: _hasReportedSafetyIssue

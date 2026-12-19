@@ -35,6 +35,7 @@ type rideRuntimeStore interface {
 	rideapplication.DriverEarningsReader
 	rideapplication.DriverStatisticsReader
 	rideapplication.SafetyReportStore
+	rideapplication.LostItemStore
 	ActiveRidesForDriver(context.Context, int) ([]ridedomain.Ride, error)
 }
 

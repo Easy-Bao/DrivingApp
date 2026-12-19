@@ -165,6 +165,18 @@ type DriverWalletAccount struct {
 	UpdatedAt pgtype.Timestamptz `db:"updated_at"`
 }
 
+type LostItemReport struct {
+	ID          int32              `db:"id"`
+	RideID      int32              `db:"ride_id"`
+	PassengerID int32              `db:"passenger_id"`
+	DriverID    int32              `db:"driver_id"`
+	Description string             `db:"description"`
+	Status      string             `db:"status"`
+	DriverNote  string             `db:"driver_note"`
+	CreatedAt   pgtype.Timestamptz `db:"created_at"`
+	RespondedAt pgtype.Timestamptz `db:"responded_at"`
+}
+
 type Notification struct {
 	ID        int32              `db:"id"`
 	UserID    int32              `db:"user_id"`
