@@ -49,6 +49,7 @@ type dispatchRuntimeStore interface {
 
 type pushRuntimeStore interface {
 	pushapplication.DeviceStore
+	pushapplication.DeviceDirectory
 }
 
 type authRuntimeStore interface {
@@ -77,6 +78,7 @@ type httpRouterDependencies struct {
 	pricingSource      *rideapplication.PricingSource
 	reviewStore        reviewapplication.ReviewRepository
 	pushStore          pushRuntimeStore
+	pushDispatcher     *pushapplication.Dispatcher
 	profileStore       profileRuntimeStore
 	statsReader        adminapp.Store
 	documentStore      documentapplication.DocumentStore

@@ -290,6 +290,27 @@ restored the bytes; restore objects from MinIO backups. Runtime reads validate
 size, MIME type, and checksum and fail if MinIO is unavailable or an object is
 invalid.
 
+### Push notifications
+
+Push notifications go through Firebase Cloud Messaging. They are off until the
+API has a Firebase service account key:
+
+1. In the Firebase console, open Project settings, then Service accounts, and
+   choose Generate new private key.
+2. Save the file as `secrets/firebase-service-account.json` at the repository
+   root. The `secrets` folder is ignored by git.
+3. For native runs, set `FIREBASE_CREDENTIALS_FILE` in `.env` to the full path
+   of that file, such as
+   `/home/me/DriveApp/secrets/firebase-service-account.json`.
+   For Docker Compose, set `FIREBASE_CREDENTIALS_BASE64` to the output of
+   `base64 -w0 secrets/firebase-service-account.json` instead.
+
+The API logs whether push notifications are on when it starts. Signed-in apps
+register their device with `PUT /api/v1/users/me/push-device` and remove it
+with `DELETE /api/v1/users/me/push-device`, both with a JSON body such as
+`{"token":"<firebase token>","platform":"android"}`. Tokens that Firebase
+reports as unregistered are deleted automatically.
+
 ## Optional Docker Compose workflow
 
 Docker Compose remains available for contributors who need the containerized

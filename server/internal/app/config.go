@@ -40,6 +40,7 @@ type ApplicationConfig struct {
 	Bidding                    dispatchapplication.Config
 	ReportingLocation          *time.Location
 	MinIO                      miniostorage.Config
+	Push                       PushConfig
 }
 
 type Migration struct {
@@ -169,6 +170,10 @@ func loadApplication(getenv environmentReader) (ApplicationConfig, error) {
 	if err != nil {
 		return ApplicationConfig{}, fmt.Errorf("load reporting timezone: %w", err)
 	}
+	pushConfig, err := loadPushConfig(getenv)
+	if err != nil {
+		return ApplicationConfig{}, fmt.Errorf("load push notification configuration: %w", err)
+	}
 
 	return ApplicationConfig{
 		JWTSecret:                  jwtSecret,
@@ -190,6 +195,7 @@ func loadApplication(getenv environmentReader) (ApplicationConfig, error) {
 		Bidding:                    biddingConfig,
 		ReportingLocation:          reportingLocation,
 		MinIO:                      minioConfig,
+		Push:                       pushConfig,
 	}, nil
 }
 

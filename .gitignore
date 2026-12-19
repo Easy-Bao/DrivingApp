@@ -78,6 +78,8 @@ app.*.map.json
 **/node_modules/
 
 .envrc
+/secrets/
+*firebase-adminsdk*.json
 .env.local
 
 .direnv/

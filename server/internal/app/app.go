@@ -19,6 +19,7 @@ import (
 	dispatchpostgres "github.com/Easy-Bao/DrivingApp/server/internal/modules/dispatch/adapter/postgres"
 	documentpostgres "github.com/Easy-Bao/DrivingApp/server/internal/modules/driver/adapter/postgres"
 	pushpostgres "github.com/Easy-Bao/DrivingApp/server/internal/modules/push/adapter/postgres"
+	pushapplication "github.com/Easy-Bao/DrivingApp/server/internal/modules/push/app"
 	reviewpostgres "github.com/Easy-Bao/DrivingApp/server/internal/modules/review/adapter/postgres"
 	ridepostgres "github.com/Easy-Bao/DrivingApp/server/internal/modules/ride/adapter/postgres"
 	rideapplication "github.com/Easy-Bao/DrivingApp/server/internal/modules/ride/app"
@@ -49,6 +50,7 @@ type Application struct {
 	eventHub             *websockethub.Hub
 	eventSubscriber      eventSubscriber
 	otpDelivery          *email.AsyncSender
+	pushDispatcher       *pushapplication.Dispatcher
 	migrateChatHistory   func(context.Context) error
 	pruneRefreshSessions func(context.Context) (int64, error)
 	pruneRefreshInterval time.Duration
@@ -183,6 +185,10 @@ func New(ctx context.Context, config Config) (*Application, error) {
 	if err != nil {
 		return nil, fmt.Errorf("create push store: %w", err)
 	}
+	pushDispatcher, err := newPushDispatcher(ctx, config.Push, pushStore, applicationLogger)
+	if err != nil {
+		return nil, err
+	}
 	rateCounterStore := middleware.NewCacheCounterStore(redisClient)
 	rateLimiter := middleware.NewRateLimiter(middleware.RateLimiterDependencies{
 		Store:  rateCounterStore,
@@ -223,6 +229,7 @@ func New(ctx context.Context, config Config) (*Application, error) {
 		pricingSource:      pricingSource,
 		reviewStore:        reviewStore,
 		pushStore:          pushStore,
+		pushDispatcher:     pushDispatcher,
 		profileStore:       profileStore,
 		statsReader:        statsReader,
 		documentStore:      documentStore,
@@ -260,6 +267,7 @@ func New(ctx context.Context, config Config) (*Application, error) {
 		eventHub:           modules.eventHub,
 		eventSubscriber:    modules.eventSubscriber,
 		otpDelivery:        modules.otpDelivery,
+		pushDispatcher:     pushDispatcher,
 		migrateChatHistory: chatStore.MigrateLegacyRedisRooms,
 		pruneRefreshSessions: func(taskCtx context.Context) (int64, error) {
 			now := time.Now().UTC()
@@ -465,11 +473,23 @@ func (application *Application) drainCodeDelivery(ctx context.Context) {
 	}
 }
 
+func (application *Application) drainPushDelivery(ctx context.Context) {
+	if application.pushDispatcher == nil {
+		return
+	}
+	drainContext, cancel := context.WithTimeout(context.WithoutCancel(ctx), 4*time.Second)
+	defer cancel()
+	if err := application.pushDispatcher.Close(drainContext); err != nil {
+		application.log().Warn("timed out sending queued push notifications", "error", err)
+	}
+}
+
 func (application *Application) close() {
 	if application.eventHub != nil {
 		application.eventHub.Close()
 	}
 	application.drainCodeDelivery(context.Background())
+	application.drainPushDelivery(context.Background())
 	if application.postgresPool != nil {
 		application.postgresPool.Close()
 	}

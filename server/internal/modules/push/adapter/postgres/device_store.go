@@ -78,3 +78,36 @@ func (store *Store) RemoveDevice(ctx context.Context, userID int, token string) 
 	}
 	return nil
 }
+
+func (store *Store) Devices(ctx context.Context, userIDs []int) ([]domain.Device, error) {
+	if err := store.validate(); err != nil {
+		return nil, err
+	}
+	dbUserIDs, err := pgutil.ToPositiveInt32s(userIDs, "user id")
+	if err != nil {
+		return nil, err
+	}
+	rows, err := store.queries.ListUserPushDevices(ctx, dbUserIDs)
+	if err != nil {
+		return nil, fmt.Errorf("list push devices: %w", err)
+	}
+	devices := make([]domain.Device, 0, len(rows))
+	for _, row := range rows {
+		devices = append(devices, domain.Device{
+			UserID:   int(row.UserID),
+			Token:    row.Token,
+			Platform: domain.Platform(row.Platform),
+		})
+	}
+	return devices, nil
+}
+
+func (store *Store) ForgetToken(ctx context.Context, token string) error {
+	if err := store.validate(); err != nil {
+		return err
+	}
+	if err := store.queries.DeletePushDevice(ctx, token); err != nil {
+		return fmt.Errorf("delete push device token: %w", err)
+	}
+	return nil
+}
