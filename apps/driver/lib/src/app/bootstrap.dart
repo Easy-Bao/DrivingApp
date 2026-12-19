@@ -1,6 +1,7 @@
 import 'dart:developer' as developer;
 
 import 'package:design_system/design_system.dart';
+import 'package:driver/firebase_options.dart';
 import 'package:driver/src/app/app.dart';
 import 'package:driver/src/app/dependencies.dart';
 import 'package:driver/src/app/router.dart';
@@ -49,12 +50,17 @@ Future<void> bootstrapApp() async {
         'driver.startup.load_environment',
         () => dotenv.load(fileName: '.env', isOptional: true),
       );
+      final firebaseTask = traceTimelineStage(
+        'driver.startup.initialize_firebase',
+        () => initializeFirebase(() => DefaultFirebaseOptions.currentPlatform),
+      );
 
       await Future.wait<void>([
         stopServiceTask,
         preferencesTask.then<void>((_) {}),
         sessionTask.then<void>((_) {}),
         environmentTask,
+        firebaseTask.then<void>((_) {}),
       ]);
       final preferences = await preferencesTask;
       final hasSession = await sessionTask;
