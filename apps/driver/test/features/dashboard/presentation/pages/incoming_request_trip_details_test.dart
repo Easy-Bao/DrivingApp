@@ -2,8 +2,8 @@ import 'package:driver/src/features/dashboard/presentation/pages/incoming_ride_r
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  test('trip details show pickup distance and trip length', () {
-    final lines = incomingRequestTripDetails(
+  test('trip facts show pickup distance and trip length', () {
+    final facts = incomingRequestTripFacts(
       {
         'pickup_latitude': 14.5995,
         'pickup_longitude': 120.9842,
@@ -14,20 +14,27 @@ void main() {
       driverLongitude: 120.9842,
     );
 
-    expect(lines, ['Pickup about 1 km away', 'Trip 3.2 km · 12 min']);
+    expect(facts.pickupDistance, '1 km');
+    expect(facts.tripDistance, '3.2 km');
+    expect(facts.tripDuration, '12 min');
+    expect(facts.discount, isNull);
+    expect(facts.hasRouteFacts, isTrue);
   });
 
-  test('trip details ask the driver to check a declared discount ID', () {
-    expect(incomingRequestTripDetails(const {'fare_discount': 'senior'}), [
-      'Senior discount · Check ID',
-    ]);
+  test('trip facts name a declared discount so the driver checks the ID', () {
     expect(
-      incomingRequestTripDetails(const {'fare_discount': 'unknown'}),
-      isEmpty,
+      incomingRequestTripFacts(const {'fare_discount': 'senior'}).discount,
+      'Senior',
+    );
+    expect(
+      incomingRequestTripFacts(const {'fare_discount': 'unknown'}).discount,
+      isNull,
     );
   });
 
-  test('trip details skip what the request does not include', () {
-    expect(incomingRequestTripDetails(const {}), isEmpty);
+  test('trip facts skip what the request does not include', () {
+    final facts = incomingRequestTripFacts(const {});
+    expect(facts.hasRouteFacts, isFalse);
+    expect(facts.discount, isNull);
   });
 }

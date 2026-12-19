@@ -75,29 +75,53 @@ class const IncomingRequestCountdownBadge({
   }
 }
 
-class const IncomingRequestCountdownLabel({
+class const IncomingRequestTimeBar({
   super.key,
   required this.clock,
   required this.expiry,
+  required this.window,
 }) extends StatelessWidget {
   final ValueListenable<DateTime> clock;
   final DateTime? expiry;
+  final Duration? window;
 
   @override
   Widget build(BuildContext context) {
-    final style = context.textStyles.bodyMedium?.tabular.copyWith(
-      color: context.colorScheme.onSurfaceVariant,
-    );
+    final colorScheme = context.colorScheme;
     final expiry = this.expiry;
-    if (expiry == null) {
-      return Text('Review the trip before accepting.', style: style);
+    final window = this.window;
+    if (expiry == null || window == null || window <= Duration.zero) {
+      return Divider(
+        height: 1,
+        thickness: 1,
+        color: colorScheme.outlineVariant.withValues(alpha: 0.7),
+      );
     }
-    return ValueListenableBuilder<DateTime>(
-      valueListenable: clock,
-      builder: (context, now, _) {
-        final seconds = remainingCountdownSeconds(expiry, now) ?? 0;
-        return Text('Respond within $seconds seconds', style: style);
-      },
+    return ExcludeSemantics(
+      child: ValueListenableBuilder<DateTime>(
+        valueListenable: clock,
+        builder: (context, now, _) {
+          final remaining = expiry.difference(now);
+          final fraction = (remaining.inMilliseconds / window.inMilliseconds)
+              .clamp(0.0, 1.0);
+          final isUrgent = remaining.inSeconds <= 10;
+          return TweenAnimationBuilder<double>(
+            tween: Tween<double>(end: fraction),
+            duration: AppMotion.resolveDuration(
+              context,
+              const Duration(seconds: 1),
+            ),
+            builder: (context, value, _) => LinearProgressIndicator(
+              value: value,
+              minHeight: 3,
+              backgroundColor: colorScheme.outlineVariant.withValues(
+                alpha: 0.5,
+              ),
+              color: isUrgent ? colorScheme.error : colorScheme.onSurface,
+            ),
+          );
+        },
+      ),
     );
   }
 }

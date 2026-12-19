@@ -8,6 +8,7 @@ import 'package:driver/src/features/dashboard/presentation/bloc/dashboard/dashbo
 import 'package:driver/src/features/dashboard/presentation/bloc/dashboard/dashboard_state.dart';
 import 'package:driver/src/features/dashboard/presentation/widgets/incoming_request_action_bar.dart';
 import 'package:driver/src/features/dashboard/presentation/widgets/incoming_request_countdown_badge.dart';
+import 'package:driver/src/features/dashboard/presentation/widgets/incoming_request_trip_facts.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:foundation/foundation.dart';
@@ -40,6 +41,7 @@ class _IncomingRideRequestPageState extends State<IncomingRideRequestPage> {
   bool _accepted = false;
   bool _closing = false;
   bool _withdrawing = false;
+  Duration? _responseWindow;
 
   bool get _isSubmitting => _submittingAccept || _submittingDecline;
 
@@ -191,6 +193,16 @@ class _IncomingRideRequestPageState extends State<IncomingRideRequestPage> {
       final fare = bid == null ? null : fareInPesos(bid);
       final isDirect = bid?['target_driver_id'] != null;
       final awaitingAssignment = _accepted || _isSubmittedInState(state);
+      if (expiry != null) {
+        _responseWindow ??= expiry.difference(DateTime.now());
+      }
+      final facts = bid == null
+          ? const IncomingRequestTripFacts()
+          : incomingRequestTripFacts(
+              bid,
+              driverLatitude: LocationService.lastPosition?.latitude,
+              driverLongitude: LocationService.lastPosition?.longitude,
+            );
       final hairline = Divider(
         height: 1,
         thickness: 1,
@@ -244,7 +256,14 @@ class _IncomingRideRequestPageState extends State<IncomingRideRequestPage> {
                             ],
                           ),
                         ),
-                        hairline,
+                        if (awaitingAssignment)
+                          hairline
+                        else
+                          IncomingRequestTimeBar(
+                            clock: _clock,
+                            expiry: expiry,
+                            window: _responseWindow,
+                          ),
                         Expanded(
                           child: SingleChildScrollView(
                             physics: const ClampingScrollPhysics(),
@@ -267,23 +286,19 @@ class _IncomingRideRequestPageState extends State<IncomingRideRequestPage> {
                                     color: colorScheme.onSurface,
                                   ),
                                 ),
-                                const SizedBox(height: AppSpacing.xs + 2),
-                                if (awaitingAssignment)
+                                if (awaitingAssignment) ...[
+                                  const SizedBox(height: AppSpacing.xs + 2),
                                   Semantics(
                                     liveRegion: true,
                                     child: Text(
-                                      'Response sent · Waiting for confirmation',
+                                      'Response sent',
                                       style: textStyles.bodyMedium?.copyWith(
                                         color: context.semanticColors.success,
                                         fontWeight: FontWeight.w500,
                                       ),
                                     ),
-                                  )
-                                else
-                                  IncomingRequestCountdownLabel(
-                                    clock: _clock,
-                                    expiry: expiry,
                                   ),
+                                ],
                                 const SizedBox(height: AppSpacing.xxl),
                                 Text(
                                   'Trip fare',
@@ -309,7 +324,20 @@ class _IncomingRideRequestPageState extends State<IncomingRideRequestPage> {
                                         ),
                                   ),
                                 ),
-                                const SizedBox(height: AppSpacing.xxl),
+                                if (facts.discount case final discount?) ...[
+                                  const SizedBox(height: AppSpacing.md),
+                                  Align(
+                                    alignment: Alignment.centerLeft,
+                                    child: IncomingRequestDiscountNotice(
+                                      discount: discount,
+                                    ),
+                                  ),
+                                ],
+                                if (facts.hasRouteFacts) ...[
+                                  const SizedBox(height: AppSpacing.xl),
+                                  IncomingRequestTripFactsRow(facts: facts),
+                                ],
+                                const SizedBox(height: AppSpacing.xl),
                                 hairline,
                                 const SizedBox(height: AppSpacing.xl),
                                 Semantics(
@@ -332,7 +360,6 @@ class _IncomingRideRequestPageState extends State<IncomingRideRequestPage> {
                                       valueAsString(bid?['dropoff_name']) ??
                                       'Destination unavailable',
                                 ),
-                                if (bid != null) ..._tripDetails(context, bid),
                                 if (valueAsString(bid?['passenger_note'])
                                     case final String note) ...[
                                   const SizedBox(height: AppSpacing.xl),
@@ -403,39 +430,15 @@ class _IncomingRideRequestPageState extends State<IncomingRideRequestPage> {
       );
     },
   );
-
-  List<Widget> _tripDetails(BuildContext context, Map<String, dynamic> bid) {
-    final lines = incomingRequestTripDetails(
-      bid,
-      driverLatitude: LocationService.lastPosition?.latitude,
-      driverLongitude: LocationService.lastPosition?.longitude,
-    );
-    if (lines.isEmpty) return const [];
-    final textStyles = context.textStyles;
-    final colorScheme = context.colorScheme;
-    return [
-      const SizedBox(height: AppSpacing.md),
-      for (final line in lines)
-        Padding(
-          padding: const EdgeInsets.only(top: AppSpacing.xs),
-          child: Text(
-            line,
-            style: textStyles.bodyMedium?.tabular.copyWith(
-              color: colorScheme.onSurfaceVariant,
-            ),
-          ),
-        ),
-    ];
-  }
 }
 
 @visibleForTesting
-List<String> incomingRequestTripDetails(
+IncomingRequestTripFacts incomingRequestTripFacts(
   Map<String, dynamic> bid, {
   double? driverLatitude,
   double? driverLongitude,
 }) {
-  final lines = <String>[];
+  String? pickupDistance;
   final pickupLatitude = (bid['pickup_latitude'] as num?)?.toDouble();
   final pickupLongitude = (bid['pickup_longitude'] as num?)?.toDouble();
   if (driverLatitude != null &&
@@ -443,30 +446,28 @@ List<String> incomingRequestTripDetails(
       pickupLatitude != null &&
       pickupLongitude != null &&
       (pickupLatitude != 0 || pickupLongitude != 0)) {
-    final kilometers = GeoMath.haversineKm(
-      driverLatitude,
-      driverLongitude,
-      pickupLatitude,
-      pickupLongitude,
-    );
-    lines.add(
-      'Pickup about ${DistanceFormatter.fromKilometers(kilometers)} away',
+    pickupDistance = DistanceFormatter.fromKilometers(
+      GeoMath.haversineKm(
+        driverLatitude,
+        driverLongitude,
+        pickupLatitude,
+        pickupLongitude,
+      ),
     );
   }
   final distance = (bid['distance_km'] as num?)?.toDouble();
   final minutes = (bid['duration_minutes'] as num?)?.round();
-  final parts = [
-    if (distance != null && distance > 0)
-      DistanceFormatter.fromKilometers(distance),
-    if (minutes != null && minutes > 0) '$minutes min',
-  ];
-  if (parts.isNotEmpty) lines.add('Trip ${parts.join(' · ')}');
-  final discount = switch (valueAsString(bid['fare_discount'])) {
-    'student' => 'Student',
-    'senior' => 'Senior',
-    'pwd' => 'PWD',
-    _ => null,
-  };
-  if (discount != null) lines.add('$discount discount · Check ID');
-  return lines;
+  return IncomingRequestTripFacts(
+    pickupDistance: pickupDistance,
+    tripDistance: distance != null && distance > 0
+        ? DistanceFormatter.fromKilometers(distance)
+        : null,
+    tripDuration: minutes != null && minutes > 0 ? '$minutes min' : null,
+    discount: switch (valueAsString(bid['fare_discount'])) {
+      'student' => 'Student',
+      'senior' => 'Senior',
+      'pwd' => 'PWD',
+      _ => null,
+    },
+  );
 }

@@ -100,6 +100,36 @@ void main() {
     expect(find.text('Open request'), findsOneWidget);
   });
 
+  testWidgets('shows trip facts, the discount check and the time left', (
+    tester,
+  ) async {
+    final expiresAt = DateTime.now().add(const Duration(seconds: 30));
+    final detailed = DashboardState(
+      isOnline: true,
+      activeBids: [
+        {
+          ...bid,
+          'distance_km': 3.24,
+          'duration_minutes': 12,
+          'fare_discount': 'student',
+          'expires_at': expiresAt.toIso8601String(),
+        },
+      ],
+    );
+    whenListen(cubit, states.stream, initialState: detailed);
+
+    await open(tester, settle: false);
+
+    expect(find.text('3.2 km'), findsOneWidget);
+    expect(find.text('12 min'), findsOneWidget);
+    expect(find.text('Student discount · Check ID at pickup'), findsOneWidget);
+    expect(find.textContaining('Respond within'), findsNothing);
+    final timeBar = tester.widget<LinearProgressIndicator>(
+      find.byType(LinearProgressIndicator),
+    );
+    expect(timeBar.value, inInclusiveRange(0.8, 1.0));
+  });
+
   testWidgets('keeps a failed decline visible and supports retry', (
     tester,
   ) async {
