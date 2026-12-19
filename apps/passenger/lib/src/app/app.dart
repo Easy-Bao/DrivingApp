@@ -165,6 +165,7 @@ class _AppState extends State<App> with WidgetsBindingObserver {
   void dispose() {
     unawaited(_sessionSubscription.cancel());
     unawaited(widget.dependencies.pushOpenHandler.stop());
+    unawaited(widget.dependencies.pushPresenter.stop());
     unawaited(_welcomeSubscription?.cancel());
     _router.routerDelegate.removeListener(_onRouteChanged);
     WidgetsBinding.instance.removeObserver(this);
@@ -206,7 +207,23 @@ class _AppState extends State<App> with WidgetsBindingObserver {
       _syncPush(_sessionBloc.state);
       _startLocationAfterWelcome();
       unawaited(dependencies.pushOpenHandler.start(_openPush));
+      unawaited(
+        dependencies.pushPresenter.start(
+          onOpened: _openPush,
+          shouldShow: _showsWhileOpen,
+        ),
+      );
     });
+  }
+
+  bool _showsWhileOpen(Map<String, String> data) {
+    if (_sessionBloc.state is! AuthenticatedSession) return false;
+    if (data['type'] != 'chat') return true;
+    final current = _router.routerDelegate.currentConfiguration;
+    final extra = current.extra;
+    return current.uri.path != ChatRoutes.fullDriverChatPath ||
+        extra is! DriverChatRouteExtra ||
+        extra.roomId != data['room_id'];
   }
 
   void _syncPush(SessionState state) {

@@ -117,6 +117,10 @@ final class AppDependencies {
     messaging: _pushMessaging,
   );
 
+  late final ForegroundPushPresenter pushPresenter = ForegroundPushPresenter(
+    messaging: _pushMessaging,
+  );
+
   late final SessionBloc sessionBloc =
       _sessionBlocOverride ?? SessionBloc(sessionRepository: sessionRepository);
 
