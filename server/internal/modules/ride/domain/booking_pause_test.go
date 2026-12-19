@@ -47,8 +47,8 @@ func TestBookingPausesAfterThreeLateCancellations(t *testing.T) {
 
 	cancellations = append(cancellations, cancelledAfter(now, 10*time.Minute, late))
 	err := RequireBookingAllowed(cancellations, now)
-	var paused BookingPausedError
-	if !errors.As(err, &paused) || !errors.Is(err, ErrBookingPaused) {
+	paused, ok := errors.AsType[BookingPausedError](err)
+	if !ok || !errors.Is(err, ErrBookingPaused) {
 		t.Fatalf("third cancellation error = %v, want booking paused", err)
 	}
 	if want := now.Add(20 * time.Minute); !paused.Until.Equal(want) {

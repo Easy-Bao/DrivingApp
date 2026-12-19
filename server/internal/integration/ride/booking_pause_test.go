@@ -76,8 +76,8 @@ UPDATE bid_sessions SET status = 'cancelled' WHERE passenger_id = $1`, passenger
 	cancelRide(10*time.Minute, domain.CancellationReasonFoundAnotherRide)
 	cancelRide(10*time.Minute, domain.CancellationReasonDriverNoShow)
 	err := createSession()
-	var paused domain.BookingPausedError
-	if !errors.As(err, &paused) {
+	paused, ok := errors.AsType[domain.BookingPausedError](err)
+	if !ok {
 		t.Fatalf("booking after three late cancellations error = %v, want booking paused", err)
 	}
 	if wait := time.Until(paused.Until); wait < 29*time.Minute || wait > 31*time.Minute {

@@ -41,10 +41,10 @@ func newPasswordChangeService(t *testing.T, status string) (*authapp.OTPService,
 	if err != nil {
 		t.Fatal(err)
 	}
-	repository := &passwordChangeRepository{otpRepository: otpRepository{account: domain.User{
+	repository := &passwordChangeRepository{account: domain.User{
 		ID: 5, Email: "rider@example.test", Role: domain.Passenger, PasswordHash: hash,
 		IsVerified: true, AccountStatus: status,
-	}}}
+	}}
 	revoker := &recordingRevoker{}
 	service := authapp.NewOTPService(
 		authapp.OTPDependencies{

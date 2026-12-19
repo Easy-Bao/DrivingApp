@@ -11,8 +11,8 @@ import (
 )
 
 func WriteBookingPaused(w http.ResponseWriter, err error, now time.Time) bool {
-	var paused domain.BookingPausedError
-	if !errors.As(err, &paused) {
+	paused, ok := errors.AsType[domain.BookingPausedError](err)
+	if !ok {
 		return false
 	}
 	retryAfter := paused.RetryAfter(now)

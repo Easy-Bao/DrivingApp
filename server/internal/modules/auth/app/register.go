@@ -356,19 +356,18 @@ func normalizeValidEmail(raw string) (string, bool) {
 	if err != nil || !strings.EqualFold(address.Address, email) {
 		return "", false
 	}
-	at := strings.LastIndexByte(email, '@')
-	if at <= 0 || at >= len(email)-1 {
+	localPart, domainPart, hasAt := strings.CutLast(email, "@")
+	if !hasAt || localPart == "" || domainPart == "" {
 		return "", false
 	}
-	domainPart := email[at+1:]
 	if !strings.Contains(domainPart, ".") ||
 		strings.HasPrefix(domainPart, ".") ||
 		strings.HasSuffix(domainPart, ".") ||
 		strings.Contains(domainPart, "..") {
 		return "", false
 	}
-	lastDot := strings.LastIndexByte(domainPart, '.')
-	if len(domainPart[lastDot+1:]) < 2 {
+	_, topLevelDomain, hasDot := strings.CutLast(domainPart, ".")
+	if !hasDot || len(topLevelDomain) < 2 {
 		return "", false
 	}
 	return email, true

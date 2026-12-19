@@ -51,15 +51,13 @@ func (manager adminPricingManager) UpdatePricing(
 func adminPricingSettings(stored rideapplication.StoredPricing) admindomain.PricingSettings {
 	config := stored.Config
 	settings := admindomain.PricingSettings{
-		PricingUpdate: admindomain.PricingUpdate{
-			BaseFare:         config.BaseFareAmount,
-			BaseDistanceKm:   config.BaseDistanceKm,
-			PerKilometer:     config.PerKilometerAmount,
-			PerMinute:        config.PerMinuteAmount,
-			AirportSurcharge: config.AirportSurchargeAmount,
-			FareDiscount:     config.FareDiscountAmount,
-			CommissionBPS:    config.PlatformCommissionBPS,
-		},
+		BaseFare:         config.BaseFareAmount,
+		BaseDistanceKm:   config.BaseDistanceKm,
+		PerKilometer:     config.PerKilometerAmount,
+		PerMinute:        config.PerMinuteAmount,
+		AirportSurcharge: config.AirportSurchargeAmount,
+		FareDiscount:     config.FareDiscountAmount,
+		CommissionBPS:    config.PlatformCommissionBPS,
 		AirportZone: admindomain.AirportZone{
 			Latitude:     config.AirportPickupZone.Latitude,
 			Longitude:    config.AirportPickupZone.Longitude,

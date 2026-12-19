@@ -5,9 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	locationports "github.com/Easy-Bao/DrivingApp/server/internal/modules/places/app"
-	"github.com/Easy-Bao/DrivingApp/server/internal/modules/places/domain"
-	"github.com/Easy-Bao/DrivingApp/server/internal/platform/resilience"
 	"io"
 	"net"
 	"net/http"
@@ -16,6 +13,10 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	locationports "github.com/Easy-Bao/DrivingApp/server/internal/modules/places/app"
+	"github.com/Easy-Bao/DrivingApp/server/internal/modules/places/domain"
+	"github.com/Easy-Bao/DrivingApp/server/internal/platform/resilience"
 )
 
 const (
@@ -162,8 +163,8 @@ func isClientQueryError(statusCode int) bool {
 }
 
 func sanitizeMapboxError(err error) error {
-	var urlErr *url.Error
-	if !errors.As(err, &urlErr) || urlErr == nil {
+	urlErr, ok := errors.AsType[*url.Error](err)
+	if !ok || urlErr == nil {
 		return err
 	}
 	sanitized := *urlErr
@@ -174,8 +175,8 @@ func sanitizeMapboxError(err error) error {
 			parsed.RawQuery = query.Encode()
 		}
 		sanitized.URL = parsed.String()
-	} else if idx := strings.IndexByte(urlErr.URL, '?'); idx >= 0 {
-		sanitized.URL = urlErr.URL[:idx]
+	} else if base, _, found := strings.Cut(urlErr.URL, "?"); found {
+		sanitized.URL = base
 	}
 	if sanitized.Err != nil {
 		sanitized.Err = sanitizeMapboxError(sanitized.Err)

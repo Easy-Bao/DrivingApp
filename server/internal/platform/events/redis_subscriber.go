@@ -241,8 +241,7 @@ func (subscriber *DistributedSubscriber) receive(ctx context.Context, pubsub *re
 	for ctx.Err() == nil {
 		received, err := pubsub.ReceiveTimeout(ctx, _redisPubSubHealthTimeout)
 		if err != nil {
-			var netErr net.Error
-			if ctx.Err() == nil && errors.As(err, &netErr) && netErr.Timeout() {
+			if netErr, ok := errors.AsType[net.Error](err); ctx.Err() == nil && ok && netErr.Timeout() {
 				pingCtx, cancel := context.WithTimeout(ctx, _redisPubSubPingTimeout)
 				pingErr := pubsub.Ping(pingCtx)
 				cancel()
