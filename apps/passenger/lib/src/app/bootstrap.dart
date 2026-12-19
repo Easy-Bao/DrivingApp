@@ -6,6 +6,7 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:foundation/foundation.dart';
 import 'package:maps/maps.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:passenger/firebase_options.dart';
 import 'package:passenger/src/app/app.dart';
 import 'package:passenger/src/app/dependencies.dart';
 import 'package:passenger/src/app/navigation/navigation_observer.dart';
@@ -45,6 +46,12 @@ Future<void> bootstrapApp() async {
       await traceTimelineStage(
         'passenger.startup.load_environment',
         () => dotenv.load(fileName: '.env', isOptional: true),
+      );
+
+      currentStage = 'connecting to Firebase';
+      await traceTimelineStage(
+        'passenger.startup.initialize_firebase',
+        () => initializeFirebase(() => DefaultFirebaseOptions.currentPlatform),
       );
 
       currentStage = 'initializing crash reporting';

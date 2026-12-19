@@ -3,6 +3,7 @@ import 'package:passenger/src/core/session/session_store.dart';
 import 'package:passenger/src/core/session/storage_keys.dart';
 import 'package:passenger/src/features/auth/data/datasources/auth_endpoints.dart';
 import 'package:passenger/src/features/auth/domain/entities/auth_credentials.dart';
+import 'package:passenger/src/features/auth/domain/entities/google_sign_in_outcome.dart';
 import 'package:passenger/src/features/auth/domain/entities/sign_up_result.dart';
 import 'package:passenger/src/features/auth/domain/repositories/auth_repository.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -11,6 +12,12 @@ const _signInFailed = 'Could not sign in. Try again.';
 const _signUpFailed = 'Could not create your account. Try again.';
 const _signUpInvalid = 'Check your registration details and try again.';
 const _verifyFailed = 'Could not verify your code. Try again.';
+const _googleFailed = 'Google sign-in failed. Try again.';
+const _googleUnavailable = 'Google sign-in is unavailable right now.';
+const _driverAccount =
+    'This email belongs to a driver account. Use the driver app.';
+const _phoneRegistered = 'This phone number is already registered.';
+const _accountSuspended = 'This account is suspended.';
 const _resendFailed = 'Could not send a new code. Try again.';
 const _resetRequestFailed =
     'Could not send the reset code. Check your email and try again.';
@@ -66,6 +73,53 @@ final class AuthRepositoryImpl({
       if (error case ServerException(statusCode: 401 || 403)) {
         return const Err(InvalidCredentialsFailure());
       }
+      return Err(
+        FailureMapper.fromException(error, serverMessage: _signInFailed),
+      );
+    }
+  }
+
+  @override
+  Future<Result<GoogleSignInOutcome, Failure>> signInWithGoogle({
+    required String idToken,
+    String? name,
+    String? phone,
+  }) async {
+    final completingProfile = phone != null;
+    try {
+      final response = await _remoteDataSource.postData(
+        AuthEndpoints.google,
+        requestBody: {
+          'id_token': idToken,
+          'role': 'passenger',
+          'name': ?name,
+          'phone': ?phone,
+        },
+      );
+      final profileRequest = GoogleProfileRequest.fromResponse(response);
+      if (profileRequest != null) {
+        return Ok(
+          GoogleProfileNeeded(
+            email: profileRequest.email,
+            name: profileRequest.name,
+          ),
+        );
+      }
+      final credentials = _credentialsFrom(response, fallbackEmail: '');
+      await _secureSessionService.configurePersistence(rememberMe: true);
+      await _persistSession(credentials);
+      return Ok(GoogleSignedIn(credentials));
+    } catch (error) {
+      final message = switch (error) {
+        ServerException(statusCode: 401) => _googleFailed,
+        ServerException(statusCode: 403) => _accountSuspended,
+        ServerException(statusCode: 409) =>
+          completingProfile ? _phoneRegistered : _driverAccount,
+        ServerException(statusCode: 400 || 422) => _signUpInvalid,
+        ServerException(statusCode: 503) => _googleUnavailable,
+        _ => null,
+      };
+      if (message != null) return Err(BusinessRuleFailure(message));
       return Err(
         FailureMapper.fromException(error, serverMessage: _signInFailed),
       );

@@ -111,7 +111,7 @@ class FindingDriverTripCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: AppSpacing.md),
-              Flexible(
+              Expanded(
                 child: Text(
                   formatPesoAmount(fare),
                   textAlign: TextAlign.end,

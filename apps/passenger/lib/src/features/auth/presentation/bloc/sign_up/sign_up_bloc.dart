@@ -3,6 +3,7 @@ import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:foundation/foundation.dart';
 import 'package:passenger/src/features/auth/domain/entities/auth_credentials.dart';
+import 'package:passenger/src/features/auth/domain/entities/google_sign_in_outcome.dart';
 import 'package:passenger/src/features/auth/domain/entities/sign_up_result.dart';
 import 'package:passenger/src/features/auth/domain/repositories/auth_repository.dart';
 import 'package:passenger/src/features/auth/presentation/validation/auth_failure_message.dart';
@@ -16,6 +17,36 @@ class SignUpBloc(this._authRepository) extends Bloc<SignUpEvent, SignUpState> {
 
   this : super(const SignUpInitial()) {
     on<SignUpSubmitted>(_onSignUpSubmitted, transformer: droppable());
+    on<SignUpGoogleSubmitted>(_onGoogleSubmitted, transformer: droppable());
+  }
+
+  Future<void> _onGoogleSubmitted(
+    SignUpGoogleSubmitted event,
+    Emitter<SignUpState> emit,
+  ) async {
+    final normalizedName = event.name.trim();
+    final normalizedPhone = event.phone.trim();
+    final validationError =
+        authFormValidator.name(normalizedName) ??
+        authFormValidator.phone(normalizedPhone);
+    if (validationError != null) {
+      emit(SignUpFailure(validationError));
+      return;
+    }
+    emit(const SignUpLoading());
+    final result = await _authRepository.signInWithGoogle(
+      idToken: event.draft.idToken,
+      name: normalizedName,
+      phone: normalizedPhone,
+    );
+    switch (result) {
+      case Err(:final failure):
+        emit(SignUpFailure(safeAuthFailureMessage(failure)));
+      case Ok(value: GoogleSignedIn(:final credentials)):
+        emit(SignUpSuccess(credentials));
+      case Ok(value: GoogleProfileNeeded()):
+        emit(const SignUpFailure('Check your details and try again.'));
+    }
   }
 
   Future<void> _onSignUpSubmitted(

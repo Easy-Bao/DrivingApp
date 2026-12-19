@@ -7,7 +7,17 @@ sealed class const SignInState() extends Equatable {
 
 final class const SignInInitial() extends SignInState;
 
-final class const SignInLoading() extends SignInState;
+final class const SignInLoading({final bool viaGoogle = false})
+    extends SignInState {
+  @override
+  List<Object?> get props => [viaGoogle];
+}
+
+final class const SignInGoogleProfileNeeded(final GoogleSignUpDraft draft)
+    extends SignInState {
+  @override
+  List<Object?> get props => [draft];
+}
 
 final class const SignInSuccess(final AuthCredentials credentials)
     extends SignInState {

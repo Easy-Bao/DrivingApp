@@ -290,6 +290,49 @@ restored the bytes; restore objects from MinIO backups. Runtime reads validate
 size, MIME type, and checksum and fail if MinIO is unavailable or an object is
 invalid.
 
+### Push notifications
+
+Push notifications go through Firebase Cloud Messaging. They are off until the
+API has a Firebase service account key:
+
+1. In the Firebase console, open Project settings, then Service accounts, and
+   choose Generate new private key.
+2. Save the file as `secrets/firebase-service-account.json` at the repository
+   root. The `secrets` folder is ignored by git.
+3. For native runs, set `FIREBASE_CREDENTIALS_FILE` in `.env` to the full path
+   of that file, such as
+   `/home/me/DriveApp/secrets/firebase-service-account.json`.
+   For Docker Compose, set `FIREBASE_CREDENTIALS_BASE64` to the output of
+   `base64 -w0 secrets/firebase-service-account.json` instead.
+
+The API logs whether push notifications are on when it starts. Signed-in apps
+register their device with `PUT /api/v1/users/me/push-device` and remove it
+with `DELETE /api/v1/users/me/push-device`, both with a JSON body such as
+`{"token":"<firebase token>","platform":"android"}`. Tokens that Firebase
+reports as unregistered are deleted automatically.
+
+### Google sign-in
+
+Both apps can sign in with Google. The app sends the Google ID token to
+`POST /api/v1/auth/google` with `{"id_token":"...","role":"passenger"}` or
+`"role":"driver"`. The API checks the token signature, issuer, expiry and
+audience, and accepts only verified Google emails.
+
+- An existing account with that email signs in. A passenger who never
+  finished email verification is marked verified, because Google already
+  confirmed the email.
+- A new email gets `{"needsProfile":true,"email":"...","name":"..."}`. The app
+  then sends the same request again with `phone` (and `vehicle_type` and
+  `plate_number` for drivers), and the account is created without a password.
+  Such users can add a password later with Forgot password.
+- An email registered in the other app is refused with `409`.
+
+To turn it on, set `GOOGLE_CLIENT_IDS` in `.env` to the OAuth web client ID of
+the Firebase project. It is listed as the `client_type` 3 entry in each app's
+`google-services.json`, or under APIs and Services, Credentials, in the Google
+Cloud console. Each Android build that signs in must have its SHA-1
+fingerprint added to the Firebase app (Project settings, Your apps).
+
 ## Optional Docker Compose workflow
 
 Docker Compose remains available for contributors who need the containerized

@@ -1,6 +1,7 @@
 import 'package:design_system/design_system.dart';
 import 'package:driver/src/app/dependencies.dart';
 import 'package:driver/src/app/navigation/route_query_codecs.dart';
+import 'package:driver/src/features/auth/domain/entities/google_sign_in_outcome.dart';
 import 'package:driver/src/features/auth/presentation/pages/forgot_password_page.dart';
 import 'package:driver/src/features/auth/presentation/pages/reset_password_page.dart';
 import 'package:driver/src/features/auth/presentation/pages/sign_in_page.dart';
@@ -60,14 +61,19 @@ class SignInRoute extends GoRouteData with $SignInRoute {
 
 @TypedGoRoute<SignUpRoute>(path: AuthRoutes.signUpPath, name: AuthRoutes.signUp)
 class SignUpRoute extends GoRouteData with $SignUpRoute {
-  const SignUpRoute();
+  const SignUpRoute({this.$extra});
+
+  final GoogleSignUpDraft? $extra;
 
   @override
   Page<void> buildPage(BuildContext context, GoRouterState state) =>
       AppTransitionPage<void>.push(
         key: state.pageKey,
         name: state.name,
-        child: SignUpPage(cubit: context.dependencies.auth.createSignUpCubit()),
+        child: SignUpPage(
+          cubit: context.dependencies.auth.createSignUpCubit(),
+          googleDraft: $extra,
+        ),
       );
 }
 

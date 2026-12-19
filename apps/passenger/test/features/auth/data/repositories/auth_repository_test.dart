@@ -5,6 +5,7 @@ import 'package:passenger/src/core/session/session_store.dart';
 import 'package:passenger/src/features/auth/data/datasources/auth_endpoints.dart';
 import 'package:passenger/src/features/auth/data/repositories/auth_repository_impl.dart';
 import 'package:passenger/src/features/auth/domain/entities/auth_credentials.dart';
+import 'package:passenger/src/features/auth/domain/entities/google_sign_in_outcome.dart';
 import 'package:passenger/src/features/auth/domain/entities/sign_up_result.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -584,6 +585,98 @@ void main() {
       );
 
       expect(profile['name'], '');
+    });
+  });
+
+  group('AuthRepository.signInWithGoogle', () {
+    test('asks for a profile when the account is new', () async {
+      when(
+        () => remoteDataSource.postData(
+          AuthEndpoints.google,
+          requestBody: {'id_token': 'id-token', 'role': 'passenger'},
+        ),
+      ).thenAnswer(
+        (_) async => <String, dynamic>{
+          'needsProfile': true,
+          'email': 'ana@example.com',
+          'name': 'Ana Cruz',
+        },
+      );
+
+      final result = await repository.signInWithGoogle(idToken: 'id-token');
+
+      expect(
+        result,
+        const Ok<GoogleSignInOutcome, Failure>(
+          GoogleProfileNeeded(email: 'ana@example.com', name: 'Ana Cruz'),
+        ),
+      );
+      verifyNever(() => secureSessionService.saveToken(any()));
+    });
+
+    test('sends the profile and remembers the session', () async {
+      when(
+        () => remoteDataSource.postData(
+          AuthEndpoints.google,
+          requestBody: {
+            'id_token': 'id-token',
+            'role': 'passenger',
+            'name': 'Ana Cruz',
+            'phone': '+639171234567',
+          },
+        ),
+      ).thenAnswer(
+        (_) async => <String, dynamic>{
+          'token': 'access',
+          'refreshToken': 'refresh',
+          'user': <String, dynamic>{
+            'id': 5,
+            'name': 'Ana Cruz',
+            'email': 'ana@example.com',
+          },
+        },
+      );
+
+      final result = await repository.signInWithGoogle(
+        idToken: 'id-token',
+        name: 'Ana Cruz',
+        phone: '+639171234567',
+      );
+
+      expect(result.isOk, isTrue);
+      verify(() => secureSessionService.configurePersistence(rememberMe: true))
+          .called(1);
+      verify(() => secureSessionService.saveToken('access')).called(1);
+    });
+
+    test('names the driver app when the email is a driver account', () async {
+      when(
+        () => remoteDataSource.postData(
+          AuthEndpoints.google,
+          requestBody: any(named: 'requestBody'),
+        ),
+      ).thenThrow(const ServerException(statusCode: 409, message: 'conflict'));
+
+      final first = await repository.signInWithGoogle(idToken: 'id-token');
+      final completing = await repository.signInWithGoogle(
+        idToken: 'id-token',
+        phone: '+639171234567',
+      );
+
+      expect(
+        first,
+        const Err<GoogleSignInOutcome, Failure>(
+          BusinessRuleFailure(
+            'This email belongs to a driver account. Use the driver app.',
+          ),
+        ),
+      );
+      expect(
+        completing,
+        const Err<GoogleSignInOutcome, Failure>(
+          BusinessRuleFailure('This phone number is already registered.'),
+        ),
+      );
     });
   });
 }

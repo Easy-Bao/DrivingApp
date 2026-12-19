@@ -18,6 +18,8 @@ import (
 	creditpostgres "github.com/Easy-Bao/DrivingApp/server/internal/modules/credit/adapter/postgres"
 	dispatchpostgres "github.com/Easy-Bao/DrivingApp/server/internal/modules/dispatch/adapter/postgres"
 	documentpostgres "github.com/Easy-Bao/DrivingApp/server/internal/modules/driver/adapter/postgres"
+	pushpostgres "github.com/Easy-Bao/DrivingApp/server/internal/modules/push/adapter/postgres"
+	pushapplication "github.com/Easy-Bao/DrivingApp/server/internal/modules/push/app"
 	reviewpostgres "github.com/Easy-Bao/DrivingApp/server/internal/modules/review/adapter/postgres"
 	ridepostgres "github.com/Easy-Bao/DrivingApp/server/internal/modules/ride/adapter/postgres"
 	rideapplication "github.com/Easy-Bao/DrivingApp/server/internal/modules/ride/app"
@@ -39,6 +41,7 @@ const (
 	_defaultPricingRefresh       = 30 * time.Second
 	_objectSweepTimeout          = 2 * time.Minute
 	_defaultBackgroundTimeout    = 10 * time.Second
+	_defaultInboxPushInterval    = 3 * time.Second
 )
 
 type Application struct {
@@ -48,6 +51,7 @@ type Application struct {
 	eventHub             *websockethub.Hub
 	eventSubscriber      eventSubscriber
 	otpDelivery          *email.AsyncSender
+	pushDispatcher       *pushapplication.Dispatcher
 	migrateChatHistory   func(context.Context) error
 	pruneRefreshSessions func(context.Context) (int64, error)
 	pruneRefreshInterval time.Duration
@@ -58,6 +62,7 @@ type Application struct {
 	sweepPrivateObjects  func(context.Context) (int64, error)
 	sweepObjectInterval  time.Duration
 	refreshPricing       func(context.Context) (int64, error)
+	deliverInboxPushes   func(context.Context) (int64, error)
 	logger               *slog.Logger
 }
 
@@ -178,6 +183,17 @@ func New(ctx context.Context, config Config) (*Application, error) {
 	if err != nil {
 		return nil, fmt.Errorf("create review repository: %w", err)
 	}
+	pushStore, err := pushpostgres.NewStore(
+		postgresPool,
+		pushpostgres.WithUnverifiedTestDrivers(config.AllowUnverifiedTestDrivers),
+	)
+	if err != nil {
+		return nil, fmt.Errorf("create push store: %w", err)
+	}
+	pushDispatcher, err := newPushDispatcher(ctx, config.Push, pushStore, applicationLogger)
+	if err != nil {
+		return nil, err
+	}
 	rateCounterStore := middleware.NewCacheCounterStore(redisClient)
 	rateLimiter := middleware.NewRateLimiter(middleware.RateLimiterDependencies{
 		Store:  rateCounterStore,
@@ -217,6 +233,8 @@ func New(ctx context.Context, config Config) (*Application, error) {
 		dispatchStore:      dispatchStore,
 		pricingSource:      pricingSource,
 		reviewStore:        reviewStore,
+		pushStore:          pushStore,
+		pushDispatcher:     pushDispatcher,
 		profileStore:       profileStore,
 		statsReader:        statsReader,
 		documentStore:      documentStore,
@@ -254,6 +272,7 @@ func New(ctx context.Context, config Config) (*Application, error) {
 		eventHub:           modules.eventHub,
 		eventSubscriber:    modules.eventSubscriber,
 		otpDelivery:        modules.otpDelivery,
+		pushDispatcher:     pushDispatcher,
 		migrateChatHistory: chatStore.MigrateLegacyRedisRooms,
 		pruneRefreshSessions: func(taskCtx context.Context) (int64, error) {
 			now := time.Now().UTC()
@@ -269,7 +288,8 @@ func New(ctx context.Context, config Config) (*Application, error) {
 		refreshPricing: func(taskCtx context.Context) (int64, error) {
 			return 0, pricingSource.Refresh(taskCtx)
 		},
-		logger: applicationLogger,
+		deliverInboxPushes: pushapplication.NewInboxDelivery(pushStore, pushDispatcher).DeliverPending,
+		logger:             applicationLogger,
 	}
 	closePostgresPool = false
 	closeRedis = false
@@ -378,9 +398,19 @@ func (application *Application) Run(ctx context.Context) error {
 		_defaultBackgroundTimeout,
 		application.refreshPricing,
 	)
+	inboxPushDone := startPeriodicTask(
+		monitorContext,
+		applicationLogger,
+		"deliver inbox push notifications",
+		_defaultInboxPushInterval,
+		_defaultInboxPushInterval,
+		_defaultBackgroundTimeout,
+		application.deliverInboxPushes,
+	)
 	defer func() {
 		stopMonitoring()
 		<-monitorDone
+		<-inboxPushDone
 		<-migrationDone
 		<-pruneDone
 		<-sweepBidsDone
@@ -459,11 +489,23 @@ func (application *Application) drainCodeDelivery(ctx context.Context) {
 	}
 }
 
+func (application *Application) drainPushDelivery(ctx context.Context) {
+	if application.pushDispatcher == nil {
+		return
+	}
+	drainContext, cancel := context.WithTimeout(context.WithoutCancel(ctx), 4*time.Second)
+	defer cancel()
+	if err := application.pushDispatcher.Close(drainContext); err != nil {
+		application.log().Warn("timed out sending queued push notifications", "error", err)
+	}
+}
+
 func (application *Application) close() {
 	if application.eventHub != nil {
 		application.eventHub.Close()
 	}
 	application.drainCodeDelivery(context.Background())
+	application.drainPushDelivery(context.Background())
 	if application.postgresPool != nil {
 		application.postgresPool.Close()
 	}

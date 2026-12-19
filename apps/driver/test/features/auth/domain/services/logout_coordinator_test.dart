@@ -21,6 +21,10 @@ void main() {
         completedSteps.add('spool');
         throw StateError('storage unavailable');
       },
+      unregisterPush: () async {
+        completedSteps.add('push');
+        throw StateError('offline');
+      },
       revokeSession: () async {
         completedSteps.add('revoke');
         throw StateError('offline');
@@ -39,6 +43,7 @@ void main() {
       'telemetry',
       'realtime',
       'spool',
+      'push',
       'revoke',
       'reset',
       'session',

@@ -15,6 +15,7 @@ export 'package:design_system/src/transitions/app_transition_page.dart';
 export 'package:design_system/src/transitions/app_transitions.dart';
 export 'package:design_system/src/transitions/page_transition.dart';
 export 'package:design_system/src/widgets/brand/google_logo.dart';
+export 'package:design_system/src/widgets/brand/google_sign_in_button.dart';
 export 'package:design_system/src/widgets/composites/chat_animations.dart';
 export 'package:design_system/src/widgets/composites/chat_picture.dart';
 export 'package:design_system/src/widgets/composites/compact_route_timeline.dart';

@@ -20,6 +20,7 @@ CREATE TABLE users (
     id integer PRIMARY KEY,
     role text NOT NULL,
     is_verified boolean NOT NULL,
+    account_status text NOT NULL DEFAULT 'active',
     updated_at timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 CREATE TABLE driver_documents (
@@ -29,10 +30,11 @@ CREATE TABLE driver_documents (
     status text NOT NULL,
     created_at timestamptz NOT NULL
 );
-INSERT INTO users (id, role, is_verified) VALUES
-    (1, 'driver', false),
-    (2, 'driver', false),
-    (3, 'passenger', false);`); err != nil {
+INSERT INTO users (id, role, is_verified, account_status) VALUES
+    (1, 'driver', false, 'active'),
+    (2, 'driver', false, 'active'),
+    (3, 'passenger', false, 'active'),
+    (4, 'driver', false, 'suspended');`); err != nil {
 		t.Fatalf("create driver verification schema: %v", err)
 	}
 
@@ -52,7 +54,11 @@ INSERT INTO driver_documents (id, driver_id, document_type, status, created_at) 
     (11, 3, 'driver_license', 'approved', $1),
     (12, 3, 'vehicle_registration', 'approved', $1),
     (13, 3, 'vehicle_insurance', 'approved', $1),
-    (14, 3, 'government_id', 'approved', $1);`, base, base.Add(time.Minute)); err != nil {
+    (14, 3, 'government_id', 'approved', $1),
+    (15, 4, 'driver_license', 'approved', $1),
+    (16, 4, 'vehicle_registration', 'approved', $1),
+    (17, 4, 'vehicle_insurance', 'approved', $1),
+    (18, 4, 'government_id', 'approved', $1);`, base, base.Add(time.Minute)); err != nil {
 		t.Fatalf("seed driver documents: %v", err)
 	}
 
@@ -66,6 +72,7 @@ INSERT INTO driver_documents (id, driver_id, document_type, status, created_at) 
 		{name: "latest approvals verify the driver", driverID: 1, want: 1},
 		{name: "a newer pending upload holds verification", driverID: 2, want: 0},
 		{name: "passenger accounts are never verified by documents", driverID: 3, want: 0},
+		{name: "a suspended driver is not verified", driverID: 4, want: 0},
 		{name: "an already verified driver is left untouched", driverID: 1, want: 0},
 	}
 	for _, testCase := range cases {

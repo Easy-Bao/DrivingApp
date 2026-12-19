@@ -10,12 +10,14 @@ import (
 	admindomain "github.com/Easy-Bao/DrivingApp/server/internal/modules/admin/domain"
 	adminhttp "github.com/Easy-Bao/DrivingApp/server/internal/modules/admin/transport/http"
 	"github.com/Easy-Bao/DrivingApp/server/internal/modules/auth/adapter/email"
+	authgoogle "github.com/Easy-Bao/DrivingApp/server/internal/modules/auth/adapter/google"
 	authredis "github.com/Easy-Bao/DrivingApp/server/internal/modules/auth/adapter/redis"
 	authapp "github.com/Easy-Bao/DrivingApp/server/internal/modules/auth/app"
 	authhttp "github.com/Easy-Bao/DrivingApp/server/internal/modules/auth/transport/http"
 	chatredis "github.com/Easy-Bao/DrivingApp/server/internal/modules/chat/adapter/redis"
 	chatapplication "github.com/Easy-Bao/DrivingApp/server/internal/modules/chat/app"
 	creditapplication "github.com/Easy-Bao/DrivingApp/server/internal/modules/credit/app"
+	creditdomain "github.com/Easy-Bao/DrivingApp/server/internal/modules/credit/domain"
 	credithttp "github.com/Easy-Bao/DrivingApp/server/internal/modules/credit/transport/http"
 	dispatchapplication "github.com/Easy-Bao/DrivingApp/server/internal/modules/dispatch/app"
 	dispatchhttp "github.com/Easy-Bao/DrivingApp/server/internal/modules/dispatch/transport/http"
@@ -26,6 +28,8 @@ import (
 	placesredis "github.com/Easy-Bao/DrivingApp/server/internal/modules/places/adapter/redis"
 	placesapplication "github.com/Easy-Bao/DrivingApp/server/internal/modules/places/app"
 	placesdomain "github.com/Easy-Bao/DrivingApp/server/internal/modules/places/domain"
+	pushapplication "github.com/Easy-Bao/DrivingApp/server/internal/modules/push/app"
+	pushhttp "github.com/Easy-Bao/DrivingApp/server/internal/modules/push/transport/http"
 	reviewapplication "github.com/Easy-Bao/DrivingApp/server/internal/modules/review/app"
 	reviewhttp "github.com/Easy-Bao/DrivingApp/server/internal/modules/review/transport/http"
 	rideapplication "github.com/Easy-Bao/DrivingApp/server/internal/modules/ride/app"
@@ -54,6 +58,7 @@ type applicationModules struct {
 	dispatchService           *dispatchapplication.Service
 	sweepDriverLocations      func(context.Context) (int64, error)
 	reviewRouter              *reviewhttp.Router
+	pushRouter                *pushhttp.Router
 	adminRouter               *adminhttp.Router
 	locationService           *placesapplication.Service
 	passengerRideContextQuery *rideapplication.QueryService
@@ -119,11 +124,18 @@ func buildApplicationModules(dependencies httpRouterDependencies) applicationMod
 		authapp.WithRequestLimiter(authredis.NewOTPRequestLimiter(redisClient)),
 		authapp.WithAccountDeletion(authStore, privateObjectStore),
 	).WithLogger(applicationLogger)
+	googleSignInService := authapp.NewGoogleSignInService(authapp.GoogleSignInDependencies{
+		Verifier: authgoogle.NewVerifier(config.GoogleClientIDs),
+		Users:    authStore,
+		Tokens:   verifier,
+		Sessions: sessionStore,
+	})
 	authRouter := authhttp.NewRouter(
 		authhttp.RouterDependencies{
 			Register:      registerService,
 			Authenticate:  authenticateService,
 			OTP:           otpService,
+			Google:        googleSignInService,
 			Verifier:      verifier,
 			RouteSecurity: routeSecurity,
 		},
@@ -227,8 +239,17 @@ func buildApplicationModules(dependencies httpRouterDependencies) applicationMod
 	)
 	eventSubscriber.WithLogger(applicationLogger)
 	eventHub.SetTopicListener(eventSubscriber)
-	rideEventPublisher := ridewebsocket.NewEventPublisher(eventPublisher)
-	dispatchEventPublisher := dispatchwebsocket.NewEventPublisher(eventPublisher)
+	notifyingPublisher := newPushingEventPublisher(
+		eventPublisher,
+		pushapplication.NewRealtimeNotifications(
+			dependencies.pushDispatcher,
+			dependencies.pushStore,
+			pushapplication.RealtimeConfig{MinDriverCredits: creditdomain.BookingFee},
+			applicationLogger,
+		),
+	)
+	rideEventPublisher := ridewebsocket.NewEventPublisher(notifyingPublisher)
+	dispatchEventPublisher := dispatchwebsocket.NewEventPublisher(notifyingPublisher)
 	rideAssignments := dispatchapplication.NewResolver(
 		dispatchapplication.ResolverDependencies{
 			Routing:       assignmentProjection,
@@ -350,6 +371,11 @@ func buildApplicationModules(dependencies httpRouterDependencies) applicationMod
 		Verifier:      verifier,
 		RouteSecurity: routeSecurity,
 	})
+	pushRouter := pushhttp.NewRouter(pushhttp.Dependencies{
+		Devices:       pushapplication.NewDeviceService(dependencies.pushStore),
+		Verifier:      verifier,
+		RouteSecurity: routeSecurity,
+	})
 	adminRouter := adminhttp.NewRouter(adminhttp.RouterDependencies{
 		Services: adminhttp.Services{
 			Stats:        adminapp.NewStatsService(statsReader),
@@ -395,7 +421,7 @@ func buildApplicationModules(dependencies httpRouterDependencies) applicationMod
 		chatRoomStore = chatredis.NewHistoryStore(redisClient)
 	}
 	chatService := chatapplication.NewService(chatapplication.Dependencies{History: chatRoomStore, Images: privateObjectStore}).
-		WithEventPublisher(eventPublisher).
+		WithEventPublisher(notifyingPublisher).
 		WithRideAssignmentLookup(chatapplication.RideAssignmentLookupFunc(
 			func(ctx context.Context, rideID string) (chatapplication.RideAssignment, bool, error) {
 				a, found, err := rideAssignments.ForRide(ctx, rideID)
@@ -425,6 +451,7 @@ func buildApplicationModules(dependencies httpRouterDependencies) applicationMod
 		dispatchService:           dispatchService,
 		sweepDriverLocations:      driverLocationStore.SweepExpired,
 		reviewRouter:              reviewRouter,
+		pushRouter:                pushRouter,
 		adminRouter:               adminRouter,
 		locationService:           locationService,
 		passengerRideContextQuery: passengerRideContextQuery,

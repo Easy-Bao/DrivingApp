@@ -328,7 +328,7 @@ class _TripDetailPageState extends State<TripDetailPage> {
                         ),
                       ),
                       const SizedBox(width: AppSpacing.md),
-                      Flexible(
+                      Expanded(
                         child: Text(
                           value,
                           textAlign: TextAlign.end,

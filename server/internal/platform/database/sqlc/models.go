@@ -185,6 +185,7 @@ type Notification struct {
 	Body      string             `db:"body"`
 	IsRead    bool               `db:"is_read"`
 	CreatedAt pgtype.Timestamptz `db:"created_at"`
+	PushedAt  pgtype.Timestamptz `db:"pushed_at"`
 }
 
 type PassengerProfile struct {
@@ -226,6 +227,14 @@ type PrivateObject struct {
 	SizeBytes          int64              `db:"size_bytes"`
 	ChecksumSha256     string             `db:"checksum_sha256"`
 	CreatedAt          pgtype.Timestamptz `db:"created_at"`
+}
+
+type PushDevice struct {
+	Token     string             `db:"token"`
+	UserID    int32              `db:"user_id"`
+	Platform  string             `db:"platform"`
+	CreatedAt pgtype.Timestamptz `db:"created_at"`
+	UpdatedAt pgtype.Timestamptz `db:"updated_at"`
 }
 
 type RefreshSession struct {

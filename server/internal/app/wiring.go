@@ -12,6 +12,7 @@ import (
 	dispatchapplication "github.com/Easy-Bao/DrivingApp/server/internal/modules/dispatch/app"
 	dispatchdomain "github.com/Easy-Bao/DrivingApp/server/internal/modules/dispatch/domain"
 	documentapplication "github.com/Easy-Bao/DrivingApp/server/internal/modules/driver/app"
+	pushapplication "github.com/Easy-Bao/DrivingApp/server/internal/modules/push/app"
 	reviewapplication "github.com/Easy-Bao/DrivingApp/server/internal/modules/review/app"
 	rideapplication "github.com/Easy-Bao/DrivingApp/server/internal/modules/ride/app"
 	ridedomain "github.com/Easy-Bao/DrivingApp/server/internal/modules/ride/domain"
@@ -46,6 +47,13 @@ type dispatchRuntimeStore interface {
 	ExpireAllElapsedBidSessions(context.Context, time.Time, int) ([]dispatchdomain.ExpiredBidSession, error)
 }
 
+type pushRuntimeStore interface {
+	pushapplication.DeviceStore
+	pushapplication.DeviceDirectory
+	pushapplication.InboxOutbox
+	pushapplication.RealtimeDirectory
+}
+
 type authRuntimeStore interface {
 	authapp.VerifiedUserStore
 	authapp.EmailChangeStore
@@ -71,6 +79,8 @@ type httpRouterDependencies struct {
 	dispatchStore      dispatchRuntimeStore
 	pricingSource      *rideapplication.PricingSource
 	reviewStore        reviewapplication.ReviewRepository
+	pushStore          pushRuntimeStore
+	pushDispatcher     *pushapplication.Dispatcher
 	profileStore       profileRuntimeStore
 	statsReader        adminapp.Store
 	documentStore      documentapplication.DocumentStore

@@ -3,6 +3,7 @@ import 'package:driver/src/core/session/storage_keys.dart';
 import 'package:driver/src/features/auth/data/datasources/auth_endpoints.dart';
 import 'package:driver/src/features/auth/data/repositories/auth_repository_impl.dart';
 import 'package:driver/src/features/auth/domain/entities/auth_credentials.dart';
+import 'package:driver/src/features/auth/domain/entities/google_sign_in_outcome.dart';
 import 'package:driver/src/features/auth/domain/entities/sign_up_result.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:foundation/foundation.dart';
@@ -679,5 +680,96 @@ void main() {
     );
 
     expect(result, const Err<void, Failure>(InvalidVerificationCodeFailure()));
+  });
+
+  group('Google sign-in', () {
+    test('asks for a profile when the account is new', () async {
+      when(
+        () => remoteDataSource.postData(
+          AuthEndpoints.google,
+          requestBody: {'id_token': 'id-token', 'role': 'driver'},
+        ),
+      ).thenAnswer(
+        (_) async => <String, dynamic>{
+          'needsProfile': true,
+          'email': 'new@example.com',
+          'name': 'New Driver',
+        },
+      );
+
+      final result = await repository.signInWithGoogle(idToken: 'id-token');
+
+      expect(
+        result,
+        const Ok<GoogleSignInOutcome, Failure>(
+          GoogleProfileNeeded(email: 'new@example.com', name: 'New Driver'),
+        ),
+      );
+      verifyNever(() => secureSessionService.saveToken(any()));
+    });
+
+    test('sends the profile and starts a remembered session', () async {
+      when(
+        () => remoteDataSource.postData(
+          AuthEndpoints.google,
+          requestBody: {
+            'id_token': 'id-token',
+            'role': 'driver',
+            'name': 'New Driver',
+            'phone': '+639171234567',
+            'vehicle_type': 'Bao Bao',
+            'plate_number': 'ABC 1234',
+          },
+        ),
+      ).thenAnswer(
+        (_) async => <String, dynamic>{
+          'token': 'jwt-token',
+          'refreshToken': 'refresh-jwt-token',
+          'user': <String, dynamic>{'id': 9, 'name': 'New Driver'},
+        },
+      );
+
+      final result = await repository.signInWithGoogle(
+        idToken: 'id-token',
+        name: 'New Driver',
+        phone: '+639171234567',
+        vehicleType: 'Bao Bao',
+        plateNumber: 'ABC 1234',
+      );
+
+      expect(result.isOk, isTrue);
+      verify(() => secureSessionService.saveToken('jwt-token')).called(1);
+      verify(() => secureSessionService.saveRememberSession(true)).called(1);
+    });
+
+    test('names the other app when the email is a passenger account', () async {
+      when(
+        () => remoteDataSource.postData(
+          AuthEndpoints.google,
+          requestBody: any(named: 'requestBody'),
+        ),
+      ).thenThrow(const ServerException(statusCode: 409, message: 'conflict'));
+
+      final first = await repository.signInWithGoogle(idToken: 'id-token');
+      final completing = await repository.signInWithGoogle(
+        idToken: 'id-token',
+        phone: '+639171234567',
+      );
+
+      expect(
+        first,
+        const Err<GoogleSignInOutcome, Failure>(
+          BusinessRuleFailure(
+            'This email belongs to a passenger account. Use the passenger app.',
+          ),
+        ),
+      );
+      expect(
+        completing,
+        const Err<GoogleSignInOutcome, Failure>(
+          BusinessRuleFailure('This phone number is already registered.'),
+        ),
+      );
+    });
   });
 }

@@ -6,6 +6,9 @@ import 'package:driver/src/app/launch/launch_splash_overlay.dart';
 import 'package:driver/src/app/navigation/app_routes.dart';
 import 'package:driver/src/features/active_ride/presentation/bloc/ride_flow/ride_flow_cubit.dart';
 import 'package:driver/src/features/auth/auth_routes.dart';
+import 'package:driver/src/features/chat/chat_routes.dart';
+import 'package:driver/src/features/dashboard/dashboard_routes.dart';
+import 'package:driver/src/features/notifications/notifications_routes.dart';
 import 'package:driver/src/features/profile/profile_routes.dart';
 import 'package:driver/src/features/settings/settings_routes.dart';
 import 'package:driver/src/features/welcome/presentation/bloc/welcome_cubit.dart';
@@ -76,12 +79,55 @@ class _AppState extends State<App> with WidgetsBindingObserver {
       if (!mounted) return;
       _ensureLocationMonitoring();
       unawaited(_setBackgroundTelemetryVisibility(true));
+      if (widget.signedIn) unawaited(dependencies.pushRegistrar.register());
+      unawaited(dependencies.pushOpenHandler.start(_openPush));
+      unawaited(
+        dependencies.pushPresenter.start(
+          onOpened: _openPush,
+          shouldShow: _showsWhileOpen,
+        ),
+      );
     });
+  }
+
+  bool _showsWhileOpen(Map<String, String> data) {
+    if (data['type'] != 'chat') return true;
+    final current = _router.routerDelegate.currentConfiguration;
+    final extra = current.extra;
+    return current.uri.path != ChatRoutes.fullChatPath ||
+        extra is! DriverChatRouteExtra ||
+        extra.roomId != data['room_id'];
+  }
+
+  void _openPush(Map<String, String> data) {
+    unawaited(_routePush(data));
+  }
+
+  Future<void> _routePush(Map<String, String> data) async {
+    final driverId =
+        (await widget.dependencies.sessionStore.readDriverId())?.trim() ?? '';
+    if (!mounted || driverId.isEmpty) return;
+    final roomId = data['room_id']?.trim() ?? '';
+    switch (data['type']) {
+      case 'chat' when roomId.isNotEmpty:
+        final route = DriverChatRoute(
+          $extra: DriverChatRouteExtra(roomId: roomId, userId: driverId),
+        );
+        unawaited(_router.push<void>(route.location, extra: route.$extra));
+      case 'inbox':
+        unawaited(
+          _router.push<void>(const DriverNotificationsRoute().location),
+        );
+      default:
+        _router.go(const DashboardRoute().location);
+    }
   }
 
   @override
   void dispose() {
     _removeRideFlowReset?.call();
+    unawaited(widget.dependencies.pushOpenHandler.stop());
+    unawaited(widget.dependencies.pushPresenter.stop());
     unawaited(_rideFlowCubit.close());
     unawaited(_setBackgroundTelemetryVisibility(false));
     _router.routerDelegate.removeListener(_onRouteChanged);

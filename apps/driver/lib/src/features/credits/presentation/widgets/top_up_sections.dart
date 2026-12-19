@@ -853,7 +853,7 @@ class const _PaymentDetailRow({required this.label, required this.value})
             ),
           ),
           const SizedBox(width: AppSpacing.md),
-          Flexible(
+          Expanded(
             flex: 2,
             child: Text(
               value,

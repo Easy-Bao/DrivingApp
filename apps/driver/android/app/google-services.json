@@ -1,0 +1,54 @@
+{
+  "project_info": {
+    "project_number": "721008505213",
+    "project_id": "driving-app-cc12e",
+    "storage_bucket": "driving-app-cc12e.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:721008505213:android:1c1d9f56d31f2d95a69c14",
+        "android_client_info": {
+          "package_name": "com.zervx.easyride.driver"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "721008505213-p646unrvgtp5nmrbvjctrff3u4dklide.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.zervx.easyride.driver",
+            "certificate_hash": "495d0acd630ce5916e4137d708cc160fc0ad9a5a"
+          }
+        },
+        {
+          "client_id": "721008505213-jth5kmt7m31ujncb1ej8qiqutubgegmd.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD8xy3fTuWz_V92u5JBlKj9n6Y2lD2QgBY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "721008505213-jth5kmt7m31ujncb1ej8qiqutubgegmd.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "721008505213-s7lirm81br1qhq4lqu8lgii6dgsg4jq1.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.example.prototyping"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

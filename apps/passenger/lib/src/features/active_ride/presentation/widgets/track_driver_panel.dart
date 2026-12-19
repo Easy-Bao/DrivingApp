@@ -162,7 +162,7 @@ class const TrackDriverPanel({
                     ),
                   ),
                   const SizedBox(width: AppSpacing.md),
-                  Flexible(
+                  Expanded(
                     child: Text(
                       formatPesoAmount(fare),
                       textAlign: TextAlign.end,

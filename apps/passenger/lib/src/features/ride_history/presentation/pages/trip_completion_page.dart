@@ -455,7 +455,7 @@ class _TripCompletionPageState extends State<TripCompletionPage> {
                                     ),
                                   ),
                                   const SizedBox(width: AppSpacing.md),
-                                  Flexible(
+                                  Expanded(
                                     child: Text(
                                       switch (ride.farePesos) {
                                         final farePesos? => formatPesoAmount(

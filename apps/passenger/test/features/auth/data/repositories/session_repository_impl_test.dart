@@ -90,12 +90,14 @@ void main() {
       secureSessionService: SessionStore(storage: storage),
       preferences: await SharedPreferences.getInstance(),
       remoteRevoker: revoker,
+      unregisterPush: () async => calls.add('push'),
     );
 
     final result = await repository.signOut();
 
     expect(result, const Ok(Session.guest()));
     expect(revoker.tokens, ['refresh-token']);
+    expect(calls.indexOf('push'), lessThan(calls.indexOf('revoke')));
     expect(calls.indexOf('revoke'), lessThan(calls.indexOf('delete')));
   });
 
@@ -115,6 +117,7 @@ void main() {
         secureSessionService: SessionStore(storage: storage),
         preferences: await SharedPreferences.getInstance(),
         remoteRevoker: _RecordingRevoker(calls, fails: true),
+        unregisterPush: () async => throw StateError('offline'),
       );
 
       final result = await repository.signOut();

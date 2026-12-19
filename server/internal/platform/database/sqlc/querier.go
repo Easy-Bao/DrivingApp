@@ -19,6 +19,7 @@ type Querier interface {
 	AnonymizeUser(ctx context.Context, id int32) (int64, error)
 	CancelBidSession(ctx context.Context, arg CancelBidSessionParams) (CancelBidSessionRow, error)
 	CancelPendingBidOffer(ctx context.Context, arg CancelPendingBidOfferParams) (BidOffer, error)
+	ClaimUnpushedNotifications(ctx context.Context, limit int32) ([]ClaimUnpushedNotificationsRow, error)
 	ClearReviewerName(ctx context.Context, passengerID int32) error
 	ClearUserSuspension(ctx context.Context, userID int32) error
 	CompleteRide(ctx context.Context, arg CompleteRideParams) (Ride, error)
@@ -57,8 +58,10 @@ type Querier interface {
 	DeleteOrphanedPrivateObject(ctx context.Context, arg DeleteOrphanedPrivateObjectParams) (string, error)
 	DeletePendingDriverDocumentsOfType(ctx context.Context, arg DeletePendingDriverDocumentsOfTypeParams) ([]string, error)
 	DeletePrivateObjectByStorageKey(ctx context.Context, storageKey string) error
+	DeletePushDevice(ctx context.Context, token string) error
 	DeleteUnverifiedDriver(ctx context.Context, id int32) (int64, error)
 	DeleteUserNotifications(ctx context.Context, userID int32) error
+	DeleteUserPushDevice(ctx context.Context, arg DeleteUserPushDeviceParams) error
 	DriverHasUploadedDocuments(ctx context.Context, driverID int32) (bool, error)
 	DriverWalletBalance(ctx context.Context, driverID int32) (int64, error)
 	EmergencyStopExists(ctx context.Context, eventID int64) (bool, error)
@@ -99,6 +102,7 @@ type Querier interface {
 	GetPassengerReviewByRide(ctx context.Context, rideID int32) (PassengerReview, error)
 	GetPricingSettings(ctx context.Context) (GetPricingSettingsRow, error)
 	GetPrivateObjectByStorageKey(ctx context.Context, storageKey string) (GetPrivateObjectByStorageKeyRow, error)
+	GetPushSenderName(ctx context.Context, userID int32) (pgtype.Text, error)
 	GetReviewByRide(ctx context.Context, rideID pgtype.Int4) (Review, error)
 	GetReviewComment(ctx context.Context, reviewID int32) (string, error)
 	GetRideByBidSessionID(ctx context.Context, bidSessionID pgtype.Int4) (GetRideByBidSessionIDRow, error)
@@ -147,15 +151,17 @@ type Querier interface {
 	ListDriverReviews(ctx context.Context, arg ListDriverReviewsParams) ([]ListDriverReviewsRow, error)
 	ListDriverRides(ctx context.Context, arg ListDriverRidesParams) ([]ListDriverRidesRow, error)
 	ListLatestDriverDocumentsForDrivers(ctx context.Context, driverIds []int32) ([]ListLatestDriverDocumentsForDriversRow, error)
-	ListNotifications(ctx context.Context, arg ListNotificationsParams) ([]Notification, error)
+	ListNotifications(ctx context.Context, arg ListNotificationsParams) ([]ListNotificationsRow, error)
 	ListOnlineDrivers(ctx context.Context, arg ListOnlineDriversParams) ([]ListOnlineDriversRow, error)
 	ListOrphanedPrivateObjects(ctx context.Context, arg ListOrphanedPrivateObjectsParams) ([]int64, error)
 	ListPassengerCancellationsSince(ctx context.Context, arg ListPassengerCancellationsSinceParams) ([]ListPassengerCancellationsSinceRow, error)
 	ListPassengerRides(ctx context.Context, arg ListPassengerRidesParams) ([]ListPassengerRidesRow, error)
 	ListPendingBidOffersForDriver(ctx context.Context, arg ListPendingBidOffersForDriverParams) ([]BidOffer, error)
 	ListPublicDriverSummaries(ctx context.Context, arg ListPublicDriverSummariesParams) ([]ListPublicDriverSummariesRow, error)
+	ListPushPoolDriverIDs(ctx context.Context, arg ListPushPoolDriverIDsParams) ([]int32, error)
 	ListRecentPassengerRides(ctx context.Context, arg ListRecentPassengerRidesParams) ([]ListRecentPassengerRidesRow, error)
 	ListTargetedActiveBidSessions(ctx context.Context, arg ListTargetedActiveBidSessionsParams) ([]BidSession, error)
+	ListUserPushDevices(ctx context.Context, userIds []int32) ([]ListUserPushDevicesRow, error)
 	LockActiveBidSessionForOffer(ctx context.Context, arg LockActiveBidSessionForOfferParams) (BidSession, error)
 	LockAdminSetup(ctx context.Context) error
 	LockChatRoom(ctx context.Context, roomID string) error
@@ -195,6 +201,7 @@ type Querier interface {
 	NotifyLostItemReport(ctx context.Context, arg NotifyLostItemReportParams) error
 	PassengerAvatarStorageKey(ctx context.Context, userID int32) (string, error)
 	PhoneTakenByAnotherUser(ctx context.Context, arg PhoneTakenByAnotherUserParams) (bool, error)
+	PruneUserPushDevices(ctx context.Context, arg PruneUserPushDevicesParams) error
 	ReactivateManagedUser(ctx context.Context, arg ReactivateManagedUserParams) (int32, error)
 	RecordAdminAuditEvent(ctx context.Context, arg RecordAdminAuditEventParams) error
 	RecordRideReportReview(ctx context.Context, arg RecordRideReportReviewParams) error
@@ -256,6 +263,7 @@ type Querier interface {
 	UpgradeUserPasswordHash(ctx context.Context, arg UpgradeUserPasswordHashParams) (int64, error)
 	UpsertAndCreditDriverWalletAccount(ctx context.Context, arg UpsertAndCreditDriverWalletAccountParams) (DriverWalletAccount, error)
 	UpsertChatRoom(ctx context.Context, arg UpsertChatRoomParams) error
+	UpsertPushDevice(ctx context.Context, arg UpsertPushDeviceParams) error
 	UserHasOpenCommitments(ctx context.Context, userID int32) (bool, error)
 }
 

@@ -1,4 +1,5 @@
 import 'package:design_system/design_system.dart';
+import 'package:driver/src/features/auth/domain/entities/google_sign_in_outcome.dart';
 import 'package:driver/src/features/auth/domain/repositories/auth_repository.dart';
 import 'package:driver/src/features/auth/presentation/bloc/sign_up/sign_up_cubit.dart';
 import 'package:driver/src/features/auth/presentation/pages/sign_up_page.dart';
@@ -199,4 +200,49 @@ void main() {
       expect(find.text('Use at least 8 characters.'), findsOneWidget);
     },
   );
+
+  testWidgets('finishes a Google account without email or password', (
+    tester,
+  ) async {
+    when(
+      () => repository.signInWithGoogle(
+        idToken: 'id-token',
+        name: 'Juan Driver',
+        phone: '+639171234567',
+        vehicleType: 'Bao Bao',
+        plateNumber: 'ABC 1234',
+      ),
+    ).thenAnswer(
+      (_) async => const Err(
+        BusinessRuleFailure('This phone number is already registered.'),
+      ),
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.main,
+        home: SignUpPage(
+          cubit: SignUpCubit(repository),
+          googleDraft: const GoogleSignUpDraft(
+            idToken: 'id-token',
+            email: 'juan@example.com',
+            name: 'Juan Driver',
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('Finish your driver account'), findsOneWidget);
+    expect(_field('email'), findsNothing);
+    expect(_field('password'), findsNothing);
+    await tester.enterText(_field('phone'), '09171234567');
+    await _chooseVehicle(tester, 'Bao Bao');
+    await tester.enterText(_field('plateNumber'), 'abc 1234');
+    await _submit(tester);
+
+    expect(
+      find.text('This phone number is already registered.'),
+      findsOneWidget,
+    );
+  });
 }

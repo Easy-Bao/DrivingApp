@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:design_system/design_system.dart';
 import 'package:driver/src/core/vehicle/vehicle_types.dart';
 import 'package:driver/src/features/auth/auth_routes.dart';
+import 'package:driver/src/features/auth/domain/entities/google_sign_in_outcome.dart';
 import 'package:driver/src/features/auth/domain/validators/phone_number_validator.dart';
 import 'package:driver/src/features/auth/presentation/bloc/sign_up/sign_up_cubit.dart';
 import 'package:driver/src/features/auth/presentation/validation/auth_form_validator.dart';
@@ -13,20 +14,23 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-class const SignUpPage({super.key, required this.cubit})
+class const SignUpPage({super.key, required this.cubit, this.googleDraft})
     extends StatelessWidget {
   final SignUpCubit cubit;
+  final GoogleSignUpDraft? googleDraft;
 
   @override
   Widget build(BuildContext context) {
     return BlocProvider<SignUpCubit>(
       create: (_) => cubit,
-      child: const _SignUpForm(),
+      child: _SignUpForm(googleDraft: googleDraft),
     );
   }
 }
 
-class const _SignUpForm() extends StatefulWidget {
+class const _SignUpForm({this.googleDraft}) extends StatefulWidget {
+  final GoogleSignUpDraft? googleDraft;
+
   @override
   State<_SignUpForm> createState() => _SignUpFormState();
 }
@@ -49,6 +53,25 @@ class _SignUpFormState extends State<_SignUpForm> {
   final Map<_Field, String?> _errors = {};
   String? _submissionError;
   bool _isPasswordVisible = false;
+
+  late final List<_Field> _fields = widget.googleDraft == null
+      ? _Field.values
+      : const [
+          _Field.name,
+          _Field.phone,
+          _Field.vehicleType,
+          _Field.plateNumber,
+        ];
+
+  @override
+  void initState() {
+    super.initState();
+    final draft = widget.googleDraft;
+    if (draft != null) {
+      _controllers[_Field.name]!.text = draft.name;
+      _controllers[_Field.email]!.text = draft.email;
+    }
+  }
 
   @override
   void dispose() {
@@ -120,15 +143,28 @@ class _SignUpFormState extends State<_SignUpForm> {
     FocusScope.of(context).unfocus();
     setState(() {
       _submissionError = null;
-      for (final field in _Field.values) {
+      for (final field in _fields) {
         _errors[field] = _validate(field);
       }
     });
-    for (final field in _Field.values) {
+    for (final field in _fields) {
       if (_errors[field] != null) {
         _focusField(field);
         return;
       }
+    }
+    final draft = widget.googleDraft;
+    if (draft != null) {
+      unawaited(
+        cubit.submitGoogle(
+          draft: draft,
+          name: _text(_Field.name),
+          phone: _text(_Field.phone),
+          vehicleType: _text(_Field.vehicleType),
+          plateNumber: _text(_Field.plateNumber),
+        ),
+      );
+      return;
     }
     unawaited(
       cubit.submit(
@@ -162,7 +198,7 @@ class _SignUpFormState extends State<_SignUpForm> {
     String? helper,
     Widget? suffix,
   }) {
-    final isLast = field == _Field.values.last;
+    final isLast = field == _fields.last;
     return Padding(
       key: _fieldKeys[field],
       padding: EdgeInsets.only(bottom: isLast ? 0 : AppSpacing.lg),
@@ -329,10 +365,14 @@ class _SignUpFormState extends State<_SignUpForm> {
           canPop: !isLoading,
           child: AppAuthLayout(
             scrollController: _scrollController,
-            title: 'Become a driver',
-            description:
-                'Start with 100 welcome credits. Create your account, then '
-                'upload your driver license, vehicle papers and face photo.',
+            title: widget.googleDraft == null
+                ? 'Become a driver'
+                : 'Finish your driver account',
+            description: widget.googleDraft == null
+                ? 'Start with 100 welcome credits. Create your account, then '
+                      'upload your driver license, vehicle papers and face photo.'
+                : 'Add your mobile number and vehicle. Then upload your '
+                      'driver license, vehicle papers and face photo.',
             onBack: () {
               if (!isLoading) _navigateBack();
             },
@@ -387,42 +427,45 @@ class _SignUpFormState extends State<_SignUpForm> {
                       ],
                       useTabular: true,
                     ),
-                    _field(
-                      field: _Field.email,
-                      label: 'Email',
-                      hint: 'you@example.com',
-                      enabled: !isLoading,
-                      keyboardType: TextInputType.emailAddress,
-                      autofillHints: const [AutofillHints.email],
-                      inputFormatters: [
-                        LengthLimitingTextInputFormatter(
-                          AuthFormValidator.maximumEmailLength,
-                        ),
-                      ],
-                    ),
-                    _field(
-                      field: _Field.password,
-                      label: 'Password',
-                      hint: 'Create a password',
-                      helper: 'Use at least 8 characters.',
-                      enabled: !isLoading,
-                      autofillHints: const [AutofillHints.newPassword],
-                      obscure: !_isPasswordVisible,
-                      suffix: IconButton(
-                        tooltip: _isPasswordVisible
-                            ? 'Hide password'
-                            : 'Show password',
-                        onPressed: isLoading
-                            ? null
-                            : () => setState(
-                                () => _isPasswordVisible = !_isPasswordVisible,
-                              ),
-                        icon: AppIcon(
-                          _isPasswordVisible ? AppIcons.eye : AppIcons.eyeOff,
-                          size: 18,
+                    if (widget.googleDraft == null) ...[
+                      _field(
+                        field: _Field.email,
+                        label: 'Email',
+                        hint: 'you@example.com',
+                        enabled: !isLoading,
+                        keyboardType: TextInputType.emailAddress,
+                        autofillHints: const [AutofillHints.email],
+                        inputFormatters: [
+                          LengthLimitingTextInputFormatter(
+                            AuthFormValidator.maximumEmailLength,
+                          ),
+                        ],
+                      ),
+                      _field(
+                        field: _Field.password,
+                        label: 'Password',
+                        hint: 'Create a password',
+                        helper: 'Use at least 8 characters.',
+                        enabled: !isLoading,
+                        autofillHints: const [AutofillHints.newPassword],
+                        obscure: !_isPasswordVisible,
+                        suffix: IconButton(
+                          tooltip: _isPasswordVisible
+                              ? 'Hide password'
+                              : 'Show password',
+                          onPressed: isLoading
+                              ? null
+                              : () => setState(
+                                  () =>
+                                      _isPasswordVisible = !_isPasswordVisible,
+                                ),
+                          icon: AppIcon(
+                            _isPasswordVisible ? AppIcons.eye : AppIcons.eyeOff,
+                            size: 18,
+                          ),
                         ),
                       ),
-                    ),
+                    ],
                     _vehicleTypeField(enabled: !isLoading),
                     _field(
                       field: _Field.plateNumber,

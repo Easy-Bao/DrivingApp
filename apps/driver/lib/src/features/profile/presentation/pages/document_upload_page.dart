@@ -662,7 +662,7 @@ class const _DocumentSummaryRow({
           ),
         ),
         const SizedBox(width: AppSpacing.md),
-        Flexible(
+        Expanded(
           child: Text(
             value,
             textAlign: TextAlign.end,

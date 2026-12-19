@@ -342,7 +342,7 @@ class RideDetailsFareBreakdown extends StatelessWidget {
               ),
             ),
             const SizedBox(width: AppSpacing.md),
-            Flexible(
+            Expanded(
               child: Text(
                 resolvedFare == null
                     ? 'Fare unavailable'

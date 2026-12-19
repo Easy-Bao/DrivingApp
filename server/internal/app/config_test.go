@@ -94,6 +94,7 @@ func TestLoadApplicationReadsOverrides(t *testing.T) {
 		"RIDE_ARRIVAL_RADIUS_METERS":              "180.5",
 		"BID_SESSION_DURATION":                    "9m",
 		"REPORTING_TIMEZONE":                      "Asia/Manila",
+		"GOOGLE_CLIENT_IDS":                       " web.apps.googleusercontent.com , ",
 	})
 
 	config, err := loadApplication(environment(values))
@@ -106,6 +107,9 @@ func TestLoadApplicationReadsOverrides(t *testing.T) {
 	if len(config.Security.AllowedOrigins) != 2 || !config.Security.EnableHSTS ||
 		config.Security.JSONBodyLimit != 2048 || config.Security.UploadBodyLimit != 4096 {
 		t.Fatalf("security configuration = %#v", config.Security)
+	}
+	if len(config.GoogleClientIDs) != 1 || config.GoogleClientIDs[0] != "web.apps.googleusercontent.com" {
+		t.Fatalf("google client ids = %q", config.GoogleClientIDs)
 	}
 	if config.RateLimits.Authentication != 20 {
 		t.Fatalf("authentication rate limit = %d, want 20", config.RateLimits.Authentication)

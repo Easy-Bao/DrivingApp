@@ -1,5 +1,6 @@
 export 'src/auth/account_security_client.dart';
 export 'src/auth/endpoints.dart';
+export 'src/auth/google_id_token_source.dart';
 export 'src/auth/refresh_lock.dart';
 export 'src/auth/remote_data_source.dart';
 export 'src/auth/remote_session_revoker.dart';
@@ -25,6 +26,11 @@ export 'src/network/logging_interceptor.dart';
 export 'src/network/offset_page.dart';
 export 'src/network/request_metrics.dart';
 export 'src/network/retry_interceptor.dart';
+export 'src/push/firebase_setup.dart';
+export 'src/push/foreground_push_presenter.dart';
+export 'src/push/push_device_registrar.dart';
+export 'src/push/push_messaging.dart';
+export 'src/push/push_open_handler.dart';
 export 'src/realtime/event.dart';
 export 'src/realtime/websocket_client.dart';
 export 'src/telemetry/correlation_id.dart';

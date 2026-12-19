@@ -103,7 +103,23 @@ final class AppDependencies {
         remoteRevoker: RemoteSessionRevoker(
           Dio(BaseOptions(baseUrl: EnvConfig.apiBaseUri.toString())),
         ),
+        unregisterPush: pushRegistrar.unregister,
       );
+
+  late final PushMessaging _pushMessaging = FirebasePushMessaging();
+
+  late final PushDeviceRegistrar pushRegistrar = PushDeviceRegistrar(
+    dio: () => dio,
+    messaging: _pushMessaging,
+  );
+
+  late final PushOpenHandler pushOpenHandler = PushOpenHandler(
+    messaging: _pushMessaging,
+  );
+
+  late final ForegroundPushPresenter pushPresenter = ForegroundPushPresenter(
+    messaging: _pushMessaging,
+  );
 
   late final SessionBloc sessionBloc =
       _sessionBlocOverride ?? SessionBloc(sessionRepository: sessionRepository);
