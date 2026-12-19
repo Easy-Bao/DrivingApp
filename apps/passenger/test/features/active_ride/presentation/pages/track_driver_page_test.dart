@@ -15,8 +15,10 @@ import 'package:mocktail/mocktail.dart';
 import 'package:passenger/src/core/session/session_store.dart';
 import 'package:passenger/src/features/active_ride/domain/repositories/track_repository.dart';
 import 'package:passenger/src/features/active_ride/presentation/bloc/track_driver_cubit.dart';
+import 'package:passenger/src/features/active_ride/presentation/bloc/track_driver_state.dart';
 import 'package:passenger/src/features/active_ride/presentation/pages/track_driver_page.dart';
 import 'package:passenger/src/features/chat/chat_routes.dart';
+import 'package:passenger/src/features/home/home_routes.dart';
 
 class _Session extends Mock implements SessionStore {}
 
@@ -274,4 +276,94 @@ void main() {
       expect(badge.isLabelVisible, isFalse);
     },
   );
+
+  for (final (label, state, title) in [
+    (
+      'the driver cancels',
+      const TrackDriverCanceled(canceledByPassenger: false),
+      'Trip canceled',
+    ),
+    (
+      'the trip stops being active',
+      const RideFailed('This trip is no longer active.'),
+      'Trip unavailable',
+    ),
+  ]) {
+    testWidgets('explains in a dialog when $label, then returns home', (
+      tester,
+    ) async {
+      MapboxMapsFlutterPlatform.instance = _MapPlatform();
+      final session = _Session();
+      _holdTracking(session);
+      when(() => session.readPassengerId()).thenAnswer((_) async => '7');
+      when(() => session.readChatReadAt('ride-1'))
+          .thenAnswer((_) => Completer<DateTime?>().future);
+      final lifecycle = AppLifecycleCoordinator();
+      final cubit = TrackDriverCubit(
+        repository: _Repository(),
+        sessionService: session,
+        lifecycleCoordinator: lifecycle,
+      );
+      addTearDown(cubit.close);
+      addTearDown(lifecycle.dispose);
+      var terminated = 0;
+
+      final router = GoRouter(
+        initialLocation: '/track',
+        routes: [
+          GoRoute(
+            path: const HomeRoute().location,
+            builder: (_, _) => const Scaffold(body: Text('Home screen')),
+          ),
+          GoRoute(
+            path: '/track',
+            builder: (_, _) => BlocProvider.value(
+              value: cubit,
+              child: TrackDriverPage(
+                ride: const RideSnapshot(
+                  id: 'ride-1',
+                  status: 'accepted',
+                  pickupName: 'Pickup',
+                  dropoffName: 'Dropoff',
+                  pickupLatitude: 14.6,
+                  pickupLongitude: 120.9,
+                ),
+                trackRepository: _Repository(),
+                chatRepositoryFactory: _ChatFactory(),
+                sessionService: session,
+                lifecycleCoordinator: lifecycle,
+                onRideTerminated: () => terminated++,
+              ),
+            ),
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+
+      await tester.pumpWidget(
+        MaterialApp.router(theme: AppTheme.main, routerConfig: router),
+      );
+      await tester.pump();
+
+      // ignore: invalid_use_of_protected_member, invalid_use_of_visible_for_testing_member
+      cubit.emit(state);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+
+      expect(find.text(title), findsOneWidget);
+      expect(find.byType(SnackBar), findsNothing);
+      expect(find.text('Home screen'), findsNothing);
+      expect(terminated, 1);
+
+      await tester.tap(
+        find.byKey(const ValueKey<String>('passenger-trip-ended-home')),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+
+      expect(find.text(title), findsNothing);
+      expect(find.text('Home screen'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+    });
+  }
 }

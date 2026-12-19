@@ -85,9 +85,21 @@ void main() {
     expect(terminated, isTrue);
   });
 
-  testWidgets('returns home for a trip canceled while away', (tester) async {
+  testWidgets('explains a trip canceled while away, then returns home', (
+    tester,
+  ) async {
     await _pumpLoader(tester, status: 'cancelled', onRideTerminated: () {});
 
+    expect(find.text('Trip canceled'), findsOneWidget);
+    expect(find.text('home'), findsNothing);
+    expect(find.byType(SnackBar), findsNothing);
+
+    await tester.tap(
+      find.byKey(const ValueKey<String>('passenger-trip-ended-home')),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Trip canceled'), findsNothing);
     expect(find.text('home'), findsOneWidget);
     expect(find.text('Unable to load trip'), findsNothing);
   });

@@ -38,6 +38,7 @@ class TrackDriverPageLoader extends StatefulWidget {
 
 class _TrackDriverPageLoaderState extends State<TrackDriverPageLoader> {
   bool _isLoading = true;
+  bool _hasEnded = false;
   RideSnapshot? _ride;
   String? _errorMessage;
 
@@ -102,12 +103,26 @@ class _TrackDriverPageLoaderState extends State<TrackDriverPageLoader> {
           .pushReplacement(context);
       return;
     }
-    AppSnackBar.show(context, 'This trip has ended.');
-    const HomeRoute().go(context);
+    setState(() => _hasEnded = true);
+    unawaited(_returnHomeAfterCancel());
+  }
+
+  Future<void> _returnHomeAfterCancel() async {
+    await showAppConfirmDialog(
+      context,
+      title: 'Trip canceled',
+      message: 'This trip was canceled. You can book another ride from home.',
+      confirmLabel: 'Back to home',
+      confirmButtonKey: const ValueKey<String>('passenger-trip-ended-home'),
+      tone: AppConfirmDialogTone.warning,
+      barrierDismissible: false,
+    );
+    if (mounted) const HomeRoute().go(context);
   }
 
   @override
   Widget build(BuildContext context) {
+    if (_hasEnded) return const Scaffold();
     if (_isLoading) {
       return Scaffold(
         appBar: AppBar(

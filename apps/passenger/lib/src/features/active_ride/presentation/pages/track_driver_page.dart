@@ -294,15 +294,20 @@ class _TrackDriverPageState extends State<TrackDriverPage> {
         _hasHandledTerminalState = true;
         widget.realtimeClient?.setActiveTripResyncHandler(null);
         widget.onRideTerminated();
-        if (mounted) {
-          if (!canceledByPassenger) {
-            final notice = message.trim().isEmpty
-                ? 'Your driver canceled this trip.'
-                : message.trim();
-            AppSnackBar.show(context, notice, tone: AppSnackBarTone.warning);
-          }
+        if (!mounted) return;
+        if (canceledByPassenger) {
           const HomeRoute().go(context);
+          return;
         }
+        final notice = message.trim().isEmpty
+            ? 'Your driver canceled this trip.'
+            : message.trim();
+        unawaited(
+          _returnHomeAfterNotice(
+            title: 'Trip canceled',
+            message: '$notice You can book another ride from home.',
+          ),
+        );
       case TrackDriverEmergencyStopped():
         if (_hasHandledTerminalState) return;
         _hasHandledTerminalState = true;
@@ -314,16 +319,32 @@ class _TrackDriverPageState extends State<TrackDriverPage> {
         _hasHandledTerminalState = true;
         widget.realtimeClient?.setActiveTripResyncHandler(null);
         widget.onRideTerminated();
-        if (mounted) {
-          final notice = message.trim().isEmpty
-              ? 'This trip is no longer active.'
-              : message.trim();
-          AppSnackBar.show(context, notice, tone: AppSnackBarTone.error);
-          const HomeRoute().go(context);
-        }
+        if (!mounted) return;
+        final notice = message.trim().isEmpty
+            ? 'This trip is no longer active.'
+            : message.trim();
+        unawaited(
+          _returnHomeAfterNotice(title: 'Trip unavailable', message: notice),
+        );
       case Idle() || SearchingDriver():
         return;
     }
+  }
+
+  Future<void> _returnHomeAfterNotice({
+    required String title,
+    required String message,
+  }) async {
+    await showAppConfirmDialog(
+      context,
+      title: title,
+      message: message,
+      confirmLabel: 'Back to home',
+      confirmButtonKey: const ValueKey<String>('passenger-trip-ended-home'),
+      tone: AppConfirmDialogTone.warning,
+      barrierDismissible: false,
+    );
+    if (mounted) const HomeRoute().go(context);
   }
 
   Future<void> _openChat(TrackDriverState state) async {
