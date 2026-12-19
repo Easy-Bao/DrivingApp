@@ -15,6 +15,9 @@ import 'package:passenger/src/features/active_ride/presentation/bloc/track_drive
 import 'package:passenger/src/features/auth/auth_routes.dart';
 import 'package:passenger/src/features/auth/presentation/bloc/session/session_bloc.dart';
 import 'package:passenger/src/features/booking/presentation/bloc/booking_draft/booking_draft_cubit.dart';
+import 'package:passenger/src/features/chat/chat_routes.dart';
+import 'package:passenger/src/features/home/home_routes.dart';
+import 'package:passenger/src/features/inbox/inbox_routes.dart';
 import 'package:passenger/src/features/welcome/presentation/bloc/welcome_cubit.dart';
 import 'package:passenger/src/features/welcome/presentation/bloc/welcome_state.dart';
 import 'package:passenger/src/features/welcome/presentation/widgets/welcome_overlay.dart';
@@ -39,6 +42,7 @@ class App extends StatefulWidget {
 class _AppState extends State<App> with WidgetsBindingObserver {
   late final GoRouter _router;
   late final SessionBloc _sessionBloc;
+  String? _pushPassengerId;
   late final LocationAccessCubit _locationAccessCubit;
   late final AppLifecycleCoordinator _lifecycleCoordinator;
   late final PassengerRealtimeLifecycle _realtimeLifecycle;
@@ -160,6 +164,7 @@ class _AppState extends State<App> with WidgetsBindingObserver {
   @override
   void dispose() {
     unawaited(_sessionSubscription.cancel());
+    unawaited(widget.dependencies.pushOpenHandler.stop());
     unawaited(_welcomeSubscription?.cancel());
     _router.routerDelegate.removeListener(_onRouteChanged);
     WidgetsBinding.instance.removeObserver(this);
@@ -177,7 +182,10 @@ class _AppState extends State<App> with WidgetsBindingObserver {
     _showLaunchSplash = widget.launchMark != null;
     _welcomeCubit = dependencies.welcome.welcomeCubit;
     _sessionBloc = dependencies.sessionBloc..add(const SessionStarted());
-    _sessionSubscription = _sessionBloc.stream.listen(_syncWelcome);
+    _sessionSubscription = _sessionBloc.stream.listen((state) {
+      _syncWelcome(state);
+      _syncPush(state);
+    });
     _locationAccessCubit = dependencies.locationAccessCubit;
     _lifecycleCoordinator = dependencies.lifecycleCoordinator;
     WidgetsBinding.instance.addObserver(this);
@@ -195,8 +203,42 @@ class _AppState extends State<App> with WidgetsBindingObserver {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       _syncWelcome(_sessionBloc.state);
+      _syncPush(_sessionBloc.state);
       _startLocationAfterWelcome();
+      unawaited(dependencies.pushOpenHandler.start(_openPush));
     });
+  }
+
+  void _syncPush(SessionState state) {
+    if (state is SessionLoading) return;
+    final passengerId = state is AuthenticatedSession
+        ? state.passengerId
+        : null;
+    if (passengerId == _pushPassengerId) return;
+    _pushPassengerId = passengerId;
+    if (passengerId != null) {
+      unawaited(widget.dependencies.pushRegistrar.register());
+    }
+  }
+
+  void _openPush(Map<String, String> data) {
+    final state = _sessionBloc.state;
+    if (!mounted || state is! AuthenticatedSession) return;
+    final roomId = data['room_id']?.trim() ?? '';
+    switch (data['type']) {
+      case 'chat' when roomId.isNotEmpty:
+        final route = DriverChatRoute(
+          $extra: DriverChatRouteExtra(
+            roomId: roomId,
+            userId: state.passengerId,
+          ),
+        );
+        unawaited(_router.push<void>(route.location, extra: route.$extra));
+      case 'inbox':
+        _router.go(const InboxRoute().location);
+      default:
+        _router.go(const HomeRoute().location);
+    }
   }
 
   void _syncWelcome(SessionState state) {

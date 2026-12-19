@@ -16,15 +16,38 @@ class MainActivity : FlutterActivity() {
     override fun onCreate(savedInstanceState: android.os.Bundle?) {
         resetPersistedBackgroundService()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val channel = NotificationChannel(
-                TELEMETRY_NOTIFICATION_CHANNEL_ID,
-                "Passenger location",
-                NotificationManager.IMPORTANCE_LOW,
-            ).apply {
-                description = "Keeps location sharing active during an active ride."
-            }
+            val channels = listOf(
+                NotificationChannel(
+                    TELEMETRY_NOTIFICATION_CHANNEL_ID,
+                    "Passenger location",
+                    NotificationManager.IMPORTANCE_LOW,
+                ).apply {
+                    description = "Keeps location sharing active during an active ride."
+                },
+                NotificationChannel(
+                    "rides",
+                    "Trip updates",
+                    NotificationManager.IMPORTANCE_HIGH,
+                ).apply {
+                    description = "Fare offers, driver arrival and trip changes."
+                },
+                NotificationChannel(
+                    "messages",
+                    "Messages",
+                    NotificationManager.IMPORTANCE_HIGH,
+                ).apply {
+                    description = "Chat messages from drivers."
+                },
+                NotificationChannel(
+                    "general",
+                    "Updates",
+                    NotificationManager.IMPORTANCE_DEFAULT,
+                ).apply {
+                    description = "Account updates."
+                },
+            )
             getSystemService(NotificationManager::class.java)
-                ?.createNotificationChannel(channel)
+                ?.createNotificationChannels(channels)
         }
         super.onCreate(savedInstanceState)
     }

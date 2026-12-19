@@ -12,11 +12,13 @@ final class SessionRepositoryImpl implements SessionRepository {
     required this._secureSessionService,
     required this._preferences,
     this._remoteRevoker,
+    this._unregisterPush,
   });
 
   final SessionStore _secureSessionService;
   final SharedPreferences _preferences;
   final RemoteSessionRevoker? _remoteRevoker;
+  final Future<void> Function()? _unregisterPush;
 
   @override
   Future<Result<Session, Failure>> restoreSession() async {
@@ -46,6 +48,15 @@ final class SessionRepositoryImpl implements SessionRepository {
 
   @override
   Future<Result<Session, Failure>> signOut() async {
+    try {
+      await _unregisterPush?.call();
+    } catch (error, stackTrace) {
+      developer.log(
+        'Unable to remove this phone from push notifications during sign out.',
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
     final revoker = _remoteRevoker;
     if (revoker != null) {
       try {
