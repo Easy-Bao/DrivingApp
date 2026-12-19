@@ -63,8 +63,11 @@ final class GoogleProfileRequest {
   final String name;
 
   static GoogleProfileRequest? fromResponse(Map<String, dynamic> response) {
-    final data = response['data'];
-    if (data is! Map || data['needsProfile'] != true) return null;
+    final data = switch (response['data']) {
+      final Map<dynamic, dynamic> wrapped => wrapped,
+      _ => response,
+    };
+    if (data['needsProfile'] != true) return null;
     return GoogleProfileRequest(
       email: '${data['email'] ?? ''}'.trim(),
       name: '${data['name'] ?? ''}'.trim(),

@@ -16,6 +16,17 @@ void main() {
     expect(request?.name, 'Ana Cruz');
   });
 
+  test('reads a profile request from an unwrapped answer', () {
+    final request = GoogleProfileRequest.fromResponse({
+      'needsProfile': true,
+      'email': 'driver@example.com',
+      'name': '',
+    });
+
+    expect(request?.email, 'driver@example.com');
+    expect(request?.name, isEmpty);
+  });
+
   test('ignores a signed-in answer', () {
     expect(
       GoogleProfileRequest.fromResponse({
