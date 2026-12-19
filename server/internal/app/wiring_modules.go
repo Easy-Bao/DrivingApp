@@ -16,6 +16,7 @@ import (
 	chatredis "github.com/Easy-Bao/DrivingApp/server/internal/modules/chat/adapter/redis"
 	chatapplication "github.com/Easy-Bao/DrivingApp/server/internal/modules/chat/app"
 	creditapplication "github.com/Easy-Bao/DrivingApp/server/internal/modules/credit/app"
+	creditdomain "github.com/Easy-Bao/DrivingApp/server/internal/modules/credit/domain"
 	credithttp "github.com/Easy-Bao/DrivingApp/server/internal/modules/credit/transport/http"
 	dispatchapplication "github.com/Easy-Bao/DrivingApp/server/internal/modules/dispatch/app"
 	dispatchhttp "github.com/Easy-Bao/DrivingApp/server/internal/modules/dispatch/transport/http"
@@ -230,8 +231,17 @@ func buildApplicationModules(dependencies httpRouterDependencies) applicationMod
 	)
 	eventSubscriber.WithLogger(applicationLogger)
 	eventHub.SetTopicListener(eventSubscriber)
-	rideEventPublisher := ridewebsocket.NewEventPublisher(eventPublisher)
-	dispatchEventPublisher := dispatchwebsocket.NewEventPublisher(eventPublisher)
+	notifyingPublisher := newPushingEventPublisher(
+		eventPublisher,
+		pushapplication.NewRealtimeNotifications(
+			dependencies.pushDispatcher,
+			dependencies.pushStore,
+			pushapplication.RealtimeConfig{MinDriverCredits: creditdomain.BookingFee},
+			applicationLogger,
+		),
+	)
+	rideEventPublisher := ridewebsocket.NewEventPublisher(notifyingPublisher)
+	dispatchEventPublisher := dispatchwebsocket.NewEventPublisher(notifyingPublisher)
 	rideAssignments := dispatchapplication.NewResolver(
 		dispatchapplication.ResolverDependencies{
 			Routing:       assignmentProjection,
@@ -403,7 +413,7 @@ func buildApplicationModules(dependencies httpRouterDependencies) applicationMod
 		chatRoomStore = chatredis.NewHistoryStore(redisClient)
 	}
 	chatService := chatapplication.NewService(chatapplication.Dependencies{History: chatRoomStore, Images: privateObjectStore}).
-		WithEventPublisher(eventPublisher).
+		WithEventPublisher(notifyingPublisher).
 		WithRideAssignmentLookup(chatapplication.RideAssignmentLookupFunc(
 			func(ctx context.Context, rideID string) (chatapplication.RideAssignment, bool, error) {
 				a, found, err := rideAssignments.ForRide(ctx, rideID)

@@ -183,7 +183,10 @@ func New(ctx context.Context, config Config) (*Application, error) {
 	if err != nil {
 		return nil, fmt.Errorf("create review repository: %w", err)
 	}
-	pushStore, err := pushpostgres.NewStore(postgresPool)
+	pushStore, err := pushpostgres.NewStore(
+		postgresPool,
+		pushpostgres.WithUnverifiedTestDrivers(config.AllowUnverifiedTestDrivers),
+	)
 	if err != nil {
 		return nil, fmt.Errorf("create push store: %w", err)
 	}

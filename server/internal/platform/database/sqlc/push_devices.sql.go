@@ -88,6 +88,67 @@ func (q *Queries) DeleteUserPushDevice(ctx context.Context, arg DeleteUserPushDe
 	return err
 }
 
+const listPushPoolDriverIDs = `-- name: ListPushPoolDriverIDs :many
+SELECT profile.user_id
+FROM driver_profiles AS profile
+JOIN users AS account ON account.id = profile.user_id
+WHERE account.account_status = 'active'
+  AND (
+      account.is_verified = true
+      OR $1::boolean
+  )
+  AND profile.is_online = true
+  AND profile.online_last_seen_at >= $2::timestamptz
+  AND profile.user_id <> $3::int
+  AND EXISTS (
+      SELECT 1
+      FROM driver_credit_accounts AS credit
+      WHERE credit.driver_id = profile.user_id
+        AND credit.balance >= $4::bigint
+  )
+  AND EXISTS (
+      SELECT 1
+      FROM push_devices AS device
+      WHERE device.user_id = profile.user_id
+  )
+ORDER BY profile.online_last_seen_at DESC
+LIMIT $5::int
+`
+
+type ListPushPoolDriverIDsParams struct {
+	AllowUnverifiedTestDrivers bool               `db:"allow_unverified_test_drivers"`
+	OnlineCutoff               pgtype.Timestamptz `db:"online_cutoff"`
+	ExcludeDriverID            int32              `db:"exclude_driver_id"`
+	MinCreditBalance           int64              `db:"min_credit_balance"`
+	Limit                      int32              `db:"limit"`
+}
+
+func (q *Queries) ListPushPoolDriverIDs(ctx context.Context, arg ListPushPoolDriverIDsParams) ([]int32, error) {
+	rows, err := q.db.Query(ctx, listPushPoolDriverIDs,
+		arg.AllowUnverifiedTestDrivers,
+		arg.OnlineCutoff,
+		arg.ExcludeDriverID,
+		arg.MinCreditBalance,
+		arg.Limit,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []int32{}
+	for rows.Next() {
+		var user_id int32
+		if err := rows.Scan(&user_id); err != nil {
+			return nil, err
+		}
+		items = append(items, user_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listUserPushDevices = `-- name: ListUserPushDevices :many
 SELECT token, user_id, platform
 FROM push_devices

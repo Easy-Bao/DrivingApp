@@ -45,3 +45,29 @@ WHERE notification.id IN (
 )
 RETURNING notification.id, notification.user_id, notification.type,
     notification.title, notification.body, notification.created_at;
+
+-- name: ListPushPoolDriverIDs :many
+SELECT profile.user_id
+FROM driver_profiles AS profile
+JOIN users AS account ON account.id = profile.user_id
+WHERE account.account_status = 'active'
+  AND (
+      account.is_verified = true
+      OR sqlc.arg('allow_unverified_test_drivers')::boolean
+  )
+  AND profile.is_online = true
+  AND profile.online_last_seen_at >= sqlc.arg('online_cutoff')::timestamptz
+  AND profile.user_id <> sqlc.arg('exclude_driver_id')::int
+  AND EXISTS (
+      SELECT 1
+      FROM driver_credit_accounts AS credit
+      WHERE credit.driver_id = profile.user_id
+        AND credit.balance >= sqlc.arg('min_credit_balance')::bigint
+  )
+  AND EXISTS (
+      SELECT 1
+      FROM push_devices AS device
+      WHERE device.user_id = profile.user_id
+  )
+ORDER BY profile.online_last_seen_at DESC
+LIMIT sqlc.arg('limit')::int;

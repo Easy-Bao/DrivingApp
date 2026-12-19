@@ -13,15 +13,30 @@ import (
 )
 
 type Store struct {
-	pool    *pgxpool.Pool
-	queries *databasepostgres.Queries
+	pool                       *pgxpool.Pool
+	queries                    *databasepostgres.Queries
+	allowUnverifiedTestDrivers bool
 }
 
-func NewStore(pool *pgxpool.Pool) (*Store, error) {
+type StoreOption func(*Store)
+
+func WithUnverifiedTestDrivers(allow bool) StoreOption {
+	return func(store *Store) {
+		store.allowUnverifiedTestDrivers = allow
+	}
+}
+
+func NewStore(pool *pgxpool.Pool, options ...StoreOption) (*Store, error) {
 	if pool == nil {
 		return nil, errors.New("postgresql pool is required")
 	}
-	return &Store{pool: pool, queries: databasepostgres.New(pool)}, nil
+	store := &Store{pool: pool, queries: databasepostgres.New(pool)}
+	for _, option := range options {
+		if option != nil {
+			option(store)
+		}
+	}
+	return store, nil
 }
 
 func (store *Store) validate() error {
@@ -136,4 +151,33 @@ func (store *Store) ClaimUnpushedNotifications(ctx context.Context, limit int) (
 		})
 	}
 	return notifications, nil
+}
+
+func (store *Store) PoolDriverIDs(ctx context.Context, query domain.PoolQuery) ([]int, error) {
+	if err := store.validate(); err != nil {
+		return nil, err
+	}
+	limit, err := pgutil.ToPositiveInt32(query.Limit, "limit")
+	if err != nil {
+		return nil, err
+	}
+	excludeDriverID, err := pgutil.ToNonNegativeInt32(query.ExcludeDriverID, "excluded driver id")
+	if err != nil {
+		return nil, err
+	}
+	rows, err := store.queries.ListPushPoolDriverIDs(ctx, databasepostgres.ListPushPoolDriverIDsParams{
+		AllowUnverifiedTestDrivers: store.allowUnverifiedTestDrivers,
+		OnlineCutoff:               pgutil.ToTimestamptz(query.OnlineSince.UTC()),
+		ExcludeDriverID:            excludeDriverID,
+		MinCreditBalance:           query.MinCreditBalance,
+		Limit:                      limit,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("list pool drivers for push: %w", err)
+	}
+	ids := make([]int, 0, len(rows))
+	for _, id := range rows {
+		ids = append(ids, int(id))
+	}
+	return ids, nil
 }
