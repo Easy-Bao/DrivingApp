@@ -47,4 +47,57 @@ void main() {
     expect(attempts, 2);
     expect(find.byType(Image), findsOneWidget);
   });
+
+  testWidgets('the viewer opens with a close button and double tap zoom', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _host(
+        Center(
+          child: ChatPicture(load: () => _pixel, heroTag: 'chat-picture-1'),
+        ),
+      ),
+    );
+    await tester.runAsync(() async {
+      await tester.tap(find.byType(ChatPicture));
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+    });
+    await tester.pumpAndSettle();
+    expect(find.byType(ChatPictureViewer), findsOneWidget);
+    expect(find.text('Photo'), findsOneWidget);
+
+    final viewer = find.byType(InteractiveViewer);
+    await tester.tap(viewer);
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.tap(viewer);
+    await tester.pumpAndSettle();
+    final zoomed = tester.widget<InteractiveViewer>(viewer);
+    expect(zoomed.transformationController!.value.getMaxScaleOnAxis(), 2.5);
+    expect(zoomed.panEnabled, isTrue);
+
+    await tester.tap(
+      find.byKey(const ValueKey<String>('chat-picture-viewer-close')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(ChatPictureViewer), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('dragging the photo down closes the viewer', (tester) async {
+    await tester.pumpWidget(_host(ChatPicture(load: () => _pixel)));
+    await tester.runAsync(() async {
+      await tester.tap(find.byType(ChatPicture));
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+    });
+    await tester.pumpAndSettle();
+    expect(find.byType(ChatPictureViewer), findsOneWidget);
+
+    await tester.drag(find.byType(InteractiveViewer), const Offset(0, 60));
+    await tester.pumpAndSettle();
+    expect(find.byType(ChatPictureViewer), findsOneWidget);
+
+    await tester.drag(find.byType(InteractiveViewer), const Offset(0, 220));
+    await tester.pumpAndSettle();
+    expect(find.byType(ChatPictureViewer), findsNothing);
+  });
 }

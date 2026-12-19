@@ -53,6 +53,7 @@ class const ChatMessageBubble({
               load: () => onLoadImage(message.id),
               heroTag: 'chat-picture-${message.displayKey}',
               isSending: status == ChatMessageDeliveryStatus.sending,
+              borderRadius: shape,
             ),
           )
         : DecoratedBox(
