@@ -72,7 +72,12 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Available for ride requests nearby'), findsNothing);
-    expect(tester.widget<Switch>(find.byType(Switch)).onChanged, isNull);
+    final lockedSwitch = tester.widget<Switch>(find.byType(Switch));
+    expect(lockedSwitch.onChanged, isNull);
+    final semantics = AppTheme.main.extension<AppSemanticColors>()!;
+    const lockedOn = {WidgetState.selected, WidgetState.disabled};
+    expect(lockedSwitch.thumbColor!.resolve(lockedOn), semantics.onSuccess);
+    expect(lockedSwitch.trackColor!.resolve(lockedOn), semantics.online);
   });
 
   testWidgets('offline status retains clear copy and a neutral label', (

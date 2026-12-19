@@ -137,13 +137,27 @@ class AvailabilityCard extends StatelessWidget {
                               value: isOnline,
                               materialTapTargetSize:
                                   MaterialTapTargetSize.padded,
-                              activeThumbColor:
-                                  context.semanticColors.onSuccess,
-                              activeTrackColor: context.semanticColors.online,
-                              inactiveThumbColor:
-                                  context.colorScheme.onSurfaceVariant,
-                              inactiveTrackColor:
-                                  context.colorScheme.surfaceContainerHighest,
+                              thumbColor: WidgetStateProperty.resolveWith(
+                                (states) =>
+                                    states.contains(WidgetState.selected)
+                                    ? context.semanticColors.onSuccess
+                                    : context.colorScheme.onSurfaceVariant,
+                              ),
+                              trackColor: WidgetStateProperty.resolveWith(
+                                (states) =>
+                                    states.contains(WidgetState.selected)
+                                    ? context.semanticColors.online
+                                    : context
+                                          .colorScheme
+                                          .surfaceContainerHighest,
+                              ),
+                              trackOutlineColor:
+                                  WidgetStateProperty.resolveWith(
+                                    (states) =>
+                                        states.contains(WidgetState.selected)
+                                        ? Colors.transparent
+                                        : context.colorScheme.outline,
+                                  ),
                               onChanged: blocksGoingOffline ? null : onChanged,
                             ),
                           ),
