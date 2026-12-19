@@ -1,5 +1,6 @@
 export 'src/auth/account_security_client.dart';
 export 'src/auth/endpoints.dart';
+export 'src/auth/google_id_token_source.dart';
 export 'src/auth/refresh_lock.dart';
 export 'src/auth/remote_data_source.dart';
 export 'src/auth/remote_session_revoker.dart';
