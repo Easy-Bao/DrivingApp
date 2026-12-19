@@ -60,6 +60,7 @@ class RideSelectionPage extends StatefulWidget {
     this.initialTipAmount = 0,
     this.initialNotes = '',
     required this.fareRepository,
+    this.placeFromCoordinates,
   });
 
   final Place destination;
@@ -73,6 +74,8 @@ class RideSelectionPage extends StatefulWidget {
   final int initialTipAmount;
   final String initialNotes;
   final FareRepository fareRepository;
+  final Future<Place?> Function(double latitude, double longitude)?
+  placeFromCoordinates;
 
   @override
   State<RideSelectionPage> createState() => _RideSelectionPageState();
@@ -96,6 +99,8 @@ class _RideSelectionPageState extends State<RideSelectionPage> {
   late final FareEstimateCubit _fareEstimateCubit;
   bool _isResolvingPickup = true;
   ({double lat, double lng})? _resolvedPickup;
+  String? _resolvedPickupAddress;
+  Future<void>? _pickupAddressRequest;
 
   ({double lat, double lng})? get _pickupCoordinate {
     final latitude = widget.pickupLatitude;
@@ -110,9 +115,37 @@ class _RideSelectionPageState extends State<RideSelectionPage> {
     return (lat: position.latitude, lng: position.longitude);
   }
 
-  String get _pickupLabel {
+  String? get _pickupAddress {
     final address = widget.pickupAddress?.trim();
-    return address == null || address.isEmpty ? 'Current location' : address;
+    if (address != null && address.isNotEmpty) return address;
+    return _resolvedPickupAddress;
+  }
+
+  String get _pickupLabel => _pickupAddress ?? 'Current location';
+
+  void _resolvePickupAddress() {
+    final address = widget.pickupAddress?.trim();
+    final pickup = _pickupCoordinate;
+    if ((address != null && address.isNotEmpty) || pickup == null) return;
+    _pickupAddressRequest ??= _lookupPickupAddress(pickup);
+  }
+
+  Future<void> _lookupPickupAddress(({double lat, double lng}) pickup) async {
+    final place = await () async {
+      try {
+        final lookup =
+            widget.placeFromCoordinates ?? MapProvider.getPlaceFromCoordinates;
+        return await lookup(pickup.lat, pickup.lng);
+      } catch (_) {
+        return null;
+      }
+    }();
+    final name = place?.displayName.trim() ?? '';
+    if (!mounted || name.isEmpty) {
+      _pickupAddressRequest = null;
+      return;
+    }
+    setState(() => _resolvedPickupAddress = name);
   }
 
   String get _distanceLabel {
@@ -182,6 +215,7 @@ class _RideSelectionPageState extends State<RideSelectionPage> {
     }
     if (_pickupCoordinate != null) {
       _isResolvingPickup = false;
+      _resolvePickupAddress();
       unawaited(_initializeTripDetails());
     } else {
       unawaited(_resolvePickupLocation());
@@ -197,6 +231,7 @@ class _RideSelectionPageState extends State<RideSelectionPage> {
           _resolvedPickup = (lat: position.latitude, lng: position.longitude);
           _isResolvingPickup = false;
         });
+        _resolvePickupAddress();
         await _initializeTripDetails();
         return;
       }
@@ -394,7 +429,7 @@ class _RideSelectionPageState extends State<RideSelectionPage> {
       BlocProvider.of<BookingDraftCubit>(context).save(
         BookingDraft(
           destination: widget.destination,
-          pickupAddress: widget.pickupAddress,
+          pickupAddress: _pickupAddress,
           tipAmount: _selectedTipAmount,
           notes: _notesController.text.trim(),
         ),
@@ -451,6 +486,12 @@ class _RideSelectionPageState extends State<RideSelectionPage> {
     BlocProvider.of<BookingDraftCubit>(context).clear();
     unawaited(HapticFeedback.lightImpact());
     try {
+      _resolvePickupAddress();
+      await _pickupAddressRequest?.timeout(
+        const Duration(seconds: 3),
+        onTimeout: () {},
+      );
+      if (!mounted) return;
       await FindingDriverRoute(
         $extra: FindingDriverRouteExtra(
           fare: totalFare,

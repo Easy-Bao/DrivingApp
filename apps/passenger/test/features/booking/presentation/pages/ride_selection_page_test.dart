@@ -185,6 +185,112 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('books with the place name when no pickup address is given', (
+    tester,
+  ) async {
+    const destination = maps.Place(
+      id: 'dropoff',
+      name: 'Charleston Park',
+      fullAddress: 'Charleston Park',
+      latitude: 37.42,
+      longitude: -122.08,
+    );
+    const fare = FareEstimate(
+      baseFare: 20,
+      distanceCharge: 5,
+      timeCharge: 3.6,
+      surgeCharge: 0,
+      totalFare: 28.6,
+    );
+    final booking = _BookingBloc();
+    final session = _SessionBloc();
+    final profile = _ProfileCubit();
+    final fares = _FareRepository();
+    final locations = _LocationRepository();
+    final drafts = BookingDraftCubit();
+    addTearDown(drafts.close);
+    when(() => booking.state).thenReturn(const BookingInitial());
+    when(() => booking.hasActiveBooking).thenReturn(false);
+    when(() => booking.hasActiveDriverSearch).thenReturn(false);
+    when(() => session.state)
+        .thenReturn(const AuthenticatedSession(passengerId: '1'));
+    when(() => profile.state).thenReturn(const ProfileState());
+    when(() => profile.loadProfile(refreshRemote: any(named: 'refreshRemote')))
+        .thenAnswer((_) async {});
+    when(() => locations.getRoute(body: any(named: 'body'))).thenAnswer(
+      (_) async => const maps.Route(
+        polylinePoints: [],
+        distanceKm: 1.234,
+        durationSeconds: 321,
+      ),
+    );
+    when(
+      () => fares.estimateFare(
+        distanceKm: any(named: 'distanceKm'),
+        durationMinutes: any(named: 'durationMinutes'),
+        originLatitude: any(named: 'originLatitude'),
+        originLongitude: any(named: 'originLongitude'),
+        destinationLatitude: any(named: 'destinationLatitude'),
+        destinationLongitude: any(named: 'destinationLongitude'),
+      ),
+    ).thenAnswer((_) async => const Ok(fare));
+    MapboxMapsFlutterPlatform.instance = _MapPlatform();
+    await maps.MapProvider.initialize(
+      nativeService: maps.MapNativeService(
+        placeServiceBaseUri: Uri.parse('http://test.local'),
+        apiClient: locations,
+      ),
+    );
+    maps.MapProvider.clearLookupCaches();
+    when(() => booking.add(any())).thenReturn(null);
+    FindingDriverRouteExtra? searchPayload;
+    final router = GoRouter(
+      routes: [
+        GoRoute(
+          path: '/',
+          builder: (_, _) => MultiBlocProvider(
+            providers: [
+              BlocProvider<BookingBloc>.value(value: booking),
+              BlocProvider<SessionBloc>.value(value: session),
+              BlocProvider<ProfileCubit>.value(value: profile),
+              BlocProvider<BookingDraftCubit>.value(value: drafts),
+            ],
+            child: RideSelectionPage(
+              destination: destination,
+              fareRepository: fares,
+              pickupLatitude: 37.4,
+              pickupLongitude: -122.1,
+              placeFromCoordinates: (_, _) async => const maps.Place(
+                id: 'pickup',
+                name: 'City Hall',
+                fullAddress: 'City Hall, Mountain View',
+                latitude: 37.4,
+                longitude: -122.1,
+              ),
+            ),
+          ),
+        ),
+        GoRoute(
+          path: const FindingDriverRoute().location,
+          builder: (_, state) {
+            searchPayload = state.extra! as FindingDriverRouteExtra;
+            return const Scaffold(body: Text('Driver search'));
+          },
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      MaterialApp.router(theme: AppTheme.main, routerConfig: router),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('City Hall'), findsWidgets);
+    await tester.tap(find.byKey(const ValueKey('book-directly-button')));
+    await tester.pumpAndSettle();
+    expect(searchPayload!.pickupAddress, 'City Hall');
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets(
     'blocks booking and informs passenger when a request is already in progress',
     (tester) async {
