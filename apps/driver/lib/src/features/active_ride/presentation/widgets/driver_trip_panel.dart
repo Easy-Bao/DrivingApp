@@ -163,7 +163,7 @@ class const DriverTripPanel({
                   ),
                 ),
                 const SizedBox(width: AppSpacing.sm),
-                Flexible(
+                Expanded(
                   child: Text(
                     formatPesoAmount(fare),
                     textAlign: TextAlign.end,

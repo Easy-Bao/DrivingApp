@@ -771,7 +771,7 @@ class _DriverTripPageState extends State<DriverTripPage> {
                             ),
                           ),
                           const SizedBox(width: AppSpacing.md),
-                          Flexible(
+                          Expanded(
                             child: Text(
                               passengerName,
                               textAlign: TextAlign.end,
