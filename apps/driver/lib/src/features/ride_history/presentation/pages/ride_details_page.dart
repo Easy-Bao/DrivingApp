@@ -10,6 +10,7 @@ import 'package:driver/src/features/ride_history/domain/repositories/ride_histor
 import 'package:foundation/foundation.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:skeletonizer/skeletonizer.dart';
 
 class const TripDetailPage({
   super.key,
@@ -561,21 +562,86 @@ class _TripDetailLoaderState extends State<TripDetailLoader> {
   Widget build(BuildContext context) {
     if (_trip case final trip?) return widget.builder(trip);
     final error = _error;
+    if (error == null) {
+      return TripReceiptLayout(
+        onBack: () => context.pop(),
+        child: const _TripDetailSkeleton(),
+      );
+    }
     return AppSecondaryPage(
       title: 'Trip',
       onBack: () => context.pop(),
       child: Center(
-        child: error == null
-            ? const CircularProgressIndicator(
-                strokeWidth: 2,
-                semanticsLabel: 'Loading trip details',
-              )
-            : AppRetryErrorView(
-                title: 'Couldn’t load trip',
-                message: error,
-                actionLabel: 'Try again',
-                onRetry: () => unawaited(_load()),
+        child: AppRetryErrorView(
+          title: 'Couldn’t load trip',
+          message: error,
+          actionLabel: 'Try again',
+          onRetry: () => unawaited(_load()),
+        ),
+      ),
+    );
+  }
+}
+
+class const _TripDetailSkeleton() extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final hairline = Divider(
+      height: 1,
+      thickness: 1,
+      color: context.colorScheme.outlineVariant.withValues(alpha: 0.7),
+    );
+    return Semantics(
+      label: 'Loading trip details',
+      child: ExcludeSemantics(
+        child: Skeletonizer.zone(
+          key: const ValueKey<String>('driver-trip-detail-loading-skeleton'),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Bone.text(width: 120, fontSize: 12),
+              const SizedBox(height: AppSpacing.md),
+              hairline,
+              const SizedBox(height: AppSpacing.xl),
+              const Bone.text(width: 72, fontSize: 11),
+              const SizedBox(height: AppSpacing.md),
+              const Row(
+                children: [
+                  Bone.circle(size: 42),
+                  SizedBox(width: 14),
+                  Expanded(child: Bone.text(width: 140, fontSize: 16)),
+                ],
               ),
+              const SizedBox(height: AppSpacing.xl),
+              hairline,
+              const SizedBox(height: AppSpacing.xl),
+              const Row(
+                children: [
+                  Expanded(child: Bone.text(width: 52, fontSize: 11)),
+                  Bone(
+                    width: 84,
+                    height: 24,
+                    borderRadius: BorderRadius.all(
+                      Radius.circular(AppRadius.pill),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.md),
+              const Bone.multiText(lines: 2, fontSize: 15),
+              for (var index = 0; index < 3; index++) ...[
+                const SizedBox(height: AppSpacing.md),
+                const Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Bone.text(width: 88, fontSize: 14),
+                    Bone.text(width: 64, fontSize: 14),
+                  ],
+                ),
+              ],
+            ],
+          ),
+        ),
       ),
     );
   }

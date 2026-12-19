@@ -1,12 +1,18 @@
+import 'dart:async';
+
 import 'package:design_system/design_system.dart';
 import 'package:driver/src/core/session/session_store.dart';
 import 'package:driver/src/features/active_ride/domain/repositories/ride_repository.dart';
+import 'package:driver/src/features/ride_history/domain/repositories/ride_history_repository.dart';
 import 'package:driver/src/features/ride_history/presentation/pages/ride_details_page.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:foundation/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 
 class _RideRepository extends Mock implements RideRepository {}
+
+class _HistoryRepository extends Mock implements RideHistoryRepository {}
 
 void main() {
   testWidgets('shows driver reporting only for a completed or cancelled trip', (
@@ -177,6 +183,41 @@ void main() {
         'Check Credits for any booking fee refund or cancellation penalty.',
       ),
       findsOneWidget,
+    );
+  });
+
+  testWidgets('shows a trip skeleton until the trip details arrive', (
+    tester,
+  ) async {
+    final history = _HistoryRepository();
+    final response = Completer<Result<Map<String, dynamic>, Failure>>();
+    when(() => history.fetchTrip('42')).thenAnswer((_) => response.future);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.main,
+        home: TripDetailLoader(
+          rideId: '42',
+          historyRepository: history,
+          builder: (trip) => Text('Trip ${trip['id']}'),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(
+      find.byKey(const ValueKey<String>('driver-trip-detail-loading-skeleton')),
+      findsOneWidget,
+    );
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+
+    response.complete(const Ok({'id': 42}));
+    await tester.pump();
+
+    expect(find.text('Trip 42'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey<String>('driver-trip-detail-loading-skeleton')),
+      findsNothing,
     );
   });
 }
