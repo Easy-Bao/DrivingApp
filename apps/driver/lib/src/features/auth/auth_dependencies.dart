@@ -14,11 +14,13 @@ final class AuthDependencies {
     required this._dio,
     required this._sessionStore,
     required this._tokenProvider,
+    this._onSignedIn,
   });
 
   final Dio Function() _dio;
   final SessionStore _sessionStore;
   final RefreshableTokenProvider Function() _tokenProvider;
+  final void Function()? _onSignedIn;
 
   late final AuthRemoteDataSource remoteDataSource = AuthRemoteDataSourceImpl(
     _dio(),
@@ -27,7 +29,10 @@ final class AuthDependencies {
   late final AuthRepository repository = AuthRepositoryImpl(
     remoteDataSource: remoteDataSource,
     secureSessionService: _sessionStore,
-    onSessionStarted: () => _tokenProvider().reset(),
+    onSessionStarted: () {
+      _tokenProvider().reset();
+      _onSignedIn?.call();
+    },
   );
 
   SignInBloc createSignInBloc() => SignInBloc(repository);

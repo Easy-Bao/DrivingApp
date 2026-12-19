@@ -149,6 +149,18 @@ final class AppDependencies {
     dio: () => dio,
     sessionStore: sessionStore,
     tokenProvider: () => tokenProvider,
+    onSignedIn: () => unawaited(pushRegistrar.register()),
+  );
+
+  late final PushMessaging _pushMessaging = FirebasePushMessaging();
+
+  late final PushDeviceRegistrar pushRegistrar = PushDeviceRegistrar(
+    dio: () => dio,
+    messaging: _pushMessaging,
+  );
+
+  late final PushOpenHandler pushOpenHandler = PushOpenHandler(
+    messaging: _pushMessaging,
   );
 
   late final ActiveRideDependencies activeRide = ActiveRideDependencies(
@@ -214,6 +226,7 @@ final class AppDependencies {
     stopTelemetry: () => backgroundTelemetry.stop(),
     disconnectRealtime: () => realtimeClient.stop(),
     clearLocationSpool: locationSpool.clear,
+    unregisterPush: pushRegistrar.unregister,
     revokeSession: () async => RemoteSessionRevoker(
       Dio(BaseOptions(baseUrl: EnvConfig.apiBaseUri.toString())),
     ).revoke(await sessionStore.readRefreshToken()),
