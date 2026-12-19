@@ -246,7 +246,7 @@ func (repository *RideRepository) MarkPassengerNoShow(
 		ActorID:    dbDriverID,
 		Action:     "ride.passenger_no_show",
 		TargetType: "ride",
-		TargetID:   pgtype.Text{String: strconv.FormatInt(int64(rideID), 10), Valid: true},
+		TargetID:   pgutil.ToText(strconv.FormatInt(int64(rideID), 10)),
 		Outcome:    "success",
 		RequestID:  requestID + "-audit",
 	}); err != nil {
@@ -305,7 +305,7 @@ func (repository *RideRepository) commitLifecycleCommand(
 		ActorID:    driverID,
 		Action:     auditAction,
 		TargetType: "ride",
-		TargetID:   pgtype.Text{String: strconv.FormatInt(int64(rideID), 10), Valid: true},
+		TargetID:   pgutil.ToText(strconv.FormatInt(int64(rideID), 10)),
 		Outcome:    "success",
 		RequestID:  requestID + "-audit",
 	}); err != nil {

@@ -88,3 +88,41 @@ func TestUniqueViolation(t *testing.T) {
 		t.Fatal("expected IsUniqueViolation false for non-pg error")
 	}
 }
+
+func TestOptionalPgtypeHelpers(t *testing.T) {
+	if got := OptionalTimestamptz(time.Time{}); got.Valid {
+		t.Fatalf("OptionalTimestamptz(zero) = %#v, want invalid", got)
+	}
+	now := time.Date(2026, 12, 18, 12, 0, 0, 0, time.UTC)
+	ts := OptionalTimestamptz(now)
+	if !ts.Valid || !ts.Time.Equal(now) {
+		t.Fatalf("OptionalTimestamptz(now) = %#v", ts)
+	}
+	if got := OptionalTime(pgtype.Timestamptz{}); got != nil {
+		t.Fatalf("OptionalTime(NULL) = %v, want nil", got)
+	}
+	if got := OptionalTime(ts); got == nil || !got.Equal(now) {
+		t.Fatalf("OptionalTime(now) = %v, want %v", got, now)
+	}
+	if got := OptionalFloat64(pgtype.Float8{}); got != nil {
+		t.Fatalf("OptionalFloat64(NULL) = %v, want nil", got)
+	}
+	if got := OptionalFloat64(pgtype.Float8{Float64: 3.5, Valid: true}); got == nil || *got != 3.5 {
+		t.Fatalf("OptionalFloat64(3.5) = %v, want 3.5", got)
+	}
+	if got := OptionalInt8(0); got.Valid {
+		t.Fatalf("OptionalInt8(0) = %#v, want invalid", got)
+	}
+	if got := OptionalInt8(42); !got.Valid || got.Int64 != 42 {
+		t.Fatalf("OptionalInt8(42) = %#v, want valid 42", got)
+	}
+}
+
+func TestLikeContainsPattern(t *testing.T) {
+	if got := LikeContainsPattern("   "); got != "" {
+		t.Fatalf("LikeContainsPattern(blank) = %q, want empty", got)
+	}
+	if got := LikeContainsPattern(`  100%  a_b\c `); got != `%100\% a\_b\\c%` {
+		t.Fatalf("LikeContainsPattern = %q", got)
+	}
+}

@@ -1,8 +1,6 @@
 package http
 
 import (
-	"net/http"
-
 	"github.com/Easy-Bao/DrivingApp/server/internal/platform/api"
 	"github.com/Easy-Bao/DrivingApp/server/internal/platform/httpx/middleware"
 	"github.com/Easy-Bao/DrivingApp/server/internal/platform/security"
@@ -30,12 +28,7 @@ func (router *Router) RegisterRoutes(mux chi.Router) {
 	authenticate := middleware.RequireAuth(router.verifier)
 	passengerOnly := middleware.RequireRole(security.RolePassenger)
 	driverOnly := middleware.RequireRole(security.RoleDriver)
-	withAuthenticatedPolicy := func(
-		policy middleware.RoutePolicy,
-		guards ...func(http.Handler) http.Handler,
-	) chi.Router {
-		return mux.With(router.routeSecurity.Authenticated(policy, authenticate, guards...)...)
-	}
+	withAuthenticatedPolicy := router.routeSecurity.AuthenticatedRouter(mux, authenticate)
 
 	mux.With(fare, guestBudget, middleware.Deprecation(apiPrefix+"/fares/estimate")).Post(
 		apiPrefix+"/bids/fare",
@@ -44,7 +37,7 @@ func (router *Router) RegisterRoutes(mux chi.Router) {
 	mux.With(fare, guestBudget).Post(apiPrefix+"/fares/estimate", router.handler.Estimate)
 	mux.With(router.routeSecurity.Middleware(middleware.RouteRead)).Get(apiPrefix+"/fares/configs", router.handler.FareConfigs)
 	mux.With(router.routeSecurity.Middleware(middleware.RouteRead)).Get(apiPrefix+"/fares/rating-config", router.handler.RatingConfig)
-	driverOrAdmin := middleware.RequireRole(security.RoleDriver, "admin")
+	driverOrAdmin := middleware.RequireRole(security.RoleDriver, security.RoleAdmin)
 	withAuthenticatedPolicy(middleware.RouteFareQuery, driverOrAdmin).Post(
 		apiPrefix+"/fares/calculate-final",
 		router.handler.CalculateFinal,

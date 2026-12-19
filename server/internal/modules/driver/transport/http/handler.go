@@ -28,7 +28,7 @@ func NewHandler(service *app.DocumentService) *Handler {
 }
 
 func (handler *Handler) Upload(writer http.ResponseWriter, request *http.Request) {
-	driverID, ok := actorID(request)
+	driverID, ok := middleware.PrincipalUserID(request)
 	if !ok {
 		response.Error(writer, http.StatusUnauthorized, "unauthorized")
 		return
@@ -61,7 +61,7 @@ func (handler *Handler) Upload(writer http.ResponseWriter, request *http.Request
 }
 
 func (handler *Handler) UploadMultipart(writer http.ResponseWriter, request *http.Request) {
-	driverID, ok := actorID(request)
+	driverID, ok := middleware.PrincipalUserID(request)
 	if !ok {
 		response.Error(writer, http.StatusUnauthorized, "unauthorized")
 		return
@@ -163,7 +163,7 @@ func limitWithLookahead(limit int64) int64 {
 }
 
 func (handler *Handler) Status(writer http.ResponseWriter, request *http.Request) {
-	driverID, ok := actorID(request)
+	driverID, ok := middleware.PrincipalUserID(request)
 	if !ok {
 		response.Error(writer, http.StatusUnauthorized, "unauthorized")
 		return
@@ -183,7 +183,7 @@ func (handler *Handler) Status(writer http.ResponseWriter, request *http.Request
 }
 
 func (handler *Handler) DriverContent(writer http.ResponseWriter, request *http.Request) {
-	driverID, ok := actorID(request)
+	driverID, ok := middleware.PrincipalUserID(request)
 	if !ok {
 		response.Error(writer, http.StatusUnauthorized, "unauthorized")
 		return
@@ -232,7 +232,7 @@ func (handler *Handler) ReviewQueue(writer http.ResponseWriter, request *http.Re
 }
 
 func (handler *Handler) Review(writer http.ResponseWriter, request *http.Request) {
-	reviewerID, ok := actorID(request)
+	reviewerID, ok := middleware.PrincipalUserID(request)
 	if !ok {
 		response.Error(writer, http.StatusUnauthorized, "unauthorized")
 		return
@@ -293,11 +293,6 @@ func (handler *Handler) ensureService(writer http.ResponseWriter) bool {
 	}
 	writeServiceError(writer, app.ErrServiceUnavailable)
 	return false
-}
-
-func actorID(request *http.Request) (int, bool) {
-	principal, ok := middleware.PrincipalFromRequest(request)
-	return principal.UserID, ok
 }
 
 func documentID(request *http.Request) (int, error) {

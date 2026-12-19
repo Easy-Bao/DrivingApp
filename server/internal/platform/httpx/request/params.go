@@ -28,3 +28,23 @@ func PositiveIntParam(w http.ResponseWriter, r *http.Request, name, errMessage s
 	}
 	return id, true
 }
+
+func ParsePositiveInt64Param(r *http.Request, name string) (int64, bool) {
+	if r == nil {
+		return 0, false
+	}
+	id, err := strconv.ParseInt(chi.URLParam(r, name), 10, 64)
+	if err != nil || id <= 0 {
+		return 0, false
+	}
+	return id, true
+}
+
+func PositiveInt64Param(w http.ResponseWriter, r *http.Request, name, errMessage string) (int64, bool) {
+	id, ok := ParsePositiveInt64Param(r, name)
+	if !ok {
+		response.Error(w, http.StatusBadRequest, errMessage)
+		return 0, false
+	}
+	return id, true
+}

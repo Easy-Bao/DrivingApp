@@ -423,13 +423,13 @@ type connectionWriteStats struct {
 
 func topicsForIdentity(identity security.Identity) ([]string, error) {
 	switch identity.Role {
-	case "driver":
+	case security.RoleDriver:
 		topic, err := event.DriverTopic(identity.Subject)
 		if err != nil {
 			return nil, err
 		}
 		return []string{topic, event.DriverPoolTopic}, nil
-	case "passenger":
+	case security.RolePassenger:
 		topic, err := event.PassengerTopic(identity.Subject)
 		return []string{topic}, err
 	default:

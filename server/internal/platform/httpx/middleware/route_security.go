@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/Easy-Bao/DrivingApp/server/internal/platform/security"
+	"github.com/go-chi/chi/v5"
 )
 
 const _uploadRequestTimeout = 2 * time.Minute
@@ -98,6 +99,15 @@ func (security *RouteSecurity) Authenticated(
 		chain = append(chain, security.idempotency.Middleware)
 	}
 	return chain
+}
+
+func (security *RouteSecurity) AuthenticatedRouter(
+	mux chi.Router,
+	authenticate func(http.Handler) http.Handler,
+) func(policy RoutePolicy, guards ...func(http.Handler) http.Handler) chi.Router {
+	return func(policy RoutePolicy, guards ...func(http.Handler) http.Handler) chi.Router {
+		return mux.With(security.Authenticated(policy, authenticate, guards...)...)
+	}
 }
 
 func (security *RouteSecurity) preAuthMiddleware(policy RoutePolicy) func(http.Handler) http.Handler {

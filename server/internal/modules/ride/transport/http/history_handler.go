@@ -12,7 +12,6 @@ import (
 	"github.com/Easy-Bao/DrivingApp/server/internal/modules/ride/domain"
 	sharedrequest "github.com/Easy-Bao/DrivingApp/server/internal/platform/httpx/request"
 	"github.com/Easy-Bao/DrivingApp/server/internal/platform/httpx/response"
-	"github.com/go-chi/chi/v5"
 )
 
 func parseTripHistoryFilter(values url.Values) (domain.TripHistoryFilter, bool) {
@@ -52,15 +51,31 @@ func filteredHistoryScope(base string, filter domain.TripHistoryFilter) string {
 	return base + ":" + hex.EncodeToString(sum[:8])
 }
 
-func (handler *Handler) PassengerRides(w http.ResponseWriter, r *http.Request) {
+func (handler *Handler) selfIDParam(w http.ResponseWriter, r *http.Request, invalidMessage string) (int, bool) {
 	actorID, ok := handler.identity(r)
 	if !ok {
 		response.Error(w, http.StatusUnauthorized, "unauthorized")
-		return
+		return 0, false
 	}
-	targetID, err := strconv.Atoi(chi.URLParam(r, "id"))
-	if err != nil || targetID != actorID {
+	targetID, ok := sharedrequest.ParsePositiveInt32Param(r, "id")
+	if !ok {
+		if invalidMessage != "" {
+			response.Error(w, http.StatusBadRequest, invalidMessage)
+			return 0, false
+		}
 		response.Error(w, http.StatusForbidden, "forbidden")
+		return 0, false
+	}
+	if targetID != actorID {
+		response.Error(w, http.StatusForbidden, "forbidden")
+		return 0, false
+	}
+	return targetID, true
+}
+
+func (handler *Handler) PassengerRides(w http.ResponseWriter, r *http.Request) {
+	targetID, ok := handler.selfIDParam(w, r, "")
+	if !ok {
 		return
 	}
 	filter, ok := parseTripHistoryFilter(r.URL.Query())
@@ -86,14 +101,8 @@ func (handler *Handler) PassengerRides(w http.ResponseWriter, r *http.Request) {
 }
 
 func (handler *Handler) PassengerActivitySummary(w http.ResponseWriter, r *http.Request) {
-	actorID, ok := handler.identity(r)
+	targetID, ok := handler.selfIDParam(w, r, "")
 	if !ok {
-		response.Error(w, http.StatusUnauthorized, "unauthorized")
-		return
-	}
-	targetID, err := strconv.Atoi(chi.URLParam(r, "id"))
-	if err != nil || targetID != actorID {
-		response.Error(w, http.StatusForbidden, "forbidden")
 		return
 	}
 	summary, err := handler.service.PassengerActivitySummary(r.Context(), targetID)
@@ -105,18 +114,8 @@ func (handler *Handler) PassengerActivitySummary(w http.ResponseWriter, r *http.
 }
 
 func (handler *Handler) DriverStats(w http.ResponseWriter, r *http.Request) {
-	actorID, ok := handler.identity(r)
+	driverID, ok := handler.selfIDParam(w, r, "invalid driver id")
 	if !ok {
-		response.Error(w, http.StatusUnauthorized, "unauthorized")
-		return
-	}
-	driverID, err := strconv.Atoi(chi.URLParam(r, "id"))
-	if err != nil {
-		response.Error(w, http.StatusBadRequest, "invalid driver id")
-		return
-	}
-	if driverID != actorID {
-		response.Error(w, http.StatusForbidden, "forbidden")
 		return
 	}
 	stats, err := handler.service.DriverStats(r.Context(), driverID)
@@ -128,14 +127,8 @@ func (handler *Handler) DriverStats(w http.ResponseWriter, r *http.Request) {
 }
 
 func (handler *Handler) DriverEarnings(w http.ResponseWriter, r *http.Request) {
-	actorID, ok := handler.identity(r)
+	driverID, ok := handler.selfIDParam(w, r, "")
 	if !ok {
-		response.Error(w, http.StatusUnauthorized, "unauthorized")
-		return
-	}
-	driverID, err := strconv.Atoi(chi.URLParam(r, "id"))
-	if err != nil || driverID != actorID {
-		response.Error(w, http.StatusForbidden, "forbidden")
 		return
 	}
 	summary, err := handler.service.DriverEarnings(r.Context(), driverID)
@@ -147,18 +140,8 @@ func (handler *Handler) DriverEarnings(w http.ResponseWriter, r *http.Request) {
 }
 
 func (handler *Handler) DriverTrips(w http.ResponseWriter, r *http.Request) {
-	actorID, ok := handler.identity(r)
+	driverID, ok := handler.selfIDParam(w, r, "invalid driver id")
 	if !ok {
-		response.Error(w, http.StatusUnauthorized, "unauthorized")
-		return
-	}
-	driverID, err := strconv.Atoi(chi.URLParam(r, "id"))
-	if err != nil {
-		response.Error(w, http.StatusBadRequest, "invalid driver id")
-		return
-	}
-	if driverID != actorID {
-		response.Error(w, http.StatusForbidden, "forbidden")
 		return
 	}
 	activeOnly := false

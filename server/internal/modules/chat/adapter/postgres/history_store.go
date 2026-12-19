@@ -10,6 +10,7 @@ import (
 	chatapp "github.com/Easy-Bao/DrivingApp/server/internal/modules/chat/app"
 	"github.com/Easy-Bao/DrivingApp/server/internal/modules/chat/domain"
 	platformdatabase "github.com/Easy-Bao/DrivingApp/server/internal/platform/database"
+	"github.com/Easy-Bao/DrivingApp/server/internal/platform/database/pgutil"
 	databasepostgres "github.com/Easy-Bao/DrivingApp/server/internal/platform/database/sqlc"
 	event "github.com/Easy-Bao/DrivingApp/server/internal/platform/events"
 	"github.com/jackc/pgx/v5"
@@ -104,7 +105,7 @@ func (store *HistoryStore) AppendWithParticipants(ctx context.Context, message d
 		SenderID:        message.SenderID,
 		Body:            message.Body,
 		ImageKey:        message.ImageKey,
-		CreatedAt:       pgtype.Timestamptz{Time: createdAt, Valid: true},
+		CreatedAt:       pgutil.ToTimestamptz(createdAt),
 		ClientMessageID: message.ClientMessageID,
 	}); err != nil {
 		return "", "", fmt.Errorf("insert chat message: %w", err)
@@ -184,7 +185,7 @@ func (store *HistoryStore) UnreadSummary(ctx context.Context, roomID, readerID s
 	}
 	row, err := store.queries.GetChatUnreadSummary(ctx, databasepostgres.GetChatUnreadSummaryParams{
 		ReaderID: readerID,
-		After:    pgtype.Timestamptz{Time: after.UTC(), Valid: !after.IsZero()},
+		After:    pgutil.OptionalTimestamptz(after.UTC()),
 		RoomID:   roomID,
 	})
 	if err != nil {
@@ -326,7 +327,7 @@ func (store *HistoryStore) MarkRead(ctx context.Context, roomID, userID, through
 	if err := store.queries.MarkChatRoomRead(ctx, databasepostgres.MarkChatRoomReadParams{
 		RoomID:      roomID,
 		UserID:      userID,
-		ReadThrough: pgtype.Timestamptz{Time: parsed.UTC(), Valid: true},
+		ReadThrough: pgutil.ToTimestamptz(parsed.UTC()),
 	}); err != nil {
 		return fmt.Errorf("mark chat room read: %w", err)
 	}
@@ -371,7 +372,7 @@ func (store *HistoryStore) ImportRoomState(ctx context.Context, snapshot LegacyR
 			SenderID:        msg.SenderID,
 			Body:            msg.Body,
 			ImageKey:        msg.ImageKey,
-			CreatedAt:       pgtype.Timestamptz{Time: createdAt, Valid: true},
+			CreatedAt:       pgutil.ToTimestamptz(createdAt),
 			ClientMessageID: msg.ClientMessageID,
 		}); err != nil {
 			return fmt.Errorf("migrate chat message %q: %w", msg.ID, err)
@@ -443,5 +444,5 @@ func parseOptionalTimestamp(raw string) pgtype.Timestamptz {
 	if err != nil {
 		return pgtype.Timestamptz{}
 	}
-	return pgtype.Timestamptz{Time: parsed.UTC(), Valid: true}
+	return pgutil.ToTimestamptz(parsed.UTC())
 }

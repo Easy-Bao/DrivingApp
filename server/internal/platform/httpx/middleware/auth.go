@@ -172,3 +172,8 @@ func PrincipalFromRequest(request *http.Request) (Principal, bool) {
 	principal, ok := request.Context().Value(_principalKey).(Principal)
 	return principal, ok && principal.UserID > 0
 }
+
+func PrincipalUserID(request *http.Request) (int, bool) {
+	principal, ok := PrincipalFromRequest(request)
+	return principal.UserID, ok
+}

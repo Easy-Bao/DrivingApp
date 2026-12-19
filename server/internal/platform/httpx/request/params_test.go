@@ -36,3 +36,20 @@ func TestPositiveIntParam(t *testing.T) {
 		}
 	}
 }
+
+func TestPositiveInt64Param(t *testing.T) {
+	recorder := httptest.NewRecorder()
+	id, ok := PositiveInt64Param(recorder, requestWithURLParam("id", "4294967297"), "id", "invalid event id")
+	if !ok || id != 4294967297 {
+		t.Fatalf("PositiveInt64Param = (%d, %v), want (4294967297, true)", id, ok)
+	}
+	for _, bad := range []string{"", "0", "-5", "abc"} {
+		rec := httptest.NewRecorder()
+		if gotID, gotOK := PositiveInt64Param(rec, requestWithURLParam("id", bad), "id", "invalid event id"); gotOK || gotID != 0 {
+			t.Fatalf("PositiveInt64Param(%q) = (%d, %v), want (0, false)", bad, gotID, gotOK)
+		}
+		if rec.Code != http.StatusBadRequest {
+			t.Fatalf("PositiveInt64Param(%q) status = %d, want 400", bad, rec.Code)
+		}
+	}
+}

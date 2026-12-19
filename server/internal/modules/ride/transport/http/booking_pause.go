@@ -10,7 +10,7 @@ import (
 	"github.com/Easy-Bao/DrivingApp/server/internal/platform/httpx/response"
 )
 
-func writeBookingPaused(w http.ResponseWriter, err error, now time.Time) bool {
+func WriteBookingPaused(w http.ResponseWriter, err error, now time.Time) bool {
 	var paused domain.BookingPausedError
 	if !errors.As(err, &paused) {
 		return false

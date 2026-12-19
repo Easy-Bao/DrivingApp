@@ -3,13 +3,11 @@ package http
 import (
 	"errors"
 	"net/http"
-	"strconv"
 	"time"
 
 	"github.com/Easy-Bao/DrivingApp/server/internal/modules/admin/domain"
 	sharedrequest "github.com/Easy-Bao/DrivingApp/server/internal/platform/httpx/request"
 	"github.com/Easy-Bao/DrivingApp/server/internal/platform/httpx/response"
-	"github.com/go-chi/chi/v5"
 )
 
 type cancellationReviewRequest struct {
@@ -225,9 +223,8 @@ func (handler *Handler) ResolveEmergencyStop(w http.ResponseWriter, r *http.Requ
 	if !ok {
 		return
 	}
-	eventID, err := strconv.ParseInt(chi.URLParam(r, "id"), 10, 64)
-	if err != nil || eventID <= 0 {
-		response.Error(w, http.StatusBadRequest, "invalid emergency id")
+	eventID, ok := sharedrequest.PositiveInt64Param(w, r, "id", "invalid emergency id")
+	if !ok {
 		return
 	}
 	var payload emergencyResolutionRequest

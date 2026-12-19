@@ -126,7 +126,7 @@ func (repository *RideRepository) SettleCash(
 			}
 		}
 	}
-	collectedAt := pgtype.Timestamptz{Time: time.Now().UTC(), Valid: true}
+	collectedAt := pgutil.ToTimestamptz(time.Now().UTC())
 	settledAt := pgtype.Timestamptz{}
 	if validated.PaymentStatus == "paid" {
 		settledAt = collectedAt
@@ -154,7 +154,7 @@ func (repository *RideRepository) SettleCash(
 		ActorID:    dbDriverID,
 		Action:     "ride.cash_settled",
 		TargetType: "ride",
-		TargetID:   pgtype.Text{String: strconv.FormatInt(int64(request.RideID), 10), Valid: true},
+		TargetID:   pgutil.ToText(strconv.FormatInt(int64(request.RideID), 10)),
 		Outcome:    string(validated.Outcome),
 		RequestID:  auditRequestID,
 	}); err != nil {

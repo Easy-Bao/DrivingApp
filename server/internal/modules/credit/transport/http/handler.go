@@ -44,7 +44,7 @@ type EntryPageResponse struct {
 }
 
 func (handler *Handler) Summary(writer http.ResponseWriter, request *http.Request) {
-	driverID, ok := actorID(request)
+	driverID, ok := middleware.PrincipalUserID(request)
 	if !ok {
 		response.Error(writer, http.StatusUnauthorized, "unauthorized")
 		return
@@ -62,7 +62,7 @@ func (handler *Handler) Summary(writer http.ResponseWriter, request *http.Reques
 }
 
 func (handler *Handler) Entries(writer http.ResponseWriter, request *http.Request) {
-	driverID, ok := actorID(request)
+	driverID, ok := middleware.PrincipalUserID(request)
 	if !ok {
 		response.Error(writer, http.StatusUnauthorized, "unauthorized")
 		return
@@ -103,11 +103,6 @@ func NewEntryResponse(entry domain.Entry) EntryResponse {
 		TopUpReference:   entry.TopUpReference,
 		CreatedAt:        entry.CreatedAt.UTC(),
 	}
-}
-
-func actorID(request *http.Request) (int, bool) {
-	principal, ok := middleware.PrincipalFromRequest(request)
-	return principal.UserID, ok && principal.UserID > 0
 }
 
 func optionalPositiveInt64(raw string) (int64, bool) {

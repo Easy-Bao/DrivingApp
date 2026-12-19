@@ -21,7 +21,7 @@ func standing(status, reason string, suspendedAt pgtype.Timestamptz) domain.Acco
 	return domain.AccountStanding{
 		Status:           status,
 		SuspensionReason: reason,
-		SuspendedAt:      optionalTime(suspendedAt),
+		SuspendedAt:      pgutil.OptionalTime(suspendedAt),
 	}
 }
 

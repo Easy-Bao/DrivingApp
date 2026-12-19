@@ -127,7 +127,7 @@ func (reader *StatsReader) SafetyReports(ctx context.Context, limit int) ([]doma
 			Pickup:       row.PickupName,
 			Dropoff:      row.DropoffName,
 			ReviewNote:   row.ReviewNote,
-			ReviewedAt:   optionalTime(row.ReviewedAt),
+			ReviewedAt:   pgutil.OptionalTime(row.ReviewedAt),
 			ReviewerName: row.ReviewerName,
 		})
 	}
@@ -209,7 +209,7 @@ func (reader *StatsReader) EmergencyStops(ctx context.Context, limit int) ([]dom
 			Pickup:            tripPlace(row.PickupName, row.PickupLatitude, row.PickupLongitude),
 			Dropoff:           tripPlace(row.DropoffName, row.DropoffLatitude, row.DropoffLongitude),
 			ResolutionSummary: row.ResolutionSummary,
-			ResolvedAt:        optionalTime(row.ResolvedAt),
+			ResolvedAt:        pgutil.OptionalTime(row.ResolvedAt),
 			ResolverName:      row.ResolverName,
 		})
 	}

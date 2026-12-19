@@ -61,7 +61,7 @@ func (handler *Handler) CreateRide(w http.ResponseWriter, r *http.Request) {
 	}
 	ride, err := handler.service.CreateRideWithDetails(r.Context(), domainRide(passengerID, input))
 	if err != nil {
-		if writeBookingPaused(w, err, time.Now()) {
+		if WriteBookingPaused(w, err, time.Now()) {
 			return
 		}
 		response.Error(w, rideErrorStatus(err), safeRideError(err))
@@ -213,7 +213,7 @@ func (handler *Handler) CalculateFinal(w http.ResponseWriter, r *http.Request) {
 			response.Error(w, http.StatusUnauthorized, "unauthorized")
 			return
 		}
-		if principal.Role != security.RoleDriver && principal.Role != "admin" {
+		if principal.Role != security.RoleDriver && principal.Role != security.RoleAdmin {
 			response.Error(w, http.StatusForbidden, "forbidden")
 			return
 		}

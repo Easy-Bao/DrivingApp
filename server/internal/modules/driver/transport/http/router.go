@@ -44,12 +44,7 @@ func (router *Router) RegisterRoutes(mux chi.Router) {
 	authenticate := middleware.RequireAuth(router.verifier)
 	driverOnly := middleware.RequireRole(security.RoleDriver)
 	adminOnly := middleware.RequireAdmin(router.authorizer)
-	withPolicy := func(
-		policy middleware.RoutePolicy,
-		guards ...func(http.Handler) http.Handler,
-	) chi.Router {
-		return mux.With(router.routeSecurity.Authenticated(policy, authenticate, guards...)...)
-	}
+	withPolicy := router.routeSecurity.AuthenticatedRouter(mux, authenticate)
 
 	legacyPath := api.V1Prefix + "/driver/documents"
 	canonicalPath := api.V1Prefix + "/drivers/me/documents"

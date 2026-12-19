@@ -107,7 +107,7 @@ func (repository *RideRepository) UpdateStatus(
 			ActorID:    dbActorID,
 			Action:     auditAction,
 			TargetType: "ride",
-			TargetID:   pgtype.Text{String: strconv.Itoa(rideID), Valid: true},
+			TargetID:   pgutil.ToText(strconv.Itoa(rideID)),
 			Outcome:    "success",
 			RequestID:  requestID + "-audit",
 		}); err != nil {
@@ -206,7 +206,7 @@ func cancellationText(status domain.RideStatus, value string) pgtype.Text {
 	if status != domain.RideCancelled {
 		return pgtype.Text{}
 	}
-	return pgtype.Text{String: value, Valid: true}
+	return pgutil.ToText(value)
 }
 
 func transitionEventType(status domain.RideStatus, requested string) string {

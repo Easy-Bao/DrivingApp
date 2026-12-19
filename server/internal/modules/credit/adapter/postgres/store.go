@@ -9,7 +9,6 @@ import (
 	"github.com/Easy-Bao/DrivingApp/server/internal/modules/credit/domain"
 	"github.com/Easy-Bao/DrivingApp/server/internal/platform/database/pgutil"
 	databasepostgres "github.com/Easy-Bao/DrivingApp/server/internal/platform/database/sqlc"
-	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -61,13 +60,9 @@ func (store *Store) Entries(ctx context.Context, driverID int, beforeID int64, l
 	if err != nil {
 		return nil, err
 	}
-	before := pgtype.Int8{}
-	if beforeID > 0 {
-		before = pgtype.Int8{Int64: beforeID, Valid: true}
-	}
 	rows, err := store.queries.ListDriverCreditEntries(ctx, databasepostgres.ListDriverCreditEntriesParams{
 		DriverID: dbDriverID,
-		BeforeID: before,
+		BeforeID: pgutil.OptionalInt8(beforeID),
 		RowLimit: dbLimit,
 	})
 	if err != nil {

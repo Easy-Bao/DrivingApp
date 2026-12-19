@@ -14,14 +14,6 @@ import (
 
 var _ adminapp.TripReader = (*StatsReader)(nil)
 
-func optionalFloat(value pgtype.Float8) *float64 {
-	if !value.Valid {
-		return nil
-	}
-	number := value.Float64
-	return &number
-}
-
 func tripPlace(name string, latitude, longitude pgtype.Float8) domain.TripPlace {
 	place := domain.TripPlace{Name: name}
 	if latitude.Valid && longitude.Valid {
@@ -40,10 +32,10 @@ func tripFromRow(row databasepostgres.ListAdminTripsRow) domain.Trip {
 		PaymentMethod:   row.PaymentMethod,
 		Pickup:          tripPlace(row.PickupName, row.PickupLatitude, row.PickupLongitude),
 		Dropoff:         tripPlace(row.DropoffName, row.DropoffLatitude, row.DropoffLongitude),
-		DistanceKm:      optionalFloat(row.DistanceKm),
-		DurationMinutes: optionalFloat(row.DurationMinutes),
+		DistanceKm:      pgutil.OptionalFloat64(row.DistanceKm),
+		DurationMinutes: pgutil.OptionalFloat64(row.DurationMinutes),
 		RequestedAt:     row.CreatedAt.Time,
-		CompletedAt:     optionalTime(row.CompletedAt),
+		CompletedAt:     pgutil.OptionalTime(row.CompletedAt),
 		Passenger: domain.TripParty{
 			ID:    int(row.PassengerID),
 			Name:  row.PassengerName,

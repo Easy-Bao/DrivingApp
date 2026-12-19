@@ -61,9 +61,9 @@ func (reader *StatsReader) Settlements(
 			CashOutcome:        row.CashOutcome,
 			CashReceived:       row.CashReceivedAmount,
 			CashChange:         row.CashChangeAmount,
-			SettledAt:          optionalTime(row.SettledAt),
+			SettledAt:          pgutil.OptionalTime(row.SettledAt),
 			CreatedAt:          row.CreatedAt.Time,
-			CompletedAt:        optionalTime(row.CompletedAt),
+			CompletedAt:        pgutil.OptionalTime(row.CompletedAt),
 			Driver:             domain.TripParty{ID: int(row.DriverID), Name: row.DriverName, Phone: row.DriverPhone},
 			PlateNumber:        row.PlateNumber,
 			Passenger:          domain.TripParty{Name: row.PassengerName, Phone: row.PassengerPhone},
@@ -71,7 +71,7 @@ func (reader *StatsReader) Settlements(
 			Dropoff:            row.DropoffName,
 			Resolution:         row.Resolution,
 			ResolutionNote:     row.ResolutionNote,
-			ReviewedAt:         optionalTime(row.ReviewedAt),
+			ReviewedAt:         pgutil.OptionalTime(row.ReviewedAt),
 			ReviewerName:       row.ReviewerName,
 		})
 	}
@@ -173,7 +173,7 @@ func (reader *StatsReader) DriverEarnings(ctx context.Context, limit int) ([]dom
 			PlateNumber:       row.PlateNumber,
 			AccountStatus:     row.AccountStatus,
 			Balance:           row.Balance,
-			BalanceUpdatedAt:  optionalTime(row.BalanceUpdatedAt),
+			BalanceUpdatedAt:  pgutil.OptionalTime(row.BalanceUpdatedAt),
 			CompletedTrips:    row.CompletedTrips,
 			PaidTrips:         row.PaidTrips,
 			GrossPaid:         row.GrossPaid,
@@ -181,7 +181,7 @@ func (reader *StatsReader) DriverEarnings(ctx context.Context, limit int) ([]dom
 			PayoutPaid:        row.PayoutPaid,
 			UnconfirmedTrips:  row.UnconfirmedTrips,
 			UnconfirmedAmount: row.UnconfirmedAmount,
-			LastTripAt:        optionalTime(row.LastTripAt),
+			LastTripAt:        pgutil.OptionalTime(row.LastTripAt),
 		})
 	}
 	return earnings, nil

@@ -7,19 +7,12 @@ import (
 
 	adminapp "github.com/Easy-Bao/DrivingApp/server/internal/modules/admin/app"
 	"github.com/Easy-Bao/DrivingApp/server/internal/modules/admin/domain"
+	"github.com/Easy-Bao/DrivingApp/server/internal/platform/database/pgutil"
 	databasepostgres "github.com/Easy-Bao/DrivingApp/server/internal/platform/database/sqlc"
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
 var _ adminapp.DocumentReader = (*StatsReader)(nil)
-
-func optionalTime(value pgtype.Timestamptz) *time.Time {
-	if !value.Valid {
-		return nil
-	}
-	at := value.Time
-	return &at
-}
 
 func (reader *StatsReader) DriverDocuments(
 	ctx context.Context,
@@ -53,10 +46,10 @@ func (reader *StatsReader) DriverDocuments(
 			ContentType:  row.ContentType,
 			SizeBytes:    row.SizeBytes,
 			SubmittedAt:  row.CreatedAt.Time,
-			ReviewedAt:   optionalTime(row.ReviewedAt),
+			ReviewedAt:   pgutil.OptionalTime(row.ReviewedAt),
 			ReviewerName: row.ReviewerName,
 			Reason:       row.RejectionReason,
-			RemindedAt:   optionalTime(row.ExpiryReminderSentAt),
+			RemindedAt:   pgutil.OptionalTime(row.ExpiryReminderSentAt),
 			Replaced:     row.Replaced,
 		}
 		if row.ExpiresOn.Valid {

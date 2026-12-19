@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"strings"
 	"time"
 
 	creditapp "github.com/Easy-Bao/DrivingApp/server/internal/modules/credit/app"
@@ -161,7 +160,7 @@ func (store *Store) DriverTopUps(ctx context.Context, driverID int, beforeID int
 	}
 	rows, err := store.queries.ListDriverCreditTopUps(ctx, databasepostgres.ListDriverCreditTopUpsParams{
 		DriverID: dbDriverID,
-		BeforeID: optionalID(beforeID),
+		BeforeID: pgutil.OptionalInt8(beforeID),
 		RowLimit: dbLimit,
 	})
 	if err != nil {
@@ -198,10 +197,10 @@ func (store *Store) adminTopUps(ctx context.Context, id int64, query creditapp.A
 		return nil, err
 	}
 	rows, err := store.queries.ListAdminCreditTopUps(ctx, databasepostgres.ListAdminCreditTopUpsParams{
-		TopUpID:  optionalID(id),
+		TopUpID:  pgutil.OptionalInt8(id),
 		Status:   string(query.Status),
-		BeforeID: optionalID(query.BeforeID),
-		Search:   searchPattern(query.Search),
+		BeforeID: pgutil.OptionalInt8(query.BeforeID),
+		Search:   pgutil.LikeContainsPattern(query.Search),
 		RowLimit: dbLimit,
 	})
 	if err != nil {
@@ -304,29 +303,10 @@ func topUpFromRecord(record databasepostgres.CreditTopUp) domain.TopUp {
 		ProofContentType: record.ProofContentType,
 		Status:           domain.TopUpStatus(record.Status),
 		RejectionReason:  record.RejectionReason,
-	}
-	if record.ReviewedAt.Valid {
-		reviewedAt := record.ReviewedAt.Time
-		topUp.ReviewedAt = &reviewedAt
+		ReviewedAt:       pgutil.OptionalTime(record.ReviewedAt),
 	}
 	if record.CreatedAt.Valid {
 		topUp.CreatedAt = record.CreatedAt.Time
 	}
 	return topUp
-}
-
-func optionalID(id int64) pgtype.Int8 {
-	if id <= 0 {
-		return pgtype.Int8{}
-	}
-	return pgtype.Int8{Int64: id, Valid: true}
-}
-
-func searchPattern(search string) string {
-	search = strings.Join(strings.Fields(search), " ")
-	if search == "" {
-		return ""
-	}
-	escaped := strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`).Replace(search)
-	return "%" + escaped + "%"
 }

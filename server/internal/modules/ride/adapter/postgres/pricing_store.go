@@ -68,7 +68,7 @@ func (store *PricingStore) SavePricing(
 	updatedAt, err := store.queries.SavePricingSettings(ctx, databasepostgres.SavePricingSettingsParams{
 		Config:    encoded,
 		UpdatedBy: editor,
-		UpdatedAt: pgtype.Timestamptz{Time: at, Valid: true},
+		UpdatedAt: pgutil.ToTimestamptz(at),
 	})
 	if err != nil {
 		return application.StoredPricing{}, fmt.Errorf("write pricing settings: %w", err)

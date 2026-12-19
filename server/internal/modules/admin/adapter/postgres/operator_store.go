@@ -31,7 +31,7 @@ func (reader *StatsReader) Operators(ctx context.Context, limit int) ([]domain.O
 			Phone:        row.Phone,
 			Standing:     standing(row.AccountStatus, row.SuspensionReason, row.SuspendedAt),
 			JoinedAt:     row.CreatedAt.Time,
-			LastActiveAt: optionalTime(row.LastActiveAt),
+			LastActiveAt: pgutil.OptionalTime(row.LastActiveAt),
 			ActionCount:  row.ActionCount,
 		})
 	}

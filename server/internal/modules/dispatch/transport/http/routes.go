@@ -1,8 +1,6 @@
 package http
 
 import (
-	"net/http"
-
 	"github.com/Easy-Bao/DrivingApp/server/internal/platform/api"
 	"github.com/Easy-Bao/DrivingApp/server/internal/platform/httpx/middleware"
 	"github.com/Easy-Bao/DrivingApp/server/internal/platform/security"
@@ -28,12 +26,7 @@ func (router *Router) RegisterRoutes(mux chi.Router) {
 	authenticate := middleware.RequireAuth(router.verifier)
 	passengerOnly := middleware.RequireRole(security.RolePassenger)
 	driverOnly := middleware.RequireRole(security.RoleDriver)
-	withAuthenticatedPolicy := func(
-		policy middleware.RoutePolicy,
-		guards ...func(http.Handler) http.Handler,
-	) chi.Router {
-		return mux.With(router.routeSecurity.Authenticated(policy, authenticate, guards...)...)
-	}
+	withAuthenticatedPolicy := router.routeSecurity.AuthenticatedRouter(mux, authenticate)
 
 	withAuthenticatedPolicy(middleware.RouteRead).Get(apiPrefix+"/bids/{sessionID}", router.handler.Session)
 	withAuthenticatedPolicy(middleware.RouteRead).Get(apiPrefix+"/drivers/public/summaries", router.handler.PublicDriverSummaries)

@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgconn"
@@ -68,6 +69,46 @@ func TextValue(value pgtype.Text) string {
 
 func ToTimestamptz(value time.Time) pgtype.Timestamptz {
 	return pgtype.Timestamptz{Time: value, Valid: true}
+}
+
+func OptionalTimestamptz(value time.Time) pgtype.Timestamptz {
+	if value.IsZero() {
+		return pgtype.Timestamptz{}
+	}
+	return ToTimestamptz(value)
+}
+
+func OptionalTime(value pgtype.Timestamptz) *time.Time {
+	if !value.Valid {
+		return nil
+	}
+	at := value.Time
+	return &at
+}
+
+func OptionalFloat64(value pgtype.Float8) *float64 {
+	if !value.Valid {
+		return nil
+	}
+	number := value.Float64
+	return &number
+}
+
+func OptionalInt8(value int64) pgtype.Int8 {
+	if value <= 0 {
+		return pgtype.Int8{}
+	}
+	return pgtype.Int8{Int64: value, Valid: true}
+}
+
+var likePatternEscaper = strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)
+
+func LikeContainsPattern(raw string) string {
+	search := strings.Join(strings.Fields(raw), " ")
+	if search == "" {
+		return ""
+	}
+	return "%" + likePatternEscaper.Replace(search) + "%"
 }
 
 func UniqueConstraint(err error) (string, bool) {

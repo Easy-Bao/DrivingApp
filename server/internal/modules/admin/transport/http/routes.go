@@ -68,8 +68,9 @@ func (router *Router) RegisterRoutes(mux chi.Router) {
 	router.registerSetupRoutes(mux)
 	authenticate := middleware.RequireAuth(router.verifier)
 	adminOnly := middleware.RequireAdmin(router.authorizer)
-	read := mux.With(router.security.Authenticated(middleware.RouteRead, authenticate, adminOnly)...)
-	command := mux.With(router.security.Authenticated(middleware.RouteCommand, authenticate, adminOnly)...)
+	withPolicy := router.security.AuthenticatedRouter(mux, authenticate)
+	read := withPolicy(middleware.RouteRead, adminOnly)
+	command := withPolicy(middleware.RouteCommand, adminOnly)
 
 	read.Get(api.V1Prefix+"/admin/me", router.handler.Me)
 	command.Method(http.MethodPatch, api.V1Prefix+"/admin/me",

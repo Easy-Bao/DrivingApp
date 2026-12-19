@@ -57,7 +57,7 @@ func (reader *StatsReader) Reviews(
 			CreatedAt:    row.CreatedAt.Time,
 			Hidden:       row.Hidden,
 			HiddenReason: row.HiddenReason,
-			HiddenAt:     optionalTime(row.HiddenAt),
+			HiddenAt:     pgutil.OptionalTime(row.HiddenAt),
 			HiddenByName: row.HiddenByName,
 		})
 	}

@@ -98,7 +98,7 @@ func (repository *ReviewRepository) DriverReviews(
 		DriverID:        dbDriverID,
 		Limit:           dbLimit,
 		Offset:          dbOffset,
-		BeforeCreatedAt: pgtype.Timestamptz{Time: query.BeforeCreatedAt, Valid: !query.BeforeCreatedAt.IsZero()},
+		BeforeCreatedAt: pgutil.OptionalTimestamptz(query.BeforeCreatedAt),
 		BeforeID:        dbBeforeID,
 	})
 	if err != nil {

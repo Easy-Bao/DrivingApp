@@ -12,8 +12,9 @@ import (
 
 	creditapp "github.com/Easy-Bao/DrivingApp/server/internal/modules/credit/app"
 	"github.com/Easy-Bao/DrivingApp/server/internal/modules/credit/domain"
+	"github.com/Easy-Bao/DrivingApp/server/internal/platform/httpx/middleware"
+	sharedrequest "github.com/Easy-Bao/DrivingApp/server/internal/platform/httpx/request"
 	"github.com/Easy-Bao/DrivingApp/server/internal/platform/httpx/response"
-	"github.com/go-chi/chi/v5"
 )
 
 const (
@@ -170,7 +171,7 @@ func (handler *TopUpHandler) PaymentQRCode(writer http.ResponseWriter, request *
 }
 
 func (handler *TopUpHandler) SavePaymentDetails(writer http.ResponseWriter, request *http.Request) {
-	adminID, ok := actorID(request)
+	adminID, ok := middleware.PrincipalUserID(request)
 	if !ok {
 		response.Error(writer, http.StatusUnauthorized, "unauthorized")
 		return
@@ -217,7 +218,7 @@ func (handler *TopUpHandler) SavePaymentDetails(writer http.ResponseWriter, requ
 }
 
 func (handler *TopUpHandler) RequestTopUp(writer http.ResponseWriter, request *http.Request) {
-	driverID, ok := actorID(request)
+	driverID, ok := middleware.PrincipalUserID(request)
 	if !ok {
 		response.Error(writer, http.StatusUnauthorized, "unauthorized")
 		return
@@ -258,7 +259,7 @@ func (handler *TopUpHandler) RequestTopUp(writer http.ResponseWriter, request *h
 }
 
 func (handler *TopUpHandler) DriverTopUps(writer http.ResponseWriter, request *http.Request) {
-	driverID, ok := actorID(request)
+	driverID, ok := middleware.PrincipalUserID(request)
 	if !ok {
 		response.Error(writer, http.StatusUnauthorized, "unauthorized")
 		return
@@ -383,7 +384,7 @@ func (handler *TopUpHandler) review(
 	request *http.Request,
 	decide func() (domain.TopUpDecision, error),
 ) {
-	adminID, ok := actorID(request)
+	adminID, ok := middleware.PrincipalUserID(request)
 	if !ok {
 		response.Error(writer, http.StatusUnauthorized, "unauthorized")
 		return
@@ -410,12 +411,7 @@ func (handler *TopUpHandler) review(
 }
 
 func topUpID(writer http.ResponseWriter, request *http.Request) (int64, bool) {
-	id, err := strconv.ParseInt(chi.URLParam(request, "id"), 10, 64)
-	if err != nil || id <= 0 {
-		response.Error(writer, http.StatusBadRequest, "invalid top-up id")
-		return 0, false
-	}
-	return id, true
+	return sharedrequest.PositiveInt64Param(writer, request, "id", "invalid top-up id")
 }
 
 func writeImage(writer http.ResponseWriter, request *http.Request, image creditapp.Image, name string) {

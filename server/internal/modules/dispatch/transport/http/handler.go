@@ -12,6 +12,7 @@ import (
 	dispatchapp "github.com/Easy-Bao/DrivingApp/server/internal/modules/dispatch/app"
 	dispatchdomain "github.com/Easy-Bao/DrivingApp/server/internal/modules/dispatch/domain"
 	ridedomain "github.com/Easy-Bao/DrivingApp/server/internal/modules/ride/domain"
+	ridehttp "github.com/Easy-Bao/DrivingApp/server/internal/modules/ride/transport/http"
 	"github.com/Easy-Bao/DrivingApp/server/internal/platform/httpx/middleware"
 	sharedrequest "github.com/Easy-Bao/DrivingApp/server/internal/platform/httpx/request"
 	"github.com/Easy-Bao/DrivingApp/server/internal/platform/httpx/response"
@@ -288,7 +289,7 @@ func sessionIDParam(w http.ResponseWriter, r *http.Request) (int, bool) {
 }
 
 func writeDispatchError(w http.ResponseWriter, err error) {
-	if writeBookingPaused(w, err, time.Now()) {
+	if ridehttp.WriteBookingPaused(w, err, time.Now()) {
 		return
 	}
 	if errors.Is(err, creditdomain.ErrInsufficientCredits) {
