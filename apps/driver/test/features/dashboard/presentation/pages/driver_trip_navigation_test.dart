@@ -263,7 +263,7 @@ void main() {
   }
 
   testWidgets(
-    'presents a second incoming booking request while an active trip is open and after returning to dashboard',
+    'accepting a second booking from an open trip switches to the new trip',
     (tester) async {
       final dashboard = _Dashboard();
       final flow = _RideFlow();
@@ -356,6 +356,7 @@ void main() {
       ).thenAnswer((_) async => true);
 
       final observer = _TripObserver();
+      final openedTrips = <String?>[];
       final router = GoRouter(
         observers: [observer],
         routes: [
@@ -370,8 +371,11 @@ void main() {
             path: ActiveRideRoutes.fullTripPath,
             name: ActiveRideRoutes.trip,
             builder: (_, state) {
-              expect(state.extra, isA<DriverTripRouteExtra>());
-              return const Scaffold(body: Text('Active trip'));
+              final extra = state.extra! as DriverTripRouteExtra;
+              if (openedTrips.lastOrNull != extra.rideId) {
+                openedTrips.add(extra.rideId);
+              }
+              return Scaffold(body: Text('Active trip ${extra.rideId}'));
             },
           ),
         ],
@@ -396,7 +400,7 @@ void main() {
         const DashboardState(isOnline: true, activeRides: [firstTrip]),
       );
       await tester.pumpAndSettle();
-      expect(find.text('Active trip'), findsOneWidget);
+      expect(find.text('Active trip trip-1'), findsOneWidget);
       expect(observer.pushes, 1);
 
       emitDashboard(
@@ -412,8 +416,26 @@ void main() {
 
       await tester.tap(find.text('Accept ride'));
       await tester.pumpAndSettle();
-      expect(find.text('Active trip'), findsOneWidget);
-      expect(observer.pushes, 1);
+      expect(find.text('Active trip trip-2'), findsOneWidget);
+      expect(find.text('Active trip trip-1'), findsNothing);
+      expect(find.text('Ride added to your active trips.'), findsNothing);
+      expect(observer.pushes, 2);
+      expect(openedTrips, ['trip-1', 'trip-2']);
+      verify(
+        () => flow.resumeRide(
+          rideId: 'trip-2',
+          status: any(named: 'status'),
+          passengerName: any(named: 'passengerName'),
+          passengerId: any(named: 'passengerId'),
+          distanceKm: any(named: 'distanceKm'),
+          pickupLatitude: any(named: 'pickupLatitude'),
+          pickupLongitude: any(named: 'pickupLongitude'),
+          destinationLatitude: any(named: 'destinationLatitude'),
+          destinationLongitude: any(named: 'destinationLongitude'),
+          arrivedAt: any(named: 'arrivedAt'),
+          waitingUntil: any(named: 'waitingUntil'),
+        ),
+      ).called(1);
 
       await tester.pumpWidget(const SizedBox());
       router.dispose();

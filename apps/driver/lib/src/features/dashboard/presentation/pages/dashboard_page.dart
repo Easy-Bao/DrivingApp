@@ -65,6 +65,7 @@ class _DashboardPageState extends State<DashboardPage>
   bool _isShowingRequest = false;
   bool _isOpeningTrip = false;
   bool _isActiveTripRouteOpen = false;
+  String? _switchToTripId;
   bool _tripNavigationScheduled = false;
   String? _attemptedTripId;
   String? _tripNavigationError;
@@ -787,11 +788,7 @@ class _DashboardPageState extends State<DashboardPage>
         _scheduleActiveTripNavigation(rideId: assigned.id);
       } else {
         if (assigned != null && _isActiveTripRouteOpen) {
-          AppSnackBar.show(
-            context,
-            'Ride added to your active trips.',
-            tone: AppSnackBarTone.success,
-          );
+          _switchToAcceptedTrip(assigned.id);
         } else if (acceptedRequest) {
           AppSnackBar.show(
             context,
@@ -805,6 +802,21 @@ class _DashboardPageState extends State<DashboardPage>
         if (mounted) unawaited(_showIncomingRequest());
       });
     }
+  }
+
+  void _switchToAcceptedTrip(String rideId) {
+    final router = GoRouter.of(context);
+    if (router.state.fullPath != ActiveRideRoutes.fullTripPath ||
+        !router.canPop()) {
+      AppSnackBar.show(
+        context,
+        'Ride added to your active trips.',
+        tone: AppSnackBarTone.success,
+      );
+      return;
+    }
+    _switchToTripId = rideId;
+    router.pop();
   }
 
   void _scheduleActiveTripNavigation({String? rideId}) {
@@ -871,10 +883,16 @@ class _DashboardPageState extends State<DashboardPage>
       await DriverTripRoute($extra: routeExtra).push<void>(context);
     } finally {
       _isActiveTripRouteOpen = false;
+      final nextTripId = _switchToTripId;
+      _switchToTripId = null;
       if (mounted) {
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) unawaited(_showIncomingRequest());
-        });
+        if (nextTripId != null) {
+          _scheduleActiveTripNavigation(rideId: nextTripId);
+        } else {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) unawaited(_showIncomingRequest());
+          });
+        }
       }
     }
   }
