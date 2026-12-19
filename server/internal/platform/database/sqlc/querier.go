@@ -102,6 +102,7 @@ type Querier interface {
 	GetPassengerReviewByRide(ctx context.Context, rideID int32) (PassengerReview, error)
 	GetPricingSettings(ctx context.Context) (GetPricingSettingsRow, error)
 	GetPrivateObjectByStorageKey(ctx context.Context, storageKey string) (GetPrivateObjectByStorageKeyRow, error)
+	GetPushSenderName(ctx context.Context, userID int32) (pgtype.Text, error)
 	GetReviewByRide(ctx context.Context, rideID pgtype.Int4) (Review, error)
 	GetReviewComment(ctx context.Context, reviewID int32) (string, error)
 	GetRideByBidSessionID(ctx context.Context, bidSessionID pgtype.Int4) (GetRideByBidSessionIDRow, error)

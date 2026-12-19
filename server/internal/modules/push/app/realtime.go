@@ -22,10 +22,15 @@ const (
 type ResolvingNotifier interface {
 	Notifier
 	NotifyResolved(message domain.Message, resolve RecipientResolver)
+	NotifyPrepared(prepare MessagePreparer)
 }
 
 type PoolDriverDirectory interface {
 	PoolDriverIDs(ctx context.Context, query domain.PoolQuery) ([]int, error)
+}
+
+type SenderDirectory interface {
+	SenderName(ctx context.Context, userID int) (string, error)
 }
 
 type RealtimeConfig struct {
@@ -35,14 +40,20 @@ type RealtimeConfig struct {
 type RealtimeNotifications struct {
 	notifier ResolvingNotifier
 	drivers  PoolDriverDirectory
+	senders  SenderDirectory
 	config   RealtimeConfig
 	logger   *slog.Logger
 	now      func() time.Time
 }
 
+type RealtimeDirectory interface {
+	PoolDriverDirectory
+	SenderDirectory
+}
+
 func NewRealtimeNotifications(
 	notifier ResolvingNotifier,
-	drivers PoolDriverDirectory,
+	directory RealtimeDirectory,
 	config RealtimeConfig,
 	logger *slog.Logger,
 ) *RealtimeNotifications {
@@ -51,7 +62,8 @@ func NewRealtimeNotifications(
 	}
 	return &RealtimeNotifications{
 		notifier: notifier,
-		drivers:  drivers,
+		drivers:  directory,
+		senders:  directory,
 		config:   config,
 		logger:   logger,
 		now:      time.Now,
@@ -71,6 +83,8 @@ func (notifications *RealtimeNotifications) Handle(envelope event.Envelope) {
 		notifications.rideMatched(envelope)
 	case event.RideStatusChanged:
 		notifications.rideStatus(envelope)
+	case event.ChatMessageCreated:
+		notifications.chatMessage(envelope)
 	}
 }
 

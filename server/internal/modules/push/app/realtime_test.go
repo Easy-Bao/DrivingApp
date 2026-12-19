@@ -12,6 +12,11 @@ import (
 type resolvingNotifierStub struct {
 	notifierStub
 	resolved []resolvedNotification
+	prepared []MessagePreparer
+}
+
+func (stub *resolvingNotifierStub) NotifyPrepared(prepare MessagePreparer) {
+	stub.prepared = append(stub.prepared, prepare)
 }
 
 type resolvedNotification struct {
@@ -26,6 +31,7 @@ func (stub *resolvingNotifierStub) NotifyResolved(message domain.Message, resolv
 type poolDirectoryStub struct {
 	query domain.PoolQuery
 	ids   []int
+	names map[int]string
 }
 
 func (stub *poolDirectoryStub) PoolDriverIDs(_ context.Context, query domain.PoolQuery) ([]int, error) {

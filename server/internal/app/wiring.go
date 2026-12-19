@@ -51,7 +51,7 @@ type pushRuntimeStore interface {
 	pushapplication.DeviceStore
 	pushapplication.DeviceDirectory
 	pushapplication.InboxOutbox
-	pushapplication.PoolDriverDirectory
+	pushapplication.RealtimeDirectory
 }
 
 type authRuntimeStore interface {

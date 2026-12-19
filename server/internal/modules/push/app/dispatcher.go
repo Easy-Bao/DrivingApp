@@ -32,9 +32,10 @@ type DeviceDirectory interface {
 
 type RecipientResolver func(ctx context.Context) ([]int, error)
 
+type MessagePreparer func(ctx context.Context) (domain.Message, []int, error)
+
 type delivery struct {
-	resolve RecipientResolver
-	message domain.Message
+	prepare MessagePreparer
 }
 
 type Dispatcher struct {
@@ -84,7 +85,17 @@ func (dispatcher *Dispatcher) Notify(message domain.Message, userIDs ...int) {
 }
 
 func (dispatcher *Dispatcher) NotifyResolved(message domain.Message, resolve RecipientResolver) {
-	if !dispatcher.Enabled() || resolve == nil {
+	if resolve == nil {
+		return
+	}
+	dispatcher.NotifyPrepared(func(ctx context.Context) (domain.Message, []int, error) {
+		userIDs, err := resolve(ctx)
+		return message, userIDs, err
+	})
+}
+
+func (dispatcher *Dispatcher) NotifyPrepared(prepare MessagePreparer) {
+	if !dispatcher.Enabled() || prepare == nil {
 		return
 	}
 	dispatcher.mu.RLock()
@@ -93,7 +104,7 @@ func (dispatcher *Dispatcher) NotifyResolved(message domain.Message, resolve Rec
 		return
 	}
 	select {
-	case dispatcher.queue <- delivery{resolve: resolve, message: message}:
+	case dispatcher.queue <- delivery{prepare: prepare}:
 	default:
 		dispatcher.logger.Warn("push notification queue is full; dropping notification")
 	}
@@ -132,9 +143,9 @@ func (dispatcher *Dispatcher) work() {
 }
 
 func (dispatcher *Dispatcher) deliver(ctx context.Context, item delivery) {
-	userIDs, err := item.resolve(ctx)
+	message, userIDs, err := item.prepare(ctx)
 	if err != nil {
-		dispatcher.logger.WarnContext(ctx, "resolve push recipients failed", "error", err)
+		dispatcher.logger.WarnContext(ctx, "prepare push notification failed", "error", err)
 		return
 	}
 	userIDs = positiveUnique(userIDs)
@@ -150,7 +161,7 @@ func (dispatcher *Dispatcher) deliver(ctx context.Context, item delivery) {
 	group.SetLimit(_sendConcurrency)
 	for _, device := range devices {
 		group.Go(func() error {
-			dispatcher.send(groupCtx, device.Token, item.message)
+			dispatcher.send(groupCtx, device.Token, message)
 			return nil
 		})
 	}
