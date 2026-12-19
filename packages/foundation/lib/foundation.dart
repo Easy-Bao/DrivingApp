@@ -27,6 +27,7 @@ export 'src/network/offset_page.dart';
 export 'src/network/request_metrics.dart';
 export 'src/network/retry_interceptor.dart';
 export 'src/push/firebase_setup.dart';
+export 'src/push/foreground_push_presenter.dart';
 export 'src/push/push_device_registrar.dart';
 export 'src/push/push_messaging.dart';
 export 'src/push/push_open_handler.dart';

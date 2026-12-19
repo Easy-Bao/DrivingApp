@@ -11,12 +11,14 @@ class _FakeMessaging implements PushMessaging {
   String? currentToken = 'token-1';
   final refreshes = StreamController<String>.broadcast();
   final opened = StreamController<Map<String, String>>.broadcast();
+  final foreground = StreamController<ForegroundPush>.broadcast();
   Map<String, String>? initial;
   int permissionRequests = 0;
 
   Future<void> close() async {
     await refreshes.close();
     await opened.close();
+    await foreground.close();
   }
 
   @override
@@ -36,6 +38,9 @@ class _FakeMessaging implements PushMessaging {
 
   @override
   Stream<Map<String, String>> get openedData => opened.stream;
+
+  @override
+  Stream<ForegroundPush> get foregroundMessages => foreground.stream;
 }
 
 class _UnavailableMessaging implements PushMessaging {
@@ -54,6 +59,10 @@ class _UnavailableMessaging implements PushMessaging {
 
   @override
   Stream<Map<String, String>> get openedData => throw StateError('no firebase');
+
+  @override
+  Stream<ForegroundPush> get foregroundMessages =>
+      throw StateError('no firebase');
 }
 
 class _RecordingAdapter implements HttpClientAdapter {
