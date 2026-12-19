@@ -95,7 +95,7 @@ func TestPostgresProfileIDAndPageBounds(t *testing.T) {
 }
 
 func TestPostgresNotificationMappingUsesUTC(t *testing.T) {
-	notification, err := fromPostgresNotification(databasepostgres.Notification{
+	notification, err := fromPostgresNotification(databasepostgres.ListNotificationsRow{
 		ID:     9,
 		UserID: 11,
 		Type:   "ride",
@@ -111,7 +111,7 @@ func TestPostgresNotificationMappingUsesUTC(t *testing.T) {
 		t.Fatalf("mapped notification = %+v", notification)
 	}
 
-	if _, err := fromPostgresNotification(databasepostgres.Notification{}); err == nil {
+	if _, err := fromPostgresNotification(databasepostgres.ListNotificationsRow{}); err == nil {
 		t.Fatal("expected invalid notification timestamp to be rejected")
 	}
 	if _, err := pgutil.ToNonNegativeInt32(-1, "offset"); err == nil {

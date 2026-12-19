@@ -83,7 +83,7 @@ func passengerAvatarURL(userID int, storageKey string) string {
 	return "/api/v1/passengers/" + strconv.Itoa(userID) + "/avatar"
 }
 
-func fromPostgresNotification(item databasepostgres.Notification) (domain.Notification, error) {
+func fromPostgresNotification(item databasepostgres.ListNotificationsRow) (domain.Notification, error) {
 	if !item.CreatedAt.Valid {
 		return domain.Notification{}, errors.New("notification creation time is null")
 	}

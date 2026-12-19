@@ -185,6 +185,7 @@ type Notification struct {
 	Body      string             `db:"body"`
 	IsRead    bool               `db:"is_read"`
 	CreatedAt pgtype.Timestamptz `db:"created_at"`
+	PushedAt  pgtype.Timestamptz `db:"pushed_at"`
 }
 
 type PassengerProfile struct {

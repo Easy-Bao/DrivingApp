@@ -31,3 +31,17 @@ SELECT token, user_id, platform
 FROM push_devices
 WHERE user_id = ANY(sqlc.arg('user_ids')::int[])
 ORDER BY user_id, updated_at DESC;
+
+-- name: ClaimUnpushedNotifications :many
+UPDATE notifications AS notification
+SET pushed_at = CURRENT_TIMESTAMP
+WHERE notification.id IN (
+    SELECT pending.id
+    FROM notifications AS pending
+    WHERE pending.pushed_at IS NULL
+    ORDER BY pending.id
+    LIMIT sqlc.arg('limit')::int
+    FOR UPDATE SKIP LOCKED
+)
+RETURNING notification.id, notification.user_id, notification.type,
+    notification.title, notification.body, notification.created_at;

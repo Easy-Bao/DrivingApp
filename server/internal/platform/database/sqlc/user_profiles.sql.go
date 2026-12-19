@@ -129,15 +129,25 @@ type ListNotificationsParams struct {
 	Offset int32 `db:"offset"`
 }
 
-func (q *Queries) ListNotifications(ctx context.Context, arg ListNotificationsParams) ([]Notification, error) {
+type ListNotificationsRow struct {
+	ID        int32              `db:"id"`
+	UserID    int32              `db:"user_id"`
+	Type      string             `db:"type"`
+	Title     string             `db:"title"`
+	Body      string             `db:"body"`
+	IsRead    bool               `db:"is_read"`
+	CreatedAt pgtype.Timestamptz `db:"created_at"`
+}
+
+func (q *Queries) ListNotifications(ctx context.Context, arg ListNotificationsParams) ([]ListNotificationsRow, error) {
 	rows, err := q.db.Query(ctx, listNotifications, arg.UserID, arg.Limit, arg.Offset)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	items := []Notification{}
+	items := []ListNotificationsRow{}
 	for rows.Next() {
-		var i Notification
+		var i ListNotificationsRow
 		if err := rows.Scan(
 			&i.ID,
 			&i.UserID,

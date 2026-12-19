@@ -19,6 +19,7 @@ type Querier interface {
 	AnonymizeUser(ctx context.Context, id int32) (int64, error)
 	CancelBidSession(ctx context.Context, arg CancelBidSessionParams) (CancelBidSessionRow, error)
 	CancelPendingBidOffer(ctx context.Context, arg CancelPendingBidOfferParams) (BidOffer, error)
+	ClaimUnpushedNotifications(ctx context.Context, limit int32) ([]ClaimUnpushedNotificationsRow, error)
 	ClearReviewerName(ctx context.Context, passengerID int32) error
 	ClearUserSuspension(ctx context.Context, userID int32) error
 	CompleteRide(ctx context.Context, arg CompleteRideParams) (Ride, error)
@@ -149,7 +150,7 @@ type Querier interface {
 	ListDriverReviews(ctx context.Context, arg ListDriverReviewsParams) ([]ListDriverReviewsRow, error)
 	ListDriverRides(ctx context.Context, arg ListDriverRidesParams) ([]ListDriverRidesRow, error)
 	ListLatestDriverDocumentsForDrivers(ctx context.Context, driverIds []int32) ([]ListLatestDriverDocumentsForDriversRow, error)
-	ListNotifications(ctx context.Context, arg ListNotificationsParams) ([]Notification, error)
+	ListNotifications(ctx context.Context, arg ListNotificationsParams) ([]ListNotificationsRow, error)
 	ListOnlineDrivers(ctx context.Context, arg ListOnlineDriversParams) ([]ListOnlineDriversRow, error)
 	ListOrphanedPrivateObjects(ctx context.Context, arg ListOrphanedPrivateObjectsParams) ([]int64, error)
 	ListPassengerCancellationsSince(ctx context.Context, arg ListPassengerCancellationsSinceParams) ([]ListPassengerCancellationsSinceRow, error)

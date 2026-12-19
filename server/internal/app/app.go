@@ -41,6 +41,7 @@ const (
 	_defaultPricingRefresh       = 30 * time.Second
 	_objectSweepTimeout          = 2 * time.Minute
 	_defaultBackgroundTimeout    = 10 * time.Second
+	_defaultInboxPushInterval    = 3 * time.Second
 )
 
 type Application struct {
@@ -61,6 +62,7 @@ type Application struct {
 	sweepPrivateObjects  func(context.Context) (int64, error)
 	sweepObjectInterval  time.Duration
 	refreshPricing       func(context.Context) (int64, error)
+	deliverInboxPushes   func(context.Context) (int64, error)
 	logger               *slog.Logger
 }
 
@@ -283,7 +285,8 @@ func New(ctx context.Context, config Config) (*Application, error) {
 		refreshPricing: func(taskCtx context.Context) (int64, error) {
 			return 0, pricingSource.Refresh(taskCtx)
 		},
-		logger: applicationLogger,
+		deliverInboxPushes: pushapplication.NewInboxDelivery(pushStore, pushDispatcher).DeliverPending,
+		logger:             applicationLogger,
 	}
 	closePostgresPool = false
 	closeRedis = false
@@ -392,9 +395,19 @@ func (application *Application) Run(ctx context.Context) error {
 		_defaultBackgroundTimeout,
 		application.refreshPricing,
 	)
+	inboxPushDone := startPeriodicTask(
+		monitorContext,
+		applicationLogger,
+		"deliver inbox push notifications",
+		_defaultInboxPushInterval,
+		_defaultInboxPushInterval,
+		_defaultBackgroundTimeout,
+		application.deliverInboxPushes,
+	)
 	defer func() {
 		stopMonitoring()
 		<-monitorDone
+		<-inboxPushDone
 		<-migrationDone
 		<-pruneDone
 		<-sweepBidsDone

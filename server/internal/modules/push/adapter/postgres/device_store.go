@@ -111,3 +111,29 @@ func (store *Store) ForgetToken(ctx context.Context, token string) error {
 	}
 	return nil
 }
+
+func (store *Store) ClaimUnpushedNotifications(ctx context.Context, limit int) ([]domain.InboxNotification, error) {
+	if err := store.validate(); err != nil {
+		return nil, err
+	}
+	dbLimit, err := pgutil.ToPositiveInt32(limit, "limit")
+	if err != nil {
+		return nil, err
+	}
+	rows, err := store.queries.ClaimUnpushedNotifications(ctx, dbLimit)
+	if err != nil {
+		return nil, fmt.Errorf("claim unpushed notifications: %w", err)
+	}
+	notifications := make([]domain.InboxNotification, 0, len(rows))
+	for _, row := range rows {
+		notifications = append(notifications, domain.InboxNotification{
+			ID:        int(row.ID),
+			UserID:    int(row.UserID),
+			Type:      row.Type,
+			Title:     row.Title,
+			Body:      row.Body,
+			CreatedAt: row.CreatedAt.Time,
+		})
+	}
+	return notifications, nil
+}

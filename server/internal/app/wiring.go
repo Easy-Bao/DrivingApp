@@ -50,6 +50,7 @@ type dispatchRuntimeStore interface {
 type pushRuntimeStore interface {
 	pushapplication.DeviceStore
 	pushapplication.DeviceDirectory
+	pushapplication.InboxOutbox
 }
 
 type authRuntimeStore interface {

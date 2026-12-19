@@ -7,7 +7,60 @@ package sqlc
 
 import (
 	"context"
+
+	"github.com/jackc/pgx/v5/pgtype"
 )
+
+const claimUnpushedNotifications = `-- name: ClaimUnpushedNotifications :many
+UPDATE notifications AS notification
+SET pushed_at = CURRENT_TIMESTAMP
+WHERE notification.id IN (
+    SELECT pending.id
+    FROM notifications AS pending
+    WHERE pending.pushed_at IS NULL
+    ORDER BY pending.id
+    LIMIT $1::int
+    FOR UPDATE SKIP LOCKED
+)
+RETURNING notification.id, notification.user_id, notification.type,
+    notification.title, notification.body, notification.created_at
+`
+
+type ClaimUnpushedNotificationsRow struct {
+	ID        int32              `db:"id"`
+	UserID    int32              `db:"user_id"`
+	Type      string             `db:"type"`
+	Title     string             `db:"title"`
+	Body      string             `db:"body"`
+	CreatedAt pgtype.Timestamptz `db:"created_at"`
+}
+
+func (q *Queries) ClaimUnpushedNotifications(ctx context.Context, limit int32) ([]ClaimUnpushedNotificationsRow, error) {
+	rows, err := q.db.Query(ctx, claimUnpushedNotifications, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ClaimUnpushedNotificationsRow{}
+	for rows.Next() {
+		var i ClaimUnpushedNotificationsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.UserID,
+			&i.Type,
+			&i.Title,
+			&i.Body,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
 
 const deletePushDevice = `-- name: DeletePushDevice :exec
 DELETE FROM push_devices
