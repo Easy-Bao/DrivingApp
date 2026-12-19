@@ -9,7 +9,6 @@ import 'package:driver/src/features/active_ride/presentation/bloc/live_map/live_
 import 'package:driver/src/features/active_ride/presentation/bloc/ride_flow/ride_flow_cubit.dart';
 import 'package:driver/src/features/active_ride/presentation/bloc/ride_flow/ride_flow_state.dart';
 import 'package:driver/src/features/active_ride/presentation/controllers/driver_trip_chat_tracker.dart';
-import 'package:driver/src/features/active_ride/presentation/controllers/navigation_handoff.dart';
 import 'package:driver/src/features/active_ride/presentation/widgets/driver_trip_panel.dart';
 import 'package:driver/src/features/active_ride/presentation/widgets/ride_cancellation_sheet.dart';
 import 'package:driver/src/features/active_ride/presentation/widgets/safety_report_sheet.dart';
@@ -56,7 +55,6 @@ class const DriverTripPage({
 
 class _DriverTripPageState extends State<DriverTripPage> {
   late final LiveMapBloc _liveMapBloc;
-  final NavigationHandoff _navigationHandoff = NavigationHandoff();
   final ValueNotifier<bool> _isFollowingRoute = ValueNotifier<bool>(true);
   late final RideFlowCubit _rideCubit;
   late final AppLifecyclePeriodicTask _trackingTask;
@@ -256,16 +254,6 @@ class _DriverTripPageState extends State<DriverTripPage> {
         : state.pickupLongitude ?? _pickupLongitude;
     if (targetLat == null || targetLng == null) return null;
     return (targetLat, targetLng);
-  }
-
-  Future<void> _navigate() async {
-    final target = _routeTarget();
-    if (target == null) {
-      _showError('Location unavailable for navigation.');
-      return;
-    }
-    final opened = await _navigationHandoff.navigateTo(target.$1, target.$2);
-    if (!opened && mounted) _showError('Unable to open navigation.');
   }
 
   void _stopFollowingRoute() {
@@ -974,7 +962,6 @@ class _DriverTripPageState extends State<DriverTripPage> {
                                         builder: (context, unreadCount, _) =>
                                             DriverTripPanel(
                                               routeSummary: routeSummary,
-                                              onNavigate: _navigate,
                                               state: state,
                                               pickup: widget.pickup,
                                               dropoff: widget.dropoff,

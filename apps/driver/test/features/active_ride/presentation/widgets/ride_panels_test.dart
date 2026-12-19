@@ -194,10 +194,7 @@ void main() {
     expect(formatDriverRouteSummary(distanceKm: 2), isNull);
   });
 
-  testWidgets('shows the route summary and navigates toward the target', (
-    tester,
-  ) async {
-    var navigations = 0;
+  testWidgets('shows the route summary only while driving', (tester) async {
     Widget panel(RideState state) => MaterialApp(
       theme: AppTheme.main,
       home: Scaffold(
@@ -216,7 +213,6 @@ void main() {
             onChat: () {},
             onCancel: () {},
             onNoShow: null,
-            onNavigate: () => navigations++,
           ),
         ),
       ),
@@ -227,17 +223,7 @@ void main() {
     );
     await tester.pump();
     expect(find.text('8 min · 3.2 km'), findsOneWidget);
-    final navigate = find.byKey(const ValueKey<String>('driver-navigate'));
-    expect(
-      find.descendant(
-        of: navigate,
-        matching: find.text('Navigate to destination'),
-      ),
-      findsOneWidget,
-    );
-    await tester.ensureVisible(navigate);
-    await tester.tap(navigate);
-    expect(navigations, 1);
+    expect(find.byKey(const ValueKey<String>('driver-navigate')), findsNothing);
 
     await tester.pumpWidget(
       panel(
@@ -248,7 +234,6 @@ void main() {
       ),
     );
     await tester.pump();
-    expect(navigate, findsNothing);
     expect(find.text('8 min · 3.2 km'), findsNothing);
   });
 }

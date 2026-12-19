@@ -26,7 +26,6 @@ class const DriverTripPanel({
   required this.onCancel,
   required this.onNoShow,
   this.onEmergencyStop,
-  this.onNavigate,
   this.routeSummary,
   this.noShowRemaining,
   this.notice,
@@ -48,7 +47,6 @@ class const DriverTripPanel({
   final VoidCallback onCancel;
   final VoidCallback? onNoShow;
   final VoidCallback? onEmergencyStop;
-  final VoidCallback? onNavigate;
   final String? routeSummary;
   final Duration? noShowRemaining;
   final String? notice;
@@ -150,42 +148,6 @@ class const DriverTripPanel({
                 style: textStyles.titleSmall?.tabular.copyWith(
                   fontWeight: FontWeight.w500,
                   color: colorScheme.onSurface,
-                ),
-              ),
-            ],
-            if (!waiting && onNavigate != null) ...[
-              const SizedBox(height: AppSpacing.md),
-              AppPressable(
-                child: FilledButton.tonalIcon(
-                  key: const ValueKey<String>('driver-navigate'),
-                  style:
-                      FilledButton.styleFrom(
-                        minimumSize: const Size.fromHeight(
-                          AppSize.controlHeight,
-                        ),
-                        backgroundColor: colorScheme.primaryContainer,
-                        foregroundColor: colorScheme.onPrimaryContainer,
-                        elevation: 0,
-                        enableFeedback: false,
-                        splashFactory: NoSplash.splashFactory,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(AppRadius.lg),
-                        ),
-                        textStyle: textStyles.labelLarge?.copyWith(
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ).copyWith(
-                        overlayColor: AppQuietInteraction.focusOverlay(
-                          colorScheme.primary,
-                        ),
-                      ),
-                  onPressed: onNavigate,
-                  icon: const AppIcon(AppIcons.navigation, size: 18),
-                  label: Text(
-                    inTransit
-                        ? 'Navigate to destination'
-                        : 'Navigate to pickup',
-                  ),
                 ),
               ),
             ],
