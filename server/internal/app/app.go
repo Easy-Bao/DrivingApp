@@ -18,6 +18,7 @@ import (
 	creditpostgres "github.com/Easy-Bao/DrivingApp/server/internal/modules/credit/adapter/postgres"
 	dispatchpostgres "github.com/Easy-Bao/DrivingApp/server/internal/modules/dispatch/adapter/postgres"
 	documentpostgres "github.com/Easy-Bao/DrivingApp/server/internal/modules/driver/adapter/postgres"
+	pushpostgres "github.com/Easy-Bao/DrivingApp/server/internal/modules/push/adapter/postgres"
 	reviewpostgres "github.com/Easy-Bao/DrivingApp/server/internal/modules/review/adapter/postgres"
 	ridepostgres "github.com/Easy-Bao/DrivingApp/server/internal/modules/ride/adapter/postgres"
 	rideapplication "github.com/Easy-Bao/DrivingApp/server/internal/modules/ride/app"
@@ -178,6 +179,10 @@ func New(ctx context.Context, config Config) (*Application, error) {
 	if err != nil {
 		return nil, fmt.Errorf("create review repository: %w", err)
 	}
+	pushStore, err := pushpostgres.NewStore(postgresPool)
+	if err != nil {
+		return nil, fmt.Errorf("create push store: %w", err)
+	}
 	rateCounterStore := middleware.NewCacheCounterStore(redisClient)
 	rateLimiter := middleware.NewRateLimiter(middleware.RateLimiterDependencies{
 		Store:  rateCounterStore,
@@ -217,6 +222,7 @@ func New(ctx context.Context, config Config) (*Application, error) {
 		dispatchStore:      dispatchStore,
 		pricingSource:      pricingSource,
 		reviewStore:        reviewStore,
+		pushStore:          pushStore,
 		profileStore:       profileStore,
 		statsReader:        statsReader,
 		documentStore:      documentStore,

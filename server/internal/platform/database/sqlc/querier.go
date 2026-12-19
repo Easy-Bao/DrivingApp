@@ -57,8 +57,10 @@ type Querier interface {
 	DeleteOrphanedPrivateObject(ctx context.Context, arg DeleteOrphanedPrivateObjectParams) (string, error)
 	DeletePendingDriverDocumentsOfType(ctx context.Context, arg DeletePendingDriverDocumentsOfTypeParams) ([]string, error)
 	DeletePrivateObjectByStorageKey(ctx context.Context, storageKey string) error
+	DeletePushDevice(ctx context.Context, token string) error
 	DeleteUnverifiedDriver(ctx context.Context, id int32) (int64, error)
 	DeleteUserNotifications(ctx context.Context, userID int32) error
+	DeleteUserPushDevice(ctx context.Context, arg DeleteUserPushDeviceParams) error
 	DriverHasUploadedDocuments(ctx context.Context, driverID int32) (bool, error)
 	DriverWalletBalance(ctx context.Context, driverID int32) (int64, error)
 	EmergencyStopExists(ctx context.Context, eventID int64) (bool, error)
@@ -156,6 +158,7 @@ type Querier interface {
 	ListPublicDriverSummaries(ctx context.Context, arg ListPublicDriverSummariesParams) ([]ListPublicDriverSummariesRow, error)
 	ListRecentPassengerRides(ctx context.Context, arg ListRecentPassengerRidesParams) ([]ListRecentPassengerRidesRow, error)
 	ListTargetedActiveBidSessions(ctx context.Context, arg ListTargetedActiveBidSessionsParams) ([]BidSession, error)
+	ListUserPushDevices(ctx context.Context, userIds []int32) ([]ListUserPushDevicesRow, error)
 	LockActiveBidSessionForOffer(ctx context.Context, arg LockActiveBidSessionForOfferParams) (BidSession, error)
 	LockAdminSetup(ctx context.Context) error
 	LockChatRoom(ctx context.Context, roomID string) error
@@ -195,6 +198,7 @@ type Querier interface {
 	NotifyLostItemReport(ctx context.Context, arg NotifyLostItemReportParams) error
 	PassengerAvatarStorageKey(ctx context.Context, userID int32) (string, error)
 	PhoneTakenByAnotherUser(ctx context.Context, arg PhoneTakenByAnotherUserParams) (bool, error)
+	PruneUserPushDevices(ctx context.Context, arg PruneUserPushDevicesParams) error
 	ReactivateManagedUser(ctx context.Context, arg ReactivateManagedUserParams) (int32, error)
 	RecordAdminAuditEvent(ctx context.Context, arg RecordAdminAuditEventParams) error
 	RecordRideReportReview(ctx context.Context, arg RecordRideReportReviewParams) error
@@ -256,6 +260,7 @@ type Querier interface {
 	UpgradeUserPasswordHash(ctx context.Context, arg UpgradeUserPasswordHashParams) (int64, error)
 	UpsertAndCreditDriverWalletAccount(ctx context.Context, arg UpsertAndCreditDriverWalletAccountParams) (DriverWalletAccount, error)
 	UpsertChatRoom(ctx context.Context, arg UpsertChatRoomParams) error
+	UpsertPushDevice(ctx context.Context, arg UpsertPushDeviceParams) error
 	UserHasOpenCommitments(ctx context.Context, userID int32) (bool, error)
 }
 

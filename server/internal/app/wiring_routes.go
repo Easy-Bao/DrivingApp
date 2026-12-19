@@ -31,6 +31,7 @@ func registerApplicationRoutes(
 	modules.ridesRouter.RegisterRoutes(router)
 	modules.dispatchRouter.RegisterRoutes(router)
 	modules.reviewRouter.RegisterRoutes(router)
+	modules.pushRouter.RegisterRoutes(router)
 	modules.adminRouter.RegisterRoutes(router)
 	placeshttp.NewRouter(modules.locationService, modules.verifier, routeSecurity).RegisterRoutes(router)
 	ridehttp.NewPassengerContextRouter(ridehttp.PassengerContextDependencies{

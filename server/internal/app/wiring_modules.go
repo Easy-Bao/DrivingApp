@@ -26,6 +26,8 @@ import (
 	placesredis "github.com/Easy-Bao/DrivingApp/server/internal/modules/places/adapter/redis"
 	placesapplication "github.com/Easy-Bao/DrivingApp/server/internal/modules/places/app"
 	placesdomain "github.com/Easy-Bao/DrivingApp/server/internal/modules/places/domain"
+	pushapplication "github.com/Easy-Bao/DrivingApp/server/internal/modules/push/app"
+	pushhttp "github.com/Easy-Bao/DrivingApp/server/internal/modules/push/transport/http"
 	reviewapplication "github.com/Easy-Bao/DrivingApp/server/internal/modules/review/app"
 	reviewhttp "github.com/Easy-Bao/DrivingApp/server/internal/modules/review/transport/http"
 	rideapplication "github.com/Easy-Bao/DrivingApp/server/internal/modules/ride/app"
@@ -54,6 +56,7 @@ type applicationModules struct {
 	dispatchService           *dispatchapplication.Service
 	sweepDriverLocations      func(context.Context) (int64, error)
 	reviewRouter              *reviewhttp.Router
+	pushRouter                *pushhttp.Router
 	adminRouter               *adminhttp.Router
 	locationService           *placesapplication.Service
 	passengerRideContextQuery *rideapplication.QueryService
@@ -350,6 +353,11 @@ func buildApplicationModules(dependencies httpRouterDependencies) applicationMod
 		Verifier:      verifier,
 		RouteSecurity: routeSecurity,
 	})
+	pushRouter := pushhttp.NewRouter(pushhttp.Dependencies{
+		Devices:       pushapplication.NewDeviceService(dependencies.pushStore),
+		Verifier:      verifier,
+		RouteSecurity: routeSecurity,
+	})
 	adminRouter := adminhttp.NewRouter(adminhttp.RouterDependencies{
 		Services: adminhttp.Services{
 			Stats:        adminapp.NewStatsService(statsReader),
@@ -425,6 +433,7 @@ func buildApplicationModules(dependencies httpRouterDependencies) applicationMod
 		dispatchService:           dispatchService,
 		sweepDriverLocations:      driverLocationStore.SweepExpired,
 		reviewRouter:              reviewRouter,
+		pushRouter:                pushRouter,
 		adminRouter:               adminRouter,
 		locationService:           locationService,
 		passengerRideContextQuery: passengerRideContextQuery,

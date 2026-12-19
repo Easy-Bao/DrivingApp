@@ -228,6 +228,14 @@ type PrivateObject struct {
 	CreatedAt          pgtype.Timestamptz `db:"created_at"`
 }
 
+type PushDevice struct {
+	Token     string             `db:"token"`
+	UserID    int32              `db:"user_id"`
+	Platform  string             `db:"platform"`
+	CreatedAt pgtype.Timestamptz `db:"created_at"`
+	UpdatedAt pgtype.Timestamptz `db:"updated_at"`
+}
+
 type RefreshSession struct {
 	ID                 int32              `db:"id"`
 	UserID             int32              `db:"user_id"`
