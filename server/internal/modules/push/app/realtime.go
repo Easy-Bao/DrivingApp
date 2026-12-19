@@ -65,6 +65,12 @@ func (notifications *RealtimeNotifications) Handle(envelope event.Envelope) {
 	switch envelope.Type {
 	case event.RideOfferCreated:
 		notifications.rideRequest(envelope)
+	case event.RideOfferUpdated:
+		notifications.offerUpdate(envelope)
+	case event.RideMatched:
+		notifications.rideMatched(envelope)
+	case event.RideStatusChanged:
+		notifications.rideStatus(envelope)
 	}
 }
 
