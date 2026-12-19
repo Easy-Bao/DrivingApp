@@ -40,7 +40,15 @@ func TestStorageKeyValidationAcceptsPostgreSQLKeysAndRejectsOtherKeys(t *testing
 			t.Fatalf("validateStorageObjectKey(%q) error = %v", key, err)
 		}
 	}
-	for _, key := range []string{"unknown/v1/0123456789abcdef", "minio/v1/../object", "minio/v1/ABCDEF"} {
+	validHex := "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+	for _, key := range []string{
+		"unknown/v1/0123456789abcdef",
+		"minio/v1/../object",
+		"minio/v1/../" + validHex,
+		"minio/v1/nested/" + validHex,
+		"db/v1/../" + validHex,
+		"minio/v1/ABCDEF",
+	} {
 		if err := validateStorageObjectKey(key); err == nil {
 			t.Errorf("validateStorageObjectKey(%q) accepted an invalid key", key)
 		}

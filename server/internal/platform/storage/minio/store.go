@@ -489,12 +489,11 @@ func validateContent(content []byte, contentType string, sizeBytes int64, checks
 }
 
 func validateStorageObjectKey(key string) error {
-	if !strings.HasPrefix(key, _minioObjectKeyPrefix) && !strings.HasPrefix(key, _postgresObjectPrefix) {
-		return errors.New("invalid private object key")
+	encoded, ok := strings.CutPrefix(key, _minioObjectKeyPrefix)
+	if !ok {
+		encoded, ok = strings.CutPrefix(key, _postgresObjectPrefix)
 	}
-	separator := strings.LastIndexByte(key, '/')
-	encoded := key[separator+1:]
-	if len(encoded) != _objectKeyBytes*2 || encoded != strings.ToLower(encoded) {
+	if !ok || len(encoded) != _objectKeyBytes*2 || encoded != strings.ToLower(encoded) {
 		return errors.New("invalid private object key")
 	}
 	decoded, err := hex.DecodeString(encoded)
