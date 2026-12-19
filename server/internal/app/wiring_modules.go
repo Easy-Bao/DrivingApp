@@ -10,6 +10,7 @@ import (
 	admindomain "github.com/Easy-Bao/DrivingApp/server/internal/modules/admin/domain"
 	adminhttp "github.com/Easy-Bao/DrivingApp/server/internal/modules/admin/transport/http"
 	"github.com/Easy-Bao/DrivingApp/server/internal/modules/auth/adapter/email"
+	authgoogle "github.com/Easy-Bao/DrivingApp/server/internal/modules/auth/adapter/google"
 	authredis "github.com/Easy-Bao/DrivingApp/server/internal/modules/auth/adapter/redis"
 	authapp "github.com/Easy-Bao/DrivingApp/server/internal/modules/auth/app"
 	authhttp "github.com/Easy-Bao/DrivingApp/server/internal/modules/auth/transport/http"
@@ -123,11 +124,18 @@ func buildApplicationModules(dependencies httpRouterDependencies) applicationMod
 		authapp.WithRequestLimiter(authredis.NewOTPRequestLimiter(redisClient)),
 		authapp.WithAccountDeletion(authStore, privateObjectStore),
 	).WithLogger(applicationLogger)
+	googleSignInService := authapp.NewGoogleSignInService(authapp.GoogleSignInDependencies{
+		Verifier: authgoogle.NewVerifier(config.GoogleClientIDs),
+		Users:    authStore,
+		Tokens:   verifier,
+		Sessions: sessionStore,
+	})
 	authRouter := authhttp.NewRouter(
 		authhttp.RouterDependencies{
 			Register:      registerService,
 			Authenticate:  authenticateService,
 			OTP:           otpService,
+			Google:        googleSignInService,
 			Verifier:      verifier,
 			RouteSecurity: routeSecurity,
 		},

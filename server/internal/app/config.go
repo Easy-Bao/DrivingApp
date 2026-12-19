@@ -41,6 +41,7 @@ type ApplicationConfig struct {
 	ReportingLocation          *time.Location
 	MinIO                      miniostorage.Config
 	Push                       PushConfig
+	GoogleClientIDs            []string
 }
 
 type Migration struct {
@@ -196,6 +197,7 @@ func loadApplication(getenv environmentReader) (ApplicationConfig, error) {
 		ReportingLocation:          reportingLocation,
 		MinIO:                      minioConfig,
 		Push:                       pushConfig,
+		GoogleClientIDs:            parseOrigins(getenv("GOOGLE_CLIENT_IDS")),
 	}, nil
 }
 

@@ -311,6 +311,28 @@ with `DELETE /api/v1/users/me/push-device`, both with a JSON body such as
 `{"token":"<firebase token>","platform":"android"}`. Tokens that Firebase
 reports as unregistered are deleted automatically.
 
+### Google sign-in
+
+Both apps can sign in with Google. The app sends the Google ID token to
+`POST /api/v1/auth/google` with `{"id_token":"...","role":"passenger"}` or
+`"role":"driver"`. The API checks the token signature, issuer, expiry and
+audience, and accepts only verified Google emails.
+
+- An existing account with that email signs in. A passenger who never
+  finished email verification is marked verified, because Google already
+  confirmed the email.
+- A new email gets `{"needsProfile":true,"email":"...","name":"..."}`. The app
+  then sends the same request again with `phone` (and `vehicle_type` and
+  `plate_number` for drivers), and the account is created without a password.
+  Such users can add a password later with Forgot password.
+- An email registered in the other app is refused with `409`.
+
+To turn it on, set `GOOGLE_CLIENT_IDS` in `.env` to the OAuth web client ID of
+the Firebase project. It is listed as the `client_type` 3 entry in each app's
+`google-services.json`, or under APIs and Services, Credentials, in the Google
+Cloud console. Each Android build that signs in must have its SHA-1
+fingerprint added to the Firebase app (Project settings, Your apps).
+
 ## Optional Docker Compose workflow
 
 Docker Compose remains available for contributors who need the containerized

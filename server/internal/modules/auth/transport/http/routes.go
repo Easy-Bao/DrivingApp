@@ -20,6 +20,7 @@ type RouterDependencies struct {
 	Register      *authapp.RegisterService
 	Authenticate  *authapp.AuthenticateService
 	OTP           *authapp.OTPService
+	Google        *authapp.GoogleSignInService
 	Verifier      *security.TokenManager
 	RouteSecurity *middleware.RouteSecurity
 }
@@ -74,6 +75,7 @@ func (router *Router) RegisterRoutes(mux chi.Router) {
 		router.handler.DriverLogin,
 	)
 	mux.With(authentication).Post(api.V1Prefix+"/auth/admin/login", router.handler.AdminLogin)
+	mux.With(authentication).Post(api.V1Prefix+"/auth/google", router.handler.GoogleSignIn)
 	mux.With(refresh).Post(api.V1Prefix+"/auth/refresh", router.handler.RefreshToken)
 	mux.With(authentication).Post(api.V1Prefix+"/auth/logout", router.handler.Logout)
 	mux.With(authentication).Post(api.V1Prefix+"/auth/passenger/otp", router.handler.RequestOTP)

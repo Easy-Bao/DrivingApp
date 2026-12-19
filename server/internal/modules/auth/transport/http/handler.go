@@ -17,6 +17,7 @@ type Handler struct {
 	register      *authapp.RegisterService
 	authenticate  *authapp.AuthenticateService
 	otp           *authapp.OTPService
+	google        *authapp.GoogleSignInService
 	verifier      *security.TokenManager
 	routeSecurity *middleware.RouteSecurity
 }
@@ -25,6 +26,7 @@ type Dependencies struct {
 	Register      *authapp.RegisterService
 	Authenticate  *authapp.AuthenticateService
 	OTP           *authapp.OTPService
+	Google        *authapp.GoogleSignInService
 	Verifier      *security.TokenManager
 	RouteSecurity *middleware.RouteSecurity
 }
@@ -34,6 +36,7 @@ func NewHandler(dependencies Dependencies) *Handler {
 		register:      dependencies.Register,
 		authenticate:  dependencies.Authenticate,
 		otp:           dependencies.OTP,
+		google:        dependencies.Google,
 		verifier:      dependencies.Verifier,
 		routeSecurity: dependencies.RouteSecurity,
 	}
