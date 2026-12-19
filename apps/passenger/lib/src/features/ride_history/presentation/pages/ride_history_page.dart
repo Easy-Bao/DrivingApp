@@ -21,6 +21,8 @@ class RideHistoryPage extends StatefulWidget {
     this.showHeaderSubtitle = true,
     this.showSummary = true,
     this.showFilters = true,
+    this.tabNavigation,
+    this.tabIndex = 1,
     super.key,
   });
 
@@ -30,6 +32,8 @@ class RideHistoryPage extends StatefulWidget {
   final bool showHeaderSubtitle;
   final bool showSummary;
   final bool showFilters;
+  final TabNavigationCoordinator? tabNavigation;
+  final int tabIndex;
 
   @override
   State<RideHistoryPage> createState() => _RideHistoryPageState();
@@ -40,7 +44,34 @@ class _RideHistoryPageState extends State<RideHistoryPage> {
   static const int _maximumSkeletonCount = 4;
 
   bool _hasLoadedRideHistory = false;
+  bool _isTabSelected = false;
   DateTime _referenceTime = DateTime.now();
+
+  @override
+  void initState() {
+    super.initState();
+    final tabNavigation = widget.tabNavigation;
+    if (tabNavigation != null) {
+      _isTabSelected = tabNavigation.selectedIndex == widget.tabIndex;
+      tabNavigation.addListener(_onTabChanged);
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.tabNavigation?.removeListener(_onTabChanged);
+    super.dispose();
+  }
+
+  void _onTabChanged() {
+    final tabNavigation = widget.tabNavigation;
+    if (!mounted || tabNavigation == null) return;
+    final wasSelected = _isTabSelected;
+    _isTabSelected = tabNavigation.selectedIndex == widget.tabIndex;
+    if (_isTabSelected && !wasSelected && _hasLoadedRideHistory) {
+      unawaited(_refreshRideHistory());
+    }
+  }
 
   @override
   void didChangeDependencies() {

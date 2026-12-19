@@ -10,7 +10,11 @@ import 'package:driver/src/features/ride_history/ride_history_routes.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
-class const TripHistoryPage({super.key}) extends StatefulWidget {
+class const TripHistoryPage({super.key, this.tabNavigation, this.tabIndex = 1})
+    extends StatefulWidget {
+  final TabNavigationCoordinator? tabNavigation;
+  final int tabIndex;
+
   @override
   State<TripHistoryPage> createState() => _TripHistoryPageState();
 }
@@ -29,9 +33,16 @@ class _TripHistoryPageState extends State<TripHistoryPage>
   DriverTripHistoryFilter? _cachedFilter;
   DriverTripHistoryGroups? _cachedGroups;
 
+  bool _isTabSelected = false;
+
   @override
   void initState() {
     super.initState();
+    final tabNavigation = widget.tabNavigation;
+    if (tabNavigation != null) {
+      _isTabSelected = tabNavigation.selectedIndex == widget.tabIndex;
+      tabNavigation.addListener(_onTabChanged);
+    }
     _filterTransitionController = AnimationController(
       vsync: this,
       duration: _transitionDuration,
@@ -45,12 +56,21 @@ class _TripHistoryPageState extends State<TripHistoryPage>
 
   @override
   void dispose() {
+    widget.tabNavigation?.removeListener(_onTabChanged);
     _filterTransitionCurve.dispose();
     _filterTransitionController.dispose();
     super.dispose();
   }
 
   TripHistoryCubit get _cubit => BlocProvider.of<TripHistoryCubit>(context);
+
+  void _onTabChanged() {
+    final tabNavigation = widget.tabNavigation;
+    if (!mounted || tabNavigation == null) return;
+    final wasSelected = _isTabSelected;
+    _isTabSelected = tabNavigation.selectedIndex == widget.tabIndex;
+    if (_isTabSelected && !wasSelected) unawaited(_cubit.load());
+  }
 
   void _selectFilter(DriverTripHistoryFilter next) {
     final current = _cubit.state.filter;

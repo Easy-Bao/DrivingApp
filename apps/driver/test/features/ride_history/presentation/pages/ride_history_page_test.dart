@@ -396,4 +396,66 @@ void main() {
     expect(builtRows, greaterThan(0));
     expect(builtRows, lessThan(30));
   });
+
+  testWidgets('reloads trips when the trips tab is opened again', (
+    tester,
+  ) async {
+    final repository = _MockRideHistoryRepository();
+    final sessionService = _MockSessionService();
+    final tabs = TabNavigationCoordinator()..initialize(1);
+    addTearDown(tabs.dispose);
+    when(() => sessionService.readDriverId())
+        .thenAnswer((_) async => 'driver-1');
+    var calls = 0;
+    when(() => repository.fetchTripHistory('driver-1', limit: 25, offset: 0))
+        .thenAnswer((_) async {
+          calls++;
+          return Ok(
+            OffsetPage<Map<String, dynamic>>(
+              items: [
+                if (calls > 1)
+                  const {
+                    'id': 7,
+                    'status': 'cancelled',
+                    'created_at': '2026-12-19T08:46:58Z',
+                    'pickup_name': 'Canceled Pickup',
+                    'dropoff_name': 'Canceled Dropoff',
+                    'fare_amount': 4000,
+                  },
+              ],
+              hasMore: false,
+              nextOffset: null,
+            ),
+          );
+        });
+
+    final cubit = TripHistoryCubit(
+      repository: repository,
+      sessionService: sessionService,
+    );
+    addTearDown(cubit.close);
+    await cubit.load();
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.main,
+        home: BlocProvider.value(
+          value: cubit,
+          child: TripHistoryPage(tabNavigation: tabs),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Canceled Pickup'), findsNothing);
+
+    tabs.commit(0);
+    await tester.pumpAndSettle();
+    expect(calls, 1);
+
+    tabs.commit(1);
+    await tester.pumpAndSettle();
+
+    expect(calls, 2);
+    expect(find.text('Canceled Pickup'), findsOneWidget);
+  });
 }

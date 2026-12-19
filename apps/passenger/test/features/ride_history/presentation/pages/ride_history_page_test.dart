@@ -374,6 +374,101 @@ void main() {
       expect(repository.filterCalls, 1);
     },
   );
+  testWidgets('reloads activity when the activity tab is opened again', (
+    tester,
+  ) async {
+    final sessionBloc = SessionBloc(
+      sessionRepository: _AuthenticatedSessionRepository(),
+    );
+    final repository = _GrowingRideHistoryRepository();
+    final tabs = TabNavigationCoordinator()..initialize(1);
+    addTearDown(sessionBloc.close);
+    addTearDown(tabs.dispose);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.main,
+        home: AppNetworkStatusScope(
+          isUnavailable: false,
+          child: MultiBlocProvider(
+            providers: [
+              BlocProvider<SessionBloc>.value(value: sessionBloc),
+              BlocProvider<RideHistoryBloc>(
+                create: (_) => RideHistoryBloc(repository: repository),
+              ),
+            ],
+            child: RideHistoryPage(tabNavigation: tabs),
+          ),
+        ),
+      ),
+    );
+    sessionBloc.add(const SessionStarted());
+    await tester.pumpAndSettle();
+    expect(repository.overviewCalls, 1);
+    expect(find.text('Canceled Dropoff'), findsNothing);
+
+    tabs.commit(0);
+    await tester.pumpAndSettle();
+    expect(repository.overviewCalls, 1);
+
+    tabs.commit(1);
+    await tester.pumpAndSettle();
+
+    expect(repository.overviewCalls, 2);
+    expect(find.text('Canceled Dropoff'), findsOneWidget);
+  });
+}
+
+final class _GrowingRideHistoryRepository implements RideHistoryRepository {
+  int overviewCalls = 0;
+
+  @override
+  Future<Result<RideHistoryOverview, Failure>> fetchRideHistoryOverview(
+    String passengerId, {
+    int limit = 25,
+  }) async {
+    overviewCalls++;
+    return Ok(
+      RideHistoryOverview(
+        rides: OffsetPage<RideHistory>(
+          items: [
+            if (overviewCalls > 1)
+              const RideHistory(
+                id: 'ride-cancelled',
+                pickup: 'Canceled Pickup',
+                destination: 'Canceled Dropoff',
+                pickupLat: 0,
+                pickupLng: 0,
+                destLat: 0,
+                destLng: 0,
+                date: 'Dec 19, 4:46 PM',
+                price: '₱40',
+                status: 'cancelled',
+                driverId: 'driver-1',
+                driverName: 'Driver One',
+                vehiclePlate: 'ABC 123',
+                vehicleType: 'Sedan',
+              ),
+          ],
+          hasMore: false,
+          nextOffset: null,
+        ),
+        weeklyFareAmount: 0,
+        weeklyRideCount: 0,
+      ),
+    );
+  }
+
+  @override
+  Future<Result<OffsetPage<RideHistory>, Failure>> fetchRideHistory(
+    String passengerId, {
+    int limit = 25,
+    int offset = 0,
+    String? cursor,
+    String? status,
+  }) async => const Ok(
+    OffsetPage<RideHistory>(items: [], hasMore: false, nextOffset: null),
+  );
 }
 
 final class _AuthenticatedSessionRepository implements SessionRepository {

@@ -159,7 +159,9 @@ class RideHistoryRoute extends GoRouteData with $RideHistoryRoute {
         child: BlocProvider<RideHistoryBloc>(
           create: (_) =>
               context.dependencies.rideHistory.createRideHistoryBloc(),
-          child: const RideHistoryPage(),
+          child: RideHistoryPage(
+            tabNavigation: context.dependencies.tabNavigationCoordinator,
+          ),
         ),
       );
 }

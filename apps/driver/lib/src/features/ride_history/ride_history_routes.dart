@@ -46,7 +46,9 @@ class TripHistoryRoute extends GoRouteData with $TripHistoryRoute {
             unawaited(cubit.load());
             return cubit;
           },
-          child: const TripHistoryPage(),
+          child: TripHistoryPage(
+            tabNavigation: context.dependencies.tabNavigationCoordinator,
+          ),
         ),
       );
 }
