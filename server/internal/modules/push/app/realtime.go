@@ -121,7 +121,7 @@ func (notifications *RealtimeNotifications) rideRequest(envelope event.Envelope)
 		},
 	}
 	if session.TargetDriverID != nil && *session.TargetDriverID > 0 {
-		message.Title = "Ride request for you"
+		message.Title = "Request for you"
 		notifications.notifier.Notify(message, *session.TargetDriverID)
 		return
 	}

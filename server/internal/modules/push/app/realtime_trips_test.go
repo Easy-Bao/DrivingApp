@@ -34,7 +34,7 @@ func TestDriverOfferNotifiesPassenger(t *testing.T) {
 		"offer": map[string]any{"id": 1, "session_id": 41, "driver_id": 12, "driver_name": "Juan", "proposed_fare": 14000, "status": "pending"},
 	}))
 	got := notifiedTo(notifier)
-	if len(got) != 1 || got[3] != "New fare offer|Juan offered ₱140.00" {
+	if len(got) != 1 || got[3] != "New offer|Juan offered ₱140.00" {
 		t.Fatalf("notified = %v", got)
 	}
 }
@@ -53,7 +53,7 @@ func TestWithdrawnOrDriverOnlyOfferUpdatesAreQuiet(t *testing.T) {
 }
 
 func TestExpiredAndDeclinedRequestsTellThePassenger(t *testing.T) {
-	for status, title := range map[string]string{"expired": "No drivers found", "declined": "Request declined"} {
+	for status, title := range map[string]string{"expired": "No drivers available", "declined": "Driver unavailable"} {
 		notifications, notifier, _ := newRealtimeTest()
 		notifications.Handle(mustEnvelope(t, event.RideOfferUpdated, event.Scope{PassengerID: "3"}, map[string]any{
 			"session": map[string]any{"id": 41, "status": status},
@@ -71,7 +71,7 @@ func TestAcceptedOfferNotifiesBothSides(t *testing.T) {
 		"ride": baseRide("accepted"), "offer": map[string]any{"id": 1},
 	}))
 	got := notifiedTo(notifier)
-	if got[3] != "Driver found|Juan is on the way · Vios ABC 123" || got[12] != "Offer accepted|Pick up Ana at Plaza" {
+	if got[3] != "Driver found|Juan is on the way · Vios ABC 123" || got[12] != "Passenger confirmed|Pick up Ana at Plaza" {
 		t.Fatalf("notified = %v", got)
 	}
 }
@@ -87,8 +87,8 @@ func TestDirectAcceptNotifiesOnlyPassenger(t *testing.T) {
 
 func TestStatusChangesNotifyPassenger(t *testing.T) {
 	cases := map[string]string{
-		"arrived":   "Your driver has arrived|Juan is waiting at the pickup point.",
-		"completed": "Trip completed|Thanks for riding. Fare ₱150.00.",
+		"arrived":   "Driver arrived|Juan is waiting at the pickup.",
+		"completed": "Trip completed|Fare ₱150.00. Thanks for riding.",
 	}
 	for status, want := range cases {
 		notifications, notifier, _ := newRealtimeTest()
@@ -112,7 +112,7 @@ func TestArrivalWithoutDriverNameStaysGeneric(t *testing.T) {
 	notifications.Handle(mustEnvelope(t, event.RideStatusChanged, rideScope(), map[string]any{
 		"ride": ride, "previous_status": "accepted",
 	}))
-	if got := notifiedTo(notifier); got[3] != "Your driver has arrived|Your driver is waiting at the pickup point." {
+	if got := notifiedTo(notifier); got[3] != "Driver arrived|Your driver is waiting at the pickup." {
 		t.Fatalf("notified = %v", got)
 	}
 }
@@ -135,10 +135,10 @@ func TestCancellationNotifiesTheOtherSide(t *testing.T) {
 		cancelledBy any
 		want        map[int]string
 	}{
-		"by passenger": {cancelledBy: 3, want: map[int]string{12: "Trip cancelled|The passenger cancelled the trip."}},
-		"by driver":    {cancelledBy: 12, want: map[int]string{3: "Trip cancelled|Your driver cancelled the trip. You can book another ride."}},
+		"by passenger": {cancelledBy: 3, want: map[int]string{12: "Trip cancelled|Ana cancelled the trip."}},
+		"by driver":    {cancelledBy: 12, want: map[int]string{3: "Trip cancelled|Your driver cancelled. Book another ride."}},
 		"by system": {cancelledBy: nil, want: map[int]string{
-			3:  "Trip cancelled|Your trip was cancelled. You can book another ride.",
+			3:  "Trip cancelled|Your trip was cancelled.",
 			12: "Trip cancelled|This trip was cancelled.",
 		}},
 	}
