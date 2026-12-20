@@ -122,9 +122,8 @@ void main() {
   });
 
   test('keeps fallback identifiers and defaults for sparse snapshots', () {
-    final snapshot = RideSnapshot.fromJson(const {
-      'status': 'requested',
-    }, fallbackId: 'session-303');
+    final snapshot = RideSnapshot.fromJson(const {'status': 'requested'})
+        .withFallbackId('session-303');
 
     expect(snapshot.id, 'session-303');
     expect(snapshot.status, 'requested');

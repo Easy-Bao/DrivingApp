@@ -1,101 +1,66 @@
 import 'package:core_domain/src/ride/identifiers.dart';
-import 'package:equatable/equatable.dart';
+import 'package:freezed_annotation/freezed_annotation.dart';
 
-sealed class const ShortHopBookingState() extends Equatable {
-  @override
-  List<Object?> get props => const [];
+part 'booking_state.freezed.dart';
+
+@freezed
+sealed class ShortHopBookingState with _$ShortHopBookingState {
+  const factory ShortHopBookingState.idle() = ShortHopIdle;
+
+  const factory ShortHopBookingState.dispatching({
+    required BookingSessionId sessionId,
+    required RideCoordinates pickup,
+    required RideCoordinates destination,
+    required DistanceKm routeDistance,
+    required FareCents estimatedFare,
+  }) = ShortHopDispatching;
+
+  const factory ShortHopBookingState.driverAssigned({
+    required RideId rideId,
+    required RideDriver driver,
+    required RideCoordinates driverLocation,
+    required RideCoordinates pickup,
+    required RideCoordinates destination,
+    required Duration eta,
+  }) = ShortHopDriverAssigned;
+
+  const factory ShortHopBookingState.inTransit({
+    required RideId rideId,
+    required RideDriver driver,
+    required RideCoordinates currentLocation,
+    required RideCoordinates destination,
+    required Duration eta,
+  }) = ShortHopInTransit;
+
+  const factory ShortHopBookingState.completed({
+    required RideId rideId,
+    required FareCents fare,
+    required DistanceKm distance,
+  }) = ShortHopCompleted;
+
+  const factory ShortHopBookingState.cancelled({
+    required RideId rideId,
+    required String reason,
+  }) = ShortHopCancelled;
+
+  const factory ShortHopBookingState.failed({
+    required String message,
+    required int code,
+  }) = ShortHopFailed;
 }
 
-final class const ShortHopIdle() extends ShortHopBookingState {}
+@freezed
+abstract class RideDriver with _$RideDriver {
+  const factory RideDriver({
+    required DriverId id,
+    required String name,
+    required String vehicleDescription,
+    required double rating,
+  }) = _RideDriver;
 
-final class const ShortHopDispatching({
-  required final BookingSessionId sessionId,
-  required final RideCoordinates pickup,
-  required final RideCoordinates destination,
-  required final DistanceKm routeDistance,
-  required final FareCents estimatedFare,
-}) extends ShortHopBookingState {
-  @override
-  List<Object?> get props => [
-    sessionId,
-    pickup,
-    destination,
-    routeDistance,
-    estimatedFare,
-  ];
-}
+  const RideDriver._();
 
-final class const RideDriver({
-  required final DriverId id,
-  required final String name,
-  required final String vehicleDescription,
-  required final double rating,
-}) extends Equatable {
   String get displayName => name.trim().isEmpty ? 'Driver' : name.trim();
-
-  @override
-  List<Object?> get props => [id, name, vehicleDescription, rating];
-}
-
-final class const ShortHopDriverAssigned({
-  required final RideId rideId,
-  required final RideDriver driver,
-  required final RideCoordinates driverLocation,
-  required final RideCoordinates pickup,
-  required final RideCoordinates destination,
-  required final Duration eta,
-}) extends ShortHopBookingState {
-  @override
-  List<Object?> get props => [
-    rideId,
-    driver,
-    driverLocation,
-    pickup,
-    destination,
-    eta,
-  ];
-}
-
-final class const ShortHopInTransit({
-  required final RideId rideId,
-  required final RideDriver driver,
-  required final RideCoordinates currentLocation,
-  required final RideCoordinates destination,
-  required final Duration eta,
-}) extends ShortHopBookingState {
-  @override
-  List<Object?> get props => [
-    rideId,
-    driver,
-    currentLocation,
-    destination,
-    eta,
-  ];
-}
-
-final class const ShortHopCompleted({
-  required final RideId rideId,
-  required final FareCents fare,
-  required final DistanceKm distance,
-}) extends ShortHopBookingState {
-  @override
-  List<Object?> get props => [rideId, fare, distance];
-}
-
-final class const ShortHopCancelled({
-  required final RideId rideId,
-  required final String reason,
-}) extends ShortHopBookingState {
-  @override
-  List<Object?> get props => [rideId, reason];
-}
-
-final class const ShortHopFailed({
-  required final String message,
-  required final int code,
-}) extends ShortHopBookingState {
-  @override
-  List<Object?> get props => [message, code];
 }
 
 extension ShortHopBookingStatePresentation on ShortHopBookingState {

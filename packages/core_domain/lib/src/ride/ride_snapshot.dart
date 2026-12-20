@@ -1,172 +1,78 @@
 import 'package:core_domain/src/internal/json_parsing.dart';
 import 'package:core_domain/src/ride/identifiers.dart';
 import 'package:core_domain/src/ride/ride_status.dart';
-import 'package:equatable/equatable.dart';
+import 'package:freezed_annotation/freezed_annotation.dart';
 
-final class const RideSnapshot({
-  required final String id,
-  final String bookingReference = '',
-  required final String status,
-  required final String pickupName,
-  required final String dropoffName,
-  final String? passengerId,
-  final String? passengerName,
-  final String? driverId,
-  final String? driverName,
-  final String? vehicleType,
-  final String? plateNumber,
-  final double? pickupLatitude,
-  final double? pickupLongitude,
-  final double? dropoffLatitude,
-  final double? dropoffLongitude,
-  final double? distanceKm,
-  final double? durationMinutes,
-  final int? fareAmount,
-  final double? driverRating,
-  final DateTime? createdAt,
-  final DateTime? arrivedAt,
-  final DateTime? waitingUntil,
-  final String? paymentStatus,
-  final DateTime? cashReceivedAt,
-  final String? cashOutcome,
-  final int? cashReceivedAmount,
-  final int? cashChangeAmount,
-  final DateTime? completedAt,
-  this.cashSettled = false,
-}) extends Equatable {
-  final bool cashSettled;
+part 'ride_snapshot.freezed.dart';
+part 'ride_snapshot.g.dart';
 
-  RideSnapshot copyWith({
-    String? id,
-    String? bookingReference,
-    String? status,
-    String? pickupName,
-    String? dropoffName,
+@freezed
+abstract class RideSnapshot with _$RideSnapshot {
+  const factory RideSnapshot({
+    @JsonKey(fromJson: readTrimmedString) required String id,
+    @Default('')
+    @JsonKey(readValue: _readBookingReference, fromJson: readTrimmedString)
+    String bookingReference,
+    @JsonKey(fromJson: _readStatus) required String status,
+    @JsonKey(readValue: _readPickupName, fromJson: _readPickupLabel)
+    required String pickupName,
+    @JsonKey(readValue: _readDropoffName, fromJson: _readDropoffLabel)
+    required String dropoffName,
+    @JsonKey(readValue: _readPassengerId, fromJson: readTrimmedNonEmpty)
     String? passengerId,
+    @JsonKey(readValue: _readPassengerName, fromJson: readTrimmedNonEmpty)
     String? passengerName,
+    @JsonKey(readValue: _readDriverId, fromJson: readTrimmedNonEmpty)
     String? driverId,
+    @JsonKey(readValue: _readDriverName, fromJson: readTrimmedNonEmpty)
     String? driverName,
+    @JsonKey(readValue: _readVehicleType, fromJson: readTrimmedNonEmpty)
     String? vehicleType,
+    @JsonKey(readValue: _readPlateNumber, fromJson: readTrimmedNonEmpty)
     String? plateNumber,
+    @JsonKey(readValue: _readPickupLatitude, fromJson: readNullableDouble)
     double? pickupLatitude,
+    @JsonKey(readValue: _readPickupLongitude, fromJson: readNullableDouble)
     double? pickupLongitude,
+    @JsonKey(readValue: _readDropoffLatitude, fromJson: readNullableDouble)
     double? dropoffLatitude,
+    @JsonKey(readValue: _readDropoffLongitude, fromJson: readNullableDouble)
     double? dropoffLongitude,
+    @JsonKey(readValue: _readDistanceKm, fromJson: readNullableDouble)
     double? distanceKm,
+    @JsonKey(readValue: _readDurationMinutes, fromJson: readNullableDouble)
     double? durationMinutes,
-    int? fareAmount,
+    @JsonKey(readValue: _readFareAmount) int? fareAmount,
+    @JsonKey(readValue: _readDriverRating, fromJson: readNullableDouble)
     double? driverRating,
+    @JsonKey(readValue: _readCreatedAt, fromJson: readNullableUtcDateTime)
     DateTime? createdAt,
+    @JsonKey(readValue: _readArrivedAt, fromJson: readNullableUtcDateTime)
     DateTime? arrivedAt,
+    @JsonKey(readValue: _readWaitingUntil, fromJson: readNullableUtcDateTime)
     DateTime? waitingUntil,
+    @JsonKey(readValue: _readPaymentStatus, fromJson: readLowerTrimmedNonEmpty)
     String? paymentStatus,
+    @JsonKey(readValue: _readCashReceivedAt, fromJson: readNullableUtcDateTime)
     DateTime? cashReceivedAt,
+    @JsonKey(readValue: _readCashOutcome, fromJson: readLowerTrimmedNonEmpty)
     String? cashOutcome,
+    @JsonKey(readValue: _readCashReceivedAmount, fromJson: readRoundedInt)
     int? cashReceivedAmount,
+    @JsonKey(readValue: _readCashChangeAmount, fromJson: readRoundedInt)
     int? cashChangeAmount,
+    @JsonKey(readValue: _readCompletedAt, fromJson: readNullableUtcDateTime)
     DateTime? completedAt,
-    bool? cashSettled,
-  }) => RideSnapshot(
-    id: id ?? this.id,
-    bookingReference: bookingReference ?? this.bookingReference,
-    status: status ?? this.status,
-    pickupName: pickupName ?? this.pickupName,
-    dropoffName: dropoffName ?? this.dropoffName,
-    passengerId: passengerId ?? this.passengerId,
-    passengerName: passengerName ?? this.passengerName,
-    driverId: driverId ?? this.driverId,
-    driverName: driverName ?? this.driverName,
-    vehicleType: vehicleType ?? this.vehicleType,
-    plateNumber: plateNumber ?? this.plateNumber,
-    pickupLatitude: pickupLatitude ?? this.pickupLatitude,
-    pickupLongitude: pickupLongitude ?? this.pickupLongitude,
-    dropoffLatitude: dropoffLatitude ?? this.dropoffLatitude,
-    dropoffLongitude: dropoffLongitude ?? this.dropoffLongitude,
-    distanceKm: distanceKm ?? this.distanceKm,
-    durationMinutes: durationMinutes ?? this.durationMinutes,
-    fareAmount: fareAmount ?? this.fareAmount,
-    driverRating: driverRating ?? this.driverRating,
-    createdAt: createdAt ?? this.createdAt,
-    arrivedAt: arrivedAt ?? this.arrivedAt,
-    waitingUntil: waitingUntil ?? this.waitingUntil,
-    paymentStatus: paymentStatus ?? this.paymentStatus,
-    cashReceivedAt: cashReceivedAt ?? this.cashReceivedAt,
-    cashOutcome: cashOutcome ?? this.cashOutcome,
-    cashReceivedAmount: cashReceivedAmount ?? this.cashReceivedAmount,
-    cashChangeAmount: cashChangeAmount ?? this.cashChangeAmount,
-    completedAt: completedAt ?? this.completedAt,
-    cashSettled: cashSettled ?? this.cashSettled,
-  );
+    @Default(false) @JsonKey(readValue: _readCashSettled) bool cashSettled,
+  }) = _RideSnapshot;
 
-  factory fromJson(Map<String, dynamic> json, {String? fallbackId}) {
-    final {
-      'id': rawId,
-      'status': rawStatus,
-      'pickup_name': rawPickupName,
-      'dropoff_name': rawDropoffName,
-      'passenger_id': rawPassengerId,
-      'passenger_name': rawPassengerName,
-      'driver_id': rawDriverId,
-      'driver_name': rawDriverName,
-      'vehicle_type': rawVehicleType,
-      'plate_number': rawPlateNumber,
-      'driver_rating': rawDriverRating,
-      'pickup_latitude': rawPickupLatitude,
-      'pickup_longitude': rawPickupLongitude,
-      'dropoff_latitude': rawDropoffLatitude,
-      'dropoff_longitude': rawDropoffLongitude,
-      'distance_km': rawDistanceKm,
-      'duration_minutes': rawDurationMinutes,
-      'fare_amount': rawFareAmount,
-      'fare': rawFare,
-      'arrived_at': rawArrivedAt,
-      'waiting_until': rawWaitingUntil,
-      'payment_status': rawPaymentStatus,
-      'cash_received_at': rawCashReceivedAt,
-      'cash_outcome': rawCashOutcome,
-      'cash_received_amount': rawCashReceivedAmount,
-      'cash_change_amount': rawCashChangeAmount,
-      'completed_at': rawCompletedAt,
-    } = _canonicalPayload(
-      json,
-    );
+  const RideSnapshot._();
 
-    return RideSnapshot(
-      id: readTrimmedNonEmpty(rawId) ?? fallbackId ?? '',
-      bookingReference: readStringValue(
-        json['booking_reference'] ?? json['bookingReference'],
-      ).trim(),
-      status: readStringValue(rawStatus).trim().toLowerCase(),
-      pickupName: readStringValue(rawPickupName, 'Pickup').trim(),
-      dropoffName: readStringValue(rawDropoffName, 'Dropoff').trim(),
-      passengerId: readTrimmedNonEmpty(rawPassengerId),
-      passengerName: readTrimmedNonEmpty(rawPassengerName),
-      driverId: readTrimmedNonEmpty(rawDriverId),
-      driverName: readTrimmedNonEmpty(rawDriverName),
-      vehicleType: readTrimmedNonEmpty(rawVehicleType),
-      plateNumber: readTrimmedNonEmpty(rawPlateNumber),
-      pickupLatitude: readNullableDouble(rawPickupLatitude),
-      pickupLongitude: readNullableDouble(rawPickupLongitude),
-      dropoffLatitude: readNullableDouble(rawDropoffLatitude),
-      dropoffLongitude: readNullableDouble(rawDropoffLongitude),
-      distanceKm: readNullableDouble(rawDistanceKm),
-      durationMinutes: readNullableDouble(rawDurationMinutes),
-      fareAmount: _fareAmount(rawFareAmount, rawFare),
-      driverRating: readNullableDouble(rawDriverRating),
-      createdAt: readNullableUtcDateTime(
-        json['created_at'] ?? json['createdAt'],
-      ),
-      arrivedAt: readNullableUtcDateTime(rawArrivedAt),
-      waitingUntil: readNullableUtcDateTime(rawWaitingUntil),
-      paymentStatus: readTrimmedNonEmpty(rawPaymentStatus)?.toLowerCase(),
-      cashReceivedAt: readNullableUtcDateTime(rawCashReceivedAt),
-      cashOutcome: readTrimmedNonEmpty(rawCashOutcome)?.toLowerCase(),
-      cashReceivedAmount: readNullableDouble(rawCashReceivedAmount)?.round(),
-      cashChangeAmount: readNullableDouble(rawCashChangeAmount)?.round(),
-      completedAt: readNullableUtcDateTime(rawCompletedAt),
-      cashSettled: json['cash_settled'] == true || json['cashSettled'] == true,
-    );
-  }
+  factory RideSnapshot.fromJson(Map<String, dynamic> json) =>
+      _$RideSnapshotFromJson(json);
+
+  RideSnapshot withFallbackId(String? fallbackId) =>
+      id.isNotEmpty || fallbackId == null ? this : copyWith(id: fallbackId);
 
   double? get farePesos => fareAmount == null ? null : fareAmount! / 100;
 
@@ -226,77 +132,100 @@ final class const RideSnapshot({
     return current.difference(started) >=
         Duration(minutes: minutes < 60 ? 60 : minutes);
   }
-
-  @override
-  List<Object?> get props => [
-    id,
-    bookingReference,
-    status,
-    pickupName,
-    dropoffName,
-    passengerId,
-    passengerName,
-    driverId,
-    driverName,
-    vehicleType,
-    plateNumber,
-    pickupLatitude,
-    pickupLongitude,
-    dropoffLatitude,
-    dropoffLongitude,
-    distanceKm,
-    durationMinutes,
-    fareAmount,
-    driverRating,
-    createdAt,
-    arrivedAt,
-    waitingUntil,
-    paymentStatus,
-    cashReceivedAt,
-    cashOutcome,
-    cashReceivedAmount,
-    cashChangeAmount,
-    completedAt,
-    cashSettled,
-  ];
 }
 
-Map<String, Object?> _canonicalPayload(Map<String, dynamic> json) => {
-  'id': json['id'],
-  'status': json['status'],
-  'pickup_name': json['pickup_name'] ?? json['pickup'],
-  'dropoff_name': json['dropoff_name'] ?? json['destination'],
-  'passenger_id': json['passenger_id'] ?? json['passengerId'],
-  'passenger_name': json['passenger_name'] ?? json['passengerName'],
-  'driver_id': json['driver_id'] ?? json['driverId'],
-  'driver_name': json['driver_name'] ?? json['driverName'],
-  'vehicle_type': json['vehicle_type'] ?? json['vehicleType'],
-  'plate_number': json['plate_number'] ?? json['plateNumber'],
-  'driver_rating': json['driver_rating'] ?? json['driverRating'],
-  'pickup_latitude': json['pickup_latitude'] ?? json['pickupLat'],
-  'pickup_longitude': json['pickup_longitude'] ?? json['pickupLng'],
-  'dropoff_latitude':
-      json['dropoff_latitude'] ??
-      json['dropoffLatitude'] ??
-      json['destination_latitude'],
-  'dropoff_longitude':
-      json['dropoff_longitude'] ??
-      json['dropoffLongitude'] ??
-      json['destination_longitude'],
-  'distance_km': json['distance_km'] ?? json['distance'],
-  'duration_minutes': json['duration_minutes'] ?? json['durationMinutes'],
-  'fare_amount': json['fare_amount'],
-  'fare': json['fare'],
-  'arrived_at': json['arrived_at'] ?? json['arrivedAt'],
-  'waiting_until': json['waiting_until'] ?? json['waitingUntil'],
-  'payment_status': json['payment_status'] ?? json['paymentStatus'],
-  'cash_received_at': json['cash_received_at'] ?? json['cashReceivedAt'],
-  'cash_outcome': json['cash_outcome'] ?? json['cashOutcome'],
-  'cash_received_amount':
-      json['cash_received_amount'] ?? json['cashReceivedAmount'],
-  'cash_change_amount': json['cash_change_amount'] ?? json['cashChangeAmount'],
-  'completed_at': json['completed_at'] ?? json['completedAt'],
-};
+String _readStatus(Object? value) => readTrimmedString(value).toLowerCase();
+
+String _readPickupLabel(Object? value) =>
+    readStringValue(value, 'Pickup').trim();
+
+String _readDropoffLabel(Object? value) =>
+    readStringValue(value, 'Dropoff').trim();
+
+Object? _readBookingReference(Map<dynamic, dynamic> json, String _) =>
+    json['booking_reference'] ?? json['bookingReference'];
+
+Object? _readPickupName(Map<dynamic, dynamic> json, String _) =>
+    json['pickup_name'] ?? json['pickup'];
+
+Object? _readDropoffName(Map<dynamic, dynamic> json, String _) =>
+    json['dropoff_name'] ?? json['destination'];
+
+Object? _readPassengerId(Map<dynamic, dynamic> json, String _) =>
+    json['passenger_id'] ?? json['passengerId'];
+
+Object? _readPassengerName(Map<dynamic, dynamic> json, String _) =>
+    json['passenger_name'] ?? json['passengerName'];
+
+Object? _readDriverId(Map<dynamic, dynamic> json, String _) =>
+    json['driver_id'] ?? json['driverId'];
+
+Object? _readDriverName(Map<dynamic, dynamic> json, String _) =>
+    json['driver_name'] ?? json['driverName'];
+
+Object? _readVehicleType(Map<dynamic, dynamic> json, String _) =>
+    json['vehicle_type'] ?? json['vehicleType'];
+
+Object? _readPlateNumber(Map<dynamic, dynamic> json, String _) =>
+    json['plate_number'] ?? json['plateNumber'];
+
+Object? _readDriverRating(Map<dynamic, dynamic> json, String _) =>
+    json['driver_rating'] ?? json['driverRating'];
+
+Object? _readPickupLatitude(Map<dynamic, dynamic> json, String _) =>
+    json['pickup_latitude'] ?? json['pickupLat'];
+
+Object? _readPickupLongitude(Map<dynamic, dynamic> json, String _) =>
+    json['pickup_longitude'] ?? json['pickupLng'];
+
+Object? _readDropoffLatitude(Map<dynamic, dynamic> json, String _) =>
+    json['dropoff_latitude'] ??
+    json['dropoffLatitude'] ??
+    json['destination_latitude'];
+
+Object? _readDropoffLongitude(Map<dynamic, dynamic> json, String _) =>
+    json['dropoff_longitude'] ??
+    json['dropoffLongitude'] ??
+    json['destination_longitude'];
+
+Object? _readDistanceKm(Map<dynamic, dynamic> json, String _) =>
+    json['distance_km'] ?? json['distance'];
+
+Object? _readDurationMinutes(Map<dynamic, dynamic> json, String _) =>
+    json['duration_minutes'] ?? json['durationMinutes'];
+
+Object? _readFareAmount(Map<dynamic, dynamic> json, String _) =>
+    _fareAmount(json['fare_amount'], json['fare']);
+
+Object? _readCreatedAt(Map<dynamic, dynamic> json, String _) =>
+    json['created_at'] ?? json['createdAt'];
+
+Object? _readArrivedAt(Map<dynamic, dynamic> json, String _) =>
+    json['arrived_at'] ?? json['arrivedAt'];
+
+Object? _readWaitingUntil(Map<dynamic, dynamic> json, String _) =>
+    json['waiting_until'] ?? json['waitingUntil'];
+
+Object? _readPaymentStatus(Map<dynamic, dynamic> json, String _) =>
+    json['payment_status'] ?? json['paymentStatus'];
+
+Object? _readCashReceivedAt(Map<dynamic, dynamic> json, String _) =>
+    json['cash_received_at'] ?? json['cashReceivedAt'];
+
+Object? _readCashOutcome(Map<dynamic, dynamic> json, String _) =>
+    json['cash_outcome'] ?? json['cashOutcome'];
+
+Object? _readCashReceivedAmount(Map<dynamic, dynamic> json, String _) =>
+    json['cash_received_amount'] ?? json['cashReceivedAmount'];
+
+Object? _readCashChangeAmount(Map<dynamic, dynamic> json, String _) =>
+    json['cash_change_amount'] ?? json['cashChangeAmount'];
+
+Object? _readCompletedAt(Map<dynamic, dynamic> json, String _) =>
+    json['completed_at'] ?? json['completedAt'];
+
+Object? _readCashSettled(Map<dynamic, dynamic> json, String _) =>
+    json['cash_settled'] == true || json['cashSettled'] == true;
 
 int? _fareAmount(Object? rawAmount, Object? rawPesos) {
   final amount = readNullableDouble(rawAmount);
