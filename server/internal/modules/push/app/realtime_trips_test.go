@@ -87,7 +87,7 @@ func TestDirectAcceptNotifiesOnlyPassenger(t *testing.T) {
 
 func TestStatusChangesNotifyPassenger(t *testing.T) {
 	cases := map[string]string{
-		"arrived":   "Your driver has arrived|Vios ABC 123 is waiting at the pickup point.",
+		"arrived":   "Your driver has arrived|Juan is waiting at the pickup point.",
 		"completed": "Trip completed|Thanks for riding. Fare ₱150.00.",
 	}
 	for status, want := range cases {
@@ -102,6 +102,18 @@ func TestStatusChangesNotifyPassenger(t *testing.T) {
 		if notifier.sent[0].message.Tag != "ride-70" || notifier.sent[0].message.Data["ride_id"] != "70" {
 			t.Fatalf("%s message = %+v", status, notifier.sent[0].message)
 		}
+	}
+}
+
+func TestArrivalWithoutDriverNameStaysGeneric(t *testing.T) {
+	notifications, notifier, _ := newRealtimeTest()
+	ride := baseRide("arrived")
+	ride["driver_name"] = " "
+	notifications.Handle(mustEnvelope(t, event.RideStatusChanged, rideScope(), map[string]any{
+		"ride": ride, "previous_status": "accepted",
+	}))
+	if got := notifiedTo(notifier); got[3] != "Your driver has arrived|Your driver is waiting at the pickup point." {
+		t.Fatalf("notified = %v", got)
 	}
 }
 

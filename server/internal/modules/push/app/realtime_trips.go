@@ -140,8 +140,8 @@ func (notifications *RealtimeNotifications) rideStatus(envelope event.Envelope) 
 	switch ride.Status {
 	case "arrived":
 		body := "Your driver is waiting at the pickup point."
-		if car := vehicle(ride); car != "" {
-			body = car + " is waiting at the pickup point."
+		if driver := strings.TrimSpace(ride.DriverName); driver != "" {
+			body = driver + " is waiting at the pickup point."
 		}
 		notifications.notifier.Notify(rideMessage(ride, "Your driver has arrived", body, _rideUpdateTTL), ride.PassengerID)
 	case "completed":
