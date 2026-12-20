@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:ui' show Color;
 
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:foundation/foundation.dart';
 
@@ -112,5 +114,41 @@ void main() {
     expect(opened, [
       {'type': 'inbox'},
     ]);
+  });
+
+  group('PluginLocalNotifications', () {
+    const push = ForegroundPush(
+      title: 'Ana',
+      body: 'I am at the gate near the pharmacy, beside the blue tricycle.',
+      channelId: 'messages',
+      tag: 'chat-room',
+    );
+
+    test('uses the app icon, accent and the full message when expanded', () {
+      final details = PluginLocalNotifications(
+        androidIcon: '@drawable/ic_notification',
+        accentColor: const Color(0xFFF59E0B),
+      ).androidDetails(push);
+
+      expect(details.icon, '@drawable/ic_notification');
+      expect(details.color, const Color(0xFFF59E0B));
+      expect(details.channelId, 'messages');
+      expect(details.importance, Importance.high);
+      expect(details.category, AndroidNotificationCategory.message);
+      final style = details.styleInformation;
+      expect(style, isA<BigTextStyleInformation>());
+      expect((style! as BigTextStyleInformation).bigText, push.body);
+    });
+
+    test('falls back to the general channel without a category', () {
+      final details = PluginLocalNotifications().androidDetails(
+        const ForegroundPush(title: 'Credits', body: 'Top up approved.'),
+      );
+
+      expect(details.channelId, 'general');
+      expect(details.icon, '@mipmap/ic_launcher');
+      expect(details.importance, Importance.defaultImportance);
+      expect(details.category, isNull);
+    });
   });
 }

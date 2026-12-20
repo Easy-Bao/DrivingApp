@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:developer' as developer;
+import 'dart:ui' show Color;
 
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:foundation/src/push/push_messaging.dart';
@@ -15,16 +16,21 @@ abstract interface class LocalNotifications {
 }
 
 final class PluginLocalNotifications implements LocalNotifications {
-  PluginLocalNotifications([FlutterLocalNotificationsPlugin? plugin])
-    : _plugin = plugin ?? FlutterLocalNotificationsPlugin();
+  PluginLocalNotifications({
+    FlutterLocalNotificationsPlugin? plugin,
+    this.androidIcon = '@mipmap/ic_launcher',
+    this.accentColor,
+  }) : _plugin = plugin ?? FlutterLocalNotificationsPlugin();
 
   final FlutterLocalNotificationsPlugin _plugin;
+  final String androidIcon;
+  final Color? accentColor;
 
   @override
   Future<void> initialize(void Function(String? payload) onTap) async {
     await _plugin.initialize(
-      settings: const InitializationSettings(
-        android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+      settings: InitializationSettings(
+        android: AndroidInitializationSettings(androidIcon),
       ),
       onDidReceiveNotificationResponse: (response) => onTap(response.payload),
     );
@@ -32,27 +38,39 @@ final class PluginLocalNotifications implements LocalNotifications {
 
   @override
   Future<void> show(ForegroundPush push) {
-    final channelId = push.channelId?.trim().isNotEmpty == true
-        ? push.channelId!.trim()
-        : 'general';
-    final urgent = channelId == 'rides' || channelId == 'messages';
+    final channelId = _channelId(push);
     return _plugin.show(
       id:
           (push.tag ?? '$channelId:${push.title}:${push.body}').hashCode &
           0x7fffffff,
       title: push.title,
       body: push.body,
-      notificationDetails: NotificationDetails(
-        android: AndroidNotificationDetails(
-          channelId,
-          _channelName(channelId),
-          importance: urgent ? Importance.high : Importance.defaultImportance,
-          priority: urgent ? Priority.high : Priority.defaultPriority,
-          tag: push.tag,
-        ),
-      ),
+      notificationDetails: NotificationDetails(android: androidDetails(push)),
       payload: jsonEncode(push.data),
     );
+  }
+
+  AndroidNotificationDetails androidDetails(ForegroundPush push) {
+    final channelId = _channelId(push);
+    final urgent = channelId == 'rides' || channelId == 'messages';
+    return AndroidNotificationDetails(
+      channelId,
+      _channelName(channelId),
+      importance: urgent ? Importance.high : Importance.defaultImportance,
+      priority: urgent ? Priority.high : Priority.defaultPriority,
+      tag: push.tag,
+      icon: androidIcon,
+      color: accentColor,
+      styleInformation: BigTextStyleInformation(push.body),
+      category: channelId == 'messages'
+          ? AndroidNotificationCategory.message
+          : null,
+    );
+  }
+
+  static String _channelId(ForegroundPush push) {
+    final channelId = push.channelId?.trim() ?? '';
+    return channelId.isEmpty ? 'general' : channelId;
   }
 
   static String _channelName(String channelId) => switch (channelId) {
