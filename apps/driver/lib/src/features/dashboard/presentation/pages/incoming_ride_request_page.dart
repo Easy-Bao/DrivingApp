@@ -240,11 +240,12 @@ class _IncomingRideRequestPageState extends State<IncomingRideRequestPage> {
                                 child: Semantics(
                                   header: true,
                                   child: Text(
-                                    'RIDE REQUEST',
-                                    style: textStyles.labelSmall?.copyWith(
-                                      color: colorScheme.onSurfaceVariant,
-                                      fontWeight: FontWeight.w500,
-                                      letterSpacing: 1.0,
+                                    isDirect
+                                        ? 'Request for you'
+                                        : 'New ride request',
+                                    style: textStyles.titleMedium?.copyWith(
+                                      color: colorScheme.onSurface,
+                                      fontWeight: FontWeight.w600,
                                     ),
                                   ),
                                 ),
@@ -277,31 +278,7 @@ class _IncomingRideRequestPageState extends State<IncomingRideRequestPage> {
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
                                 Text(
-                                  isDirect
-                                      ? 'A passenger chose you'
-                                      : 'A passenger needs a ride',
-                                  style: textStyles.headlineSmall?.copyWith(
-                                    fontWeight: FontWeight.w600,
-                                    letterSpacing: -0.3,
-                                    color: colorScheme.onSurface,
-                                  ),
-                                ),
-                                if (awaitingAssignment) ...[
-                                  const SizedBox(height: AppSpacing.xs + 2),
-                                  Semantics(
-                                    liveRegion: true,
-                                    child: Text(
-                                      'Response sent',
-                                      style: textStyles.bodyMedium?.copyWith(
-                                        color: context.semanticColors.success,
-                                        fontWeight: FontWeight.w500,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                                const SizedBox(height: AppSpacing.xxl),
-                                Text(
-                                  'Trip fare',
+                                  'Fare',
                                   style: textStyles.labelMedium?.copyWith(
                                     color: colorScheme.onSurfaceVariant,
                                     fontWeight: FontWeight.w500,

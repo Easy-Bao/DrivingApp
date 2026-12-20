@@ -60,6 +60,10 @@ void main() {
             .last,
       );
       expect(buttonSurface.color, AppTheme.main.colorScheme.secondaryContainer);
+      expect(
+        tester.widget<Text>(find.text('2')).style?.color,
+        AppTheme.main.colorScheme.onError,
+      );
 
       final cancelButton = tester.widget<OutlinedButton>(
         find.widgetWithText(OutlinedButton, 'Cancel ride'),

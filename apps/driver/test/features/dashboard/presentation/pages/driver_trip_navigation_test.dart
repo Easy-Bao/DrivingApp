@@ -411,7 +411,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('A passenger chose you'), findsOneWidget);
+      expect(find.text('Request for you'), findsOneWidget);
       expect(find.text('Second Pickup'), findsOneWidget);
 
       await tester.tap(find.text('Accept ride'));

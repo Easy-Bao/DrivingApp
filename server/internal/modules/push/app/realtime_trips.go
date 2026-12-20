@@ -68,7 +68,7 @@ func (notifications *RealtimeNotifications) offerUpdate(envelope event.Envelope)
 			driver = "A driver"
 		}
 		notifications.notifier.Notify(domain.Message{
-			Title:   "New fare offer",
+			Title:   "New offer",
 			Body:    driver + " offered " + formatPeso(offer.ProposedFee),
 			Channel: domain.ChannelRides,
 			Tag:     "ride-offer-" + strconv.Itoa(offer.SessionID),
@@ -80,8 +80,8 @@ func (notifications *RealtimeNotifications) offerUpdate(envelope event.Envelope)
 		}, passengerID)
 	case payload.Session != nil && payload.Session.Status == "expired":
 		notifications.notifier.Notify(domain.Message{
-			Title:   "No drivers found",
-			Body:    "No driver took your request. Try again or raise your fare.",
+			Title:   "No drivers available",
+			Body:    "Try again or raise your fare.",
 			Channel: domain.ChannelRides,
 			Tag:     "ride-offer-" + strconv.Itoa(payload.Session.ID),
 			TTL:     _rideUpdateTTL,
@@ -92,8 +92,8 @@ func (notifications *RealtimeNotifications) offerUpdate(envelope event.Envelope)
 		}, passengerID)
 	case payload.Session != nil && payload.Session.Status == "declined":
 		notifications.notifier.Notify(domain.Message{
-			Title:   "Request declined",
-			Body:    "The driver could not take your request. Try booking again.",
+			Title:   "Driver unavailable",
+			Body:    "Try booking another driver.",
 			Channel: domain.ChannelRides,
 			Tag:     "ride-offer-" + strconv.Itoa(payload.Session.ID),
 			TTL:     _rideUpdateTTL,
@@ -128,7 +128,7 @@ func (notifications *RealtimeNotifications) rideMatched(envelope event.Envelope)
 	if pickup := strings.TrimSpace(ride.PickupName); pickup != "" {
 		body += " at " + pickup
 	}
-	notifications.notifier.Notify(rideMessage(ride, "Offer accepted", body, _rideUpdateTTL), *ride.DriverID)
+	notifications.notifier.Notify(rideMessage(ride, "Passenger confirmed", body, _rideUpdateTTL), *ride.DriverID)
 }
 
 func (notifications *RealtimeNotifications) rideStatus(envelope event.Envelope) {
@@ -139,15 +139,15 @@ func (notifications *RealtimeNotifications) rideStatus(envelope event.Envelope) 
 	ride := payload.Ride
 	switch ride.Status {
 	case "arrived":
-		body := "Your driver is waiting at the pickup point."
-		if car := vehicle(ride); car != "" {
-			body = car + " is waiting at the pickup point."
+		body := "Your driver is waiting at the pickup."
+		if driver := strings.TrimSpace(ride.DriverName); driver != "" {
+			body = driver + " is waiting at the pickup."
 		}
-		notifications.notifier.Notify(rideMessage(ride, "Your driver has arrived", body, _rideUpdateTTL), ride.PassengerID)
+		notifications.notifier.Notify(rideMessage(ride, "Driver arrived", body, _rideUpdateTTL), ride.PassengerID)
 	case "completed":
 		body := "Thanks for riding."
 		if ride.FareAmount > 0 {
-			body = "Thanks for riding. Fare " + formatPeso(ride.FareAmount) + "."
+			body = "Fare " + formatPeso(ride.FareAmount) + ". Thanks for riding."
 		}
 		notifications.notifier.Notify(rideMessage(ride, "Trip completed", body, _rideResultTTL), ride.PassengerID)
 	case "cancelled":
@@ -165,16 +165,19 @@ func (notifications *RealtimeNotifications) rideCancelled(ride *ridePayload) {
 		cancelledBy = *ride.CancelledBy
 	}
 	if cancelledBy != ride.PassengerID {
-		body := "Your trip was cancelled. You can book another ride."
+		body := "Your trip was cancelled."
 		if cancelledBy == driverID && driverID > 0 {
-			body = "Your driver cancelled the trip. You can book another ride."
+			body = "Your driver cancelled. Book another ride."
 		}
 		notifications.notifier.Notify(rideMessage(ride, "Trip cancelled", body, _rideResultTTL), ride.PassengerID)
 	}
 	if driverID > 0 && cancelledBy != driverID {
 		body := "This trip was cancelled."
 		if cancelledBy == ride.PassengerID {
-			body = "The passenger cancelled the trip."
+			body = "The passenger cancelled."
+			if passenger := strings.TrimSpace(ride.PassengerName); passenger != "" {
+				body = passenger + " cancelled the trip."
+			}
 		}
 		notifications.notifier.Notify(rideMessage(ride, "Trip cancelled", body, _rideResultTTL), driverID)
 	}

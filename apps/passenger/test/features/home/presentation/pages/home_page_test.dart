@@ -1302,4 +1302,97 @@ void main() {
       expect(find.text('View search'), findsOneWidget);
     },
   );
+
+  testWidgets('opens destination search without the area name as pickup', (
+    tester,
+  ) async {
+    final locationRepository = _MockCurrentLocationRepository();
+    final homeRepository = _MockHomeRepository();
+    final homeCubit = HomeCubit(
+      repository: homeRepository,
+      currentLocationRepository: locationRepository,
+    );
+    final sessionBloc = SessionBloc(
+      sessionRepository: _MockSessionRepository(),
+    );
+    final locationAccess = _MockLocationAccessCubit();
+    final history = _MockRideHistoryBloc();
+    final savedPlaces = _MockSavedPlacesCubit();
+    final draft = BookingDraftCubit();
+    final lifecycle = AppLifecycleCoordinator();
+
+    when(locationRepository.getCurrentLocation).thenAnswer(
+      (_) async => const Ok(CurrentLocation(latitude: 7.8, longitude: 123.4)),
+    );
+    when(locationRepository.watchCurrentLocation)
+        .thenAnswer((_) => const Stream.empty());
+    when(
+      () => homeRepository.loadHomeData(
+        lat: any(named: 'lat'),
+        lng: any(named: 'lng'),
+      ),
+    ).thenAnswer(
+      (_) async => const Ok(
+        HomeData(currentAddress: 'Pagadian City', recentLocations: []),
+      ),
+    );
+    when(() => locationAccess.state).thenReturn(const LocationAccessReady());
+    when(() => history.state).thenReturn(const RideHistoryInitial());
+    when(() => savedPlaces.state).thenReturn(const SavedPlacesState());
+    when(savedPlaces.loadPlaces).thenAnswer((_) async {});
+
+    Map<String, String>? searchQuery;
+    final router = GoRouter(
+      initialLocation: const HomeRoute().location,
+      routes: [
+        GoRoute(
+          path: const HomeRoute().location,
+          builder: (_, _) => HomePage(
+            bookingBloc: _MockBookingBloc(),
+            lifecycleCoordinator: lifecycle,
+          ),
+        ),
+        GoRoute(
+          path: const SearchDestinationRoute().location,
+          builder: (_, state) {
+            searchQuery = state.uri.queryParameters;
+            return const Scaffold(body: Text('Search Screen'));
+          },
+        ),
+      ],
+    );
+    addTearDown(() async {
+      router.dispose();
+      await homeCubit.close();
+      await sessionBloc.close();
+      await draft.close();
+      await lifecycle.dispose();
+    });
+
+    await tester.pumpWidget(
+      MultiBlocProvider(
+        providers: [
+          BlocProvider<SessionBloc>.value(value: sessionBloc),
+          BlocProvider<LocationAccessCubit>.value(value: locationAccess),
+          BlocProvider<HomeCubit>.value(value: homeCubit),
+          BlocProvider<BookingDraftCubit>.value(value: draft),
+          BlocProvider<RideHistoryBloc>.value(value: history),
+          BlocProvider<SavedPlacesCubit>.value(value: savedPlaces),
+        ],
+        child: MaterialApp.router(theme: AppTheme.main, routerConfig: router),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Pickup: Pagadian City'), findsOneWidget);
+
+    await tester.tap(
+      find.byWidgetPredicate(
+        (widget) => widget is Hero && widget.tag == 'search_bar_field',
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Search Screen'), findsOneWidget);
+    expect(searchQuery, isNot(contains('pickupAddress')));
+  });
 }

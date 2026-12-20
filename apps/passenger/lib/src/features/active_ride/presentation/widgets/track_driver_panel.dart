@@ -269,7 +269,9 @@ class const TrackDriverPanel({
                       excludeSemantics: true,
                       child: Text(
                         '$unreadChatMessagesCount',
-                        style: context.textStyles.labelSmall?.tabular,
+                        style: context.textStyles.labelSmall?.tabular.copyWith(
+                          color: colors.onError,
+                        ),
                       ),
                     ),
                     child: IconButton.filledTonal(

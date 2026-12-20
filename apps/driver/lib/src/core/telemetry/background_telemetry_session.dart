@@ -52,7 +52,8 @@ class DriverBackgroundTelemetrySession {
   late final Future<Position> Function() _readCurrentPosition;
   final StreamedPositionReader? _positionStream;
   final Future<void> Function()? _clearSessionFallback;
-  final Future<void> Function(String content)? _onUpdateNotification;
+  final Future<void> Function(String title, String content)?
+  _onUpdateNotification;
   final DateTime Function() _now;
 
   Dio? _telemetryClient;
@@ -148,7 +149,7 @@ class DriverBackgroundTelemetrySession {
       return;
     }
 
-    unawaited(_updateNotification(_idleNotificationContent()));
+    unawaited(_updateNotification(_idleNotification));
     if (_isConfigured &&
         _configuredBaseUri == parsed &&
         _telemetryClient != null &&
@@ -278,9 +279,15 @@ class DriverBackgroundTelemetrySession {
       statusCode != 408 &&
       statusCode != 429;
 
-  String _idleNotificationContent() => 'Sharing location while you are online.';
+  static const _idleNotification = (
+    title: 'You are online',
+    content: 'Waiting for ride requests.',
+  );
 
-  String _newRequestNotificationContent() => 'New ride request available.';
+  static const _newRequestNotification = (
+    title: 'New ride request',
+    content: 'Tap to view and respond.',
+  );
 
   Future<bool> _shouldContinueOnlineWork() {
     final inFlight = _onlineWorkCheck;
@@ -343,10 +350,12 @@ class DriverBackgroundTelemetrySession {
     }
   }
 
-  Future<void> _updateNotification(String content) async {
+  Future<void> _updateNotification(
+    ({String title, String content}) notification,
+  ) async {
     final override = _onUpdateNotification;
     if (override != null) {
-      await override(content);
+      await override(notification.title, notification.content);
       return;
     }
     final serviceInstance = service;
@@ -354,8 +363,8 @@ class DriverBackgroundTelemetrySession {
     try {
       if (!await serviceInstance.isForegroundService()) return;
       await serviceInstance.setForegroundNotificationInfo(
-        title: 'EasyRide Driver',
-        content: content,
+        title: notification.title,
+        content: notification.content,
       );
     } catch (error) {
       dev.log('Unable to update telemetry notification: $error');
@@ -493,9 +502,9 @@ class DriverBackgroundTelemetrySession {
       final hasNewRequest = requestIds.difference(_activeRequestIds).isNotEmpty;
       _activeRequestIds = requestIds;
       if (hasNewRequest) {
-        await _updateNotification(_newRequestNotificationContent());
+        await _updateNotification(_newRequestNotification);
       } else if (requestIds.isEmpty) {
-        await _updateNotification(_idleNotificationContent());
+        await _updateNotification(_idleNotification);
       }
     } on DioException catch (error) {
       dev.log(

@@ -3,7 +3,11 @@ import 'package:driver/src/features/active_ride/presentation/widgets/ride_passen
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-Future<void> _pumpRow(WidgetTester tester, {VoidCallback? onCall}) {
+Future<void> _pumpRow(
+  WidgetTester tester, {
+  VoidCallback? onCall,
+  int unreadCount = 0,
+}) {
   return tester.pumpWidget(
     MaterialApp(
       theme: AppTheme.main,
@@ -11,7 +15,7 @@ Future<void> _pumpRow(WidgetTester tester, {VoidCallback? onCall}) {
         body: RidePassengerRow(
           name: 'Ana',
           subtitle: 'Meet at pickup',
-          unreadCount: 0,
+          unreadCount: unreadCount,
           onChat: () {},
           onCall: onCall,
         ),
@@ -39,5 +43,14 @@ void main() {
 
     expect(find.byTooltip('Call passenger'), findsNothing);
     expect(find.byTooltip('Chat with passenger'), findsOneWidget);
+  });
+
+  testWidgets('shows the unread count in white on the red badge', (
+    tester,
+  ) async {
+    await _pumpRow(tester, unreadCount: 3);
+
+    final count = tester.widget<Text>(find.text('3'));
+    expect(count.style?.color, AppTheme.main.colorScheme.onError);
   });
 }

@@ -94,7 +94,7 @@ func TestTargetedRideRequestNotifiesOnlyThatDriver(t *testing.T) {
 		t.Fatalf("sent = %d resolved = %d", len(notifier.sent), len(notifier.resolved))
 	}
 	got := notifier.sent[0]
-	if got.userIDs[0] != 12 || got.message.Title != "Ride request for you" || got.message.TTL != _defaultRequestTTL {
+	if got.userIDs[0] != 12 || got.message.Title != "Request for you" || got.message.TTL != _defaultRequestTTL {
 		t.Fatalf("notification = %+v", got)
 	}
 }

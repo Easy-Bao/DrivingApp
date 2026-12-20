@@ -145,7 +145,8 @@ void main() {
           return _testPosition();
         },
     clearSessionFallback: () async {},
-    onUpdateNotification: (content) async => notifications.add(content),
+    onUpdateNotification: (title, content) async =>
+        notifications.add('$title: $content'),
     now: now ?? DateTime.now,
   );
 
@@ -372,13 +373,15 @@ void main() {
       notifications.clear();
 
       await session.pollRideRequests();
-      expect(notifications, <String>['New ride request available.']);
+      expect(notifications, <String>[
+        'New ride request: Tap to view and respond.',
+      ]);
 
       payload = '[]';
       await session.pollRideRequests();
       expect(notifications, <String>[
-        'New ride request available.',
-        'Sharing location while you are online.',
+        'New ride request: Tap to view and respond.',
+        'You are online: Waiting for ride requests.',
       ]);
     });
 
@@ -409,7 +412,8 @@ void main() {
           },
           readCurrentPosition: () async => _testPosition(),
           clearSessionFallback: () async {},
-          onUpdateNotification: (content) async => notifications.add(content),
+          onUpdateNotification: (title, content) async =>
+              notifications.add('$title: $content'),
         );
 
         session.configure({
