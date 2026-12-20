@@ -1,18 +1,19 @@
-import 'package:equatable/equatable.dart';
 import 'package:foundation/foundation.dart';
+import 'package:freezed_annotation/freezed_annotation.dart';
+
+part 'earnings_summary.freezed.dart';
 
 enum EarningsPeriod { daily, weekly, monthly }
 
-class EarningsSummary extends Equatable {
-  const EarningsSummary({
-    required this.daily,
-    required this.weekly,
-    required this.monthly,
-  });
+@freezed
+abstract class EarningsSummary with _$EarningsSummary {
+  const factory EarningsSummary({
+    required EarningsPeriodSummary daily,
+    required EarningsPeriodSummary weekly,
+    required EarningsPeriodSummary monthly,
+  }) = _EarningsSummary;
 
-  final EarningsPeriodSummary daily;
-  final EarningsPeriodSummary weekly;
-  final EarningsPeriodSummary monthly;
+  const EarningsSummary._();
 
   EarningsPeriodSummary summaryFor(EarningsPeriod period) {
     switch (period) {
@@ -133,41 +134,24 @@ class EarningsSummary extends Equatable {
       left.year == right.year &&
       left.month == right.month &&
       left.day == right.day;
-
-  @override
-  List<Object?> get props => [daily, weekly, monthly];
 }
 
-class EarningsPeriodSummary extends Equatable {
-  const EarningsPeriodSummary({
-    required this.total,
-    required this.tripsCount,
-    required this.days,
-  });
-
-  final double total;
-  final int tripsCount;
-  final List<EarnDayBucket> days;
-
-  @override
-  List<Object?> get props => [total, tripsCount, days];
+@freezed
+abstract class EarningsPeriodSummary with _$EarningsPeriodSummary {
+  const factory EarningsPeriodSummary({
+    required double total,
+    required int tripsCount,
+    required List<EarnDayBucket> days,
+  }) = _EarningsPeriodSummary;
 }
 
-class EarnDayBucket extends Equatable {
-  const EarnDayBucket({
-    required this.day,
-    required this.amount,
-    this.isCurrent = false,
-    this.startDate,
-    this.tripsCount = 0,
-  });
-
-  final String day;
-  final double amount;
-  final bool isCurrent;
-  final DateTime? startDate;
-  final int tripsCount;
-
-  @override
-  List<Object?> get props => [day, amount, isCurrent, startDate, tripsCount];
+@freezed
+abstract class EarnDayBucket with _$EarnDayBucket {
+  const factory EarnDayBucket({
+    required String day,
+    required double amount,
+    @Default(false) bool isCurrent,
+    DateTime? startDate,
+    @Default(0) int tripsCount,
+  }) = _EarnDayBucket;
 }

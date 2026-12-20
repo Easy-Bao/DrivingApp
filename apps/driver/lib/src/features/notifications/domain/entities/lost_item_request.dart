@@ -1,27 +1,15 @@
-import 'package:equatable/equatable.dart';
+import 'package:freezed_annotation/freezed_annotation.dart';
 
-final class const LostItemRequest({
-  required this.id,
-  required this.description,
-  this.pickupName = '',
-  this.dropoffName = '',
-  this.completedAt,
-  this.createdAt,
-}) extends Equatable {
-  final int id;
-  final String description;
-  final String pickupName;
-  final String dropoffName;
-  final DateTime? completedAt;
-  final DateTime? createdAt;
+part 'lost_item_request.freezed.dart';
 
-  @override
-  List<Object?> get props => [
-    id,
-    description,
-    pickupName,
-    dropoffName,
-    completedAt,
-    createdAt,
-  ];
+@freezed
+abstract class LostItemRequest with _$LostItemRequest {
+  const factory LostItemRequest({
+    required int id,
+    required String description,
+    @Default('') String pickupName,
+    @Default('') String dropoffName,
+    DateTime? completedAt,
+    DateTime? createdAt,
+  }) = _LostItemRequest;
 }

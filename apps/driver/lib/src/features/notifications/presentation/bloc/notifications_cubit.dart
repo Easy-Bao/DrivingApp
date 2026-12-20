@@ -15,7 +15,7 @@ class NotificationsCubit extends Cubit<NotificationsState> {
 
   Future<void> load() async {
     final generation = ++_generation;
-    emit(state.copyWith(isLoading: true, clearError: true));
+    emit(state.copyWith(isLoading: true, errorMessage: null));
     final lostItemsRequest = _repository.fetchLostItems();
     final result = await _repository.fetchPage();
     final lostItems = (await lostItemsRequest).getOrElse(
@@ -65,12 +65,12 @@ class NotificationsCubit extends Cubit<NotificationsState> {
               for (final item in state.lostItems)
                 if (item.id != reportId) item,
             ],
-            clearAnsweringLostItem: true,
+            answeringLostItemId: null,
           ),
         );
         return null;
       case Err(:final failure):
-        emit(state.copyWith(clearAnsweringLostItem: true));
+        emit(state.copyWith(answeringLostItemId: null));
         return ErrorHandler.getErrorMessage(failure);
     }
   }
@@ -79,7 +79,7 @@ class NotificationsCubit extends Cubit<NotificationsState> {
     final offset = state.nextOffset;
     if (!state.hasMore || offset == null || state.isLoadingMore) return;
     final generation = _generation;
-    emit(state.copyWith(isLoadingMore: true, clearError: true));
+    emit(state.copyWith(isLoadingMore: true, errorMessage: null));
     final result = await _repository.fetchPage(offset: offset);
     if (isClosed || generation != _generation) return;
     switch (result) {
@@ -94,7 +94,6 @@ class NotificationsCubit extends Cubit<NotificationsState> {
             isLoadingMore: false,
             hasMore: page.hasMore,
             nextOffset: page.nextOffset,
-            clearNextOffset: page.nextOffset == null,
           ),
         );
       case Err(:final failure):
@@ -132,7 +131,7 @@ class NotificationsCubit extends Cubit<NotificationsState> {
     }
   }
 
-  void dismissError() => emit(state.copyWith(clearError: true));
+  void dismissError() => emit(state.copyWith(errorMessage: null));
 
   DriverNotification? _find(int notificationId) {
     for (final item in state.items) {

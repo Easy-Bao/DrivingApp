@@ -52,7 +52,7 @@ class TripHistoryCubit({
     final generation = loadMore ? _generation : ++_generation;
 
     if (loadMore) {
-      emit(current.copyWith(isLoadingMore: true, clearLoadMoreError: true));
+      emit(current.copyWith(isLoadingMore: true, loadMoreError: null));
     } else {
       final hasExistingTrips = current.trips.isNotEmpty;
       emit(
@@ -61,10 +61,9 @@ class TripHistoryCubit({
           isLoadingMore: false,
           hasMore: hasExistingTrips ? current.hasMore : false,
           nextOffset: hasExistingTrips ? current.nextOffset : null,
-          clearNextOffset: !hasExistingTrips,
-          clearNextCursor: !hasExistingTrips,
-          clearError: true,
-          clearLoadMoreError: true,
+          nextCursor: hasExistingTrips ? current.nextCursor : null,
+          errorMessage: null,
+          loadMoreError: null,
         ),
       );
     }
@@ -101,11 +100,9 @@ class TripHistoryCubit({
               isLoadingMore: false,
               hasMore: page.hasMore,
               nextOffset: page.nextOffset,
-              clearNextOffset: page.nextOffset == null,
               nextCursor: page.nextCursor,
-              clearNextCursor: page.nextCursor == null,
-              clearError: true,
-              clearLoadMoreError: true,
+              errorMessage: null,
+              loadMoreError: null,
               trips: trips,
             ),
           );
@@ -136,7 +133,7 @@ class TripHistoryCubit({
 
   void dismissError() {
     if (isClosed || state.errorMessage == null) return;
-    emit(state.copyWith(clearError: true));
+    emit(state.copyWith(errorMessage: null));
   }
 
   void _emitInitialFailure(String message) {
@@ -147,9 +144,9 @@ class TripHistoryCubit({
         isLoading: false,
         isLoadingMore: false,
         hasMore: hasExistingTrips ? state.hasMore : false,
-        clearNextOffset: !hasExistingTrips,
-        clearNextCursor: !hasExistingTrips,
-        clearLoadMoreError: true,
+        nextOffset: hasExistingTrips ? state.nextOffset : null,
+        nextCursor: hasExistingTrips ? state.nextCursor : null,
+        loadMoreError: null,
         errorMessage: message,
       ),
     );

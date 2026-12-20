@@ -1,12 +1,12 @@
-import 'package:equatable/equatable.dart';
+import 'package:freezed_annotation/freezed_annotation.dart';
 
-sealed class const WelcomeState() extends Equatable {
-  @override
-  List<Object?> get props => [];
+part 'welcome_state.freezed.dart';
+
+@freezed
+sealed class WelcomeState with _$WelcomeState {
+  const factory WelcomeState.pending() = WelcomePending;
+
+  const factory WelcomeState.visible() = WelcomeVisible;
+
+  const factory WelcomeState.done() = WelcomeDone;
 }
-
-final class const WelcomePending() extends WelcomeState;
-
-final class const WelcomeVisible() extends WelcomeState;
-
-final class const WelcomeDone() extends WelcomeState;
