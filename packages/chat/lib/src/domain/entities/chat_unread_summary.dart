@@ -1,13 +1,14 @@
-import 'package:equatable/equatable.dart';
+import 'package:freezed_annotation/freezed_annotation.dart';
+
+part 'chat_unread_summary.freezed.dart';
 
 /// Unread messages from the other participant, counted on the server.
-class const ChatUnreadSummary({required this.count, this.latestPeerMessageAt})
-    extends Equatable {
-  final int count;
+@freezed
+abstract class ChatUnreadSummary with _$ChatUnreadSummary {
+  const factory ChatUnreadSummary({
+    required int count,
 
-  /// When the other participant last wrote, in UTC, if they have written.
-  final DateTime? latestPeerMessageAt;
-
-  @override
-  List<Object?> get props => [count, latestPeerMessageAt];
+    /// When the other participant last wrote, in UTC, if they have written.
+    DateTime? latestPeerMessageAt,
+  }) = _ChatUnreadSummary;
 }

@@ -7,6 +7,7 @@ analyzer:
     dead_code: warning
     unused_import: warning
     unused_local_variable: warning
+    invalid_annotation_target: ignore
   exclude:
     - build/**
 

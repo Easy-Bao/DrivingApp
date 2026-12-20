@@ -1,0 +1,25 @@
+targets:
+  $default:
+    builders:
+      freezed:
+        generate_for:
+          - lib/**
+        options:
+          format: true
+          to_json: false
+          map:
+            map: false
+            map_or_null: false
+            maybe_map: false
+          when:
+            when: false
+            when_or_null: false
+            maybe_when: false
+      json_serializable:
+        generate_for:
+          - lib/**
+        options:
+          create_to_json: false
+      source_gen:combining_builder:
+        generate_for:
+          - lib/**
