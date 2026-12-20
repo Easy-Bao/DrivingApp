@@ -515,11 +515,7 @@ class _HomePageState extends State<HomePage> {
     if (!await _canStartOrContinueBooking() || !mounted) return;
     _isNavigationInFlight = true;
     try {
-      final address = BlocProvider.of<HomeCubit>(context).state.currentAddress;
-      await SearchDestinationRoute(
-        pickupAddress: address,
-        $extra: _destinationMap,
-      ).push<void>(context);
+      await SearchDestinationRoute($extra: _destinationMap).push<void>(context);
     } finally {
       _isNavigationInFlight = false;
     }
@@ -548,12 +544,10 @@ class _HomePageState extends State<HomePage> {
         latitude: latitude,
         longitude: longitude,
       );
-      final address = BlocProvider.of<HomeCubit>(context).state.currentAddress;
       final position = LocationService.lastPosition;
       _isNavigationInFlight = true;
       try {
         await RideSelectionRoute(
-          pickupAddress: address,
           pickupLat: position?.latitude,
           pickupLng: position?.longitude,
           $extra: RideSelectionRouteExtra(destination: syntheticPlace),
