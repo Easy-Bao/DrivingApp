@@ -1,10 +1,10 @@
 import 'dart:developer' as developer;
 
 import 'package:dio/dio.dart';
-import 'package:equatable/equatable.dart';
 import 'package:foundation/src/errors/exceptions.dart';
 import 'package:foundation/src/errors/network_diagnostic.dart';
 import 'package:foundation/src/network/logging_interceptor.dart';
+import 'package:freezed_annotation/freezed_annotation.dart';
 
 enum ErrorType {
   network,
@@ -278,13 +278,21 @@ class AppFailure {
   }
 }
 
-abstract class Failure extends Equatable implements Exception {
+@immutable
+abstract class Failure implements Exception {
   const Failure(this.message);
 
   final String message;
 
   @override
-  List<Object?> get props => [message];
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other.runtimeType == runtimeType &&
+          other is Failure &&
+          other.message == message;
+
+  @override
+  int get hashCode => Object.hash(runtimeType, message);
 
   @override
   String toString() => '$runtimeType: $message';
@@ -323,7 +331,11 @@ class NetworkFailure extends Failure {
   final NetworkFailureReason reason;
 
   @override
-  List<Object?> get props => [message, reason];
+  bool operator ==(Object other) =>
+      super == other && other is NetworkFailure && other.reason == reason;
+
+  @override
+  int get hashCode => Object.hash(super.hashCode, reason);
 }
 
 class ValidationFailure extends Failure {
@@ -353,7 +365,13 @@ class ServerFailure extends Failure {
   final int? statusCode;
 
   @override
-  List<Object?> get props => [message, statusCode];
+  bool operator ==(Object other) =>
+      super == other &&
+      other is ServerFailure &&
+      other.statusCode == statusCode;
+
+  @override
+  int get hashCode => Object.hash(super.hashCode, statusCode);
 }
 
 class UnexpectedFailure extends Failure {
