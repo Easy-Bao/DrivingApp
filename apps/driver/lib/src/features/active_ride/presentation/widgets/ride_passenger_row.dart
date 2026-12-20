@@ -92,7 +92,12 @@ class const RidePassengerRow({
           label: Semantics(
             label: '$unreadCount unread',
             excludeSemantics: true,
-            child: Text('$unreadCount', style: textStyles.labelSmall?.tabular),
+            child: Text(
+              '$unreadCount',
+              style: textStyles.labelSmall?.tabular.copyWith(
+                color: context.colorScheme.onError,
+              ),
+            ),
           ),
           child: IconButton(
             tooltip: 'Chat with passenger',
