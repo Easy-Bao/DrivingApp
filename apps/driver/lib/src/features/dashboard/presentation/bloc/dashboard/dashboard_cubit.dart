@@ -230,10 +230,10 @@ class DashboardCubit({
               activeRides: activeRides,
               activeBids: isFull
                   ? const <Map<String, dynamic>>[]
-                  : partitioned?.activeBids,
+                  : partitioned?.activeBids ?? state.activeBids,
               submittedOffers: isFull
                   ? const <Map<String, dynamic>>[]
-                  : partitioned?.submittedOffers,
+                  : partitioned?.submittedOffers ?? state.submittedOffers,
               errorMessage: null,
             ),
           );
@@ -320,7 +320,7 @@ class DashboardCubit({
                       resolvedSessionId,
                 ),
               )
-            : null,
+            : state.activeBids,
         submittedOffers: isFull
             ? const []
             : resolvedSessionId != null
@@ -331,7 +331,7 @@ class DashboardCubit({
                       resolvedSessionId,
                 ),
               )
-            : null,
+            : state.submittedOffers,
       ),
     );
   }

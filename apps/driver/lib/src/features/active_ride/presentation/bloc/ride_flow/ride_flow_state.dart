@@ -1,148 +1,87 @@
 import 'package:core_domain/core_domain.dart';
-import 'package:equatable/equatable.dart';
+import 'package:freezed_annotation/freezed_annotation.dart';
 
-sealed class const RideState() extends Equatable {
-  @override
-  List<Object?> get props => [];
-}
+part 'ride_flow_state.freezed.dart';
 
-final class const Idle() extends RideState;
+@freezed
+sealed class RideState with _$RideState {
+  @Implements<Idle>()
+  const factory RideState.initial() = RideFlowInitial;
 
-final class const SearchingDriver({final String? passengerName})
-    extends RideState {
-  @override
-  List<Object?> get props => [passengerName];
-}
+  const factory RideState.searchingDriver({String? passengerName}) =
+      SearchingDriver;
 
-final class DriverEnRoute extends RideState {
-  const DriverEnRoute({
-    required this.passengerName,
-    this.pickupLatitude,
-    this.pickupLongitude,
-    this.destinationLatitude,
-    this.destinationLongitude,
-    this.waitTimeSeconds,
-  });
+  @Implements<DriverEnRoute>()
+  @With<_NotWaitingAtPickup>()
+  const factory RideState.navigatingToPickup({
+    required String passengerName,
+    double? pickupLatitude,
+    double? pickupLongitude,
+    double? destinationLatitude,
+    double? destinationLongitude,
+  }) = RideFlowNavigatingToPickup;
 
-  final String passengerName;
-  final double? pickupLatitude;
-  final double? pickupLongitude;
-  final double? destinationLatitude;
-  final double? destinationLongitude;
-  final int? waitTimeSeconds;
+  @Implements<DriverEnRoute>()
+  const factory RideState.waitingPassenger({
+    required String passengerName,
+    required int? waitTimeSeconds,
+    double? pickupLatitude,
+    double? pickupLongitude,
+    double? destinationLatitude,
+    double? destinationLongitude,
+  }) = RideFlowWaitingPassenger;
 
-  double? get pickupLat => pickupLatitude;
-  double? get pickupLng => pickupLongitude;
-  double? get destLat => destinationLatitude;
-  double? get destLng => destinationLongitude;
+  @Implements<TripInProgress>()
+  const factory RideState.inTransit({
+    required String passengerName,
+    double? destinationLatitude,
+    double? destinationLongitude,
+    double? distanceKm,
+    double? passengerLatitude,
+    double? passengerLongitude,
+  }) = RideFlowInTransit;
 
-  @override
-  List<Object?> get props => [
-    passengerName,
-    pickupLatitude,
-    pickupLongitude,
-    destinationLatitude,
-    destinationLongitude,
-    waitTimeSeconds,
-  ];
-}
+  const factory RideState.completed({required double fare}) = TripCompleted;
 
-final class TripInProgress extends RideState {
-  const TripInProgress({
-    required this.passengerName,
-    this.destinationLatitude,
-    this.destinationLongitude,
-    this.distanceKm,
-    this.passengerLatitude,
-    this.passengerLongitude,
-  });
+  @Implements<RideFailed>()
+  const factory RideState.error(String message) = RideFlowError;
 
-  final String passengerName;
-  final double? destinationLatitude;
-  final double? destinationLongitude;
-  final double? distanceKm;
-  final double? passengerLatitude;
-  final double? passengerLongitude;
-
-  double? get destLat => destinationLatitude;
-  double? get destLng => destinationLongitude;
-  double? get passengerLat => passengerLatitude;
-  double? get passengerLng => passengerLongitude;
-
-  @override
-  List<Object?> get props => [
-    passengerName,
-    destinationLatitude,
-    destinationLongitude,
-    distanceKm,
-    passengerLatitude,
-    passengerLongitude,
-  ];
-}
-
-final class const TripCompleted({required final double fare})
-    extends RideState {
-  @override
-  List<Object?> get props => [fare];
-}
-
-sealed class const RideFailed(final String message) extends RideState {
-  @override
-  List<Object?> get props => [message];
+  @Implements<RideFailed>()
+  const factory RideState.terminal({
+    required String rideId,
+    required String status,
+    required String message,
+  }) = RideFlowTerminal;
 }
 
 typedef RideFlowState = RideState;
 
-final class const RideFlowInitial() extends Idle;
+sealed class Idle implements RideState {}
 
-final class RideFlowNavigatingToPickup extends DriverEnRoute {
-  const RideFlowNavigatingToPickup({
-    required super.passengerName,
-    super.pickupLatitude,
-    super.pickupLongitude,
-    super.destinationLatitude,
-    super.destinationLongitude,
-  });
+sealed class DriverEnRoute implements RideState {
+  String get passengerName;
+  double? get pickupLatitude;
+  double? get pickupLongitude;
+  double? get destinationLatitude;
+  double? get destinationLongitude;
+  int? get waitTimeSeconds;
 }
 
-final class RideFlowWaitingPassenger extends DriverEnRoute {
-  const RideFlowWaitingPassenger({
-    required super.passengerName,
-    required super.waitTimeSeconds,
-    super.pickupLatitude,
-    super.pickupLongitude,
-    super.destinationLatitude,
-    super.destinationLongitude,
-  });
+sealed class TripInProgress implements RideState {
+  String get passengerName;
+  double? get destinationLatitude;
+  double? get destinationLongitude;
+  double? get distanceKm;
+  double? get passengerLatitude;
+  double? get passengerLongitude;
 }
 
-final class RideFlowInTransit extends TripInProgress {
-  const RideFlowInTransit({
-    required super.passengerName,
-    super.destinationLatitude,
-    super.destinationLongitude,
-    super.distanceKm,
-    super.passengerLatitude,
-    super.passengerLongitude,
-  });
+sealed class RideFailed implements RideState {
+  String get message;
 }
 
-final class RideFlowError extends RideFailed {
-  const RideFlowError(super.message);
-}
-
-final class RideFlowTerminal extends RideFailed {
-  const RideFlowTerminal({
-    required this.rideId,
-    required this.status,
-    required String message,
-  }) : super(message);
-
-  final String rideId;
-  final String status;
-
-  @override
-  List<Object?> get props => [...super.props, rideId, status];
+mixin _NotWaitingAtPickup {
+  int? get waitTimeSeconds => null;
 }
 
 extension RideStatePresentation on RideState {

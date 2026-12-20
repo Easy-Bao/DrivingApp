@@ -5,10 +5,10 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   test('presents every driver ride state through an exhaustive message', () {
     const states = <RideState>[
-      Idle(),
+      RideFlowInitial(),
       SearchingDriver(),
-      DriverEnRoute(passengerName: 'Alex'),
-      TripInProgress(passengerName: 'Alex', distanceKm: 1.2),
+      RideFlowNavigatingToPickup(passengerName: 'Alex'),
+      RideFlowInTransit(passengerName: 'Alex', distanceKm: 1.2),
       TripCompleted(fare: 3.5),
       RideFlowError('Unable to update ride status.'),
     ];
