@@ -5,7 +5,7 @@ void main() {
   test(
     'normalizes coordinate noise while keeping routing options distinct',
     () {
-      final fastest = RouteRequestKey(
+      final fastest = RouteRequestKey.forRequest(
         originLatitude: 7.82420001,
         originLongitude: 123.43500001,
         destinationLatitude: 7.83000001,
@@ -14,7 +14,7 @@ void main() {
         profile: RouteProfile.driving,
         excludePoints: const [],
       );
-      final sameRequest = RouteRequestKey(
+      final sameRequest = RouteRequestKey.forRequest(
         originLatitude: 7.82420002,
         originLongitude: 123.43500002,
         destinationLatitude: 7.83000002,
@@ -23,7 +23,7 @@ void main() {
         profile: RouteProfile.driving,
         excludePoints: const [],
       );
-      final shortest = RouteRequestKey(
+      final shortest = RouteRequestKey.forRequest(
         originLatitude: 7.8242,
         originLongitude: 123.4350,
         destinationLatitude: 7.8300,

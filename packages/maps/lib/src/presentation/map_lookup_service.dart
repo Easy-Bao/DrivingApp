@@ -155,7 +155,7 @@ class MapLookupService._() {
   }) async {
     final nativeService = _requireNativeService();
 
-    final key = RouteRequestKey(
+    final key = RouteRequestKey.forRequest(
       originLatitude: originLatitude,
       originLongitude: originLongitude,
       destinationLatitude: destinationLatitude,

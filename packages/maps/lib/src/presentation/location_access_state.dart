@@ -1,27 +1,16 @@
-import 'package:equatable/equatable.dart';
+import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:maps/src/domain/entities/location_access_state.dart';
 
-sealed class LocationAccessViewState extends Equatable {
-  const LocationAccessViewState();
+part 'location_access_state.freezed.dart';
 
-  @override
-  List<Object?> get props => const [];
-}
+@freezed
+sealed class LocationAccessViewState with _$LocationAccessViewState {
+  const factory LocationAccessViewState.checking() = LocationAccessChecking;
 
-final class LocationAccessChecking extends LocationAccessViewState {
-  const LocationAccessChecking();
-}
+  const factory LocationAccessViewState.ready() = LocationAccessReady;
 
-final class LocationAccessReady extends LocationAccessViewState {
-  const LocationAccessReady();
-}
-
-final class LocationAccessUnavailable extends LocationAccessViewState {
-  const LocationAccessUnavailable({required this.accessState, this.message});
-
-  final LocationAccessState accessState;
-  final String? message;
-
-  @override
-  List<Object?> get props => [accessState, message];
+  const factory LocationAccessViewState.unavailable({
+    required LocationAccessState accessState,
+    String? message,
+  }) = LocationAccessUnavailable;
 }
