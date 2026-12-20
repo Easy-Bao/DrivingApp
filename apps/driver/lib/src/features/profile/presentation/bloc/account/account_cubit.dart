@@ -16,7 +16,7 @@ class AccountCubit({required this._repository}) extends Cubit<AccountState> {
 
   Future<void> load() async {
     if (isClosed || state.isLoading) return;
-    emit(state.copyWith(isLoading: true, isSaving: false, clearError: true));
+    emit(state.copyWith(isLoading: true, isSaving: false, errorMessage: null));
     final sessionGeneration = _sessionGeneration;
 
     try {
@@ -34,7 +34,11 @@ class AccountCubit({required this._repository}) extends Cubit<AccountState> {
           ),
         ),
         (account) => emit(
-          state.copyWith(account: account, isLoading: false, clearError: true),
+          state.copyWith(
+            account: account,
+            isLoading: false,
+            errorMessage: null,
+          ),
         ),
       );
     } catch (error) {
@@ -54,7 +58,7 @@ class AccountCubit({required this._repository}) extends Cubit<AccountState> {
     required String plateNumber,
   }) async {
     if (isClosed || state.isSaving) return false;
-    emit(state.copyWith(isSaving: true, clearError: true));
+    emit(state.copyWith(isSaving: true, errorMessage: null));
     final sessionGeneration = _sessionGeneration;
 
     final result = await _repository.updateAccount(
@@ -77,7 +81,7 @@ class AccountCubit({required this._repository}) extends Cubit<AccountState> {
       },
       (account) {
         emit(
-          state.copyWith(account: account, isSaving: false, clearError: true),
+          state.copyWith(account: account, isSaving: false, errorMessage: null),
         );
         return true;
       },
@@ -86,6 +90,6 @@ class AccountCubit({required this._repository}) extends Cubit<AccountState> {
 
   void dismissError() {
     if (isClosed || state.errorMessage == null) return;
-    emit(state.copyWith(clearError: true));
+    emit(state.copyWith(errorMessage: null));
   }
 }

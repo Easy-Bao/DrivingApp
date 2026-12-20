@@ -1,62 +1,29 @@
 import 'package:driver/src/features/profile/domain/entities/driver_document.dart';
 import 'package:driver/src/features/profile/domain/repositories/document_repository.dart';
-import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:foundation/foundation.dart';
+import 'package:freezed_annotation/freezed_annotation.dart';
+
+part 'document_upload_cubit.freezed.dart';
 
 enum DocumentUploadStatus { idle, uploading, succeeded, failed }
 
-class const DocumentUploadState({
-  this.status = DocumentUploadStatus.idle,
-  this.document,
-  this.message,
-  this.summary = const DriverDocumentSummary(
-    <DriverDocumentType, DriverDocument>{},
-  ),
-  this.isLoadingSummary = false,
-  this.hasLoadedSummary = false,
-  this.summaryMessage,
-}) extends Equatable {
-  final DocumentUploadStatus status;
-  final DriverDocument? document;
-  final String? message;
-  final DriverDocumentSummary summary;
-  final bool isLoadingSummary;
-  final bool hasLoadedSummary;
-  final String? summaryMessage;
+@freezed
+abstract class DocumentUploadState with _$DocumentUploadState {
+  const factory DocumentUploadState({
+    @Default(DocumentUploadStatus.idle) DocumentUploadStatus status,
+    DriverDocument? document,
+    String? message,
+    @Default(DriverDocumentSummary(<DriverDocumentType, DriverDocument>{}))
+    DriverDocumentSummary summary,
+    @Default(false) bool isLoadingSummary,
+    @Default(false) bool hasLoadedSummary,
+    String? summaryMessage,
+  }) = _DocumentUploadState;
+
+  const DocumentUploadState._();
 
   bool get isUploading => status == DocumentUploadStatus.uploading;
-
-  DocumentUploadState copyWith({
-    DocumentUploadStatus? status,
-    DriverDocument? Function()? document,
-    String? Function()? message,
-    DriverDocumentSummary? summary,
-    bool? isLoadingSummary,
-    bool? hasLoadedSummary,
-    String? Function()? summaryMessage,
-  }) => DocumentUploadState(
-    status: status ?? this.status,
-    document: document != null ? document() : this.document,
-    message: message != null ? message() : this.message,
-    summary: summary ?? this.summary,
-    isLoadingSummary: isLoadingSummary ?? this.isLoadingSummary,
-    hasLoadedSummary: hasLoadedSummary ?? this.hasLoadedSummary,
-    summaryMessage: summaryMessage != null
-        ? summaryMessage()
-        : this.summaryMessage,
-  );
-
-  @override
-  List<Object?> get props => [
-    status,
-    document,
-    message,
-    summary,
-    isLoadingSummary,
-    hasLoadedSummary,
-    summaryMessage,
-  ];
 }
 
 class DocumentUploadCubit extends Cubit<DocumentUploadState> {
@@ -68,14 +35,14 @@ class DocumentUploadCubit extends Cubit<DocumentUploadState> {
 
   Future<void> loadSummary() async {
     if (isClosed || state.isLoadingSummary) return;
-    emit(state.copyWith(isLoadingSummary: true, summaryMessage: () => null));
+    emit(state.copyWith(isLoadingSummary: true, summaryMessage: null));
     final result = await repository.fetchSummary();
     if (isClosed) return;
     result.fold(
       (failure) => emit(
         state.copyWith(
           isLoadingSummary: false,
-          summaryMessage: () => ErrorHandler.getErrorMessage(failure),
+          summaryMessage: ErrorHandler.getErrorMessage(failure),
         ),
       ),
       (summary) {
@@ -100,8 +67,8 @@ class DocumentUploadCubit extends Cubit<DocumentUploadState> {
     emit(
       state.copyWith(
         status: DocumentUploadStatus.uploading,
-        document: () => null,
-        message: () => null,
+        document: null,
+        message: null,
       ),
     );
 
@@ -116,7 +83,7 @@ class DocumentUploadCubit extends Cubit<DocumentUploadState> {
         (failure) => emit(
           state.copyWith(
             status: DocumentUploadStatus.failed,
-            message: () => ErrorHandler.getErrorMessage(failure),
+            message: ErrorHandler.getErrorMessage(failure),
           ),
         ),
         (document) {
@@ -124,7 +91,7 @@ class DocumentUploadCubit extends Cubit<DocumentUploadState> {
           emit(
             state.copyWith(
               status: DocumentUploadStatus.succeeded,
-              document: () => document,
+              document: document,
               summary: nextSummary,
             ),
           );
@@ -136,7 +103,7 @@ class DocumentUploadCubit extends Cubit<DocumentUploadState> {
       emit(
         state.copyWith(
           status: DocumentUploadStatus.failed,
-          message: () => ErrorHandler.getErrorMessage(error),
+          message: ErrorHandler.getErrorMessage(error),
         ),
       );
     }
@@ -147,8 +114,8 @@ class DocumentUploadCubit extends Cubit<DocumentUploadState> {
     emit(
       state.copyWith(
         status: DocumentUploadStatus.idle,
-        document: () => null,
-        message: () => null,
+        document: null,
+        message: null,
       ),
     );
   }

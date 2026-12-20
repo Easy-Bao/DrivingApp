@@ -1,29 +1,23 @@
-import 'package:equatable/equatable.dart';
+import 'package:freezed_annotation/freezed_annotation.dart';
 
-class AccountSnapshot extends Equatable {
-  const AccountSnapshot({
-    this.name = '',
-    this.phone = '',
-    this.email = '',
-    this.vehicleType = '',
-    this.plateNumber = '',
-    this.ratingLabel = '—',
-    this.totalTrips = 0,
-    this.completedTrips = 0,
-    this.lifetimeEarnings = 0,
-    this.averageRating = 0,
-  });
+part 'account_snapshot.freezed.dart';
 
-  final String name;
-  final String phone;
-  final String email;
-  final String vehicleType;
-  final String plateNumber;
-  final String ratingLabel;
-  final int totalTrips;
-  final int completedTrips;
-  final double lifetimeEarnings;
-  final double averageRating;
+@freezed
+abstract class AccountSnapshot with _$AccountSnapshot {
+  const factory AccountSnapshot({
+    @Default('') String name,
+    @Default('') String phone,
+    @Default('') String email,
+    @Default('') String vehicleType,
+    @Default('') String plateNumber,
+    @Default('—') String ratingLabel,
+    @Default(0) int totalTrips,
+    @Default(0) int completedTrips,
+    @Default(0) double lifetimeEarnings,
+    @Default(0) double averageRating,
+  }) = _AccountSnapshot;
+
+  const AccountSnapshot._();
 
   String get initials {
     final parts = name
@@ -38,18 +32,4 @@ class AccountSnapshot extends Equatable {
 
   bool get isEmpty =>
       name.trim().isEmpty && phone.trim().isEmpty && email.trim().isEmpty;
-
-  @override
-  List<Object?> get props => [
-    name,
-    phone,
-    email,
-    vehicleType,
-    plateNumber,
-    ratingLabel,
-    totalTrips,
-    completedTrips,
-    lifetimeEarnings,
-    averageRating,
-  ];
 }
