@@ -1,39 +1,23 @@
-import 'package:equatable/equatable.dart';
+import 'package:freezed_annotation/freezed_annotation.dart';
 
-sealed class const ResetPasswordEvent() extends Equatable {
-  @override
-  List<Object?> get props => [];
+part 'reset_password_event.freezed.dart';
+
+@Freezed(toStringOverride: false)
+sealed class ResetPasswordEvent with _$ResetPasswordEvent {
+  const factory ResetPasswordEvent.submitted({
+    required String email,
+    required String code,
+    required String newPassword,
+  }) = ResetPasswordSubmitted;
+
+  const factory ResetPasswordEvent.codeRequested(String email) =
+      ResetPasswordCodeRequested;
+
+  const factory ResetPasswordEvent.codeVerifyRequested({
+    required String email,
+    required String code,
+  }) = ResetPasswordCodeVerifyRequested;
+
+  const factory ResetPasswordEvent.codeVerificationReset() =
+      ResetPasswordCodeVerificationReset;
 }
-
-final class const ResetPasswordSubmitted({
-  required this.email,
-  required this.code,
-  required this.newPassword,
-}) extends ResetPasswordEvent {
-  final String email;
-  final String code;
-  final String newPassword;
-
-  @override
-  List<Object?> get props => [email, code, newPassword];
-}
-
-final class const ResetPasswordCodeRequested(final String email)
-    extends ResetPasswordEvent {
-  @override
-  List<Object?> get props => [email];
-}
-
-final class const ResetPasswordCodeVerifyRequested({
-  required this.email,
-  required this.code,
-}) extends ResetPasswordEvent {
-  final String email;
-  final String code;
-
-  @override
-  List<Object?> get props => [email, code];
-}
-
-final class const ResetPasswordCodeVerificationReset()
-    extends ResetPasswordEvent;

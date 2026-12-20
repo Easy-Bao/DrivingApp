@@ -1,28 +1,17 @@
 part of 'verify_email_bloc.dart';
 
-sealed class const VerifyEmailEvent() extends Equatable {
-  @override
-  List<Object?> get props => [];
-}
+@Freezed(toStringOverride: false)
+sealed class VerifyEmailEvent with _$VerifyEmailEvent {
+  const factory VerifyEmailEvent.timerStarted() = VerifyEmailTimerStarted;
 
-final class const VerifyEmailTimerStarted() extends VerifyEmailEvent;
+  const factory VerifyEmailEvent.timerTicked(int secondsRemaining) =
+      VerifyEmailTimerTicked;
 
-final class const VerifyEmailTimerTicked(final int secondsRemaining)
-    extends VerifyEmailEvent {
-  @override
-  List<Object?> get props => [secondsRemaining];
-}
+  const factory VerifyEmailEvent.submitted({
+    required String email,
+    required String code,
+  }) = VerifyEmailSubmitted;
 
-final class const VerifyEmailSubmitted({
-  required final String email,
-  required final String code,
-}) extends VerifyEmailEvent {
-  @override
-  List<Object?> get props => [email, code];
-}
-
-final class const VerifyEmailResendRequested(final String email)
-    extends VerifyEmailEvent {
-  @override
-  List<Object?> get props => [email];
+  const factory VerifyEmailEvent.resendRequested(String email) =
+      VerifyEmailResendRequested;
 }

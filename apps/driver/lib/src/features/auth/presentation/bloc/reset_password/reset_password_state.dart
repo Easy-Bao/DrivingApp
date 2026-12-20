@@ -1,38 +1,30 @@
-import 'package:equatable/equatable.dart';
+import 'package:freezed_annotation/freezed_annotation.dart';
 
-sealed class const ResetPasswordState() extends Equatable {
-  @override
-  List<Object?> get props => [];
-}
+part 'reset_password_state.freezed.dart';
 
-final class const ResetPasswordInitial() extends ResetPasswordState;
+@freezed
+sealed class ResetPasswordState with _$ResetPasswordState {
+  const factory ResetPasswordState.initial() = ResetPasswordInitial;
 
-final class const ResetPasswordLoading() extends ResetPasswordState;
+  const factory ResetPasswordState.loading() = ResetPasswordLoading;
 
-final class const ResetPasswordSuccess() extends ResetPasswordState;
+  const factory ResetPasswordState.success() = ResetPasswordSuccess;
 
-final class const ResetPasswordFailure(final String errorMessage)
-    extends ResetPasswordState {
-  @override
-  List<Object?> get props => [errorMessage];
-}
+  const factory ResetPasswordState.failure(String errorMessage) =
+      ResetPasswordFailure;
 
-final class const ResetPasswordResending() extends ResetPasswordState;
-final class const ResetPasswordCodeSent() extends ResetPasswordState;
+  const factory ResetPasswordState.resending() = ResetPasswordResending;
 
-final class const ResetPasswordResendFailure(final String errorMessage)
-    extends ResetPasswordState {
-  @override
-  List<Object?> get props => [errorMessage];
-}
+  const factory ResetPasswordState.codeSent() = ResetPasswordCodeSent;
 
-final class const ResetPasswordCodeVerifying() extends ResetPasswordState;
+  const factory ResetPasswordState.resendFailure(String errorMessage) =
+      ResetPasswordResendFailure;
 
-final class const ResetPasswordCodeVerified() extends ResetPasswordState;
+  const factory ResetPasswordState.codeVerifying() = ResetPasswordCodeVerifying;
 
-final class const ResetPasswordCodeVerificationFailure(
-  final String errorMessage,
-) extends ResetPasswordState {
-  @override
-  List<Object?> get props => [errorMessage];
+  const factory ResetPasswordState.codeVerified() = ResetPasswordCodeVerified;
+
+  const factory ResetPasswordState.codeVerificationFailure(
+    String errorMessage,
+  ) = ResetPasswordCodeVerificationFailure;
 }

@@ -1,18 +1,15 @@
-import 'package:equatable/equatable.dart';
+import 'package:freezed_annotation/freezed_annotation.dart';
 
-sealed class const ForgotPasswordState() extends Equatable {
-  @override
-  List<Object?> get props => [];
-}
+part 'forgot_password_state.freezed.dart';
 
-final class const ForgotPasswordInitial() extends ForgotPasswordState;
+@freezed
+sealed class ForgotPasswordState with _$ForgotPasswordState {
+  const factory ForgotPasswordState.initial() = ForgotPasswordInitial;
 
-final class const ForgotPasswordLoading() extends ForgotPasswordState;
+  const factory ForgotPasswordState.loading() = ForgotPasswordLoading;
 
-final class const ForgotPasswordSuccess() extends ForgotPasswordState;
+  const factory ForgotPasswordState.success() = ForgotPasswordSuccess;
 
-final class const ForgotPasswordFailure(final String errorMessage)
-    extends ForgotPasswordState {
-  @override
-  List<Object?> get props => [errorMessage];
+  const factory ForgotPasswordState.failure(String errorMessage) =
+      ForgotPasswordFailure;
 }

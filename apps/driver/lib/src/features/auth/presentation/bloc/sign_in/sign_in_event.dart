@@ -1,21 +1,14 @@
-import 'package:equatable/equatable.dart';
+import 'package:freezed_annotation/freezed_annotation.dart';
 
-sealed class const SignInEvent() extends Equatable {
-  @override
-  List<Object?> get props => [];
+part 'sign_in_event.freezed.dart';
+
+@Freezed(toStringOverride: false)
+sealed class SignInEvent with _$SignInEvent {
+  const factory SignInEvent.submitted({
+    required String email,
+    required String password,
+    @Default(false) bool rememberMe,
+  }) = SignInSubmitted;
+
+  const factory SignInEvent.withGoogleRequested() = SignInWithGoogleRequested;
 }
-
-final class const SignInSubmitted({
-  required this.email,
-  required this.password,
-  this.rememberMe = false,
-}) extends SignInEvent {
-  final String email;
-  final String password;
-  final bool rememberMe;
-
-  @override
-  List<Object?> get props => [email, password, rememberMe];
-}
-
-final class const SignInWithGoogleRequested() extends SignInEvent;

@@ -1,56 +1,45 @@
-import 'package:equatable/equatable.dart';
 import 'package:foundation/foundation.dart';
+import 'package:freezed_annotation/freezed_annotation.dart';
 
-final class const AuthCredentials({
-  required final String driverId,
-  required final String driverName,
-  required final String driverEmail,
-  required final String vehicleType,
-  required final String plateNumber,
-  required final double rating,
-}) extends Equatable {
-  factory fromJson(Map<String, dynamic> json) {
-    return AuthCredentials(
-      driverId: SafeParse.toStringValue(json['driverId'] ?? json['id']),
-      driverName: SafeParse.toStringValue(json['driverName'] ?? json['name']),
-      driverEmail: SafeParse.toStringValue(
-        json['driverEmail'] ?? json['email'],
-      ),
-      vehicleType: SafeParse.toStringValue(
-        json['vehicleType'],
-        'Unknown vehicle',
-      ),
-      plateNumber: SafeParse.toStringValue(
-        json['plateNumber'],
-        'No plate number',
-      ),
-      rating: SafeParse.toDouble(json['rating']),
-    );
-  }
+part 'auth_credentials.freezed.dart';
+part 'auth_credentials.g.dart';
+
+@Freezed(toJson: true, toStringOverride: false)
+abstract class AuthCredentials with _$AuthCredentials {
+  @JsonSerializable(createToJson: true)
+  const factory AuthCredentials({
+    @JsonKey(readValue: _readDriverId, fromJson: _string)
+    required String driverId,
+    @JsonKey(readValue: _readDriverName, fromJson: _string)
+    required String driverName,
+    @JsonKey(readValue: _readDriverEmail, fromJson: _string)
+    required String driverEmail,
+    @JsonKey(fromJson: _vehicleType) required String vehicleType,
+    @JsonKey(fromJson: _plateNumber) required String plateNumber,
+    @JsonKey(fromJson: SafeParse.toDouble) required double rating,
+  }) = _AuthCredentials;
+
+  const AuthCredentials._();
+
+  factory AuthCredentials.fromJson(Map<String, dynamic> json) =>
+      _$AuthCredentialsFromJson(json);
 
   String get accountId => driverId;
-
-  Map<String, dynamic> toJson() {
-    return {
-      'driverId': driverId,
-      'driverName': driverName,
-      'driverEmail': driverEmail,
-      'vehicleType': vehicleType,
-      'plateNumber': plateNumber,
-      'rating': rating,
-    };
-  }
-
-  @override
-  bool get stringify => false;
-
-  @override
-  List<Object?> get props => [
-    driverId,
-    driverName,
-    driverEmail,
-    vehicleType,
-    plateNumber,
-    rating,
-  ];
 }
+
+Object? _readDriverId(Map<dynamic, dynamic> json, String _) =>
+    json['driverId'] ?? json['id'];
+
+Object? _readDriverName(Map<dynamic, dynamic> json, String _) =>
+    json['driverName'] ?? json['name'];
+
+Object? _readDriverEmail(Map<dynamic, dynamic> json, String _) =>
+    json['driverEmail'] ?? json['email'];
+
+String _string(Object? value) => SafeParse.toStringValue(value);
+
+String _vehicleType(Object? value) =>
+    SafeParse.toStringValue(value, 'Unknown vehicle');
+
+String _plateNumber(Object? value) =>
+    SafeParse.toStringValue(value, 'No plate number');

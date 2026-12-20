@@ -3,11 +3,12 @@ import 'dart:async';
 import 'package:bloc_concurrency/bloc_concurrency.dart';
 import 'package:driver/src/features/auth/domain/repositories/auth_repository.dart';
 import 'package:driver/src/features/auth/presentation/validation/auth_form_validator.dart';
-import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:foundation/foundation.dart';
+import 'package:freezed_annotation/freezed_annotation.dart';
 
 part 'verify_email_event.dart';
+part 'verify_email_bloc.freezed.dart';
 part 'verify_email_state.dart';
 
 class VerifyEmailBloc(this._repository)
