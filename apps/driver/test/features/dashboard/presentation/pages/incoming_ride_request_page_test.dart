@@ -73,7 +73,8 @@ void main() {
     when(() => cubit.submitRideOffer(sessionId: 'request', farePesos: 120))
         .thenAnswer((_) => response.future);
     await open(tester);
-    expect(find.text('A passenger chose you'), findsOneWidget);
+    expect(find.text('Request for you'), findsOneWidget);
+    expect(find.text('Fare'), findsOneWidget);
     expect(find.text('Pickup street'), findsOneWidget);
     expect(find.text('Destination street'), findsOneWidget);
     final acceptButton = tester.widget<FilledButton>(
@@ -88,12 +89,12 @@ void main() {
     expect(declineButton.style?.splashFactory, NoSplash.splashFactory);
     await tester.tap(find.text('Accept ride'));
     await tester.pump();
-    expect(find.text('Sending response…'), findsOneWidget);
+    expect(find.text('Accepting…'), findsOneWidget);
     verify(() => cubit.submitRideOffer(sessionId: 'request', farePesos: 120))
         .called(1);
     response.complete(true);
     await tester.pump();
-    expect(find.text('Confirming your trip…'), findsOneWidget);
+    expect(find.text('Waiting for the passenger…'), findsOneWidget);
     expect(find.text('Accept ride'), findsNothing);
     states.add(const DashboardState(isOnline: true));
     await tester.pumpAndSettle();
@@ -141,7 +142,7 @@ void main() {
     await tester.pump();
     expect(find.text('Declining…'), findsOneWidget);
     expect(find.text('Accept ride'), findsOneWidget);
-    expect(find.text('Sending response…'), findsNothing);
+    expect(find.text('Accepting…'), findsNothing);
     decline.complete(false);
     await tester.pumpAndSettle();
     expect(find.text('Unable to respond. Please try again.'), findsOneWidget);
@@ -178,6 +179,8 @@ void main() {
       ),
     );
     await open(tester);
+    expect(find.text('New ride request'), findsOneWidget);
+    expect(find.text('Request for you'), findsNothing);
 
     await tester.tap(find.text('Decline'));
     await tester.pump();
@@ -199,7 +202,7 @@ void main() {
     when(() => cubit.withdrawRideOffer('request'))
         .thenAnswer((_) async => true);
     await open(tester, settle: false);
-    expect(find.text('Confirming your trip…'), findsOneWidget);
+    expect(find.text('Waiting for the passenger…'), findsOneWidget);
 
     await tester.tap(find.text('Withdraw offer'));
     for (var frame = 0; frame < 4; frame++) {

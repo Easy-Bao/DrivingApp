@@ -77,7 +77,7 @@ class const IncomingRequestActionBar({
                       Semantics(
                         liveRegion: true,
                         child: Text(
-                          'Confirming your trip…',
+                          'Waiting for the passenger…',
                           textAlign: TextAlign.center,
                           style: textStyles.titleSmall?.copyWith(
                             color: colorScheme.onSurface,
@@ -114,9 +114,7 @@ class const IncomingRequestActionBar({
                           onPressed: canAccept ? onAccept : null,
                           style: AppQuietInteraction.filledButtonStyle(context),
                           child: Text(
-                            submittingAccept
-                                ? 'Sending response…'
-                                : 'Accept ride',
+                            submittingAccept ? 'Accepting…' : 'Accept ride',
                             textAlign: TextAlign.center,
                           ),
                         ),
