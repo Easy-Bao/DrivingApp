@@ -1,24 +1,13 @@
-import 'package:equatable/equatable.dart';
+import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:passenger/src/features/auth/domain/entities/auth_credentials.dart';
 
-sealed class SignUpResult extends Equatable {
-  const SignUpResult();
-}
+part 'sign_up_result.freezed.dart';
 
-final class SignUpVerificationRequired extends SignUpResult {
-  const SignUpVerificationRequired({required this.email});
+@Freezed(toStringOverride: false)
+sealed class SignUpResult with _$SignUpResult {
+  const factory SignUpResult.verificationRequired({required String email}) =
+      SignUpVerificationRequired;
 
-  final String email;
-
-  @override
-  List<Object?> get props => [email];
-}
-
-final class SignUpAuthenticated extends SignUpResult {
-  const SignUpAuthenticated(this.credentials);
-
-  final AuthCredentials credentials;
-
-  @override
-  List<Object?> get props => [credentials];
+  const factory SignUpResult.authenticated(AuthCredentials credentials) =
+      SignUpAuthenticated;
 }

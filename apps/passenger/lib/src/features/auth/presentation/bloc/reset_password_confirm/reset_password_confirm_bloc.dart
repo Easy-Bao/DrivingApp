@@ -1,10 +1,11 @@
 import 'package:bloc_concurrency/bloc_concurrency.dart';
-import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:passenger/src/features/auth/domain/repositories/auth_repository.dart';
 import 'package:passenger/src/features/auth/presentation/validation/auth_failure_message.dart';
 import 'package:passenger/src/features/auth/presentation/validation/auth_form_validator.dart';
 
+part 'reset_password_confirm_bloc.freezed.dart';
 part 'reset_password_confirm_event.dart';
 part 'reset_password_confirm_state.dart';
 

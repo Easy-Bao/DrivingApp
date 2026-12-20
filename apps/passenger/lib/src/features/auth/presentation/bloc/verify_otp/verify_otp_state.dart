@@ -1,59 +1,40 @@
 part of 'verify_otp_bloc.dart';
 
-sealed class VerifyOtpState extends Equatable {
-  const VerifyOtpState({required this.secondsRemaining});
+@freezed
+sealed class VerifyOtpState with _$VerifyOtpState {
+  const factory VerifyOtpState.initial({@Default(60) int secondsRemaining}) =
+      VerifyOtpInitial;
 
-  final int secondsRemaining;
+  const factory VerifyOtpState.timerTicking(int secondsRemaining) =
+      VerifyOtpTimerTicking;
+
+  const factory VerifyOtpState.timerExpired({
+    @Default(0) int secondsRemaining,
+  }) = VerifyOtpTimerExpired;
+
+  const factory VerifyOtpState.loading({@Default(0) int secondsRemaining}) =
+      VerifyOtpLoading;
+
+  const factory VerifyOtpState.success({@Default(0) int secondsRemaining}) =
+      VerifyOtpSuccess;
+
+  const factory VerifyOtpState.failure(
+    String errorMessage, {
+    @Default(0) int secondsRemaining,
+  }) = VerifyOtpFailure;
+
+  const factory VerifyOtpState.resending({@Default(0) int secondsRemaining}) =
+      VerifyOtpResending;
+
+  const factory VerifyOtpState.resent({@Default(0) int secondsRemaining}) =
+      VerifyOtpResent;
+
+  const factory VerifyOtpState.resendFailure(
+    String errorMessage, {
+    @Default(0) int secondsRemaining,
+  }) = VerifyOtpResendFailure;
+
+  const VerifyOtpState._();
 
   bool get canResend => secondsRemaining <= 0;
-
-  @override
-  List<Object?> get props => [secondsRemaining];
-}
-
-final class VerifyOtpInitial extends VerifyOtpState {
-  const VerifyOtpInitial({super.secondsRemaining = 60});
-}
-
-final class VerifyOtpTimerTicking extends VerifyOtpState {
-  const VerifyOtpTimerTicking(int secondsRemaining)
-    : super(secondsRemaining: secondsRemaining);
-}
-
-final class VerifyOtpTimerExpired extends VerifyOtpState {
-  const VerifyOtpTimerExpired() : super(secondsRemaining: 0);
-}
-
-final class VerifyOtpLoading extends VerifyOtpState {
-  const VerifyOtpLoading({super.secondsRemaining = 0});
-}
-
-final class VerifyOtpSuccess extends VerifyOtpState {
-  const VerifyOtpSuccess({super.secondsRemaining = 0});
-}
-
-final class VerifyOtpFailure extends VerifyOtpState {
-  const VerifyOtpFailure(this.errorMessage, {super.secondsRemaining = 0});
-
-  final String errorMessage;
-
-  @override
-  List<Object?> get props => [errorMessage, secondsRemaining];
-}
-
-final class VerifyOtpResending extends VerifyOtpState {
-  const VerifyOtpResending({super.secondsRemaining = 0});
-}
-
-final class VerifyOtpResent extends VerifyOtpState {
-  const VerifyOtpResent({super.secondsRemaining = 0});
-}
-
-final class VerifyOtpResendFailure extends VerifyOtpState {
-  const VerifyOtpResendFailure(this.errorMessage, {super.secondsRemaining = 0});
-
-  final String errorMessage;
-
-  @override
-  List<Object?> get props => [errorMessage, secondsRemaining];
 }

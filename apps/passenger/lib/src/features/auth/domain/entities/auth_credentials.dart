@@ -1,52 +1,45 @@
-import 'package:equatable/equatable.dart';
+import 'package:freezed_annotation/freezed_annotation.dart';
 
-final class const AuthCredentials({
-  required final String passengerId,
-  required final String passengerName,
-  required final String passengerEmail,
-  required final String passengerPhone,
-  required final String token,
-  final String refreshToken = '',
-  final bool needsVerification = false,
-}) extends Equatable {
-  factory fromJson(Map<String, dynamic> json) {
-    return AuthCredentials(
-      passengerId:
-          json['passengerId']?.toString() ?? json['id']?.toString() ?? '',
-      passengerName:
-          json['passengerName'] as String? ?? json['name'] as String? ?? '',
-      passengerEmail:
-          json['passengerEmail'] as String? ?? json['email'] as String? ?? '',
-      passengerPhone:
-          json['passengerPhone'] as String? ?? json['phone'] as String? ?? '',
-      token: json['token'] as String? ?? '',
-      refreshToken: json['refreshToken'] as String? ?? '',
-      needsVerification: json['needsVerification'] as bool? ?? false,
-    );
-  }
+part 'auth_credentials.freezed.dart';
+part 'auth_credentials.g.dart';
+
+@Freezed(toJson: true, toStringOverride: false)
+abstract class AuthCredentials with _$AuthCredentials {
+  @JsonSerializable(createToJson: true)
+  const factory AuthCredentials({
+    @JsonKey(readValue: _readPassengerId, fromJson: _identifier)
+    required String passengerId,
+    @JsonKey(readValue: _readPassengerName, fromJson: _text)
+    required String passengerName,
+    @JsonKey(readValue: _readPassengerEmail, fromJson: _text)
+    required String passengerEmail,
+    @JsonKey(readValue: _readPassengerPhone, fromJson: _text)
+    required String passengerPhone,
+    @JsonKey(fromJson: _text) required String token,
+    @Default('') String refreshToken,
+    @Default(false) bool needsVerification,
+  }) = _AuthCredentials;
+
+  const AuthCredentials._();
+
+  factory AuthCredentials.fromJson(Map<String, dynamic> json) =>
+      _$AuthCredentialsFromJson(json);
 
   String get accountId => passengerId;
-
-  Map<String, dynamic> toJson() {
-    return {
-      'passengerId': passengerId,
-      'passengerName': passengerName,
-      'passengerEmail': passengerEmail,
-      'passengerPhone': passengerPhone,
-      'token': token,
-      'refreshToken': refreshToken,
-      'needsVerification': needsVerification,
-    };
-  }
-
-  @override
-  List<Object?> get props => [
-    passengerId,
-    passengerName,
-    passengerEmail,
-    passengerPhone,
-    token,
-    refreshToken,
-    needsVerification,
-  ];
 }
+
+Object? _readPassengerId(Map<dynamic, dynamic> json, String _) =>
+    json['passengerId'] ?? json['id'];
+
+Object? _readPassengerName(Map<dynamic, dynamic> json, String _) =>
+    json['passengerName'] ?? json['name'];
+
+Object? _readPassengerEmail(Map<dynamic, dynamic> json, String _) =>
+    json['passengerEmail'] ?? json['email'];
+
+Object? _readPassengerPhone(Map<dynamic, dynamic> json, String _) =>
+    json['passengerPhone'] ?? json['phone'];
+
+String _identifier(Object? value) => value?.toString() ?? '';
+
+String _text(Object? value) => value as String? ?? '';
