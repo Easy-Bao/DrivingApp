@@ -163,6 +163,7 @@ func TestRateLimiterClassifiesEveryWorkload(t *testing.T) {
 		Connection:     44,
 		Telemetry:      55,
 		Mutation:       66,
+		Upload:         88,
 		Read:           77,
 		Window:         time.Minute,
 	}
@@ -177,7 +178,7 @@ func TestRateLimiterClassifiesEveryWorkload(t *testing.T) {
 		{name: "refresh", policy: RouteRefresh, method: http.MethodPost, limit: "12"},
 		{name: "location", policy: RouteLocationQuery, method: http.MethodGet, limit: "22"},
 		{name: "fare", policy: RouteFareQuery, method: http.MethodPost, limit: "33"},
-		{name: "document upload", policy: RouteDocumentUpload, method: http.MethodPost, limit: "66"},
+		{name: "document upload", policy: RouteDocumentUpload, method: http.MethodPost, limit: "88"},
 		{name: "online presence", policy: RouteOnlinePresence, method: http.MethodPost, limit: "66"},
 		{name: "connection", policy: RouteRealtimeConnection, method: http.MethodGet, limit: "44"},
 		{name: "telemetry", policy: RouteTelemetry, method: http.MethodPost, limit: "55"},

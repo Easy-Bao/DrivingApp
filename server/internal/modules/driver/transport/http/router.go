@@ -52,22 +52,18 @@ func (router *Router) RegisterRoutes(mux chi.Router) {
 	withPolicy(middleware.RouteDocumentUpload, driverOnly).Post(canonicalPath+"/{type}", router.handler.UploadMultipart)
 	withPolicy(middleware.RouteRead, driverOnly).Get(canonicalPath+"/status", router.handler.Status)
 	withPolicy(middleware.RouteRead, driverOnly).Get(canonicalPath+"/{id}/content", router.handler.DriverContent)
-	mux.With(
-		router.routeSecurity.Middleware(middleware.RouteDocumentUpload),
-		authenticate,
+	withPolicy(
+		middleware.RouteDocumentUpload,
 		driverOnly,
-		middleware.ExtendUploadDeadline,
 		middleware.Deprecation(canonicalPath),
 	).Post(legacyPath, router.handler.Upload)
-	mux.With(
-		router.routeSecurity.Middleware(middleware.RouteRead),
-		authenticate,
+	withPolicy(
+		middleware.RouteRead,
 		driverOnly,
 		middleware.Deprecation(canonicalPath+"/status"),
 	).Get(legacyPath+"/status", router.handler.Status)
-	mux.With(
-		router.routeSecurity.Middleware(middleware.RouteRead),
-		authenticate,
+	withPolicy(
+		middleware.RouteRead,
 		driverOnly,
 		middleware.DeprecationPrefix(legacyPath+"/", canonicalPath+"/"),
 	).Get(legacyPath+"/{id}/content", router.handler.DriverContent)
@@ -75,9 +71,10 @@ func (router *Router) RegisterRoutes(mux chi.Router) {
 		return middleware.Audit(router.audit, router.logger, action, targetType)(handler)
 	}
 	withPolicy(middleware.RouteRead, adminOnly).Get(api.V1Prefix+"/admin/documents", router.handler.ReviewQueue)
-	withPolicy(middleware.RouteRead, adminOnly).Get(
+	withPolicy(middleware.RouteRead, adminOnly).Method(
+		http.MethodGet,
 		api.V1Prefix+"/admin/documents/{id}/content",
-		router.handler.AdminContent,
+		audited("document.viewed", "document", router.handler.AdminContent),
 	)
 	withPolicy(middleware.RouteCommand, adminOnly).Method(
 		http.MethodPatch,
