@@ -131,6 +131,7 @@ type Querier interface {
 	ListAdminDriverEarnings(ctx context.Context, rowLimit int32) ([]ListAdminDriverEarningsRow, error)
 	ListAdminDrivers(ctx context.Context, arg ListAdminDriversParams) ([]ListAdminDriversRow, error)
 	ListAdminEmergencyStops(ctx context.Context, rowLimit int32) ([]ListAdminEmergencyStopsRow, error)
+	ListAdminLostItemReports(ctx context.Context, rowLimit int32) ([]ListAdminLostItemReportsRow, error)
 	ListAdminOperators(ctx context.Context, rowLimit int32) ([]ListAdminOperatorsRow, error)
 	ListAdminOverviewBuckets(ctx context.Context, arg ListAdminOverviewBucketsParams) ([]ListAdminOverviewBucketsRow, error)
 	ListAdminReviews(ctx context.Context, arg ListAdminReviewsParams) ([]ListAdminReviewsRow, error)

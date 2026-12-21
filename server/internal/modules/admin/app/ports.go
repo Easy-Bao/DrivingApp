@@ -27,4 +27,5 @@ type Store interface {
 	ReviewStore
 	ReportStore
 	AdminSetupStore
+	LostItemStore
 }
