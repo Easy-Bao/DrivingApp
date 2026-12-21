@@ -1,0 +1,151 @@
+import 'package:design_system/design_system.dart';
+import 'package:driver/src/features/profile/domain/entities/driver_document.dart';
+import 'package:material_ui/material_ui.dart';
+
+class const DocumentChecklist({
+  super.key,
+  required this.summary,
+  required this.onOpen,
+}) extends StatelessWidget {
+  final DriverDocumentSummary summary;
+  final ValueChanged<DriverDocumentType>? onOpen;
+
+  static String keyFor(DriverDocumentType type) => switch (type) {
+    DriverDocumentType.driverLicense => 'driver-document-type-license',
+    DriverDocumentType.vehicleRegistration =>
+      'driver-document-type-registration',
+    DriverDocumentType.facePhoto => 'driver-document-type-face-photo',
+  };
+
+  @override
+  Widget build(BuildContext context) => AppSurfaceCard(
+    padding: EdgeInsets.zero,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final (index, type) in DriverDocumentType.values.indexed) ...[
+          if (index > 0)
+            Divider(height: 1, color: context.colorScheme.outlineVariant),
+          _DocumentRow(
+            key: ValueKey<String>(keyFor(type)),
+            type: type,
+            document: summary.latest[type],
+            onTap: onOpen == null ? null : () => onOpen!(type),
+          ),
+        ],
+      ],
+    ),
+  );
+}
+
+class const _DocumentRow({
+  super.key,
+  required this.type,
+  required this.document,
+  required this.onTap,
+}) extends StatelessWidget {
+  final DriverDocumentType type;
+  final DriverDocument? document;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colorScheme;
+    final semantic = context.semanticColors;
+    final status = document?.status ?? DriverDocumentStatus.missing;
+    final isExpired = document?.isExpired ?? false;
+    final daysLeft = document?.daysUntilExpiry();
+    final (icon, color, detail) = switch (status) {
+      DriverDocumentStatus.missing => (
+        AppIcons.circleEmpty,
+        colors.onSurfaceVariant,
+        status.label,
+      ),
+      DriverDocumentStatus.pending => (
+        AppIcons.clock,
+        semantic.info,
+        status.label,
+      ),
+      DriverDocumentStatus.rejected => (
+        AppIcons.alertCircle,
+        colors.error,
+        status.label,
+      ),
+      DriverDocumentStatus.approved when isExpired => (
+        AppIcons.alertCircle,
+        colors.error,
+        'Expired ${document?.expiresOn}',
+      ),
+      DriverDocumentStatus.approved => (
+        AppIcons.checkCircle,
+        semantic.success,
+        daysLeft == null
+            ? status.label
+            : 'Approved until ${document?.expiresOn}',
+      ),
+    };
+    final reason = status == DriverDocumentStatus.rejected
+        ? document?.rejectionReason ?? ''
+        : '';
+
+    return Semantics(
+      button: true,
+      enabled: onTap != null,
+      label: [type.label, detail, if (reason.isNotEmpty) reason].join(', '),
+      excludeSemantics: true,
+      onTap: onTap,
+      child: InkWell(
+        onTap: onTap,
+        enableFeedback: false,
+        splashFactory: NoSplash.splashFactory,
+        highlightColor: Colors.transparent,
+        hoverColor: Colors.transparent,
+        overlayColor: AppQuietInteraction.focusOverlay(colors.primary),
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.lg),
+          child: Row(
+            children: [
+              AppIcon(icon, size: 22, color: color),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      type.label,
+                      style: context.textStyles.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      detail,
+                      style: context.textStyles.bodySmall?.copyWith(
+                        color: color,
+                      ),
+                    ),
+                    if (reason.isNotEmpty) ...[
+                      const SizedBox(height: AppSpacing.xs),
+                      Text(
+                        reason,
+                        style: context.textStyles.bodySmall?.copyWith(
+                          color: colors.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              AppIcon(
+                AppIcons.chevronRight,
+                size: 18,
+                color: colors.onSurfaceVariant,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

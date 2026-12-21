@@ -76,6 +76,13 @@ class _VehicleInformationPageState extends State<VehicleInformationPage> {
       setState(() => _validationError = 'Enter your plate number.');
       return;
     }
+    if (!isValidPlateNumber(plateNumber)) {
+      setState(
+        () => _validationError =
+            'Enter the plate number as shown on your vehicle.',
+      );
+      return;
+    }
     if (!_hasChanges) return;
     final vehicleChanged =
         vehicleType != _initialVehicleType ||

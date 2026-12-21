@@ -76,17 +76,28 @@ WHERE account.id = sqlc.arg(driver_id)
   AND (
       SELECT count(*)
       FROM (
-          SELECT DISTINCT ON (document.document_type) document.status
+          SELECT DISTINCT ON (document.document_type) document.status, document.expires_on
           FROM driver_documents AS document
           WHERE document.driver_id = sqlc.arg(driver_id)
             AND document.document_type = ANY(sqlc.arg(required_types)::text[])
           ORDER BY document.document_type, document.created_at DESC, document.id DESC
       ) AS latest
       WHERE latest.status = 'approved'
+        AND (latest.expires_on IS NULL OR latest.expires_on >= CURRENT_DATE)
   ) = cardinality(sqlc.arg(required_types)::text[]);
 
 -- name: LockDriverDocumentUploads :exec
 SELECT pg_advisory_xact_lock(hashtext('driver-document-upload'), sqlc.arg('driver_id')::int);
+
+-- name: DriverDocumentReusedAcrossTypes :one
+SELECT EXISTS (
+    SELECT 1
+    FROM driver_documents
+    WHERE driver_id = sqlc.arg(driver_id)
+      AND document_type <> sqlc.arg(document_type)
+      AND checksum_sha256 = sqlc.arg(checksum_sha256)
+      AND status <> 'rejected'
+);
 
 -- name: DeletePendingDriverDocumentsOfType :many
 DELETE FROM driver_documents

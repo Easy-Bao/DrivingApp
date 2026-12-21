@@ -289,6 +289,8 @@ func TestProfileUpdateValidatesBlankNameAndVehicleFields(t *testing.T) {
 		`{"name":"   "}`,
 		`{"vehicle_type":"   "}`,
 		`{"plate_number":"   "}`,
+		`{"vehicle_type":"Sedan"}`,
+		`{"plate_number":"ABC<1234>"}`,
 	} {
 		req := httptest.NewRequest(http.MethodPatch, "/users/me", strings.NewReader(body))
 		req.Header.Set("Authorization", "Bearer "+token)

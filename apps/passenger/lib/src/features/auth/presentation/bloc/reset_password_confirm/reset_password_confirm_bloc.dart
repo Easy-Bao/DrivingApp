@@ -106,7 +106,7 @@ class ResetPasswordConfirmBloc(this._authRepository)
     final normalizedCode = event.code.trim();
     final validationError =
         authFormValidator.verificationCode(normalizedCode) ??
-        authFormValidator.password(newPassword);
+        authFormValidator.newPassword(newPassword, personal: [normalizedEmail]);
     if (validationError != null) {
       emit(ResetPasswordConfirmFailure(validationError));
       return;

@@ -100,6 +100,30 @@ func (q *Queries) DeletePendingDriverDocumentsOfType(ctx context.Context, arg De
 	return items, nil
 }
 
+const driverDocumentReusedAcrossTypes = `-- name: DriverDocumentReusedAcrossTypes :one
+SELECT EXISTS (
+    SELECT 1
+    FROM driver_documents
+    WHERE driver_id = $1
+      AND document_type <> $2
+      AND checksum_sha256 = $3
+      AND status <> 'rejected'
+)
+`
+
+type DriverDocumentReusedAcrossTypesParams struct {
+	DriverID       int32  `db:"driver_id"`
+	DocumentType   string `db:"document_type"`
+	ChecksumSha256 string `db:"checksum_sha256"`
+}
+
+func (q *Queries) DriverDocumentReusedAcrossTypes(ctx context.Context, arg DriverDocumentReusedAcrossTypesParams) (bool, error) {
+	row := q.db.QueryRow(ctx, driverDocumentReusedAcrossTypes, arg.DriverID, arg.DocumentType, arg.ChecksumSha256)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
 const getDriverDocumentByID = `-- name: GetDriverDocumentByID :one
 SELECT id, driver_id, document_type, storage_key, status, content_type,
     size_bytes, checksum_sha256, created_at, reviewed_at, reviewed_by,
@@ -311,13 +335,14 @@ WHERE account.id = $1
   AND (
       SELECT count(*)
       FROM (
-          SELECT DISTINCT ON (document.document_type) document.status
+          SELECT DISTINCT ON (document.document_type) document.status, document.expires_on
           FROM driver_documents AS document
           WHERE document.driver_id = $1
             AND document.document_type = ANY($2::text[])
           ORDER BY document.document_type, document.created_at DESC, document.id DESC
       ) AS latest
       WHERE latest.status = 'approved'
+        AND (latest.expires_on IS NULL OR latest.expires_on >= CURRENT_DATE)
   ) = cardinality($2::text[])
 `
 

@@ -113,7 +113,10 @@ class _SignupPageContentState extends State<_SignupPageContent> {
       _nameError = authFormValidator.name(name);
       _phoneError = authFormValidator.phone(rawPhone);
       _emailError = authFormValidator.email(email);
-      _passwordError = authFormValidator.password(password);
+      _passwordError = authFormValidator.newPassword(
+        password,
+        personal: [name, email, normalizePhMobileNumber(rawPhone)],
+      );
     });
 
     if (_nameError != null ||

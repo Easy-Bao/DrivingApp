@@ -62,6 +62,7 @@ type Querier interface {
 	DeleteUnverifiedDriver(ctx context.Context, id int32) (int64, error)
 	DeleteUserNotifications(ctx context.Context, userID int32) error
 	DeleteUserPushDevice(ctx context.Context, arg DeleteUserPushDeviceParams) error
+	DriverDocumentReusedAcrossTypes(ctx context.Context, arg DriverDocumentReusedAcrossTypesParams) (bool, error)
 	DriverHasUploadedDocuments(ctx context.Context, driverID int32) (bool, error)
 	DriverWalletBalance(ctx context.Context, driverID int32) (int64, error)
 	EmergencyStopExists(ctx context.Context, eventID int64) (bool, error)

@@ -45,7 +45,14 @@ class SignUpCubit extends Cubit<SignUpState> {
         authFormValidator.name(name) ??
         authFormValidator.email(normalizedEmail) ??
         authFormValidator.phone(normalizedPhone) ??
-        authFormValidator.newPassword(password) ??
+        authFormValidator.newPassword(
+          password,
+          personal: [
+            name,
+            normalizedEmail,
+            normalizePhMobileNumber(normalizedPhone),
+          ],
+        ) ??
         authFormValidator.vehicleType(vehicleType) ??
         authFormValidator.plateNumber(plateNumber);
     if (validationError != null) {

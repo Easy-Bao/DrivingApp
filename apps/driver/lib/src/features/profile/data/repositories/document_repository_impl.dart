@@ -41,6 +41,20 @@ final class DocumentRepositoryImpl implements DocumentRepository {
           ),
         );
       }
+      if (statusCode == 409) {
+        return const Err(
+          ValidationFailure(
+            'This photo was already sent for another document. Take a new one.',
+          ),
+        );
+      }
+      if (statusCode == 422) {
+        return const Err(
+          ValidationFailure(
+            'The photo is cut off or too small to read. Take it again.',
+          ),
+        );
+      }
       return Err(
         FailureMapper.fromException(
           error,

@@ -28,6 +28,7 @@ type RateLimitConfig struct {
 	Connection     int64
 	Telemetry      int64
 	Mutation       int64
+	Upload         int64
 	Read           int64
 	Guest          int64
 	Window         time.Duration
@@ -42,6 +43,7 @@ func DefaultRateLimitConfig() RateLimitConfig {
 		Connection:     30,
 		Telemetry:      600,
 		Mutation:       120,
+		Upload:         20,
 		Read:           300,
 		Guest:          10,
 		Window:         time.Minute,
@@ -222,7 +224,9 @@ func (limiter *RateLimiter) policy(routePolicy RoutePolicy) (rateLimitPolicy, bo
 		return rateLimitPolicy{scope: "connection", limit: limiter.config.Connection, failClosed: true}, true
 	case RouteTelemetry:
 		return rateLimitPolicy{scope: "telemetry", limit: limiter.config.Telemetry}, true
-	case RouteCommand, RouteDocumentUpload, RouteOnlinePresence:
+	case RouteDocumentUpload:
+		return rateLimitPolicy{scope: "upload", limit: limiter.config.Upload}, true
+	case RouteCommand, RouteOnlinePresence:
 		return rateLimitPolicy{scope: "mutation", limit: limiter.config.Mutation}, true
 	case RouteRead:
 		return rateLimitPolicy{scope: "read", limit: limiter.config.Read}, true
@@ -240,6 +244,7 @@ func normalizedRateLimitConfig(config RateLimitConfig) RateLimitConfig {
 	config.Connection = positiveOrDefault(config.Connection, defaults.Connection)
 	config.Telemetry = positiveOrDefault(config.Telemetry, defaults.Telemetry)
 	config.Mutation = positiveOrDefault(config.Mutation, defaults.Mutation)
+	config.Upload = positiveOrDefault(config.Upload, defaults.Upload)
 	config.Read = positiveOrDefault(config.Read, defaults.Read)
 	config.Guest = positiveOrDefault(config.Guest, defaults.Guest)
 	config.Window = positiveOrDefault(config.Window, defaults.Window)

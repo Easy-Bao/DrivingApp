@@ -113,22 +113,21 @@ func (service *GoogleSignInService) createAccount(
 	identity domain.GoogleIdentity,
 	input GoogleSignInInput,
 ) (GoogleSignInResult, error) {
-	name := strings.TrimSpace(input.Name)
-	if name == "" {
+	name := input.Name
+	if strings.TrimSpace(name) == "" {
 		name = identity.Name
 	}
-	phone := strings.TrimSpace(input.Phone)
-	vehicleType := strings.TrimSpace(input.VehicleType)
-	plateNumber := strings.TrimSpace(input.PlateNumber)
-	invalidName := name == "" || len([]rune(name)) > 100
-	invalidPhone := !_e164Phone.MatchString(phone)
-	invalidVehicle := input.Role == domain.Driver &&
-		(vehicleType == "" || len([]rune(vehicleType)) > 80 || plateNumber == "" || len([]rune(plateNumber)) > 32)
-	if invalidName || invalidPhone || invalidVehicle {
+	details, valid := normalizeAccountDetails(accountDetails{
+		Name:        name,
+		Phone:       input.Phone,
+		VehicleType: input.VehicleType,
+		PlateNumber: input.PlateNumber,
+	}, input.Role)
+	if !valid {
 		return GoogleSignInResult{}, domain.ErrInvalidProfile
 	}
 	if checker, ok := service.users.(RegistrationAvailabilityChecker); ok {
-		taken, err := checker.PhoneTakenByAnotherUser(ctx, phone, 0)
+		taken, err := checker.PhoneTakenByAnotherUser(ctx, details.Phone, 0)
 		if err != nil {
 			return GoogleSignInResult{}, fmt.Errorf("check google account phone: %w", err)
 		}
@@ -138,14 +137,14 @@ func (service *GoogleSignInService) createAccount(
 	}
 	account := domain.User{
 		Email:      email,
-		Phone:      phone,
-		Name:       name,
+		Phone:      details.Phone,
+		Name:       details.Name,
 		Role:       input.Role,
 		IsVerified: input.Role == domain.Passenger,
 	}
 	if input.Role == domain.Driver {
-		account.VehicleType = vehicleType
-		account.PlateNumber = plateNumber
+		account.VehicleType = details.VehicleType
+		account.PlateNumber = details.PlateNumber
 	}
 	refreshToken, session, err := NewRefreshSession(0, time.Now().UTC())
 	if err != nil {

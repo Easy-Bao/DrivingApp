@@ -144,8 +144,8 @@ func TestRoleSpecificRegistrationRoutesRemainCompatibleAliases(t *testing.T) {
 		{
 			name:          "driver",
 			legacyPath:    "/api/v1/auth/driver/register",
-			canonicalBody: `{"email":"driver@example.test","phone":"+639171234568","name":"Driver","password":"secret123","vehicle_type":"Sedan","plate_number":"ABC-1234","role":"driver"}`,
-			legacyBody:    `{"email":"driver@example.test","phone":"+639171234568","name":"Driver","password":"secret123","vehicle_type":"Sedan","plate_number":"ABC-1234"}`,
+			canonicalBody: `{"email":"driver@example.test","phone":"+639171234568","name":"Driver","password":"secret123","vehicle_type":"Tricycle","plate_number":"ABC-1234","role":"driver"}`,
+			legacyBody:    `{"email":"driver@example.test","phone":"+639171234568","name":"Driver","password":"secret123","vehicle_type":"Tricycle","plate_number":"ABC-1234"}`,
 		},
 	}
 

@@ -15,7 +15,7 @@ var (
 	ErrEmailChangeStale            = errors.New("email change request is no longer valid")
 	ErrPasswordResetStale          = errors.New("password reset request is no longer valid")
 	ErrCurrentPasswordIncorrect    = errors.New("current password is incorrect")
-	ErrWeakPassword                = errors.New("password must be 8 to 72 bytes")
+	ErrWeakPassword                = errors.New("password must be 8 to 72 bytes and hard to guess")
 	ErrPasswordUnchanged           = errors.New("new password matches the current one")
 	ErrAccountBusy                 = errors.New("account has a ride or request in progress")
 	ErrWalletNotSettled            = errors.New("driver wallet balance is not zero")

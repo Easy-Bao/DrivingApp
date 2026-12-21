@@ -1,9 +1,15 @@
 package app_test
 
 import (
+	"bytes"
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"fmt"
+	"image"
+	"image/png"
+	"net/http"
 	"testing"
 	"time"
 
@@ -445,6 +451,68 @@ func TestFacePhotoUploadMustBeAPicture(t *testing.T) {
 	}
 	if len(storage.objects) != 0 {
 		t.Fatal("a rejected face photo must not be stored")
+	}
+}
+
+func testPhoto(t *testing.T, side int) []byte {
+	t.Helper()
+	var buffer bytes.Buffer
+	if err := png.Encode(&buffer, image.NewGray(image.Rect(0, 0, side, side))); err != nil {
+		t.Fatal(err)
+	}
+	return buffer.Bytes()
+}
+
+func TestPhotoUploadsAreStoredWithoutHiddenData(t *testing.T) {
+	storage := newDocumentStorageFake()
+	service := newDocumentService(
+		newDocumentRepositoryFake(),
+		storage,
+		documentapp.WithContentTypeDetector(http.DetectContentType),
+	)
+	picture := testPhoto(t, 480)
+
+	document, err := service.Upload(t.Context(), 3, "face_photo", "image/png", append(bytes.Clone(picture), "hidden"...))
+	if err != nil {
+		t.Fatal(err)
+	}
+	checksum := sha256.Sum256(picture)
+	if !bytes.Equal(storage.objects[document.StorageKey], picture) ||
+		document.SizeBytes != int64(len(picture)) || document.ChecksumSHA256 != hex.EncodeToString(checksum[:]) {
+		t.Fatalf("stored document = %#v, want only the picture", document)
+	}
+}
+
+func TestUnreadablePhotosNeverReachStorage(t *testing.T) {
+	storage := newDocumentStorageFake()
+	service := newDocumentService(
+		newDocumentRepositoryFake(),
+		storage,
+		documentapp.WithContentTypeDetector(http.DetectContentType),
+	)
+	picture := testPhoto(t, 480)
+	for name, content := range map[string][]byte{
+		"cut off": picture[:len(picture)-20], "too small": testPhoto(t, 200), "signature only": picture[:8],
+	} {
+		_, err := service.Upload(t.Context(), 3, "driver_license", "image/png", content)
+		if !errors.Is(err, domain.ErrUnreadablePhoto) {
+			t.Errorf("%s: error = %v, want an unreadable photo", name, err)
+		}
+	}
+	if len(storage.objects) != 0 {
+		t.Fatal("an unreadable photo reached private storage")
+	}
+}
+
+func TestReusedPhotoIsRemovedFromStorage(t *testing.T) {
+	repository := newDocumentRepositoryFake()
+	repository.createErr = domain.ErrDocumentReused
+	storage := newDocumentStorageFake()
+	service := newDocumentService(repository, storage, documentapp.WithContentTypeDetector(http.DetectContentType))
+
+	_, err := service.Upload(t.Context(), 3, "face_photo", "image/png", testPhoto(t, 480))
+	if !errors.Is(err, domain.ErrDocumentReused) || len(storage.objects) != 0 {
+		t.Fatalf("error = %v, stored files = %d", err, len(storage.objects))
 	}
 }
 

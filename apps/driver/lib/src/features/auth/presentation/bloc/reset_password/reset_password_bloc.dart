@@ -107,7 +107,7 @@ class ResetPasswordBloc(this._authRepository)
     final code = event.code.trim();
     final validationError =
         authFormValidator.verificationCode(code) ??
-        authFormValidator.newPassword(event.newPassword);
+        authFormValidator.newPassword(event.newPassword, personal: [email]);
     if (email.isEmpty || validationError != null) {
       emit(
         ResetPasswordFailure(

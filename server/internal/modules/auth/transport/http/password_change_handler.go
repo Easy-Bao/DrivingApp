@@ -53,7 +53,7 @@ func writeChangePasswordError(writer http.ResponseWriter, request *http.Request,
 	case errors.Is(err, domain.ErrCurrentPasswordIncorrect):
 		response.Error(writer, http.StatusUnprocessableEntity, "Your current password is incorrect.")
 	case errors.Is(err, domain.ErrWeakPassword):
-		response.Error(writer, http.StatusBadRequest, "Use a password of at least 8 characters.")
+		response.Error(writer, http.StatusBadRequest, "Use a password of at least 8 characters that is hard to guess.")
 	case errors.Is(err, domain.ErrPasswordUnchanged):
 		response.Error(writer, http.StatusBadRequest, "Choose a password different from your current one.")
 	case errors.Is(err, domain.ErrAccountSuspended):

@@ -1,3 +1,4 @@
+import 'package:foundation/foundation.dart';
 import 'package:passenger/src/features/auth/domain/validators/phone_number_validator.dart';
 
 final class const AuthFormValidator() {
@@ -29,6 +30,17 @@ final class const AuthFormValidator() {
       return 'Enter a valid Philippine mobile number.';
     }
     return null;
+  }
+
+  String? newPassword(
+    String value, {
+    Iterable<String> personal = const <String>[],
+  }) {
+    final error = password(value);
+    if (error != null) return error;
+    return isGuessablePassword(value, personal: personal)
+        ? 'This password is easy to guess. Try a longer phrase.'
+        : null;
   }
 
   String? password(String value, {int minimumLength = minimumPasswordLength}) {

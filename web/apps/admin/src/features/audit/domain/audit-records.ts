@@ -2,6 +2,7 @@ import type { AuditEventPayload } from '@/features/audit/data/audit-api'
 import type { AuditActorRole, AuditEntry, AuditTone } from '@/features/audit/types'
 
 const ACTION_LABELS: Record<string, string> = {
+  'document.viewed': 'Opened a document',
   'document.reviewed': 'Reviewed a document',
   'document.reopened': 'Reopened a rejected document',
   'document.expiry_reminded': 'Sent a document expiry reminder',

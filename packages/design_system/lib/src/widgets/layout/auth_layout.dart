@@ -16,6 +16,7 @@ class AppAuthLayout extends StatelessWidget {
     this.onBack,
     this.footer,
     this.scrollController,
+    this.progress,
   });
 
   final String title;
@@ -25,6 +26,7 @@ class AppAuthLayout extends StatelessWidget {
   final VoidCallback? onBack;
   final Widget? footer;
   final ScrollController? scrollController;
+  final Widget? progress;
 
   @override
   Widget build(BuildContext context) {
@@ -34,6 +36,10 @@ class AppAuthLayout extends StatelessWidget {
           borderRadius: BorderRadius.circular(AppRadius.md),
           borderSide: BorderSide(color: color, width: width),
         );
+
+    final buttonShape = WidgetStatePropertyAll<OutlinedBorder>(
+      RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.md)),
+    );
 
     return Theme(
       data: theme.copyWith(
@@ -46,13 +52,10 @@ class AppAuthLayout extends StatelessWidget {
           focusedErrorBorder: border(context.colorScheme.error, width: 1.5),
         ),
         filledButtonTheme: FilledButtonThemeData(
-          style: theme.filledButtonTheme.style?.copyWith(
-            shape: WidgetStatePropertyAll(
-              RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(AppRadius.md),
-              ),
-            ),
-          ),
+          style: theme.filledButtonTheme.style?.copyWith(shape: buttonShape),
+        ),
+        outlinedButtonTheme: OutlinedButtonThemeData(
+          style: theme.outlinedButtonTheme.style?.copyWith(shape: buttonShape),
         ),
       ),
       child: Scaffold(
@@ -89,6 +92,10 @@ class AppAuthLayout extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
+                          if (progress case final progress?) ...[
+                            progress,
+                            const SizedBox(height: AppSpacing.xxl),
+                          ],
                           Semantics(
                             header: true,
                             child: Text(

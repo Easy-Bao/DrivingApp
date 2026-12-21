@@ -1,16 +1,18 @@
 import 'dart:async';
 
 import 'package:design_system/design_system.dart';
-import 'package:driver/src/core/vehicle/vehicle_types.dart';
 import 'package:driver/src/features/auth/auth_routes.dart';
 import 'package:driver/src/features/auth/domain/entities/google_sign_in_outcome.dart';
 import 'package:driver/src/features/auth/domain/validators/phone_number_validator.dart';
 import 'package:driver/src/features/auth/presentation/bloc/sign_up/sign_up_cubit.dart';
 import 'package:driver/src/features/auth/presentation/validation/auth_form_validator.dart';
+import 'package:driver/src/features/auth/presentation/widgets/password_checklist.dart';
+import 'package:driver/src/features/auth/presentation/widgets/vehicle_type_choice.dart';
 import 'package:driver/src/features/profile/profile_routes.dart';
 import 'package:driver/src/features/settings/settings_routes.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:foundation/foundation.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -37,6 +39,19 @@ class const _SignUpForm({this.googleDraft}) extends StatefulWidget {
 
 enum _Field { name, phone, email, password, vehicleType, plateNumber }
 
+enum _Step {
+  about('About you', AppIcons.account, [_Field.name, _Field.phone]),
+  signIn('Sign-in', AppIcons.lock, [_Field.email, _Field.password]),
+  vehicle('Vehicle', AppIcons.tuktuk, [_Field.vehicleType, _Field.plateNumber]);
+
+  const _Step(this.label, this.icon, this.fields);
+
+  final String label;
+  final IconData icon;
+
+  final List<_Field> fields;
+}
+
 class _SignUpFormState extends State<_SignUpForm> {
   final ScrollController _scrollController = ScrollController();
   final Map<_Field, TextEditingController> _controllers = {
@@ -49,19 +64,19 @@ class _SignUpFormState extends State<_SignUpForm> {
   final Map<_Field, GlobalKey> _fieldKeys = {
     for (final field in _Field.values) field: GlobalKey(),
   };
-  String? _vehicleType;
   final Map<_Field, String?> _errors = {};
+  String? _vehicleType;
   String? _submissionError;
   bool _isPasswordVisible = false;
+  int _stepIndex = 0;
 
-  late final List<_Field> _fields = widget.googleDraft == null
-      ? _Field.values
-      : const [
-          _Field.name,
-          _Field.phone,
-          _Field.vehicleType,
-          _Field.plateNumber,
-        ];
+  late final List<_Step> _steps = widget.googleDraft == null
+      ? _Step.values
+      : const [_Step.about, _Step.vehicle];
+
+  _Step get _step => _steps[_stepIndex];
+  bool get _isFirstStep => _stepIndex == 0;
+  bool get _isLastStep => _stepIndex == _steps.length - 1;
 
   @override
   void initState() {
@@ -111,7 +126,7 @@ class _SignUpFormState extends State<_SignUpForm> {
     }
   }
 
-  void _navigateBack() {
+  void _leave() {
     if (context.canPop()) {
       context.pop();
     } else {
@@ -119,9 +134,34 @@ class _SignUpFormState extends State<_SignUpForm> {
     }
   }
 
+  void _goBack() {
+    if (_isFirstStep) {
+      _leave();
+    } else {
+      _showStep(_stepIndex - 1);
+    }
+  }
+
+  void _showStep(int index) {
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _stepIndex = index;
+      _submissionError = null;
+    });
+    if (_scrollController.hasClients) _scrollController.jumpTo(0);
+  }
+
   String _text(_Field field) => field == _Field.vehicleType
       ? _vehicleType ?? ''
       : _controllers[field]!.text.trim();
+
+  String get _password => _controllers[_Field.password]!.text;
+
+  List<String> get _personalDetails => [
+    _text(_Field.name),
+    _text(_Field.email),
+    normalizePhMobileNumber(_text(_Field.phone)),
+  ];
 
   String? _validate(_Field field) {
     final value = _text(field);
@@ -130,29 +170,38 @@ class _SignUpFormState extends State<_SignUpForm> {
       _Field.email => authFormValidator.email(value),
       _Field.phone => authFormValidator.phone(value),
       _Field.password => authFormValidator.newPassword(
-        _controllers[_Field.password]!.text,
+        _password,
+        personal: _personalDetails,
       ),
       _Field.vehicleType => authFormValidator.vehicleType(value),
       _Field.plateNumber => authFormValidator.plateNumber(value),
     };
   }
 
-  void _submit() {
-    final cubit = BlocProvider.of<SignUpCubit>(context);
-    if (cubit.state is SignUpLoading) return;
+  void _continue() {
+    if (BlocProvider.of<SignUpCubit>(context).state is SignUpLoading) return;
     FocusScope.of(context).unfocus();
     setState(() {
       _submissionError = null;
-      for (final field in _fields) {
+      for (final field in _step.fields) {
         _errors[field] = _validate(field);
       }
     });
-    for (final field in _fields) {
+    for (final field in _step.fields) {
       if (_errors[field] != null) {
         _focusField(field);
         return;
       }
     }
+    if (_isLastStep) {
+      _createAccount();
+    } else {
+      _showStep(_stepIndex + 1);
+    }
+  }
+
+  void _createAccount() {
+    final cubit = BlocProvider.of<SignUpCubit>(context);
     final draft = widget.googleDraft;
     if (draft != null) {
       unawaited(
@@ -171,7 +220,7 @@ class _SignUpFormState extends State<_SignUpForm> {
         name: _text(_Field.name),
         email: _text(_Field.email),
         phone: normalizePhMobileNumber(_text(_Field.phone)),
-        password: _controllers[_Field.password]!.text,
+        password: _password,
         vehicleType: _text(_Field.vehicleType),
         plateNumber: _text(_Field.plateNumber),
       ),
@@ -182,6 +231,37 @@ class _SignUpFormState extends State<_SignUpForm> {
     TextInput.finishAutofillContext();
     unawaited(HapticFeedback.lightImpact());
     const DriverVerificationRoute().go(context);
+  }
+
+  void _onFieldChanged(_Field field) {
+    if (field != _Field.password &&
+        _errors[field] == null &&
+        _submissionError == null) {
+      return;
+    }
+    setState(() {
+      _errors[field] = null;
+      _submissionError = null;
+    });
+  }
+
+  Widget _labeled(_Field field, String label, Widget child) {
+    return Padding(
+      key: _fieldKeys[field],
+      padding: EdgeInsets.only(
+        bottom: field == _step.fields.last ? 0 : AppSpacing.lg,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ExcludeSemantics(
+            child: Text(label, style: context.textStyles.labelMedium),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          child,
+        ],
+      ),
+    );
   }
 
   Widget _field({
@@ -198,95 +278,161 @@ class _SignUpFormState extends State<_SignUpForm> {
     String? helper,
     Widget? suffix,
   }) {
-    final isLast = field == _fields.last;
-    return Padding(
-      key: _fieldKeys[field],
-      padding: EdgeInsets.only(bottom: isLast ? 0 : AppSpacing.lg),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          ExcludeSemantics(
-            child: Text(label, style: context.textStyles.labelMedium),
+    final isLast = _Step.values.any((step) => step.fields.last == field);
+    return _labeled(
+      field,
+      label,
+      Semantics(
+        label: label,
+        textField: true,
+        child: TextField(
+          key: ValueKey<String>('driver-signup-${field.name}'),
+          enabled: enabled,
+          controller: _controllers[field],
+          focusNode: _focusNodes[field],
+          keyboardType: keyboardType,
+          autofillHints: autofillHints,
+          inputFormatters: inputFormatters,
+          textCapitalization: capitalization,
+          textInputAction: isLast ? TextInputAction.done : TextInputAction.next,
+          obscureText: obscure,
+          autocorrect: false,
+          enableSuggestions: !obscure,
+          style: useTabular ? context.textStyles.bodyLarge?.tabular : null,
+          onSubmitted: isLast ? (_) => _continue() : null,
+          onChanged: (_) => _onFieldChanged(field),
+          decoration: InputDecoration(
+            hintText: hint,
+            errorText: _errors[field],
+            errorMaxLines: 2,
+            helperText: helper,
+            helperMaxLines: 2,
+            suffixIcon: suffix,
           ),
-          const SizedBox(height: AppSpacing.sm),
-          Semantics(
-            label: label,
-            textField: true,
-            child: TextField(
-              key: ValueKey<String>('driver-signup-${field.name}'),
-              enabled: enabled,
-              controller: _controllers[field],
-              focusNode: _focusNodes[field],
-              keyboardType: keyboardType,
-              autofillHints: autofillHints,
-              inputFormatters: inputFormatters,
-              textCapitalization: capitalization,
-              textInputAction: isLast
-                  ? TextInputAction.done
-                  : TextInputAction.next,
-              obscureText: obscure,
-              autocorrect: false,
-              enableSuggestions: !obscure,
-              style: useTabular ? context.textStyles.bodyLarge?.tabular : null,
-              onSubmitted: isLast ? (_) => _submit() : null,
-              onChanged: (_) {
-                if (_errors[field] != null || _submissionError != null) {
-                  setState(() {
-                    _errors[field] = null;
-                    _submissionError = null;
-                  });
-                }
-              },
-              decoration: InputDecoration(
-                hintText: hint,
-                errorText: _errors[field],
-                helperText: helper,
-                helperMaxLines: 2,
-                suffixIcon: suffix,
-              ),
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
 
-  Widget _vehicleTypeField({required bool enabled}) {
-    return Padding(
-      key: _fieldKeys[_Field.vehicleType],
-      padding: const EdgeInsets.only(bottom: AppSpacing.lg),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          ExcludeSemantics(
-            child: Text('Vehicle type', style: context.textStyles.labelMedium),
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          AppSelectField<String>.anchored(
-            key: const ValueKey<String>('driver-signup-vehicleType'),
-            focusNode: _focusNodes[_Field.vehicleType],
-            value: _vehicleType,
-            menuTitle: 'Vehicle type',
-            decoration: InputDecoration(
-              hintText: 'Choose your vehicle',
-              errorText: _errors[_Field.vehicleType],
-            ),
-            options: [
-              for (final type in driverVehicleTypes)
-                AppSelectOption<String>(value: type, label: type),
-            ],
-            onChanged: enabled
-                ? (value) => setState(() {
-                    _vehicleType = value;
-                    _errors[_Field.vehicleType] = null;
-                    _submissionError = null;
-                  })
-                : null,
-          ),
-        ],
+  List<Widget> _aboutFields({required bool enabled}) => [
+    _field(
+      field: _Field.name,
+      label: 'Full name',
+      hint: 'Juan Dela Cruz',
+      helper: 'Match the name on your driver’s license.',
+      enabled: enabled,
+      keyboardType: TextInputType.name,
+      autofillHints: const [AutofillHints.name],
+      capitalization: TextCapitalization.words,
+      inputFormatters: [
+        LengthLimitingTextInputFormatter(AuthFormValidator.maximumNameLength),
+      ],
+    ),
+    _field(
+      field: _Field.phone,
+      label: 'Mobile number',
+      hint: '09171234567',
+      enabled: enabled,
+      keyboardType: TextInputType.phone,
+      autofillHints: const [AutofillHints.telephoneNumberNational],
+      inputFormatters: [
+        FilteringTextInputFormatter.digitsOnly,
+        LengthLimitingTextInputFormatter(12),
+      ],
+      useTabular: true,
+    ),
+  ];
+
+  List<Widget> _signInFields({required bool enabled}) => [
+    _field(
+      field: _Field.email,
+      label: 'Email',
+      hint: 'you@example.com',
+      enabled: enabled,
+      keyboardType: TextInputType.emailAddress,
+      autofillHints: const [AutofillHints.email],
+      inputFormatters: [
+        LengthLimitingTextInputFormatter(AuthFormValidator.maximumEmailLength),
+      ],
+    ),
+    _field(
+      field: _Field.password,
+      label: 'Password',
+      hint: 'Create a password',
+      enabled: enabled,
+      autofillHints: const [AutofillHints.newPassword],
+      obscure: !_isPasswordVisible,
+      suffix: IconButton(
+        tooltip: _isPasswordVisible ? 'Hide password' : 'Show password',
+        onPressed: enabled
+            ? () => setState(() => _isPasswordVisible = !_isPasswordVisible)
+            : null,
+        icon: AppIcon(
+          _isPasswordVisible ? AppIcons.eye : AppIcons.eyeOff,
+          size: 18,
+        ),
       ),
-    );
-  }
+    ),
+    const SizedBox(height: AppSpacing.md),
+    PasswordChecklist(
+      isLongEnough: _password.length >= AuthFormValidator.minimumPasswordLength,
+      isHardToGuess:
+          _password.isNotEmpty &&
+          !isGuessablePassword(_password, personal: _personalDetails),
+    ),
+  ];
+
+  List<Widget> _vehicleFields({required bool enabled}) => [
+    _labeled(
+      _Field.vehicleType,
+      'Vehicle type',
+      VehicleTypeChoice(
+        selected: _vehicleType,
+        errorText: _errors[_Field.vehicleType],
+        focusNode: _focusNodes[_Field.vehicleType],
+        onSelected: enabled
+            ? (type) => setState(() {
+                _vehicleType = type;
+                _errors[_Field.vehicleType] = null;
+                _submissionError = null;
+              })
+            : null,
+      ),
+    ),
+    _field(
+      field: _Field.plateNumber,
+      label: 'Plate number',
+      hint: 'ABC 1234',
+      enabled: enabled,
+      capitalization: TextCapitalization.characters,
+      inputFormatters: [
+        LengthLimitingTextInputFormatter(
+          AuthFormValidator.maximumPlateNumberLength,
+        ),
+      ],
+      useTabular: true,
+    ),
+  ];
+
+  (String, String) get _heading => switch (_step) {
+    _Step.about when widget.googleDraft == null => (
+      'Become a driver',
+      'Start with 100 welcome credits. You’ll need your driver’s license, '
+          'vehicle papers and a face photo.',
+    ),
+    _Step.about => (
+      'Finish your driver account',
+      'You’ll need your driver’s license, vehicle papers and a face photo.',
+    ),
+    _Step.signIn => (
+      'Set up your sign-in',
+      'We’ll send a code to your email to confirm it’s yours.',
+    ),
+    _Step.vehicle => (
+      'Add your vehicle',
+      'Passengers use these details to find you.',
+    ),
+  };
 
   Widget _legalFooter(BuildContext context, {required bool enabled}) {
     final linkStyle = AppQuietInteraction.textButtonStyle(context.colorScheme)
@@ -361,22 +507,28 @@ class _SignUpFormState extends State<_SignUpForm> {
       },
       builder: (context, state) {
         final isLoading = state is SignUpLoading;
+        final (title, description) = _heading;
         return PopScope(
-          canPop: !isLoading,
+          canPop: !isLoading && _isFirstStep,
+          onPopInvokedWithResult: (didPop, _) {
+            if (!didPop && !isLoading) _goBack();
+          },
           child: AppAuthLayout(
             scrollController: _scrollController,
-            title: widget.googleDraft == null
-                ? 'Become a driver'
-                : 'Finish your driver account',
-            description: widget.googleDraft == null
-                ? 'Start with 100 welcome credits. Create your account, then '
-                      'upload your driver license, vehicle papers and face photo.'
-                : 'Add your mobile number and vehicle. Then upload your '
-                      'driver license, vehicle papers and face photo.',
+            progress: AppStepIndicator(
+              currentIndex: _stepIndex,
+              steps: [
+                for (final step in _steps) (label: step.label, icon: step.icon),
+              ],
+            ),
+            title: title,
+            description: description,
             onBack: () {
-              if (!isLoading) _navigateBack();
+              if (!isLoading) _goBack();
             },
-            footer: _legalFooter(context, enabled: !isLoading),
+            footer: _isLastStep
+                ? _legalFooter(context, enabled: !isLoading)
+                : null,
             children: [
               AnimatedSize(
                 duration: AppMotion.resolveDuration(context, AppMotion.fast),
@@ -397,96 +549,29 @@ class _SignUpFormState extends State<_SignUpForm> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    _field(
-                      field: _Field.name,
-                      label: 'Full name',
-                      hint: 'Juan Dela Cruz',
-                      helper: 'Match the name on your driver’s license.',
-                      enabled: !isLoading,
-                      keyboardType: TextInputType.name,
-                      autofillHints: const [AutofillHints.name],
-                      capitalization: TextCapitalization.words,
-                      inputFormatters: [
-                        LengthLimitingTextInputFormatter(
-                          AuthFormValidator.maximumNameLength,
-                        ),
-                      ],
-                    ),
-                    _field(
-                      field: _Field.phone,
-                      label: 'Mobile number',
-                      hint: '09171234567',
-                      enabled: !isLoading,
-                      keyboardType: TextInputType.phone,
-                      autofillHints: const [
-                        AutofillHints.telephoneNumberNational,
-                      ],
-                      inputFormatters: [
-                        FilteringTextInputFormatter.digitsOnly,
-                        LengthLimitingTextInputFormatter(12),
-                      ],
-                      useTabular: true,
-                    ),
-                    if (widget.googleDraft == null) ...[
-                      _field(
-                        field: _Field.email,
-                        label: 'Email',
-                        hint: 'you@example.com',
-                        enabled: !isLoading,
-                        keyboardType: TextInputType.emailAddress,
-                        autofillHints: const [AutofillHints.email],
-                        inputFormatters: [
-                          LengthLimitingTextInputFormatter(
-                            AuthFormValidator.maximumEmailLength,
-                          ),
-                        ],
-                      ),
-                      _field(
-                        field: _Field.password,
-                        label: 'Password',
-                        hint: 'Create a password',
-                        helper: 'Use at least 8 characters.',
-                        enabled: !isLoading,
-                        autofillHints: const [AutofillHints.newPassword],
-                        obscure: !_isPasswordVisible,
-                        suffix: IconButton(
-                          tooltip: _isPasswordVisible
-                              ? 'Hide password'
-                              : 'Show password',
-                          onPressed: isLoading
-                              ? null
-                              : () => setState(
-                                  () =>
-                                      _isPasswordVisible = !_isPasswordVisible,
-                                ),
-                          icon: AppIcon(
-                            _isPasswordVisible ? AppIcons.eye : AppIcons.eyeOff,
-                            size: 18,
-                          ),
+                    for (final step in _steps)
+                      Visibility(
+                        key: ValueKey<_Step>(step),
+                        visible: step == _step,
+                        maintainState: true,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: switch (step) {
+                            _Step.about => _aboutFields(enabled: !isLoading),
+                            _Step.signIn => _signInFields(enabled: !isLoading),
+                            _Step.vehicle => _vehicleFields(
+                              enabled: !isLoading,
+                            ),
+                          },
                         ),
                       ),
-                    ],
-                    _vehicleTypeField(enabled: !isLoading),
-                    _field(
-                      field: _Field.plateNumber,
-                      label: 'Plate number',
-                      hint: 'ABC 1234',
-                      enabled: !isLoading,
-                      capitalization: TextCapitalization.characters,
-                      inputFormatters: [
-                        LengthLimitingTextInputFormatter(
-                          AuthFormValidator.maximumPlateNumberLength,
-                        ),
-                      ],
-                      useTabular: true,
-                    ),
                   ],
                 ),
               ),
               const SizedBox(height: AppSpacing.xxl),
               FilledButton(
                 key: const ValueKey<String>('driver-signup-submit'),
-                onPressed: isLoading ? null : _submit,
+                onPressed: isLoading ? null : _continue,
                 child: isLoading
                     ? SizedBox.square(
                         dimension: 20,
@@ -496,26 +581,28 @@ class _SignUpFormState extends State<_SignUpForm> {
                           semanticsLabel: 'Creating account',
                         ),
                       )
-                    : const Text('Create account'),
+                    : Text(_isLastStep ? 'Create account' : 'Continue'),
               ),
-              const SizedBox(height: AppSpacing.lg),
-              Wrap(
-                alignment: WrapAlignment.center,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  Text(
-                    'Already have an account?',
-                    style: context.textStyles.bodySmall?.copyWith(
-                      color: context.colorScheme.onSurfaceVariant,
+              if (_isFirstStep) ...[
+                const SizedBox(height: AppSpacing.lg),
+                Wrap(
+                  alignment: WrapAlignment.center,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text(
+                      'Already have an account?',
+                      style: context.textStyles.bodySmall?.copyWith(
+                        color: context.colorScheme.onSurfaceVariant,
+                      ),
                     ),
-                  ),
-                  TextButton(
-                    key: const ValueKey<String>('driver-signup-sign-in'),
-                    onPressed: isLoading ? null : _navigateBack,
-                    child: const Text('Sign in'),
-                  ),
-                ],
-              ),
+                    TextButton(
+                      key: const ValueKey<String>('driver-signup-sign-in'),
+                      onPressed: isLoading ? null : _leave,
+                      child: const Text('Sign in'),
+                    ),
+                  ],
+                ),
+              ],
             ],
           ),
         );
