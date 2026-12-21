@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { Icon } from '@iconify/vue'
 import {
   ConfirmDialog,
   EmptyTableRow,
   LoadErrorBanner,
+  ModalDialog,
   PageHeader,
   SearchField,
   StatusBadge,
@@ -13,10 +15,20 @@ import {
   useDataTable,
   useToast,
 } from '@/shared'
+import { MIN_PASSWORD_LENGTH } from '@/features/account'
 import { useOperators, type OperatorRecord } from '@/features/users'
 
-const { operators, hasMore, loaded, loading, error, refresh, suspendOperator, reactivateOperator } =
-  useOperators()
+const {
+  operators,
+  hasMore,
+  loaded,
+  loading,
+  error,
+  refresh,
+  addOperator,
+  suspendOperator,
+  reactivateOperator,
+} = useOperators()
 const { message: toastMessage, tone: toastTone, showToast, dismissToast } = useToast('info')
 
 const searchQuery = ref('')
@@ -47,6 +59,44 @@ const {
   initialPageSize: 10,
   resetDeps: [searchQuery],
 })
+
+const emptyNewOperator = () => ({ name: '', email: '', phone: '', password: '' })
+const showAddModal = ref(false)
+const newOperator = ref(emptyNewOperator())
+const showNewPassword = ref(false)
+const addError = ref('')
+const adding = ref(false)
+
+function openAddModal() {
+  newOperator.value = emptyNewOperator()
+  showNewPassword.value = false
+  addError.value = ''
+  showAddModal.value = true
+}
+
+function closeAddModal() {
+  if (adding.value) return
+  showAddModal.value = false
+  newOperator.value = emptyNewOperator()
+}
+
+async function submitNewOperator() {
+  if (adding.value) return
+  addError.value = ''
+  adding.value = true
+  try {
+    const result = await addOperator(newOperator.value)
+    if (!result.ok) {
+      addError.value = result.error
+      return
+    }
+    showAddModal.value = false
+    newOperator.value = emptyNewOperator()
+    showToast(result.message, 'success')
+  } finally {
+    adding.value = false
+  }
+}
 
 function openStatusDialog(operator: OperatorRecord) {
   statusReason.value = ''
@@ -80,7 +130,17 @@ async function confirmStatusChange() {
     <PageHeader
       title="Operators"
       description="Everyone who can sign in to this console. Suspending an operator signs them out right away."
-    />
+    >
+      <template #actions>
+        <button
+          type="button"
+          class="px-4 py-2 bg-neutral-900 text-white text-xs font-semibold hover:bg-neutral-800 rounded-lg cursor-pointer press"
+          @click="openAddModal"
+        >
+          Add Operator
+        </button>
+      </template>
+    </PageHeader>
 
     <ToastBanner :message="toastMessage" :tone="toastTone" @dismiss="dismissToast" />
     <LoadErrorBanner :message="error" :retrying="loading" @retry="refresh()" />
@@ -204,9 +264,118 @@ async function confirmStatusChange() {
       />
     </div>
 
-    <p class="text-xs text-neutral-500">
-      New operator accounts are created by your technical team.
-    </p>
+    <ModalDialog
+      :open="showAddModal"
+      :dismissible="!adding"
+      title="Add Operator"
+      size="md"
+      close-label="Close"
+      @update:open="(open) => !open && closeAddModal()"
+    >
+      <form id="add-operator-form" class="space-y-3 text-xs" @submit.prevent="submitNewOperator">
+        <p class="text-neutral-600">
+          They sign in with this email and password. Give them the password in person, then ask them
+          to change it on their Profile page.
+        </p>
+        <div>
+          <label for="operator-name" class="block font-semibold text-neutral-700 mb-1">
+            Full Name
+          </label>
+          <input
+            id="operator-name"
+            v-model="newOperator.name"
+            type="text"
+            :disabled="adding"
+            autocomplete="off"
+            required
+            class="w-full px-3 py-2 border border-neutral-200 rounded-lg focus:outline-none focus:border-neutral-900 focus:ring-1 focus:ring-neutral-900 disabled:bg-neutral-50 disabled:cursor-not-allowed"
+            @input="addError = ''"
+          />
+        </div>
+        <div>
+          <label for="operator-email" class="block font-semibold text-neutral-700 mb-1">
+            Email
+          </label>
+          <input
+            id="operator-email"
+            v-model="newOperator.email"
+            type="email"
+            :disabled="adding"
+            autocomplete="off"
+            required
+            class="w-full px-3 py-2 border border-neutral-200 rounded-lg focus:outline-none focus:border-neutral-900 focus:ring-1 focus:ring-neutral-900 disabled:bg-neutral-50 disabled:cursor-not-allowed"
+            @input="addError = ''"
+          />
+        </div>
+        <div>
+          <label for="operator-phone" class="block font-semibold text-neutral-700 mb-1">
+            Phone
+          </label>
+          <input
+            id="operator-phone"
+            v-model="newOperator.phone"
+            type="tel"
+            :disabled="adding"
+            autocomplete="off"
+            placeholder="09171234567"
+            required
+            class="w-full px-3 py-2 border border-neutral-200 rounded-lg focus:outline-none focus:border-neutral-900 focus:ring-1 focus:ring-neutral-900 disabled:bg-neutral-50 disabled:cursor-not-allowed"
+            @input="addError = ''"
+          />
+        </div>
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label for="operator-password" class="block font-semibold text-neutral-700">
+              Starting Password (at least {{ MIN_PASSWORD_LENGTH }} characters)
+            </label>
+            <button
+              type="button"
+              :disabled="adding"
+              :aria-pressed="showNewPassword"
+              class="inline-flex items-center gap-1.5 text-[11px] font-medium text-neutral-600 hover:text-neutral-900 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+              @click="showNewPassword = !showNewPassword"
+            >
+              <Icon
+                :icon="showNewPassword ? 'lucide:eye-off' : 'lucide:eye'"
+                class="text-xs"
+                aria-hidden="true"
+              />
+              <span>{{ showNewPassword ? 'Hide' : 'Show' }}</span>
+            </button>
+          </div>
+          <input
+            id="operator-password"
+            v-model="newOperator.password"
+            :type="showNewPassword ? 'text' : 'password'"
+            :disabled="adding"
+            autocomplete="new-password"
+            required
+            class="w-full px-3 py-2 border border-neutral-200 rounded-lg focus:outline-none focus:border-neutral-900 focus:ring-1 focus:ring-neutral-900 disabled:bg-neutral-50 disabled:cursor-not-allowed"
+            @input="addError = ''"
+          />
+        </div>
+        <p v-if="addError" role="alert" class="text-rose-600 font-medium">{{ addError }}</p>
+      </form>
+
+      <template #footer>
+        <button
+          type="button"
+          :disabled="adding"
+          class="px-4 py-2 bg-white border border-neutral-200 text-xs font-semibold text-neutral-700 hover:bg-neutral-50 rounded-lg disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer press"
+          @click="closeAddModal"
+        >
+          Cancel
+        </button>
+        <button
+          type="submit"
+          form="add-operator-form"
+          class="px-4 py-2 bg-neutral-900 text-white text-xs font-semibold hover:bg-neutral-800 rounded-lg cursor-pointer press disabled:opacity-50 disabled:cursor-not-allowed"
+          :disabled="adding"
+        >
+          {{ adding ? 'Adding…' : 'Add Operator' }}
+        </button>
+      </template>
+    </ModalDialog>
 
     <ConfirmDialog
       v-model:reason="statusReason"

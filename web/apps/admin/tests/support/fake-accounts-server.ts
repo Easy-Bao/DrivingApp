@@ -133,6 +133,27 @@ export function installFakeAccountsServer(
       }
       return new Response(null, { status: 204 })
     }
+    if (method === 'POST' && path === '/v1/admin/operators') {
+      const body = JSON.parse(String(init?.body)) as { email: string; name: string; phone: string }
+      const taken = [...accounts.operators.values()].some(
+        (account) => account.email === body.email || account.phone === body.phone,
+      )
+      if (taken)
+        return json({ message: 'An account with this email or phone number already exists.' }, 409)
+      const id = Math.max(0, ...accounts.operators.keys()) + 1
+      accounts.operators.set(
+        id,
+        operatorPayload({
+          id,
+          name: body.name,
+          email: body.email,
+          phone: body.phone,
+          action_count: 0,
+          last_active_at: null,
+        }),
+      )
+      return json({ id, email: body.email, name: body.name }, 201)
+    }
     return json({ message: 'Offline in tests.' }, 503)
   })
   vi.stubGlobal('fetch', fetchMock)

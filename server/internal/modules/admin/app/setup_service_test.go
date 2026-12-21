@@ -14,9 +14,21 @@ type stubSetupStore struct {
 	createdID    int
 	err          error
 	createCalls  int
+	gotActorID   int
 	gotSetup     domain.AdminSetup
 	gotHash      string
 	gotRequestID string
+}
+
+func (stub *stubSetupStore) CreateAdmin(
+	ctx context.Context,
+	actorID int,
+	setup domain.AdminSetup,
+	passwordHash string,
+	requestID string,
+) (int, error) {
+	stub.gotActorID = actorID
+	return stub.CreateFirstAdmin(ctx, setup, passwordHash, requestID)
 }
 
 func (stub *stubSetupStore) AdminAccountExists(context.Context) (bool, error) {
@@ -134,6 +146,56 @@ func TestSetupServiceCreateFirstAdmin(t *testing.T) {
 		store.err = boom
 		if _, err := service.CreateFirstAdmin(t.Context(), setup, "req-100"); !errors.Is(err, boom) {
 			t.Fatalf("CreateFirstAdmin() error = %v, want %v", err, boom)
+		}
+	})
+}
+
+func TestSetupServiceAddAdmin(t *testing.T) {
+	t.Parallel()
+
+	setup := domain.AdminSetup{
+		Email:    "second@example.test",
+		Name:     "Second Admin",
+		Phone:    "+639171234568",
+		Password: "secret-password",
+	}
+	hash := func(raw string) (string, error) { return "hashed:" + raw, nil }
+
+	t.Run("requires configured store, hasher and acting admin", func(t *testing.T) {
+		t.Parallel()
+
+		var nilService *adminapp.SetupService
+		if _, err := nilService.AddAdmin(t.Context(), 1, setup, "req-1"); err == nil {
+			t.Fatal("nil AddAdmin() error = nil, want error")
+		}
+		if _, err := adminapp.NewSetupService(&stubSetupStore{}, nil).AddAdmin(t.Context(), 1, setup, "req-1"); err == nil {
+			t.Fatal("nil hasher AddAdmin() error = nil, want error")
+		}
+		store := &stubSetupStore{createdID: 2}
+		if _, err := adminapp.NewSetupService(store, hash).AddAdmin(t.Context(), 0, setup, "req-1"); err == nil {
+			t.Fatal("AddAdmin(actor 0) error = nil, want error")
+		}
+		if store.createCalls != 0 {
+			t.Fatalf("store called %d times without an acting admin, want 0", store.createCalls)
+		}
+	})
+
+	t.Run("passes the acting admin, password hash and request id to store", func(t *testing.T) {
+		t.Parallel()
+
+		store := &stubSetupStore{createdID: 12}
+		id, err := adminapp.NewSetupService(store, hash).AddAdmin(t.Context(), 9, setup, "req-7")
+		if err != nil {
+			t.Fatalf("AddAdmin() error = %v", err)
+		}
+		if id != 12 || store.gotActorID != 9 || store.gotHash != "hashed:secret-password" ||
+			store.gotRequestID != "req-7" || store.gotSetup != setup {
+			t.Fatalf("result=(%d), store=(%d, %q, %q, %+v)", id, store.gotActorID, store.gotHash, store.gotRequestID, store.gotSetup)
+		}
+
+		store.err = domain.ErrAdminSetupEmailTaken
+		if _, err := adminapp.NewSetupService(store, hash).AddAdmin(t.Context(), 9, setup, "req-8"); !errors.Is(err, domain.ErrAdminSetupEmailTaken) {
+			t.Fatalf("AddAdmin() error = %v, want %v", err, domain.ErrAdminSetupEmailTaken)
 		}
 	})
 }

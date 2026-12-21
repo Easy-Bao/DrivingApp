@@ -10,6 +10,8 @@ import (
 	adminapp "github.com/Easy-Bao/DrivingApp/server/internal/modules/admin/app"
 	"github.com/Easy-Bao/DrivingApp/server/internal/modules/admin/domain"
 	"github.com/Easy-Bao/DrivingApp/server/internal/platform/api"
+	"github.com/Easy-Bao/DrivingApp/server/internal/platform/httpx/middleware"
+	"github.com/Easy-Bao/DrivingApp/server/internal/platform/security"
 	"github.com/go-chi/chi/v5"
 )
 
@@ -18,7 +20,26 @@ const testSetupToken = "setup-token-for-tests-0123456789abcdef"
 type setupStoreStub struct {
 	admins []domain.AdminSetup
 	hashes []string
+	actors []int
 	taken  map[string]bool
+}
+
+func (store *setupStoreStub) CreateAdmin(
+	_ context.Context,
+	actorID int,
+	setup domain.AdminSetup,
+	passwordHash, _ string,
+) (int, error) {
+	if store.taken[setup.Email] {
+		return 0, domain.ErrAdminSetupEmailTaken
+	}
+	if store.taken[setup.Phone] {
+		return 0, domain.ErrAdminSetupPhoneTaken
+	}
+	store.admins = append(store.admins, setup)
+	store.hashes = append(store.hashes, passwordHash)
+	store.actors = append(store.actors, actorID)
+	return 50 + len(store.admins), nil
 }
 
 func (store *setupStoreStub) AdminAccountExists(context.Context) (bool, error) {
@@ -157,5 +178,69 @@ func TestSetupAdminNamesTheContactThatIsTaken(t *testing.T) {
 		if writer.Code != http.StatusConflict || !strings.Contains(writer.Body.String(), want) {
 			t.Fatalf("body %s answered %d %s", body, writer.Code, writer.Body.String())
 		}
+	}
+}
+
+func TestCreateOperatorAddsAnAdminForSignedInAdminsOnly(t *testing.T) {
+	store := &setupStoreStub{taken: map[string]bool{"taken@example.test": true}}
+	manager := security.NewTokenManager("admin-create-operator-handler-test-secret")
+	hash := func(password string) (string, error) { return "hashed:" + password, nil }
+	mux := chi.NewRouter()
+	mux.Use(middleware.RequestID)
+	NewRouter(RouterDependencies{
+		Services: Services{Setup: adminapp.NewSetupService(store, hash)},
+		Verifier: manager,
+	}).RegisterRoutes(mux)
+	send := func(role, body string) *httptest.ResponseRecorder {
+		request := httptest.NewRequest(http.MethodPost, api.V1Prefix+"/admin/operators", strings.NewReader(body))
+		request.Header.Set("Content-Type", "application/json")
+		if role != "" {
+			token, err := manager.IssueWithRole("9", role)
+			if err != nil {
+				t.Fatal(err)
+			}
+			request.Header.Set("Authorization", "Bearer "+token)
+		}
+		writer := httptest.NewRecorder()
+		mux.ServeHTTP(writer, request)
+		return writer
+	}
+	body := `{"email":" Second@Example.TEST ","name":"Second Admin","phone":"+639171234568","password":"correct-horse"}`
+
+	if writer := send("", body); writer.Code != http.StatusUnauthorized {
+		t.Fatalf("anonymous status = %d, want 401", writer.Code)
+	}
+	if writer := send(security.RoleDriver, body); writer.Code != http.StatusForbidden {
+		t.Fatalf("driver status = %d, want 403", writer.Code)
+	}
+	if len(store.admins) != 0 {
+		t.Fatal("only admins may add an admin")
+	}
+
+	created := send(security.RoleAdmin, body)
+	if created.Code != http.StatusCreated {
+		t.Fatalf("admin status = %d, body %s", created.Code, created.Body.String())
+	}
+	if got := strings.TrimSpace(created.Body.String()); got != `{"id":51,"email":"second@example.test","name":"Second Admin"}` {
+		t.Fatalf("created body = %s", got)
+	}
+	if store.actors[0] != 9 || store.hashes[0] != "hashed:correct-horse" || strings.Contains(created.Body.String(), "correct-horse") {
+		t.Fatalf("actor = %d; the password must be hashed and never echoed", store.actors[0])
+	}
+
+	for body, want := range map[string]int{
+		`{"email":"nope","name":"Ops","phone":"+639171234567","password":"correct-horse"}`:               http.StatusUnprocessableEntity,
+		`{"email":"ops@example.test","name":"","phone":"+639171234567","password":"correct-horse"}`:      http.StatusUnprocessableEntity,
+		`{"email":"ops@example.test","name":"Ops","phone":"09171234567","password":"correct-horse"}`:     http.StatusUnprocessableEntity,
+		`{"email":"ops@example.test","name":"Ops","phone":"+639171234567","password":"short"}`:           http.StatusUnprocessableEntity,
+		`{"email":"taken@example.test","name":"Ops","phone":"+639171234567","password":"correct-horse"}`: http.StatusConflict,
+		`{"email":`: http.StatusBadRequest,
+	} {
+		if writer := send(security.RoleAdmin, body); writer.Code != want {
+			t.Fatalf("body %s status = %d, want %d (%s)", body, writer.Code, want, writer.Body.String())
+		}
+	}
+	if len(store.admins) != 1 {
+		t.Fatalf("invalid requests created %d extra admins", len(store.admins)-1)
 	}
 }

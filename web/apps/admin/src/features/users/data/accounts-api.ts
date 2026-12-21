@@ -74,6 +74,26 @@ export function fetchOperators(): Promise<AccountListPayload<OperatorPayload>> {
   return httpClient<AccountListPayload<OperatorPayload>>('/v1/admin/operators')
 }
 
+export interface NewOperatorPayload {
+  email: string
+  name: string
+  phone: string
+  password: string
+}
+
+export interface CreatedOperatorPayload {
+  id: number
+  email: string
+  name: string
+}
+
+export function createOperator(payload: NewOperatorPayload): Promise<CreatedOperatorPayload> {
+  return httpClient<CreatedOperatorPayload>('/v1/admin/operators', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
+}
+
 export function suspendAccount(
   kind: ManagedAccountKind,
   id: number,

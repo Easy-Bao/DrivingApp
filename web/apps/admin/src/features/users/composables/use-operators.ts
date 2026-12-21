@@ -1,10 +1,12 @@
 import { computed } from 'vue'
 import {
+  createOperator,
   fetchOperators,
   reactivateAccount,
   suspendAccount,
+  type NewOperatorPayload,
 } from '@/features/users/data/accounts-api'
-import { toOperatorRecord } from '@/features/users/domain/accounts'
+import { toNewOperatorPayload, toOperatorRecord } from '@/features/users/domain/accounts'
 import type { OperatorRecord } from '@/features/users/types'
 import { actionFailure, attemptAction, useSharedLiveResource, type ActionResult } from '@/shared'
 import { ACCOUNTS_REFRESH_MS } from '@/features/users/composables/use-drivers'
@@ -46,6 +48,18 @@ export function useOperators() {
     return { ok: true, message: `${operator.name} can sign in again.` }
   }
 
+  async function addOperator(input: NewOperatorPayload): Promise<AccountActionResult> {
+    const checked = toNewOperatorPayload(input)
+    if (!checked.ok) return actionFailure(checked.error)
+    const attempt = await attemptAction(
+      () => createOperator(checked.payload),
+      'Unable to add this operator. Try again.',
+    )
+    if (!attempt.ok) return attempt
+    await resource.refresh()
+    return { ok: true, message: `${checked.payload.name} can now sign in to the console.` }
+  }
+
   return {
     operators,
     hasMore: computed(() => resource.data.value?.has_more ?? false),
@@ -53,6 +67,7 @@ export function useOperators() {
     loading: resource.loading,
     error: resource.error,
     refresh: resource.refresh,
+    addOperator,
     suspendOperator,
     reactivateOperator,
   }

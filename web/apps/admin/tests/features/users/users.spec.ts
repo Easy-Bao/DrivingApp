@@ -13,6 +13,7 @@ import {
   operatorPayload,
   riderPayload,
 } from '../../support/fake-accounts-server'
+import { toInternationalPhone, toNewOperatorPayload } from '@/features/users/domain/accounts'
 
 describe('features/users domain & composables', () => {
   it('maps live driver and rider accounts', () => {
@@ -66,5 +67,39 @@ describe('features/users domain & composables', () => {
     expect(operators.value[1]?.suspensionReason).toBe('Left the team')
     expect((await reactivateOperator(operators.value[1]!)).ok).toBe(true)
     expect(operators.value[1]?.standing).toBe('Active')
+  })
+})
+
+describe('features/users new operator rules', () => {
+  const valid = {
+    name: 'Maria Santos',
+    email: 'maria@example.test',
+    phone: '+639171234568',
+    password: 'correct-horse',
+  }
+
+  it('turns local Philippine numbers into international ones', () => {
+    expect(toInternationalPhone('0917-123 4568')).toBe('+639171234568')
+    expect(toInternationalPhone('+63 917 123 4568')).toBe('+639171234568')
+    expect(toInternationalPhone('12345')).toBe('12345')
+  })
+
+  it('mirrors the server rules for a new admin account', () => {
+    expect(toNewOperatorPayload({ ...valid, email: ' Maria@Example.TEST ' })).toEqual({
+      ok: true,
+      payload: valid,
+    })
+    for (const [input, error] of [
+      [{ name: '   ' }, 'Enter their name.'],
+      [{ name: 'x'.repeat(101) }, 'Keep the name under 100 characters.'],
+      [{ email: 'nope' }, 'Enter a valid email address.'],
+      [{ phone: '12345' }, 'Enter a phone number'],
+      [{ password: 'short' }, 'at least 8 characters'],
+      [{ password: 'é'.repeat(37) }, 'Use a shorter password.'],
+    ] as const) {
+      const result = toNewOperatorPayload({ ...valid, ...input })
+      expect(result.ok).toBe(false)
+      expect(result.ok ? '' : result.error).toContain(error)
+    }
   })
 })

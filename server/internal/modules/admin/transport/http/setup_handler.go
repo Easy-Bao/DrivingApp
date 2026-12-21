@@ -55,7 +55,7 @@ func (handler *Handler) SetupStatus(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !open {
-		writeAdminSetupError(w, domain.ErrAdminSetupClosed)
+		writeAdminSetupError(w, domain.ErrAdminSetupClosed, setupUnavailableReason)
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
@@ -73,18 +73,46 @@ func (handler *Handler) SetupAdmin(w http.ResponseWriter, r *http.Request) {
 	}
 	setup, err := domain.NewAdminSetup(payload.Email, payload.Name, payload.Phone, payload.Password)
 	if err != nil {
-		writeAdminSetupError(w, err)
+		writeAdminSetupError(w, err, setupUnavailableReason)
 		return
 	}
 	id, err := handler.setup.CreateFirstAdmin(r.Context(), setup, middleware.RequestIDFromRequest(r))
 	if err != nil {
-		writeAdminSetupError(w, err)
+		writeAdminSetupError(w, err, setupUnavailableReason)
 		return
 	}
 	response.JSON(w, http.StatusCreated, adminSetupResponse{ID: id, Email: setup.Email, Name: setup.Name})
 }
 
-func writeAdminSetupError(w http.ResponseWriter, err error) {
+func (handler *Handler) CreateOperator(w http.ResponseWriter, r *http.Request) {
+	const unavailable = "Adding operators is temporarily unavailable."
+	if handler == nil || handler.setup == nil {
+		response.Error(w, http.StatusInternalServerError, unavailable)
+		return
+	}
+	adminID, ok := handler.adminPrincipal(w, r)
+	if !ok {
+		return
+	}
+	var payload adminSetupRequest
+	if sharedrequest.DecodeJSONV2(w, r, &payload, maxSmallPayloadBytes) != nil {
+		response.Error(w, http.StatusBadRequest, "invalid operator payload")
+		return
+	}
+	setup, err := domain.NewAdminSetup(payload.Email, payload.Name, payload.Phone, payload.Password)
+	if err != nil {
+		writeAdminSetupError(w, err, unavailable)
+		return
+	}
+	id, err := handler.setup.AddAdmin(r.Context(), adminID, setup, middleware.RequestIDFromRequest(r))
+	if err != nil {
+		writeAdminSetupError(w, err, unavailable)
+		return
+	}
+	response.JSON(w, http.StatusCreated, adminSetupResponse{ID: id, Email: setup.Email, Name: setup.Name})
+}
+
+func writeAdminSetupError(w http.ResponseWriter, err error, unavailable string) {
 	switch {
 	case errors.Is(err, domain.ErrAdminSetupEmail):
 		response.Error(w, http.StatusUnprocessableEntity, "Enter a valid email address.")
@@ -105,6 +133,6 @@ func writeAdminSetupError(w http.ResponseWriter, err error) {
 	case errors.Is(err, domain.ErrAdminSetupTaken):
 		response.Error(w, http.StatusConflict, "An account with this email or phone number already exists.")
 	default:
-		response.Error(w, http.StatusInternalServerError, setupUnavailableReason)
+		response.Error(w, http.StatusInternalServerError, unavailable)
 	}
 }

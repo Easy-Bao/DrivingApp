@@ -76,6 +76,8 @@ func (router *Router) RegisterRoutes(mux chi.Router) {
 	command.Method(http.MethodPatch, api.V1Prefix+"/admin/me",
 		router.audited("account.renamed", "user", router.handler.UpdateMe))
 	read.Get(api.V1Prefix+"/admin/operators", router.handler.Operators)
+	// Audited inside the store, in the same transaction that creates the account.
+	command.Method(http.MethodPost, api.V1Prefix+"/admin/operators", http.HandlerFunc(router.handler.CreateOperator))
 	command.Method(http.MethodPost, api.V1Prefix+"/admin/operators/{id}/suspend",
 		router.audited("operator.suspended", "user", router.handler.suspend(domain.ManagedAdminRole)))
 	command.Method(http.MethodPost, api.V1Prefix+"/admin/operators/{id}/reactivate",
