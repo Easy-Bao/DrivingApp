@@ -52,4 +52,37 @@ void main() {
       tester.getRect(find.byType(TextField).first).width,
     );
   });
+
+  testWidgets('gives filled and outlined buttons the same corners', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.main,
+        home: AppAuthLayout(
+          title: 'Sign in',
+          description: 'Welcome back',
+          children: [
+            FilledButton(onPressed: () {}, child: const Text('Sign in')),
+            GoogleSignInButton(onPressed: () {}),
+          ],
+        ),
+      ),
+    );
+
+    BorderRadiusGeometry cornersOf(Type button) {
+      final material = tester.widget<Material>(
+        find
+            .descendant(
+              of: find.byType(button),
+              matching: find.byType(Material),
+            )
+            .first,
+      );
+      return (material.shape! as RoundedRectangleBorder).borderRadius;
+    }
+
+    expect(cornersOf(OutlinedButton), cornersOf(FilledButton));
+    expect(cornersOf(OutlinedButton), BorderRadius.circular(AppRadius.md));
+  });
 }

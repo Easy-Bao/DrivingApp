@@ -288,7 +288,9 @@ class _SigninPageContentState extends State<_SigninPageContent> {
                     )
                   : const Text('Sign in'),
             ),
-            const SizedBox(height: AppSpacing.md),
+            const SizedBox(height: AppSpacing.lg),
+            const AppLabeledDivider(label: 'or'),
+            const SizedBox(height: AppSpacing.lg),
             GoogleSignInButton(
               key: const ValueKey<String>('driver-signin-google'),
               isLoading: isGoogleLoading,

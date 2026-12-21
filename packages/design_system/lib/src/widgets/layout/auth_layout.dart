@@ -37,6 +37,10 @@ class AppAuthLayout extends StatelessWidget {
           borderSide: BorderSide(color: color, width: width),
         );
 
+    final buttonShape = WidgetStatePropertyAll<OutlinedBorder>(
+      RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.md)),
+    );
+
     return Theme(
       data: theme.copyWith(
         inputDecorationTheme: theme.inputDecorationTheme.copyWith(
@@ -48,13 +52,10 @@ class AppAuthLayout extends StatelessWidget {
           focusedErrorBorder: border(context.colorScheme.error, width: 1.5),
         ),
         filledButtonTheme: FilledButtonThemeData(
-          style: theme.filledButtonTheme.style?.copyWith(
-            shape: WidgetStatePropertyAll(
-              RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(AppRadius.md),
-              ),
-            ),
-          ),
+          style: theme.filledButtonTheme.style?.copyWith(shape: buttonShape),
+        ),
+        outlinedButtonTheme: OutlinedButtonThemeData(
+          style: theme.outlinedButtonTheme.style?.copyWith(shape: buttonShape),
         ),
       ),
       child: Scaffold(
