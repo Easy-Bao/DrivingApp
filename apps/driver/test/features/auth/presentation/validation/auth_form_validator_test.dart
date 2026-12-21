@@ -52,5 +52,32 @@ void main() {
     expect(authFormValidator.vehicleType('tricycle'), isNull);
     expect(authFormValidator.plateNumber(''), 'Enter your plate number.');
     expect(authFormValidator.plateNumber('ABC 1234'), isNull);
+    for (final plate in ['NOPLATE', '1-', 'ABC 1234!']) {
+      expect(
+        authFormValidator.plateNumber(plate),
+        'Enter the plate number as shown on your vehicle.',
+        reason: plate,
+      );
+    }
+  });
+
+  test('names hold letters and ordinary name punctuation', () {
+    for (final name in ['Juan Dela Cruz Jr.', 'Ma. Niña O’Brien-Reyes']) {
+      expect(authFormValidator.name(name), isNull, reason: name);
+    }
+    for (final name in ['J', 'Juan 2', '<b>Juan</b>', '--']) {
+      expect(
+        authFormValidator.name(name),
+        'Enter your name as shown on your license.',
+        reason: name,
+      );
+    }
+  });
+
+  test('new passwords cannot be easy to guess', () {
+    expect(
+      authFormValidator.newPassword('juancruz1', personal: ['Juan Cruz']),
+      'This password is easy to guess. Try a longer phrase.',
+    );
   });
 }

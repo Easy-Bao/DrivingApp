@@ -14,6 +14,11 @@ final class const AuthFormValidator() {
   static final RegExp _emailPattern = RegExp(
     r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$',
   );
+  static final RegExp _namePattern = RegExp(
+    r"^[\p{L}\p{M} .,'’-]+$",
+    unicode: true,
+  );
+  static final RegExp _letterPattern = RegExp(r'\p{L}', unicode: true);
   static final RegExp _verificationCodePattern = RegExp(r'^\d{6}$');
 
   String? name(String value) {
@@ -21,6 +26,10 @@ final class const AuthFormValidator() {
     if (normalized.isEmpty) return 'Enter your full name.';
     if (normalized.runes.length > maximumNameLength) {
       return 'Keep your name to $maximumNameLength characters or fewer.';
+    }
+    if (!_namePattern.hasMatch(normalized) ||
+        _letterPattern.allMatches(normalized).length < 2) {
+      return 'Enter your name as shown on your license.';
     }
     return null;
   }
@@ -72,6 +81,9 @@ final class const AuthFormValidator() {
     if (normalized.isEmpty) return 'Enter your plate number.';
     if (normalized.runes.length > maximumPlateNumberLength) {
       return 'Keep your plate number to $maximumPlateNumberLength characters or fewer.';
+    }
+    if (!isValidPlateNumber(normalized)) {
+      return 'Enter the plate number as shown on your vehicle.';
     }
     return null;
   }

@@ -16,6 +16,7 @@ class AppAuthLayout extends StatelessWidget {
     this.onBack,
     this.footer,
     this.scrollController,
+    this.progress,
   });
 
   final String title;
@@ -25,6 +26,7 @@ class AppAuthLayout extends StatelessWidget {
   final VoidCallback? onBack;
   final Widget? footer;
   final ScrollController? scrollController;
+  final Widget? progress;
 
   @override
   Widget build(BuildContext context) {
@@ -89,6 +91,10 @@ class AppAuthLayout extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
+                          if (progress case final progress?) ...[
+                            progress,
+                            const SizedBox(height: AppSpacing.xxl),
+                          ],
                           Semantics(
                             header: true,
                             child: Text(

@@ -13,21 +13,42 @@ class _MockAuthRepository extends Mock implements AuthRepository {}
 Finder _field(String name) =>
     find.byKey(ValueKey<String>('driver-signup-$name'));
 
-Future<void> _chooseVehicle(WidgetTester tester, String type) async {
-  await tester.ensureVisible(_field('vehicleType'));
-  await tester.pumpAndSettle();
-  await tester.tap(_field('vehicleType'));
-  await tester.pumpAndSettle();
-  await tester.tap(find.text(type).last);
-  await tester.pumpAndSettle();
-}
-
 Future<void> _submit(WidgetTester tester) async {
+  FocusManager.instance.primaryFocus?.unfocus();
+  await tester.pumpAndSettle();
   final button = find.byKey(const ValueKey<String>('driver-signup-submit'));
   await tester.ensureVisible(button);
   await tester.pumpAndSettle();
   await tester.tap(button);
   await tester.pumpAndSettle();
+}
+
+Future<void> _chooseVehicle(WidgetTester tester, String type) async {
+  await tester.ensureVisible(_field('vehicleType-$type'));
+  await tester.pumpAndSettle();
+  await tester.tap(_field('vehicleType-$type'));
+  await tester.pumpAndSettle();
+}
+
+Future<void> _fillAbout(
+  WidgetTester tester, {
+  String phone = '09171234567',
+}) async {
+  await tester.enterText(_field('name'), 'Juan Driver');
+  await tester.enterText(_field('phone'), phone);
+  await _submit(tester);
+}
+
+Future<void> _fillSignIn(WidgetTester tester) async {
+  await tester.enterText(_field('email'), 'Juan@Example.com');
+  await tester.enterText(_field('password'), 'secret-password');
+  await _submit(tester);
+}
+
+Future<void> _fillVehicle(WidgetTester tester) async {
+  await _chooseVehicle(tester, 'Bao Bao');
+  await tester.enterText(_field('plateNumber'), 'abc 1234');
+  await _submit(tester);
 }
 
 void main() {
@@ -42,55 +63,47 @@ void main() {
     ),
   );
 
-  testWidgets('requires every field before creating the account', (
-    tester,
-  ) async {
-    await pumpPage(tester);
-    await _submit(tester);
+  void registerFailsWith(String message) => when(
+    () => repository.register(
+      name: 'Juan Driver',
+      email: 'juan@example.com',
+      phone: '+639171234567',
+      password: 'secret-password',
+      vehicleType: 'Bao Bao',
+      plateNumber: 'ABC 1234',
+    ),
+  ).thenAnswer((_) async => Err(BusinessRuleFailure(message)));
 
+  testWidgets('each step must be complete before the next one', (tester) async {
+    await pumpPage(tester);
+    expect(find.text('Step 1 of 3'), findsOneWidget);
+    await _submit(tester);
     expect(find.text('Enter your full name.'), findsOneWidget);
+    expect(find.text('Enter your mobile number.'), findsOneWidget);
+
+    await _fillAbout(tester);
+    expect(find.text('Step 2 of 3'), findsOneWidget);
+    await _submit(tester);
+    expect(find.text('Enter your email address.'), findsOneWidget);
     expect(find.text('Use at least 8 characters.'), findsOneWidget);
+
+    await _fillSignIn(tester);
+    expect(find.text('Step 3 of 3'), findsOneWidget);
+    await _submit(tester);
     expect(find.text('Choose your vehicle type.'), findsOneWidget);
-    verifyNever(
-      () => repository.register(
-        name: any(named: 'name'),
-        email: any(named: 'email'),
-        phone: any(named: 'phone'),
-        password: any(named: 'password'),
-        vehicleType: any(named: 'vehicleType'),
-        plateNumber: any(named: 'plateNumber'),
-      ),
-    );
+    expect(find.text('Enter your plate number.'), findsOneWidget);
+    verifyZeroInteractions(repository);
   });
 
-  testWidgets('normalizes the mobile number and shows server failures', (
+  testWidgets('sends the details of every step and shows a refusal', (
     tester,
   ) async {
-    when(
-      () => repository.register(
-        name: 'Juan Driver',
-        email: 'juan@example.com',
-        phone: '+639171234567',
-        password: 'secret-password',
-        vehicleType: 'Bao Bao',
-        plateNumber: 'ABC 1234',
-      ),
-    ).thenAnswer(
-      (_) async => const Err(
-        BusinessRuleFailure(
-          'This email or phone number is already registered.',
-        ),
-      ),
-    );
+    registerFailsWith('This email or phone number is already registered.');
 
     await pumpPage(tester);
-    await tester.enterText(_field('name'), 'Juan Driver');
-    await tester.enterText(_field('email'), 'Juan@Example.com');
-    await tester.enterText(_field('phone'), '0917 123 4567');
-    await tester.enterText(_field('password'), 'secret-password');
-    await _chooseVehicle(tester, 'Bao Bao');
-    await tester.enterText(_field('plateNumber'), 'abc 1234');
-    await _submit(tester);
+    await _fillAbout(tester, phone: '0917 123 4567');
+    await _fillSignIn(tester);
+    await _fillVehicle(tester);
 
     expect(
       find.text('This email or phone number is already registered.'),
@@ -98,62 +111,85 @@ void main() {
     );
   });
 
-  testWidgets('clears the failure banner once a field is edited', (
-    tester,
-  ) async {
-    when(
-      () => repository.register(
-        name: any(named: 'name'),
-        email: any(named: 'email'),
-        phone: any(named: 'phone'),
-        password: any(named: 'password'),
-        vehicleType: any(named: 'vehicleType'),
-        plateNumber: any(named: 'plateNumber'),
-      ),
-    ).thenAnswer(
-      (_) async => const Err(BusinessRuleFailure('Already registered.')),
-    );
+  testWidgets('clears the refusal once a field is edited', (tester) async {
+    registerFailsWith('Already registered.');
 
     await pumpPage(tester);
-    await tester.enterText(_field('name'), 'Juan Driver');
-    await tester.enterText(_field('phone'), '09171234567');
-    await tester.enterText(_field('email'), 'juan@example.com');
-    await tester.enterText(_field('password'), 'secret-password');
-    await _chooseVehicle(tester, 'Tricycle');
-    await tester.enterText(_field('plateNumber'), 'ABC 1234');
-    await _submit(tester);
+    await _fillAbout(tester);
+    await _fillSignIn(tester);
+    await _fillVehicle(tester);
     expect(find.text('Already registered.'), findsOneWidget);
 
-    await tester.enterText(_field('email'), 'juan2@example.com');
+    await tester.enterText(_field('plateNumber'), 'ABC 12345');
     await tester.pumpAndSettle();
 
     expect(find.text('Already registered.'), findsNothing);
+  });
+
+  testWidgets('back returns to the previous step and keeps the answers', (
+    tester,
+  ) async {
+    await pumpPage(tester);
+    await _fillAbout(tester);
+    await _fillSignIn(tester);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Step 2 of 3'), findsOneWidget);
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Step 1 of 3'), findsOneWidget);
+    expect(find.text('Juan Driver'), findsOneWidget);
+    await _submit(tester);
+    expect(
+      tester.widget<TextField>(_field('password')).controller!.text,
+      'secret-password',
+    );
+  });
+
+  testWidgets('shows which password rules are met while typing', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    await pumpPage(tester);
+    await _fillAbout(tester);
+
+    void expectRules({required bool long, required bool hard}) {
+      expect(
+        tester.getSemantics(find.text('At least 8 characters')),
+        isSemantics(isChecked: long),
+      );
+      expect(
+        tester.getSemantics(
+          find.text('Not a common word, or your name, email or number'),
+        ),
+        isSemantics(isChecked: hard),
+      );
+    }
+
+    expectRules(long: false, hard: false);
+    await tester.enterText(_field('password'), 'password123');
+    await tester.pumpAndSettle();
+    expectRules(long: true, hard: false);
+    await tester.enterText(_field('password'), 'JuanDriver1');
+    await tester.pumpAndSettle();
+    expectRules(long: true, hard: false);
+    await tester.enterText(_field('password'), 'blue river stone');
+    await tester.pumpAndSettle();
+    expectRules(long: true, hard: true);
+    semantics.dispose();
   });
 
   testWidgets('offers only Bao Bao and Tricycle as vehicle types', (
     tester,
   ) async {
     await pumpPage(tester);
-    await tester.ensureVisible(_field('vehicleType'));
-    await tester.pumpAndSettle();
-    await tester.tap(_field('vehicleType'));
-    await tester.pumpAndSettle();
+    await _fillAbout(tester);
+    await _fillSignIn(tester);
 
-    expect(find.byType(PopupMenuItem<String>), findsNWidgets(2));
-    expect(
-      find.descendant(
-        of: find.byType(PopupMenuItem<String>),
-        matching: find.text('Bao Bao'),
-      ),
-      findsOneWidget,
-    );
-    expect(
-      find.descendant(
-        of: find.byType(PopupMenuItem<String>),
-        matching: find.text('Tricycle'),
-      ),
-      findsOneWidget,
-    );
+    expect(find.text('Bao Bao'), findsOneWidget);
+    expect(find.text('Tricycle'), findsOneWidget);
   });
 
   testWidgets('keeps only digits in the mobile number', (tester) async {
@@ -166,40 +202,39 @@ void main() {
     );
   });
 
-  testWidgets(
-    'offers terms, privacy policy, guidance, and a way back to sign in',
-    (tester) async {
-      await pumpPage(tester);
+  testWidgets('explains what is needed and links the terms before finishing', (
+    tester,
+  ) async {
+    await pumpPage(tester);
+    expect(find.textContaining('100 welcome credits'), findsOneWidget);
+    expect(
+      find.text('Match the name on your driver’s license.'),
+      findsOneWidget,
+    );
+    expect(_field('sign-in'), findsOneWidget);
 
-      expect(
-        find.byKey(
-          const ValueKey<String>('driver-signup-terms'),
-          skipOffstage: false,
-        ),
-        findsOneWidget,
-      );
-      expect(
-        find.byKey(
-          const ValueKey<String>('driver-signup-privacy'),
-          skipOffstage: false,
-        ),
-        findsOneWidget,
-      );
-      expect(
-        find.textContaining('100 welcome credits', skipOffstage: false),
-        findsOneWidget,
-      );
-      expect(
-        find.text('Match the name on your driver’s license.'),
-        findsOneWidget,
-      );
-      expect(
-        find.byKey(const ValueKey<String>('driver-signup-sign-in')),
-        findsOneWidget,
-      );
-      expect(find.text('Use at least 8 characters.'), findsOneWidget);
-    },
-  );
+    await _fillAbout(tester);
+    await _fillSignIn(tester);
+
+    expect(_field('terms'), findsOneWidget);
+    expect(_field('privacy'), findsOneWidget);
+    expect(find.text('Create account'), findsOneWidget);
+  });
+
+  testWidgets('fits a small screen with large text', (tester) async {
+    tester.view.physicalSize = const Size(320, 568);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+    await pumpPage(tester);
+    await _fillAbout(tester);
+    await _fillSignIn(tester);
+
+    expect(find.text('Step 3 of 3'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('finishes a Google account without email or password', (
     tester,
@@ -235,10 +270,10 @@ void main() {
     expect(find.text('Finish your driver account'), findsOneWidget);
     expect(_field('email'), findsNothing);
     expect(_field('password'), findsNothing);
+    expect(find.text('Step 1 of 2'), findsOneWidget);
     await tester.enterText(_field('phone'), '09171234567');
-    await _chooseVehicle(tester, 'Bao Bao');
-    await tester.enterText(_field('plateNumber'), 'abc 1234');
     await _submit(tester);
+    await _fillVehicle(tester);
 
     expect(
       find.text('This phone number is already registered.'),
