@@ -133,7 +133,7 @@ func insertAdmin(
 	if actorID == 0 {
 		actorID = id
 	}
-	if err := queries.RecordAdminAuditEvent(ctx, databasepostgres.RecordAdminAuditEventParams{
+	if _, err := queries.CreateAuditEvent(ctx, databasepostgres.CreateAuditEventParams{
 		ActorID:    actorID,
 		Action:     adminCreatedAction,
 		TargetType: "user",

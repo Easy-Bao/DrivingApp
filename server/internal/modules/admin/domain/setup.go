@@ -66,7 +66,8 @@ func NewAdminEmail(raw string) (string, error) {
 
 func NewAdminPhone(raw string) (string, error) {
 	phone := strings.TrimSpace(raw)
-	if !adminPhonePattern.MatchString(phone) {
+	// A Philippine number never keeps its trunk 0 after +63, so +6309… is a typo for +639….
+	if !adminPhonePattern.MatchString(phone) || strings.HasPrefix(phone, "+630") {
 		return "", ErrAdminSetupPhone
 	}
 	return phone, nil

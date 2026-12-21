@@ -85,9 +85,11 @@ export function toOperatorRecord(payload: OperatorPayload): OperatorRecord {
 const INTERNATIONAL_PHONE = /^\+[1-9][0-9]{7,14}$/
 const LOCAL_PHILIPPINE_PHONE = /^0(9[0-9]{9})$/
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+const MAX_EMAIL_BYTES = 254
 
 export function toInternationalPhone(raw: string): string {
-  const phone = raw.replace(/[\s()-]/g, '')
+  // +63(0)917… is a common way to write +63917…; the server refuses the extra 0.
+  const phone = raw.replace(/[\s()-]/g, '').replace(/^\+630/, '+63')
   const local = LOCAL_PHILIPPINE_PHONE.exec(phone)
   return local ? `+63${local[1]}` : phone
 }
@@ -102,14 +104,17 @@ export function toNewOperatorPayload(
   if ([...name].length > MAX_NAME_LENGTH) {
     return { ok: false, error: `Keep the name under ${MAX_NAME_LENGTH} characters.` }
   }
-  if (!EMAIL.test(email)) return { ok: false, error: 'Enter a valid email address.' }
+  const byteLength = (value: string) => new TextEncoder().encode(value).length
+  if (!EMAIL.test(email) || byteLength(email) > MAX_EMAIL_BYTES) {
+    return { ok: false, error: 'Enter a valid email address.' }
+  }
   if (!INTERNATIONAL_PHONE.test(phone)) {
     return { ok: false, error: 'Enter a phone number such as 09171234567 or +639171234567.' }
   }
-  if (input.password.length < MIN_PASSWORD_LENGTH) {
+  if (byteLength(input.password) < MIN_PASSWORD_LENGTH) {
     return { ok: false, error: `Use a password of at least ${MIN_PASSWORD_LENGTH} characters.` }
   }
-  if (new TextEncoder().encode(input.password).length > MAX_PASSWORD_BYTES) {
+  if (byteLength(input.password) > MAX_PASSWORD_BYTES) {
     return { ok: false, error: 'Use a shorter password.' }
   }
   return { ok: true, payload: { name, email, phone, password: input.password } }

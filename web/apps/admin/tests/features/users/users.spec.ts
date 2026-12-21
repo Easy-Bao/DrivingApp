@@ -82,6 +82,7 @@ describe('features/users new operator rules', () => {
     expect(toInternationalPhone('0917-123 4568')).toBe('+639171234568')
     expect(toInternationalPhone('+63 917 123 4568')).toBe('+639171234568')
     expect(toInternationalPhone('12345')).toBe('12345')
+    expect(toInternationalPhone('+63(0)9171234568')).toBe('+639171234568')
   })
 
   it('mirrors the server rules for a new admin account', () => {
@@ -93,6 +94,7 @@ describe('features/users new operator rules', () => {
       [{ name: '   ' }, 'Enter their name.'],
       [{ name: 'x'.repeat(101) }, 'Keep the name under 100 characters.'],
       [{ email: 'nope' }, 'Enter a valid email address.'],
+      [{ email: `${'a'.repeat(245)}@example.test` }, 'Enter a valid email address.'],
       [{ phone: '12345' }, 'Enter a phone number'],
       [{ password: 'short' }, 'at least 8 characters'],
       [{ password: 'é'.repeat(37) }, 'Use a shorter password.'],
@@ -101,5 +103,7 @@ describe('features/users new operator rules', () => {
       expect(result.ok).toBe(false)
       expect(result.ok ? '' : result.error).toContain(error)
     }
+    // The server counts bytes: four two-byte letters meet its 8-byte minimum.
+    expect(toNewOperatorPayload({ ...valid, password: 'éøüñ' }).ok).toBe(true)
   })
 })
