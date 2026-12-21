@@ -285,7 +285,7 @@ void main() {
     ),
     (
       'the trip stops being active',
-      const RideFailed('This trip is no longer active.'),
+      const TrackDriverFailed('This trip is no longer active.'),
       'Trip unavailable',
     ),
   ]) {
