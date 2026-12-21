@@ -88,6 +88,16 @@ WHERE account.id = sqlc.arg(driver_id)
 -- name: LockDriverDocumentUploads :exec
 SELECT pg_advisory_xact_lock(hashtext('driver-document-upload'), sqlc.arg('driver_id')::int);
 
+-- name: DriverDocumentReusedAcrossTypes :one
+SELECT EXISTS (
+    SELECT 1
+    FROM driver_documents
+    WHERE driver_id = sqlc.arg(driver_id)
+      AND document_type <> sqlc.arg(document_type)
+      AND checksum_sha256 = sqlc.arg(checksum_sha256)
+      AND status <> 'rejected'
+);
+
 -- name: DeletePendingDriverDocumentsOfType :many
 DELETE FROM driver_documents
 WHERE driver_id = $1

@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/Easy-Bao/DrivingApp/server/internal/modules/driver/domain"
+	"github.com/Easy-Bao/DrivingApp/server/internal/platform/photo"
 )
 
 type DocumentService struct {
@@ -31,6 +32,7 @@ const (
 var ErrServiceUnavailable = errors.New("driver document service is unavailable")
 
 const (
+	_pdfContentType                = "application/pdf"
 	_defaultMaxDocumentBytes int64 = 10 << 20
 	_documentCleanupTimeout        = 5 * time.Second
 )
@@ -124,6 +126,12 @@ func (service *DocumentService) Upload(
 	}
 	if !documentType.Accepts(contentType) {
 		return domain.Document{}, domain.ErrUnsupportedContentType
+	}
+	if contentType != _pdfContentType {
+		content, err = photo.Clean(content, contentType)
+		if err != nil {
+			return domain.Document{}, fmt.Errorf("%w: %w", domain.ErrUnreadablePhoto, err)
+		}
 	}
 	checksum := sha256.Sum256(content)
 	key, err := service.storage.Store(ctx, content)
@@ -397,7 +405,7 @@ func verifiedContentType(
 
 func isAllowedContentType(contentType string) bool {
 	switch contentType {
-	case "application/pdf", "image/jpeg", "image/png":
+	case _pdfContentType, "image/jpeg", "image/png":
 		return true
 	default:
 		return false

@@ -56,6 +56,20 @@ func (repository *DocumentRepository) Create(
 	if err := queries.LockDriverDocumentUploads(ctx, driverID); err != nil {
 		return domain.Document{}, nil, fmt.Errorf("lock driver document uploads: %w", err)
 	}
+	reused, err := queries.DriverDocumentReusedAcrossTypes(
+		ctx,
+		databasepostgres.DriverDocumentReusedAcrossTypesParams{
+			DriverID:       driverID,
+			DocumentType:   string(item.Type),
+			ChecksumSha256: item.ChecksumSHA256,
+		},
+	)
+	if err != nil {
+		return domain.Document{}, nil, fmt.Errorf("check reused driver document: %w", err)
+	}
+	if reused {
+		return domain.Document{}, nil, domain.ErrDocumentReused
+	}
 	replacedKeys, err := queries.DeletePendingDriverDocumentsOfType(
 		ctx,
 		databasepostgres.DeletePendingDriverDocumentsOfTypeParams{
