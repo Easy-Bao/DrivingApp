@@ -45,7 +45,7 @@ final class AccountSecurityClient {
     } on DioException catch (error) {
       throw AccountSecurityException(switch (error.response?.statusCode) {
         422 => 'Your current password is incorrect.',
-        400 => 'Use at least 8 characters, different from your current one.',
+        400 => 'Choose a harder password, different from your current one.',
         403 => 'Your account has been suspended.',
         429 => 'Too many attempts. Try again later.',
         null => 'Unable to connect. Try again.',

@@ -22,7 +22,7 @@ func (service *OTPService) ChangePassword(
 	if userID <= 0 || currentPassword == "" {
 		return domain.User{}, SessionTokens{}, domain.ErrCurrentPasswordIncorrect
 	}
-	if !validNewPassword(newPassword) {
+	if !validNewPassword(newPassword) || isGuessablePassword(newPassword) {
 		return domain.User{}, SessionTokens{}, domain.ErrWeakPassword
 	}
 	if newPassword == currentPassword {
@@ -41,6 +41,9 @@ func (service *OTPService) ChangePassword(
 	if !account.IsActive() {
 		return domain.User{}, SessionTokens{}, domain.ErrAccountSuspended
 	}
+	if isGuessablePassword(newPassword, account.Email, account.Name, account.Phone) {
+		return domain.User{}, SessionTokens{}, domain.ErrWeakPassword
+	}
 	passwordHash, err := service.hashPassword(newPassword)
 	if err != nil {
 		return domain.User{}, SessionTokens{}, fmt.Errorf("hash new password: %w", err)
@@ -58,8 +61,4 @@ func (service *OTPService) ChangePassword(
 	}
 	account.PasswordHash = passwordHash
 	return account, tokens, nil
-}
-
-func validNewPassword(password string) bool {
-	return len(password) >= 8 && len([]byte(password)) <= 72
 }

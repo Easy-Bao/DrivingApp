@@ -98,8 +98,11 @@ func (service *OTPService) ResetPasswordForRole(
 	if !ok {
 		return domain.ErrInvalidEmail
 	}
-	if len(password) < 8 || len([]byte(password)) > 72 {
+	if !validNewPassword(password) {
 		return domain.ErrInvalidCredentials
+	}
+	if isGuessablePassword(password, normalizedEmail) {
+		return domain.ErrWeakPassword
 	}
 	code = strings.TrimSpace(code)
 	if code == "" {

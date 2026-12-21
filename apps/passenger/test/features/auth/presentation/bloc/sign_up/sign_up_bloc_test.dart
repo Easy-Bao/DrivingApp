@@ -20,7 +20,7 @@ void main() {
           name: 'Ana Cruz',
           email: 'ana@example.com',
           phone: '+639171234567',
-          password: 'password123',
+          password: 'blue-river-stone',
         ),
       ).thenAnswer(
         (_) async => const Ok<SignUpResult, Failure>(
@@ -34,7 +34,7 @@ void main() {
         name: ' Ana Cruz ',
         email: ' Ana@Example.com ',
         phone: '+639171234567',
-        password: 'password123',
+        password: 'blue-river-stone',
       ),
     ),
     expect: () => const [

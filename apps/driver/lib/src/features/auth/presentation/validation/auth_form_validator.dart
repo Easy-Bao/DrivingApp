@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:driver/src/core/vehicle/vehicle_types.dart';
 import 'package:driver/src/features/auth/domain/validators/phone_number_validator.dart';
+import 'package:foundation/foundation.dart';
 
 final class const AuthFormValidator() {
   static const minimumPasswordLength = 8;
@@ -46,12 +47,18 @@ final class const AuthFormValidator() {
   String? currentPassword(String value) =>
       value.isEmpty ? 'Enter your password.' : null;
 
-  String? newPassword(String value) {
+  String? newPassword(
+    String value, {
+    Iterable<String> personal = const <String>[],
+  }) {
     if (value.length < minimumPasswordLength) {
       return 'Use at least $minimumPasswordLength characters.';
     }
     if (utf8.encode(value).length > maximumPasswordBytes) {
       return 'Use $maximumPasswordBytes characters or fewer.';
+    }
+    if (isGuessablePassword(value, personal: personal)) {
+      return 'This password is easy to guess. Try a longer phrase.';
     }
     return null;
   }

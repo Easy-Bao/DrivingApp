@@ -6,6 +6,7 @@ import 'package:passenger/src/features/auth/domain/entities/auth_credentials.dar
 import 'package:passenger/src/features/auth/domain/entities/google_sign_in_outcome.dart';
 import 'package:passenger/src/features/auth/domain/entities/sign_up_result.dart';
 import 'package:passenger/src/features/auth/domain/repositories/auth_repository.dart';
+import 'package:passenger/src/features/auth/domain/validators/phone_number_validator.dart';
 import 'package:passenger/src/features/auth/presentation/validation/auth_failure_message.dart';
 import 'package:passenger/src/features/auth/presentation/validation/auth_form_validator.dart';
 
@@ -63,7 +64,14 @@ class SignUpBloc(this._authRepository) extends Bloc<SignUpEvent, SignUpState> {
         authFormValidator.name(normalizedName) ??
         authFormValidator.email(normalizedEmail) ??
         authFormValidator.phone(normalizedPhone) ??
-        authFormValidator.password(normalizedPassword);
+        authFormValidator.newPassword(
+          normalizedPassword,
+          personal: [
+            normalizedName,
+            normalizedEmail,
+            normalizePhMobileNumber(normalizedPhone),
+          ],
+        );
     if (validationError != null) {
       emit(SignUpFailure(validationError));
       return;

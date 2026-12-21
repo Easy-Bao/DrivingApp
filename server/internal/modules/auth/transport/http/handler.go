@@ -379,6 +379,8 @@ func safeAuthError(err error) string {
 		return "That email or phone number is already registered."
 	case errors.Is(err, domain.ErrInvalidCredentials):
 		return "The email or password is incorrect."
+	case errors.Is(err, domain.ErrWeakPassword):
+		return "Choose a password that is harder to guess."
 	case errors.Is(err, domain.ErrInvalidEmail):
 		return "Enter a valid email address."
 	case errors.Is(err, domain.ErrInvalidRole):
@@ -419,6 +421,7 @@ func registrationErrorStatus(err error) int {
 		errors.Is(err, domain.ErrRefreshSessionUnavailable):
 		return http.StatusServiceUnavailable
 	case errors.Is(err, domain.ErrInvalidCredentials),
+		errors.Is(err, domain.ErrWeakPassword),
 		errors.Is(err, domain.ErrInvalidEmail),
 		errors.Is(err, domain.ErrInvalidRole),
 		errors.Is(err, domain.ErrOTPRequired),
@@ -442,6 +445,7 @@ func otpErrorStatus(err error) int {
 	case errors.Is(err, domain.ErrPendingRegistrationNotFound):
 		return http.StatusNotFound
 	case errors.Is(err, domain.ErrInvalidCredentials),
+		errors.Is(err, domain.ErrWeakPassword),
 		errors.Is(err, domain.ErrOTPRequired),
 		errors.Is(err, domain.ErrInvalidOTP),
 		errors.Is(err, domain.ErrInvalidEmail):

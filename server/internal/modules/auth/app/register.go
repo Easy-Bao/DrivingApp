@@ -277,6 +277,9 @@ func normalizeInput(
 	if !validEmail || !validDetails || !validNewPassword(input.Password) {
 		return normalizedRegistration{}, domain.ErrInvalidCredentials
 	}
+	if isGuessablePassword(input.Password, email, details.Name, details.Phone) {
+		return normalizedRegistration{}, domain.ErrWeakPassword
+	}
 	passwordHash, err := hashPassword(input.Password)
 	if err != nil {
 		return normalizedRegistration{}, fmt.Errorf("hash registration password: %w", err)
