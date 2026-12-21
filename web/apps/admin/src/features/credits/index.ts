@@ -1,5 +1,7 @@
 export type { PaymentDetailsRecord, TopUpRecord, TopUpStatus } from '@/features/credits/types'
 
+export { default as DriverCreditHistory } from '@/features/credits/components/DriverCreditHistory.vue'
+
 export type {
   PaymentDetailsInput,
   PaymentDetailsPayload,

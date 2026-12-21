@@ -9,6 +9,7 @@ import (
 	creditapp "github.com/Easy-Bao/DrivingApp/server/internal/modules/credit/app"
 	"github.com/Easy-Bao/DrivingApp/server/internal/modules/credit/domain"
 	"github.com/Easy-Bao/DrivingApp/server/internal/platform/httpx/middleware"
+	sharedrequest "github.com/Easy-Bao/DrivingApp/server/internal/platform/httpx/request"
 	"github.com/Easy-Bao/DrivingApp/server/internal/platform/httpx/response"
 )
 
@@ -49,6 +50,19 @@ func (handler *Handler) Summary(writer http.ResponseWriter, request *http.Reques
 		response.Error(writer, http.StatusUnauthorized, "unauthorized")
 		return
 	}
+	handler.writeSummary(writer, request, driverID)
+}
+
+// AdminDriverSummary lets an admin read any driver's balance, keyed by the driver id in the path.
+func (handler *Handler) AdminDriverSummary(writer http.ResponseWriter, request *http.Request) {
+	driverID, ok := sharedrequest.PositiveIntParam(writer, request, "id", "invalid driver id")
+	if !ok {
+		return
+	}
+	handler.writeSummary(writer, request, driverID)
+}
+
+func (handler *Handler) writeSummary(writer http.ResponseWriter, request *http.Request, driverID int) {
 	summary, err := handler.service.Summary(request.Context(), driverID)
 	if err != nil {
 		writeServiceError(writer, err)
@@ -67,6 +81,19 @@ func (handler *Handler) Entries(writer http.ResponseWriter, request *http.Reques
 		response.Error(writer, http.StatusUnauthorized, "unauthorized")
 		return
 	}
+	handler.writeEntries(writer, request, driverID)
+}
+
+// AdminDriverEntries lets an admin page through any driver's credit history.
+func (handler *Handler) AdminDriverEntries(writer http.ResponseWriter, request *http.Request) {
+	driverID, ok := sharedrequest.PositiveIntParam(writer, request, "id", "invalid driver id")
+	if !ok {
+		return
+	}
+	handler.writeEntries(writer, request, driverID)
+}
+
+func (handler *Handler) writeEntries(writer http.ResponseWriter, request *http.Request, driverID int) {
 	query := request.URL.Query()
 	beforeID, okBefore := optionalPositiveInt64(query.Get("before"))
 	limit, okLimit := optionalPositiveInt64(query.Get("limit"))

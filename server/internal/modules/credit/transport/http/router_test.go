@@ -190,3 +190,65 @@ func TestAdminTopUpIdempotentReplayRecordsSingleAuditEvent(t *testing.T) {
 		t.Fatalf("reviewed = %d, audit entries = %d, want 1 each", len(topUpStore.reviewed), len(audit.entries))
 	}
 }
+
+func TestAdminReadsTheDriverNamedInThePath(t *testing.T) {
+	createdAt := time.Date(2026, 12, 16, 3, 0, 0, 0, time.UTC)
+	store := &stubStore{balance: 95, entries: []domain.Entry{
+		{ID: 9, Kind: domain.EntryBookingFee, Amount: -5, BalanceAfter: 95, CreatedAt: createdAt},
+		{ID: 8, Kind: domain.EntryWelcome, Amount: 100, BalanceAfter: 100, CreatedAt: createdAt},
+	}}
+	verifier := security.NewTokenManager("test-secret")
+	mux := chi.NewRouter()
+	NewRouter(Dependencies{
+		Service:    creditapp.NewService(store),
+		Verifier:   verifier,
+		Authorizer: security.NewAdminAuthorizer(""),
+	}).RegisterRoutes(mux)
+	serve := func(request *http.Request) *httptest.ResponseRecorder {
+		recorder := httptest.NewRecorder()
+		mux.ServeHTTP(recorder, request)
+		return recorder
+	}
+	summaryPath := "/api/v1/admin/credits/drivers/12"
+	entriesPath := summaryPath + "/entries?before=20&limit=1"
+
+	for _, path := range []string{summaryPath, entriesPath} {
+		if recorder := serve(httptest.NewRequest(http.MethodGet, path, nil)); recorder.Code != http.StatusUnauthorized {
+			t.Fatalf("anonymous %s status = %d, want 401", path, recorder.Code)
+		}
+		for _, role := range []string{security.RoleDriver, security.RolePassenger} {
+			if recorder := serve(authorized(t, verifier, role, path)); recorder.Code != http.StatusForbidden {
+				t.Fatalf("%s %s status = %d, want 403", role, path, recorder.Code)
+			}
+		}
+	}
+	if store.driverID != 0 {
+		t.Fatalf("non-admins reached the store for driver %d", store.driverID)
+	}
+
+	summary := serve(authorized(t, verifier, security.RoleAdmin, summaryPath))
+	if summary.Code != http.StatusOK || store.driverID != 12 {
+		t.Fatalf("admin summary = %d for driver %d; body = %s", summary.Code, store.driverID, summary.Body.String())
+	}
+	var body SummaryResponse
+	if err := json.Unmarshal(summary.Body.Bytes(), &body); err != nil || body.Balance != 95 || !body.CanTakeBookings {
+		t.Fatalf("summary = %+v, err = %v", body, err)
+	}
+
+	store.driverID = 0
+	entries := serve(authorized(t, verifier, security.RoleAdmin, entriesPath))
+	want := `{"items":[{"id":9,"kind":"booking_fee","amount":-5,"balance_after":95,"created_at":"2026-12-16T03:00:00Z"}],"next_before":9}` + "\n"
+	if entries.Code != http.StatusOK || entries.Body.String() != want || store.driverID != 12 || store.before != 20 {
+		t.Fatalf("admin entries = %d %s for driver %d before %d", entries.Code, entries.Body.String(), store.driverID, store.before)
+	}
+
+	for _, path := range []string{
+		"/api/v1/admin/credits/drivers/abc",
+		"/api/v1/admin/credits/drivers/0/entries",
+		"/api/v1/admin/credits/drivers/12/entries?before=abc",
+	} {
+		if recorder := serve(authorized(t, verifier, security.RoleAdmin, path)); recorder.Code != http.StatusBadRequest {
+			t.Fatalf("%s status = %d, want 400", path, recorder.Code)
+		}
+	}
+}
