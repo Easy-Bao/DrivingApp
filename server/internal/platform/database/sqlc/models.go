@@ -8,6 +8,16 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+type Announcement struct {
+	ID             int32              `db:"id"`
+	Audience       string             `db:"audience"`
+	Title          string             `db:"title"`
+	Body           string             `db:"body"`
+	RecipientCount int32              `db:"recipient_count"`
+	SentBy         pgtype.Int4        `db:"sent_by"`
+	CreatedAt      pgtype.Timestamptz `db:"created_at"`
+}
+
 type AuditEvent struct {
 	ID         int32              `db:"id"`
 	ActorID    int32              `db:"actor_id"`

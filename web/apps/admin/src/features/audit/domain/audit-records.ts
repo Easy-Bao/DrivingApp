@@ -24,6 +24,7 @@ const ACTION_LABELS: Record<string, string> = {
   'operator.created': 'Added an admin account',
   'operator.suspended': 'Suspended an operator',
   'operator.reactivated': 'Reactivated an operator',
+  'announcement.sent': 'Sent an announcement',
   'account.renamed': 'Changed their name',
   'ride.started': 'Started a trip',
   'ride.completed': 'Completed a trip',
@@ -55,6 +56,7 @@ const TARGET_LABELS: Record<string, string> = {
   credit_payment_details: 'Top-up payment details',
   user: 'Account',
   pricing: 'Pricing',
+  announcement: 'Announcement',
 }
 
 const ROLE_LABELS: Record<AuditActorRole, string> = {

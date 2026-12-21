@@ -1,5 +1,6 @@
 import type { RouteRecordRaw } from 'vue-router'
 import { accountRoutes } from '@/features/account/routes'
+import { announcementsRoutes } from '@/features/announcements/routes'
 import { auditRoutes } from '@/features/audit/routes'
 import { creditsRoutes } from '@/features/credits/routes'
 import { dashboardRoutes } from '@/features/dashboard/routes'
@@ -21,6 +22,7 @@ export const routeModules: readonly RouteModule[] = [
   paymentsRoutes,
   creditsRoutes,
   supportRoutes,
+  announcementsRoutes,
   reportsRoutes,
   pricingRoutes,
   auditRoutes,

@@ -8,55 +8,58 @@ import (
 )
 
 type Services struct {
-	Stats        *adminapp.StatsService
-	Accounts     *adminapp.AccountService
-	Overview     *adminapp.OverviewService
-	Documents    *adminapp.DocumentService
-	Applications *adminapp.ApplicationService
-	Users        *adminapp.UserService
-	Trips        *adminapp.TripService
-	Safety       *adminapp.SafetyService
-	Payments     *adminapp.PaymentService
-	Reviews      *adminapp.ReviewService
-	Reports      *adminapp.ReportService
-	Pricing      *adminapp.PricingService
-	Operators    *adminapp.OperatorService
-	Setup        *adminapp.SetupService
+	Stats         *adminapp.StatsService
+	Accounts      *adminapp.AccountService
+	Overview      *adminapp.OverviewService
+	Documents     *adminapp.DocumentService
+	Applications  *adminapp.ApplicationService
+	Users         *adminapp.UserService
+	Trips         *adminapp.TripService
+	Safety        *adminapp.SafetyService
+	Payments      *adminapp.PaymentService
+	Reviews       *adminapp.ReviewService
+	Reports       *adminapp.ReportService
+	Pricing       *adminapp.PricingService
+	Operators     *adminapp.OperatorService
+	Setup         *adminapp.SetupService
+	Announcements *adminapp.AnnouncementService
 }
 
 type Handler struct {
-	service      *adminapp.StatsService
-	accounts     *adminapp.AccountService
-	overview     *adminapp.OverviewService
-	documents    *adminapp.DocumentService
-	applications *adminapp.ApplicationService
-	users        *adminapp.UserService
-	trips        *adminapp.TripService
-	safety       *adminapp.SafetyService
-	payments     *adminapp.PaymentService
-	reviews      *adminapp.ReviewService
-	reports      *adminapp.ReportService
-	pricing      *adminapp.PricingService
-	operators    *adminapp.OperatorService
-	setup        *adminapp.SetupService
+	service       *adminapp.StatsService
+	accounts      *adminapp.AccountService
+	overview      *adminapp.OverviewService
+	documents     *adminapp.DocumentService
+	applications  *adminapp.ApplicationService
+	users         *adminapp.UserService
+	trips         *adminapp.TripService
+	safety        *adminapp.SafetyService
+	payments      *adminapp.PaymentService
+	reviews       *adminapp.ReviewService
+	reports       *adminapp.ReportService
+	pricing       *adminapp.PricingService
+	operators     *adminapp.OperatorService
+	setup         *adminapp.SetupService
+	announcements *adminapp.AnnouncementService
 }
 
 func NewHandler(services Services) *Handler {
 	return &Handler{
-		service:      services.Stats,
-		accounts:     services.Accounts,
-		overview:     services.Overview,
-		documents:    services.Documents,
-		applications: services.Applications,
-		users:        services.Users,
-		trips:        services.Trips,
-		safety:       services.Safety,
-		payments:     services.Payments,
-		reviews:      services.Reviews,
-		reports:      services.Reports,
-		pricing:      services.Pricing,
-		operators:    services.Operators,
-		setup:        services.Setup,
+		service:       services.Stats,
+		accounts:      services.Accounts,
+		overview:      services.Overview,
+		documents:     services.Documents,
+		applications:  services.Applications,
+		users:         services.Users,
+		trips:         services.Trips,
+		safety:        services.Safety,
+		payments:      services.Payments,
+		reviews:       services.Reviews,
+		reports:       services.Reports,
+		pricing:       services.Pricing,
+		operators:     services.Operators,
+		setup:         services.Setup,
+		announcements: services.Announcements,
 	}
 }
 
