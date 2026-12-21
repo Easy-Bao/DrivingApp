@@ -25,6 +25,7 @@ server-race:
 
 ci-guards:
     git diff --check
+    ! grep -rnE "package:equatable/|^  equatable:" apps packages --include='*.dart' --include=pubspec.yaml
 
 ci-backend:
     cd server && go mod download
@@ -145,6 +146,9 @@ docker-build:
     docker compose build postgres-db redis migrate api
 
 docker-logs: services-logs
+
+generate-dart:
+    dart run melos exec --depends-on=build_runner -- "dart run build_runner build -d && dart format lib"
 
 generate-sqlc:
     cd server && go tool sqlc generate
