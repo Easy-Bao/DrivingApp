@@ -28,13 +28,16 @@ CREATE TABLE driver_documents (
     driver_id integer NOT NULL,
     document_type text NOT NULL,
     status text NOT NULL,
+    expires_on date,
     created_at timestamptz NOT NULL
 );
 INSERT INTO users (id, role, is_verified, account_status) VALUES
     (1, 'driver', false, 'active'),
     (2, 'driver', false, 'active'),
     (3, 'passenger', false, 'active'),
-    (4, 'driver', false, 'suspended');`); err != nil {
+    (4, 'driver', false, 'suspended'),
+    (5, 'driver', false, 'active'),
+    (6, 'driver', false, 'active');`); err != nil {
 		t.Fatalf("create driver verification schema: %v", err)
 	}
 
@@ -62,6 +65,16 @@ INSERT INTO driver_documents (id, driver_id, document_type, status, created_at) 
 		t.Fatalf("seed driver documents: %v", err)
 	}
 
+	if _, err := connection.Exec(ctx, `
+INSERT INTO driver_documents (id, driver_id, document_type, status, expires_on, created_at)
+SELECT driver_id * 10 + position, driver_id, document_type, 'approved',
+       CASE WHEN position = 1 THEN CURRENT_DATE + driver_id - 6 END, $1
+FROM unnest(ARRAY[5, 6]) AS driver_id,
+     unnest(ARRAY['driver_license', 'vehicle_registration', 'vehicle_insurance', 'government_id'])
+         WITH ORDINALITY AS required(document_type, position);`, base); err != nil {
+		t.Fatalf("seed expiring driver documents: %v", err)
+	}
+
 	queries := databasepostgres.New(connection)
 	required := []string{"driver_license", "vehicle_registration", "vehicle_insurance", "government_id"}
 	cases := []struct {
@@ -73,6 +86,8 @@ INSERT INTO driver_documents (id, driver_id, document_type, status, created_at) 
 		{name: "a newer pending upload holds verification", driverID: 2, want: 0},
 		{name: "passenger accounts are never verified by documents", driverID: 3, want: 0},
 		{name: "a suspended driver is not verified", driverID: 4, want: 0},
+		{name: "an expired approval does not count", driverID: 5, want: 0},
+		{name: "an approval counts on its last day", driverID: 6, want: 1},
 		{name: "an already verified driver is left untouched", driverID: 1, want: 0},
 	}
 	for _, testCase := range cases {

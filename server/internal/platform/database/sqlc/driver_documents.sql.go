@@ -335,13 +335,14 @@ WHERE account.id = $1
   AND (
       SELECT count(*)
       FROM (
-          SELECT DISTINCT ON (document.document_type) document.status
+          SELECT DISTINCT ON (document.document_type) document.status, document.expires_on
           FROM driver_documents AS document
           WHERE document.driver_id = $1
             AND document.document_type = ANY($2::text[])
           ORDER BY document.document_type, document.created_at DESC, document.id DESC
       ) AS latest
       WHERE latest.status = 'approved'
+        AND (latest.expires_on IS NULL OR latest.expires_on >= CURRENT_DATE)
   ) = cardinality($2::text[])
 `
 

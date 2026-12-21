@@ -76,13 +76,14 @@ WHERE account.id = sqlc.arg(driver_id)
   AND (
       SELECT count(*)
       FROM (
-          SELECT DISTINCT ON (document.document_type) document.status
+          SELECT DISTINCT ON (document.document_type) document.status, document.expires_on
           FROM driver_documents AS document
           WHERE document.driver_id = sqlc.arg(driver_id)
             AND document.document_type = ANY(sqlc.arg(required_types)::text[])
           ORDER BY document.document_type, document.created_at DESC, document.id DESC
       ) AS latest
       WHERE latest.status = 'approved'
+        AND (latest.expires_on IS NULL OR latest.expires_on >= CURRENT_DATE)
   ) = cardinality(sqlc.arg(required_types)::text[]);
 
 -- name: LockDriverDocumentUploads :exec
