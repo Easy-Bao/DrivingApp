@@ -1,81 +1,24 @@
-import 'package:equatable/equatable.dart';
+import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:passenger/src/features/inbox/domain/entities/inbox_notification.dart';
 
-sealed class const InboxState() extends Equatable {
-  @override
-  List<Object?> get props => [];
-}
+part 'inbox_state.freezed.dart';
 
-final class const InboxInitialState() extends InboxState {}
+@freezed
+sealed class InboxState with _$InboxState {
+  const factory InboxState.initial() = InboxInitialState;
 
-final class const InboxLoadingState() extends InboxState {}
+  const factory InboxState.loading() = InboxLoadingState;
 
-final class const InboxLoadedState(
-  this.notifications, {
-  this.hasMore = false,
-  this.nextOffset,
-  this.isLoadingMore = false,
-  this.loadMoreError,
-  this.isMarkingAllRead = false,
-  this.markAllReadError,
-  this.dismissError,
-}) extends InboxState {
-  final List<InboxNotification> notifications;
-  final bool hasMore;
-  final int? nextOffset;
-  final bool isLoadingMore;
-  final String? loadMoreError;
-  final bool isMarkingAllRead;
-  final String? markAllReadError;
-  final String? dismissError;
-
-  InboxLoadedState copyWith({
-    List<InboxNotification>? notifications,
-    bool? hasMore,
+  const factory InboxState.loaded(
+    List<InboxNotification> notifications, {
+    @Default(false) bool hasMore,
     int? nextOffset,
-    bool? isLoadingMore,
+    @Default(false) bool isLoadingMore,
     String? loadMoreError,
-    bool clearLoadMoreError = false,
-    bool? isMarkingAllRead,
+    @Default(false) bool isMarkingAllRead,
     String? markAllReadError,
-    bool clearMarkAllReadError = false,
     String? dismissError,
-    bool clearDismissError = false,
-  }) {
-    return InboxLoadedState(
-      notifications ?? this.notifications,
-      hasMore: hasMore ?? this.hasMore,
-      nextOffset: nextOffset ?? this.nextOffset,
-      isLoadingMore: isLoadingMore ?? this.isLoadingMore,
-      isMarkingAllRead: isMarkingAllRead ?? this.isMarkingAllRead,
-      markAllReadError: clearMarkAllReadError
-          ? null
-          : markAllReadError ?? this.markAllReadError,
-      loadMoreError: clearLoadMoreError
-          ? null
-          : loadMoreError ?? this.loadMoreError,
-      dismissError: clearDismissError
-          ? null
-          : dismissError ?? this.dismissError,
-    );
-  }
+  }) = InboxLoadedState;
 
-  @override
-  List<Object?> get props => [
-    notifications,
-    hasMore,
-    nextOffset,
-    isLoadingMore,
-    loadMoreError,
-    isMarkingAllRead,
-    markAllReadError,
-    dismissError,
-  ];
-}
-
-final class const InboxErrorState(this.message) extends InboxState {
-  final String message;
-
-  @override
-  List<Object?> get props => [message];
+  const factory InboxState.error(String message) = InboxErrorState;
 }

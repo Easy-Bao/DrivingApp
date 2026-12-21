@@ -1,16 +1,13 @@
-import 'package:equatable/equatable.dart';
+import 'package:freezed_annotation/freezed_annotation.dart';
 
-class const RecentLocation({
-  required this.title,
-  required this.subtitle,
-  required this.latitude,
-  required this.longitude,
-}) extends Equatable {
-  final String title;
-  final String subtitle;
-  final double latitude;
-  final double longitude;
+part 'recent_location.freezed.dart';
 
-  @override
-  List<Object?> get props => [title, subtitle, latitude, longitude];
+@freezed
+abstract class RecentLocation with _$RecentLocation {
+  const factory RecentLocation({
+    required String title,
+    required String subtitle,
+    required double latitude,
+    required double longitude,
+  }) = _RecentLocation;
 }

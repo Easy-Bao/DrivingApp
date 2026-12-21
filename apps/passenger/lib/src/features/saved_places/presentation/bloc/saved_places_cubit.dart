@@ -48,7 +48,9 @@ class SavedPlacesCubit extends Cubit<SavedPlacesState> {
   Future<void> _loadOnce() async {
     if (isClosed) return;
     final version = ++_operationVersion;
-    emit(state.copyWith(isLoading: true, clearErrorMessage: true));
+    emit(
+      state.copyWith(isLoading: true, errorMessage: null, errorSource: null),
+    );
 
     try {
       final loadedPlaces = await _repository.loadPlaces();
@@ -131,7 +133,7 @@ class SavedPlacesCubit extends Cubit<SavedPlacesState> {
 
   void dismissError() {
     if (isClosed || state.errorMessage == null) return;
-    emit(state.copyWith(clearErrorMessage: true));
+    emit(state.copyWith(errorMessage: null, errorSource: null));
   }
 
   Future<void> replacePlace(int index, SavedPlace place) {
@@ -171,7 +173,13 @@ class SavedPlacesCubit extends Cubit<SavedPlacesState> {
     final normalizedPlaces = normalizeSavedPlaceDefaults(
       ensureSavedPlaceIdentity(places).places,
     );
-    emit(state.copyWith(places: normalizedPlaces, clearErrorMessage: true));
+    emit(
+      state.copyWith(
+        places: normalizedPlaces,
+        errorMessage: null,
+        errorSource: null,
+      ),
+    );
     try {
       await _repository.savePlaces(normalizedPlaces);
     } catch (error, stackTrace) {
