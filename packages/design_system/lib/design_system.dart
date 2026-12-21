@@ -46,6 +46,7 @@ export 'package:design_system/src/widgets/motion/pressable.dart';
 export 'package:design_system/src/widgets/navigation/floating_tab_bar.dart';
 export 'package:design_system/src/widgets/navigation/map_back_button.dart';
 export 'package:design_system/src/widgets/navigation/segmented_tab_bar.dart';
+export 'package:design_system/src/widgets/navigation/step_indicator.dart';
 export 'package:design_system/src/widgets/navigation/swipe_tab_indicator.dart';
 export 'package:design_system/src/widgets/navigation/tab_branch_container.dart';
 export 'package:design_system/src/widgets/navigation/tab_navigation_coordinator.dart';

@@ -76,19 +76,19 @@ void main() {
 
   testWidgets('each step must be complete before the next one', (tester) async {
     await pumpPage(tester);
-    expect(find.text('Step 1 of 3'), findsOneWidget);
+    expect(find.bySemanticsLabel('Step 1 of 3: About you'), findsOneWidget);
     await _submit(tester);
     expect(find.text('Enter your full name.'), findsOneWidget);
     expect(find.text('Enter your mobile number.'), findsOneWidget);
 
     await _fillAbout(tester);
-    expect(find.text('Step 2 of 3'), findsOneWidget);
+    expect(find.bySemanticsLabel('Step 2 of 3: Sign-in'), findsOneWidget);
     await _submit(tester);
     expect(find.text('Enter your email address.'), findsOneWidget);
     expect(find.text('Use at least 8 characters.'), findsOneWidget);
 
     await _fillSignIn(tester);
-    expect(find.text('Step 3 of 3'), findsOneWidget);
+    expect(find.bySemanticsLabel('Step 3 of 3: Vehicle'), findsOneWidget);
     await _submit(tester);
     expect(find.text('Choose your vehicle type.'), findsOneWidget);
     expect(find.text('Enter your plate number.'), findsOneWidget);
@@ -135,11 +135,11 @@ void main() {
 
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
-    expect(find.text('Step 2 of 3'), findsOneWidget);
+    expect(find.bySemanticsLabel('Step 2 of 3: Sign-in'), findsOneWidget);
     await tester.tap(find.byTooltip('Back'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Step 1 of 3'), findsOneWidget);
+    expect(find.bySemanticsLabel('Step 1 of 3: About you'), findsOneWidget);
     expect(find.text('Juan Driver'), findsOneWidget);
     await _submit(tester);
     expect(
@@ -232,7 +232,7 @@ void main() {
     await _fillAbout(tester);
     await _fillSignIn(tester);
 
-    expect(find.text('Step 3 of 3'), findsOneWidget);
+    expect(find.bySemanticsLabel('Step 3 of 3: Vehicle'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -270,7 +270,7 @@ void main() {
     expect(find.text('Finish your driver account'), findsOneWidget);
     expect(_field('email'), findsNothing);
     expect(_field('password'), findsNothing);
-    expect(find.text('Step 1 of 2'), findsOneWidget);
+    expect(find.bySemanticsLabel('Step 1 of 2: About you'), findsOneWidget);
     await tester.enterText(_field('phone'), '09171234567');
     await _submit(tester);
     await _fillVehicle(tester);

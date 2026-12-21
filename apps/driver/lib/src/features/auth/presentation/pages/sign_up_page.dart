@@ -40,11 +40,14 @@ class const _SignUpForm({this.googleDraft}) extends StatefulWidget {
 enum _Field { name, phone, email, password, vehicleType, plateNumber }
 
 enum _Step {
-  about([_Field.name, _Field.phone]),
-  signIn([_Field.email, _Field.password]),
-  vehicle([_Field.vehicleType, _Field.plateNumber]);
+  about('About you', AppIcons.account, [_Field.name, _Field.phone]),
+  signIn('Sign-in', AppIcons.lock, [_Field.email, _Field.password]),
+  vehicle('Vehicle', AppIcons.tuktuk, [_Field.vehicleType, _Field.plateNumber]);
 
-  const _Step(this.fields);
+  const _Step(this.label, this.icon, this.fields);
+
+  final String label;
+  final IconData icon;
 
   final List<_Field> fields;
 }
@@ -512,10 +515,11 @@ class _SignUpFormState extends State<_SignUpForm> {
           },
           child: AppAuthLayout(
             scrollController: _scrollController,
-            progress: AppStepProgress(
-              completed: _stepIndex + 1,
-              total: _steps.length,
-              label: 'Step ${_stepIndex + 1} of ${_steps.length}',
+            progress: AppStepIndicator(
+              currentIndex: _stepIndex,
+              steps: [
+                for (final step in _steps) (label: step.label, icon: step.icon),
+              ],
             ),
             title: title,
             description: description,
