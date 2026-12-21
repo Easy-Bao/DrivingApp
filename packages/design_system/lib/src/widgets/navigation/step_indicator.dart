@@ -64,11 +64,11 @@ class const _Step({
     Widget line({required bool isHidden, required bool isActive}) => Expanded(
       child: isHidden
           ? const SizedBox.shrink()
-          : CustomPaint(
-              size: const Size.fromHeight(_circleSize),
-              painter: _DottedLinePainter(
-                isActive ? colors.primary : colors.outline,
-              ),
+          : AnimatedContainer(
+              duration: AppMotion.resolveDuration(context, AppMotion.standard),
+              curve: AppMotion.easeOut,
+              height: 2,
+              color: isActive ? colors.primary : colors.outlineVariant,
             ),
     );
     return Column(
@@ -110,27 +110,4 @@ class const _Step({
       ],
     );
   }
-}
-
-class const _DottedLinePainter(final Color color) extends CustomPainter {
-  static const _dotRadius = 1.25;
-  static const _spacing = 6.0;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final count = (size.width / _spacing).floor();
-    final start = (size.width - (count - 1) * _spacing) / 2;
-    final paint = Paint()..color = color;
-    for (var index = 0; index < count; index++) {
-      canvas.drawCircle(
-        Offset(start + index * _spacing, size.height / 2),
-        _dotRadius,
-        paint,
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(_DottedLinePainter oldDelegate) =>
-      oldDelegate.color != color;
 }
