@@ -1,43 +1,24 @@
 import 'dart:async';
 
-import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:foundation/foundation.dart';
+import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:passenger/src/features/booking/domain/entities/fare_discount.dart';
 import 'package:passenger/src/features/booking/domain/entities/fare_estimate.dart';
 import 'package:passenger/src/features/booking/domain/repositories/fare_repository.dart';
 
-sealed class FareEstimateState extends Equatable {
-  const FareEstimateState();
+part 'fare_estimate_cubit.freezed.dart';
 
-  @override
-  List<Object?> get props => [];
-}
+@freezed
+sealed class FareEstimateState with _$FareEstimateState {
+  const factory FareEstimateState.initial() = FareEstimateInitial;
 
-final class FareEstimateInitial extends FareEstimateState {
-  const FareEstimateInitial();
-}
+  const factory FareEstimateState.loading() = FareEstimateLoading;
 
-final class FareEstimateLoading extends FareEstimateState {
-  const FareEstimateLoading();
-}
+  const factory FareEstimateState.loaded(FareEstimate value) =
+      FareEstimateLoaded;
 
-final class FareEstimateLoaded extends FareEstimateState {
-  const FareEstimateLoaded(this.value);
-
-  final FareEstimate value;
-
-  @override
-  List<Object?> get props => [value];
-}
-
-final class FareEstimateFailure extends FareEstimateState {
-  const FareEstimateFailure(this.message);
-
-  final String message;
-
-  @override
-  List<Object?> get props => [message];
+  const factory FareEstimateState.failure(String message) = FareEstimateFailure;
 }
 
 class FareEstimateCubit extends Cubit<FareEstimateState> {

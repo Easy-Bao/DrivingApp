@@ -1,37 +1,20 @@
 part of 'sign_in_bloc.dart';
 
-sealed class const SignInState() extends Equatable {
-  @override
-  List<Object?> get props => [];
-}
+@Freezed(toStringOverride: false)
+sealed class SignInState with _$SignInState {
+  const factory SignInState.initial() = SignInInitial;
 
-final class const SignInInitial() extends SignInState;
+  const factory SignInState.loading({@Default(false) bool viaGoogle}) =
+      SignInLoading;
 
-final class const SignInLoading({final bool viaGoogle = false})
-    extends SignInState {
-  @override
-  List<Object?> get props => [viaGoogle];
-}
+  const factory SignInState.googleProfileNeeded(GoogleSignUpDraft draft) =
+      SignInGoogleProfileNeeded;
 
-final class const SignInGoogleProfileNeeded(final GoogleSignUpDraft draft)
-    extends SignInState {
-  @override
-  List<Object?> get props => [draft];
-}
+  const factory SignInState.success(AuthCredentials credentials) =
+      SignInSuccess;
 
-final class const SignInSuccess(final AuthCredentials credentials)
-    extends SignInState {
-  @override
-  List<Object?> get props => [credentials];
-}
+  const factory SignInState.needsVerification(String email) =
+      SignInNeedsVerification;
 
-final class const SignInNeedsVerification(final String email)
-    extends SignInState {
-  @override
-  List<Object?> get props => [email];
-}
-
-final class const SignInFailure(final String errorMessage) extends SignInState {
-  @override
-  List<Object?> get props => [errorMessage];
+  const factory SignInState.failure(String errorMessage) = SignInFailure;
 }

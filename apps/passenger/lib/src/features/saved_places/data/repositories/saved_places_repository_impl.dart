@@ -56,7 +56,9 @@ final class SavedPlacesRepositoryImpl implements SavedPlacesRepository {
           continue;
         }
         try {
-          places.add(SavedPlaceDto.fromJson(Map<String, dynamic>.from(item)));
+          places.add(
+            SavedPlaceDto.fromJson(Map<String, dynamic>.from(item)).toEntity(),
+          );
         } catch (_) {
           droppedMalformedItem = true;
         }
@@ -83,19 +85,7 @@ final class SavedPlacesRepositoryImpl implements SavedPlacesRepository {
   }
 
   Future<void> _writeRaw(String passengerId, List<SavedPlace> places) async {
-    final models = places
-        .map(
-          (p) => SavedPlaceDto(
-            id: p.id,
-            label: p.label,
-            iconName: p.iconName,
-            savedAddress: p.savedAddress,
-            latitude: p.latitude,
-            longitude: p.longitude,
-            isDefault: p.isDefault,
-          ),
-        )
-        .toList();
+    final models = places.map(SavedPlaceDto.fromEntity).toList();
     if (await _currentPassengerId() != passengerId) return;
     await _sessionService.saveSavedPlaces(
       passengerId,

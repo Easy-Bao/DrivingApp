@@ -23,6 +23,7 @@
 
 - Follow each app's `analysis_options.yaml`, package imports, formatter, and existing BLoC/Cubit patterns. Keep feature UI, state, domain behavior, and data access in their established layers; use `packages/design_system` for shared tokens and widgets.
 - Prefer sound null safety, explicit types, immutable state, and `const`/`final` where appropriate. Choose newer Dart features only when supported by the SDK constraints and clearer than the existing pattern.
+- Model immutable entities, DTOs, events, and states with `freezed`, and JSON with `json_serializable`; do not add `equatable`. Pass null to a generated `copyWith` to clear a field instead of adding `clear` flags. Use `@Freezed(toStringOverride: false)` for models that hold passwords, codes, tokens, or credentials. Run `just generate-dart` after changing a model and commit the generated files.
 - Keep asynchronous work lifecycle-safe: guard `BuildContext` use after awaits, cancel subscriptions, and dispose controllers in their owning state. Avoid unnecessary widget rebuilds and new abstractions.
 - Test behavior at the narrowest useful level with the existing Flutter test setup; add widget or integration tests when the changed user-visible behavior needs them.
 

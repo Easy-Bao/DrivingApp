@@ -1,131 +1,81 @@
-import 'package:equatable/equatable.dart';
+import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:passenger/src/features/active_ride/active_ride.dart';
 
-sealed class const RideState() extends Equatable {
-  @override
-  List<Object?> get props => [];
-}
+part 'track_driver_state.freezed.dart';
 
-final class const Idle() extends RideState;
+@freezed
+sealed class RideState with _$RideState {
+  const factory RideState.idle() = Idle;
 
-final class const SearchingDriver({final String? driverName})
-    extends RideState {
-  @override
-  List<Object?> get props => [driverName];
-}
+  const factory RideState.searchingDriver({String? driverName}) =
+      SearchingDriver;
 
-final class const DriverEnRoute({
-  required final double driverLat,
-  required final double driverLng,
-  required final double progress,
-  required final String eta,
-  required final String driverName,
-  required final String vehiclePlate,
-  required final String vehicleType,
-  final List<List<double>>? routePoints,
-  final RideStatus status = RideStatus.accepted,
-}) extends RideState {
-  @override
-  List<Object?> get props => [
-    driverLat,
-    driverLng,
-    progress,
-    eta,
-    driverName,
-    vehiclePlate,
-    vehicleType,
-    routePoints,
-    status,
-  ];
-}
+  const factory RideState.driverEnRoute({
+    required double driverLat,
+    required double driverLng,
+    required double progress,
+    required String eta,
+    required String driverName,
+    required String vehiclePlate,
+    required String vehicleType,
+    List<List<double>>? routePoints,
+    @Default(RideStatus.accepted) RideStatus status,
+  }) = DriverEnRoute;
 
-final class const TripInProgress({
-  required final double driverLat,
-  required final double driverLng,
-  required final double progress,
-  required final String eta,
-  required final String driverName,
-  required final String vehiclePlate,
-  required final String vehicleType,
-  final List<List<double>>? routePoints,
-  final RideStatus status = RideStatus.inTransit,
-}) extends RideState {
-  @override
-  List<Object?> get props => [
-    driverLat,
-    driverLng,
-    progress,
-    eta,
-    driverName,
-    vehiclePlate,
-    vehicleType,
-    routePoints,
-    status,
-  ];
-}
+  const factory RideState.tripInProgress({
+    required double driverLat,
+    required double driverLng,
+    required double progress,
+    required String eta,
+    required String driverName,
+    required String vehiclePlate,
+    required String vehicleType,
+    List<List<double>>? routePoints,
+    @Default(RideStatus.inTransit) RideStatus status,
+  }) = TripInProgress;
 
-final class const TripCompleted({
-  required final String driverId,
-  required final String driverName,
-}) extends RideState {
-  @override
-  List<Object?> get props => [driverId, driverName];
-}
+  const factory RideState.tripCompleted({
+    required String driverId,
+    required String driverName,
+  }) = TripCompleted;
 
-final class const RideFailed(final String message) extends RideState {
-  @override
-  List<Object?> get props => [message];
+  @Implements<RideFailed>()
+  const factory RideState.failed(String message) = TrackDriverFailed;
+
+  @Implements<RideFailed>()
+  @With<_CanceledMessage>()
+  const factory RideState.canceled({@Default(true) bool canceledByPassenger}) =
+      TrackDriverCanceled;
+
+  @Implements<RideFailed>()
+  @With<_EmergencyStoppedMessage>()
+  const factory RideState.emergencyStopped() = TrackDriverEmergencyStopped;
 }
 
 typedef TrackDriverState = RideState;
 
-final class const TrackDriverInitial() extends Idle;
+typedef TrackDriverInitial = Idle;
 
-final class const TrackDriverInProgress({
-  required super.driverLat,
-  required super.driverLng,
-  required super.progress,
-  required super.eta,
-  required super.driverName,
-  required super.vehiclePlate,
-  required super.vehicleType,
-  super.routePoints,
-  super.status = RideStatus.accepted,
-}) extends DriverEnRoute;
+typedef TrackDriverInProgress = DriverEnRoute;
 
-final class const TrackDriverTripInProgress({
-  required super.driverLat,
-  required super.driverLng,
-  required super.progress,
-  required super.eta,
-  required super.driverName,
-  required super.vehiclePlate,
-  required super.vehicleType,
-  super.routePoints,
-  super.status = RideStatus.inTransit,
-}) extends TripInProgress;
+typedef TrackDriverTripInProgress = TripInProgress;
 
-final class const TrackDriverCompleted({
-  required super.driverId,
-  required super.driverName,
-}) extends TripCompleted;
+typedef TrackDriverCompleted = TripCompleted;
 
-final class TrackDriverCanceled extends RideFailed {
-  const TrackDriverCanceled({this.canceledByPassenger = true})
-    : super(
-        canceledByPassenger
-            ? 'Ride canceled.'
-            : 'Your driver canceled this trip.',
-      );
-
-  final bool canceledByPassenger;
-
-  @override
-  List<Object?> get props => [message, canceledByPassenger];
+sealed class RideFailed implements RideState {
+  String get message;
 }
 
-final class TrackDriverEmergencyStopped extends RideFailed {
-  const TrackDriverEmergencyStopped() : super('Ride ended for safety.');
+mixin _CanceledMessage {
+  bool get canceledByPassenger;
+
+  String get message => canceledByPassenger
+      ? 'Ride canceled.'
+      : 'Your driver canceled this trip.';
+}
+
+mixin _EmergencyStoppedMessage {
+  String get message => 'Ride ended for safety.';
 }
 
 extension TrackDriverRideStatePresentation on RideState {

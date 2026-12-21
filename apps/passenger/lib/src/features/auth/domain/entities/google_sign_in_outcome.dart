@@ -1,27 +1,24 @@
-import 'package:equatable/equatable.dart';
+import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:passenger/src/features/auth/domain/entities/auth_credentials.dart';
 
-final class const GoogleSignUpDraft({
-  required final String idToken,
-  required final String email,
-  required final String name,
-}) extends Equatable {
-  @override
-  List<Object?> get props => [idToken, email, name];
+part 'google_sign_in_outcome.freezed.dart';
+
+@Freezed(toStringOverride: false)
+abstract class GoogleSignUpDraft with _$GoogleSignUpDraft {
+  const factory GoogleSignUpDraft({
+    required String idToken,
+    required String email,
+    required String name,
+  }) = _GoogleSignUpDraft;
 }
 
-sealed class const GoogleSignInOutcome() extends Equatable;
+@Freezed(toStringOverride: false)
+sealed class GoogleSignInOutcome with _$GoogleSignInOutcome {
+  const factory GoogleSignInOutcome.signedIn(AuthCredentials credentials) =
+      GoogleSignedIn;
 
-final class const GoogleSignedIn(final AuthCredentials credentials)
-    extends GoogleSignInOutcome {
-  @override
-  List<Object?> get props => [credentials];
-}
-
-final class const GoogleProfileNeeded({
-  required final String email,
-  required final String name,
-}) extends GoogleSignInOutcome {
-  @override
-  List<Object?> get props => [email, name];
+  const factory GoogleSignInOutcome.profileNeeded({
+    required String email,
+    required String name,
+  }) = GoogleProfileNeeded;
 }

@@ -1,75 +1,43 @@
-import 'package:equatable/equatable.dart';
+import 'package:freezed_annotation/freezed_annotation.dart';
 
-class const FareEstimate({
-  required this.baseFare,
-  required this.distanceCharge,
-  required this.timeCharge,
-  required this.surgeCharge,
-  required this.totalFare,
-  this.airportSurcharge = 0,
-  this.fareDiscount = 0,
-}) extends Equatable {
-  final double baseFare;
-  final double distanceCharge;
-  final double timeCharge;
-  final double surgeCharge;
-  final double totalFare;
-  final double airportSurcharge;
-  final double fareDiscount;
+part 'fare_estimate.freezed.dart';
+part 'fare_estimate.g.dart';
 
-  factory fromJson(Map<String, dynamic> json) {
-    final {
-      'base_fare': rawBaseFare,
-      'distance_charge': rawDistanceCharge,
-      'time_charge': rawTimeCharge,
-      'surge_charge': rawSurgeCharge,
-      'total_fare': rawTotalFare,
-    } = _canonicalPayload(
-      json,
-    );
+@Freezed(toJson: true)
+abstract class FareEstimate with _$FareEstimate {
+  @JsonSerializable(createToJson: true)
+  const factory FareEstimate({
+    @JsonKey(name: 'base_fare', fromJson: _baseFare) required double baseFare,
+    @JsonKey(name: 'distance_charge', fromJson: _distanceCharge)
+    required double distanceCharge,
+    @JsonKey(name: 'time_charge', fromJson: _timeCharge)
+    required double timeCharge,
+    @JsonKey(name: 'surge_charge', fromJson: _surgeCharge)
+    required double surgeCharge,
+    @JsonKey(name: 'total_fare', fromJson: _totalFare)
+    required double totalFare,
+    @Default(0)
+    @JsonKey(name: 'airport_surcharge', fromJson: _optionalNumber)
+    double airportSurcharge,
+    @Default(0)
+    @JsonKey(name: 'fare_discount', fromJson: _optionalNumber)
+    double fareDiscount,
+  }) = _FareEstimate;
 
-    return FareEstimate(
-      baseFare: _requiredNumber(rawBaseFare, 'base_fare'),
-      distanceCharge: _requiredNumber(rawDistanceCharge, 'distance_charge'),
-      timeCharge: _requiredNumber(rawTimeCharge, 'time_charge'),
-      surgeCharge: _requiredNumber(rawSurgeCharge, 'surge_charge'),
-      totalFare: _requiredNumber(rawTotalFare, 'total_fare'),
-      airportSurcharge: _optionalNumber(json['airport_surcharge']),
-      fareDiscount: _optionalNumber(json['fare_discount']),
-    );
-  }
-
-  Map<String, dynamic> toJson() {
-    return {
-      'base_fare': baseFare,
-      'distance_charge': distanceCharge,
-      'time_charge': timeCharge,
-      'surge_charge': surgeCharge,
-      'total_fare': totalFare,
-      'airport_surcharge': airportSurcharge,
-      'fare_discount': fareDiscount,
-    };
-  }
-
-  @override
-  List<Object?> get props => [
-    baseFare,
-    distanceCharge,
-    timeCharge,
-    surgeCharge,
-    totalFare,
-    airportSurcharge,
-    fareDiscount,
-  ];
+  factory FareEstimate.fromJson(Map<String, dynamic> json) =>
+      _$FareEstimateFromJson(json);
 }
 
-Map<String, Object?> _canonicalPayload(Map<String, dynamic> json) => {
-  'base_fare': json['base_fare'],
-  'distance_charge': json['distance_charge'],
-  'time_charge': json['time_charge'],
-  'surge_charge': json['surge_charge'],
-  'total_fare': json['total_fare'],
-};
+double _baseFare(Object? value) => _requiredNumber(value, 'base_fare');
+
+double _distanceCharge(Object? value) =>
+    _requiredNumber(value, 'distance_charge');
+
+double _timeCharge(Object? value) => _requiredNumber(value, 'time_charge');
+
+double _surgeCharge(Object? value) => _requiredNumber(value, 'surge_charge');
+
+double _totalFare(Object? value) => _requiredNumber(value, 'total_fare');
 
 double _optionalNumber(Object? value) {
   return switch (value) {

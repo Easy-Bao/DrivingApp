@@ -1,27 +1,16 @@
 part of 'sign_up_bloc.dart';
 
-sealed class const SignUpState() extends Equatable {
-  @override
-  List<Object?> get props => [];
-}
+@Freezed(toStringOverride: false)
+sealed class SignUpState with _$SignUpState {
+  const factory SignUpState.initial() = SignUpInitial;
 
-final class const SignUpInitial() extends SignUpState;
+  const factory SignUpState.loading() = SignUpLoading;
 
-final class const SignUpLoading() extends SignUpState;
+  const factory SignUpState.needsVerification(String email) =
+      SignUpNeedsVerification;
 
-final class const SignUpNeedsVerification(final String email)
-    extends SignUpState {
-  @override
-  List<Object?> get props => [email];
-}
+  const factory SignUpState.success(AuthCredentials credentials) =
+      SignUpSuccess;
 
-final class const SignUpSuccess(final AuthCredentials credentials)
-    extends SignUpState {
-  @override
-  List<Object?> get props => [credentials];
-}
-
-final class const SignUpFailure(final String errorMessage) extends SignUpState {
-  @override
-  List<Object?> get props => [errorMessage];
+  const factory SignUpState.failure(String errorMessage) = SignUpFailure;
 }

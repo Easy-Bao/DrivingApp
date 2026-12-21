@@ -1,37 +1,23 @@
 import 'package:core_domain/src/internal/json_parsing.dart';
-import 'package:equatable/equatable.dart';
+import 'package:freezed_annotation/freezed_annotation.dart';
 
-final class const RideCounterparty({
-  required final String userId,
-  required final String name,
-  required final String phone,
-  required final bool contactAllowed,
-}) extends Equatable {
-  factory fromJson(Map<String, dynamic> json) {
-    final {
-      'user_id': rawUserId,
-      'name': rawName,
-      'phone': rawPhone,
-      'contact_allowed': rawContactAllowed,
-    } = _canonicalPayload(
-      json,
-    );
+part 'ride_counterparty.freezed.dart';
+part 'ride_counterparty.g.dart';
 
-    return RideCounterparty(
-      userId: readStringValue(rawUserId).trim(),
-      name: readStringValue(rawName).trim(),
-      phone: readStringValue(rawPhone).trim(),
-      contactAllowed: rawContactAllowed == true,
-    );
-  }
+@freezed
+abstract class RideCounterparty with _$RideCounterparty {
+  const factory RideCounterparty({
+    @JsonKey(readValue: _readUserId, fromJson: readTrimmedString)
+    required String userId,
+    @JsonKey(fromJson: readTrimmedString) required String name,
+    @JsonKey(fromJson: readTrimmedString) required String phone,
+    @JsonKey(name: 'contact_allowed', fromJson: readIsTrue)
+    required bool contactAllowed,
+  }) = _RideCounterparty;
 
-  @override
-  List<Object?> get props => [userId, name, phone, contactAllowed];
+  factory RideCounterparty.fromJson(Map<String, dynamic> json) =>
+      _$RideCounterpartyFromJson(json);
 }
 
-Map<String, Object?> _canonicalPayload(Map<String, dynamic> json) => {
-  'user_id': json['user_id'] ?? json['userId'],
-  'name': json['name'],
-  'phone': json['phone'],
-  'contact_allowed': json['contact_allowed'],
-};
+Object? _readUserId(Map<dynamic, dynamic> json, String _) =>
+    json['user_id'] ?? json['userId'];

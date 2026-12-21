@@ -49,7 +49,7 @@ void main() {
     );
     whenListen(verification, verificationStates, initialState: initial);
     when(verification.load).thenAnswer((_) async {});
-    when(() => flow.state).thenReturn(const Idle());
+    when(() => flow.state).thenReturn(const RideFlowInitial());
     when(() => location.state).thenReturn(const LocationAccessReady());
     when(
       () => dashboard.loadDispatchSnapshot(

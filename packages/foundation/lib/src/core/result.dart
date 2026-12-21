@@ -1,10 +1,17 @@
-import 'package:equatable/equatable.dart';
 import 'package:foundation/src/errors/failure.dart';
+import 'package:freezed_annotation/freezed_annotation.dart';
+
+part 'result.freezed.dart';
 
 typedef DomainFailure = Failure;
 
-sealed class Result<T, F extends DomainFailure> extends Equatable {
-  const Result();
+@freezed
+sealed class Result<T, F extends DomainFailure> with _$Result<T, F> {
+  const factory Result.ok(T value) = Ok<T, F>;
+
+  const factory Result.err(F failure) = Err<T, F>;
+
+  const Result._();
 
   bool get isOk => this is Ok<T, F>;
 
@@ -39,22 +46,4 @@ sealed class Result<T, F extends DomainFailure> extends Equatable {
       Err<T, F>(failure: final failure) => Err<T, G>(transform(failure)),
     };
   }
-}
-
-final class Ok<T, F extends DomainFailure> extends Result<T, F> {
-  const Ok(this.value);
-
-  final T value;
-
-  @override
-  List<Object?> get props => [value];
-}
-
-final class Err<T, F extends DomainFailure> extends Result<T, F> {
-  const Err(this.failure);
-
-  final F failure;
-
-  @override
-  List<Object?> get props => [failure];
 }

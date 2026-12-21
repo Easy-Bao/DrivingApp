@@ -1,54 +1,20 @@
-import 'package:equatable/equatable.dart';
+import 'package:freezed_annotation/freezed_annotation.dart';
 
-class SavedPlace extends Equatable {
-  const SavedPlace({
-    this.id = '',
-    required this.label,
-    required this.iconName,
-    this.savedAddress,
-    this.latitude,
-    this.longitude,
-    this.isDefault = false,
-  });
+part 'saved_place.freezed.dart';
 
-  final String id;
-  final String label;
-  final String iconName;
-  final String? savedAddress;
-  final double? latitude;
-  final double? longitude;
-  final bool isDefault;
-
-  bool get hasLocation => latitude != null && longitude != null;
-
-  SavedPlace copyWith({
-    String? id,
-    String? label,
-    String? iconName,
+@freezed
+abstract class SavedPlace with _$SavedPlace {
+  const factory SavedPlace({
+    @Default('') String id,
+    required String label,
+    required String iconName,
     String? savedAddress,
     double? latitude,
     double? longitude,
-    bool? isDefault,
-  }) {
-    return SavedPlace(
-      id: id ?? this.id,
-      label: label ?? this.label,
-      iconName: iconName ?? this.iconName,
-      savedAddress: savedAddress ?? this.savedAddress,
-      latitude: latitude ?? this.latitude,
-      longitude: longitude ?? this.longitude,
-      isDefault: isDefault ?? this.isDefault,
-    );
-  }
+    @Default(false) bool isDefault,
+  }) = _SavedPlace;
 
-  @override
-  List<Object?> get props => [
-    id,
-    label,
-    iconName,
-    savedAddress,
-    latitude,
-    longitude,
-    isDefault,
-  ];
+  const SavedPlace._();
+
+  bool get hasLocation => latitude != null && longitude != null;
 }

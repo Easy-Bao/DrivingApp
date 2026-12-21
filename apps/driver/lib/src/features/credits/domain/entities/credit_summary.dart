@@ -1,21 +1,21 @@
-import 'package:equatable/equatable.dart';
+import 'package:freezed_annotation/freezed_annotation.dart';
 
-class const CreditSummary({
-  required this.balance,
-  required this.bookingFee,
-  required this.canTakeBookings,
-}) extends Equatable {
+part 'credit_summary.freezed.dart';
+
+@freezed
+abstract class CreditSummary with _$CreditSummary {
+  const factory CreditSummary({
+    required int balance,
+    required int bookingFee,
+    required bool canTakeBookings,
+  }) = _CreditSummary;
+
+  const CreditSummary._();
+
   static const lowBookingsThreshold = 4;
-
-  final int balance;
-  final int bookingFee;
-  final bool canTakeBookings;
 
   int get bookingsLeft =>
       bookingFee <= 0 || balance <= 0 ? 0 : balance ~/ bookingFee;
 
   bool get isLow => bookingsLeft < lowBookingsThreshold;
-
-  @override
-  List<Object> get props => [balance, bookingFee, canTakeBookings];
 }

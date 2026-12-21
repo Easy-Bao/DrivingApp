@@ -1,131 +1,100 @@
 import 'package:core_domain/src/internal/json_parsing.dart';
 import 'package:core_domain/src/profile/avatar_image.dart';
-import 'package:equatable/equatable.dart';
+import 'package:freezed_annotation/freezed_annotation.dart';
 
-class const Profile({
-  this.id,
-  this.userId,
-  this.role,
-  this.name = '',
-  this.phone = '',
-  this.email = '',
-  this.address = '',
-  this.gender = '',
-  this.avatarPath = '',
-  this.avatarUrl = '',
-  this.avatar,
-  this.vehicleType = '',
-  this.plateNumber = '',
-  this.rating,
-  this.isOnline,
-}) extends Equatable {
-  final String? id;
-  final String? userId;
-  final String? role;
-  final String name;
-  final String phone;
-  final String email;
-  final String address;
-  final String gender;
-  final String avatarPath;
-  final String avatarUrl;
-  final AvatarImage? avatar;
-  final String vehicleType;
-  final String plateNumber;
-  final double? rating;
-  final bool? isOnline;
+part 'profile.freezed.dart';
+part 'profile.g.dart';
 
-  factory fromJson(Map<String, dynamic> response) {
-    final payload = _payload(response);
-    return Profile(
-      id: _readString(payload, const ['id', 'profile_id', 'profileId']),
-      userId: _readString(payload, const ['user_id', 'userId']),
-      role: _readString(payload, const ['role']),
-      name: _readString(payload, const ['name', 'full_name', 'fullName']) ?? '',
-      phone:
-          _readString(payload, const [
-            'phone',
-            'phone_number',
-            'phoneNumber',
-          ]) ??
-          '',
-      email:
-          _readString(payload, const [
-            'email',
-            'email_address',
-            'emailAddress',
-          ]) ??
-          '',
-      address:
-          _readString(payload, const [
-            'address',
-            'home_address',
-            'homeAddress',
-          ]) ??
-          '',
-      gender: _readString(payload, const ['gender']) ?? '',
-      avatarPath:
-          _readString(payload, const ['avatar_path', 'avatarPath']) ?? '',
-      avatarUrl: _readString(payload, const ['avatar_url', 'avatarUrl']) ?? '',
-      vehicleType:
-          _readString(payload, const ['vehicle_type', 'vehicleType']) ?? '',
-      plateNumber:
-          _readString(payload, const ['plate_number', 'plateNumber']) ?? '',
-      rating: _readDouble(payload, const [
-        'rating',
-        'average_rating',
-        'averageRating',
-      ]),
-      isOnline: _readBool(payload, const ['is_online', 'isOnline']),
-    );
+@freezed
+abstract class Profile with _$Profile {
+  const factory Profile({
+    @JsonKey(readValue: _readId) String? id,
+    @JsonKey(readValue: _readUserId) String? userId,
+    @JsonKey(readValue: _readRole) String? role,
+    @Default('') @JsonKey(readValue: _readName) String name,
+    @Default('') @JsonKey(readValue: _readPhone) String phone,
+    @Default('') @JsonKey(readValue: _readEmail) String email,
+    @Default('') @JsonKey(readValue: _readAddress) String address,
+    @Default('') @JsonKey(readValue: _readGender) String gender,
+    @Default('') @JsonKey(readValue: _readAvatarPath) String avatarPath,
+    @Default('') @JsonKey(readValue: _readAvatarUrl) String avatarUrl,
+    @JsonKey(includeFromJson: false) AvatarImage? avatar,
+    @Default('') @JsonKey(readValue: _readVehicleType) String vehicleType,
+    @Default('') @JsonKey(readValue: _readPlateNumber) String plateNumber,
+    @JsonKey(readValue: _readRating) double? rating,
+    @JsonKey(readValue: _readIsOnline) bool? isOnline,
+  }) = _Profile;
+
+  factory Profile.fromJson(Map<String, dynamic> response) =>
+      _$ProfileFromJson(_payload(response));
+}
+
+Map<String, dynamic> _payload(Map<String, dynamic> response) {
+  final nested = response['profile'] ?? response['user'] ?? response['data'];
+  if (nested is Map) return Map<String, dynamic>.from(nested);
+  return response;
+}
+
+Object? _readId(Map<dynamic, dynamic> json, String _) =>
+    readFirstTrimmedNonEmpty(json, const ['id', 'profile_id', 'profileId']);
+
+Object? _readUserId(Map<dynamic, dynamic> json, String _) =>
+    readFirstTrimmedNonEmpty(json, const ['user_id', 'userId']);
+
+Object? _readRole(Map<dynamic, dynamic> json, String _) =>
+    readFirstTrimmedNonEmpty(json, const ['role']);
+
+Object? _readName(Map<dynamic, dynamic> json, String _) =>
+    readFirstTrimmedNonEmpty(json, const ['name', 'full_name', 'fullName']);
+
+Object? _readPhone(Map<dynamic, dynamic> json, String _) =>
+    readFirstTrimmedNonEmpty(json, const [
+      'phone',
+      'phone_number',
+      'phoneNumber',
+    ]);
+
+Object? _readEmail(Map<dynamic, dynamic> json, String _) =>
+    readFirstTrimmedNonEmpty(json, const [
+      'email',
+      'email_address',
+      'emailAddress',
+    ]);
+
+Object? _readAddress(Map<dynamic, dynamic> json, String _) =>
+    readFirstTrimmedNonEmpty(json, const [
+      'address',
+      'home_address',
+      'homeAddress',
+    ]);
+
+Object? _readGender(Map<dynamic, dynamic> json, String _) =>
+    readFirstTrimmedNonEmpty(json, const ['gender']);
+
+Object? _readAvatarPath(Map<dynamic, dynamic> json, String _) =>
+    readFirstTrimmedNonEmpty(json, const ['avatar_path', 'avatarPath']);
+
+Object? _readAvatarUrl(Map<dynamic, dynamic> json, String _) =>
+    readFirstTrimmedNonEmpty(json, const ['avatar_url', 'avatarUrl']);
+
+Object? _readVehicleType(Map<dynamic, dynamic> json, String _) =>
+    readFirstTrimmedNonEmpty(json, const ['vehicle_type', 'vehicleType']);
+
+Object? _readPlateNumber(Map<dynamic, dynamic> json, String _) =>
+    readFirstTrimmedNonEmpty(json, const ['plate_number', 'plateNumber']);
+
+Object? _readRating(Map<dynamic, dynamic> json, String _) {
+  for (final key in const ['rating', 'average_rating', 'averageRating']) {
+    final value = readNullableDouble(json[key]);
+    if (value != null) return value;
   }
+  return null;
+}
 
-  static Map<String, dynamic> _payload(Map<String, dynamic> response) {
-    final nested = response['profile'] ?? response['user'] ?? response['data'];
-    if (nested is Map) return Map<String, dynamic>.from(nested);
-    return response;
+Object? _readIsOnline(Map<dynamic, dynamic> json, String _) {
+  for (final key in const ['is_online', 'isOnline']) {
+    final value = readNullableBool(json[key]);
+    if (value != null) return value;
   }
-
-  static String? _readString(Map<String, dynamic> values, List<String> keys) {
-    for (final key in keys) {
-      final value = readTrimmedNonEmpty(values[key]);
-      if (value != null) return value;
-    }
-    return null;
-  }
-
-  static double? _readDouble(Map<String, dynamic> values, List<String> keys) {
-    for (final key in keys) {
-      final value = readNullableDouble(values[key]);
-      if (value != null) return value;
-    }
-    return null;
-  }
-
-  static bool? _readBool(Map<String, dynamic> values, List<String> keys) {
-    for (final key in keys) {
-      final value = readNullableBool(values[key]);
-      if (value != null) return value;
-    }
-    return null;
-  }
-
-  @override
-  List<Object?> get props => [
-    id,
-    userId,
-    role,
-    name,
-    phone,
-    email,
-    address,
-    gender,
-    avatarPath,
-    avatarUrl,
-    avatar,
-    vehicleType,
-    plateNumber,
-    rating,
-    isOnline,
-  ];
+  return null;
 }

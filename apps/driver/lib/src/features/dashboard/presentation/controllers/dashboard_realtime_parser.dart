@@ -55,7 +55,7 @@ String? resolvedOfferSessionIdFromUpdate(RideOfferUpdatedEvent event) {
       (offer is Map ? valueAsString(offer['session_id']) : null);
 
   return (
-    snapshot: RideSnapshot.fromJson(ride, fallbackId: rideId),
+    snapshot: RideSnapshot.fromJson(ride).withFallbackId(rideId),
     sessionId: matchedSessionId,
   );
 }

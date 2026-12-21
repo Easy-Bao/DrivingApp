@@ -1,6 +1,8 @@
 import 'dart:math' as math;
 
-import 'package:equatable/equatable.dart';
+import 'package:freezed_annotation/freezed_annotation.dart';
+
+part 'demand_heatmap_viewport.freezed.dart';
 
 typedef DemandHeatmapTileLoader<T> = Future<List<T>> Function(
   MapViewportBounds bounds,
@@ -219,10 +221,12 @@ class const _LoadedTile<T>(this.items, this.loadedAt) {
   final DateTime loadedAt;
 }
 
-class const _HeatmapTile(this.latitudeIndex, this.longitudeIndex)
-    extends Equatable {
-  final int latitudeIndex;
-  final int longitudeIndex;
+@freezed
+abstract class _HeatmapTile with _$HeatmapTile {
+  const factory _HeatmapTile(int latitudeIndex, int longitudeIndex) =
+      __HeatmapTile;
+
+  const _HeatmapTile._();
 
   MapViewportBounds bounds(double tileSizeDegrees) {
     final minLatitude = _clampLatitude(latitudeIndex * tileSizeDegrees);
@@ -238,7 +242,4 @@ class const _HeatmapTile(this.latitudeIndex, this.longitudeIndex)
   double _clampLatitude(double value) => value.clamp(-90.0, 90.0).toDouble();
 
   double _clampLongitude(double value) => value.clamp(-180.0, 180.0).toDouble();
-
-  @override
-  List<Object> get props => [latitudeIndex, longitudeIndex];
 }

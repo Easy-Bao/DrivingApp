@@ -24,7 +24,7 @@ class ProfileCubit extends Cubit<ProfileState> {
   Future<void> loadProfile({bool refreshRemote = true}) async {
     if (isClosed || state.isLoading || state.isSaving) return;
     final version = ++_loadVersion;
-    emit(state.copyWith(isLoading: true, clearError: true));
+    emit(state.copyWith(isLoading: true, errorMessage: null));
 
     try {
       final cached = await repository.getCachedProfile();
@@ -102,8 +102,8 @@ class ProfileCubit extends Cubit<ProfileState> {
       state.copyWith(
         isLoading: false,
         isSaving: true,
-        clearError: true,
-        clearSaveError: true,
+        errorMessage: null,
+        saveErrorMessage: null,
       ),
     );
 

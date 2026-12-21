@@ -1,12 +1,11 @@
-import 'package:equatable/equatable.dart';
+import 'package:freezed_annotation/freezed_annotation.dart';
 
-class const DashboardStats({
-  required this.earnings,
-  required this.completedTrips,
-}) extends Equatable {
-  final double earnings;
-  final int completedTrips;
+part 'dashboard_stats.freezed.dart';
 
-  @override
-  List<Object> get props => [earnings, completedTrips];
+@freezed
+abstract class DashboardStats with _$DashboardStats {
+  const factory DashboardStats({
+    required double earnings,
+    required int completedTrips,
+  }) = _DashboardStats;
 }

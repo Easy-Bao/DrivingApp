@@ -1,69 +1,23 @@
 import 'package:driver/src/features/ride_history/presentation/widgets/ride_history_filter_bar.dart';
-import 'package:equatable/equatable.dart';
+import 'package:freezed_annotation/freezed_annotation.dart';
 
-class const TripHistoryState({
-  this.isLoading = false,
-  this.isLoadingMore = false,
-  this.hasMore = false,
-  this.nextOffset,
-  this.nextCursor,
-  this.errorMessage,
-  this.loadMoreError,
-  this.trips = const [],
-  this.filter = DriverTripHistoryFilter.all,
-}) extends Equatable {
-  final bool isLoading;
-  final bool isLoadingMore;
-  final bool hasMore;
-  final int? nextOffset;
-  final String? nextCursor;
-  final String? errorMessage;
-  final String? loadMoreError;
-  final List<Map<String, dynamic>> trips;
-  final DriverTripHistoryFilter filter;
+part 'ride_history_state.freezed.dart';
 
-  bool get isFiltered => filter != DriverTripHistoryFilter.all;
-
-  TripHistoryState copyWith({
-    bool? isLoading,
-    bool? isLoadingMore,
-    bool? hasMore,
+@freezed
+abstract class TripHistoryState with _$TripHistoryState {
+  const factory TripHistoryState({
+    @Default(false) bool isLoading,
+    @Default(false) bool isLoadingMore,
+    @Default(false) bool hasMore,
     int? nextOffset,
     String? nextCursor,
-    bool clearNextCursor = false,
-    bool clearNextOffset = false,
     String? errorMessage,
-    bool clearError = false,
     String? loadMoreError,
-    bool clearLoadMoreError = false,
-    List<Map<String, dynamic>>? trips,
-    DriverTripHistoryFilter? filter,
-  }) {
-    return TripHistoryState(
-      isLoading: isLoading ?? this.isLoading,
-      isLoadingMore: isLoadingMore ?? this.isLoadingMore,
-      hasMore: hasMore ?? this.hasMore,
-      nextOffset: clearNextOffset ? null : nextOffset ?? this.nextOffset,
-      nextCursor: clearNextCursor ? null : nextCursor ?? this.nextCursor,
-      errorMessage: clearError ? null : errorMessage ?? this.errorMessage,
-      loadMoreError: clearLoadMoreError
-          ? null
-          : loadMoreError ?? this.loadMoreError,
-      trips: trips ?? this.trips,
-      filter: filter ?? this.filter,
-    );
-  }
+    @Default(<Map<String, dynamic>>[]) List<Map<String, dynamic>> trips,
+    @Default(DriverTripHistoryFilter.all) DriverTripHistoryFilter filter,
+  }) = _TripHistoryState;
 
-  @override
-  List<Object?> get props => [
-    isLoading,
-    isLoadingMore,
-    hasMore,
-    nextOffset,
-    nextCursor,
-    errorMessage,
-    loadMoreError,
-    trips,
-    filter,
-  ];
+  const TripHistoryState._();
+
+  bool get isFiltered => filter != DriverTripHistoryFilter.all;
 }

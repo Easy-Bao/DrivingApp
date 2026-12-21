@@ -1,13 +1,14 @@
 import 'dart:async';
 
 import 'package:bloc_concurrency/bloc_concurrency.dart';
-import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:foundation/foundation.dart';
+import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:passenger/src/features/auth/domain/repositories/auth_repository.dart';
 import 'package:passenger/src/features/auth/presentation/validation/auth_failure_message.dart';
 import 'package:passenger/src/features/auth/presentation/validation/auth_form_validator.dart';
 
+part 'verify_otp_bloc.freezed.dart';
 part 'verify_otp_event.dart';
 part 'verify_otp_state.dart';
 

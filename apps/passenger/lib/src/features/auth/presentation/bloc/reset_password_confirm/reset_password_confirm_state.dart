@@ -1,37 +1,31 @@
 part of 'reset_password_confirm_bloc.dart';
 
-sealed class const ResetPasswordConfirmState() extends Equatable {
-  @override
-  List<Object?> get props => [];
-}
+@freezed
+sealed class ResetPasswordConfirmState with _$ResetPasswordConfirmState {
+  const factory ResetPasswordConfirmState.initial() =
+      ResetPasswordConfirmInitial;
 
-final class const ResetPasswordConfirmInitial()
-    extends ResetPasswordConfirmState;
+  const factory ResetPasswordConfirmState.loading() =
+      ResetPasswordConfirmLoading;
 
-final class const ResetPasswordConfirmLoading()
-    extends ResetPasswordConfirmState;
+  const factory ResetPasswordConfirmState.success() =
+      ResetPasswordConfirmSuccess;
 
-final class const ResetPasswordConfirmSuccess()
-    extends ResetPasswordConfirmState;
+  const factory ResetPasswordConfirmState.failure(String errorMessage) =
+      ResetPasswordConfirmFailure;
 
-final class const ResetPasswordConfirmFailure(final String errorMessage)
-    extends ResetPasswordConfirmState {
-  @override
-  List<Object?> get props => [errorMessage];
-}
+  const factory ResetPasswordConfirmState.codeResending() =
+      ResetPasswordCodeResending;
 
-final class const ResetPasswordCodeResending()
-    extends ResetPasswordConfirmState;
-final class const ResetPasswordCodeSent() extends ResetPasswordConfirmState;
+  const factory ResetPasswordConfirmState.codeSent() = ResetPasswordCodeSent;
 
-final class const ResetPasswordCodeVerifying()
-    extends ResetPasswordConfirmState;
+  const factory ResetPasswordConfirmState.codeVerifying() =
+      ResetPasswordCodeVerifying;
 
-final class const ResetPasswordCodeVerified() extends ResetPasswordConfirmState;
+  const factory ResetPasswordConfirmState.codeVerified() =
+      ResetPasswordCodeVerified;
 
-final class const ResetPasswordCodeVerificationFailure(
-  final String errorMessage,
-) extends ResetPasswordConfirmState {
-  @override
-  List<Object?> get props => [errorMessage];
+  const factory ResetPasswordConfirmState.codeVerificationFailure(
+    String errorMessage,
+  ) = ResetPasswordCodeVerificationFailure;
 }

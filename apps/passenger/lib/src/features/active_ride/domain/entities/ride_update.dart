@@ -1,83 +1,59 @@
 import 'package:core_domain/core_domain.dart';
-import 'package:equatable/equatable.dart';
 import 'package:foundation/foundation.dart';
+import 'package:freezed_annotation/freezed_annotation.dart';
 
-final class const RideUpdate({
-  required final RideStatus status,
-  final String? driverId,
-  final String driverName = 'Driver',
-  final String vehiclePlate = '—',
-  final String vehicleType = 'Bao Bao',
-  final double? pickupLat,
-  final double? pickupLng,
-  final double? destinationLat,
-  final double? destinationLng,
-}) extends Equatable {
-  factory fromJson(Map<String, dynamic> json) {
-    final {
-      'status': rawStatus,
-      'driver_id': rawDriverId,
-      'driver_name': rawDriverName,
-      'plate_number': rawVehiclePlate,
-      'vehicle_type': rawVehicleType,
-      'pickup_latitude': rawPickupLat,
-      'pickup_longitude': rawPickupLng,
-      'dropoff_latitude': rawDestinationLat,
-      'dropoff_longitude': rawDestinationLng,
-    } = _canonicalPayload(
-      json,
-    );
+part 'ride_update.freezed.dart';
+part 'ride_update.g.dart';
 
-    return RideUpdate(
-      status: RideStatus.fromString(
-        SafeParse.toStringValue(rawStatus, 'requested'),
-      ),
-      driverId: _nullableString(rawDriverId),
-      driverName: SafeParse.toStringValue(rawDriverName, 'Driver'),
-      vehiclePlate: SafeParse.toStringValue(rawVehiclePlate, '—'),
-      vehicleType: SafeParse.toStringValue(rawVehicleType, 'Bao Bao'),
-      pickupLat: SafeParse.toNullableDouble(rawPickupLat),
-      pickupLng: SafeParse.toNullableDouble(rawPickupLng),
-      destinationLat: SafeParse.toNullableDouble(rawDestinationLat),
-      destinationLng: SafeParse.toNullableDouble(rawDestinationLng),
-    );
-  }
+@freezed
+abstract class RideUpdate with _$RideUpdate {
+  const factory RideUpdate({
+    @JsonKey(fromJson: _status) required RideStatus status,
+    @JsonKey(readValue: _readDriverId, fromJson: _nullableString)
+    String? driverId,
+    @Default('Driver')
+    @JsonKey(readValue: _readDriverName, fromJson: _driverName)
+    String driverName,
+    @Default('—')
+    @JsonKey(readValue: _readVehiclePlate, fromJson: _vehiclePlate)
+    String vehiclePlate,
+    @Default('Bao Bao')
+    @JsonKey(readValue: _readVehicleType, fromJson: _vehicleType)
+    String vehicleType,
+    @JsonKey(name: 'pickup_latitude', fromJson: SafeParse.toNullableDouble)
+    double? pickupLat,
+    @JsonKey(name: 'pickup_longitude', fromJson: SafeParse.toNullableDouble)
+    double? pickupLng,
+    @JsonKey(name: 'dropoff_latitude', fromJson: SafeParse.toNullableDouble)
+    double? destinationLat,
+    @JsonKey(name: 'dropoff_longitude', fromJson: SafeParse.toNullableDouble)
+    double? destinationLng,
+  }) = _RideUpdate;
 
-  Map<String, dynamic> toJson() {
-    return {
-      'status': status.value,
-      'driver_id': driverId,
-      'driver_name': driverName,
-      'plate_number': vehiclePlate,
-      'vehicle_type': vehicleType,
-    };
-  }
-
-  @override
-  List<Object?> get props => [
-    status,
-    driverId,
-    driverName,
-    vehiclePlate,
-    vehicleType,
-    pickupLat,
-    pickupLng,
-    destinationLat,
-    destinationLng,
-  ];
+  factory RideUpdate.fromJson(Map<String, dynamic> json) =>
+      _$RideUpdateFromJson(json);
 }
 
-Map<String, Object?> _canonicalPayload(Map<String, dynamic> json) => {
-  'status': json['status'],
-  'driver_id': json['driver_id'] ?? json['driverId'],
-  'driver_name': json['driver_name'] ?? json['driverName'],
-  'plate_number': json['plate_number'] ?? json['vehiclePlate'],
-  'vehicle_type': json['vehicle_type'] ?? json['vehicleType'],
-  'pickup_latitude': json['pickup_latitude'],
-  'pickup_longitude': json['pickup_longitude'],
-  'dropoff_latitude': json['dropoff_latitude'],
-  'dropoff_longitude': json['dropoff_longitude'],
-};
+Object? _readDriverId(Map<dynamic, dynamic> json, String _) =>
+    json['driver_id'] ?? json['driverId'];
+
+Object? _readDriverName(Map<dynamic, dynamic> json, String _) =>
+    json['driver_name'] ?? json['driverName'];
+
+Object? _readVehiclePlate(Map<dynamic, dynamic> json, String _) =>
+    json['plate_number'] ?? json['vehiclePlate'];
+
+Object? _readVehicleType(Map<dynamic, dynamic> json, String _) =>
+    json['vehicle_type'] ?? json['vehicleType'];
+
+RideStatus _status(Object? value) =>
+    RideStatus.fromString(SafeParse.toStringValue(value, 'requested'));
+
+String _driverName(Object? value) => SafeParse.toStringValue(value, 'Driver');
+
+String _vehiclePlate(Object? value) => SafeParse.toStringValue(value, '—');
+
+String _vehicleType(Object? value) => SafeParse.toStringValue(value, 'Bao Bao');
 
 String? _nullableString(Object? value) {
   final normalized = SafeParse.toStringValue(value).trim();

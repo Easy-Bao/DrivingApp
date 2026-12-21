@@ -4,12 +4,13 @@ import 'package:driver/src/features/auth/domain/entities/google_sign_in_outcome.
 import 'package:driver/src/features/auth/domain/repositories/auth_repository.dart';
 import 'package:driver/src/features/auth/presentation/bloc/sign_in/sign_in_event.dart';
 import 'package:driver/src/features/auth/presentation/validation/auth_form_validator.dart';
-import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:foundation/foundation.dart';
+import 'package:freezed_annotation/freezed_annotation.dart';
 
 export 'sign_in_event.dart';
 
+part 'sign_in_bloc.freezed.dart';
 part 'sign_in_state.dart';
 
 const _googleUnavailable = 'Google sign-in is unavailable right now.';

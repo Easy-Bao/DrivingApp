@@ -1,16 +1,17 @@
 import 'package:chat/src/domain/entities/chat_message.dart';
-import 'package:equatable/equatable.dart';
+import 'package:freezed_annotation/freezed_annotation.dart';
+
+part 'chat_message_page.freezed.dart';
 
 /// One page of room history, oldest first.
-class const ChatMessagePage({required this.messages, this.hasMore = false})
-    extends Equatable {
+@freezed
+abstract class ChatMessagePage with _$ChatMessagePage {
+  const factory ChatMessagePage({
+    required List<ChatMessage> messages,
+
+    /// Whether the server holds messages older than this page.
+    @Default(false) bool hasMore,
+  }) = _ChatMessagePage;
+
   static const defaultSize = 50;
-
-  final List<ChatMessage> messages;
-
-  /// Whether the server holds messages older than this page.
-  final bool hasMore;
-
-  @override
-  List<Object?> get props => [messages, hasMore];
 }

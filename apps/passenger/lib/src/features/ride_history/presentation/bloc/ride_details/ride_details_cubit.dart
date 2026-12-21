@@ -1,95 +1,36 @@
-import 'package:equatable/equatable.dart';
+import 'package:core_domain/core_domain.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:foundation/foundation.dart';
+import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:passenger/src/core/session/session_store.dart';
-import 'package:passenger/src/features/active_ride/active_ride.dart';
 import 'package:passenger/src/features/active_ride/domain/repositories/track_repository.dart';
 import 'package:passenger/src/features/driver_profile/domain/entities/driver_review.dart';
 import 'package:passenger/src/features/driver_profile/domain/repositories/driver_profile_repository.dart';
 
-final class RideDetailsState extends Equatable {
-  const RideDetailsState({
-    this.rideId = '',
-    this.isLoading = false,
-    this.ride,
-    this.counterparty,
-    this.passengerId = '',
-    this.errorMessage,
-    this.submittedReview,
-    this.hasLoadedReview = false,
-    this.isLoadingReview = false,
-    this.isSubmittingReview = false,
-    this.reviewErrorMessage,
-    this.ratingErrorMessage,
-  });
-  final String rideId;
-  final bool isLoading;
-  final RideSnapshot? ride;
-  final RideCounterparty? counterparty;
-  final String passengerId;
-  final String? errorMessage;
-  final DriverReview? submittedReview;
-  final bool hasLoadedReview;
-  final bool isLoadingReview;
-  final bool isSubmittingReview;
-  final String? reviewErrorMessage;
-  final String? ratingErrorMessage;
+part 'ride_details_cubit.freezed.dart';
+
+@freezed
+abstract class RideDetailsState with _$RideDetailsState {
+  const factory RideDetailsState({
+    @Default('') String rideId,
+    @Default(false) bool isLoading,
+    RideSnapshot? ride,
+    RideCounterparty? counterparty,
+    @Default('') String passengerId,
+    String? errorMessage,
+    DriverReview? submittedReview,
+    @Default(false) bool hasLoadedReview,
+    @Default(false) bool isLoadingReview,
+    @Default(false) bool isSubmittingReview,
+    String? reviewErrorMessage,
+    String? ratingErrorMessage,
+  }) = _RideDetailsState;
+
+  const RideDetailsState._();
 
   bool get canContactCounterparty =>
       counterparty?.contactAllowed == true &&
       counterparty?.userId.isNotEmpty == true;
-
-  RideDetailsState copyWith({
-    RideSnapshot? ride,
-    RideCounterparty? counterparty,
-    String? errorMessage,
-    DriverReview? submittedReview,
-    bool clearSubmittedReview = false,
-    bool? hasLoadedReview,
-    bool? isLoadingReview,
-    bool? isSubmittingReview,
-    String? reviewErrorMessage,
-    String? ratingErrorMessage,
-    bool clearReviewErrorMessage = false,
-    bool clearRatingErrorMessage = false,
-  }) {
-    return RideDetailsState(
-      rideId: rideId,
-      isLoading: isLoading,
-      ride: ride ?? this.ride,
-      counterparty: counterparty ?? this.counterparty,
-      passengerId: passengerId,
-      errorMessage: errorMessage ?? this.errorMessage,
-      submittedReview: clearSubmittedReview
-          ? null
-          : submittedReview ?? this.submittedReview,
-      hasLoadedReview: hasLoadedReview ?? this.hasLoadedReview,
-      isLoadingReview: isLoadingReview ?? this.isLoadingReview,
-      isSubmittingReview: isSubmittingReview ?? this.isSubmittingReview,
-      reviewErrorMessage: clearReviewErrorMessage
-          ? null
-          : reviewErrorMessage ?? this.reviewErrorMessage,
-      ratingErrorMessage: clearRatingErrorMessage
-          ? null
-          : ratingErrorMessage ?? this.ratingErrorMessage,
-    );
-  }
-
-  @override
-  List<Object?> get props => [
-    rideId,
-    isLoading,
-    ride,
-    counterparty,
-    passengerId,
-    errorMessage,
-    submittedReview,
-    hasLoadedReview,
-    isLoadingReview,
-    isSubmittingReview,
-    reviewErrorMessage,
-    ratingErrorMessage,
-  ];
 }
 
 class RideDetailsCubit extends Cubit<RideDetailsState> {
@@ -265,8 +206,8 @@ class RideDetailsCubit extends Cubit<RideDetailsState> {
     emit(
       state.copyWith(
         isLoadingReview: true,
-        clearReviewErrorMessage: true,
-        clearRatingErrorMessage: true,
+        reviewErrorMessage: null,
+        ratingErrorMessage: null,
       ),
     );
 
@@ -279,7 +220,6 @@ class RideDetailsCubit extends Cubit<RideDetailsState> {
         emit(
           state.copyWith(
             submittedReview: value,
-            clearSubmittedReview: value == null,
             hasLoadedReview: true,
             isLoadingReview: false,
           ),
@@ -315,9 +255,7 @@ class RideDetailsCubit extends Cubit<RideDetailsState> {
       return;
     }
 
-    emit(
-      state.copyWith(isSubmittingReview: true, clearRatingErrorMessage: true),
-    );
+    emit(state.copyWith(isSubmittingReview: true, ratingErrorMessage: null));
     final trimmedComment = comment.trim();
     final result = await _profileRepository.submitReviewResult(
       driverId: normalizedDriverId,

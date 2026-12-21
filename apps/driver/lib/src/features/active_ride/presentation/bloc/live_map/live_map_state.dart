@@ -1,50 +1,20 @@
 part of 'live_map_bloc.dart';
 
-sealed class LiveMapState extends Equatable {
-  const LiveMapState();
+@freezed
+sealed class LiveMapState with _$LiveMapState {
+  const factory LiveMapState.initial() = LiveMapInitial;
 
-  @override
-  List<Object?> get props => const [];
-}
+  const factory LiveMapState.ready(
+    double currentLatitude,
+    double currentLongitude,
+  ) = LiveMapReady;
 
-final class LiveMapInitial extends LiveMapState {
-  const LiveMapInitial();
-}
-
-final class LiveMapReady extends LiveMapState {
-  const LiveMapReady(this.currentLatitude, this.currentLongitude);
-
-  final double currentLatitude;
-  final double currentLongitude;
-
-  @override
-  List<Object?> get props => [currentLatitude, currentLongitude];
-}
-
-final class LiveMapRouteUpdated extends LiveMapState {
-  const LiveMapRouteUpdated({
-    required this.driverLatitude,
-    required this.driverLongitude,
-    required this.passengerLatitude,
-    required this.passengerLongitude,
-    this.distanceKm,
-    this.durationSeconds,
-  });
-
-  final double driverLatitude;
-  final double driverLongitude;
-  final double? passengerLatitude;
-  final double? passengerLongitude;
-  final double? distanceKm;
-  final int? durationSeconds;
-
-  @override
-  List<Object?> get props => [
-    driverLatitude,
-    driverLongitude,
-    passengerLatitude,
-    passengerLongitude,
-    distanceKm,
-    durationSeconds,
-  ];
+  const factory LiveMapState.routeUpdated({
+    required double driverLatitude,
+    required double driverLongitude,
+    required double? passengerLatitude,
+    required double? passengerLongitude,
+    double? distanceKm,
+    int? durationSeconds,
+  }) = LiveMapRouteUpdated;
 }

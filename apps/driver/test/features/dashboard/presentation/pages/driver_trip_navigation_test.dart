@@ -87,7 +87,7 @@ void main() {
                 ? DashboardState(activeRides: [trip])
                 : const DashboardState(),
           );
-          when(() => flow.state).thenReturn(const Idle());
+          when(() => flow.state).thenReturn(const RideFlowInitial());
           when(() => location.state).thenReturn(const LocationAccessReady());
           when(
             () => dashboard.loadDispatchSnapshot(
@@ -308,7 +308,7 @@ void main() {
         states.add(next);
       }
 
-      when(() => flow.state).thenReturn(const Idle());
+      when(() => flow.state).thenReturn(const RideFlowInitial());
       when(() => location.state).thenReturn(const LocationAccessReady());
       when(
         () => dashboard.loadDispatchSnapshot(
@@ -475,7 +475,7 @@ void main() {
         states.stream,
         initialState: DashboardState(activeRides: [staleTrip]),
       );
-      when(() => flow.state).thenReturn(const Idle());
+      when(() => flow.state).thenReturn(const RideFlowInitial());
       when(() => location.state).thenReturn(const LocationAccessReady());
       when(
         () =>

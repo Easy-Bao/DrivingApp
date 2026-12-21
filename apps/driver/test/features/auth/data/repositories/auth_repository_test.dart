@@ -82,7 +82,7 @@ void main() {
     expect(credentials.toJson().keys, isNot(contains('token')));
     expect(credentials.toJson().keys, isNot(contains('refreshToken')));
     expect(credentials.toString(), isNot(contains('jwt-token')));
-    expect(credentials.props, isNot(contains('jwt-token')));
+    expect(credentials.toJson().values, isNot(contains('jwt-token')));
     verify(() => secureSessionService.saveToken('jwt-token')).called(1);
     verify(() => secureSessionService.saveRefreshToken('refresh-jwt-token'))
         .called(1);

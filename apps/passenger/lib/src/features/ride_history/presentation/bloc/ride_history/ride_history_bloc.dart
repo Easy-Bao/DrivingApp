@@ -1,15 +1,16 @@
 import 'dart:async';
 
 import 'package:bloc_concurrency/bloc_concurrency.dart';
-import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:foundation/foundation.dart';
+import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:passenger/src/features/active_ride/active_ride.dart';
 import 'package:passenger/src/features/auth/presentation/bloc/session/session_bloc.dart';
 import 'package:passenger/src/features/ride_history/domain/repositories/ride_history_repository.dart';
 import 'package:passenger/src/features/ride_history/presentation/widgets/ride_history_controls.dart';
 import 'package:passenger/src/features/ride_history/ride_history.dart';
 
+part 'ride_history_bloc.freezed.dart';
 part 'ride_history_event.dart';
 part 'ride_history_state.dart';
 
@@ -72,7 +73,7 @@ class RideHistoryBloc({
           if (nextOwner == owner) return;
           owner = nextOwner;
           _generation++;
-          add(const _RideHistorySessionChanged());
+          add(const RideHistoryEvent._sessionChanged());
         });
     on<LoadRideHistoryEvent>(_onLoad);
     on<RefreshRideHistoryEvent>(_onRefresh, transformer: droppable());
@@ -308,7 +309,7 @@ class RideHistoryBloc({
         current.isLoadingMore) {
       return;
     }
-    emit(current.copyWith(isLoadingMore: true, clearLoadMoreError: true));
+    emit(current.copyWith(isLoadingMore: true, loadMoreError: null));
     final result = await _repository.fetchRideHistory(
       event.passengerId,
       limit: _pageSize,

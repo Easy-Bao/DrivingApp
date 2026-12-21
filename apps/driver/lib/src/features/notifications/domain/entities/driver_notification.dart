@@ -1,29 +1,19 @@
-import 'package:equatable/equatable.dart';
+import 'package:freezed_annotation/freezed_annotation.dart';
 
-final class const DriverNotification({
-  required this.id,
-  required this.title,
-  required this.body,
-  required this.isRead,
-  this.type = '',
-  this.createdAt,
-}) extends Equatable {
-  final int id;
-  final String title;
-  final String body;
-  final bool isRead;
-  final String type;
-  final DateTime? createdAt;
+part 'driver_notification.freezed.dart';
 
-  DriverNotification markedRead() => DriverNotification(
-    id: id,
-    title: title,
-    body: body,
-    isRead: true,
-    type: type,
-    createdAt: createdAt,
-  );
+@freezed
+abstract class DriverNotification with _$DriverNotification {
+  const factory DriverNotification({
+    required int id,
+    required String title,
+    required String body,
+    required bool isRead,
+    @Default('') String type,
+    DateTime? createdAt,
+  }) = _DriverNotification;
 
-  @override
-  List<Object?> get props => [id, title, body, isRead, type, createdAt];
+  const DriverNotification._();
+
+  DriverNotification markedRead() => copyWith(isRead: true);
 }

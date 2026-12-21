@@ -1,105 +1,60 @@
-import 'package:equatable/equatable.dart';
 import 'package:foundation/foundation.dart';
+import 'package:freezed_annotation/freezed_annotation.dart';
 
-class const InboxNotification({
-  required this.id,
-  required this.title,
-  required this.message,
-  required this.timestamp,
-  required this.type,
-  required this.isRead,
-  this.roomId,
-  this.peerId,
-  this.peerName,
-  this.userId,
-}) extends Equatable {
-  final String id;
-  final String title;
-  final String message;
-  final DateTime timestamp;
-  final String type;
-  final bool isRead;
-  final String? roomId;
-  final String? peerId;
-  final String? peerName;
-  final String? userId;
-  InboxNotification copyWith({
-    String? id,
-    String? title,
-    String? message,
-    DateTime? timestamp,
-    String? type,
-    bool? isRead,
-    String? roomId,
-    String? peerId,
+part 'inbox_notification.freezed.dart';
+part 'inbox_notification.g.dart';
+
+@freezed
+abstract class InboxNotification with _$InboxNotification {
+  const factory InboxNotification({
+    @JsonKey(fromJson: _text) required String id,
+    @JsonKey(fromJson: _text) required String title,
+    @JsonKey(readValue: _readMessage, fromJson: _text) required String message,
+    @JsonKey(readValue: _readTimestamp, fromJson: _timestamp)
+    required DateTime timestamp,
+    @JsonKey(fromJson: _type) required String type,
+    @JsonKey(readValue: _readIsRead, fromJson: _toBool) required bool isRead,
+    @JsonKey(readValue: _readRoomId, fromJson: _nullableString) String? roomId,
+    @JsonKey(readValue: _readPeerId, fromJson: _nullableString) String? peerId,
+    @JsonKey(readValue: _readPeerName, fromJson: _nullableString)
     String? peerName,
-    String? userId,
-  }) {
-    return InboxNotification(
-      id: id ?? this.id,
-      title: title ?? this.title,
-      message: message ?? this.message,
-      timestamp: timestamp ?? this.timestamp,
-      type: type ?? this.type,
-      isRead: isRead ?? this.isRead,
-      roomId: roomId ?? this.roomId,
-      peerId: peerId ?? this.peerId,
-      peerName: peerName ?? this.peerName,
-      userId: userId ?? this.userId,
-    );
-  }
+    @JsonKey(readValue: _readUserId, fromJson: _nullableString) String? userId,
+  }) = _InboxNotification;
 
-  factory fromJson(Map<String, dynamic> json) {
-    return InboxNotification(
-      id: SafeParse.toStringValue(json['id']),
-      title: SafeParse.toStringValue(json['title']),
-      message: SafeParse.toStringValue(json['message'] ?? json['body']),
-      timestamp:
-          DateTime.tryParse(
-            SafeParse.toStringValue(json['timestamp'] ?? json['created_at']),
-          ) ??
-          DateTime.now(),
-      type: SafeParse.toStringValue(json['type'], 'system'),
-      isRead: _toBool(json['isRead'] ?? json['is_read']),
-      roomId: _nullableString(json['roomId'] ?? json['room_id']),
-      peerId: _nullableString(json['peerId'] ?? json['peer_id']),
-      peerName: _nullableString(json['peerName'] ?? json['peer_name']),
-      userId: _nullableString(json['userId'] ?? json['user_id']),
-    );
-  }
-
-  Map<String, dynamic> toJson() {
-    return {
-      'id': id,
-      'title': title,
-      'message': message,
-      'timestamp': timestamp.toIso8601String(),
-      'type': type,
-      'isRead': isRead,
-      if (roomId != null) 'roomId': roomId,
-      if (peerId != null) 'peerId': peerId,
-      if (peerName != null) 'peerName': peerName,
-      if (userId != null) 'userId': userId,
-    };
-  }
-
-  @override
-  List<Object?> get props => [
-    id,
-    title,
-    message,
-    timestamp,
-    type,
-    isRead,
-    roomId,
-    peerId,
-    peerName,
-    userId,
-  ];
+  factory InboxNotification.fromJson(Map<String, dynamic> json) =>
+      _$InboxNotificationFromJson(json);
 }
 
+Object? _readMessage(Map<dynamic, dynamic> json, String _) =>
+    json['message'] ?? json['body'];
+
+Object? _readTimestamp(Map<dynamic, dynamic> json, String _) =>
+    json['timestamp'] ?? json['created_at'];
+
+Object? _readIsRead(Map<dynamic, dynamic> json, String _) =>
+    json['isRead'] ?? json['is_read'];
+
+Object? _readRoomId(Map<dynamic, dynamic> json, String _) =>
+    json['roomId'] ?? json['room_id'];
+
+Object? _readPeerId(Map<dynamic, dynamic> json, String _) =>
+    json['peerId'] ?? json['peer_id'];
+
+Object? _readPeerName(Map<dynamic, dynamic> json, String _) =>
+    json['peerName'] ?? json['peer_name'];
+
+Object? _readUserId(Map<dynamic, dynamic> json, String _) =>
+    json['userId'] ?? json['user_id'];
+
+String _text(Object? value) => SafeParse.toStringValue(value);
+
+String _type(Object? value) => SafeParse.toStringValue(value, 'system');
+
+DateTime _timestamp(Object? value) =>
+    DateTime.tryParse(_text(value)) ?? DateTime.now();
+
 String? _nullableString(Object? value) {
-  final normalized = SafeParse.toStringValue(value).trim();
+  final normalized = _text(value).trim();
   return normalized.isEmpty ? null : normalized;
 }
 

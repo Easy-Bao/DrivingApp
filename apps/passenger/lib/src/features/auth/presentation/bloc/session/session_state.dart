@@ -1,29 +1,20 @@
 part of 'session_bloc.dart';
 
-sealed class const SessionState() extends Equatable {
+@freezed
+sealed class SessionState with _$SessionState {
+  const factory SessionState.loading() = SessionLoading;
+
+  const factory SessionState.guest({@Default(false) bool wasExpired}) =
+      GuestSession;
+
+  const factory SessionState.authenticated({
+    required String passengerId,
+    @Default('') String passengerName,
+  }) = AuthenticatedSession;
+
+  const factory SessionState.failure(String message) = SessionFailure;
+
+  const SessionState._();
+
   bool get isAuthenticated => this is AuthenticatedSession;
-
-  @override
-  List<Object?> get props => [];
-}
-
-final class const SessionLoading() extends SessionState;
-
-final class const GuestSession({final bool wasExpired = false})
-    extends SessionState {
-  @override
-  List<Object?> get props => [wasExpired];
-}
-
-final class const AuthenticatedSession({
-  required final String passengerId,
-  final String passengerName = '',
-}) extends SessionState {
-  @override
-  List<Object?> get props => [passengerId, passengerName];
-}
-
-final class const SessionFailure(final String message) extends SessionState {
-  @override
-  List<Object?> get props => [message];
 }

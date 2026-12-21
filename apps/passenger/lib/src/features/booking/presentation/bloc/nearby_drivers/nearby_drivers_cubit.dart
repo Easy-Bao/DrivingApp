@@ -1,24 +1,21 @@
 import 'dart:async';
 
-import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:foundation/foundation.dart';
+import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:passenger/src/features/booking/domain/entities/driver.dart';
 import 'package:passenger/src/features/booking/domain/repositories/driver_repository.dart';
 
-final class const NearbyDriversState({
-  this.drivers = const [],
-  this.isLoading = false,
-  this.hasLoaded = false,
-  this.errorMessage,
-}) extends Equatable {
-  final List<Driver> drivers;
-  final bool isLoading;
-  final bool hasLoaded;
-  final String? errorMessage;
+part 'nearby_drivers_cubit.freezed.dart';
 
-  @override
-  List<Object?> get props => [drivers, isLoading, hasLoaded, errorMessage];
+@freezed
+abstract class NearbyDriversState with _$NearbyDriversState {
+  const factory NearbyDriversState({
+    @Default(<Driver>[]) List<Driver> drivers,
+    @Default(false) bool isLoading,
+    @Default(false) bool hasLoaded,
+    String? errorMessage,
+  }) = _NearbyDriversState;
 }
 
 class NearbyDriversCubit extends Cubit<NearbyDriversState> {

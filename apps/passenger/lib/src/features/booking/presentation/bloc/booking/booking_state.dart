@@ -1,342 +1,117 @@
 part of 'booking_bloc.dart';
 
-sealed class BookingState extends Equatable {
-  const BookingState();
+@freezed
+sealed class BookingState with _$BookingState {
+  const factory BookingState.initial() = BookingInitial;
 
-  @override
-  List<Object?> get props => const [];
-}
+  const factory BookingState.findingNearestDriver({
+    required BidSessionTrip trip,
+    required double pickupLat,
+    required double pickupLng,
+  }) = FindingNearestDriver;
 
-final class BookingInitial extends BookingState {
-  const BookingInitial();
-}
-
-final class ActiveDriverSearch extends Equatable {
-  const ActiveDriverSearch({
-    required this.trip,
-    required this.pickupLat,
-    required this.pickupLng,
-    this.distanceKm,
-    this.durationMinutes,
-  });
-
-  final BidSessionTrip trip;
-  final double pickupLat;
-  final double pickupLng;
-  final double? distanceKm;
-  final double? durationMinutes;
-
-  @override
-  List<Object?> get props => [
-    trip,
-    pickupLat,
-    pickupLng,
-    distanceKm,
-    durationMinutes,
-  ];
-}
-
-final class FindingNearestDriver extends BookingState {
-  const FindingNearestDriver({
-    required this.trip,
-    required this.pickupLat,
-    required this.pickupLng,
-  });
-
-  final BidSessionTrip trip;
-  final double pickupLat;
-  final double pickupLng;
-
-  @override
-  List<Object?> get props => [trip, pickupLat, pickupLng];
-}
-
-final class BookingFindingNearbyDrivers extends BookingState {
-  const BookingFindingNearbyDrivers({
-    required this.trip,
-    required this.pickupLat,
-    required this.pickupLng,
-    this.distanceKm,
-    this.durationMinutes,
-    this.drivers = const [],
-    this.hasLoaded = false,
-    this.isLoading = false,
-    this.errorMessage,
-  });
-
-  final BidSessionTrip trip;
-  final double pickupLat;
-  final double pickupLng;
-  final double? distanceKm;
-  final double? durationMinutes;
-  final List<Driver> drivers;
-  final bool hasLoaded;
-  final bool isLoading;
-  final String? errorMessage;
-
-  BookingFindingNearbyDrivers copyWith({
-    List<Driver>? drivers,
-    bool? hasLoaded,
-    bool? isLoading,
+  const factory BookingState.findingNearbyDrivers({
+    required BidSessionTrip trip,
+    required double pickupLat,
+    required double pickupLng,
+    double? distanceKm,
+    double? durationMinutes,
+    @Default(<Driver>[]) List<Driver> drivers,
+    @Default(false) bool hasLoaded,
+    @Default(false) bool isLoading,
     String? errorMessage,
-    bool clearErrorMessage = false,
-  }) {
-    return BookingFindingNearbyDrivers(
-      trip: trip,
-      pickupLat: pickupLat,
-      pickupLng: pickupLng,
-      distanceKm: distanceKm,
-      durationMinutes: durationMinutes,
-      drivers: drivers ?? this.drivers,
-      hasLoaded: hasLoaded ?? this.hasLoaded,
-      isLoading: isLoading ?? this.isLoading,
-      errorMessage: clearErrorMessage
-          ? null
-          : errorMessage ?? this.errorMessage,
-    );
-  }
+  }) = BookingFindingNearbyDrivers;
 
-  @override
-  List<Object?> get props => [
-    trip,
-    pickupLat,
-    pickupLng,
-    distanceKm,
-    durationMinutes,
-    drivers,
-    hasLoaded,
-    isLoading,
-    errorMessage,
-  ];
-}
-
-final class NearestDriverFound extends BookingState {
-  const NearestDriverFound({
-    required this.driver,
-    this.nearbyDrivers = const [],
-    this.totalTrips,
-    this._reviewsDriverId,
-    this.reviews = const [],
-    this.isLoadingReviews = false,
-    required this.trip,
-    required this.pickupLat,
-    required this.pickupLng,
-  });
-
-  final Driver driver;
-  final List<Driver> nearbyDrivers;
-  final int? totalTrips;
-  final String? _reviewsDriverId;
-  String get reviewsDriverId => _reviewsDriverId ?? driver.id;
-  final List<DriverReview> reviews;
-  final bool isLoadingReviews;
-  final BidSessionTrip trip;
-  final double pickupLat;
-  final double pickupLng;
-
-  NearestDriverFound copyWith({
+  const factory BookingState.nearestDriverFound({
+    required Driver driver,
+    @Default(<Driver>[]) List<Driver> nearbyDrivers,
     int? totalTrips,
-    String? reviewsDriverId,
-    List<DriverReview>? reviews,
-    bool? isLoadingReviews,
-  }) {
-    return NearestDriverFound(
-      driver: driver,
-      nearbyDrivers: nearbyDrivers,
-      totalTrips: totalTrips ?? this.totalTrips,
-      reviewsDriverId: reviewsDriverId ?? this.reviewsDriverId,
-      reviews: reviews ?? this.reviews,
-      isLoadingReviews: isLoadingReviews ?? this.isLoadingReviews,
-      trip: trip,
-      pickupLat: pickupLat,
-      pickupLng: pickupLng,
-    );
-  }
+    String? reviewedDriverId,
+    @Default(<DriverReview>[]) List<DriverReview> reviews,
+    @Default(false) bool isLoadingReviews,
+    required BidSessionTrip trip,
+    required double pickupLat,
+    required double pickupLng,
+  }) = NearestDriverFound;
 
-  @override
-  List<Object?> get props => [
-    driver,
-    nearbyDrivers,
-    totalTrips,
-    reviewsDriverId,
-    reviews,
-    isLoadingReviews,
-    trip,
-    pickupLat,
-    pickupLng,
-  ];
+  const factory BookingState.searching({
+    required bool isDirect,
+    Driver? targetDriver,
+    String? sessionId,
+    @Default('') String bookingReference,
+    DateTime? expiresAt,
+    String? refreshError,
+  }) = BookingSearching;
+
+  const factory BookingState.offersReceived({
+    required List<BookingOffer> offers,
+    required bool isDirect,
+    Driver? targetDriver,
+    String? sessionId,
+    @Default('') String bookingReference,
+    DateTime? expiresAt,
+    String? refreshError,
+  }) = BookingOffersReceived;
+
+  const factory BookingState.driverMatched({
+    required DriverMatchResult matchResult,
+    String? rideId,
+  }) = BookingDriverMatched;
+
+  const factory BookingState.sessionRecoveryInProgress({
+    required String sessionId,
+    @Default('') String bookingReference,
+  }) = BookingSessionRecoveryInProgress;
+
+  const factory BookingState.sessionRecoveryFailure({
+    required String sessionId,
+    @Default('') String bookingReference,
+    required String message,
+  }) = BookingSessionRecoveryFailure;
+
+  const factory BookingState.rideRecovered({
+    required String sessionId,
+    required String rideId,
+    @Default('') String bookingReference,
+  }) = BookingRideRecovered;
+
+  const factory BookingState.canceled() = BookingCanceled;
+
+  const factory BookingState.failure(
+    String message, {
+    @Default(false) bool isNoDriverFound,
+    @Default(false) bool isDriverDeclined,
+    @Default(false) bool isRequestExpired,
+    String? sessionId,
+    @Default('') String bookingReference,
+  }) = BookingFailure;
 }
 
-final class BookingSearching extends BookingState {
-  const BookingSearching({
-    required this.isDirect,
-    this.targetDriver,
-    this.sessionId,
-    this.bookingReference = '',
-    this.expiresAt,
-    this.refreshError,
-  });
-
-  final bool isDirect;
-  final Driver? targetDriver;
-  final String? sessionId;
-  final String bookingReference;
-  final DateTime? expiresAt;
-  final String? refreshError;
-
-  @override
-  List<Object?> get props => [
-    isDirect,
-    targetDriver,
-    sessionId,
-    bookingReference,
-    expiresAt,
-    refreshError,
-  ];
+extension NearestDriverFoundReviews on NearestDriverFound {
+  String get reviewsDriverId => reviewedDriverId ?? driver.id;
 }
 
-final class BookingOffersReceived extends BookingState {
-  const BookingOffersReceived({
-    required this.offers,
-    required this.isDirect,
-    this.targetDriver,
-    this.sessionId,
-    this.bookingReference = '',
-    this.expiresAt,
-    this.refreshError,
-  });
-
-  final List<BookingOffer> offers;
-  final bool isDirect;
-  final Driver? targetDriver;
-  final String? sessionId;
-  final String bookingReference;
-  final DateTime? expiresAt;
-  final String? refreshError;
-
-  @override
-  List<Object?> get props => [
-    offers,
-    isDirect,
-    targetDriver,
-    sessionId,
-    bookingReference,
-    expiresAt,
-    refreshError,
-  ];
+@freezed
+abstract class ActiveDriverSearch with _$ActiveDriverSearch {
+  const factory ActiveDriverSearch({
+    required BidSessionTrip trip,
+    required double pickupLat,
+    required double pickupLng,
+    double? distanceKm,
+    double? durationMinutes,
+  }) = _ActiveDriverSearch;
 }
 
-final class DriverMatchResult extends Equatable {
-  const DriverMatchResult({
-    required this.driverId,
-    required this.driverName,
-    required this.vehicleType,
-    required this.plateNumber,
-    required this.proposedFare,
-    this.driverRating,
-  });
-
-  final String driverId;
-  final String driverName;
-  final String vehicleType;
-  final String plateNumber;
-  final double proposedFare;
-  final String? driverRating;
-
-  @override
-  List<Object?> get props => [
-    driverId,
-    driverName,
-    vehicleType,
-    plateNumber,
-    proposedFare,
-    driverRating,
-  ];
-}
-
-final class BookingDriverMatched extends BookingState {
-  const BookingDriverMatched({required this.matchResult, this.rideId});
-
-  final DriverMatchResult matchResult;
-  final String? rideId;
-
-  @override
-  List<Object?> get props => [matchResult, rideId];
-}
-
-final class BookingSessionRecoveryInProgress extends BookingState {
-  const BookingSessionRecoveryInProgress({
-    required this.sessionId,
-    this.bookingReference = '',
-  });
-
-  final String sessionId;
-  final String bookingReference;
-
-  @override
-  List<Object?> get props => [sessionId, bookingReference];
-}
-
-final class BookingSessionRecoveryFailure extends BookingState {
-  const BookingSessionRecoveryFailure({
-    required this.sessionId,
-    this.bookingReference = '',
-    required this.message,
-  });
-
-  final String sessionId;
-  final String bookingReference;
-  final String message;
-
-  @override
-  List<Object?> get props => [sessionId, bookingReference, message];
-}
-
-final class BookingRideRecovered extends BookingState {
-  const BookingRideRecovered({
-    required this.sessionId,
-    required this.rideId,
-    this.bookingReference = '',
-  });
-
-  final String sessionId;
-  final String bookingReference;
-  final String rideId;
-
-  @override
-  List<Object?> get props => [sessionId, bookingReference, rideId];
-}
-
-final class BookingCanceled extends BookingState {
-  const BookingCanceled();
-}
-
-final class BookingFailure extends BookingState {
-  const BookingFailure(
-    this.message, {
-    this.isNoDriverFound = false,
-    this.isDriverDeclined = false,
-    this.isRequestExpired = false,
-    this.sessionId,
-    this.bookingReference = '',
-  });
-
-  final String message;
-  final bool isNoDriverFound;
-  final bool isDriverDeclined;
-  final bool isRequestExpired;
-  final String? sessionId;
-  final String bookingReference;
-
-  @override
-  List<Object?> get props => [
-    message,
-    isNoDriverFound,
-    isDriverDeclined,
-    isRequestExpired,
-    sessionId,
-    bookingReference,
-  ];
+@freezed
+abstract class DriverMatchResult with _$DriverMatchResult {
+  const factory DriverMatchResult({
+    required String driverId,
+    required String driverName,
+    required String vehicleType,
+    required String plateNumber,
+    required double proposedFare,
+    String? driverRating,
+  }) = _DriverMatchResult;
 }
 
 extension BookingStateModernApi on BookingState {

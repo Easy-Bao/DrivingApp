@@ -4,10 +4,10 @@ import 'dart:math';
 
 import 'package:bloc_concurrency/bloc_concurrency.dart';
 import 'package:core_domain/core_domain.dart';
-import 'package:equatable/equatable.dart';
 import 'package:flutter/foundation.dart' show kReleaseMode;
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:foundation/foundation.dart';
+import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:maps/maps.dart';
 import 'package:passenger/src/core/session/session_store.dart';
 import 'package:passenger/src/core/telemetry/background_telemetry.dart';
@@ -20,6 +20,7 @@ import 'package:passenger/src/features/booking/domain/repositories/driver_reposi
 import 'package:passenger/src/features/driver_profile/domain/entities/driver_review.dart';
 import 'package:passenger/src/features/driver_profile/domain/repositories/driver_profile_repository.dart';
 
+part 'booking_bloc.freezed.dart';
 part 'booking_event.dart';
 part 'booking_state.dart';
 part 'booking_bloc_driver_discovery.dart';

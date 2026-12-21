@@ -4,34 +4,25 @@ import 'package:driver/src/features/auth/domain/entities/sign_up_result.dart';
 import 'package:driver/src/features/auth/domain/repositories/auth_repository.dart';
 import 'package:driver/src/features/auth/domain/validators/phone_number_validator.dart';
 import 'package:driver/src/features/auth/presentation/validation/auth_form_validator.dart';
-import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:foundation/foundation.dart';
+import 'package:freezed_annotation/freezed_annotation.dart';
 
-sealed class const SignUpState() extends Equatable {
-  @override
-  List<Object?> get props => [];
-}
+part 'sign_up_cubit.freezed.dart';
 
-final class const SignUpIdle() extends SignUpState;
+@Freezed(toStringOverride: false)
+sealed class SignUpState with _$SignUpState {
+  const factory SignUpState.idle() = SignUpIdle;
 
-final class const SignUpLoading() extends SignUpState;
+  const factory SignUpState.loading() = SignUpLoading;
 
-final class const SignUpSuccess(final AuthCredentials credentials)
-    extends SignUpState {
-  @override
-  List<Object?> get props => [credentials];
-}
+  const factory SignUpState.success(AuthCredentials credentials) =
+      SignUpSuccess;
 
-final class const SignUpNeedsVerification(final String email)
-    extends SignUpState {
-  @override
-  List<Object?> get props => [email];
-}
+  const factory SignUpState.needsVerification(String email) =
+      SignUpNeedsVerification;
 
-final class const SignUpFailure(final String message) extends SignUpState {
-  @override
-  List<Object?> get props => [message];
+  const factory SignUpState.failure(String message) = SignUpFailure;
 }
 
 class SignUpCubit extends Cubit<SignUpState> {

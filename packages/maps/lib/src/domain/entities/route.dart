@@ -1,8 +1,11 @@
 import 'dart:typed_data';
 
-import 'package:equatable/equatable.dart';
 import 'package:foundation/foundation.dart';
+import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:maps/src/domain/geo_math.dart';
+
+part 'route.freezed.dart';
+part 'route.g.dart';
 
 enum RoutePreference { fastest, shortest }
 
@@ -24,20 +27,28 @@ extension RouteProfileApi on RouteProfile {
   };
 }
 
-class const Route({
-  required this.polylinePoints,
-  required this.distanceKm,
-  required this.durationSeconds,
-  this.summary = '',
-  this.preference = 'fastest',
-  this.profile = 'driving',
-}) extends Equatable {
-  final List<List<double>> polylinePoints;
-  final double distanceKm;
-  final int durationSeconds;
-  final String summary;
-  final String preference;
-  final String profile;
+@Freezed(toJson: true)
+abstract class Route with _$Route {
+  @JsonSerializable(createToJson: true)
+  const factory Route({
+    @JsonKey(name: 'polylinePoints', readValue: _readPoints, fromJson: _points)
+    required List<List<double>> polylinePoints,
+    @JsonKey(
+      name: 'distanceKm',
+      readValue: _readDistanceKm,
+      fromJson: SafeParse.toDouble,
+    )
+    required double distanceKm,
+    @JsonKey(name: 'durationSeconds', readValue: _readDurationSeconds)
+    required int durationSeconds,
+    @Default('') @JsonKey(fromJson: _readString) String summary,
+    @Default('fastest') @JsonKey(fromJson: _readPreference) String preference,
+    @Default('driving') @JsonKey(fromJson: _readProfile) String profile,
+  }) = _Route;
+
+  const Route._();
+
+  factory Route.fromJson(Map<String, dynamic> json) => _$RouteFromJson(json);
 
   Float64List get coordinateBuffer {
     final cached = _routeCoordinateBuffers[this];
@@ -46,78 +57,37 @@ class const Route({
     _routeCoordinateBuffers[this] = buffer;
     return buffer;
   }
-
-  factory fromJson(Map<String, dynamic> json) {
-    final {
-      'polyline_points': rawPolylinePoints,
-      'polyline': rawPolyline,
-      'waypoints': rawWaypoints,
-      'distance_km': rawDistanceKm,
-      'duration_seconds': rawDurationSeconds,
-      'duration_minutes': rawDurationMinutes,
-      'summary': rawSummary,
-      'preference': rawPreference,
-      'profile': rawProfile,
-    } = _canonicalPayload(
-      json,
-    );
-
-    final rawPoints = _readPointCollection(
-      rawPolylinePoints,
-      rawPolyline,
-      rawWaypoints,
-    );
-    final points = List<List<double>>.unmodifiable(
-      rawPoints.map(_readPoint).whereType<List<double>>(),
-    );
-
-    final durationSeconds = SafeParse.toNullableDouble(rawDurationSeconds);
-    final durationMinutes = SafeParse.toNullableDouble(rawDurationMinutes);
-
-    return Route(
-      polylinePoints: points,
-      distanceKm: SafeParse.toDouble(rawDistanceKm),
-      durationSeconds:
-          durationSeconds?.toInt() ?? ((durationMinutes ?? 0) * 60).round(),
-      summary: _readString(rawSummary),
-      preference: _readString(rawPreference, 'fastest'),
-      profile: _readString(rawProfile, 'driving'),
-    );
-  }
-
-  Map<String, dynamic> toJson() {
-    return {
-      'polylinePoints': polylinePoints,
-      'distanceKm': distanceKm,
-      'durationSeconds': durationSeconds,
-      'summary': summary,
-      'preference': preference,
-      'profile': profile,
-    };
-  }
-
-  @override
-  List<Object?> get props => [
-    polylinePoints,
-    distanceKm,
-    durationSeconds,
-    summary,
-    preference,
-    profile,
-  ];
 }
 
-Map<String, Object?> _canonicalPayload(Map<String, dynamic> json) => {
-  'polyline_points': json['polylinePoints'],
-  'polyline': json['polyline'],
-  'waypoints': json['waypoints'],
-  'distance_km': json['distanceKm'] ?? json['distance_km'],
-  'duration_seconds': json['durationSeconds'] ?? json['duration_seconds'],
-  'duration_minutes': json['durationMin'] ?? json['duration_min'],
-  'summary': json['summary'],
-  'preference': json['preference'],
-  'profile': json['profile'],
-};
+Object? _readPoints(Map<dynamic, dynamic> json, String _) =>
+    _readPointCollection(
+      json['polylinePoints'],
+      json['polyline'],
+      json['waypoints'],
+    );
+
+List<List<double>> _points(Object? value) => List<List<double>>.unmodifiable(
+  (value is List ? value : const <Object?>[])
+      .map(_readPoint)
+      .whereType<List<double>>(),
+);
+
+Object? _readDistanceKm(Map<dynamic, dynamic> json, String _) =>
+    json['distanceKm'] ?? json['distance_km'];
+
+Object? _readDurationSeconds(Map<dynamic, dynamic> json, String _) {
+  final seconds = SafeParse.toNullableDouble(
+    json['durationSeconds'] ?? json['duration_seconds'],
+  );
+  final minutes = SafeParse.toNullableDouble(
+    json['durationMin'] ?? json['duration_min'],
+  );
+  return seconds?.toInt() ?? ((minutes ?? 0) * 60).round();
+}
+
+String _readPreference(Object? value) => _readString(value, 'fastest');
+
+String _readProfile(Object? value) => _readString(value, 'driving');
 
 List<Object?> _readPointCollection(
   Object? polylinePoints,

@@ -1,49 +1,39 @@
 import 'dart:async';
 import 'dart:developer' as developer;
 
-import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:foundation/foundation.dart';
+import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:maps/maps.dart';
 import 'package:passenger/src/features/booking/presentation/formatters/search_destination_formatters.dart';
+
+part 'search_destination_cubit.freezed.dart';
 
 const _nearbyUnavailableMessage =
     'Unable to load nearby places right now. Try again.';
 const _searchUnavailableMessage =
     'Unable to search places right now. Try again.';
 
-class SearchDestinationState extends Equatable {
-  const SearchDestinationState({
-    this.results = const [],
-    this.allNearbyPlaces = const [],
-    this.displayedCount = 10,
-    this.currentNearbyPage = 1,
-    this.isLoadingMoreNearby = false,
-    this.hasMoreNearbyPages = true,
-    this.isSearching = false,
-    this.isLoadingNearby = false,
-    this.drivingDistances = const {},
-    this.drivingDistanceRequests = const {},
-    this.userLatitude,
-    this.userLongitude,
-    this.nearbyError,
-    this.searchError,
-  });
+@freezed
+abstract class SearchDestinationState with _$SearchDestinationState {
+  const factory SearchDestinationState({
+    @Default(<Place>[]) List<Place> results,
+    @Default(<Place>[]) List<Place> allNearbyPlaces,
+    @Default(10) int displayedCount,
+    @Default(1) int currentNearbyPage,
+    @Default(false) bool isLoadingMoreNearby,
+    @Default(true) bool hasMoreNearbyPages,
+    @Default(false) bool isSearching,
+    @Default(false) bool isLoadingNearby,
+    @Default(<String, double>{}) Map<String, double> drivingDistances,
+    @Default(<String>{}) Set<String> drivingDistanceRequests,
+    double? userLatitude,
+    double? userLongitude,
+    String? nearbyError,
+    String? searchError,
+  }) = _SearchDestinationState;
 
-  final List<Place> results;
-  final List<Place> allNearbyPlaces;
-  final int displayedCount;
-  final int currentNearbyPage;
-  final bool isLoadingMoreNearby;
-  final bool hasMoreNearbyPages;
-  final bool isSearching;
-  final bool isLoadingNearby;
-  final Map<String, double> drivingDistances;
-  final Set<String> drivingDistanceRequests;
-  final double? userLatitude;
-  final double? userLongitude;
-  final String? nearbyError;
-  final String? searchError;
+  const SearchDestinationState._();
 
   List<Place> visiblePlaces({required bool hasQuery}) {
     if (hasQuery) return results;
@@ -53,61 +43,6 @@ class SearchDestinationState extends Equatable {
       displayedCount.clamp(0, allNearbyPlaces.length),
     );
   }
-
-  SearchDestinationState copyWith({
-    List<Place>? results,
-    List<Place>? allNearbyPlaces,
-    int? displayedCount,
-    int? currentNearbyPage,
-    bool? isLoadingMoreNearby,
-    bool? hasMoreNearbyPages,
-    bool? isSearching,
-    bool? isLoadingNearby,
-    Map<String, double>? drivingDistances,
-    Set<String>? drivingDistanceRequests,
-    double? userLatitude,
-    double? userLongitude,
-    String? nearbyError,
-    bool clearNearbyError = false,
-    String? searchError,
-    bool clearSearchError = false,
-  }) {
-    return SearchDestinationState(
-      results: results ?? this.results,
-      allNearbyPlaces: allNearbyPlaces ?? this.allNearbyPlaces,
-      displayedCount: displayedCount ?? this.displayedCount,
-      currentNearbyPage: currentNearbyPage ?? this.currentNearbyPage,
-      isLoadingMoreNearby: isLoadingMoreNearby ?? this.isLoadingMoreNearby,
-      hasMoreNearbyPages: hasMoreNearbyPages ?? this.hasMoreNearbyPages,
-      isSearching: isSearching ?? this.isSearching,
-      isLoadingNearby: isLoadingNearby ?? this.isLoadingNearby,
-      drivingDistances: drivingDistances ?? this.drivingDistances,
-      drivingDistanceRequests:
-          drivingDistanceRequests ?? this.drivingDistanceRequests,
-      userLatitude: userLatitude ?? this.userLatitude,
-      userLongitude: userLongitude ?? this.userLongitude,
-      nearbyError: clearNearbyError ? null : (nearbyError ?? this.nearbyError),
-      searchError: clearSearchError ? null : (searchError ?? this.searchError),
-    );
-  }
-
-  @override
-  List<Object?> get props => [
-    results,
-    allNearbyPlaces,
-    displayedCount,
-    currentNearbyPage,
-    isLoadingMoreNearby,
-    hasMoreNearbyPages,
-    isSearching,
-    isLoadingNearby,
-    drivingDistances,
-    drivingDistanceRequests,
-    userLatitude,
-    userLongitude,
-    nearbyError,
-    searchError,
-  ];
 }
 
 class SearchDestinationCubit extends Cubit<SearchDestinationState> {
@@ -134,7 +69,7 @@ class SearchDestinationCubit extends Cubit<SearchDestinationState> {
         userLatitude: latitude,
         userLongitude: longitude,
         isLoadingNearby: markLoadingNearby ? true : state.isLoadingNearby,
-        clearNearbyError: markLoadingNearby,
+        nearbyError: markLoadingNearby ? null : state.nearbyError,
       ),
     );
   }
@@ -146,7 +81,7 @@ class SearchDestinationCubit extends Cubit<SearchDestinationState> {
 
   void markNearbyRefreshing() {
     if (isClosed) return;
-    emit(state.copyWith(isLoadingNearby: true, clearNearbyError: true));
+    emit(state.copyWith(isLoadingNearby: true, nearbyError: null));
   }
 
   Future<void> loadNearbyPlaces() async {
@@ -178,7 +113,7 @@ class SearchDestinationCubit extends Cubit<SearchDestinationState> {
                       failure,
                       fallback: _nearbyUnavailableMessage,
                     )
-                  : null,
+                  : state.nearbyError,
             ),
           );
         case Ok(value: final results):
@@ -189,7 +124,7 @@ class SearchDestinationCubit extends Cubit<SearchDestinationState> {
               currentNearbyPage: 1,
               hasMoreNearbyPages: results.length == 10,
               isLoadingNearby: false,
-              clearNearbyError: true,
+              nearbyError: null,
             ),
           );
       }
@@ -205,7 +140,7 @@ class SearchDestinationCubit extends Cubit<SearchDestinationState> {
             isLoadingNearby: false,
             nearbyError: state.allNearbyPlaces.isEmpty
                 ? _nearbyUnavailableMessage
-                : null,
+                : state.nearbyError,
           ),
         );
       }
@@ -302,7 +237,7 @@ class SearchDestinationCubit extends Cubit<SearchDestinationState> {
   int startSearchPending() {
     final requestId = ++_searchRequestId;
     if (!isClosed) {
-      emit(state.copyWith(isSearching: true, clearSearchError: true));
+      emit(state.copyWith(isSearching: true, searchError: null));
     }
     return requestId;
   }
@@ -311,11 +246,7 @@ class SearchDestinationCubit extends Cubit<SearchDestinationState> {
     _searchRequestId++;
     if (isClosed) return;
     emit(
-      state.copyWith(
-        results: const [],
-        isSearching: false,
-        clearSearchError: true,
-      ),
+      state.copyWith(results: const [], isSearching: false, searchError: null),
     );
   }
 
@@ -359,7 +290,7 @@ class SearchDestinationCubit extends Cubit<SearchDestinationState> {
                       failure,
                       fallback: _searchUnavailableMessage,
                     )
-                  : null,
+                  : state.searchError,
             ),
           );
         case Ok(value: final apiResults):
@@ -379,7 +310,7 @@ class SearchDestinationCubit extends Cubit<SearchDestinationState> {
             state.copyWith(
               results: List<Place>.unmodifiable(sorted),
               isSearching: false,
-              clearSearchError: true,
+              searchError: null,
             ),
           );
 
@@ -402,7 +333,9 @@ class SearchDestinationCubit extends Cubit<SearchDestinationState> {
         state.copyWith(
           results: List<Place>.unmodifiable(fallback),
           isSearching: false,
-          searchError: fallback.isEmpty ? _searchUnavailableMessage : null,
+          searchError: fallback.isEmpty
+              ? _searchUnavailableMessage
+              : state.searchError,
         ),
       );
     }

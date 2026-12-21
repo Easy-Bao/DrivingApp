@@ -1,4 +1,7 @@
-import 'package:equatable/equatable.dart';
+import 'package:freezed_annotation/freezed_annotation.dart';
+
+part 'driver_document.freezed.dart';
+part 'driver_document.g.dart';
 
 enum DriverDocumentType { driverLicense, vehicleRegistration, facePhoto }
 
@@ -47,20 +50,31 @@ extension DriverDocumentStatusValues on DriverDocumentStatus {
       };
 }
 
-class const DriverDocument({
-  required this.id,
-  required this.type,
-  required this.status,
-  required this.contentType,
-  this.rejectionReason = '',
-  this.expiresOn,
-}) extends Equatable {
-  final int id;
-  final DriverDocumentType type;
-  final DriverDocumentStatus status;
-  final String contentType;
-  final String rejectionReason;
-  final String? expiresOn;
+@freezed
+abstract class DriverDocument with _$DriverDocument {
+  const factory DriverDocument({
+    @JsonKey(fromJson: _id) required int id,
+    @JsonKey(readValue: _readType, fromJson: _type)
+    required DriverDocumentType type,
+    @JsonKey(fromJson: DriverDocumentStatusValues.parse)
+    required DriverDocumentStatus status,
+    @JsonKey(readValue: _readContentType, fromJson: _text)
+    required String contentType,
+    @Default('')
+    @JsonKey(readValue: _readRejectionReason, fromJson: _trimmedText)
+    String rejectionReason,
+    @JsonKey(readValue: _readExpiresOn, fromJson: _expiresOn) String? expiresOn,
+  }) = _DriverDocument;
+
+  const DriverDocument._();
+
+  factory DriverDocument.fromJson(Map<String, dynamic> json) =>
+      _$DriverDocumentFromJson(json);
+
+  static DriverDocument? tryFromJson(Map<String, dynamic> json) =>
+      DriverDocumentTypeValues.fromApiValue(_readType(json, '')) == null
+      ? null
+      : DriverDocument.fromJson(json);
 
   int? daysUntilExpiry({DateTime? now}) {
     final raw = expiresOn?.trim() ?? '';
@@ -79,40 +93,42 @@ class const DriverDocument({
     final today = DateTime.utc(clock.year, clock.month, clock.day);
     return target.difference(today).inDays;
   }
-
-  static DriverDocument? tryFromJson(Map<String, dynamic> json) {
-    final type = DriverDocumentTypeValues.fromApiValue(
-      json['document_type'] ?? json['documentType'],
-    );
-    if (type == null) return null;
-    final rawExpires = '${json['expires_on'] ?? json['expiresOn'] ?? ''}'
-        .trim();
-    return DriverDocument(
-      id: int.tryParse('${json['id'] ?? 0}') ?? 0,
-      type: type,
-      status: DriverDocumentStatusValues.parse(json['status']),
-      contentType: '${json['content_type'] ?? json['contentType'] ?? ''}',
-      rejectionReason:
-          '${json['rejection_reason'] ?? json['rejectionReason'] ?? ''}'.trim(),
-      expiresOn: rawExpires.isEmpty ? null : rawExpires,
-    );
-  }
-
-  @override
-  List<Object?> get props => [
-    id,
-    type,
-    status,
-    contentType,
-    rejectionReason,
-    expiresOn,
-  ];
 }
 
-class const DriverDocumentSummary(this.latest, {this.verified = false})
-    extends Equatable {
-  final Map<DriverDocumentType, DriverDocument> latest;
-  final bool verified;
+Object? _readType(Map<dynamic, dynamic> json, String _) =>
+    json['document_type'] ?? json['documentType'];
+
+Object? _readContentType(Map<dynamic, dynamic> json, String _) =>
+    json['content_type'] ?? json['contentType'];
+
+Object? _readRejectionReason(Map<dynamic, dynamic> json, String _) =>
+    json['rejection_reason'] ?? json['rejectionReason'];
+
+Object? _readExpiresOn(Map<dynamic, dynamic> json, String _) =>
+    json['expires_on'] ?? json['expiresOn'];
+
+int _id(Object? value) => int.tryParse('${value ?? 0}') ?? 0;
+
+DriverDocumentType _type(Object? value) =>
+    DriverDocumentTypeValues.fromApiValue(value)!;
+
+String _text(Object? value) => '${value ?? ''}';
+
+String _trimmedText(Object? value) => _text(value).trim();
+
+String? _expiresOn(Object? value) {
+  final trimmed = _trimmedText(value);
+  return trimmed.isEmpty ? null : trimmed;
+}
+
+@freezed
+abstract class DriverDocumentSummary with _$DriverDocumentSummary {
+  const factory DriverDocumentSummary(
+    Map<DriverDocumentType, DriverDocument> latest, {
+    @Default(false) bool verified,
+  }) = _DriverDocumentSummary;
+
+  const DriverDocumentSummary._();
 
   factory DriverDocumentSummary.fromDocuments(
     Iterable<DriverDocument> items, {
@@ -163,7 +179,4 @@ class const DriverDocumentSummary(this.latest, {this.verified = false})
         }),
         verified: verified,
       );
-
-  @override
-  List<Object> get props => [latest, verified];
 }

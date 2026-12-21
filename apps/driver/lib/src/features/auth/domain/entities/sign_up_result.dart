@@ -1,16 +1,13 @@
 import 'package:driver/src/features/auth/domain/entities/auth_credentials.dart';
-import 'package:equatable/equatable.dart';
+import 'package:freezed_annotation/freezed_annotation.dart';
 
-sealed class const SignUpResult() extends Equatable;
+part 'sign_up_result.freezed.dart';
 
-final class const SignUpVerificationRequired({required final String email})
-    extends SignUpResult {
-  @override
-  List<Object?> get props => [email];
-}
+@Freezed(toStringOverride: false)
+sealed class SignUpResult with _$SignUpResult {
+  const factory SignUpResult.verificationRequired({required String email}) =
+      SignUpVerificationRequired;
 
-final class const SignUpAuthenticated(final AuthCredentials credentials)
-    extends SignUpResult {
-  @override
-  List<Object?> get props => [credentials];
+  const factory SignUpResult.authenticated(AuthCredentials credentials) =
+      SignUpAuthenticated;
 }

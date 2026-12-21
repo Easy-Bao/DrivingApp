@@ -1,21 +1,21 @@
-import 'package:equatable/equatable.dart';
+import 'package:freezed_annotation/freezed_annotation.dart';
 
-class const ChatPeer({
-  required this.name,
-  this.plate = '',
-  this.vehicle = '',
-  this.phone = '',
-  this.contactAllowed = false,
-}) extends Equatable {
-  final String name;
-  final String phone;
-  final bool contactAllowed;
+part 'chat_peer.freezed.dart';
+
+@freezed
+abstract class ChatPeer with _$ChatPeer {
+  const factory ChatPeer({
+    required String name,
+    @Default('') String plate,
+    @Default('') String vehicle,
+    @Default('') String phone,
+    @Default(false) bool contactAllowed,
+  }) = _ChatPeer;
+
+  const ChatPeer._();
+
   bool get canCall => contactAllowed && phone.trim().isNotEmpty;
-  final String plate;
-  final String vehicle;
+
   String get vehicleLabel =>
       [plate, vehicle].where((value) => value.isNotEmpty).join(' · ');
-
-  @override
-  List<Object?> get props => [name, plate, vehicle, phone, contactAllowed];
 }

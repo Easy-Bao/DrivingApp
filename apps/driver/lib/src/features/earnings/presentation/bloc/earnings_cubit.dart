@@ -14,7 +14,7 @@ class EarningsCubit extends Cubit<EarningsState> {
   Future<void> load() async {
     if (isClosed || state.isLoading) return;
 
-    emit(state.copyWith(isLoading: true, clearError: true));
+    emit(state.copyWith(isLoading: true, errorMessage: null));
 
     try {
       final driverId = await sessionService.readDriverId() ?? '';
@@ -28,7 +28,7 @@ class EarningsCubit extends Cubit<EarningsState> {
       result.fold(
         (failure) => _emitFailure(ErrorHandler.getErrorMessage(failure)),
         (data) => emit(
-          state.copyWith(isLoading: false, data: data, clearError: true),
+          state.copyWith(isLoading: false, data: data, errorMessage: null),
         ),
       );
     } catch (error) {
@@ -43,6 +43,6 @@ class EarningsCubit extends Cubit<EarningsState> {
 
   void dismissError() {
     if (isClosed || state.errorMessage == null) return;
-    emit(state.copyWith(clearError: true));
+    emit(state.copyWith(errorMessage: null));
   }
 }

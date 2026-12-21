@@ -1,12 +1,12 @@
-import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:passenger/src/features/booking/domain/entities/booking_draft.dart';
 
-class const BookingDraftState({this.draft}) extends Equatable {
-  final BookingDraft? draft;
+part 'booking_draft_cubit.freezed.dart';
 
-  @override
-  List<Object?> get props => [draft];
+@freezed
+abstract class BookingDraftState with _$BookingDraftState {
+  const factory BookingDraftState({BookingDraft? draft}) = _BookingDraftState;
 }
 
 class BookingDraftCubit() extends Cubit<BookingDraftState> {

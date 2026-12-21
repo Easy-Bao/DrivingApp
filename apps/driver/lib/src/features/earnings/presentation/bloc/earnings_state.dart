@@ -1,27 +1,13 @@
 import 'package:driver/src/features/earnings/domain/entities/earnings_summary.dart';
-import 'package:equatable/equatable.dart';
+import 'package:freezed_annotation/freezed_annotation.dart';
 
-class EarningsState extends Equatable {
-  const EarningsState({this.isLoading = false, this.data, this.errorMessage});
+part 'earnings_state.freezed.dart';
 
-  final bool isLoading;
-  final EarningsSummary? data;
-  final String? errorMessage;
-
-  EarningsState copyWith({
-    bool? isLoading,
+@freezed
+abstract class EarningsState with _$EarningsState {
+  const factory EarningsState({
+    @Default(false) bool isLoading,
     EarningsSummary? data,
-    bool clearData = false,
     String? errorMessage,
-    bool clearError = false,
-  }) {
-    return EarningsState(
-      isLoading: isLoading ?? this.isLoading,
-      data: clearData ? null : data ?? this.data,
-      errorMessage: clearError ? null : errorMessage ?? this.errorMessage,
-    );
-  }
-
-  @override
-  List<Object?> get props => [isLoading, data, errorMessage];
+  }) = _EarningsState;
 }

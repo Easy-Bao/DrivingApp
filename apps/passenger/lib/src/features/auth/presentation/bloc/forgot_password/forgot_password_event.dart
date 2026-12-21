@@ -1,14 +1,9 @@
-import 'package:equatable/equatable.dart';
+import 'package:freezed_annotation/freezed_annotation.dart';
 
-sealed class const ForgotPasswordEvent() extends Equatable {
-  @override
-  List<Object?> get props => [];
-}
+part 'forgot_password_event.freezed.dart';
 
-final class const ForgotPasswordSubmitted({required this.email})
-    extends ForgotPasswordEvent {
-  final String email;
-
-  @override
-  List<Object?> get props => [email];
+@freezed
+sealed class ForgotPasswordEvent with _$ForgotPasswordEvent {
+  const factory ForgotPasswordEvent.submitted({required String email}) =
+      ForgotPasswordSubmitted;
 }

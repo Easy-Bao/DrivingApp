@@ -1,10 +1,12 @@
-import 'package:equatable/equatable.dart';
+import 'package:freezed_annotation/freezed_annotation.dart';
 
-final class const DriverLocation({
-  required final double latitude,
-  required final double longitude,
-  final DateTime? observedAt,
-}) extends Equatable {
-  @override
-  List<Object?> get props => [latitude, longitude, observedAt];
+part 'driver_location.freezed.dart';
+
+@freezed
+abstract class DriverLocation with _$DriverLocation {
+  const factory DriverLocation({
+    required double latitude,
+    required double longitude,
+    DateTime? observedAt,
+  }) = _DriverLocation;
 }

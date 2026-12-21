@@ -199,5 +199,9 @@ jobs:
           flutter pub get
           dart run melos bootstrap
 
+      - name: Reject equatable in Flutter apps and packages
+        run: |
+          ! grep -rnE "package:equatable/|^  equatable:" apps packages --include='*.dart' --include=pubspec.yaml
+
       - name: Test Flutter apps and packages
         run: dart run melos exec -- "flutter test --reporter compact"

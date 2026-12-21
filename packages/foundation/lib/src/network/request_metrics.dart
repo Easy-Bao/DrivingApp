@@ -1,60 +1,32 @@
 import 'dart:developer' as developer;
 
 import 'package:dio/dio.dart';
-import 'package:equatable/equatable.dart';
 import 'package:foundation/src/network/retry_interceptor.dart';
 import 'package:foundation/src/telemetry/correlation_id.dart';
+import 'package:freezed_annotation/freezed_annotation.dart';
+
+part 'request_metrics.freezed.dart';
 
 const bool _isReleaseMode = bool.fromEnvironment('dart.vm.product');
 
-final class const HttpRequestMetric({
-  required this.method,
-  required this.path,
-  required this.count,
-  this.successCount = 0,
-  this.failureCount = 0,
-  this.cancelledCount = 0,
-  this.retryCount = 0,
-  this.requestBytes = 0,
-  this.requestByteSamples = 0,
-  this.responseBytes = 0,
-  this.responseByteSamples = 0,
-  this.totalDurationMicroseconds = 0,
-  this.maxDurationMicroseconds = 0,
-  this.statusCodes = const {},
-}) extends Equatable {
-  final String method;
-  final String path;
-  final int count;
-  final int successCount;
-  final int failureCount;
-  final int cancelledCount;
-  final int retryCount;
-  final int requestBytes;
-  final int requestByteSamples;
-  final int responseBytes;
-  final int responseByteSamples;
-  final int totalDurationMicroseconds;
-  final int maxDurationMicroseconds;
-  final Map<int, int> statusCodes;
-
-  @override
-  List<Object> get props => [
-    method,
-    path,
-    count,
-    successCount,
-    failureCount,
-    cancelledCount,
-    retryCount,
-    requestBytes,
-    requestByteSamples,
-    responseBytes,
-    responseByteSamples,
-    totalDurationMicroseconds,
-    maxDurationMicroseconds,
-    statusCodes,
-  ];
+@freezed
+abstract class HttpRequestMetric with _$HttpRequestMetric {
+  const factory HttpRequestMetric({
+    required String method,
+    required String path,
+    required int count,
+    @Default(0) int successCount,
+    @Default(0) int failureCount,
+    @Default(0) int cancelledCount,
+    @Default(0) int retryCount,
+    @Default(0) int requestBytes,
+    @Default(0) int requestByteSamples,
+    @Default(0) int responseBytes,
+    @Default(0) int responseByteSamples,
+    @Default(0) int totalDurationMicroseconds,
+    @Default(0) int maxDurationMicroseconds,
+    @Default({}) Map<int, int> statusCodes,
+  }) = _HttpRequestMetric;
 }
 
 final class HttpRequestMetrics({int maxTrackedRoutes = 256}) {

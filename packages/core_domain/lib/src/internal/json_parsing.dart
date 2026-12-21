@@ -39,3 +39,23 @@ bool? readNullableBool(Object? value) {
   }
   return null;
 }
+
+String readTrimmedString(Object? value) => readStringValue(value).trim();
+
+bool readIsTrue(Object? value) => value == true;
+
+int? readRoundedInt(Object? value) => readNullableDouble(value)?.round();
+
+String? readLowerTrimmedNonEmpty(Object? value) =>
+    readTrimmedNonEmpty(value)?.toLowerCase();
+
+String? readFirstTrimmedNonEmpty(
+  Map<dynamic, dynamic> json,
+  List<String> keys,
+) {
+  for (final key in keys) {
+    final value = readTrimmedNonEmpty(json[key]);
+    if (value != null) return value;
+  }
+  return null;
+}

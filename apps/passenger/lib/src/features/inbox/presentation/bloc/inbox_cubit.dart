@@ -102,9 +102,7 @@ class InboxCubit({required this.inboxRepository}) extends Cubit<InboxState> {
 
     final requestRevision = _sessionRevision;
     final requestGeneration = _listGeneration;
-    _emitLoaded(
-      current.copyWith(isLoadingMore: true, clearLoadMoreError: true),
-    );
+    _emitLoaded(current.copyWith(isLoadingMore: true, loadMoreError: null));
     final result = await _fetchPage(passengerId, offset: nextOffset);
     if (isClosed ||
         requestRevision != _sessionRevision ||
@@ -129,9 +127,9 @@ class InboxCubit({required this.inboxRepository}) extends Cubit<InboxState> {
           latest.copyWith(
             notifications: [...latest.notifications, ...page.items],
             hasMore: page.hasMore,
-            nextOffset: page.nextOffset,
+            nextOffset: page.nextOffset ?? latest.nextOffset,
             isLoadingMore: false,
-            clearLoadMoreError: true,
+            loadMoreError: null,
           ),
         );
     }
@@ -184,7 +182,7 @@ class InboxCubit({required this.inboxRepository}) extends Cubit<InboxState> {
     }
     final requestedIds = current.notifications.map((item) => item.id).toSet();
     _markAllReadRevision = revision;
-    _emitLoaded(current.copyWith(clearMarkAllReadError: true));
+    _emitLoaded(current.copyWith(markAllReadError: null));
     final result = await inboxRepository.markAllPassengerNotificationsAsRead(
       passengerId,
     );
@@ -206,7 +204,7 @@ class InboxCubit({required this.inboxRepository}) extends Cubit<InboxState> {
       case Ok():
         _readNotificationIds.addAll(requestedIds);
         if (state case final InboxLoadedState latest) {
-          _emitLoaded(latest.copyWith(clearMarkAllReadError: true));
+          _emitLoaded(latest.copyWith(markAllReadError: null));
         }
     }
   }
@@ -356,7 +354,7 @@ class InboxCubit({required this.inboxRepository}) extends Cubit<InboxState> {
     _localNotifications.removeWhere((item) => item.id == notification.id);
     _dismissedNotificationIds.add(notification.id);
     _emitLoaded(
-      current.copyWith(notifications: currentList, clearDismissError: true),
+      current.copyWith(notifications: currentList, dismissError: null),
     );
     final requestRevision = _sessionRevision;
     if (deferDelete == null || deferDelete <= Duration.zero) {
@@ -404,7 +402,7 @@ class InboxCubit({required this.inboxRepository}) extends Cubit<InboxState> {
       _emitLoaded(
         latest.copyWith(
           notifications: [...latest.notifications, entry.notification],
-          clearDismissError: true,
+          dismissError: null,
         ),
       );
     }
@@ -472,7 +470,7 @@ class InboxCubit({required this.inboxRepository}) extends Cubit<InboxState> {
   void clearDismissError() {
     if (state case final InboxLoadedState latest
         when latest.dismissError != null) {
-      _emitLoaded(latest.copyWith(clearDismissError: true));
+      _emitLoaded(latest.copyWith(dismissError: null));
     }
   }
 

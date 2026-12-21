@@ -1,52 +1,30 @@
 import 'package:driver/src/features/performance/domain/entities/performance_stats.dart';
-import 'package:equatable/equatable.dart';
+import 'package:freezed_annotation/freezed_annotation.dart';
 
-sealed class const PerformanceState() extends Equatable {
+part 'performance_state.freezed.dart';
+
+@freezed
+sealed class PerformanceState with _$PerformanceState {
+  const factory PerformanceState.initial({PerformanceStats? stats}) =
+      PerformanceInitial;
+
+  const factory PerformanceState.loading({PerformanceStats? stats}) =
+      PerformanceLoading;
+
+  const factory PerformanceState.loaded(PerformanceStats stats) =
+      PerformanceLoaded;
+
+  const factory PerformanceState.failure({
+    PerformanceStats? stats,
+    required String message,
+  }) = PerformanceFailure;
+
+  const PerformanceState._();
+
   bool get isLoading => this is PerformanceLoading;
-
-  PerformanceStats? get stats => switch (this) {
-    PerformanceInitial(:final stats) => stats,
-    PerformanceLoading(:final stats) => stats,
-    PerformanceLoaded(:final stats) => stats,
-    PerformanceFailure(:final stats) => stats,
-  };
 
   String? get errorMessage => switch (this) {
     PerformanceFailure(:final message) => message,
     PerformanceInitial() || PerformanceLoading() || PerformanceLoaded() => null,
   };
-}
-
-final class const PerformanceInitial({this.stats}) extends PerformanceState {
-  @override
-  final PerformanceStats? stats;
-
-  @override
-  List<Object?> get props => [stats];
-}
-
-final class const PerformanceLoading({this.stats}) extends PerformanceState {
-  @override
-  final PerformanceStats? stats;
-
-  @override
-  List<Object?> get props => [stats];
-}
-
-final class const PerformanceLoaded(this.stats) extends PerformanceState {
-  @override
-  final PerformanceStats stats;
-
-  @override
-  List<Object?> get props => [stats];
-}
-
-final class const PerformanceFailure({this.stats, required this.message})
-    extends PerformanceState {
-  @override
-  final PerformanceStats? stats;
-  final String message;
-
-  @override
-  List<Object?> get props => [stats, message];
 }
