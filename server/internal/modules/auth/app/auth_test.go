@@ -129,7 +129,7 @@ func TestPassengerAndDriverRegistrationUseCases(t *testing.T) {
 			Phone:       "+639171234502",
 			Name:        "Driver",
 			Password:    "secret-8",
-			VehicleType: "Sedan",
+			VehicleType: "Tricycle",
 			PlateNumber: "ABC 123",
 		},
 	)

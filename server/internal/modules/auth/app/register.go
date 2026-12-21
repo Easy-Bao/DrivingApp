@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"net/mail"
-	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -269,19 +268,13 @@ func normalizeInput(
 	hashPassword func(string) (string, error),
 ) (normalizedRegistration, error) {
 	email, validEmail := normalizeValidEmail(input.Email)
-	name := strings.TrimSpace(input.Name)
-	phone := strings.TrimSpace(input.Phone)
-	vehicleType := strings.TrimSpace(input.VehicleType)
-	plateNumber := strings.TrimSpace(input.PlateNumber)
-	invalidName := name == "" || len([]rune(name)) > 100
-	invalidPhone := !_e164Phone.MatchString(phone)
-	invalidPassword := len(input.Password) < 8 || len([]byte(input.Password)) > 72
-	if !validEmail || invalidName || invalidPhone || invalidPassword {
-		return normalizedRegistration{}, domain.ErrInvalidCredentials
-	}
-	invalidVehicleType := vehicleType == "" || len([]rune(vehicleType)) > 80
-	invalidPlateNumber := plateNumber == "" || len([]rune(plateNumber)) > 32
-	if role == domain.Driver && (invalidVehicleType || invalidPlateNumber) {
+	details, validDetails := normalizeAccountDetails(accountDetails{
+		Name:        input.Name,
+		Phone:       input.Phone,
+		VehicleType: input.VehicleType,
+		PlateNumber: input.PlateNumber,
+	}, role)
+	if !validEmail || !validDetails || !validNewPassword(input.Password) {
 		return normalizedRegistration{}, domain.ErrInvalidCredentials
 	}
 	passwordHash, err := hashPassword(input.Password)
@@ -290,12 +283,12 @@ func normalizeInput(
 	}
 	return normalizedRegistration{
 		Email:        email,
-		Phone:        phone,
-		Name:         name,
+		Phone:        details.Phone,
+		Name:         details.Name,
 		PasswordHash: passwordHash,
 		Role:         role,
-		VehicleType:  vehicleType,
-		PlateNumber:  plateNumber,
+		VehicleType:  details.VehicleType,
+		PlateNumber:  details.PlateNumber,
 	}, nil
 }
 
@@ -344,8 +337,6 @@ func (service *RegisterService) createWithSession(
 	}
 	return created, SessionTokens{AccessToken: accessToken, RefreshToken: refreshToken}, nil
 }
-
-var _e164Phone = regexp.MustCompile(`^\+[1-9][0-9]{7,14}$`)
 
 func normalizeValidEmail(raw string) (string, bool) {
 	email := strings.ToLower(strings.TrimSpace(raw))

@@ -15,6 +15,7 @@ import (
 	sharedrequest "github.com/Easy-Bao/DrivingApp/server/internal/platform/httpx/request"
 	"github.com/Easy-Bao/DrivingApp/server/internal/platform/httpx/response"
 	"github.com/Easy-Bao/DrivingApp/server/internal/platform/security"
+	"github.com/Easy-Bao/DrivingApp/server/internal/platform/vehicle"
 	"github.com/go-chi/chi/v5"
 )
 
@@ -90,20 +91,20 @@ func (handler *Handler) Update(w http.ResponseWriter, r *http.Request) {
 		input.Gender = &normalizedGender
 	}
 	if input.VehicleType != nil {
-		trimmedVehicleType := strings.TrimSpace(*input.VehicleType)
-		if trimmedVehicleType == "" || len([]rune(trimmedVehicleType)) > 80 {
+		vehicleType, valid := vehicle.NormalizeType(*input.VehicleType)
+		if !valid {
 			response.Error(w, http.StatusUnprocessableEntity, "Please enter a valid vehicle type.")
 			return
 		}
-		input.VehicleType = &trimmedVehicleType
+		input.VehicleType = &vehicleType
 	}
 	if input.PlateNumber != nil {
-		trimmedPlateNumber := strings.TrimSpace(*input.PlateNumber)
-		if trimmedPlateNumber == "" || len([]rune(trimmedPlateNumber)) > 32 {
+		plateNumber, valid := vehicle.NormalizePlate(*input.PlateNumber)
+		if !valid {
 			response.Error(w, http.StatusUnprocessableEntity, "Please enter a valid plate number.")
 			return
 		}
-		input.PlateNumber = &trimmedPlateNumber
+		input.PlateNumber = &plateNumber
 	}
 	patch := domain.ProfilePatch{
 		Name:        input.Name,
