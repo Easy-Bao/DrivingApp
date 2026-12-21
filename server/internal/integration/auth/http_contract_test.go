@@ -519,3 +519,53 @@ func TestVerifyResetOTPRoutesGuardInvalidEmailAndInvalidCodeBeforePasswordReset(
 		})
 	}
 }
+
+func TestAdminPasswordResetRoutesOnlyResetAdminAccounts(t *testing.T) {
+	const adminEmail, driverEmail = "admin-reset@example.test", "driver-reset@example.test"
+	repository := &repository{users: map[string]domain.User{
+		adminEmail:  {ID: 80, Email: adminEmail, Role: domain.Admin, PasswordHash: testPasswordHash(t, "old-password")},
+		driverEmail: {ID: 81, Email: driverEmail, Role: domain.Driver, PasswordHash: testPasswordHash(t, "old-password")},
+	}}
+	gateway := &emailChangeGateway{}
+	otp := authapp.NewOTPService(authapp.OTPDependencies{
+		Users:        repository,
+		Store:        &resetOTPStore{},
+		Gateway:      gateway,
+		Sessions:     newTestRefreshSessionStore(),
+		HashPassword: testHashPassword,
+	})
+	mux := chi.NewRouter()
+	authhttp.NewRouter(
+		authhttp.RouterDependencies{OTP: otp},
+		authhttp.WithOTPAttemptStore(middleware.NewMemoryCounterStore()),
+	).RegisterRoutes(mux)
+	post := func(path, body string) *httptest.ResponseRecorder {
+		request := httptest.NewRequest(http.MethodPost, path, bytes.NewBufferString(body))
+		request.RemoteAddr = "192.0.2.30:4321"
+		response := httptest.NewRecorder()
+		mux.ServeHTTP(response, request)
+		return response
+	}
+
+	if res := post("/api/v1/auth/admin/forgot-password", `{"email":"`+driverEmail+`"}`); res.Code != http.StatusOK || gateway.recipient != "" {
+		t.Fatalf("driver on admin route = %d, code sent to %q; want 200 and no code", res.Code, gateway.recipient)
+	}
+	if res := post("/api/v1/auth/admin/forgot-password", `{"email":"`+adminEmail+`"}`); res.Code != http.StatusOK || gateway.recipient != adminEmail {
+		t.Fatalf("admin forgot = %d, code sent to %q", res.Code, gateway.recipient)
+	}
+	if res := post("/api/v1/auth/admin/reset-password", `{"email":"`+driverEmail+`","code":"`+gateway.code+`","newPassword":"new-password"}`); res.Code != http.StatusBadRequest {
+		t.Fatalf("driver reset on admin route = %d, want 400", res.Code)
+	}
+	if res := post("/api/v1/auth/passenger/reset-password", `{"email":"`+adminEmail+`","code":"`+gateway.code+`","newPassword":"new-password"}`); res.Code != http.StatusBadRequest {
+		t.Fatalf("admin reset on rider route = %d, want 400", res.Code)
+	}
+	if res := post("/api/v1/auth/admin/reset-password", `{"email":"`+adminEmail+`","code":"`+gateway.code+`","newPassword":"new-password"}`); res.Code != http.StatusOK {
+		t.Fatalf("admin reset = %d %s, want 200", res.Code, res.Body.String())
+	}
+	if !security.VerifyPassword(repository.users[adminEmail].PasswordHash, "new-password") {
+		t.Fatal("admin password was not changed")
+	}
+	if !security.VerifyPassword(repository.users[driverEmail].PasswordHash, "old-password") {
+		t.Fatal("driver password must not change")
+	}
+}

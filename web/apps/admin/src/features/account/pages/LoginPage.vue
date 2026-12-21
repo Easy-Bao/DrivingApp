@@ -72,9 +72,17 @@ async function submitSignIn() {
         </div>
 
         <div class="space-y-1.5">
-          <label for="operator-password" class="block font-semibold text-neutral-800">
-            Password
-          </label>
+          <div class="flex items-center justify-between gap-2">
+            <label for="operator-password" class="block font-semibold text-neutral-800">
+              Password
+            </label>
+            <RouterLink
+              to="/auth/forgot-password"
+              class="text-neutral-600 hover:text-neutral-900 underline-offset-2 hover:underline"
+            >
+              Forgot password?
+            </RouterLink>
+          </div>
           <div class="relative">
             <input
               id="operator-password"

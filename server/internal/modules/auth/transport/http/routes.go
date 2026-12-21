@@ -112,6 +112,12 @@ func (router *Router) RegisterRoutes(mux chi.Router) {
 		api.V1Prefix+"/auth/driver/reset-password",
 		router.limitOTPAttempts(router.handler.DriverResetPassword),
 	)
+	mux.With(authentication).Post(api.V1Prefix+"/auth/admin/forgot-password", router.handler.AdminForgotPassword)
+	mux.With(authentication).Method(
+		http.MethodPost,
+		api.V1Prefix+"/auth/admin/reset-password",
+		router.limitOTPAttempts(router.handler.AdminResetPassword),
+	)
 	protected := middleware.RequireAuth(router.handler.verifier)
 	mux.With(router.routeSecurity.Authenticated(middleware.RouteAuthentication, protected)...).Post(
 		api.V1Prefix+"/users/me/email/request",

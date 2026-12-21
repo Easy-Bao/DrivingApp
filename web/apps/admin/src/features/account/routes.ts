@@ -14,6 +14,12 @@ export const accountRoutes = defineRouteModule({
       meta: { public: true, hideChrome: true },
     },
     {
+      path: '/auth/forgot-password',
+      name: 'forgot-password',
+      component: () => import('@/features/account/pages/ForgotPasswordPage.vue'),
+      meta: { public: true, hideChrome: true },
+    },
+    {
       path: '/account/profile',
       name: 'profile',
       component: () => import('@/features/account/pages/ProfilePage.vue'),

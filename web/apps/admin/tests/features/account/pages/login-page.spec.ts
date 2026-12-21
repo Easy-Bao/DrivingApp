@@ -27,6 +27,7 @@ describe('LoginPage', () => {
     const wrapper = mount(LoginPage)
 
     expect(wrapper.text()).toContain('EasyRide Admin')
+    expect(wrapper.find('a[href="/auth/forgot-password"]').text()).toBe('Forgot password?')
     await wrapper.find('#operator-email').setValue('ops@example.test')
     await wrapper.find('#operator-password').setValue('wrong')
     await wrapper.find('form').trigger('submit')

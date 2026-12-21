@@ -278,6 +278,10 @@ func (handler *Handler) DriverForgotPassword(w http.ResponseWriter, r *http.Requ
 	handler.forgotPasswordForRole(w, r, domain.Driver)
 }
 
+func (handler *Handler) AdminForgotPassword(w http.ResponseWriter, r *http.Request) {
+	handler.forgotPasswordForRole(w, r, domain.Admin)
+}
+
 func (handler *Handler) forgotPasswordForRole(w http.ResponseWriter, r *http.Request, role domain.Role) {
 	if handler.otp == nil {
 		response.Error(w, http.StatusServiceUnavailable, "otp delivery is unavailable")
@@ -329,6 +333,10 @@ func (handler *Handler) ResetPassword(w http.ResponseWriter, r *http.Request) {
 
 func (handler *Handler) DriverResetPassword(w http.ResponseWriter, r *http.Request) {
 	handler.resetPasswordForRole(w, r, domain.Driver)
+}
+
+func (handler *Handler) AdminResetPassword(w http.ResponseWriter, r *http.Request) {
+	handler.resetPasswordForRole(w, r, domain.Admin)
 }
 
 func (handler *Handler) resetPasswordForRole(w http.ResponseWriter, r *http.Request, role domain.Role) {

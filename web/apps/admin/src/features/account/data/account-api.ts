@@ -33,3 +33,21 @@ export function changeAccountPassword(
     body: JSON.stringify({ current_password: currentPassword, new_password: newPassword }),
   })
 }
+
+export function requestPasswordResetCode(email: string): Promise<unknown> {
+  return httpClient('/v1/auth/admin/forgot-password', {
+    method: 'POST',
+    body: JSON.stringify({ email }),
+  })
+}
+
+export function resetForgottenPassword(
+  email: string,
+  code: string,
+  newPassword: string,
+): Promise<unknown> {
+  return httpClient('/v1/auth/admin/reset-password', {
+    method: 'POST',
+    body: JSON.stringify({ email, code, newPassword }),
+  })
+}
