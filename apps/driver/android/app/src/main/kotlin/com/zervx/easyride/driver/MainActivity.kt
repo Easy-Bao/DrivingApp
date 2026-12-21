@@ -11,6 +11,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
+import android.view.WindowManager
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -25,6 +26,7 @@ private const val TELEMETRY_NOTIFICATION_CHANNEL_ID = "easyride_driver_location"
 private const val DRIVER_ALERT_CHANNEL = "easyride/driver_alerts"
 private const val PLAY_INCOMING_RIDE_ALERT = "playIncomingRideAlert"
 private const val REQUEST_NOTIFICATION_PERMISSION = "requestNotificationPermission"
+private const val SET_SCREEN_PROTECTED = "setScreenProtected"
 private const val NOTIFICATION_PERMISSION_REQUEST_CODE = 4107
 private const val INCOMING_RIDE_TONE_MS = 800
 private const val LOG_TAG = "EasyRideDriver"
@@ -85,8 +87,20 @@ class MainActivity : FlutterActivity() {
                 }
                 REQUEST_NOTIFICATION_PERMISSION ->
                     result.success(requestNotificationPermission())
+                SET_SCREEN_PROTECTED -> {
+                    setScreenProtected(call.arguments == true)
+                    result.success(null)
+                }
                 else -> result.notImplemented()
             }
+        }
+    }
+
+    private fun setScreenProtected(isProtected: Boolean) {
+        if (isProtected) {
+            window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        } else {
+            window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
         }
     }
 
