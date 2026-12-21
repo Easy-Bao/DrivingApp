@@ -18,16 +18,20 @@ class _FakeDocumentRepository implements DocumentRepository {
   _FakeDocumentRepository({
     this.documents = const <DriverDocument>[],
     this.summaryCompleter,
+    this.verified = false,
+    this.uploadFailure,
   });
 
   final List<DriverDocument> documents;
   final Completer<Result<DriverDocumentSummary, Failure>>? summaryCompleter;
-  int uploadCount = 0;
+  final bool verified;
+  final Failure? uploadFailure;
+  final List<DriverDocumentType> uploads = [];
 
   @override
   Future<Result<DriverDocumentSummary, Failure>> fetchSummary() async =>
       summaryCompleter?.future ??
-      Ok(DriverDocumentSummary.fromDocuments(documents));
+      Ok(DriverDocumentSummary.fromDocuments(documents, verified: verified));
 
   @override
   Future<Result<DriverDocument, Failure>> upload({
@@ -35,7 +39,8 @@ class _FakeDocumentRepository implements DocumentRepository {
     required List<int> bytes,
     required String contentType,
   }) async {
-    uploadCount++;
+    if (uploadFailure case final failure?) return Err(failure);
+    uploads.add(type);
     return Ok(
       DriverDocument(
         id: 1,
@@ -64,33 +69,88 @@ class _CountingXFile extends XFile {
   }
 }
 
+DriverDocument _document(
+  DriverDocumentType type,
+  DriverDocumentStatus status, {
+  String rejectionReason = '',
+  String? expiresOn,
+}) => DriverDocument(
+  id: type.index + 1,
+  type: type,
+  status: status,
+  contentType: 'image/jpeg',
+  rejectionReason: rejectionReason,
+  expiresOn: expiresOn,
+);
+
+final _license = find.byKey(
+  const ValueKey<String>('driver-document-type-license'),
+);
+final _papers = find.byKey(
+  const ValueKey<String>('driver-document-type-registration'),
+);
+final _facePhoto = find.byKey(
+  const ValueKey<String>('driver-document-type-face-photo'),
+);
+final _next = find.byKey(const ValueKey('driver-documents-next'));
+final _continue = find.byKey(const ValueKey('driver-documents-continue'));
+final _takePhoto = find.byKey(const ValueKey('driver-document-choose-photo'));
+final _gallery = find.byKey(const ValueKey('driver-document-choose-gallery'));
+final _send = find.byKey(const ValueKey('driver-document-submit'));
+final _preview = find.byKey(const ValueKey('driver-document-photo-preview'));
+
+Future<void> _tap(WidgetTester tester, Finder finder) async {
+  await tester.ensureVisible(finder);
+  await tester.pumpAndSettle();
+  await tester.tap(finder);
+  await tester.pumpAndSettle();
+}
+
 void main() {
-  testWidgets('deletes the picker copy before the document is uploaded', (
+  Future<void> pumpPage(
+    WidgetTester tester,
+    _FakeDocumentRepository repository, {
+    Future<XFile?> Function()? pickPhoto,
+    Future<void> Function()? onSignOut,
+    VoidCallback? onContinue,
+    bool settle = true,
+  }) async {
+    final cubit = DocumentUploadCubit(repository);
+    addTearDown(cubit.close);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.main,
+        home: BlocProvider.value(
+          value: cubit,
+          child: DocumentUploadPage(
+            pickPhoto: pickPhoto,
+            onSignOut: onSignOut,
+            onContinue: onContinue,
+          ),
+        ),
+      ),
+    );
+    settle ? await tester.pumpAndSettle() : await tester.pump();
+  }
+
+  testWidgets('deletes the picker copy before the photo is sent', (
     tester,
   ) async {
     final directory = Directory.systemTemp.createTempSync();
     addTearDown(() => directory.deleteSync(recursive: true));
     final photo = File('${directory.path}/license.png')
       ..writeAsBytesSync(_pngBytes);
-    final cubit = DocumentUploadCubit(_FakeDocumentRepository());
-    addTearDown(cubit.close);
-
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: AppTheme.main,
-        home: BlocProvider.value(
-          value: cubit,
-          child: DocumentUploadPage(pickPhoto: () async => XFile(photo.path)),
-        ),
-      ),
+    final repository = _FakeDocumentRepository();
+    await pumpPage(
+      tester,
+      repository,
+      pickPhoto: () async => XFile(photo.path),
     );
-    final choosePhoto = find.byKey(
-      const ValueKey('driver-document-choose-photo'),
-    );
-    await tester.ensureVisible(choosePhoto);
+    await _tap(tester, _license);
+    await tester.ensureVisible(_takePhoto);
     await tester.pumpAndSettle();
     await tester.runAsync(() async {
-      await tester.tap(choosePhoto);
+      await tester.tap(_takePhoto);
       for (var attempt = 0; attempt < 20 && photo.existsSync(); attempt++) {
         await Future<void>.delayed(const Duration(milliseconds: 10));
       }
@@ -98,439 +158,249 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(photo.existsSync(), isFalse);
-    expect(
-      find.byKey(const ValueKey('driver-document-photo-preview')),
-      findsOneWidget,
-    );
+    expect(_preview, findsOneWidget);
+    expect(repository.uploads, isEmpty);
   });
 
-  testWidgets('previews a captured photo before upload', (tester) async {
-    final repository = _FakeDocumentRepository();
-    final cubit = DocumentUploadCubit(repository);
-    addTearDown(cubit.close);
-    final photo = _CountingXFile(_pngBytes);
-
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: AppTheme.main,
-        home: BlocProvider.value(
-          value: cubit,
-          child: DocumentUploadPage(pickPhoto: () async => photo),
-        ),
-      ),
-    );
-
-    await _tapChoosePhoto(tester);
-    await tester.pumpAndSettle();
-    expect(photo.readCount, 1);
-    expect(
-      find.byKey(const ValueKey('driver-document-photo-preview')),
-      findsOneWidget,
-    );
-    expect(repository.uploadCount, 0);
-
-    await tester.pump();
-    expect(photo.readCount, 1);
-    final submitButton = find.byKey(const ValueKey('driver-document-submit'));
-    await tester.ensureVisible(submitButton);
-    await tester.pumpAndSettle();
-    await tester.tap(submitButton);
-    await tester.pumpAndSettle();
-    expect(repository.uploadCount, 1);
-    expect(photo.readCount, 1);
-    expect(
-      find.byKey(const ValueKey('driver-document-upload-complete')),
-      findsOneWidget,
-    );
-    expect(find.text('Document submitted'), findsOneWidget);
-    expect(find.text('Driver license'), findsOneWidget);
-    expect(find.text('Pending review'), findsOneWidget);
-
-    await tester.tap(find.text('Upload another'));
-    await tester.pumpAndSettle();
-    expect(find.text('Submit a clear photo for review'), findsOneWidget);
-    expect(
-      find.byKey(const ValueKey('driver-document-submit')),
-      findsOneWidget,
-    );
-  });
-
-  testWidgets('switches document type cleanly and disables platform splashes', (
+  testWidgets('previews a photo, sends it and moves to the next document', (
     tester,
   ) async {
-    await tester.binding.setSurfaceSize(const Size(320, 640));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
     final repository = _FakeDocumentRepository();
-    final cubit = DocumentUploadCubit(repository);
-    addTearDown(cubit.close);
+    final photo = _CountingXFile(_pngBytes);
+    await pumpPage(tester, repository, pickPhoto: () async => photo);
+    expect(find.text('0 of 3 sent'), findsOneWidget);
+    expect(find.text('Add driver license'), findsOneWidget);
 
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: AppTheme.main,
-        builder: (context, child) => MediaQuery(
-          data: MediaQuery.of(context)
-              .copyWith(textScaler: const TextScaler.linear(2)),
-          child: child!,
-        ),
-        home: BlocProvider.value(
-          value: cubit,
-          child: const DocumentUploadPage(),
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
+    await _tap(tester, _next);
+    expect(_send, findsNothing);
+    await _tap(tester, _takePhoto);
+    expect(_preview, findsOneWidget);
+    expect(find.text('Take again'), findsOneWidget);
+    expect(repository.uploads, isEmpty);
 
-    final registrationOption = find.byKey(
-      const ValueKey<String>('driver-document-type-registration'),
-    );
-    await tester.ensureVisible(registrationOption);
-    await tester.pumpAndSettle();
-    await tester.tap(registrationOption);
-    await tester.pumpAndSettle();
-
-    final chooseFinder = find.byKey(
-      const ValueKey('driver-document-choose-photo'),
-    );
-    await tester.ensureVisible(chooseFinder);
-    final chooseButton = tester.widget<OutlinedButton>(chooseFinder);
-    expect(chooseButton.style?.enableFeedback, isFalse);
-    expect(chooseButton.style?.splashFactory, NoSplash.splashFactory);
-
-    final submitFinder = find.byKey(const ValueKey('driver-document-submit'));
-    await tester.ensureVisible(submitFinder);
-    final submitButton = tester.widget<FilledButton>(submitFinder);
-    expect(submitButton.style?.enableFeedback, isFalse);
-    expect(submitButton.style?.splashFactory, NoSplash.splashFactory);
-    expect(tester.takeException(), isNull);
+    await _tap(tester, _send);
+    expect(repository.uploads, [DriverDocumentType.driverLicense]);
+    expect(photo.readCount, 1);
+    expect(find.text('1 of 3 sent'), findsOneWidget);
+    expect(find.text('In review'), findsOneWidget);
+    expect(find.text('Add vehicle papers'), findsOneWidget);
   });
 
-  testWidgets('shows each required document status and clears the photo on '
-      'type switch', (tester) async {
-    final repository = _FakeDocumentRepository(
-      documents: const <DriverDocument>[
-        DriverDocument(
-          id: 2,
-          type: DriverDocumentType.driverLicense,
-          status: DriverDocumentStatus.approved,
-          contentType: 'image/png',
-        ),
-        DriverDocument(
-          id: 1,
-          type: DriverDocumentType.driverLicense,
-          status: DriverDocumentStatus.rejected,
-          contentType: 'image/png',
-        ),
-        DriverDocument(
-          id: 3,
-          type: DriverDocumentType.vehicleRegistration,
-          status: DriverDocumentStatus.rejected,
-          contentType: 'image/png',
-        ),
-      ],
+  testWidgets('keeps the photo and explains why it was refused', (
+    tester,
+  ) async {
+    await pumpPage(
+      tester,
+      _FakeDocumentRepository(
+        uploadFailure: const ValidationFailure('Take it again.'),
+      ),
+      pickPhoto: () async => _CountingXFile(_pngBytes),
     );
-    final cubit = DocumentUploadCubit(repository);
-    addTearDown(cubit.close);
-    final photo = _CountingXFile(_pngBytes);
+    await _tap(tester, _license);
+    await _tap(tester, _takePhoto);
+    await _tap(tester, _send);
 
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: AppTheme.main,
-        home: BlocProvider.value(
-          value: cubit,
-          child: DocumentUploadPage(pickPhoto: () async => photo),
-        ),
+    expect(find.text('Take it again.'), findsOneWidget);
+    expect(_preview, findsOneWidget);
+    expect(_send, findsOneWidget);
+  });
+
+  testWidgets('leaving a document discards its photo', (tester) async {
+    final repository = _FakeDocumentRepository();
+    await pumpPage(
+      tester,
+      repository,
+      pickPhoto: () async => _CountingXFile(_pngBytes),
+    );
+    await _tap(tester, _license);
+    await _tap(tester, _takePhoto);
+    expect(_preview, findsOneWidget);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('0 of 3 sent'), findsOneWidget);
+    await _tap(tester, _papers);
+
+    expect(_preview, findsNothing);
+    expect(repository.uploads, isEmpty);
+  });
+
+  testWidgets('shows the state of each document and what to fix', (
+    tester,
+  ) async {
+    await pumpPage(
+      tester,
+      _FakeDocumentRepository(
+        documents: [
+          _document(
+            DriverDocumentType.driverLicense,
+            DriverDocumentStatus.approved,
+            expiresOn: '2099-08-15',
+          ),
+          _document(
+            DriverDocumentType.driverLicense,
+            DriverDocumentStatus.rejected,
+          ),
+          _document(
+            DriverDocumentType.vehicleRegistration,
+            DriverDocumentStatus.rejected,
+            rejectionReason: 'Plate number does not match the vehicle',
+          ),
+        ],
       ),
     );
-    await tester.pumpAndSettle();
 
-    expect(find.text('Approved'), findsOneWidget);
-    expect(find.text('Needs resubmission'), findsOneWidget);
-    expect(find.text('Not submitted'), findsOneWidget);
-    expect(find.text('Vehicle papers'), findsOneWidget);
-    expect(find.text('Face photo'), findsOneWidget);
-
-    await _tapChoosePhoto(tester);
-    await tester.pumpAndSettle();
+    expect(find.text('Approved until 2099-08-15'), findsOneWidget);
+    expect(find.text('Needs a new photo'), findsOneWidget);
     expect(
-      find.byKey(const ValueKey('driver-document-photo-preview')),
+      find.text('Plate number does not match the vehicle'),
       findsOneWidget,
     );
+    expect(find.text('Not sent yet'), findsOneWidget);
+    expect(find.text('1 of 3 sent'), findsOneWidget);
+    expect(find.text('Add vehicle papers'), findsOneWidget);
 
-    final facePhoto = find.byKey(
-      const ValueKey<String>('driver-document-type-face-photo'),
-    );
-    await tester.ensureVisible(facePhoto);
-    await tester.tap(facePhoto);
-    await tester.pumpAndSettle();
+    await _tap(tester, _papers);
     expect(
-      find.byKey(const ValueKey('driver-document-photo-preview')),
-      findsNothing,
+      find.text('Plate number does not match the vehicle'),
+      findsOneWidget,
     );
-    expect(repository.uploadCount, 0);
+  });
+
+  testWidgets('asks for a new photo when an approved document expired', (
+    tester,
+  ) async {
+    await pumpPage(
+      tester,
+      _FakeDocumentRepository(
+        verified: true,
+        documents: [
+          for (final type in DriverDocumentType.values)
+            _document(
+              type,
+              DriverDocumentStatus.approved,
+              expiresOn: type == DriverDocumentType.driverLicense
+                  ? '2020-01-31'
+                  : null,
+            ),
+        ],
+      ),
+    );
+
+    expect(find.text('Expired 2020-01-31'), findsOneWidget);
+    expect(find.text('A document needs your attention'), findsOneWidget);
+    expect(find.text('Add driver license'), findsOneWidget);
   });
 
   testWidgets('rejects photos that are not JPEG or PNG', (tester) async {
-    final cubit = DocumentUploadCubit(_FakeDocumentRepository());
-    addTearDown(cubit.close);
-    final photo = _CountingXFile(
-      Uint8List.fromList(<int>[0x00, 0x00, 0x00, 0x18, 0x66, 0x74, 0x79, 0x70]),
-    );
-
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: AppTheme.main,
-        home: BlocProvider.value(
-          value: cubit,
-          child: DocumentUploadPage(pickPhoto: () async => photo),
-        ),
+    await pumpPage(
+      tester,
+      _FakeDocumentRepository(),
+      pickPhoto: () async => _CountingXFile(
+        Uint8List.fromList(<int>[0, 0, 0, 0x18, 0x66, 0x74, 0x79, 0x70]),
       ),
     );
-    await tester.pumpAndSettle();
-    await _tapChoosePhoto(tester);
-    await tester.pumpAndSettle();
+    await _tap(tester, _license);
+    await _tap(tester, _takePhoto);
 
     expect(find.text('Choose a JPEG or PNG photo.'), findsOneWidget);
-    expect(
-      find.byKey(const ValueKey('driver-document-photo-preview')),
-      findsNothing,
-    );
+    expect(_preview, findsNothing);
   });
 
-  testWidgets('skeletonizes document types while loading summary', (
-    tester,
-  ) async {
+  testWidgets('shows a skeleton until the documents load', (tester) async {
     final completer = Completer<Result<DriverDocumentSummary, Failure>>();
-    final cubit = DocumentUploadCubit(
+    await pumpPage(
+      tester,
       _FakeDocumentRepository(summaryCompleter: completer),
+      settle: false,
     );
-    addTearDown(cubit.close);
-
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: AppTheme.main,
-        home: BlocProvider.value(
-          value: cubit,
-          child: const DocumentUploadPage(),
-        ),
-      ),
-    );
-    await tester.pump();
-
-    expect(find.byType(LinearProgressIndicator), findsNothing);
-    final loadingSkeleton = tester.widget<Skeletonizer>(
+    Skeletonizer skeleton() => tester.widget<Skeletonizer>(
       find.byKey(const ValueKey<String>('driver-document-summary-skeleton')),
     );
-    expect(loadingSkeleton.enabled, isTrue);
+    expect(skeleton().enabled, isTrue);
+    expect(_next, findsNothing);
 
     completer.complete(
       Ok(DriverDocumentSummary.fromDocuments(const <DriverDocument>[])),
     );
     await tester.pumpAndSettle();
 
-    final loadedSkeleton = tester.widget<Skeletonizer>(
-      find.byKey(const ValueKey<String>('driver-document-summary-skeleton')),
-    );
-    expect(loadedSkeleton.enabled, isFalse);
+    expect(skeleton().enabled, isFalse);
+    expect(_next, findsOneWidget);
   });
 
   testWidgets('takes the face photo with the camera only', (tester) async {
-    final cubit = DocumentUploadCubit(_FakeDocumentRepository());
-    addTearDown(cubit.close);
+    await pumpPage(tester, _FakeDocumentRepository());
+    await _tap(tester, _license);
+    expect(_gallery, findsOneWidget);
+    await _tap(tester, find.byTooltip('Back'));
 
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: AppTheme.main,
-        home: BlocProvider.value(
-          value: cubit,
-          child: const DocumentUploadPage(),
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    expect(
-      find.byKey(const ValueKey('driver-document-choose-gallery')),
-      findsOneWidget,
-    );
-
-    final facePhoto = find.byKey(
-      const ValueKey<String>('driver-document-type-face-photo'),
-    );
-    await tester.ensureVisible(facePhoto);
-    await tester.tap(facePhoto);
-    await tester.pumpAndSettle();
-
-    expect(
-      find.byKey(const ValueKey('driver-document-choose-gallery')),
-      findsNothing,
-    );
-    expect(
-      find.byKey(const ValueKey('driver-document-choose-photo')),
-      findsOneWidget,
-    );
+    await _tap(tester, _facePhoto);
+    expect(_gallery, findsNothing);
+    expect(_takePhoto, findsOneWidget);
     expect(find.textContaining('front camera'), findsOneWidget);
   });
 
   testWidgets('as a required step, back offers to sign out', (tester) async {
-    final cubit = DocumentUploadCubit(_FakeDocumentRepository());
-    addTearDown(cubit.close);
     var signedOut = false;
-
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: AppTheme.main,
-        home: BlocProvider.value(
-          value: cubit,
-          child: DocumentUploadPage(
-            onSignOut: () async => signedOut = true,
-            onContinue: () {},
-          ),
-        ),
-      ),
+    await pumpPage(
+      tester,
+      _FakeDocumentRepository(),
+      onSignOut: () async => signedOut = true,
+      onContinue: () {},
     );
-    await tester.pumpAndSettle();
     expect(find.text('Verify your account'), findsOneWidget);
-    expect(
-      find.byKey(const ValueKey('driver-documents-all-submitted')),
-      findsNothing,
-    );
+    expect(_continue, findsNothing);
 
-    await tester.tap(find.byTooltip('Back'));
-    await tester.pumpAndSettle();
+    await _tap(tester, _license);
+    await _tap(tester, find.byTooltip('Back'));
+    expect(find.text('Sign out?'), findsNothing);
+
+    await _tap(tester, find.byTooltip('Back'));
     expect(find.text('Sign out?'), findsOneWidget);
-    await tester.tap(find.text('Sign out').last);
-    await tester.pumpAndSettle();
+    await _tap(tester, find.text('Sign out').last);
 
     expect(signedOut, isTrue);
   });
 
-  testWidgets('as a required step, continues once everything is submitted', (
+  testWidgets('as a required step, continues once everything is sent', (
     tester,
   ) async {
-    final cubit = DocumentUploadCubit(
+    var continued = false;
+    await pumpPage(
+      tester,
       _FakeDocumentRepository(
-        documents: <DriverDocument>[
-          for (final (index, type) in DriverDocumentType.values.indexed)
-            DriverDocument(
-              id: index + 1,
-              type: type,
-              status: DriverDocumentStatus.pending,
-              contentType: 'image/jpeg',
-            ),
+        documents: [
+          for (final type in DriverDocumentType.values)
+            _document(type, DriverDocumentStatus.pending),
         ],
       ),
+      onSignOut: () async {},
+      onContinue: () => continued = true,
     );
-    addTearDown(cubit.close);
-    var continued = false;
+    expect(find.text('3 of 3 sent'), findsOneWidget);
+    expect(find.text('We’re checking your documents'), findsOneWidget);
 
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: AppTheme.main,
-        home: BlocProvider.value(
-          value: cubit,
-          child: DocumentUploadPage(
-            onSignOut: () async {},
-            onContinue: () => continued = true,
-          ),
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.byKey(const ValueKey('driver-documents-continue')));
+    await _tap(tester, _continue);
     expect(continued, isTrue);
   });
 
-  testWidgets(
-    'displays the rejection reason and expiry notice for selected documents',
-    (tester) async {
-      final cubit = DocumentUploadCubit(
-        _FakeDocumentRepository(
-          documents: const <DriverDocument>[
-            DriverDocument(
-              id: 1,
-              type: DriverDocumentType.driverLicense,
-              status: DriverDocumentStatus.approved,
-              contentType: 'image/jpeg',
-              expiresOn: '2029-08-15',
-            ),
-            DriverDocument(
-              id: 2,
-              type: DriverDocumentType.vehicleRegistration,
-              status: DriverDocumentStatus.rejected,
-              contentType: 'image/jpeg',
-              rejectionReason: 'Plate number does not match the vehicle',
-            ),
-          ],
-        ),
-      );
-      addTearDown(cubit.close);
+  testWidgets('fits a small screen with large text', (tester) async {
+    tester.view.physicalSize = const Size(320, 568);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
 
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.main,
-          home: BlocProvider.value(
-            value: cubit,
-            child: const DocumentUploadPage(),
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      expect(
-        find.text('Plate number does not match the vehicle'),
-        findsOneWidget,
-      );
-
-      await tester.tap(
-        find.byKey(const ValueKey<String>('driver-document-type-license')),
-      );
-      await tester.pumpAndSettle();
-
-      expect(find.text('Expires 2029-08-15'), findsOneWidget);
-    },
-  );
-
-  testWidgets('allows clearing a selected draft photo', (tester) async {
-    final cubit = DocumentUploadCubit(_FakeDocumentRepository());
-    addTearDown(cubit.close);
-
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: AppTheme.main,
-        home: BlocProvider.value(
-          value: cubit,
-          child: DocumentUploadPage(
-            pickPhoto: () async => _CountingXFile(_pngBytes),
-          ),
-        ),
-      ),
+    await pumpPage(
+      tester,
+      _FakeDocumentRepository(),
+      pickPhoto: () async => _CountingXFile(_pngBytes),
     );
-    await tester.pumpAndSettle();
+    await _tap(tester, _papers);
+    await _tap(tester, _takePhoto);
 
-    await _tapChoosePhoto(tester);
-    await tester.pumpAndSettle();
-    expect(
-      find.byKey(const ValueKey('driver-document-photo-preview')),
-      findsOneWidget,
-    );
-
-    final clearButton = find.byKey(
-      const ValueKey<String>('driver-document-clear-photo'),
-    );
-    await tester.ensureVisible(clearButton);
-    await tester.tap(clearButton);
-    await tester.pumpAndSettle();
-
-    expect(
-      find.byKey(const ValueKey('driver-document-photo-preview')),
-      findsNothing,
-    );
+    expect(_send, findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
-}
-
-Future<void> _tapChoosePhoto(WidgetTester tester) async {
-  final button = find.byKey(const ValueKey('driver-document-choose-photo'));
-  await tester.ensureVisible(button);
-  await tester.pumpAndSettle();
-  await tester.tap(button);
 }

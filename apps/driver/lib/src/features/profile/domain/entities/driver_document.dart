@@ -18,10 +18,22 @@ extension DriverDocumentTypeValues on DriverDocumentType {
     DriverDocumentType.facePhoto => 'Face photo',
   };
 
-  String get guidance => switch (this) {
-    DriverDocumentType.driverLicense => 'Photograph the front of your license so every edge and line of text is clear.',
-    DriverDocumentType.vehicleRegistration => 'Photograph the OR/CR of your Bao Bao or Tricycle so every edge and line of text is clear.',
-    DriverDocumentType.facePhoto => 'Face the front camera in good light, without sunglasses, a cap or a mask.',
+  List<String> get photoTips => switch (this) {
+    DriverDocumentType.driverLicense => const [
+      'Show the front of the card with all four corners.',
+      'Make sure every line is sharp and free of glare.',
+      'The name must match your account.',
+    ],
+    DriverDocumentType.vehicleRegistration => const [
+      'Show the full page of your OR/CR.',
+      'Lay it flat in good light so every line is readable.',
+      'The plate number must match your vehicle.',
+    ],
+    DriverDocumentType.facePhoto => const [
+      'Look straight at the front camera in good light.',
+      'Take off sunglasses, caps and masks.',
+      'Keep your whole face in the photo, with nobody else.',
+    ],
   };
 
   static DriverDocumentType? fromApiValue(Object? value) {
@@ -36,10 +48,10 @@ enum DriverDocumentStatus { missing, pending, approved, rejected }
 
 extension DriverDocumentStatusValues on DriverDocumentStatus {
   String get label => switch (this) {
-    DriverDocumentStatus.missing => 'Not submitted',
-    DriverDocumentStatus.pending => 'Pending review',
+    DriverDocumentStatus.missing => 'Not sent yet',
+    DriverDocumentStatus.pending => 'In review',
     DriverDocumentStatus.approved => 'Approved',
-    DriverDocumentStatus.rejected => 'Needs resubmission',
+    DriverDocumentStatus.rejected => 'Needs a new photo',
   };
 
   static DriverDocumentStatus parse(Object? value) =>
@@ -75,6 +87,9 @@ abstract class DriverDocument with _$DriverDocument {
       DriverDocumentTypeValues.fromApiValue(_readType(json, '')) == null
       ? null
       : DriverDocument.fromJson(json);
+
+  bool get isExpired =>
+      status == DriverDocumentStatus.approved && (daysUntilExpiry() ?? 0) < 0;
 
   int? daysUntilExpiry({DateTime? now}) {
     final raw = expiresOn?.trim() ?? '';
@@ -144,8 +159,25 @@ abstract class DriverDocumentSummary with _$DriverDocumentSummary {
   DriverDocumentStatus statusOf(DriverDocumentType type) =>
       latest[type]?.status ?? DriverDocumentStatus.missing;
 
+  bool needsPhoto(DriverDocumentType type) => switch (statusOf(type)) {
+    DriverDocumentStatus.missing || DriverDocumentStatus.rejected => true,
+    DriverDocumentStatus.approved => latest[type]!.isExpired,
+    DriverDocumentStatus.pending => false,
+  };
+
+  int get sentCount => DriverDocumentType.values.length - _waiting.length;
+
+  DriverDocumentType? get nextNeeded => _waiting.firstOrNull;
+
+  List<DriverDocumentType> get _waiting =>
+      DriverDocumentType.values.where(needsPhoto).toList(growable: false);
+
   int get approvedCount => DriverDocumentType.values
-      .where((type) => statusOf(type) == DriverDocumentStatus.approved)
+      .where(
+        (type) =>
+            statusOf(type) == DriverDocumentStatus.approved &&
+            !needsPhoto(type),
+      )
       .length;
 
   bool get hasPendingOrRejected => DriverDocumentType.values.any(
@@ -159,15 +191,7 @@ abstract class DriverDocumentSummary with _$DriverDocumentSummary {
       approvedCount == DriverDocumentType.values.length ||
       (verified && !hasPendingOrRejected);
 
-  bool get needsUpload =>
-      !verified &&
-      DriverDocumentType.values.any(
-        (type) => switch (statusOf(type)) {
-          DriverDocumentStatus.missing || DriverDocumentStatus.rejected => true,
-          DriverDocumentStatus.pending ||
-          DriverDocumentStatus.approved => false,
-        },
-      );
+  bool get needsUpload => !verified && nextNeeded != null;
 
   bool get isUnderReview => !verified && !needsUpload;
 
