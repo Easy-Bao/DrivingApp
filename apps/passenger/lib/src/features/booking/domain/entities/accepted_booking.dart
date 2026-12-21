@@ -1,13 +1,12 @@
 import 'package:core_domain/core_domain.dart';
-import 'package:equatable/equatable.dart';
+import 'package:freezed_annotation/freezed_annotation.dart';
 
-final class const AcceptedBooking({required this.rideId, this.fareAmount})
-    extends Equatable {
-  final String rideId;
-  final int? fareAmount;
+part 'accepted_booking.freezed.dart';
 
-  @override
-  List<Object?> get props => [rideId, fareAmount];
+@freezed
+abstract class AcceptedBooking with _$AcceptedBooking {
+  const factory AcceptedBooking({required String rideId, int? fareAmount}) =
+      _AcceptedBooking;
 }
 
 extension AcceptedBookingTypedValues on AcceptedBooking {

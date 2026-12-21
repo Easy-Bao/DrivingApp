@@ -1,77 +1,64 @@
 import 'dart:convert';
 
 import 'package:core_domain/core_domain.dart';
-import 'package:equatable/equatable.dart';
 import 'package:foundation/foundation.dart';
+import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:passenger/src/features/booking/domain/entities/fare_discount.dart';
 import 'package:passenger/src/features/booking/domain/entities/payment_method.dart';
 
-class const BookingSessionRequest({
-  required this.pickupLatitude,
-  required this.pickupLongitude,
-  required this.pickupName,
-  required this.dropoffLatitude,
-  required this.dropoffLongitude,
-  required this.dropoffName,
-  required this.distanceKm,
-  required this.durationMinutes,
-  required this.customFareAmount,
-  required this.passengerNote,
-  this.fareDiscount = FareDiscount.none,
-  this.paymentMethod = PaymentMethod.cash,
-  this.targetDriverId,
-  this.idempotencyKey,
-}) extends Equatable {
-  final double pickupLatitude;
-  final double pickupLongitude;
-  final String pickupName;
-  final double dropoffLatitude;
-  final double dropoffLongitude;
-  final String dropoffName;
-  final double distanceKm;
-  final double durationMinutes;
-  final int customFareAmount;
-  final String passengerNote;
-  final FareDiscount fareDiscount;
-  final PaymentMethod paymentMethod;
-  final int? targetDriverId;
-  final String? idempotencyKey;
+part 'booking_session_request.freezed.dart';
+part 'booking_session_request.g.dart';
 
-  BookingSessionRequest copyWith({String? idempotencyKey}) =>
-      BookingSessionRequest(
-        pickupLatitude: pickupLatitude,
-        pickupLongitude: pickupLongitude,
-        pickupName: pickupName,
-        dropoffLatitude: dropoffLatitude,
-        dropoffLongitude: dropoffLongitude,
-        dropoffName: dropoffName,
-        distanceKm: distanceKm,
-        durationMinutes: durationMinutes,
-        customFareAmount: customFareAmount,
-        passengerNote: passengerNote,
-        fareDiscount: fareDiscount,
-        paymentMethod: paymentMethod,
-        targetDriverId: targetDriverId,
-        idempotencyKey: idempotencyKey ?? this.idempotencyKey,
-      );
+@Freezed(toJson: true)
+abstract class BookingSessionRequest with _$BookingSessionRequest {
+  @JsonSerializable(createToJson: true)
+  const factory BookingSessionRequest({
+    @JsonKey(name: 'pickup_latitude', fromJson: SafeParse.toDouble)
+    required double pickupLatitude,
+    @JsonKey(name: 'pickup_longitude', fromJson: SafeParse.toDouble)
+    required double pickupLongitude,
+    @JsonKey(name: 'pickup_name', fromJson: _trimmedText)
+    required String pickupName,
+    @JsonKey(name: 'dropoff_latitude', fromJson: SafeParse.toDouble)
+    required double dropoffLatitude,
+    @JsonKey(name: 'dropoff_longitude', fromJson: SafeParse.toDouble)
+    required double dropoffLongitude,
+    @JsonKey(name: 'dropoff_name', fromJson: _trimmedText)
+    required String dropoffName,
+    @JsonKey(name: 'distance_km', fromJson: SafeParse.toDouble)
+    required double distanceKm,
+    @JsonKey(name: 'duration_minutes', fromJson: SafeParse.toDouble)
+    required double durationMinutes,
+    @JsonKey(name: 'custom_fare', fromJson: _fareAmount)
+    required int customFareAmount,
+    @JsonKey(name: 'passenger_note', fromJson: _text)
+    required String passengerNote,
+    @Default(FareDiscount.none)
+    @JsonKey(
+      name: 'fare_discount',
+      fromJson: FareDiscount.fromWire,
+      toJson: _appliedDiscount,
+      includeIfNull: false,
+    )
+    FareDiscount fareDiscount,
+    @Default(PaymentMethod.cash)
+    @JsonKey(
+      name: 'payment_method',
+      fromJson: PaymentMethod.fromWire,
+      toJson: _paymentMethod,
+    )
+    PaymentMethod paymentMethod,
+    @JsonKey(
+      name: 'target_driver_id',
+      fromJson: _optionalRoundedInt,
+      includeIfNull: false,
+    )
+    int? targetDriverId,
+    @JsonKey(includeFromJson: false, includeToJson: false)
+    String? idempotencyKey,
+  }) = _BookingSessionRequest;
 
-  Map<String, dynamic> toJson() => {
-    'pickup_latitude': pickupLatitude,
-    'pickup_longitude': pickupLongitude,
-    'pickup_name': pickupName,
-    'dropoff_latitude': dropoffLatitude,
-    'dropoff_longitude': dropoffLongitude,
-    'dropoff_name': dropoffName,
-    'distance_km': distanceKm,
-    'duration_minutes': durationMinutes,
-    'custom_fare': customFareAmount,
-    'passenger_note': passengerNote,
-    if (fareDiscount.applies) 'fare_discount': fareDiscount.wireValue,
-    'payment_method': paymentMethod.wireValue,
-    if (targetDriverId != null) 'target_driver_id': targetDriverId,
-  };
-
-  String encodePayload() => jsonEncode(toJson());
+  const BookingSessionRequest._();
 
   factory BookingSessionRequest.fromPayload(String rawPayload) {
     final decoded = jsonDecode(rawPayload);
@@ -82,23 +69,9 @@ class const BookingSessionRequest({
   }
 
   factory BookingSessionRequest.fromJson(Map<String, dynamic> json) =>
-      BookingSessionRequest(
-        pickupLatitude: SafeParse.toDouble(json['pickup_latitude']),
-        pickupLongitude: SafeParse.toDouble(json['pickup_longitude']),
-        pickupName: SafeParse.toStringValue(json['pickup_name']).trim(),
-        dropoffLatitude: SafeParse.toDouble(json['dropoff_latitude']),
-        dropoffLongitude: SafeParse.toDouble(json['dropoff_longitude']),
-        dropoffName: SafeParse.toStringValue(json['dropoff_name']).trim(),
-        distanceKm: SafeParse.toDouble(json['distance_km']),
-        durationMinutes: SafeParse.toDouble(json['duration_minutes']),
-        customFareAmount:
-            SafeParse.toNullableDouble(json['custom_fare'])?.round() ?? 0,
-        passengerNote: SafeParse.toStringValue(json['passenger_note']),
-        fareDiscount: FareDiscount.fromWire(json['fare_discount']),
-        paymentMethod: PaymentMethod.fromWire(json['payment_method']),
-        targetDriverId: SafeParse.toNullableDouble(json['target_driver_id'])
-            ?.round(),
-      );
+      _$BookingSessionRequestFromJson(json);
+
+  String encodePayload() => jsonEncode(toJson());
 
   RideCoordinates get pickupCoordinates => (pickupLatitude, pickupLongitude);
 
@@ -118,22 +91,18 @@ class const BookingSessionRequest({
       pickupName.trim().isNotEmpty &&
       dropoffName.trim().isNotEmpty &&
       customFare.isValid;
-
-  @override
-  List<Object?> get props => [
-    pickupLatitude,
-    pickupLongitude,
-    pickupName,
-    dropoffLatitude,
-    dropoffLongitude,
-    dropoffName,
-    distanceKm,
-    durationMinutes,
-    customFareAmount,
-    passengerNote,
-    fareDiscount,
-    paymentMethod,
-    targetDriverId,
-    idempotencyKey,
-  ];
 }
+
+String _text(Object? value) => SafeParse.toStringValue(value);
+
+String _trimmedText(Object? value) => _text(value).trim();
+
+int _fareAmount(Object? value) => _optionalRoundedInt(value) ?? 0;
+
+int? _optionalRoundedInt(Object? value) =>
+    SafeParse.toNullableDouble(value)?.round();
+
+String? _appliedDiscount(FareDiscount discount) =>
+    discount.applies ? discount.wireValue : null;
+
+String _paymentMethod(PaymentMethod method) => method.wireValue;

@@ -1,12 +1,13 @@
 import 'dart:developer' as dev;
 
 import 'package:bloc_concurrency/bloc_concurrency.dart';
-import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:maps/maps.dart';
 import 'package:material_ui/material_ui.dart'
     show Color, EdgeInsets, VoidCallback;
 
+part 'live_map_bloc.freezed.dart';
 part 'live_map_event.dart';
 part 'live_map_state.dart';
 

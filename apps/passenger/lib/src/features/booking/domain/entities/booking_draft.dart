@@ -1,17 +1,14 @@
-import 'package:equatable/equatable.dart';
+import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:maps/maps.dart';
 
-class const BookingDraft({
-  required this.destination,
-  this.pickupAddress,
-  this.tipAmount = 0,
-  this.notes = '',
-}) extends Equatable {
-  final Place destination;
-  final String? pickupAddress;
-  final int tipAmount;
-  final String notes;
+part 'booking_draft.freezed.dart';
 
-  @override
-  List<Object?> get props => [destination, pickupAddress, tipAmount, notes];
+@freezed
+abstract class BookingDraft with _$BookingDraft {
+  const factory BookingDraft({
+    required Place destination,
+    String? pickupAddress,
+    @Default(0) int tipAmount,
+    @Default('') String notes,
+  }) = _BookingDraft;
 }

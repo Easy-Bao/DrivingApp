@@ -1,32 +1,18 @@
-import 'package:equatable/equatable.dart';
+import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:maps/maps.dart';
 import 'package:passenger/src/features/booking/domain/entities/fare_discount.dart';
 
-class const BidSessionTrip({
-  required this.fare,
-  required this.destination,
-  required this.distance,
-  required this.duration,
-  this.pickupAddress,
-  this.passengerNote = '',
-  this.fareDiscount = FareDiscount.none,
-}) extends Equatable {
-  final double fare;
-  final Place destination;
-  final String distance;
-  final String duration;
-  final String? pickupAddress;
-  final String passengerNote;
-  final FareDiscount fareDiscount;
+part 'bid_session_trip.freezed.dart';
 
-  @override
-  List<Object?> get props => [
-    fare,
-    destination,
-    distance,
-    duration,
-    pickupAddress,
-    passengerNote,
-    fareDiscount,
-  ];
+@freezed
+abstract class BidSessionTrip with _$BidSessionTrip {
+  const factory BidSessionTrip({
+    required double fare,
+    required Place destination,
+    required String distance,
+    required String duration,
+    String? pickupAddress,
+    @Default('') String passengerNote,
+    @Default(FareDiscount.none) FareDiscount fareDiscount,
+  }) = _BidSessionTrip;
 }

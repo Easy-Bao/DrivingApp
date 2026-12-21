@@ -197,7 +197,7 @@ extension _BookingBlocDriverDiscovery on BookingBloc {
               drivers: List.unmodifiable(sorted),
               hasLoaded: true,
               isLoading: false,
-              clearErrorMessage: true,
+              errorMessage: null,
             ),
           );
           _scheduleNextNearbyDriverPoll(
@@ -217,7 +217,7 @@ extension _BookingBlocDriverDiscovery on BookingBloc {
             drivers: const [],
             hasLoaded: true,
             isLoading: false,
-            clearErrorMessage: true,
+            errorMessage: null,
           ),
         );
         if (_nearbyDriverTimeoutTimer == null &&
@@ -370,7 +370,7 @@ extension _BookingBlocDriverDiscovery on BookingBloc {
         driver: closestDriver,
         nearbyDrivers: nearbyDrivers,
         totalTrips: null,
-        reviewsDriverId: closestDriver.id,
+        reviewedDriverId: closestDriver.id,
         reviews: const [],
         isLoadingReviews: true,
         trip: event.trip,
@@ -397,9 +397,11 @@ extension _BookingBlocDriverDiscovery on BookingBloc {
           reviewsRequestGeneration == _reviewsRequestGeneration;
       emit(
         currentState.copyWith(
-          totalTrips: _totalTrips,
-          reviews: reviewsAreCurrent ? loadedReviews : null,
-          isLoadingReviews: reviewsAreCurrent ? false : null,
+          totalTrips: _totalTrips ?? currentState.totalTrips,
+          reviews: reviewsAreCurrent ? loadedReviews : currentState.reviews,
+          isLoadingReviews: reviewsAreCurrent
+              ? false
+              : currentState.isLoadingReviews,
         ),
       );
     }
@@ -443,7 +445,7 @@ extension _BookingBlocDriverDiscovery on BookingBloc {
     final requestGeneration = ++_reviewsRequestGeneration;
     emit(
       currentState.copyWith(
-        reviewsDriverId: driverId,
+        reviewedDriverId: driverId,
         reviews: const [],
         isLoadingReviews: true,
       ),

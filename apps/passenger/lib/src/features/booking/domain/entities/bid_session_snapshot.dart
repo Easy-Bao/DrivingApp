@@ -1,51 +1,58 @@
-import 'package:equatable/equatable.dart';
 import 'package:foundation/foundation.dart';
+import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:passenger/src/features/booking/domain/entities/fare_discount.dart';
 
-final class const BidSessionSnapshot({
-  required this.id,
-  this.bookingReference = '',
-  required this.status,
-  required this.expiresAt,
-  this.createdAt,
+part 'bid_session_snapshot.freezed.dart';
+part 'bid_session_snapshot.g.dart';
 
-  this.pickupLatitude,
-  this.pickupLongitude,
-  this.pickupName,
-  this.dropoffLatitude,
-  this.dropoffLongitude,
-  this.dropoffName,
-  this.distanceKm,
-  this.durationMinutes,
-  this.offeredFareAmount,
-  this.customFareAmount,
-  this.passengerNote = '',
-  this.fareDiscount = FareDiscount.none,
-  this.targetDriverId,
-  this.acceptedDriverId,
-  this.rideId,
-}) extends Equatable {
-  final String id;
-  final String bookingReference;
-  final String status;
-  final DateTime? expiresAt;
-  final DateTime? createdAt;
+@freezed
+abstract class BidSessionSnapshot with _$BidSessionSnapshot {
+  const factory BidSessionSnapshot({
+    @JsonKey(fromJson: _trimmedText) required String id,
+    @Default('')
+    @JsonKey(readValue: _readBookingReference, fromJson: _trimmedText)
+    String bookingReference,
+    @JsonKey(fromJson: _status) required String status,
+    @JsonKey(readValue: _readExpiresAt, fromJson: _utcTime)
+    required DateTime? expiresAt,
+    @JsonKey(readValue: _readCreatedAt, fromJson: _utcTime) DateTime? createdAt,
+    @JsonKey(readValue: _readPickupLatitude, fromJson: _nullableDouble)
+    double? pickupLatitude,
+    @JsonKey(readValue: _readPickupLongitude, fromJson: _nullableDouble)
+    double? pickupLongitude,
+    @JsonKey(readValue: _readPickupName, fromJson: _nullableString)
+    String? pickupName,
+    @JsonKey(readValue: _readDropoffLatitude, fromJson: _nullableDouble)
+    double? dropoffLatitude,
+    @JsonKey(readValue: _readDropoffLongitude, fromJson: _nullableDouble)
+    double? dropoffLongitude,
+    @JsonKey(readValue: _readDropoffName, fromJson: _nullableString)
+    String? dropoffName,
+    @JsonKey(readValue: _readDistanceKm, fromJson: _nullableDouble)
+    double? distanceKm,
+    @JsonKey(readValue: _readDurationMinutes, fromJson: _nullableDouble)
+    double? durationMinutes,
+    @JsonKey(readValue: _readOfferedFare, fromJson: _integer)
+    int? offeredFareAmount,
+    @JsonKey(readValue: _readCustomFare, fromJson: _integer)
+    int? customFareAmount,
+    @Default('')
+    @JsonKey(readValue: _readPassengerNote, fromJson: _trimmedText)
+    String passengerNote,
+    @Default(FareDiscount.none)
+    @JsonKey(readValue: _readFareDiscount, fromJson: FareDiscount.fromWire)
+    FareDiscount fareDiscount,
+    @JsonKey(readValue: _readTargetDriverId, fromJson: _nullableString)
+    String? targetDriverId,
+    @JsonKey(readValue: _readAcceptedDriverId, fromJson: _nullableString)
+    String? acceptedDriverId,
+    @JsonKey(readValue: _readRideId, fromJson: _nullableString) String? rideId,
+  }) = _BidSessionSnapshot;
 
-  final double? pickupLatitude;
-  final double? pickupLongitude;
-  final String? pickupName;
-  final double? dropoffLatitude;
-  final double? dropoffLongitude;
-  final String? dropoffName;
-  final double? distanceKm;
-  final double? durationMinutes;
-  final int? offeredFareAmount;
-  final int? customFareAmount;
-  final String passengerNote;
-  final FareDiscount fareDiscount;
-  final String? targetDriverId;
-  final String? acceptedDriverId;
-  final String? rideId;
+  const BidSessionSnapshot._();
+
+  factory BidSessionSnapshot.fromJson(Map<String, dynamic> json) =>
+      _$BidSessionSnapshotFromJson(json);
 
   bool get isDeclined => status.trim().toLowerCase() == 'declined';
   bool get isExpired {
@@ -63,87 +70,73 @@ final class const BidSessionSnapshot({
   bool get isAccepted => status.trim().toLowerCase() == 'accepted';
   bool get isCancelled =>
       const {'cancelled', 'canceled'}.contains(status.trim().toLowerCase());
-
-  @override
-  List<Object?> get props => [
-    id,
-    bookingReference,
-    status,
-    expiresAt,
-    createdAt,
-    pickupLatitude,
-    pickupLongitude,
-    pickupName,
-    dropoffLatitude,
-    dropoffLongitude,
-    dropoffName,
-    distanceKm,
-    durationMinutes,
-    offeredFareAmount,
-    customFareAmount,
-    passengerNote,
-    fareDiscount,
-    targetDriverId,
-    acceptedDriverId,
-    rideId,
-  ];
-
-  factory BidSessionSnapshot.fromJson(Map<String, dynamic> json) {
-    final expiresAtValue = _value(json, 'expires_at', 'expiresAt');
-    final createdAtValue = _value(json, 'created_at', 'createdAt');
-    return BidSessionSnapshot(
-      id: SafeParse.toStringValue(json['id']).trim(),
-      bookingReference: SafeParse.toStringValue(
-        json['booking_reference'] ?? json['bookingReference'],
-      ).trim(),
-      status: SafeParse.toStringValue(json['status']).trim().toLowerCase(),
-      expiresAt: DateTime.tryParse(expiresAtValue)?.toUtc(),
-      createdAt: DateTime.tryParse(createdAtValue)?.toUtc(),
-
-      pickupLatitude: SafeParse.toNullableDouble(
-        json['pickup_latitude'] ?? json['pickupLatitude'],
-      ),
-      pickupLongitude: SafeParse.toNullableDouble(
-        json['pickup_longitude'] ?? json['pickupLongitude'],
-      ),
-      pickupName: _nullableString(json['pickup_name'] ?? json['pickupName']),
-      dropoffLatitude: SafeParse.toNullableDouble(
-        json['dropoff_latitude'] ?? json['dropoffLatitude'],
-      ),
-      dropoffLongitude: SafeParse.toNullableDouble(
-        json['dropoff_longitude'] ?? json['dropoffLongitude'],
-      ),
-      dropoffName: _nullableString(json['dropoff_name'] ?? json['dropoffName']),
-      distanceKm: SafeParse.toNullableDouble(
-        json['distance_km'] ?? json['distanceKm'],
-      ),
-      durationMinutes: SafeParse.toNullableDouble(
-        json['duration_minutes'] ?? json['durationMinutes'],
-      ),
-      offeredFareAmount: _integer(json['offered_fare'] ?? json['offeredFare']),
-      customFareAmount: _integer(json['custom_fare'] ?? json['customFare']),
-      passengerNote: SafeParse.toStringValue(
-        json['passenger_note'] ?? json['passengerNote'],
-      ).trim(),
-      fareDiscount: FareDiscount.fromWire(
-        json['fare_discount'] ?? json['fareDiscount'],
-      ),
-      targetDriverId: _nullableString(
-        json['target_driver_id'] ?? json['targetDriverId'],
-      ),
-      acceptedDriverId: _nullableString(
-        json['accepted_driver_id'] ?? json['acceptedDriverId'],
-      ),
-      rideId: _nullableString(json['ride_id'] ?? json['rideId']),
-    );
-  }
 }
 
-String _value(Map<String, dynamic> json, String snakeCase, String camelCase) =>
-    SafeParse.toStringValue(json[snakeCase] ?? json[camelCase]).trim();
+Object? _readBookingReference(Map<dynamic, dynamic> json, String _) =>
+    json['booking_reference'] ?? json['bookingReference'];
+
+Object? _readExpiresAt(Map<dynamic, dynamic> json, String _) =>
+    json['expires_at'] ?? json['expiresAt'];
+
+Object? _readCreatedAt(Map<dynamic, dynamic> json, String _) =>
+    json['created_at'] ?? json['createdAt'];
+
+Object? _readPickupLatitude(Map<dynamic, dynamic> json, String _) =>
+    json['pickup_latitude'] ?? json['pickupLatitude'];
+
+Object? _readPickupLongitude(Map<dynamic, dynamic> json, String _) =>
+    json['pickup_longitude'] ?? json['pickupLongitude'];
+
+Object? _readPickupName(Map<dynamic, dynamic> json, String _) =>
+    json['pickup_name'] ?? json['pickupName'];
+
+Object? _readDropoffLatitude(Map<dynamic, dynamic> json, String _) =>
+    json['dropoff_latitude'] ?? json['dropoffLatitude'];
+
+Object? _readDropoffLongitude(Map<dynamic, dynamic> json, String _) =>
+    json['dropoff_longitude'] ?? json['dropoffLongitude'];
+
+Object? _readDropoffName(Map<dynamic, dynamic> json, String _) =>
+    json['dropoff_name'] ?? json['dropoffName'];
+
+Object? _readDistanceKm(Map<dynamic, dynamic> json, String _) =>
+    json['distance_km'] ?? json['distanceKm'];
+
+Object? _readDurationMinutes(Map<dynamic, dynamic> json, String _) =>
+    json['duration_minutes'] ?? json['durationMinutes'];
+
+Object? _readOfferedFare(Map<dynamic, dynamic> json, String _) =>
+    json['offered_fare'] ?? json['offeredFare'];
+
+Object? _readCustomFare(Map<dynamic, dynamic> json, String _) =>
+    json['custom_fare'] ?? json['customFare'];
+
+Object? _readPassengerNote(Map<dynamic, dynamic> json, String _) =>
+    json['passenger_note'] ?? json['passengerNote'];
+
+Object? _readFareDiscount(Map<dynamic, dynamic> json, String _) =>
+    json['fare_discount'] ?? json['fareDiscount'];
+
+Object? _readTargetDriverId(Map<dynamic, dynamic> json, String _) =>
+    json['target_driver_id'] ?? json['targetDriverId'];
+
+Object? _readAcceptedDriverId(Map<dynamic, dynamic> json, String _) =>
+    json['accepted_driver_id'] ?? json['acceptedDriverId'];
+
+Object? _readRideId(Map<dynamic, dynamic> json, String _) =>
+    json['ride_id'] ?? json['rideId'];
+
+String _trimmedText(Object? value) => SafeParse.toStringValue(value).trim();
+
+String _status(Object? value) => _trimmedText(value).toLowerCase();
+
+DateTime? _utcTime(Object? value) =>
+    DateTime.tryParse(_trimmedText(value))?.toUtc();
+
+double? _nullableDouble(Object? value) => SafeParse.toNullableDouble(value);
 
 String? _nullableString(Object? value) {
-  final normalized = SafeParse.toStringValue(value).trim();
+  final normalized = _trimmedText(value);
   return normalized.isEmpty ? null : normalized;
 }
 
