@@ -68,7 +68,7 @@ async function confirmSend() {
   <div class="space-y-6">
     <PageHeader
       title="Announcements"
-      description="Send a short notice to drivers, riders or everyone. It lands in their app inbox and as a phone notification."
+      description="Send a short notice to the app inboxes of drivers, riders, or everyone."
     />
 
     <ToastBanner :message="toastMessage" :tone="toastTone" @dismiss="dismissToast" />
@@ -215,7 +215,7 @@ async function confirmSend() {
       :submitting="sending"
       :close-on-confirm="false"
       title="Send Announcement"
-      :description="`“${tidyTitle(draft.title)}” goes to the app inbox of ${audienceRecipients(draft.audience)}, with a phone alert where notifications are on. It can't be taken back.`"
+      :description="`“${tidyTitle(draft.title)}” goes to the app inbox of ${audienceRecipients(draft.audience)}. It can't be taken back.`"
       tone="amber"
       confirm-label="Send Now"
       submitting-label="Sending…"
