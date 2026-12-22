@@ -21,7 +21,6 @@ func NewLostItemService(store LostItemStore) *LostItemService {
 	return &LostItemService{store: store}
 }
 
-// LostItemReports lists reports waiting on the driver first, then the newest answered ones.
 func (service *LostItemService) LostItemReports(ctx context.Context) ([]domain.LostItemReport, bool, error) {
 	if service == nil || service.store == nil {
 		return nil, false, fmt.Errorf("list lost item reports: %w", errStoreNotConfigured)

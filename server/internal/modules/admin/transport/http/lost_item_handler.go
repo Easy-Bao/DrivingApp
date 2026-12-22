@@ -25,6 +25,31 @@ type lostItemReportResponse struct {
 	Dropoff     string                `json:"dropoff"`
 }
 
+func newLostItemReportResponse(report domain.LostItemReport) lostItemReportResponse {
+	return lostItemReportResponse{
+		ID:          report.ID,
+		RideID:      report.RideID,
+		Reference:   report.Reference,
+		Description: report.Description,
+		Status:      report.Status,
+		DriverNote:  report.DriverNote,
+		ReportedAt:  report.ReportedAt.UTC(),
+		RespondedAt: optionalUTC(report.RespondedAt),
+		Rider:       *newParty(&report.Rider),
+		Driver:      *newParty(&report.Driver),
+		Pickup:      report.Pickup,
+		Dropoff:     report.Dropoff,
+	}
+}
+
+func optionalUTC(at *time.Time) *time.Time {
+	if at == nil {
+		return nil
+	}
+	utc := at.UTC()
+	return &utc
+}
+
 func (handler *Handler) LostItemReports(w http.ResponseWriter, r *http.Request) {
 	if handler == nil || handler.lostItems == nil {
 		response.Error(w, http.StatusInternalServerError, lostItemsUnavailable)
@@ -37,25 +62,7 @@ func (handler *Handler) LostItemReports(w http.ResponseWriter, r *http.Request) 
 	}
 	items := make([]lostItemReportResponse, 0, len(reports))
 	for _, report := range reports {
-		var respondedAt *time.Time
-		if report.RespondedAt != nil {
-			at := report.RespondedAt.UTC()
-			respondedAt = &at
-		}
-		items = append(items, lostItemReportResponse{
-			ID:          report.ID,
-			RideID:      report.RideID,
-			Reference:   report.Reference,
-			Description: report.Description,
-			Status:      report.Status,
-			DriverNote:  report.DriverNote,
-			ReportedAt:  report.ReportedAt.UTC(),
-			RespondedAt: respondedAt,
-			Rider:       *newParty(&report.Rider),
-			Driver:      *newParty(&report.Driver),
-			Pickup:      report.Pickup,
-			Dropoff:     report.Dropoff,
-		})
+		items = append(items, newLostItemReportResponse(report))
 	}
 	response.JSON(w, http.StatusOK, map[string]any{"items": items, "has_more": hasMore})
 }

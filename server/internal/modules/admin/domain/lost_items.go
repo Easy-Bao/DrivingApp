@@ -10,7 +10,6 @@ const (
 	LostItemNotFound LostItemStatus = "not_found"
 )
 
-// LostItemReport is a rider's report of something left in a driver's vehicle, with the driver's answer.
 type LostItemReport struct {
 	ID          int
 	RideID      int
