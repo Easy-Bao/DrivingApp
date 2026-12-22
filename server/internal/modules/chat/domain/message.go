@@ -17,9 +17,7 @@ var (
 
 type Message struct {
 	ID string
-	// ClientMessageID is the sender's own label for a message, so a resend
-	// after a lost acknowledgement stores and echoes the original instead of a
-	// second copy.
+	// ClientMessageID lets a sender retry without storing a second copy.
 	ClientMessageID string
 	ImageKey        string
 	Seen            bool

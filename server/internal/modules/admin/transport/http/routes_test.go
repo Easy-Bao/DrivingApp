@@ -87,7 +87,7 @@ func TestAdminRouterSeparatesReadAndCommandPoliciesAndDeduplicatesIdempotentAudi
 		t.Fatalf("audit entries after idempotent replay = %d, want 1 (%+v)", len(audit.entries), audit.entries)
 	}
 
-	// Third command within the window hits the Mutation=2 command limit, while reads stay on the Read=5 budget.
+	// Replays still count against the command limit; reads have a separate budget.
 	limited := send(http.MethodPost, api.V1Prefix+"/admin/drivers/12/suspend", `{"reason":"Review"}`, "")
 	if limited.Code != http.StatusTooManyRequests {
 		t.Fatalf("third command status = %d, want 429", limited.Code)

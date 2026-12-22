@@ -19,8 +19,7 @@ const (
 )
 
 type Hub struct {
-	// lifecycle orders Subscribe against Close so no subscription can be
-	// registered after Close has collected the ones to shut down.
+	// lifecycle stops new subscriptions and enqueues during shutdown.
 	lifecycle sync.RWMutex
 	closed    atomic.Bool
 	shards    [_topicShardCount]topicShard
@@ -341,7 +340,7 @@ func (hub *Hub) deliver(envelope event.Envelope) {
 }
 
 func (subscription *Subscription) deliver(envelope event.Envelope) bool {
-	// Serialize all sends on evictionMutex so no concurrent enqueue can steal capacity while eviction drains and refills events.
+	// Hold evictionMutex across drain and refill so concurrent sends cannot take the freed slots.
 	subscription.evictionMutex.Lock()
 	defer subscription.evictionMutex.Unlock()
 

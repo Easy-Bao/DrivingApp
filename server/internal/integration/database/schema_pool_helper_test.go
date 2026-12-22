@@ -28,6 +28,7 @@ func openIsolatedSchemaPool(t *testing.T, ctx context.Context, prefix string, sc
 	if err != nil {
 		t.Fatalf("open isolated schema pool: %v", err)
 	}
+	// Close the pool before openIsolatedSchemaConn drops the schema.
 	t.Cleanup(pool.Close)
 	return pool
 }

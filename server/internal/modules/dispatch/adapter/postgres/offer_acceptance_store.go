@@ -73,7 +73,7 @@ func (repository *Store) AcceptOffer(
 	if session.PassengerID != dbPassengerID {
 		return dispatchapp.OfferAcceptance{}, dispatchdomain.ErrUnauthorizedSession
 	}
-	// Read driver ID unlocked and lock the driver profile before pending offer rows to prevent deadlocks.
+	// Look up the driver without locking the offer: lock order is profile, then offer.
 	offerDriverID, err := transactionQueries.GetBidOfferDriverForAcceptance(
 		ctx,
 		databasepostgres.GetBidOfferDriverForAcceptanceParams{

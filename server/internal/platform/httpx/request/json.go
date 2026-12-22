@@ -9,6 +9,8 @@ import (
 
 const DefaultJSONBodyLimit int64 = 16 << 10
 
+// DecodeJSONV2 rejects unknown fields but matches field names case-insensitively.
+// A nonpositive maxBytes selects DefaultJSONBodyLimit.
 func DecodeJSONV2(writer http.ResponseWriter, request *http.Request, target any, maxBytes int64) error {
 	if request == nil || request.Body == nil {
 		return io.EOF

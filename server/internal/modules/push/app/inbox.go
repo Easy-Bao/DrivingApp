@@ -34,6 +34,8 @@ func NewInboxDelivery(outbox InboxOutbox, notifier Notifier) *InboxDelivery {
 	return &InboxDelivery{outbox: outbox, notifier: notifier, now: time.Now}
 }
 
+// DeliverPending claims a batch, skips stale entries, and counts notifications
+// handed to the notifier, not pushes confirmed by a device.
 func (delivery *InboxDelivery) DeliverPending(ctx context.Context) (int64, error) {
 	if delivery == nil || delivery.outbox == nil || delivery.notifier == nil {
 		return 0, errors.New("inbox push delivery is not configured")

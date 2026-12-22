@@ -33,9 +33,7 @@ type Service struct {
 	provider Provider
 	cache    Cache
 	logger   *slog.Logger
-	// flights lets concurrent cache misses for one key share a single
-	// provider call instead of each paying for it.
-	flights singleflight.Group
+	flights  singleflight.Group
 }
 
 type Option func(*Service)
@@ -367,9 +365,8 @@ func (service *Service) storeRoute(ctx context.Context, key string, route *domai
 	}
 }
 
-// shared runs load once for concurrent callers of the same key. The call is
-// detached from the first caller so its cancellation does not fail the
-// others; the provider bounds each request with its own timeout.
+// shared coalesces provider calls by cache key. Each caller can stop waiting
+// independently; the provider timeout bounds the shared request.
 func shared[T any](
 	ctx context.Context,
 	service *Service,
@@ -429,8 +426,6 @@ func routeCacheKey(origin, destination domain.Coordinates, options domain.RouteO
 	return builder.String()
 }
 
-// routeBetween returns a copy of a shared route labelled with the caller's
-// own endpoints.
 func routeBetween(route *domain.Route, origin, destination domain.Coordinates) *domain.Route {
 	cloned := cloneRoute(route)
 	if cloned != nil {

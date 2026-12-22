@@ -94,6 +94,8 @@ func (dispatcher *Dispatcher) NotifyResolved(message domain.Message, resolve Rec
 	})
 }
 
+// NotifyPrepared queues work without waiting for delivery. A worker prepares
+// the message; a full queue drops it.
 func (dispatcher *Dispatcher) NotifyPrepared(prepare MessagePreparer) {
 	if !dispatcher.Enabled() || prepare == nil {
 		return
@@ -110,6 +112,8 @@ func (dispatcher *Dispatcher) NotifyPrepared(prepare MessagePreparer) {
 	}
 }
 
+// Close stops accepting work and waits for queued deliveries. Canceling ctx
+// stops the wait, not the workers.
 func (dispatcher *Dispatcher) Close(ctx context.Context) error {
 	if dispatcher == nil {
 		return nil

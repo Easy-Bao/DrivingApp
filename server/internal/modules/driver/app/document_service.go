@@ -380,8 +380,7 @@ func (service *DocumentService) readContent(ctx context.Context, document domain
 	if document.SizeBytes > 0 && document.SizeBytes != int64(len(content)) {
 		return domain.Content{}, domain.ErrDocumentCorrupt
 	}
-	// The object store already checked this content against the checksum it
-	// recorded on upload, the same bytes this document row was hashed from.
+	// The object store verifies the upload checksum; this layer checks size and type.
 	document.ContentType = detectedType
 	document.SizeBytes = int64(len(content))
 	return domain.Content{Document: document, Bytes: content}, nil

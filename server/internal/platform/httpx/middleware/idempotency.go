@@ -25,12 +25,10 @@ type Idempotency struct {
 
 const _maxIdempotencyBodyBytes int64 = 10 << 20
 
-// Replayed responses live in the shared cache, so larger results are served
-// once and not stored.
+// Responses above this limit are sent but not cached for replay.
 const _maxIdempotentResponseBytes = 1 << 20
 
-// The lock only needs to outlive one request; the HTTP server stops writing
-// after fifteen seconds.
+// Keep the lock TTL longer than the normal HTTP write deadline.
 const _defaultIdempotencyLockTimeout = 20 * time.Second
 
 // Stored records are a JSON header line followed by the raw response body,
@@ -114,8 +112,7 @@ func (idempotency *Idempotency) Middleware(next http.Handler) http.Handler {
 		}
 		request.Body = io.NopCloser(bytes.NewReader(body))
 		fingerprint := requestFingerprint(request, body)
-		// The key is scoped to the caller only: reusing it on another route
-		// must reach the fingerprint check and be refused, not run again.
+		// Keep keys caller-scoped so the fingerprint rejects reuse across routes.
 		baseKey := "idempotency:" + authorizationScope(request) + ":" + idempotencyKey
 		resultKey := baseKey + ":result"
 		lockKey := baseKey + ":lock"
@@ -155,7 +152,7 @@ func (idempotency *Idempotency) Middleware(next http.Handler) http.Handler {
 			}
 		}()
 
-		// Re-check under the lock in case a concurrent request stored the result before acquisition.
+		// A concurrent request may have cached the result before we acquired the lock.
 		cached, err = idempotency.store.Get(request.Context(), resultKey)
 		if err != nil {
 			writeProtectionUnavailable(writer)
@@ -188,8 +185,7 @@ func (idempotency *Idempotency) Middleware(next http.Handler) http.Handler {
 			)
 			cancel()
 			if setErr != nil {
-				// The command already ran. Holding the lock until it expires
-				// turns a quick retry into a conflict instead of a second run.
+				// Keep the lock until expiry to prevent an immediate retry from rerunning the command.
 				keepLock = true
 				idempotency.log().WarnContext(
 					request.Context(),
@@ -260,7 +256,7 @@ func decodeIdempotentResponse(encoded []byte) (idempotentResponse, error) {
 	var response idempotentResponse
 	rest, ok := bytes.CutPrefix(encoded, _idempotentRecordPrefix)
 	if !ok {
-		// Records written before the raw body format expire within minutes.
+		// Accept unprefixed JSON records for compatibility with the legacy cache format.
 		err := json.Unmarshal(encoded, &response)
 		return response, err
 	}

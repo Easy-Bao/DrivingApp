@@ -76,6 +76,7 @@ func (repository *RefreshSessionRepository) FindActive(
 	return session, nil
 }
 
+// Rotate replaces the active session atomically and keeps it in the same family.
 func (repository *RefreshSessionRepository) Rotate(
 	ctx context.Context,
 	tokenHash string,

@@ -21,6 +21,7 @@ const (
 	_defaultResetAfter       = 30 * time.Second
 )
 
+// NonTripError marks an operation error that does not count against the breaker.
 type NonTripError struct {
 	Err error
 }

@@ -202,8 +202,7 @@ func buildApplicationModules(dependencies httpRouterDependencies) applicationMod
 	})
 
 	routingProvider := mapbox.NewRoutingProvider(config.MapboxAccessToken)
-	// Fare estimates go through the location service so they share its
-	// cache with the route the passenger app has just drawn.
+	// Fare estimates reuse the route cache warmed by passenger map requests.
 	locationService := placesapplication.NewService(
 		placesapplication.Dependencies{Provider: routingProvider},
 		placesapplication.WithCache(placesredis.NewCache(redisClient)),

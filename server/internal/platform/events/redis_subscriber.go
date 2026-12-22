@@ -39,7 +39,7 @@ type DistributedSubscriber struct {
 	recent          recentEventIDs
 }
 
-// TopicActive must not block; callers may invoke it while holding a lock.
+// TopicActive records local interest without waiting for Redis to subscribe.
 func (subscriber *DistributedSubscriber) TopicActive(topic string) {
 	subscriber.setInterest(topic, true)
 }

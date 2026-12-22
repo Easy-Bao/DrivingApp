@@ -80,12 +80,10 @@ func (limiter *RateLimiter) MiddlewareFor(routePolicy RoutePolicy) func(http.Han
 	}
 }
 
-// Carrier-grade NAT and shared Wi-Fi put many riders behind one address, so
-// signed-in routes apply only this coarse per-address ceiling before
-// authentication and enforce the real limit per account afterwards.
 const _addressCeilingMultiplier = 10
 
-// AddressCeilingFor bounds unauthenticated floods on a signed-in route.
+// AddressCeilingFor applies a coarse pre-authentication limit so accounts
+// behind shared IPs can still use their separate post-authentication quotas.
 func (limiter *RateLimiter) AddressCeilingFor(routePolicy RoutePolicy) func(http.Handler) http.Handler {
 	return limiter.keyedMiddlewareFor(routePolicy, "address-", _addressCeilingMultiplier, func(request *http.Request) string {
 		return RateLimitClientKey(ClientIPFromRequest(request))

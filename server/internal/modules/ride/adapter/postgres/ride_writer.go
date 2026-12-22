@@ -32,8 +32,6 @@ func (repository *RideRepository) CreateRide(ctx context.Context, value domain.R
 		return domain.Ride{}, err
 	}
 
-	// Share the passenger lock used by bid-session creation so the
-	// one-active-booking policy holds across both tables.
 	transaction, err := repository.pool.Begin(ctx)
 	if err != nil {
 		return domain.Ride{}, fmt.Errorf("begin create ride transaction: %w", err)
@@ -42,6 +40,7 @@ func (repository *RideRepository) CreateRide(ctx context.Context, value domain.R
 		platformdatabase.Rollback(ctx, transaction)
 	}()
 	transactionQueries := repository.queries.WithTx(transaction)
+	// Use the same passenger lock as bid-session creation to enforce one active booking across both tables.
 	if _, err := transactionQueries.LockUserForBidSession(ctx, passengerID); err != nil {
 		return domain.Ride{}, fmt.Errorf("lock passenger for ride creation: %w", err)
 	}

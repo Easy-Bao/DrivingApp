@@ -14,6 +14,8 @@ import (
 	"time"
 )
 
+// SaveAvatar commits the new avatar reference before removing the old object.
+// If the update fails before commit, it attempts to remove the new object instead.
 func (repository *ProfileRepository) SaveAvatar(
 	ctx context.Context,
 	userID int,

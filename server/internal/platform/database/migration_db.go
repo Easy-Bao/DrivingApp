@@ -12,10 +12,8 @@ import (
 	"github.com/jackc/pgx/v5/stdlib"
 )
 
-// A migration waiting on a busy table holds its place in the lock queue and
-// blocks every request behind it. Failing after a few seconds lets the deploy
-// be retried at a quieter moment instead; append lock_timeout to the database
-// URL to choose another limit.
+// Bound migration lock waits so a queued migration does not stall traffic
+// indefinitely. The database URL can override lock_timeout.
 const _defaultMigrationLockTimeout = "5s"
 
 func OpenPostgresMigrationDatabase(databaseURL string) (*sql.DB, error) {

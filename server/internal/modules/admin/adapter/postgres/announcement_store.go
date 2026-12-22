@@ -18,6 +18,8 @@ const announcementSentAction = "announcement.sent"
 
 var _ adminapp.AnnouncementStore = (*StatsReader)(nil)
 
+// SendAnnouncement commits inbox entries, send history, and the audit event together.
+// The recipient count measures queued inbox entries, not completed push deliveries.
 func (reader *StatsReader) SendAnnouncement(
 	ctx context.Context,
 	adminID int,

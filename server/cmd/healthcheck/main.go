@@ -1,6 +1,4 @@
-// Command healthcheck asks the API on this host whether it is ready. The
-// runtime image has no shell or HTTP client, so the container health check
-// runs this instead.
+// Command healthcheck probes API readiness without a shell or HTTP client in the runtime image.
 package main
 
 import (

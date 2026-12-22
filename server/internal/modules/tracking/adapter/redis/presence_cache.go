@@ -138,8 +138,7 @@ func (cache *DriverPresenceCache) IsOnline(ctx context.Context, driverID string)
 		if online {
 			value = "1"
 		}
-		// A toggle that lands while PostgreSQL is read is newer than the
-		// value read, so only fill a key that is still missing.
+		// Don't overwrite a presence update that arrived during the PostgreSQL read.
 		if err := cache.kv.SetNX(ctx, presenceKey(strconv.Itoa(parsedID)), value, min(cache.maxAge, _fallbackPresenceTTL)); err != nil {
 			cache.log().DebugContext(ctx, "populate driver presence cache failed", "error", err)
 		}

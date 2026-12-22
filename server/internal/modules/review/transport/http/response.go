@@ -104,7 +104,7 @@ func shortReviewerName(name string) string {
 	return parts[0] + " " + string(initial) + "."
 }
 
-// reviewDay omits time of day so a public review cannot be linked to a ride.
+// reviewDay exposes only the UTC date to limit correlation with ride times.
 func reviewDay(createdAt string) string {
 	for _, layout := range []string{time.RFC3339Nano, time.RFC3339} {
 		if parsed, err := time.Parse(layout, createdAt); err == nil {

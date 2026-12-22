@@ -138,8 +138,7 @@ func (store *Store) Messages(ctx context.Context, roomID string) ([]domain.Messa
 	return messages, nil
 }
 
-// MessagesBefore serves the newest page from the cache like Messages and
-// older pages from the database, which keeps the full history.
+// MessagesBefore can use the cache for the newest page; older pages read from PostgreSQL.
 func (store *Store) MessagesBefore(ctx context.Context, roomID, beforeID string, limit int) ([]domain.Message, error) {
 	if err := store.validate(); err != nil {
 		return nil, err
@@ -163,8 +162,7 @@ func (store *Store) UnreadSummary(ctx context.Context, roomID, readerID string, 
 	return store.durable.UnreadSummary(ctx, roomID, readerID, after)
 }
 
-// FindMessage reads one row by key; scanning the cached list would decode up
-// to a full room of messages for every read receipt and picture download.
+// FindMessage avoids decoding the cached room for single-message lookups.
 func (store *Store) FindMessage(ctx context.Context, roomID, messageID string) (domain.Message, bool, error) {
 	if err := store.validate(); err != nil {
 		return domain.Message{}, false, err
@@ -280,8 +278,7 @@ func (store *Store) MigrateLegacyRedisRooms(ctx context.Context) error {
 	return nil
 }
 
-// warmToken reports whether a database snapshot taken after this call may
-// be written to the cache.
+// warmToken captures the cache generation before the database snapshot is read.
 func (store *Store) warmToken(ctx context.Context, roomID string) (string, bool) {
 	if store.cache == nil {
 		return "", false

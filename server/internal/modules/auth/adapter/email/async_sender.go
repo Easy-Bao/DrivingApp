@@ -87,6 +87,7 @@ func NewAsyncSender(sender authports.OTPSender, options ...AsyncSenderOption) *A
 	return async
 }
 
+// Send queues a code for delivery. Success does not mean the mail was sent.
 func (async *AsyncSender) Send(ctx context.Context, recipient, code string) error {
 	if async == nil || async.sender == nil {
 		return ErrInvalidConfig
@@ -142,7 +143,7 @@ func (async *AsyncSender) work() {
 		err := async.sender.Send(ctx, queued.recipient, queued.code)
 		cancel()
 		if err != nil {
-			// The recipient is left out so addresses stay out of the logs.
+			// Do not add recipient addresses or codes to delivery logs.
 			async.logger.Warn("send verification code failed", "error", err)
 		}
 	}

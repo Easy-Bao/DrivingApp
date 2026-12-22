@@ -38,9 +38,8 @@ func (record driverLocationRecord) point() domain.DriverPoint {
 	}
 }
 
-// SweepExpired removes drivers whose locations expired. GEO members have no
-// TTL of their own, so this runs in the background rather than on every
-// nearby search; a lookup meanwhile drops members whose payload is gone.
+// SweepExpired removes expired GEO members in bounded background batches.
+// GEO members have no TTL; nearby lookups skip entries without a live payload.
 func (repository *DriverLocationStore) SweepExpired(ctx context.Context) (int64, error) {
 	removed, err := repository.cleanupExpiredDriversBounded(ctx)
 	return int64(removed), err

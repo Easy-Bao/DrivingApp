@@ -40,8 +40,7 @@ func (router *TrackingRouter) RegisterRoutes(mux chi.Router) {
 		)
 		protected.With(driverOnly).Get(api.V1Prefix+"/telemetry/passenger/{rideID}", router.handler.GetPassengerLocation)
 	})
-	// Nearby positions are a lookup, not a live stream; the telemetry
-	// allowance would let one account map every online driver every second.
+	// Apply read limits to nearby discovery to protect driver location privacy.
 	mux.With(
 		router.routeSecurity.Authenticated(middleware.RouteRead, middleware.RequireAuth(router.auth), passengerOnly)...,
 	).Get(api.V1Prefix+"/telemetry/location/nearby", router.handler.NearbyDrivers)

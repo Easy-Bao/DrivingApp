@@ -81,8 +81,7 @@ func recordPostgresPoolStats(
 		averageAcquireDuration = acquireDuration / time.Duration(acquireCount)
 	}
 
-	// Requests that had to wait for a free connection mean the pool is too
-	// small for the load, which production logs must show.
+	// Surface pool contention even when debug logging is disabled.
 	level := slog.LevelDebug
 	waited := current.emptyAcquireCount > previous.emptyAcquireCount ||
 		current.canceledAcquireCount > previous.canceledAcquireCount

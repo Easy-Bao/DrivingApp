@@ -12,6 +12,7 @@ import (
 
 var ErrCacheMiss = errors.New("cache miss")
 
+// GetJSON returns ErrCacheMiss only for a missing key, not a read or decode failure.
 func GetJSON[T any](ctx context.Context, client *redisclient.Client, key string) (T, error) {
 	var zero T
 	if client == nil {

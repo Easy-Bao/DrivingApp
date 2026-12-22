@@ -36,6 +36,7 @@ func TestDeleteAccountClearsDetailsAndFreesTheEmailInPostgres(test *testing.T) {
 	if err != nil {
 		test.Fatal("open test database pool")
 	}
+	// Cleanups run in reverse order, so account cleanup can still use the pool.
 	test.Cleanup(pool.Close)
 	users, err := authpostgres.NewUserRepository(pool)
 	if err != nil {

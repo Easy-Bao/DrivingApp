@@ -304,6 +304,7 @@ func (application *Application) Run(ctx context.Context) error {
 		ctx = context.Background()
 	}
 	applicationLogger := application.log()
+	// Keep event delivery running until HTTP and WebSocket shutdown completes.
 	subscriberContext, stopSubscriber := context.WithCancel(context.WithoutCancel(ctx))
 	subscriberDone := make(chan error, 1)
 	go func() {

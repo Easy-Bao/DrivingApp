@@ -53,6 +53,7 @@ func NewMemoryProjection() *MemoryProjection {
 	}
 }
 
+// ResetAfterEventGap discards assignments that may have missed lifecycle events.
 func (projection *MemoryProjection) ResetAfterEventGap() {
 	if projection == nil {
 		return
@@ -121,6 +122,8 @@ func (projection *MemoryProjection) ForDriver(
 	return values, err
 }
 
+// ForDriverCached distinguishes a known-empty result from a cache miss.
+// A stale assignment invalidates the whole driver result, not just that ride.
 func (projection *MemoryProjection) ForDriverCached(
 	_ context.Context,
 	driverID string,

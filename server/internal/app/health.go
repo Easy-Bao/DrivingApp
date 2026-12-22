@@ -42,8 +42,7 @@ func registerHealthRoutesWithSubscriber(
 		logger = slog.Default()
 	}
 	health := security.Middleware(middleware.RouteHealth)
-	// Liveness answers from the process alone: a database or cache blip must
-	// not make an orchestrator restart an otherwise healthy server.
+	// Dependency outages affect readiness, not whether the process should restart.
 	liveness := func(writer http.ResponseWriter, _ *http.Request) {
 		response.JSON(writer, http.StatusOK, map[string]string{
 			"status":  "ok",
@@ -104,8 +103,7 @@ func readinessChecks(
 	return checks
 }
 
-// failedReadinessChecks runs every check at once so one slow dependency
-// cannot use up the time budget of the others.
+// failedReadinessChecks starts all probes before waiting on any one dependency.
 func failedReadinessChecks(ctx context.Context, checks []readinessCheck) []string {
 	failures := make([]bool, len(checks))
 	var group sync.WaitGroup

@@ -79,8 +79,7 @@ func NewObjectStore(ctx context.Context, pool *pgxpool.Pool, config Config) (*Ob
 	return store, nil
 }
 
-// The SDK waits half a minute to connect and a minute for response headers;
-// a stalled object store would hold request goroutines that long.
+// Shorten the SDK's transport timeouts so a stalled store does not tie up handlers.
 func objectStoreTransport(secure bool) (*http.Transport, error) {
 	transport, err := miniosdk.DefaultTransport(secure)
 	if err != nil {
@@ -430,8 +429,6 @@ func (store *ObjectStore) readMinIO(ctx context.Context, key string, expectedSiz
 	}
 	defer object.Close()
 
-	// Reading exactly the recorded size and then probing for one more byte
-	// checks the length without a separate metadata request.
 	if expectedSize <= 0 || expectedSize > MaxObjectBytes {
 		return nil, errors.New("MinIO object has an invalid size")
 	}
@@ -442,6 +439,7 @@ func (store *ObjectStore) readMinIO(ctx context.Context, key string, expectedSiz
 		}
 		return nil, fmt.Errorf("read MinIO object: %w", err)
 	}
+	// Check for trailing data without a separate metadata request.
 	var extra [1]byte
 	if n, err := object.Read(extra[:]); n > 0 || (err != nil && !errors.Is(err, io.EOF)) {
 		if n > 0 {
@@ -519,10 +517,8 @@ const (
 	_orphanReportedFailures = 5
 )
 
-// SweepOrphans removes objects that no avatar, driver document or chat
-// message has referenced for a day. Uploads store the object before the row
-// that points at it, so a crash or failed cleanup between the two would
-// otherwise keep the object forever.
+// SweepOrphans removes unreferenced objects older than the upload grace period.
+// The grace period gives new uploads time to create their referencing rows.
 func (store *ObjectStore) SweepOrphans(ctx context.Context) (int64, error) {
 	if err := store.validate(); err != nil {
 		return 0, err
@@ -548,7 +544,6 @@ func (store *ObjectStore) SweepOrphans(ctx context.Context) (int64, error) {
 				if ctxErr := ctx.Err(); ctxErr != nil {
 					return removed, ctxErr
 				}
-				// One object that cannot be removed must not stall the rest.
 				if len(failures) < _orphanReportedFailures {
 					failures = append(failures, err)
 				}
@@ -565,8 +560,7 @@ func (store *ObjectStore) SweepOrphans(ctx context.Context) (int64, error) {
 	return removed, errors.Join(failures...)
 }
 
-// deleteOrphan commits the metadata deletion only after the object is gone,
-// so a failed object delete leaves the row for the next sweep to retry.
+// deleteOrphan preserves metadata if object removal fails so the next sweep can retry.
 func (store *ObjectStore) deleteOrphan(ctx context.Context, id int64, cutoff pgtype.Timestamptz) (bool, error) {
 	tx, err := store.pool.Begin(ctx)
 	if err != nil {

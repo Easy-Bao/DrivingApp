@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+// ApplyEntry requires transaction-bound queries so the balance lock covers the ledger write.
 func ApplyEntry(
 	ctx context.Context,
 	queries *databasepostgres.Queries,

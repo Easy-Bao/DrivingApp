@@ -72,15 +72,12 @@ type RoomStore interface {
 	IsLocked(ctx context.Context, roomID string) (bool, error)
 }
 
-// MessagePager is implemented by stores that can read one page of history
-// without loading the whole room.
 type MessagePager interface {
 	MessagesBefore(ctx context.Context, roomID, beforeID string, limit int) ([]domain.Message, error)
 }
 
-// UnreadCounter is implemented by stores that can count unread messages
-// without loading their bodies. Only messages created after both the reader's
-// receipt and after count; a zero after adds no bound.
+// UnreadCounter counts messages newer than the reader's receipt and, when
+// nonzero, the supplied cutoff.
 type UnreadCounter interface {
 	UnreadSummary(ctx context.Context, roomID, readerID string, after time.Time) (domain.UnreadSummary, error)
 }

@@ -49,6 +49,7 @@ func openIsolatedSchemaConn(
 
 	var connection *pgx.Conn
 	t.Cleanup(func() {
+		// Schema cleanup must still run if the test context has expired.
 		cleanupContext, cleanupCancel := context.WithTimeout(context.Background(), 5*time.Second)
 		defer cleanupCancel()
 		if connection != nil {

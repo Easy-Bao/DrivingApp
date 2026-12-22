@@ -110,8 +110,6 @@ func (service *Service) roomLocked(ctx context.Context, roomID string) (bool, er
 	return service.history.IsLocked(ctx, roomID)
 }
 
-// relay returns the stored message, which is the earlier copy when the sender
-// repeats a client message ID.
 func (service *Service) relay(ctx context.Context, message domain.Message) (domain.Message, error) {
 	invalidRoomID := !validRoomID(message.RoomID)
 	invalidSenderID := !validParticipantID(message.SenderID)
@@ -133,7 +131,7 @@ func (service *Service) relay(ctx context.Context, message domain.Message) (doma
 			return domain.Message{}, fmt.Errorf("find resent chat message: %w", err)
 		}
 		if found {
-			// The sender missed the first echo, so it hears it again.
+			// Re-echo the stored message in case the original acknowledgement was lost.
 			service.publishRealtimeMessageWithParticipants(ctx, existing, assignment.PassengerID, assignment.DriverID)
 			return existing, nil
 		}
@@ -145,8 +143,7 @@ func (service *Service) relay(ctx context.Context, message domain.Message) (doma
 	if message.CreatedAt == "" || err != nil {
 		createdAt = time.Now()
 	}
-	// The database keeps microseconds; cached copies and read receipts must
-	// carry the same instant or the newest message never reads as seen.
+	// Match database precision so cached timestamps agree with read receipts.
 	message.CreatedAt = createdAt.UTC().Truncate(time.Microsecond).Format(time.RFC3339Nano)
 	passengerID, driverID, err := service.history.AppendWithParticipants(ctx, message)
 	if err != nil {

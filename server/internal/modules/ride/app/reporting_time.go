@@ -41,6 +41,7 @@ func (service *Service) reportingDayBounds(now time.Time) (time.Time, time.Time)
 	return start.UTC(), start.AddDate(0, 0, 1).UTC()
 }
 
+// reportingWeekBounds computes Monday-to-Monday bounds in the reporting time zone, then returns them in UTC.
 func (service *Service) reportingWeekBounds(now time.Time) (time.Time, time.Time) {
 	location := service.reportingLocationOrDefault()
 	localNow := now.In(location)

@@ -269,9 +269,9 @@ func (repository *DriverLocationStore) Nearby(
 	timings := newNearbyLookupTimings(ctx, logger)
 	defer timings.log()
 
-	// GeoSearchLocation expects a nested RESP3 response, but Redis/Valkey returns
-	// a flat member list when coordinates are omitted; keep GeoSearch.
 	geoSearchStartedAt := timings.start()
+	// GEOSEARCH returns a flat RESP3 member list without coordinates;
+	// GeoSearchLocation expects nested results.
 	locationIDs, err := repository.client.GeoSearch(ctx, _driverLocationsKey, &redis.GeoSearchQuery{
 		Longitude:  longitude,
 		Latitude:   latitude,
@@ -336,14 +336,13 @@ func (repository *DriverLocationStore) Nearby(
 	timings.validCount = len(result)
 	timings.staleCount = len(staleLocations)
 	if len(staleLocations) > 0 {
-		// Expired or corrupt payloads leave geo members behind; guard removals
-		// against concurrent refreshes in Lua so a fresh write is never wiped.
 		staleCleanupStartedAt := timings.start()
 		args := make([]any, 0, 2+len(staleLocations)*2)
 		args = append(args, _driverLocationKeyPrefix, _driverLocationObservedAtPrefix)
 		for _, candidate := range staleLocations {
 			args = append(args, candidate.driverID, candidate.expectedPayload)
 		}
+		// Remove stale GEO entries only if the payload still matches the lookup snapshot.
 		if _, err := _removeStaleDriverLocationsScript.Run(
 			ctx,
 			repository.client,
