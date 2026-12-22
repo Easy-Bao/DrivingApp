@@ -33,16 +33,15 @@ class const IncomingRequestTripFactsRow({super.key, required this.facts})
     final divider = VerticalDivider(
       width: 1,
       thickness: 1,
-      color: colorScheme.outlineVariant.withValues(alpha: 0.7),
+      color: colorScheme.outlineVariant,
     );
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: colorScheme.surfaceContainerLowest,
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(color: colorScheme.outlineVariant),
+        color: colorScheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(AppRadius.lg),
       ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
         child: IntrinsicHeight(
           child: Row(
             children: [
@@ -80,7 +79,7 @@ class const _TripFact({required this.label, required this.value})
               label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: textStyles.labelSmall?.copyWith(
+              style: textStyles.bodySmall?.copyWith(
                 color: colorScheme.onSurfaceVariant,
               ),
             ),
@@ -90,7 +89,7 @@ class const _TripFact({required this.label, required this.value})
               child: Text(
                 value,
                 maxLines: 1,
-                style: textStyles.titleMedium?.tabular.copyWith(
+                style: textStyles.titleLarge?.tabular.copyWith(
                   color: colorScheme.onSurface,
                 ),
               ),
@@ -112,7 +111,7 @@ class const IncomingRequestDiscountNotice({super.key, required this.discount})
     return DecoratedBox(
       decoration: BoxDecoration(
         color: semanticColors.warningContainer,
-        borderRadius: BorderRadius.circular(AppRadius.pill),
+        borderRadius: BorderRadius.circular(AppRadius.sm),
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(

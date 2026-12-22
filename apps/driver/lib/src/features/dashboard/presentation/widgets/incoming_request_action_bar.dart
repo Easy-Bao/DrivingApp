@@ -31,18 +31,17 @@ class const IncomingRequestActionBar({
     final textStyles = context.textStyles;
     final secondaryStyle = AppQuietInteraction.outlinedButtonStyle(context)
         .copyWith(
-          backgroundColor: const WidgetStatePropertyAll(Colors.transparent),
+          backgroundColor: WidgetStatePropertyAll(
+            colorScheme.surfaceContainerHighest,
+          ),
+          side: const WidgetStatePropertyAll(BorderSide.none),
         );
     final motion = AppMotion.resolveDuration(context, AppMotion.fast);
 
     return DecoratedBox(
       decoration: BoxDecoration(
         color: context.canvasColor,
-        border: Border(
-          top: BorderSide(
-            color: colorScheme.outlineVariant.withValues(alpha: 0.7),
-          ),
-        ),
+        border: Border(top: BorderSide(color: colorScheme.outlineVariant)),
       ),
       child: Padding(
         padding: EdgeInsets.fromLTRB(

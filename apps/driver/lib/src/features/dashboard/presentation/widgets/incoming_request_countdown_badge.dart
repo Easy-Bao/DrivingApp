@@ -36,33 +36,30 @@ class const IncomingRequestCountdownBadge({
             duration: AppMotion.resolveDuration(context, AppMotion.fast),
             curve: AppMotion.easeOut,
             padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.sm + 2,
-              vertical: AppSpacing.xs,
+              horizontal: AppSpacing.md,
+              vertical: AppSpacing.sm,
             ),
             decoration: BoxDecoration(
-              color: colorScheme.surfaceContainerLowest,
-              borderRadius: BorderRadius.circular(AppRadius.pill),
-              border: Border.all(
-                color: isUrgent
-                    ? colorScheme.error.withValues(alpha: 0.45)
-                    : colorScheme.outlineVariant,
-              ),
+              color: isUrgent
+                  ? colorScheme.error
+                  : colorScheme.surfaceContainerHighest,
+              borderRadius: BorderRadius.circular(AppRadius.md),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 AppIcon(
                   AppIcons.clock,
-                  size: 13,
-                  color: isUrgent
-                      ? colorScheme.error
-                      : colorScheme.onSurfaceVariant,
+                  size: 18,
+                  color: isUrgent ? colorScheme.onError : colorScheme.onSurface,
                 ),
                 const SizedBox(width: AppSpacing.xs),
                 Text(
                   '${seconds}s',
-                  style: textStyles.labelSmall?.tabular.copyWith(
-                    color: isUrgent ? colorScheme.error : colorScheme.onSurface,
+                  style: textStyles.titleMedium?.tabular.copyWith(
+                    color: isUrgent
+                        ? colorScheme.onError
+                        : colorScheme.onSurface,
                   ),
                 ),
               ],
@@ -112,11 +109,11 @@ class const IncomingRequestTimeBar({
             ),
             builder: (context, value, _) => LinearProgressIndicator(
               value: value,
-              minHeight: 3,
+              minHeight: 4,
               backgroundColor: colorScheme.outlineVariant.withValues(
                 alpha: 0.5,
               ),
-              color: isUrgent ? colorScheme.error : colorScheme.onSurface,
+              color: isUrgent ? colorScheme.error : AppPalette.amber,
             ),
           );
         },

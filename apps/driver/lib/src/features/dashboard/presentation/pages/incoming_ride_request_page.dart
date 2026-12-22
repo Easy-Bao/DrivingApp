@@ -206,7 +206,7 @@ class _IncomingRideRequestPageState extends State<IncomingRideRequestPage> {
       final hairline = Divider(
         height: 1,
         thickness: 1,
-        color: colorScheme.outlineVariant.withValues(alpha: 0.7),
+        color: colorScheme.outlineVariant,
       );
 
       return PopScope(
@@ -243,7 +243,7 @@ class _IncomingRideRequestPageState extends State<IncomingRideRequestPage> {
                                     isDirect
                                         ? 'Request for you'
                                         : 'New ride request',
-                                    style: textStyles.titleMedium?.copyWith(
+                                    style: textStyles.titleLarge?.copyWith(
                                       color: colorScheme.onSurface,
                                     ),
                                   ),
@@ -278,7 +278,7 @@ class _IncomingRideRequestPageState extends State<IncomingRideRequestPage> {
                               children: [
                                 Text(
                                   'Fare',
-                                  style: textStyles.labelMedium?.copyWith(
+                                  style: textStyles.bodyMedium?.copyWith(
                                     color: colorScheme.onSurfaceVariant,
                                   ),
                                 ),
@@ -292,7 +292,7 @@ class _IncomingRideRequestPageState extends State<IncomingRideRequestPage> {
                                         : formatPesoAmount(fare),
                                     style: textStyles.displayLarge?.tabular
                                         .copyWith(
-                                          fontSize: 40,
+                                          fontSize: 48,
                                           letterSpacing: -1.4,
                                           color: colorScheme.onSurface,
                                         ),
@@ -311,9 +311,7 @@ class _IncomingRideRequestPageState extends State<IncomingRideRequestPage> {
                                   const SizedBox(height: AppSpacing.xl),
                                   IncomingRequestTripFactsRow(facts: facts),
                                 ],
-                                const SizedBox(height: AppSpacing.xl),
-                                hairline,
-                                const SizedBox(height: AppSpacing.xl),
+                                const SizedBox(height: AppSpacing.xxl),
                                 const AppSectionHeader('Route'),
                                 const SizedBox(height: AppSpacing.md),
                                 CompactRouteTimeline(
@@ -326,33 +324,26 @@ class _IncomingRideRequestPageState extends State<IncomingRideRequestPage> {
                                 ),
                                 if (valueAsString(bid?['passenger_note'])
                                     case final String note) ...[
-                                  const SizedBox(height: AppSpacing.xl),
-                                  hairline,
-                                  const SizedBox(height: AppSpacing.xl),
-                                  Text(
-                                    'Passenger note',
-                                    style: textStyles.labelMedium?.copyWith(
-                                      color: colorScheme.onSurfaceVariant,
-                                    ),
-                                  ),
-                                  const SizedBox(height: AppSpacing.sm),
-                                  Container(
-                                    padding: const EdgeInsets.only(
-                                      left: AppSpacing.md,
-                                    ),
+                                  const SizedBox(height: AppSpacing.xxl),
+                                  const AppSectionHeader('Passenger note'),
+                                  const SizedBox(height: AppSpacing.md),
+                                  DecoratedBox(
                                     decoration: BoxDecoration(
-                                      border: Border(
-                                        left: BorderSide(
-                                          color: colorScheme.outlineVariant,
-                                          width: 2,
-                                        ),
+                                      color:
+                                          colorScheme.surfaceContainerHighest,
+                                      borderRadius: BorderRadius.circular(
+                                        AppRadius.lg,
                                       ),
                                     ),
-                                    child: Text(
-                                      note,
-                                      style: textStyles.bodyMedium?.copyWith(
-                                        color: colorScheme.onSurface,
-                                        height: 1.45,
+                                    child: Padding(
+                                      padding: const EdgeInsets.all(
+                                        AppSpacing.lg,
+                                      ),
+                                      child: Text(
+                                        note,
+                                        style: textStyles.bodyLarge?.copyWith(
+                                          color: colorScheme.onSurface,
+                                        ),
                                       ),
                                     ),
                                   ),
