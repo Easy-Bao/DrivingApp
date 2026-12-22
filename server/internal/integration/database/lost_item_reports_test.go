@@ -4,7 +4,6 @@ package database_test
 
 import (
 	"context"
-	"os"
 	"testing"
 	"time"
 
@@ -22,15 +21,7 @@ CREATE TABLE bid_sessions (id integer PRIMARY KEY, booking_reference text, UNIQU
 INSERT INTO users VALUES (1,'Rider A','+639170000001'),(2,'Driver A','+639170000002'),(3,NULL,'+639170000003');`); err != nil {
 		t.Fatal(err)
 	}
-	for _, name := range []string{"booking_references", "rides", "lost_item_reports"} {
-		ddl, err := os.ReadFile("../../../db/schema/" + name + ".sql")
-		if err != nil {
-			t.Fatal(err)
-		}
-		if _, err := conn.Exec(ctx, string(ddl)); err != nil {
-			t.Fatalf("create %s: %v", name, err)
-		}
-	}
+	createSchemaTables(t, ctx, conn, "booking_references", "rides", "lost_item_reports")
 	if _, err := conn.Exec(ctx, `
 INSERT INTO rides(id,passenger_id,driver_id,status,fare_amount,created_at,pickup_name,dropoff_name)
 SELECT id,CASE WHEN id = 3 THEN 3 ELSE 1 END,2,'completed',1000,'2026-12-20 10:00:00+00','Plaza','Port' FROM generate_series(1,3) id;

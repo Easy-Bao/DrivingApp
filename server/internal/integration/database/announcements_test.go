@@ -4,7 +4,6 @@ package database_test
 
 import (
 	"context"
-	"os"
 	"testing"
 	"time"
 
@@ -13,36 +12,19 @@ import (
 )
 
 func TestAnnouncementsReachOnlyActiveAccountsInTheAudience(t *testing.T) {
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
 	defer cancel()
 
 	connection := openIsolatedSchemaConn(t, ctx, "announcements_it")
-	usersTable, err := os.ReadFile("../../../db/schema/users.sql")
-	if err != nil {
-		t.Fatalf("read users schema: %v", err)
-	}
-	announcementsTable, err := os.ReadFile("../../../db/schema/announcements.sql")
-	if err != nil {
-		t.Fatalf("read announcements schema: %v", err)
-	}
-	if _, err := connection.Exec(ctx, string(usersTable)+`
-CREATE TABLE notifications (
-    id serial PRIMARY KEY,
-    user_id integer NOT NULL REFERENCES users (id),
-    type text NOT NULL DEFAULT 'general',
-    title text NOT NULL,
-    body text NOT NULL,
-    is_read boolean NOT NULL DEFAULT false,
-    created_at timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    pushed_at timestamptz
-);
+	createSchemaTables(t, ctx, connection, "users", "notifications", "announcements")
+	if _, err := connection.Exec(ctx, `
 INSERT INTO users (id, name, phone, email, password_hash, role, account_status) VALUES
     (1, 'Ops Admin', '+639170000001', 'ops@example.test', 'h', 'admin', 'active'),
     (2, 'Driver A', '+639170000002', 'a@example.test', 'h', 'driver', 'active'),
     (3, 'Driver B', '+639170000003', 'b@example.test', 'h', 'driver', 'suspended'),
     (4, 'Rider A', '+639170000004', 'c@example.test', 'h', 'passenger', 'active'),
-    (5, 'Rider B', '+639170000005', 'd@example.test', 'h', 'passenger', 'deleted');`+string(announcementsTable)); err != nil {
-		t.Fatalf("create announcement schema: %v", err)
+    (5, 'Rider B', '+639170000005', 'd@example.test', 'h', 'passenger', 'deleted');`); err != nil {
+		t.Fatalf("seed announcement accounts: %v", err)
 	}
 	queries := databasepostgres.New(connection)
 

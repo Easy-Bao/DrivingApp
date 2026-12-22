@@ -7,10 +7,10 @@ import (
 	"os"
 	"testing"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-// openIsolatedSchemaPool is openIsolatedSchemaConn for stores that need a pool; it creates the named schema files first.
 func openIsolatedSchemaPool(t *testing.T, ctx context.Context, prefix string, schemaFiles ...string) *pgxpool.Pool {
 	t.Helper()
 	conn := openIsolatedSchemaConn(t, ctx, prefix)
@@ -18,15 +18,7 @@ func openIsolatedSchemaPool(t *testing.T, ctx context.Context, prefix string, sc
 	if err := conn.QueryRow(ctx, "SELECT current_schema()").Scan(&schemaName); err != nil {
 		t.Fatalf("read isolated schema name: %v", err)
 	}
-	for _, name := range schemaFiles {
-		ddl, err := os.ReadFile("../../../db/schema/" + name + ".sql")
-		if err != nil {
-			t.Fatal(err)
-		}
-		if _, err := conn.Exec(ctx, string(ddl)); err != nil {
-			t.Fatalf("create %s: %v", name, err)
-		}
-	}
+	createSchemaTables(t, ctx, conn, schemaFiles...)
 	config, err := pgxpool.ParseConfig(requireIntegrationDatabaseURL(t))
 	if err != nil {
 		t.Fatalf("parse test PostgreSQL pool config: %v", err)
@@ -38,4 +30,17 @@ func openIsolatedSchemaPool(t *testing.T, ctx context.Context, prefix string, sc
 	}
 	t.Cleanup(pool.Close)
 	return pool
+}
+
+func createSchemaTables(t *testing.T, ctx context.Context, conn *pgx.Conn, schemaFiles ...string) {
+	t.Helper()
+	for _, name := range schemaFiles {
+		ddl, err := os.ReadFile("../../../db/schema/" + name + ".sql")
+		if err != nil {
+			t.Fatalf("read %s schema: %v", name, err)
+		}
+		if _, err := conn.Exec(ctx, string(ddl)); err != nil {
+			t.Fatalf("create %s: %v", name, err)
+		}
+	}
 }
