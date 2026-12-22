@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:design_system/design_system.dart';
 import 'package:driver/src/features/credits/credits_routes.dart';
-import 'package:driver/src/features/credits/domain/entities/credit_entry.dart';
 import 'package:driver/src/features/credits/domain/entities/credit_summary.dart';
 import 'package:driver/src/features/credits/domain/entities/credit_top_up.dart';
 import 'package:driver/src/features/credits/presentation/bloc/credits_cubit.dart';
@@ -159,7 +158,6 @@ class const CreditsPage({super.key, this.onBack, this.onTopUp})
           decoration: BoxDecoration(
             color: semantic.warningContainer,
             borderRadius: BorderRadius.circular(AppRadius.md),
-            border: Border.all(color: semantic.warning.withValues(alpha: 0.3)),
           ),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -193,56 +191,27 @@ class const CreditsPage({super.key, this.onBack, this.onTopUp})
           trailing: pendingCount > 0 ? '$pendingCount under review' : null,
         ),
         const SizedBox(height: AppSpacing.sm),
-        AppSurfaceCard(
-          color: colorScheme.surfaceContainerLowest,
-          padding: EdgeInsets.zero,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (final (index, topUp) in state.topUps.indexed) ...[
-                if (index > 0)
-                  Divider(
-                    height: 1,
-                    indent: AppSpacing.lg,
-                    endIndent: AppSpacing.lg,
-                    color: colorScheme.outlineVariant,
-                  ),
-                CreditTopUpTile(
-                  key: ValueKey<String>(topUp.reference),
-                  topUp: topUp,
-                ),
-              ],
-            ],
-          ),
-        ),
+        for (final (index, topUp) in state.topUps.indexed) ...[
+          if (index > 0) const Divider(height: 1, indent: 60),
+          CreditTopUpTile(key: ValueKey<String>(topUp.reference), topUp: topUp),
+        ],
       ],
       const SizedBox(height: AppSpacing.xxl),
       const CreditSectionTitle('History'),
       const SizedBox(height: AppSpacing.sm),
       if (state.entries.isEmpty)
-        AppSurfaceCard(
-          color: colorScheme.surfaceContainerLowest,
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.lg,
-            vertical: AppSpacing.xl,
-          ),
-          child: const AppEmptyView(
-            icon: AppIcons.receipt,
-            title: 'No credit activity yet',
-            message:
-                'Booking fees, approved top ups, and refunds will appear here.',
-            padding: EdgeInsets.zero,
-          ),
+        const AppEmptyView(
+          icon: AppIcons.receipt,
+          title: 'No credit activity yet',
+          message:
+              'Booking fees, approved top ups, and refunds will appear here.',
+          padding: EdgeInsets.symmetric(vertical: AppSpacing.xl),
         )
       else
-        AppSurfaceCard(
-          color: colorScheme.surfaceContainerLowest,
-          padding: EdgeInsets.zero,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: _buildEntries(context, state.entries).toList(),
-          ),
-        ),
+        for (final (index, entry) in state.entries.indexed) ...[
+          if (index > 0) const Divider(height: 1, indent: 60),
+          CreditEntryTile(key: ValueKey<int>(entry.id), entry: entry),
+        ],
       if (state.isLoadingMore)
         const Padding(
           padding: EdgeInsets.symmetric(vertical: AppSpacing.lg),
@@ -270,23 +239,5 @@ class const CreditsPage({super.key, this.onBack, this.onTopUp})
         ),
       ),
     ];
-  }
-
-  Iterable<Widget> _buildEntries(
-    BuildContext context,
-    List<CreditEntry> entries,
-  ) sync* {
-    final dividerColor = context.colorScheme.outlineVariant;
-    for (final (index, entry) in entries.indexed) {
-      if (index > 0) {
-        yield Divider(
-          height: 1,
-          indent: AppSpacing.lg,
-          endIndent: AppSpacing.lg,
-          color: dividerColor,
-        );
-      }
-      yield CreditEntryTile(key: ValueKey<int>(entry.id), entry: entry);
-    }
   }
 }

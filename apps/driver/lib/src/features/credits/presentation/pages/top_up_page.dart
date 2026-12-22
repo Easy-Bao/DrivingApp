@@ -476,13 +476,10 @@ class const _TopUpStageActionBar({
                       liveRegion: true,
                       container: true,
                       child: Container(
-                        padding: const EdgeInsets.all(AppSpacing.sm),
+                        padding: const EdgeInsets.all(AppSpacing.md),
                         decoration: BoxDecoration(
                           color: colorScheme.errorContainer,
                           borderRadius: BorderRadius.circular(AppRadius.md),
-                          border: Border.all(
-                            color: colorScheme.error.withValues(alpha: 0.3),
-                          ),
                         ),
                         child: Row(
                           crossAxisAlignment: CrossAxisAlignment.start,

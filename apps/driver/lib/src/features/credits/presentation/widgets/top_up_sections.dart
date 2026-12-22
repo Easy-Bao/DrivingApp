@@ -47,41 +47,59 @@ class const TopUpStepProgress({
         color: colorScheme.surfaceContainerLowest,
         border: Border(bottom: BorderSide(color: colorScheme.outlineVariant)),
       ),
-      child: Row(
-        children: [
-          Flexible(
-            child: _ProgressNode(
-              step: TopUpStep.amount,
-              isDone: _isDone(TopUpStep.amount),
-              isActive: currentStep == TopUpStep.amount,
-              onTap: _canTap(TopUpStep.amount)
-                  ? () => onSelectStep(TopUpStep.amount)
-                  : null,
-            ),
-          ),
-          _ProgressConnector(isFilled: currentStep.number > 1),
-          Flexible(
-            child: _ProgressNode(
-              step: TopUpStep.payment,
-              isDone: _isDone(TopUpStep.payment),
-              isActive: currentStep == TopUpStep.payment,
-              onTap: _canTap(TopUpStep.payment)
-                  ? () => onSelectStep(TopUpStep.payment)
-                  : null,
-            ),
-          ),
-          _ProgressConnector(isFilled: currentStep.number > 2),
-          Flexible(
-            child: _ProgressNode(
-              step: TopUpStep.proof,
-              isDone: _isDone(TopUpStep.proof),
-              isActive: currentStep == TopUpStep.proof,
-              onTap: _canTap(TopUpStep.proof)
-                  ? () => onSelectStep(TopUpStep.proof)
-                  : null,
-            ),
-          ),
-        ],
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final isCompact =
+              constraints.maxWidth < 330 ||
+              MediaQuery.textScalerOf(context).scale(14) > 15;
+          int flexFor(TopUpStep step) =>
+              !isCompact || step == currentStep ? 3 : 1;
+          bool showsLabel(TopUpStep step) => !isCompact || step == currentStep;
+
+          return Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Flexible(
+                flex: flexFor(TopUpStep.amount),
+                child: _ProgressNode(
+                  step: TopUpStep.amount,
+                  showLabel: showsLabel(TopUpStep.amount),
+                  isDone: _isDone(TopUpStep.amount),
+                  isActive: currentStep == TopUpStep.amount,
+                  onTap: _canTap(TopUpStep.amount)
+                      ? () => onSelectStep(TopUpStep.amount)
+                      : null,
+                ),
+              ),
+              _ProgressConnector(isFilled: currentStep.number > 1),
+              Flexible(
+                flex: flexFor(TopUpStep.payment),
+                child: _ProgressNode(
+                  step: TopUpStep.payment,
+                  showLabel: showsLabel(TopUpStep.payment),
+                  isDone: _isDone(TopUpStep.payment),
+                  isActive: currentStep == TopUpStep.payment,
+                  onTap: _canTap(TopUpStep.payment)
+                      ? () => onSelectStep(TopUpStep.payment)
+                      : null,
+                ),
+              ),
+              _ProgressConnector(isFilled: currentStep.number > 2),
+              Flexible(
+                flex: flexFor(TopUpStep.proof),
+                child: _ProgressNode(
+                  step: TopUpStep.proof,
+                  showLabel: showsLabel(TopUpStep.proof),
+                  isDone: _isDone(TopUpStep.proof),
+                  isActive: currentStep == TopUpStep.proof,
+                  onTap: _canTap(TopUpStep.proof)
+                      ? () => onSelectStep(TopUpStep.proof)
+                      : null,
+                ),
+              ),
+            ],
+          );
+        },
       ),
     );
   }
@@ -89,11 +107,13 @@ class const TopUpStepProgress({
 
 class const _ProgressNode({
   required this.step,
+  required this.showLabel,
   required this.isDone,
   required this.isActive,
   required this.onTap,
 }) extends StatelessWidget {
   final TopUpStep step;
+  final bool showLabel;
   final bool isDone;
   final bool isActive;
   final VoidCallback? onTap;
@@ -169,22 +189,24 @@ class const _ProgressNode({
                           ),
                         ),
                 ),
-                const SizedBox(width: AppSpacing.xs),
-                Flexible(
-                  child: Text(
-                    step.shortLabel,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: textStyles.labelMedium?.copyWith(
-                      color: isActive || isDone
-                          ? colorScheme.onSurface
-                          : colorScheme.onSurfaceVariant,
-                      fontWeight: isActive
-                          ? AppFontWeight.strong
-                          : AppFontWeight.regular,
+                if (showLabel) ...[
+                  const SizedBox(width: AppSpacing.xs),
+                  Flexible(
+                    child: Text(
+                      step.shortLabel,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: textStyles.labelMedium?.copyWith(
+                        color: isActive || isDone
+                            ? colorScheme.onSurface
+                            : colorScheme.onSurfaceVariant,
+                        fontWeight: isActive
+                            ? AppFontWeight.strong
+                            : AppFontWeight.regular,
+                      ),
                     ),
                   ),
-                ),
+                ],
               ],
             ),
           ),
@@ -287,7 +309,8 @@ class const TopUpAmountCard({
     final selectedPreset = isCustomAmount ? null : amount;
 
     return AppSurfaceCard(
-      color: colorScheme.surfaceContainerLowest,
+      color: colorScheme.surfaceContainerHighest,
+      showBorder: false,
       padding: const EdgeInsets.all(AppSpacing.xl),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -316,13 +339,13 @@ class const TopUpAmountCard({
                   vertical: AppSpacing.xs,
                 ),
                 decoration: BoxDecoration(
-                  color: colorScheme.surfaceContainerHigh,
-                  borderRadius: BorderRadius.circular(AppRadius.pill),
+                  color: AppPalette.amber,
+                  borderRadius: BorderRadius.circular(AppRadius.sm),
                 ),
                 child: Text(
                   hasValidAmount ? '$amount credits' : '₱1 = 1 credit',
                   style: textStyles.labelMedium?.tabular.copyWith(
-                    color: colorScheme.onSurface,
+                    color: AppPalette.obsidian,
                     fontWeight: AppFontWeight.strong,
                   ),
                 ),
@@ -406,7 +429,8 @@ class const TopUpHowItWorksCard({super.key}) extends StatelessWidget {
     final textStyles = context.textStyles;
 
     return AppSurfaceCard(
-      color: colorScheme.surfaceContainerLowest,
+      color: colorScheme.surfaceContainerHighest,
+      showBorder: false,
       padding: const EdgeInsets.all(AppSpacing.lg),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -524,13 +548,8 @@ class const _AmountChip({
           decoration: BoxDecoration(
             color: selected
                 ? colorScheme.primary
-                : colorScheme.surfaceContainerLow,
+                : colorScheme.surfaceContainerLowest,
             borderRadius: BorderRadius.circular(AppRadius.md),
-            border: Border.all(
-              color: selected
-                  ? colorScheme.primary
-                  : colorScheme.outlineVariant,
-            ),
           ),
           alignment: Alignment.center,
           child: Text(
@@ -583,19 +602,10 @@ class const TopUpAmountBanner({
       ),
       child: Row(
         children: [
-          Container(
-            width: 34,
-            height: 34,
-            decoration: BoxDecoration(
-              color: colorScheme.surfaceContainerLowest,
-              borderRadius: BorderRadius.circular(AppRadius.md),
-            ),
-            alignment: Alignment.center,
-            child: AppIcon(
-              AppIcons.banknote,
-              size: 17,
-              color: semantic.onInfoContainer,
-            ),
+          AppIconTile(
+            AppIcons.banknote,
+            color: semantic.onInfoContainer,
+            backgroundColor: colorScheme.surfaceContainerLowest,
           ),
           const SizedBox(width: AppSpacing.md),
           Expanded(
@@ -655,7 +665,8 @@ class const TopUpPaymentCard({
     final textStyles = context.textStyles;
 
     return AppSurfaceCard(
-      color: colorScheme.surfaceContainerLowest,
+      color: colorScheme.surfaceContainerHighest,
+      showBorder: false,
       padding: const EdgeInsets.all(AppSpacing.xl),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -667,7 +678,6 @@ class const TopUpPaymentCard({
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(AppRadius.md),
-                  border: Border.all(color: colorScheme.outlineVariant),
                 ),
                 child: Image.memory(
                   qrCode,
@@ -705,9 +715,8 @@ class const TopUpPaymentCard({
             Container(
               padding: const EdgeInsets.all(AppSpacing.lg),
               decoration: BoxDecoration(
-                color: colorScheme.surfaceContainerLow,
+                color: colorScheme.surfaceContainerLowest,
                 borderRadius: BorderRadius.circular(AppRadius.md),
-                border: Border.all(color: colorScheme.outlineVariant),
               ),
               child: Column(
                 children: [
@@ -794,9 +803,8 @@ class const TopUpReceiptTipBanner({super.key}) extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
-        color: colorScheme.surfaceContainerLowest,
+        color: colorScheme.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: colorScheme.outlineVariant),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -888,7 +896,8 @@ class const TopUpProofCard({
     final textStyles = context.textStyles;
 
     return AppSurfaceCard(
-      color: colorScheme.surfaceContainerLowest,
+      color: colorScheme.surfaceContainerHighest,
+      showBorder: false,
       padding: const EdgeInsets.all(AppSpacing.lg),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -918,28 +927,14 @@ class const TopUpProofCard({
                     vertical: AppSpacing.lg,
                   ),
                   decoration: BoxDecoration(
-                    color: colorScheme.surfaceContainerLow,
+                    color: colorScheme.surfaceContainerLowest,
                     borderRadius: BorderRadius.circular(AppRadius.md),
-                    border: Border.all(color: colorScheme.outlineVariant),
                   ),
                   alignment: Alignment.center,
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Container(
-                        width: 48,
-                        height: 48,
-                        decoration: BoxDecoration(
-                          color: colorScheme.surfaceContainerHighest,
-                          shape: BoxShape.circle,
-                        ),
-                        alignment: Alignment.center,
-                        child: AppIcon(
-                          AppIcons.image,
-                          size: 20,
-                          color: colorScheme.onSurface,
-                        ),
-                      ),
+                      const AppIconTile(AppIcons.image, size: 56),
                       const SizedBox(height: AppSpacing.md),
                       Text(
                         'Add payment screenshot',
@@ -971,7 +966,7 @@ class const TopUpProofCard({
                     ),
                     decoration: BoxDecoration(
                       color: semantic.successContainer,
-                      borderRadius: BorderRadius.circular(AppRadius.pill),
+                      borderRadius: BorderRadius.circular(AppRadius.sm),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
@@ -1003,9 +998,8 @@ class const TopUpProofCard({
             Container(
               height: 212,
               decoration: BoxDecoration(
-                color: colorScheme.surfaceContainerLow,
+                color: colorScheme.surfaceContainerLowest,
                 borderRadius: BorderRadius.circular(AppRadius.md),
-                border: Border.all(color: colorScheme.outlineVariant),
               ),
               clipBehavior: Clip.antiAlias,
               child: Image.memory(
@@ -1086,9 +1080,8 @@ class const TopUpCompletionSummaryCard({super.key, required this.topUp})
     return Container(
       padding: const EdgeInsets.all(AppSpacing.lg),
       decoration: BoxDecoration(
-        color: colorScheme.surfaceContainerLowest,
+        color: colorScheme.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: colorScheme.outlineVariant),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1134,7 +1127,7 @@ class const TopUpCompletionSummaryCard({super.key, required this.topUp})
                 ),
                 decoration: BoxDecoration(
                   color: semantic.infoContainer,
-                  borderRadius: BorderRadius.circular(AppRadius.pill),
+                  borderRadius: BorderRadius.circular(AppRadius.sm),
                 ),
                 child: Text(
                   topUp.status.label,

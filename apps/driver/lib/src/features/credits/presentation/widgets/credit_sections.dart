@@ -62,7 +62,8 @@ class const CreditBalanceSummary({super.key, required this.summary})
       label: '${summary.balance} credits. $statusLabel. $caption',
       excludeSemantics: true,
       child: AppSurfaceCard(
-        color: colorScheme.surfaceContainerLowest,
+        color: colorScheme.surfaceContainerHighest,
+        showBorder: false,
         padding: const EdgeInsets.all(AppSpacing.xl),
         child: Column(
           children: [
@@ -73,19 +74,19 @@ class const CreditBalanceSummary({super.key, required this.summary})
               ),
               decoration: BoxDecoration(
                 color: badgeBg,
-                borderRadius: BorderRadius.circular(AppRadius.pill),
+                borderRadius: BorderRadius.circular(AppRadius.sm),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  AppIcon(statusIcon, size: 14, color: badgeFg),
+                  AppIcon(statusIcon, size: 16, color: badgeFg),
                   const SizedBox(width: AppSpacing.xs),
                   Flexible(
                     child: Text(
                       statusLabel,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: textStyles.labelSmall?.copyWith(
+                      style: textStyles.labelMedium?.copyWith(
                         color: badgeFg,
                         fontWeight: AppFontWeight.strong,
                       ),
@@ -101,8 +102,8 @@ class const CreditBalanceSummary({super.key, required this.summary})
                 formattedBalance,
                 key: const ValueKey<String>('driver-credit-balance'),
                 style: textStyles.displayLarge?.tabular.copyWith(
-                  fontSize: 44,
-                  letterSpacing: -1.2,
+                  fontSize: 48,
+                  letterSpacing: -1.4,
                   color: isNegative ? colorScheme.error : colorScheme.onSurface,
                 ),
               ),
@@ -143,7 +144,7 @@ class const CreditSectionTitle(this.text, {super.key, this.trailing})
           ? null
           : Text(
               trailing,
-              style: context.textStyles.labelSmall?.tabular.copyWith(
+              style: context.textStyles.bodySmall?.tabular.copyWith(
                 color: context.colorScheme.onSurfaceVariant,
               ),
             ),
@@ -208,8 +209,8 @@ class const CreditEntryTile({super.key, required this.entry})
           )
         : (
             AppIcons.route,
-            colorScheme.surfaceContainerHigh,
-            colorScheme.onSurfaceVariant,
+            colorScheme.surfaceContainerHighest,
+            colorScheme.onSurface,
           );
 
     return Semantics(
@@ -220,31 +221,19 @@ class const CreditEntryTile({super.key, required this.entry})
           'Balance ${entry.balanceAfter}.',
       excludeSemantics: true,
       child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.lg,
-          vertical: AppSpacing.md,
-        ),
+        padding: const EdgeInsets.symmetric(vertical: 14),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Container(
-              width: 36,
-              height: 36,
-              decoration: BoxDecoration(
-                color: iconBg,
-                borderRadius: BorderRadius.circular(AppRadius.md),
-              ),
-              alignment: Alignment.center,
-              child: AppIcon(iconData, size: 17, color: iconFg),
-            ),
-            const SizedBox(width: AppSpacing.md),
+            AppIconTile(iconData, color: iconFg, backgroundColor: iconBg),
+            const SizedBox(width: AppSpacing.lg),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     entry.kind.label,
-                    style: textStyles.bodyMedium?.copyWith(
+                    style: textStyles.bodyLarge?.copyWith(
                       fontWeight: AppFontWeight.strong,
                       color: colorScheme.onSurface,
                     ),
@@ -265,7 +254,7 @@ class const CreditEntryTile({super.key, required this.entry})
               children: [
                 Text(
                   amount,
-                  style: textStyles.bodyMedium?.tabular.copyWith(
+                  style: textStyles.bodyLarge?.tabular.copyWith(
                     fontWeight: AppFontWeight.strong,
                     color: amountColor,
                   ),
@@ -331,29 +320,19 @@ class const CreditTopUpTile({super.key, required this.topUp})
     return Semantics(
       container: true,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(
-          AppSpacing.lg,
-          AppSpacing.md,
-          AppSpacing.sm,
-          AppSpacing.md,
-        ),
+        padding: const EdgeInsets.symmetric(vertical: 14),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Container(
-                  width: 36,
-                  height: 36,
-                  decoration: BoxDecoration(
-                    color: badgeBg,
-                    borderRadius: BorderRadius.circular(AppRadius.md),
-                  ),
-                  alignment: Alignment.center,
-                  child: AppIcon(statusIcon, size: 17, color: badgeFg),
+                AppIconTile(
+                  statusIcon,
+                  color: badgeFg,
+                  backgroundColor: badgeBg,
                 ),
-                const SizedBox(width: AppSpacing.md),
+                const SizedBox(width: AppSpacing.lg),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -365,7 +344,7 @@ class const CreditTopUpTile({super.key, required this.topUp})
                         children: [
                           SelectableText(
                             topUp.reference,
-                            style: textStyles.bodyMedium?.tabular.copyWith(
+                            style: textStyles.bodyLarge?.tabular.copyWith(
                               fontWeight: AppFontWeight.strong,
                               color: colorScheme.onSurface,
                             ),
@@ -377,13 +356,11 @@ class const CreditTopUpTile({super.key, required this.topUp})
                             ),
                             decoration: BoxDecoration(
                               color: badgeBg,
-                              borderRadius: BorderRadius.circular(
-                                AppRadius.pill,
-                              ),
+                              borderRadius: BorderRadius.circular(AppRadius.sm),
                             ),
                             child: Text(
                               topUp.status.label,
-                              style: textStyles.labelSmall?.copyWith(
+                              style: textStyles.labelMedium?.copyWith(
                                 fontWeight: AppFontWeight.strong,
                                 color: badgeFg,
                               ),
@@ -413,7 +390,7 @@ class const CreditTopUpTile({super.key, required this.topUp})
                   onPressed: () => unawaited(_copyReference(context)),
                   icon: AppIcon(
                     AppIcons.copy,
-                    size: 16,
+                    size: 20,
                     color: colorScheme.onSurfaceVariant,
                   ),
                 ),
@@ -421,22 +398,19 @@ class const CreditTopUpTile({super.key, required this.topUp})
             ),
             if (reason.isNotEmpty) ...[
               const SizedBox(height: AppSpacing.sm),
-              Padding(
-                padding: const EdgeInsets.only(right: AppSpacing.sm),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.md,
-                    vertical: AppSpacing.sm,
-                  ),
-                  decoration: BoxDecoration(
-                    color: colorScheme.errorContainer,
-                    borderRadius: BorderRadius.circular(AppRadius.md),
-                  ),
-                  child: Text(
-                    reason,
-                    style: textStyles.bodySmall?.copyWith(
-                      color: colorScheme.onErrorContainer,
-                    ),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.md,
+                  vertical: AppSpacing.sm,
+                ),
+                decoration: BoxDecoration(
+                  color: colorScheme.errorContainer,
+                  borderRadius: BorderRadius.circular(AppRadius.md),
+                ),
+                child: Text(
+                  reason,
+                  style: textStyles.bodySmall?.copyWith(
+                    color: colorScheme.onErrorContainer,
                   ),
                 ),
               ),

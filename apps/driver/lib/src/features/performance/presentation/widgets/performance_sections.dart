@@ -38,8 +38,8 @@ class const PerformanceRatingSummary({super.key, required this.stats})
                 Text(
                   rating,
                   style: textStyles.displayLarge?.tabular.copyWith(
-                    fontSize: 44,
-                    letterSpacing: -1.2,
+                    fontSize: 48,
+                    letterSpacing: -1.4,
                     color: colorScheme.onSurface,
                   ),
                 ),
@@ -88,7 +88,7 @@ class const PerformanceTripStats({super.key, required this.stats})
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const _SectionTitle('Trips'),
+        const AppSectionHeader('Trips'),
         const SizedBox(height: AppSpacing.md),
         LayoutBuilder(
           builder: (context, constraints) {
@@ -125,10 +125,10 @@ class const PerformanceTripStats({super.key, required this.stats})
           value: '$completion%',
           child: LinearProgressIndicator(
             value: (standing.completionRatePercent / 100).clamp(0, 1),
-            minHeight: 6,
+            minHeight: 8,
             borderRadius: BorderRadius.circular(AppRadius.pill),
             color: colorScheme.primary,
-            backgroundColor: colorScheme.outlineVariant.withValues(alpha: 0.45),
+            backgroundColor: colorScheme.surfaceContainerHighest,
           ),
         ),
         const SizedBox(height: AppSpacing.sm),
@@ -183,9 +183,8 @@ class const _StatTile({required this.label, required this.value})
       child: Container(
         padding: const EdgeInsets.all(AppSpacing.md),
         decoration: BoxDecoration(
-          color: colorScheme.surfaceContainerLowest,
+          color: colorScheme.surfaceContainerHighest,
           borderRadius: BorderRadius.circular(AppRadius.lg),
-          border: Border.all(color: colorScheme.outlineVariant),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -193,7 +192,6 @@ class const _StatTile({required this.label, required this.value})
             Text(
               value,
               style: textStyles.headlineSmall?.tabular.copyWith(
-                letterSpacing: -0.4,
                 color: colorScheme.onSurface,
               ),
             ),
@@ -224,7 +222,7 @@ class const PerformanceRatingBreakdown({super.key, required this.stats})
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const _SectionTitle('Ratings'),
+        const AppSectionHeader('Ratings'),
         const SizedBox(height: AppSpacing.md),
         for (var index = distribution.length - 1; index >= 0; index--)
           Padding(
@@ -236,24 +234,6 @@ class const PerformanceRatingBreakdown({super.key, required this.stats})
             ),
           ),
       ],
-    );
-  }
-}
-
-class const _SectionTitle(this.text) extends StatelessWidget {
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      header: true,
-      child: Text(
-        text,
-        style: context.textStyles.titleMedium?.copyWith(
-          letterSpacing: -0.2,
-          color: context.colorScheme.onSurface,
-        ),
-      ),
     );
   }
 }
@@ -301,11 +281,9 @@ class const _RatingRow({
           Expanded(
             child: LinearProgressIndicator(
               value: fraction,
-              minHeight: 6,
+              minHeight: 8,
               borderRadius: BorderRadius.circular(AppRadius.pill),
-              backgroundColor: colorScheme.outlineVariant.withValues(
-                alpha: 0.45,
-              ),
+              backgroundColor: colorScheme.surfaceContainerHighest,
               color: context.semanticColors.rating,
             ),
           ),

@@ -378,6 +378,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey<String>('driver-top-up-next')));
     await tester.pumpAndSettle();
     expect(find.text('Upload proof of payment'), findsOneWidget);
+    expect(find.text('Payment'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 }
