@@ -4,8 +4,15 @@ import 'package:material_ui/material_ui.dart';
 import 'package:passenger/src/features/home/presentation/widgets/saved_place_quick_actions.dart';
 import 'package:passenger/src/features/saved_places/domain/entities/saved_place.dart';
 
+Finder _chip(String label) =>
+    find.ancestor(of: find.text(label), matching: find.byType(Container)).first;
+
+Color? _chipColor(WidgetTester tester, String label) =>
+    (tester.widget<Container>(_chip(label)).decoration as BoxDecoration?)
+        ?.color;
+
 void main() {
-  testWidgets('renders every saved place with only the default active', (
+  testWidgets('gives every saved place the same look', (
     WidgetTester tester,
   ) async {
     SavedPlace? tappedPlace;
@@ -48,17 +55,14 @@ void main() {
     expect(find.text('Work'), findsOneWidget);
     expect(find.text('Add place'), findsOneWidget);
     expect(find.byType(Hero), findsNothing);
-    expect(find.byType(AnimatedContainer), findsNWidgets(3));
-
-    final chips = find.byType(AnimatedContainer);
-    final firstDecoration =
-        tester.widget<AnimatedContainer>(chips.at(0)).decoration
-            as BoxDecoration;
-    final secondDecoration =
-        tester.widget<AnimatedContainer>(chips.at(1)).decoration
-            as BoxDecoration;
-    expect(firstDecoration.color, AppTheme.main.colorScheme.primary);
-    expect(secondDecoration.color, AppTheme.main.colorScheme.surface);
+    final places = ['Home', 'Near Bathroom', 'Work'];
+    expect(
+      {for (final label in places) _chipColor(tester, label)},
+      {AppTheme.main.colorScheme.surfaceContainerHighest},
+    );
+    expect({
+      for (final label in places) tester.widget<Text>(find.text(label)).style,
+    }, hasLength(1));
 
     await tester.tap(find.text('Home'));
     expect(tappedPlace?.label, 'Home');
@@ -113,19 +117,6 @@ void main() {
       tester.getTopLeft(nearBathroom).dx,
       lessThan(tester.getTopLeft(home).dx),
     );
-
-    final firstDecoration =
-        tester
-                .widget<AnimatedContainer>(find.byType(AnimatedContainer).at(0))
-                .decoration
-            as BoxDecoration;
-    final secondDecoration =
-        tester
-                .widget<AnimatedContainer>(find.byType(AnimatedContainer).at(1))
-                .decoration
-            as BoxDecoration;
-    expect(firstDecoration.color, AppTheme.main.colorScheme.primary);
-    expect(secondDecoration.color, AppTheme.main.colorScheme.surface);
   });
 
   testWidgets('ellipsizes long saved place labels within a bounded chip', (
@@ -150,10 +141,7 @@ void main() {
     final labelText = tester.widget<Text>(find.text(label));
     expect(labelText.maxLines, 1);
     expect(labelText.overflow, TextOverflow.ellipsis);
-    expect(
-      tester.getSize(find.byType(AnimatedContainer).first).width,
-      lessThan(240),
-    );
+    expect(tester.getSize(_chip(label)).width, lessThan(240));
   });
 
   testWidgets(

@@ -20,6 +20,7 @@ import 'package:passenger/src/features/booking/presentation/widgets/map_pin_map.
 import 'package:passenger/src/features/booking/presentation/widgets/retained_map.dart';
 import 'package:passenger/src/features/home/presentation/bloc/home/home_cubit.dart';
 import 'package:passenger/src/features/home/presentation/widgets/home_dialogs.dart';
+import 'package:passenger/src/features/home/presentation/widgets/home_header.dart';
 import 'package:passenger/src/features/home/presentation/widgets/home_sections.dart';
 import 'package:passenger/src/features/ride_history/presentation/bloc/ride_history/ride_history_bloc.dart';
 import 'package:passenger/src/features/ride_history/ride_history.dart';
@@ -110,6 +111,9 @@ class _HomePageState extends State<HomePage> {
     final isAuthenticated = context.select<SessionBloc, bool>(
       (bloc) => bloc.state.isAuthenticated,
     );
+    final horizontalPadding = MediaQuery.sizeOf(context).width < 360
+        ? AppLayout.pagePadding
+        : AppLayout.pagePaddingWide;
 
     final homeContent = MultiBlocListener(
       listeners: [
@@ -156,53 +160,49 @@ class _HomePageState extends State<HomePage> {
       child: Scaffold(
         backgroundColor: context.canvasColor,
         body: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            HomeHeader(
+              horizontalPadding: horizontalPadding,
+              onSearchTap: () => unawaited(_openDestinationFlow()),
+              onRetryLocation: () => unawaited(
+                BlocProvider.of<HomeCubit>(context).refreshCurrentLocation(),
+              ),
+            ),
             Expanded(
               child: SafeArea(
-                top: true,
+                top: false,
                 child: Center(
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(
                       maxWidth: AppLayout.pageMaxWidth,
                     ),
-                    child: Padding(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: MediaQuery.sizeOf(context).width < 360
-                            ? AppLayout.pagePadding
-                            : AppLayout.pagePaddingWide,
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const AppPageHeader(
-                            title: 'EasyRide',
-                            subtitle: 'Where to today?',
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        const SizedBox(height: AppSpacing.xl),
+                        HomeSavedPlacesSection(
+                          horizontalPadding: horizontalPadding,
+                          isAuthenticated: isAuthenticated,
+                          onPlaceTap: (place) =>
+                              unawaited(_handleSavedPlaceTap(place)),
+                          onPlaceLongPress: (index, place) =>
+                              unawaited(_showChipOptions(index, place)),
+                          onAddPlace: () => unawaited(_openNewSavedPlaceFlow()),
+                        ),
+                        const SizedBox(height: AppSpacing.xxl),
+                        Padding(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: horizontalPadding,
                           ),
-                          const SizedBox(height: AppSpacing.xl),
-                          HomeSearchBar(
-                            onTap: () => unawaited(_openDestinationFlow()),
-                          ),
-                          const SizedBox(height: AppSpacing.sm),
-                          HomePickupStatus(
-                            onRetry: () => unawaited(
-                              BlocProvider.of<HomeCubit>(context)
-                                  .refreshCurrentLocation(),
+                          child: const AppSectionHeader('Recent trips'),
+                        ),
+                        const SizedBox(height: AppSpacing.xs),
+                        Expanded(
+                          child: Padding(
+                            padding: EdgeInsets.symmetric(
+                              horizontal: horizontalPadding,
                             ),
-                          ),
-                          const SizedBox(height: AppSpacing.lg),
-                          HomeSavedPlacesSection(
-                            isAuthenticated: isAuthenticated,
-                            onPlaceTap: (place) =>
-                                unawaited(_handleSavedPlaceTap(place)),
-                            onPlaceLongPress: (index, place) =>
-                                unawaited(_showChipOptions(index, place)),
-                            onAddPlace: () =>
-                                unawaited(_openNewSavedPlaceFlow()),
-                          ),
-                          const SizedBox(height: AppSpacing.xxl),
-                          const AppSectionHeader('Recent trips'),
-                          const SizedBox(height: AppSpacing.xs),
-                          Expanded(
                             child: HomeRecentActivitySection(
                               isAuthenticated: isAuthenticated,
                               onRideTap: (ride) => unawaited(
@@ -213,8 +213,8 @@ class _HomePageState extends State<HomePage> {
                               onRetry: _loadRecentRideHistory,
                             ),
                           ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
                   ),
                 ),

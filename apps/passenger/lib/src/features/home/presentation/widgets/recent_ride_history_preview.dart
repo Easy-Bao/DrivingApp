@@ -21,12 +21,13 @@ class const RecentRideHistoryPreview({
       itemCount: rides.length,
       separatorBuilder: (_, _) => Divider(
         height: 1,
-        indent: 54,
+        indent: 60,
         color: colors.outlineVariant.withValues(alpha: 0.7),
       ),
       itemBuilder: (context, index) {
         final ride = rides[index];
         final pickup = ride.pickup.trim();
+        final price = ride.price.trim();
         final subtitle = pickup.isEmpty ? ride.displayDriverName : pickup;
 
         return Material(
@@ -45,21 +46,8 @@ class const RecentRideHistoryPreview({
               padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
               child: Row(
                 children: [
-                  Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color: colors.surfaceContainerHighest,
-                      shape: BoxShape.circle,
-                    ),
-                    alignment: Alignment.center,
-                    child: AppIcon(
-                      AppIcons.pin,
-                      color: colors.onSurface,
-                      size: 17,
-                    ),
-                  ),
-                  const SizedBox(width: 14),
+                  const AppIconTile(AppIcons.pin),
+                  const SizedBox(width: AppSpacing.lg),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -87,12 +75,15 @@ class const RecentRideHistoryPreview({
                       ],
                     ),
                   ),
-                  const SizedBox(width: AppSpacing.sm),
-                  AppIcon(
-                    AppIcons.chevronRight,
-                    size: 16,
-                    color: colors.onSurfaceVariant,
-                  ),
+                  if (price.isNotEmpty) ...[
+                    const SizedBox(width: AppSpacing.md),
+                    Text(
+                      price,
+                      style: context.textStyles.titleSmall?.tabular.copyWith(
+                        color: colors.onSurface,
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),

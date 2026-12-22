@@ -41,10 +41,16 @@ class const HomePickupStatus({super.key, required this.onRetry})
                 Expanded(
                   child: Text(
                     error,
-                    style: textStyles.bodySmall?.copyWith(color: colors.error),
+                    style: textStyles.bodyMedium?.copyWith(
+                      color: colors.onSurface,
+                    ),
                   ),
                 ),
-                TextButton(onPressed: onRetry, child: const Text('Try again')),
+                TextButton(
+                  onPressed: onRetry,
+                  style: AppQuietInteraction.textButtonStyle(colors),
+                  child: const Text('Try again'),
+                ),
               ],
             ),
           );
@@ -55,12 +61,22 @@ class const HomePickupStatus({super.key, required this.onRetry})
             ? 'Finding your location'
             : '';
         if (label.isEmpty) return const SizedBox.shrink();
-        return Text(
-          label,
-          key: const ValueKey<String>('home-pickup-address'),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: textStyles.bodySmall?.copyWith(color: colors.onSurfaceVariant),
+        return Row(
+          children: [
+            ExcludeSemantics(
+              child: AppIcon(AppIcons.pin, size: 18, color: colors.onSurface),
+            ),
+            const SizedBox(width: AppSpacing.sm),
+            Expanded(
+              child: Text(
+                label,
+                key: const ValueKey<String>('home-pickup-address'),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: textStyles.bodyMedium?.copyWith(color: colors.onSurface),
+              ),
+            ),
+          ],
         );
       },
     );
@@ -101,7 +117,7 @@ class HomeSearchBar extends StatelessWidget {
               child: SearchBarHeroSurface(
                 color: colors.surfaceContainerLowest,
                 borderRadius: radius,
-                borderColor: colors.outlineVariant,
+                borderColor: Colors.transparent,
                 child: InkWell(
                   borderRadius: radius,
                   enableFeedback: false,
@@ -122,7 +138,7 @@ class HomeSearchBar extends StatelessWidget {
                           child: AppIcon(
                             AppIcons.search,
                             color: colors.onSurface,
-                            size: 19,
+                            size: 22,
                           ),
                         ),
                         const SizedBox(width: AppSpacing.md),
@@ -136,7 +152,7 @@ class HomeSearchBar extends StatelessWidget {
                           child: AppIcon(
                             AppIcons.arrowRight,
                             color: colors.onSurfaceVariant,
-                            size: 16,
+                            size: 18,
                           ),
                         ),
                       ],
@@ -155,12 +171,14 @@ class HomeSearchBar extends StatelessWidget {
 class HomeSavedPlacesSection extends StatelessWidget {
   const HomeSavedPlacesSection({
     super.key,
+    required this.horizontalPadding,
     required this.isAuthenticated,
     required this.onPlaceTap,
     required this.onPlaceLongPress,
     required this.onAddPlace,
   });
 
+  final double horizontalPadding;
   final bool isAuthenticated;
   final ValueChanged<SavedPlace> onPlaceTap;
   final void Function(int index, SavedPlace place) onPlaceLongPress;
@@ -178,6 +196,7 @@ class HomeSavedPlacesSection extends StatelessWidget {
           return Skeletonizer.zone(
             child: SingleChildScrollView(
               scrollDirection: Axis.horizontal,
+              padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
               physics: const BouncingScrollPhysics(),
               child: Row(
                 children: [
@@ -188,7 +207,7 @@ class HomeSavedPlacesSection extends StatelessWidget {
                         width: 90,
                         height: AppSize.minimumTouchTarget,
                         borderRadius: BorderRadius.all(
-                          Radius.circular(AppRadius.pill),
+                          Radius.circular(AppRadius.md),
                         ),
                       ),
                     ),
@@ -199,6 +218,7 @@ class HomeSavedPlacesSection extends StatelessWidget {
         }
 
         return SavedPlaceQuickActions(
+          padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
           places: isAuthenticated ? state.places : const [],
           onPlaceTap: onPlaceTap,
           onPlaceLongPress: (place) {
@@ -249,7 +269,7 @@ class HomeRecentActivitySection extends StatelessWidget {
               itemCount: itemCount,
               separatorBuilder: (_, _) => Divider(
                 height: 1,
-                indent: 54,
+                indent: 60,
                 color: context.colorScheme.outlineVariant.withValues(
                   alpha: 0.7,
                 ),
@@ -258,8 +278,13 @@ class HomeRecentActivitySection extends StatelessWidget {
                 padding: EdgeInsets.symmetric(vertical: 12),
                 child: Row(
                   children: [
-                    Bone.circle(size: 40),
-                    SizedBox(width: 14),
+                    Bone.square(
+                      size: 44,
+                      borderRadius: BorderRadius.all(
+                        Radius.circular(AppRadius.md),
+                      ),
+                    ),
+                    SizedBox(width: AppSpacing.lg),
                     Expanded(child: Bone.multiText(lines: 2, fontSize: 13)),
                   ],
                 ),

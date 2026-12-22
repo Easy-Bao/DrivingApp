@@ -10,6 +10,7 @@ class SavedPlaceQuickActions extends StatelessWidget {
     required this.onPlaceTap,
     required this.onAddPlace,
     this.onPlaceLongPress,
+    this.padding = EdgeInsets.zero,
     super.key,
   });
 
@@ -17,6 +18,7 @@ class SavedPlaceQuickActions extends StatelessWidget {
   final ValueChanged<SavedPlace> onPlaceTap;
   final ValueChanged<SavedPlace>? onPlaceLongPress;
   final VoidCallback onAddPlace;
+  final EdgeInsetsGeometry padding;
 
   @override
   Widget build(BuildContext context) {
@@ -29,13 +31,13 @@ class SavedPlaceQuickActions extends StatelessWidget {
 
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
+      padding: padding,
       physics: const BouncingScrollPhysics(),
       child: Row(
         children: [
           for (var index = 0; index < orderedPlaces.length; index++) ...[
             Semantics(
               button: true,
-              selected: index == 0 && defaultIndex >= 0,
               label: 'Saved place ${orderedPlaces[index].label}',
               hint: onPlaceLongPress == null
                   ? 'Sets this as your destination'
@@ -48,7 +50,7 @@ class SavedPlaceQuickActions extends StatelessWidget {
               child: Material(
                 type: MaterialType.transparency,
                 child: InkWell(
-                  borderRadius: BorderRadius.circular(AppRadius.pill),
+                  borderRadius: BorderRadius.circular(AppRadius.md),
                   enableFeedback: false,
                   splashFactory: NoSplash.splashFactory,
                   overlayColor: AppQuietInteraction.focusOverlay(
@@ -58,10 +60,7 @@ class SavedPlaceQuickActions extends StatelessWidget {
                   onLongPress: onPlaceLongPress == null
                       ? null
                       : () => onPlaceLongPress!(orderedPlaces[index]),
-                  child: _SavedPlaceChip(
-                    place: orderedPlaces[index],
-                    isActive: index == 0 && defaultIndex >= 0,
-                  ),
+                  child: _SavedPlaceChip(place: orderedPlaces[index]),
                 ),
               ),
             ),
@@ -75,38 +74,31 @@ class SavedPlaceQuickActions extends StatelessWidget {
 }
 
 class _SavedPlaceChip extends StatelessWidget {
-  const _SavedPlaceChip({required this.place, required this.isActive});
+  const _SavedPlaceChip({required this.place});
   static const _maximumLabelWidth = 180.0;
 
   final SavedPlace place;
-  final bool isActive;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colorScheme;
-    final showActiveStyle = isActive && place.hasLocation;
-    return AnimatedContainer(
-      duration: AppMotion.resolveDuration(context, AppMotion.fast),
-      curve: AppMotion.easeOut,
+    return Container(
       constraints: const BoxConstraints(minHeight: AppSize.minimumTouchTarget),
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.lg,
         vertical: 10,
       ),
       decoration: BoxDecoration(
-        color: showActiveStyle ? colors.primary : colors.surface,
-        border: Border.all(
-          color: showActiveStyle ? colors.primary : colors.outlineVariant,
-        ),
-        borderRadius: BorderRadius.circular(AppRadius.pill),
+        color: colors.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(AppRadius.md),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           AppIcon(
             savedPlaceIconFromName(place.iconName),
-            size: 15,
-            color: showActiveStyle ? colors.onPrimary : colors.onSurface,
+            size: 18,
+            color: colors.onSurface,
           ),
           const SizedBox(width: AppSpacing.sm),
           ConstrainedBox(
@@ -116,7 +108,7 @@ class _SavedPlaceChip extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: context.textStyles.labelLarge?.copyWith(
-                color: showActiveStyle ? colors.onPrimary : colors.onSurface,
+                color: colors.onSurface,
               ),
             ),
           ),
@@ -141,7 +133,7 @@ class _AddPlaceChip extends StatelessWidget {
       child: Material(
         type: MaterialType.transparency,
         child: InkWell(
-          borderRadius: BorderRadius.circular(AppRadius.pill),
+          borderRadius: BorderRadius.circular(AppRadius.md),
           enableFeedback: false,
           splashFactory: NoSplash.splashFactory,
           overlayColor: AppQuietInteraction.focusOverlay(colors.primary),
@@ -157,21 +149,17 @@ class _AddPlaceChip extends StatelessWidget {
             decoration: BoxDecoration(
               color: Colors.transparent,
               border: Border.all(color: colors.outlineVariant),
-              borderRadius: BorderRadius.circular(AppRadius.pill),
+              borderRadius: BorderRadius.circular(AppRadius.md),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                AppIcon(
-                  AppIcons.plus,
-                  size: 15,
-                  color: colors.onSurfaceVariant,
-                ),
-                const SizedBox(width: 6),
+                AppIcon(AppIcons.plus, size: 18, color: colors.onSurface),
+                const SizedBox(width: AppSpacing.sm),
                 Text(
                   'Add place',
                   style: context.textStyles.labelLarge?.copyWith(
-                    color: colors.onSurfaceVariant,
+                    color: colors.onSurface,
                   ),
                 ),
               ],
