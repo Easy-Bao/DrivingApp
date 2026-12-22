@@ -347,7 +347,7 @@ void main() {
         find.byKey(const ValueKey<String>('passenger-profile-contact-card')),
         findsOneWidget,
       );
-      expect(find.byType(AppSurfaceCard), findsNWidgets(2));
+      expect(find.byType(AppSurfaceCard), findsOneWidget);
     },
   );
 

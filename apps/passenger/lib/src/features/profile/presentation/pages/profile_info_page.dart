@@ -393,21 +393,7 @@ class _ProfileInfoPageState extends State<ProfileInfoPage> {
                   size: 20,
                 ),
               ),
-              title: Text(
-                'Personal details',
-                style: context.textStyles.titleMedium?.copyWith(
-                  letterSpacing: -0.2,
-                  color: colorScheme.onSurface,
-                ),
-              ),
-              bottom: PreferredSize(
-                preferredSize: const Size.fromHeight(1),
-                child: Divider(
-                  height: 1,
-                  thickness: 1,
-                  color: colorScheme.outlineVariant.withValues(alpha: 0.7),
-                ),
-              ),
+              title: const Text('Personal details'),
             ),
             bottomNavigationBar: _isDirty
                 ? ProfileInfoSaveBar(
@@ -534,15 +520,12 @@ class _ProfileInfoPageState extends State<ProfileInfoPage> {
           email: loading ? 'passenger@example.com' : _email,
         ),
         const SizedBox(height: AppSpacing.sm),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
-          child: Text(
-            'Your mobile number and email are linked to '
-            "your sign-in and can't be changed here.",
-            style: context.textStyles.bodySmall?.copyWith(
-              color: colorScheme.onSurfaceVariant,
-              height: 1.4,
-            ),
+        Text(
+          'Your mobile number and email are linked to '
+          "your sign-in and can't be changed here.",
+          style: context.textStyles.bodySmall?.copyWith(
+            color: colorScheme.onSurfaceVariant,
+            height: 1.4,
           ),
         ),
       ],

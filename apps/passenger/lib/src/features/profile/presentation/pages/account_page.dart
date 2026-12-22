@@ -292,15 +292,6 @@ class _AccountProfileCard extends StatelessWidget {
                     ),
                   ),
                 ],
-                if (onTap != null) ...[
-                  const SizedBox(height: AppSpacing.sm),
-                  Text(
-                    'Personal details',
-                    style: textStyles.labelLarge?.copyWith(
-                      color: colorScheme.primary,
-                    ),
-                  ),
-                ],
               ],
             ),
           ),
@@ -328,7 +319,8 @@ class _AccountProfileCard extends StatelessWidget {
       child: AppPressable(
         enabled: onTap != null,
         child: AppSurfaceCard(
-          color: colorScheme.surfaceContainerLowest,
+          color: colorScheme.surfaceContainerHighest,
+          showBorder: false,
           padding: EdgeInsets.zero,
           child: onTap == null
               ? content

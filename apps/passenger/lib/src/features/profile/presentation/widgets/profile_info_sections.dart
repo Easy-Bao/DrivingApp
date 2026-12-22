@@ -63,7 +63,8 @@ class ProfileInfoEditableCard extends StatelessWidget {
     final colorScheme = context.colorScheme;
     return AppSurfaceCard(
       key: const ValueKey<String>('passenger-profile-editable-card'),
-      color: colorScheme.surfaceContainerLowest,
+      color: colorScheme.surfaceContainerHighest,
+      showBorder: false,
       padding: EdgeInsets.zero,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -104,7 +105,11 @@ class ProfileInfoEditableCard extends StatelessWidget {
               ],
             ),
           ),
-          const _ProfileRowDivider(),
+          const Divider(
+            height: 1,
+            indent: AppSpacing.lg,
+            endIndent: AppSpacing.lg,
+          ),
           _ProfileFieldRow(
             label: 'Gender',
             child: AppSelectField<String>(
@@ -155,27 +160,23 @@ class ProfileInfoContactCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AppSurfaceCard(
+    return Column(
       key: const ValueKey<String>('passenger-profile-contact-card'),
-      color: context.colorScheme.surfaceContainerLow,
-      padding: EdgeInsets.zero,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _ProfileValueRow(
-            label: 'Mobile number',
-            value: phone,
-            valueKey: const ValueKey<String>('passenger-profile-phone-number'),
-            tabular: true,
-          ),
-          const _ProfileRowDivider(),
-          _ProfileValueRow(
-            label: 'Email',
-            value: email,
-            valueKey: const ValueKey<String>('passenger-profile-field-Email'),
-          ),
-        ],
-      ),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _ProfileValueRow(
+          label: 'Mobile number',
+          value: phone,
+          valueKey: const ValueKey<String>('passenger-profile-phone-number'),
+          tabular: true,
+        ),
+        const Divider(height: 1),
+        _ProfileValueRow(
+          label: 'Email',
+          value: email,
+          valueKey: const ValueKey<String>('passenger-profile-field-Email'),
+        ),
+      ],
     );
   }
 }
@@ -298,32 +299,22 @@ class ProfileInfoSaveBar extends StatelessWidget {
   }
 }
 
-class _ProfileRowDivider extends StatelessWidget {
-  const _ProfileRowDivider();
-
-  @override
-  Widget build(BuildContext context) {
-    return Divider(
-      height: 1,
-      thickness: 1,
-      indent: AppSpacing.lg,
-      endIndent: AppSpacing.lg,
-      color: context.colorScheme.outlineVariant.withValues(alpha: 0.7),
-    );
-  }
-}
-
 class _ProfileFieldRow extends StatelessWidget {
-  const _ProfileFieldRow({required this.label, required this.child});
+  const _ProfileFieldRow({
+    required this.label,
+    required this.child,
+    this.horizontalPadding = AppSpacing.lg,
+  });
 
   final String label;
   final Widget child;
+  final double horizontalPadding;
 
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.lg,
+      padding: EdgeInsets.symmetric(
+        horizontal: horizontalPadding,
         vertical: 14,
       ),
       child: Column(
@@ -332,7 +323,7 @@ class _ProfileFieldRow extends StatelessWidget {
         children: [
           Text(
             label,
-            style: context.textStyles.labelMedium?.copyWith(
+            style: context.textStyles.bodySmall?.copyWith(
               color: context.colorScheme.onSurfaceVariant,
             ),
           ),
@@ -363,12 +354,11 @@ class _ProfileValueRow extends StatelessWidget {
     final isEmpty = value.isEmpty;
     final baseStyle = context.textStyles.bodyLarge;
     final style = (tabular ? baseStyle?.tabular : baseStyle)?.copyWith(
-      color: isEmpty
-          ? colorScheme.onSurfaceVariant.withValues(alpha: 0.7)
-          : colorScheme.onSurfaceVariant,
+      color: isEmpty ? colorScheme.onSurfaceVariant : colorScheme.onSurface,
     );
     return _ProfileFieldRow(
       label: label,
+      horizontalPadding: 0,
       child: Text(
         isEmpty ? 'Not added' : value,
         key: valueKey,
