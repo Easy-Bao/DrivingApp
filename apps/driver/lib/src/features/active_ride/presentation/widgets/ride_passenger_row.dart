@@ -28,10 +28,7 @@ class const RidePassengerRow({
             Size.square(AppSize.minimumTouchTarget),
           ),
           backgroundColor: WidgetStatePropertyAll(
-            colorScheme.surfaceContainerLowest,
-          ),
-          side: WidgetStatePropertyAll(
-            BorderSide(color: colorScheme.outlineVariant),
+            colorScheme.surfaceContainerHighest,
           ),
         );
 
@@ -39,8 +36,8 @@ class const RidePassengerRow({
       children: [
         ExcludeSemantics(
           child: Container(
-            width: 42,
-            height: 42,
+            width: 48,
+            height: 48,
             decoration: BoxDecoration(
               color: colorScheme.surfaceContainerHighest,
               shape: BoxShape.circle,
@@ -48,20 +45,20 @@ class const RidePassengerRow({
             alignment: Alignment.center,
             child: AppIcon(
               AppIcons.account,
-              size: 18,
+              size: 24,
               color: colorScheme.onSurface,
             ),
           ),
         ),
-        const SizedBox(width: 14),
+        const SizedBox(width: AppSpacing.lg),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
                 name,
-                style: textStyles.titleSmall?.copyWith(
-                  fontSize: 15,
+                style: textStyles.bodyLarge?.copyWith(
+                  fontWeight: AppFontWeight.strong,
                   color: colorScheme.onSurface,
                 ),
               ),
@@ -81,7 +78,7 @@ class const RidePassengerRow({
             tooltip: 'Call passenger',
             onPressed: onCall,
             style: actionStyle,
-            icon: const AppIcon(AppIcons.phone, size: 18),
+            icon: const AppIcon(AppIcons.phone, size: 20),
           ),
         ],
         const SizedBox(width: AppSpacing.sm),
@@ -101,7 +98,7 @@ class const RidePassengerRow({
             tooltip: 'Chat with passenger',
             onPressed: onChat,
             style: actionStyle,
-            icon: const AppIcon(AppIcons.messageCircle, size: 18),
+            icon: const AppIcon(AppIcons.messageCircle, size: 20),
           ),
         ),
       ],

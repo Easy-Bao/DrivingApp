@@ -716,9 +716,8 @@ class _DriverTripPageState extends State<DriverTripPage> {
                 summary: Container(
                   padding: const EdgeInsets.all(AppSpacing.lg),
                   decoration: BoxDecoration(
-                    color: colors.surfaceContainerLowest,
-                    borderRadius: BorderRadius.circular(AppRadius.xl),
-                    border: Border.all(color: colors.outlineVariant),
+                    color: colors.surfaceContainerHighest,
+                    borderRadius: BorderRadius.circular(AppRadius.lg),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -734,28 +733,19 @@ class _DriverTripPageState extends State<DriverTripPage> {
                       Text(
                         formatPesoAmount(completedFare),
                         textAlign: TextAlign.center,
-                        style: textStyles.headlineMedium?.tabular.copyWith(
+                        style: textStyles.displayMedium?.tabular.copyWith(
                           color: colors.onSurface,
-                          letterSpacing: -0.5,
                         ),
                       ),
                       const SizedBox(height: AppSpacing.lg),
-                      Divider(
-                        height: 1,
-                        thickness: 1,
-                        color: colors.outlineVariant.withValues(alpha: 0.7),
-                      ),
+                      const Divider(height: 1),
                       const SizedBox(height: AppSpacing.lg),
                       CompactRouteTimeline(
                         pickup: widget.pickup,
                         dropoff: widget.dropoff,
                       ),
                       const SizedBox(height: AppSpacing.lg),
-                      Divider(
-                        height: 1,
-                        thickness: 1,
-                        color: colors.outlineVariant.withValues(alpha: 0.7),
-                      ),
+                      const Divider(height: 1),
                       const SizedBox(height: AppSpacing.md),
                       Row(
                         children: [
@@ -838,12 +828,8 @@ class _DriverTripPageState extends State<DriverTripPage> {
                       padding: const EdgeInsets.all(AppSpacing.lg),
                       child: Material(
                         color: context.colorScheme.surfaceContainerLowest,
-                        shape: CircleBorder(
-                          side: BorderSide(
-                            color: context.colorScheme.outlineVariant,
-                          ),
-                        ),
-                        elevation: 1,
+                        shape: const CircleBorder(),
+                        elevation: 2,
                         shadowColor: context.colorScheme.shadow,
                         child: IconButton(
                           key: const ValueKey<String>('driver-trip-back'),
@@ -892,13 +878,8 @@ class _DriverTripPageState extends State<DriverTripPage> {
                                     color: context
                                         .colorScheme
                                         .surfaceContainerLowest,
-                                    shape: CircleBorder(
-                                      side: BorderSide(
-                                        color:
-                                            context.colorScheme.outlineVariant,
-                                      ),
-                                    ),
-                                    elevation: 1,
+                                    shape: const CircleBorder(),
+                                    elevation: 2,
                                     shadowColor: context.colorScheme.shadow,
                                     child: IconButton(
                                       key: const ValueKey<String>(

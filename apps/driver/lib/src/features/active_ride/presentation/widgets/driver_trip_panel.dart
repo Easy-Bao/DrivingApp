@@ -72,147 +72,178 @@ class const DriverTripPanel({
     final isAnyBusy =
         isBusy || effectiveBusyAction != DriverTripBusyAction.none;
 
-    return Material(
-      color: colorScheme.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: const BorderRadius.vertical(
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        borderRadius: BorderRadius.vertical(
           top: Radius.circular(AppRadius.sheet),
         ),
-        side: BorderSide(
-          color: colorScheme.outlineVariant.withValues(alpha: 0.7),
-        ),
+        boxShadow: [
+          BoxShadow(
+            color: AppPalette.keyShadow,
+            blurRadius: 8,
+            offset: Offset(0, -2),
+          ),
+          BoxShadow(
+            color: AppPalette.ambientShadow,
+            blurRadius: 20,
+            offset: Offset(0, -6),
+          ),
+        ],
       ),
-      clipBehavior: Clip.antiAlias,
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.xl),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            AnimatedSize(
-              duration: AppMotion.resolveDuration(context, AppMotion.medium),
-              curve: AppMotion.easeOut,
-              alignment: Alignment.topLeft,
-              child: AnimatedSwitcher(
+      child: Material(
+        color: colorScheme.surfaceContainerLowest,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(
+            top: Radius.circular(AppRadius.sheet),
+          ),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.xl),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              AnimatedSize(
                 duration: AppMotion.resolveDuration(context, AppMotion.medium),
-                switchInCurve: AppMotion.easeOut,
-                switchOutCurve: AppMotion.easeOutReverse,
-                child: waiting
-                    ? _TripMilestonePill(
-                        key: const ValueKey<String>('driver-milestone-arrived'),
-                        label: 'Arrived at pickup',
-                        backgroundColor:
-                            context.semanticColors.successContainer,
-                        foregroundColor:
-                            context.semanticColors.onSuccessContainer,
-                      )
-                    : inTransit
-                    ? _TripMilestonePill(
-                        key: const ValueKey<String>(
-                          'driver-milestone-in-transit',
+                curve: AppMotion.easeOut,
+                alignment: Alignment.topLeft,
+                child: AnimatedSwitcher(
+                  duration: AppMotion.resolveDuration(
+                    context,
+                    AppMotion.medium,
+                  ),
+                  switchInCurve: AppMotion.easeOut,
+                  switchOutCurve: AppMotion.easeOutReverse,
+                  child: waiting
+                      ? _TripMilestonePill(
+                          key: const ValueKey<String>(
+                            'driver-milestone-arrived',
+                          ),
+                          label: 'Arrived at pickup',
+                          backgroundColor:
+                              context.semanticColors.successContainer,
+                          foregroundColor:
+                              context.semanticColors.onSuccessContainer,
+                        )
+                      : inTransit
+                      ? _TripMilestonePill(
+                          key: const ValueKey<String>(
+                            'driver-milestone-in-transit',
+                          ),
+                          label: 'Trip in progress',
+                          backgroundColor: context.semanticColors.infoContainer,
+                          foregroundColor:
+                              context.semanticColors.onInfoContainer,
+                        )
+                      : const SizedBox.shrink(
+                          key: ValueKey<String>('driver-milestone-en-route'),
                         ),
-                        label: 'Trip in progress',
-                        backgroundColor: context.semanticColors.infoContainer,
-                        foregroundColor: context.semanticColors.onInfoContainer,
-                      )
-                    : const SizedBox.shrink(
-                        key: ValueKey<String>('driver-milestone-en-route'),
-                      ),
+                ),
               ),
-            ),
-            Text(
-              waiting
-                  ? 'Waiting for passenger · $waitLabel'
-                  : inTransit
-                  ? 'Head to destination'
-                  : 'Head to pickup',
-              style: textStyles.titleLarge?.tabular.copyWith(
-                letterSpacing: -0.3,
-                color: colorScheme.onSurface,
-              ),
-            ),
-            const SizedBox(height: AppSpacing.xs + 2),
-            Text(
-              inTransit ? dropoff : pickup,
-              style: textStyles.bodyLarge?.copyWith(
-                color: colorScheme.onSurfaceVariant,
-                height: 1.35,
-              ),
-            ),
-            if (!waiting && routeSummary != null) ...[
-              const SizedBox(height: AppSpacing.xs),
               Text(
-                routeSummary!,
-                key: const ValueKey<String>('driver-route-summary'),
-                style: textStyles.titleSmall?.tabular.copyWith(
+                waiting
+                    ? 'Waiting for passenger · $waitLabel'
+                    : inTransit
+                    ? 'Head to destination'
+                    : 'Head to pickup',
+                style: textStyles.titleLarge?.tabular.copyWith(
                   color: colorScheme.onSurface,
                 ),
               ),
-            ],
-            const SizedBox(height: AppSpacing.md),
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    'Agreed fare',
-                    style: textStyles.bodyMedium?.copyWith(
-                      color: colorScheme.onSurfaceVariant,
-                    ),
-                  ),
+              const SizedBox(height: AppSpacing.xs),
+              Text(
+                inTransit ? dropoff : pickup,
+                style: textStyles.bodyLarge?.copyWith(
+                  color: colorScheme.onSurface,
                 ),
-                const SizedBox(width: AppSpacing.sm),
-                Expanded(
-                  child: Text(
-                    formatPesoAmount(fare),
-                    textAlign: TextAlign.end,
-                    style: textStyles.titleMedium?.tabular.copyWith(
-                      color: colorScheme.onSurface,
-                    ),
-                  ),
-                ),
+              ),
+              if (!waiting && routeSummary != null) ...[
+                const SizedBox(height: AppSpacing.md),
+                _RouteSummaryBadge(routeSummary!),
               ],
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            Divider(
-              height: 1,
-              thickness: 1,
-              color: colorScheme.outlineVariant.withValues(alpha: 0.7),
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            RidePassengerRow(
-              name: state.passengerNameOr('Passenger'),
-              subtitle: waiting
-                  ? 'Meet at pickup'
-                  : inTransit
-                  ? 'Passenger on board'
-                  : 'Your passenger',
-              unreadCount: unreadCount,
-              onChat: onChat,
-              onCall: onCall,
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            if (notice case final message?) ...[
-              _TripNotice(message: message, onDismiss: onDismissNotice),
-              const SizedBox(height: AppSpacing.md),
-            ],
-            if (waiting)
-              AppPressable(
-                enabled: !isAnyBusy,
-                child: FilledButton(
-                  key: const ValueKey<String>('driver-trip-start-button'),
-                  onPressed: isAnyBusy ? null : onAdvance,
-                  style: AppQuietInteraction.filledButtonStyle(context),
-                  child: Text(
-                    isAdvancing ? 'Starting trip…' : 'Start trip',
-                    textAlign: TextAlign.center,
+              const SizedBox(height: AppSpacing.lg),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Agreed fare',
+                      style: textStyles.bodyMedium?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                      ),
+                    ),
                   ),
-                ),
-              )
-            else if (progressListenable case final listenable?)
-              ValueListenableBuilder<double>(
-                valueListenable: listenable,
-                builder: (context, sliderProgress, _) => RideConfirmationSlider(
-                  progress: sliderProgress,
+                  const SizedBox(width: AppSpacing.sm),
+                  Expanded(
+                    child: Text(
+                      formatPesoAmount(fare),
+                      textAlign: TextAlign.end,
+                      style: textStyles.titleMedium?.tabular.copyWith(
+                        color: colorScheme.onSurface,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.lg),
+              const Divider(height: 1),
+              const SizedBox(height: AppSpacing.lg),
+              RidePassengerRow(
+                name: state.passengerNameOr('Passenger'),
+                subtitle: waiting
+                    ? 'Meet at pickup'
+                    : inTransit
+                    ? 'Passenger on board'
+                    : 'Your passenger',
+                unreadCount: unreadCount,
+                onChat: onChat,
+                onCall: onCall,
+              ),
+              const SizedBox(height: AppSpacing.lg),
+              if (notice case final message?) ...[
+                _TripNotice(message: message, onDismiss: onDismissNotice),
+                const SizedBox(height: AppSpacing.md),
+              ],
+              if (waiting)
+                AppPressable(
+                  enabled: !isAnyBusy,
+                  child: FilledButton(
+                    key: const ValueKey<String>('driver-trip-start-button'),
+                    onPressed: isAnyBusy ? null : onAdvance,
+                    style: AppQuietInteraction.filledButtonStyle(context),
+                    child: Text(
+                      isAdvancing ? 'Starting trip…' : 'Start trip',
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                )
+              else if (progressListenable case final listenable?)
+                ValueListenableBuilder<double>(
+                  valueListenable: listenable,
+                  builder: (context, sliderProgress, _) =>
+                      RideConfirmationSlider(
+                        progress: sliderProgress,
+                        label: inTransit
+                            ? 'Slide to complete trip'
+                            : 'Slide when you arrive',
+                        releaseLabel: inTransit
+                            ? 'Release to complete'
+                            : 'Release to confirm',
+                        processingLabel: inTransit
+                            ? 'Completing trip…'
+                            : 'Confirming arrival…',
+                        hint: inTransit
+                            ? 'Swipe right to complete the trip.'
+                            : 'Swipe right to confirm arrival.',
+                        isProcessing: isAdvancing,
+                        enabled: !isAnyBusy,
+                        onProgressChanged: onProgressChanged,
+                        onConfirmed: onAdvance,
+                      ),
+                )
+              else
+                RideConfirmationSlider(
+                  progress: progress,
                   label: inTransit
                       ? 'Slide to complete trip'
                       : 'Slide when you arrive',
@@ -230,81 +261,91 @@ class const DriverTripPanel({
                   onProgressChanged: onProgressChanged,
                   onConfirmed: onAdvance,
                 ),
-              )
-            else
-              RideConfirmationSlider(
-                progress: progress,
-                label: inTransit
-                    ? 'Slide to complete trip'
-                    : 'Slide when you arrive',
-                releaseLabel: inTransit
-                    ? 'Release to complete'
-                    : 'Release to confirm',
-                processingLabel: inTransit
-                    ? 'Completing trip…'
-                    : 'Confirming arrival…',
-                hint: inTransit
-                    ? 'Swipe right to complete the trip.'
-                    : 'Swipe right to confirm arrival.',
-                isProcessing: isAdvancing,
-                enabled: !isAnyBusy,
-                onProgressChanged: onProgressChanged,
-                onConfirmed: onAdvance,
-              ),
-            if (!inTransit) ...[
-              const SizedBox(height: AppSpacing.sm),
-              OutlinedButton(
-                style:
-                    AppQuietInteraction.outlinedButtonStyle(
-                      context,
-                      foregroundColor: colorScheme.onSurfaceVariant,
-                    ).copyWith(
-                      backgroundColor: const WidgetStatePropertyAll(
-                        Colors.transparent,
+              if (!inTransit) ...[
+                const SizedBox(height: AppSpacing.sm),
+                OutlinedButton(
+                  style:
+                      AppQuietInteraction.outlinedButtonStyle(
+                        context,
+                        foregroundColor: colorScheme.onSurfaceVariant,
+                      ).copyWith(
+                        backgroundColor: const WidgetStatePropertyAll(
+                          Colors.transparent,
+                        ),
+                        side: const WidgetStatePropertyAll(BorderSide.none),
                       ),
-                      side: const WidgetStatePropertyAll(BorderSide.none),
-                    ),
-                onPressed: isAnyBusy ? null : onCancel,
-                child: Text(isCanceling ? 'Canceling…' : 'Cancel ride'),
-              ),
-            ],
-            if (inTransit && onEmergencyStop != null) ...[
-              const SizedBox(height: AppSpacing.sm),
-              OutlinedButton(
-                key: const ValueKey('driver-emergency-stop'),
-                style: AppQuietInteraction.outlinedButtonStyle(
-                  context,
-                  foregroundColor: colorScheme.error,
+                  onPressed: isAnyBusy ? null : onCancel,
+                  child: Text(isCanceling ? 'Canceling…' : 'Cancel ride'),
                 ),
-                onPressed: isAnyBusy ? null : onEmergencyStop,
-                child: Text(
-                  isCanceling ? 'Ending trip…' : 'End trip for safety',
-                ),
-              ),
-            ],
-            if (waiting && noShowRemaining != null)
-              if (onNoShow != null)
-                TextButton(
-                  onPressed: isAnyBusy ? null : onNoShow,
-                  style: AppQuietInteraction.textButtonStyle(colorScheme),
-                  child: Text(
-                    isMarkingNoShow
-                        ? 'Recording no-show…'
-                        : 'Passenger did not arrive',
+              ],
+              if (inTransit && onEmergencyStop != null) ...[
+                const SizedBox(height: AppSpacing.sm),
+                OutlinedButton(
+                  key: const ValueKey('driver-emergency-stop'),
+                  style: AppQuietInteraction.outlinedButtonStyle(
+                    context,
+                    foregroundColor: colorScheme.error,
                   ),
-                )
-              else
-                Padding(
-                  padding: const EdgeInsets.only(top: AppSpacing.xs),
+                  onPressed: isAnyBusy ? null : onEmergencyStop,
                   child: Text(
-                    'No-show available in ${(remaining ~/ 60).toString().padLeft(2, '0')}:${(remaining % 60).toString().padLeft(2, '0')}',
-                    textAlign: TextAlign.center,
-                    style: textStyles.bodySmall?.tabular.copyWith(
-                      color: colorScheme.onSurfaceVariant,
-                    ),
+                    isCanceling ? 'Ending trip…' : 'End trip for safety',
                   ),
                 ),
-          ],
+              ],
+              if (waiting && noShowRemaining != null)
+                if (onNoShow != null)
+                  TextButton(
+                    onPressed: isAnyBusy ? null : onNoShow,
+                    style: AppQuietInteraction.textButtonStyle(colorScheme),
+                    child: Text(
+                      isMarkingNoShow
+                          ? 'Recording no-show…'
+                          : 'Passenger did not arrive',
+                    ),
+                  )
+                else
+                  Padding(
+                    padding: const EdgeInsets.only(top: AppSpacing.xs),
+                    child: Text(
+                      'No-show available in ${(remaining ~/ 60).toString().padLeft(2, '0')}:${(remaining % 60).toString().padLeft(2, '0')}',
+                      textAlign: TextAlign.center,
+                      style: textStyles.bodySmall?.tabular.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class const _RouteSummaryBadge(this.label) extends StatelessWidget {
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: AppPalette.amber,
+          borderRadius: BorderRadius.circular(AppRadius.md),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.md,
+            vertical: AppSpacing.sm,
+          ),
+          child: Text(
+            label,
+            key: const ValueKey<String>('driver-route-summary'),
+            style: context.textStyles.titleLarge?.tabular.copyWith(
+              color: AppPalette.obsidian,
+            ),
+          ),
         ),
       ),
     );
@@ -336,11 +377,11 @@ class const _TripMilestonePill({
             ),
             decoration: BoxDecoration(
               color: backgroundColor,
-              borderRadius: BorderRadius.circular(AppRadius.pill),
+              borderRadius: BorderRadius.circular(AppRadius.sm),
             ),
             child: Text(
               label,
-              style: context.textStyles.labelSmall?.copyWith(
+              style: context.textStyles.labelMedium?.copyWith(
                 color: foregroundColor,
               ),
             ),
@@ -370,7 +411,7 @@ class const _TripNotice({required this.message, this.onDismiss})
         ),
         decoration: BoxDecoration(
           color: colors.errorContainer,
-          borderRadius: BorderRadius.circular(AppRadius.lg),
+          borderRadius: BorderRadius.circular(AppRadius.md),
         ),
         child: Row(
           children: [

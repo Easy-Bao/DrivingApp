@@ -124,11 +124,8 @@ class _RideConfirmationSliderState extends State<RideConfirmationSlider>
             height: RideConfirmationSlider.thumbSize,
             clipBehavior: Clip.antiAlias,
             decoration: BoxDecoration(
-              color: colors.surfaceContainerHighest,
-              borderRadius: BorderRadius.circular(AppRadius.pill),
-              border: Border.all(
-                color: colors.outlineVariant.withValues(alpha: 0.85),
-              ),
+              color: colors.primary,
+              borderRadius: BorderRadius.circular(AppRadius.md),
             ),
             child: Stack(
               children: [
@@ -141,8 +138,8 @@ class _RideConfirmationSliderState extends State<RideConfirmationSlider>
                     child: IgnorePointer(
                       child: DecoratedBox(
                         decoration: BoxDecoration(
-                          color: colors.primary.withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(AppRadius.pill),
+                          color: colors.onPrimary.withValues(alpha: 0.16),
+                          borderRadius: BorderRadius.circular(AppRadius.md),
                         ),
                       ),
                     ),
@@ -166,7 +163,7 @@ class _RideConfirmationSliderState extends State<RideConfirmationSlider>
                           overflow: TextOverflow.ellipsis,
                           textAlign: TextAlign.center,
                           style: context.textStyles.labelLarge?.copyWith(
-                            color: colors.onSurface,
+                            color: colors.onPrimary,
                           ),
                         ),
                       ),
@@ -287,23 +284,25 @@ class _RideConfirmationSliderState extends State<RideConfirmationSlider>
                             width: visualThumbSize,
                             height: visualThumbSize,
                             decoration: BoxDecoration(
-                              color: colors.primary,
-                              shape: BoxShape.circle,
+                              color: AppPalette.amber,
+                              borderRadius: BorderRadius.circular(
+                                AppRadius.md - 2,
+                              ),
                             ),
                             child: Center(
                               child: widget.isProcessing
-                                  ? SizedBox(
+                                  ? const SizedBox(
                                       width: 18,
                                       height: 18,
                                       child: CircularProgressIndicator(
                                         strokeWidth: 2,
-                                        color: colors.onPrimary,
+                                        color: AppPalette.obsidian,
                                       ),
                                     )
-                                  : AppIcon(
+                                  : const AppIcon(
                                       AppIcons.chevronRight,
-                                      color: colors.onPrimary,
-                                      size: 20,
+                                      color: AppPalette.obsidian,
+                                      size: 24,
                                     ),
                             ),
                           ),

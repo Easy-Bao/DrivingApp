@@ -59,7 +59,7 @@ class _SafetyReportButtonState extends State<SafetyReportButton> {
                 ),
                 decoration: BoxDecoration(
                   color: semanticColors.successContainer,
-                  borderRadius: BorderRadius.circular(AppRadius.pill),
+                  borderRadius: BorderRadius.circular(AppRadius.md),
                 ),
                 child: Text(
                   'Issue reported',

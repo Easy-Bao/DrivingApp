@@ -127,12 +127,7 @@ class _RideCancellationSheetState extends State<RideCancellationSheet> {
         ? semanticColors.successContainer
         : hasPenalty
         ? semanticColors.warningContainer
-        : colors.surfaceContainerLow;
-    final noteBorder = isSafety
-        ? semanticColors.success.withValues(alpha: 0.35)
-        : hasPenalty
-        ? semanticColors.warning.withValues(alpha: 0.35)
-        : colors.outlineVariant.withValues(alpha: 0.75);
+        : colors.surfaceContainerHighest;
     final noteTextColor = isSafety
         ? semanticColors.onSuccessContainer
         : hasPenalty
@@ -166,8 +161,6 @@ class _RideCancellationSheetState extends State<RideCancellationSheet> {
                 child: Text(
                   'Cancel ride?',
                   style: textStyles.titleLarge?.copyWith(
-                    fontSize: 18,
-                    letterSpacing: -0.2,
                     color: colors.onSurface,
                   ),
                 ),
@@ -219,7 +212,6 @@ class _RideCancellationSheetState extends State<RideCancellationSheet> {
                   decoration: BoxDecoration(
                     color: noteBg,
                     borderRadius: BorderRadius.circular(AppRadius.md),
-                    border: Border.all(color: noteBorder),
                   ),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -295,16 +287,8 @@ class _RideCancellationSheetState extends State<RideCancellationSheet> {
                 ),
               ),
               const SizedBox(height: AppSpacing.md),
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(AppSpacing.md),
-                decoration: BoxDecoration(
-                  color: colors.surfaceContainerLowest,
-                  borderRadius: BorderRadius.circular(AppRadius.lg),
-                  border: Border.all(
-                    color: colors.outlineVariant.withValues(alpha: 0.75),
-                  ),
-                ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
                 child: Text.rich(
                   TextSpan(
                     text: 'If the passenger is absent, use ',
@@ -316,6 +300,7 @@ class _RideCancellationSheetState extends State<RideCancellationSheet> {
                       TextSpan(
                         text: 'Passenger did not arrive',
                         style: textStyles.bodySmall?.copyWith(
+                          fontWeight: AppFontWeight.strong,
                           color: colors.onSurface,
                         ),
                       ),
