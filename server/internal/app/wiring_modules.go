@@ -378,18 +378,19 @@ func buildApplicationModules(dependencies httpRouterDependencies) applicationMod
 	})
 	adminRouter := adminhttp.NewRouter(adminhttp.RouterDependencies{
 		Services: adminhttp.Services{
-			Stats:        adminapp.NewStatsService(statsReader),
-			Accounts:     adminapp.NewAccountService(statsReader),
-			Overview:     adminapp.NewOverviewService(statsReader, config.ReportingLocation),
-			Documents:    adminapp.NewDocumentService(statsReader),
-			Applications: adminapp.NewApplicationService(statsReader),
-			Users:        adminapp.NewUserService(statsReader).WithAccessRevoker(verifier).WithLogger(applicationLogger),
-			Trips:        adminapp.NewTripService(statsReader),
-			Safety:       adminapp.NewSafetyService(statsReader),
-			Payments:     adminapp.NewPaymentService(statsReader),
-			Reviews:      adminapp.NewReviewService(statsReader),
-			LostItems:    adminapp.NewLostItemService(statsReader),
-			Reports:      adminapp.NewReportService(statsReader, config.ReportingLocation),
+			Stats:         adminapp.NewStatsService(statsReader),
+			Accounts:      adminapp.NewAccountService(statsReader),
+			Overview:      adminapp.NewOverviewService(statsReader, config.ReportingLocation),
+			Documents:     adminapp.NewDocumentService(statsReader),
+			Applications:  adminapp.NewApplicationService(statsReader),
+			Users:         adminapp.NewUserService(statsReader).WithAccessRevoker(verifier).WithLogger(applicationLogger),
+			Trips:         adminapp.NewTripService(statsReader),
+			Safety:        adminapp.NewSafetyService(statsReader),
+			Payments:      adminapp.NewPaymentService(statsReader),
+			Reviews:       adminapp.NewReviewService(statsReader),
+			Announcements: adminapp.NewAnnouncementService(statsReader),
+			LostItems:     adminapp.NewLostItemService(statsReader),
+			Reports:       adminapp.NewReportService(statsReader, config.ReportingLocation),
 			Pricing: adminapp.NewPricingService(
 				adminPricingManager{source: dependencies.pricingSource},
 				admindomain.OperationalSettings{

@@ -81,6 +81,9 @@ func (router *Router) RegisterRoutes(mux chi.Router) {
 	command.Method(http.MethodPost, api.V1Prefix+"/admin/operators/{id}/reactivate",
 		router.audited("operator.reactivated", "user", router.handler.reactivate(domain.ManagedAdminRole)))
 	read.Get(api.V1Prefix+"/admin/audit-events", router.handler.AuditEvents)
+	read.Get(api.V1Prefix+"/admin/announcements", router.handler.Announcements)
+	// Audited inside the store, in the same transaction that queues the notifications.
+	command.Method(http.MethodPost, api.V1Prefix+"/admin/announcements", http.HandlerFunc(router.handler.SendAnnouncement))
 	read.Get(api.V1Prefix+"/admin/stats", router.handler.Stats)
 	read.Get(api.V1Prefix+"/admin/overview", router.handler.Overview)
 	read.Get(api.V1Prefix+"/admin/documents/queue", router.handler.DriverDocuments)

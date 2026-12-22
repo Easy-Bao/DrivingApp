@@ -30,6 +30,7 @@ type Querier interface {
 	CountUnreadNotifications(ctx context.Context, userID int32) (int32, error)
 	CreateAcceptedRide(ctx context.Context, arg CreateAcceptedRideParams) (Ride, error)
 	CreateAdminAccount(ctx context.Context, arg CreateAdminAccountParams) (int32, error)
+	CreateAnnouncement(ctx context.Context, arg CreateAnnouncementParams) (CreateAnnouncementRow, error)
 	CreateAuditEvent(ctx context.Context, arg CreateAuditEventParams) (AuditEvent, error)
 	CreateBidOffer(ctx context.Context, arg CreateBidOfferParams) (BidOffer, error)
 	CreateBidSession(ctx context.Context, arg CreateBidSessionParams) (BidSession, error)
@@ -141,6 +142,7 @@ type Querier interface {
 	ListAdminTripEvents(ctx context.Context, rideID int32) ([]ListAdminTripEventsRow, error)
 	ListAdminTrips(ctx context.Context, arg ListAdminTripsParams) ([]ListAdminTripsRow, error)
 	ListAdminWalletLedger(ctx context.Context, arg ListAdminWalletLedgerParams) ([]ListAdminWalletLedgerRow, error)
+	ListAnnouncements(ctx context.Context, limit int32) ([]ListAnnouncementsRow, error)
 	ListBidOffersBySession(ctx context.Context, sessionID int32) ([]BidOffer, error)
 	ListChatMessagesBefore(ctx context.Context, arg ListChatMessagesBeforeParams) ([]ChatMessage, error)
 	ListChatMessagesByRoom(ctx context.Context, arg ListChatMessagesByRoomParams) ([]ChatMessage, error)
@@ -204,6 +206,7 @@ type Querier interface {
 	PassengerAvatarStorageKey(ctx context.Context, userID int32) (string, error)
 	PhoneTakenByAnotherUser(ctx context.Context, arg PhoneTakenByAnotherUserParams) (bool, error)
 	PruneUserPushDevices(ctx context.Context, arg PruneUserPushDevicesParams) error
+	QueueAnnouncementNotifications(ctx context.Context, arg QueueAnnouncementNotificationsParams) (int64, error)
 	ReactivateManagedUser(ctx context.Context, arg ReactivateManagedUserParams) (int32, error)
 	RecordAdminAuditEvent(ctx context.Context, arg RecordAdminAuditEventParams) error
 	RecordRideReportReview(ctx context.Context, arg RecordRideReportReviewParams) error
