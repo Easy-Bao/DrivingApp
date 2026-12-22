@@ -231,12 +231,12 @@ void main() {
             router.pop();
             await tester.pumpAndSettle();
             expect(router.routeInformationProvider.value.uri.path, '/');
-            expect(find.text('1 / 5 active bookings'), findsOneWidget);
+            expect(find.text('1 of 5'), findsOneWidget);
             expect(observer.pushes, 1);
             states.add(DashboardState(activeRides: [trip], earnings: 2));
             await tester.pumpAndSettle();
             expect(router.routeInformationProvider.value.uri.path, '/');
-            expect(find.text('1 / 5 active bookings'), findsOneWidget);
+            expect(find.text('1 of 5'), findsOneWidget);
             expect(observer.pushes, 1);
             states.add(
               DashboardState(
@@ -562,7 +562,7 @@ void main() {
         ),
         findsNothing,
       );
-      expect(find.text('1 / 5 active bookings'), findsOneWidget);
+      expect(find.text('1 of 5'), findsOneWidget);
       await tester.pumpWidget(const SizedBox());
     },
   );

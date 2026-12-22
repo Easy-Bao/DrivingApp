@@ -6,7 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
-  testWidgets('online status uses a neutral card and semantic status pill', (
+  testWidgets('online status stands out on a dark card with readable text', (
     tester,
   ) async {
     final semanticsHandle = tester.ensureSemantics();
@@ -23,27 +23,17 @@ void main() {
       find.byType(AnimatedContainer),
     );
     final decoration = card.decoration! as BoxDecoration;
-    final semantics = AppTheme.main.extension<AppSemanticColors>()!;
-    final statusPill = tester.widget<Container>(
-      find
-          .ancestor(of: find.text('ONLINE'), matching: find.byType(Container))
-          .first,
-    );
+    final colors = AppTheme.main.colorScheme;
 
-    expect(decoration.color, AppTheme.main.colorScheme.surface);
-    expect(
-      decoration.border,
-      Border.all(color: AppTheme.main.colorScheme.outlineVariant),
-    );
-    expect((statusPill.decoration! as BoxDecoration).color, semantics.online);
-    expect(
-      tester.widget<Text>(find.text('ONLINE')).style?.color,
-      semantics.onSuccess,
-    );
-    expect(
-      _contrastRatio(semantics.onSuccess, semantics.online),
-      greaterThanOrEqualTo(4.5),
-    );
+    expect(decoration.color, colors.primary);
+    expect(decoration.border, isNull);
+    for (final label in ['Online', 'Available for ride requests nearby']) {
+      final color = tester.widget<Text>(find.text(label)).style!.color!;
+      expect(
+        _contrastRatio(Color.alphaBlend(color, colors.primary), colors.primary),
+        greaterThanOrEqualTo(4.5),
+      );
+    }
     expect(find.text('Available for ride requests nearby'), findsOneWidget);
 
     final switchFinder = find.byType(Switch);
@@ -66,7 +56,7 @@ void main() {
       ),
     );
 
-    expect(find.text('ONLINE'), findsOneWidget);
+    expect(find.text('Online'), findsOneWidget);
     expect(
       find.text('Finish your active trip before going offline'),
       findsOneWidget,
@@ -85,16 +75,14 @@ void main() {
   ) async {
     await tester.pumpWidget(_buildCard(isOnline: false));
 
-    expect(find.text('OFFLINE'), findsOneWidget);
+    expect(find.text('Offline'), findsOneWidget);
     expect(find.text('Switch online to start receiving rides'), findsOneWidget);
 
-    final statusPill = tester.widget<Container>(
-      find
-          .ancestor(of: find.text('OFFLINE'), matching: find.byType(Container))
-          .first,
+    final card = tester.widget<AnimatedContainer>(
+      find.byType(AnimatedContainer),
     );
     expect(
-      (statusPill.decoration! as BoxDecoration).color,
+      (card.decoration! as BoxDecoration).color,
       AppTheme.main.colorScheme.surfaceContainerHighest,
     );
   });

@@ -14,23 +14,34 @@ class DashboardAppBar extends StatelessWidget implements PreferredSizeWidget {
       backgroundColor: context.canvasColor,
       titleSpacing: AppLayout.pagePadding,
       toolbarHeight: 72,
-      title: Column(
+      title: Row(
         mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'EasyRide',
-            style: context.textStyles.headlineSmall?.copyWith(
-              letterSpacing: -0.4,
-              color: context.colorScheme.onSurface,
+          Flexible(
+            child: Text(
+              'EasyRide',
+              style: context.textStyles.displaySmall?.copyWith(
+                color: context.colorScheme.onSurface,
+              ),
             ),
           ),
-          const SizedBox(height: 2),
-          Text(
-            'DRIVER',
-            style: context.textStyles.labelSmall?.copyWith(
-              color: context.colorScheme.onSurfaceVariant,
-              letterSpacing: 1.0,
+          const SizedBox(width: AppSpacing.sm),
+          DecoratedBox(
+            decoration: BoxDecoration(
+              color: AppPalette.amber,
+              borderRadius: BorderRadius.circular(AppRadius.sm),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.sm,
+                vertical: AppSpacing.xs,
+              ),
+              child: Text(
+                'Driver',
+                style: context.textStyles.labelMedium?.copyWith(
+                  color: AppPalette.obsidian,
+                ),
+              ),
             ),
           ),
         ],
@@ -59,7 +70,7 @@ class const DashboardStatusIndicator({
       children: [
         ExcludeSemantics(
           child: SizedBox.square(
-            dimension: 56,
+            dimension: 72,
             child: Stack(
               fit: StackFit.expand,
               children: [
@@ -68,12 +79,9 @@ class const DashboardStatusIndicator({
                   curve: AppMotion.easeOut,
                   decoration: BoxDecoration(
                     color: isOnline
-                        ? onlineColor.withValues(alpha: 0.06)
-                        : colorScheme.surfaceContainerLowest,
+                        ? onlineColor.withValues(alpha: 0.08)
+                        : colorScheme.surfaceContainerHighest,
                     shape: BoxShape.circle,
-                    border: isOnline
-                        ? null
-                        : Border.all(color: colorScheme.outlineVariant),
                   ),
                 ),
                 if (isOnline)
@@ -100,7 +108,7 @@ class const DashboardStatusIndicator({
                     child: AppIcon(
                       isOnline ? AppIcons.radio : AppIcons.carFront,
                       key: ValueKey<bool>(isOnline),
-                      size: 22,
+                      size: 32,
                       color: isOnline
                           ? onlineColor
                           : colorScheme.onSurfaceVariant,
@@ -113,10 +121,9 @@ class const DashboardStatusIndicator({
         ),
         const SizedBox(height: AppSpacing.lg),
         Text(
-          isOnline ? 'Ready for your next ride' : 'You’re offline',
+          isOnline ? 'Ready for your next ride' : 'No ride requests yet',
           textAlign: TextAlign.center,
           style: context.textStyles.titleMedium?.copyWith(
-            letterSpacing: -0.2,
             color: colorScheme.onSurface,
           ),
         ),
@@ -126,11 +133,10 @@ class const DashboardStatusIndicator({
           child: Text(
             isOnline
                 ? 'New ride requests will appear here.'
-                : 'Switch online when you’re ready to drive.',
+                : 'They appear here once you are online.',
             textAlign: TextAlign.center,
-            style: context.textStyles.bodySmall?.copyWith(
+            style: context.textStyles.bodyMedium?.copyWith(
               color: colorScheme.onSurfaceVariant,
-              height: 1.45,
             ),
           ),
         ),

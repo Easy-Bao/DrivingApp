@@ -19,7 +19,7 @@ void main() {
       ),
     );
 
-    expect(find.text("Today's Net Earnings"), findsOneWidget);
+    expect(find.text('Net earnings today'), findsOneWidget);
     expect(find.text('Trips today'), findsOneWidget);
     expect(find.text('Try again'), findsNothing);
   });
@@ -95,7 +95,7 @@ void main() {
     );
 
     expect(find.text('stale error'), findsNothing);
-    expect(find.text("Today's Net Earnings"), findsNothing);
+    expect(find.text('Net earnings today'), findsNothing);
     expect(find.byWidgetPredicate((widget) => widget is Bone), findsWidgets);
     expect(find.byType(CircularProgressIndicator), findsNothing);
   });
@@ -141,7 +141,7 @@ void main() {
       ),
     );
 
-    expect(find.text("Today's Net Earnings"), findsOneWidget);
+    expect(find.text('Net earnings today'), findsOneWidget);
     expect(find.text('₱385.50'), findsOneWidget);
     expect(find.text('7'), findsOneWidget);
     expect(
@@ -170,7 +170,7 @@ void main() {
       ),
     );
 
-    expect(find.text("Today's Net Earnings"), findsOneWidget);
+    expect(find.text('Net earnings today'), findsOneWidget);
     expect(find.text('Trips today'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
@@ -196,7 +196,7 @@ void main() {
       ),
     );
 
-    expect(find.text("Today's Net Earnings"), findsOneWidget);
+    expect(find.text('Net earnings today'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

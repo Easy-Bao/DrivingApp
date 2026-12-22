@@ -31,7 +31,7 @@ void main() {
         ),
       ),
     );
-    expect(find.text('5 / 5 active bookings'), findsOneWidget);
+    expect(find.text('5 of 5'), findsOneWidget);
     expect(find.text('Onboard\nDestination 0'), findsOneWidget);
     expect(find.text('Awaiting pickup\nPickup 4'), findsOneWidget);
     await tester.ensureVisible(find.text('Passenger 4'));

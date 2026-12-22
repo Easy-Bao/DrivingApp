@@ -25,84 +25,61 @@ class AvailabilityCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colorScheme;
     final blocksGoingOffline = isOnline && hasActiveRide;
+    final supportingColor = isOnline
+        ? colors.onPrimary.withValues(alpha: 0.76)
+        : colors.onSurfaceVariant;
+    final message = switch ((isOnline, hasActiveRide)) {
+      (true, true) => 'Finish your active trip before going offline',
+      (true, false) => 'Available for ride requests nearby',
+      (false, true) => 'You still have an active trip',
+      (false, false) =>
+        offlineMessage ?? 'Switch online to start receiving rides',
+    };
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: AppLayout.pagePadding),
       child: AnimatedContainer(
         duration: AppMotion.resolveDuration(context, AppMotion.medium),
         curve: AppMotion.easeOut,
         decoration: BoxDecoration(
-          color: context.colorScheme.surface,
+          color: isOnline ? colors.primary : colors.surfaceContainerHighest,
           borderRadius: BorderRadius.circular(AppRadius.lg),
-          border: Border.all(color: context.colorScheme.outlineVariant),
         ),
-        padding: EdgeInsets.symmetric(
-          horizontal: AppSpacing.lg,
-          vertical: hasActiveRide ? AppSpacing.sm : AppSpacing.lg,
-        ),
+        padding: const EdgeInsets.all(AppSpacing.lg),
         child: Row(
           children: [
             Expanded(
-              child: hasActiveRide
-                  ? Row(
-                      children: [
-                        _StatusPill(isOnline: isOnline, pulse: statusPulse),
-                        const SizedBox(width: AppSpacing.sm),
-                        Expanded(
-                          child: Text(
-                            blocksGoingOffline
-                                ? 'Finish your active trip before going offline'
-                                : 'Active trip',
-                            style: context.textStyles.bodyMedium?.copyWith(
-                              color: context.colorScheme.onSurface,
-                            ),
-                          ),
-                        ),
-                      ],
-                    )
-                  : Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        _StatusPill(isOnline: isOnline, pulse: statusPulse),
-                        const SizedBox(height: AppSpacing.sm),
-                        Text(
-                          isOnline
-                              ? 'Available for ride requests nearby'
-                              : offlineMessage ??
-                                    'Switch online to start receiving rides',
-                          style: context.textStyles.bodySmall?.copyWith(
-                            color: context.colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                        if (!isOnline &&
-                            offlineActionLabel != null &&
-                            onOfflineAction != null) ...[
-                          const SizedBox(height: AppSpacing.xs),
-                          TextButton(
-                            key: const ValueKey<String>(
-                              'driver-availability-offline-action',
-                            ),
-                            style:
-                                AppQuietInteraction.textButtonStyle(
-                                  context.colorScheme,
-                                ).copyWith(
-                                  padding: const WidgetStatePropertyAll(
-                                    EdgeInsets.zero,
-                                  ),
-                                  minimumSize: const WidgetStatePropertyAll(
-                                    Size(0, AppSize.minimumTouchTarget),
-                                  ),
-                                  tapTargetSize:
-                                      MaterialTapTargetSize.shrinkWrap,
-                                  alignment: Alignment.centerLeft,
-                                ),
-                            onPressed: onOfflineAction,
-                            child: Text(offlineActionLabel!),
-                          ),
-                        ],
-                      ],
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _StatusTitle(isOnline: isOnline, pulse: statusPulse),
+                  const SizedBox(height: AppSpacing.xs),
+                  Text(
+                    message,
+                    style: context.textStyles.bodyMedium?.copyWith(
+                      color: supportingColor,
                     ),
+                  ),
+                  if (!isOnline &&
+                      !hasActiveRide &&
+                      offlineActionLabel != null &&
+                      onOfflineAction != null)
+                    TextButton(
+                      key: const ValueKey<String>(
+                        'driver-availability-offline-action',
+                      ),
+                      style: AppQuietInteraction.textButtonStyle(
+                        colors,
+                        padding: EdgeInsets.zero,
+                        alignment: Alignment.centerLeft,
+                      ),
+                      onPressed: onOfflineAction,
+                      child: Text(offlineActionLabel!),
+                    ),
+                ],
+              ),
             ),
             const SizedBox(width: AppSpacing.sm),
             SizedBox(
@@ -123,8 +100,8 @@ class AvailabilityCard extends StatelessWidget {
                             child: CircularProgressIndicator(
                               strokeWidth: 2,
                               color: isOnline
-                                  ? context.semanticColors.online
-                                  : context.colorScheme.onSurfaceVariant,
+                                  ? colors.onPrimary
+                                  : colors.onSurfaceVariant,
                             ),
                           ),
                         )
@@ -140,22 +117,20 @@ class AvailabilityCard extends StatelessWidget {
                                 (states) =>
                                     states.contains(WidgetState.selected)
                                     ? context.semanticColors.onSuccess
-                                    : context.colorScheme.onSurfaceVariant,
+                                    : colors.onSurfaceVariant,
                               ),
                               trackColor: WidgetStateProperty.resolveWith(
                                 (states) =>
                                     states.contains(WidgetState.selected)
                                     ? context.semanticColors.online
-                                    : context
-                                          .colorScheme
-                                          .surfaceContainerHighest,
+                                    : colors.surface,
                               ),
                               trackOutlineColor:
                                   WidgetStateProperty.resolveWith(
                                     (states) =>
                                         states.contains(WidgetState.selected)
                                         ? Colors.transparent
-                                        : context.colorScheme.outline,
+                                        : colors.outline,
                                   ),
                               onChanged: blocksGoingOffline ? null : onChanged,
                             ),
@@ -171,70 +146,47 @@ class AvailabilityCard extends StatelessWidget {
   }
 }
 
-class _StatusPill extends StatelessWidget {
-  const _StatusPill({required this.isOnline, required this.pulse});
-
+class const _StatusTitle({required this.isOnline, required this.pulse})
+    extends StatelessWidget {
   final bool isOnline;
   final Animation<double> pulse;
 
   @override
   Widget build(BuildContext context) {
-    final statusColor = isOnline
-        ? context.semanticColors.online
-        : context.colorScheme.surfaceContainerHighest;
-    final foregroundColor = isOnline
-        ? context.semanticColors.onSuccess
-        : context.colorScheme.onSurface;
-
-    return TweenAnimationBuilder<Color?>(
-      tween: ColorTween(begin: statusColor, end: statusColor),
-      duration: AppMotion.resolveDuration(context, AppMotion.fast),
-      curve: AppMotion.easeOut,
-      builder: (context, animatedColor, child) => Container(
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.sm,
-          vertical: AppSpacing.xs,
-        ),
-        decoration: BoxDecoration(
-          color: animatedColor ?? statusColor,
-          borderRadius: BorderRadius.circular(AppRadius.pill),
-        ),
-        child: child,
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          // The dot pulses for as long as the driver is online, so it fades
-          // its own layer without repainting the card.
-          ExcludeSemantics(
-            child: RepaintBoundary(
-              child: FadeTransition(
-                opacity: isOnline && !AppMotion.reduceMotion(context)
-                    ? pulse.drive(Tween<double>(begin: 0.55, end: 1))
-                    : kAlwaysCompleteAnimation,
-                child: Container(
-                  width: 7,
-                  height: 7,
-                  decoration: BoxDecoration(
-                    color: isOnline
-                        ? context.semanticColors.onSuccess
-                        : context.semanticColors.offline,
-                    shape: BoxShape.circle,
-                  ),
+    final colors = context.colorScheme;
+    return Row(
+      children: [
+        // The dot pulses for as long as the driver is online, so it fades
+        // its own layer without repainting the card.
+        ExcludeSemantics(
+          child: RepaintBoundary(
+            child: FadeTransition(
+              opacity: isOnline && !AppMotion.reduceMotion(context)
+                  ? pulse.drive(Tween<double>(begin: 0.55, end: 1))
+                  : kAlwaysCompleteAnimation,
+              child: Container(
+                width: 10,
+                height: 10,
+                decoration: BoxDecoration(
+                  color: isOnline
+                      ? AppPalette.amber
+                      : context.semanticColors.offline,
+                  shape: BoxShape.circle,
                 ),
               ),
             ),
           ),
-          const SizedBox(width: AppSpacing.xs),
-          Text(
-            isOnline ? 'ONLINE' : 'OFFLINE',
-            style: context.textStyles.labelSmall?.copyWith(
-              color: foregroundColor,
-              letterSpacing: 0.3,
+        ),
+        const SizedBox(width: AppSpacing.sm),
+        Flexible(
+          child: Text(
+            isOnline ? 'Online' : 'Offline',
+            style: context.textStyles.titleLarge?.copyWith(
+              color: isOnline ? colors.onPrimary : colors.onSurface,
             ),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }

@@ -37,26 +37,25 @@ class DashboardStatsRow extends StatelessWidget {
             horizontal: AppLayout.pagePadding,
           ),
           child: Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               Expanded(
-                child: _buildStatCard(
-                  context,
-                  label: "Today's Net Earnings",
+                flex: 3,
+                child: _DashboardStat(
+                  label: 'Net earnings today',
                   value: hasError && !hasExistingStats
                       ? '—'
                       : formatPesoAmount(earnings),
-                  icon: AppIcons.wallet,
                 ),
               ),
-              const SizedBox(width: AppSpacing.md),
+              const SizedBox(width: AppSpacing.lg),
               Expanded(
-                child: _buildStatCard(
-                  context,
+                flex: 2,
+                child: _DashboardStat(
                   label: 'Trips today',
                   value: hasError && !hasExistingStats
                       ? '—'
                       : '$completedTrips',
-                  icon: AppIcons.car,
                 ),
               ),
             ],
@@ -118,124 +117,81 @@ class DashboardStatsRow extends StatelessWidget {
     );
   }
 
-  Widget _buildStatCard(
-    BuildContext context, {
-    required String label,
-    required String value,
-    required IconData icon,
-  }) {
-    final colorScheme = context.colorScheme;
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      decoration: BoxDecoration(
-        color: colorScheme.surfaceContainerLowest,
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: colorScheme.outlineVariant),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Text(
-                  label,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: context.textStyles.labelSmall?.copyWith(
-                    letterSpacing: 0.3,
-                    color: colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ),
-              const SizedBox(width: AppSpacing.xs),
-              ExcludeSemantics(
-                child: Container(
-                  width: 28,
-                  height: 28,
-                  decoration: const BoxDecoration(shape: BoxShape.circle),
-                  alignment: Alignment.center,
-                  child: AppIcon(
-                    icon,
-                    size: 13,
-                    color: colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.md),
-          Text(
-            value,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: context.textStyles.headlineSmall?.tabular.copyWith(
-              color: colorScheme.onSurface,
-              letterSpacing: -0.5,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   Widget _buildInitialLoadingState(BuildContext context) {
-    return Skeletonizer.zone(
-      key: const ValueKey<String>('driver-dashboard-stats-loading'),
+    return const Skeletonizer.zone(
+      key: ValueKey<String>('driver-dashboard-stats-loading'),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: AppLayout.pagePadding),
+        padding: EdgeInsets.symmetric(horizontal: AppLayout.pagePadding),
         child: Row(
           children: [
             Expanded(
-              child: _buildInitialSkeletonCard(
-                context,
-                labelWidth: 94,
-                valueWidth: 76,
-              ),
+              flex: 3,
+              child: _DashboardStatSkeleton(labelWidth: 112, valueWidth: 120),
             ),
-            const SizedBox(width: AppSpacing.md),
+            SizedBox(width: AppSpacing.lg),
             Expanded(
-              child: _buildInitialSkeletonCard(
-                context,
-                labelWidth: 64,
-                valueWidth: 32,
-              ),
+              flex: 2,
+              child: _DashboardStatSkeleton(labelWidth: 64, valueWidth: 32),
             ),
           ],
         ),
       ),
     );
   }
+}
 
-  Widget _buildInitialSkeletonCard(
-    BuildContext context, {
-    required double labelWidth,
-    required double valueWidth,
-  }) {
-    final colorScheme = context.colorScheme;
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      decoration: BoxDecoration(
-        color: colorScheme.surfaceContainerLowest,
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: colorScheme.outlineVariant),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(child: Bone.text(width: labelWidth, fontSize: 11)),
-              const SizedBox(width: AppSpacing.xs),
-              const Bone.circle(size: 28),
-            ],
+class const _DashboardStat({required this.label, required this.value})
+    extends StatelessWidget {
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: context.textStyles.bodyMedium?.copyWith(
+            color: colors.onSurfaceVariant,
           ),
-          const SizedBox(height: AppSpacing.md),
-          Bone.text(width: valueWidth, fontSize: 22),
-        ],
-      ),
+        ),
+        const SizedBox(height: AppSpacing.xs),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(
+            value,
+            maxLines: 1,
+            style: context.textStyles.displaySmall?.tabular.copyWith(
+              color: colors.onSurface,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class const _DashboardStatSkeleton({
+  required this.labelWidth,
+  required this.valueWidth,
+}) extends StatelessWidget {
+  final double labelWidth;
+  final double valueWidth;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Bone.text(width: labelWidth, fontSize: 14),
+        const SizedBox(height: AppSpacing.xs),
+        Bone.text(width: valueWidth, fontSize: 28),
+      ],
     );
   }
 }

@@ -1101,7 +1101,7 @@ class _DashboardPageState extends State<DashboardPage>
                                         ),
                                       ),
                                     ],
-                                    const SizedBox(height: AppSpacing.md),
+                                    const SizedBox(height: AppSpacing.xxl),
                                     _buildStatsRow(context, state),
                                     const SizedBox(height: AppSpacing.xxl),
                                   ],

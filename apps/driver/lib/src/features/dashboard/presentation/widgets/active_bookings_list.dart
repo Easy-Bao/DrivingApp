@@ -23,20 +23,18 @@ class ActiveBookingsList extends StatelessWidget {
   Widget build(BuildContext context) {
     final colorScheme = context.colorScheme;
     final textStyles = context.textStyles;
-    final hairlineColor = colorScheme.outlineVariant.withValues(alpha: 0.7);
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: AppLayout.pagePadding),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Semantics(
-            header: true,
-            child: Text(
-              '${rides.length} / ${DashboardState.maxActiveBookings} active bookings',
-              style: textStyles.titleMedium?.tabular.copyWith(
-                letterSpacing: -0.2,
-                color: colorScheme.onSurface,
+          AppSectionHeader(
+            'Active bookings',
+            trailing: Text(
+              '${rides.length} of ${DashboardState.maxActiveBookings}',
+              style: textStyles.bodyMedium?.tabular.copyWith(
+                color: colorScheme.onSurfaceVariant,
               ),
             ),
           ),
@@ -55,11 +53,8 @@ class ActiveBookingsList extends StatelessWidget {
                 vertical: AppSpacing.sm,
               ),
               decoration: BoxDecoration(
-                color: colorScheme.surfaceContainerLowest,
-                borderRadius: BorderRadius.circular(AppRadius.lg),
-                border: Border.all(
-                  color: colorScheme.error.withValues(alpha: 0.35),
-                ),
+                color: colorScheme.surfaceContainerHighest,
+                borderRadius: BorderRadius.circular(AppRadius.md),
               ),
               child: Row(
                 children: [
@@ -105,7 +100,6 @@ class ActiveBookingsList extends StatelessWidget {
             ),
           ],
           const SizedBox(height: AppSpacing.md),
-          Divider(height: 1, thickness: 1, color: hairlineColor),
           for (var index = 0; index < rides.length; index++) ...[
             _ActiveBookingRow(
               ride: rides[index],
@@ -114,15 +108,8 @@ class ActiveBookingsList extends StatelessWidget {
                   ? () => onOpen(rides[index].id)
                   : null,
             ),
-            if (index != rides.length - 1)
-              Divider(
-                height: 1,
-                thickness: 1,
-                indent: 54,
-                color: colorScheme.outlineVariant.withValues(alpha: 0.65),
-              ),
+            if (index != rides.length - 1) const Divider(height: 1, indent: 60),
           ],
-          Divider(height: 1, thickness: 1, color: hairlineColor),
           const SizedBox(height: AppSpacing.xl),
         ],
       ),
@@ -178,36 +165,16 @@ class const _ActiveBookingRow({
             padding: const EdgeInsets.symmetric(vertical: 14),
             child: Row(
               children: [
-                ExcludeSemantics(
-                  child: Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color: isInTransit
-                          ? context.semanticColors.success.withValues(
-                              alpha: 0.08,
-                            )
-                          : colorScheme.surfaceContainerLowest,
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: isInTransit
-                            ? context.semanticColors.success.withValues(
-                                alpha: 0.35,
-                              )
-                            : colorScheme.outlineVariant,
-                      ),
-                    ),
-                    alignment: Alignment.center,
-                    child: AppIcon(
-                      isInTransit ? AppIcons.navigation : AppIcons.pin,
-                      size: 17,
-                      color: isInTransit
-                          ? context.semanticColors.success
-                          : colorScheme.onSurface,
-                    ),
-                  ),
+                AppIconTile(
+                  isInTransit ? AppIcons.navigation : AppIcons.pin,
+                  color: isInTransit
+                      ? context.semanticColors.onSuccessContainer
+                      : null,
+                  backgroundColor: isInTransit
+                      ? context.semanticColors.successContainer
+                      : null,
                 ),
-                const SizedBox(width: 14),
+                const SizedBox(width: AppSpacing.lg),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -216,8 +183,8 @@ class const _ActiveBookingRow({
                         passengerName,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: textStyles.titleSmall?.copyWith(
-                          fontSize: 15,
+                        style: textStyles.bodyLarge?.copyWith(
+                          fontWeight: AppFontWeight.strong,
                           color: colorScheme.onSurface,
                         ),
                       ),
