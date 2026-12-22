@@ -189,9 +189,11 @@ abstract class DriverDocumentSummary with _$DriverDocumentSummary {
 
   bool get isComplete =>
       approvedCount == DriverDocumentType.values.length ||
-      (verified && !hasPendingOrRejected);
+      (verified && !hasPendingOrRejected && !needsFacePhoto);
 
   bool get needsUpload => !verified && nextNeeded != null;
+
+  bool get needsFacePhoto => needsPhoto(DriverDocumentType.facePhoto);
 
   bool get isUnderReview => !verified && !needsUpload;
 

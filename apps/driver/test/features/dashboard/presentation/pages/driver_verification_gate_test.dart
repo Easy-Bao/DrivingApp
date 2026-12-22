@@ -72,6 +72,11 @@ void main() {
           path: ProfileRoutes.fullVerificationPath,
           builder: (_, _) => const Scaffold(body: Text('Verify your account')),
         ),
+        GoRoute(
+          path: ProfileRoutes.fullDocumentsPath,
+          builder: (_, state) =>
+              Scaffold(body: Text('Open ${state.uri.queryParameters['open']}')),
+        ),
       ],
     );
     addTearDown(() async {
@@ -108,6 +113,25 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     },
   );
+
+  testWidgets('asks a verified driver without a face photo to add one', (
+    tester,
+  ) async {
+    final states = StreamController<DriverVerification>();
+    addTearDown(states.close);
+    await showDashboard(tester, DriverVerification.unknown, states.stream);
+
+    states.add(DriverVerification.needsFacePhoto);
+    await tester.pumpAndSettle();
+    expect(find.text('Open face-photo'), findsOneWidget);
+
+    tester.state<NavigatorState>(find.byType(Navigator).first).pop();
+    await tester.pumpAndSettle();
+    expect(find.text('Add your profile photo to go online.'), findsOneWidget);
+    expect(find.text('Add photo'), findsOneWidget);
+    expect(tester.widget<Switch>(find.byType(Switch)).onChanged, isNull);
+    await tester.pumpWidget(const SizedBox());
+  });
 
   testWidgets(
     'keeps a signed in driver on the Dashboard when papers are needed later',

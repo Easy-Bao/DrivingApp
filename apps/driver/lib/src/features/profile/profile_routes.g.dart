@@ -80,10 +80,23 @@ RouteBase get $driverDocumentsRoute => GoRouteData.$route(
 
 mixin $DriverDocumentsRoute on GoRouteData {
   static DriverDocumentsRoute _fromState(GoRouterState state) =>
-      const DriverDocumentsRoute();
+      DriverDocumentsRoute(
+        open: _$convertMapValue(
+          'open',
+          state.uri.queryParameters,
+          _$DriverDocumentTypeEnumMap._$fromName,
+        ),
+      );
+
+  DriverDocumentsRoute get _self => this as DriverDocumentsRoute;
 
   @override
-  String get location => GoRouteData.$location('/driver/account/documents');
+  String get location => GoRouteData.$location(
+    '/driver/account/documents',
+    queryParams: {
+      if (_self.open != null) 'open': _$DriverDocumentTypeEnumMap[_self.open!],
+    },
+  );
 
   @override
   void go(BuildContext context) => context.go(location);
@@ -97,6 +110,26 @@ mixin $DriverDocumentsRoute on GoRouteData {
 
   @override
   void replace(BuildContext context) => context.replace(location);
+}
+
+const _$DriverDocumentTypeEnumMap = {
+  DriverDocumentType.driverLicense: 'driver-license',
+  DriverDocumentType.vehicleRegistration: 'vehicle-registration',
+  DriverDocumentType.facePhoto: 'face-photo',
+};
+
+T? _$convertMapValue<T>(
+  String key,
+  Map<String, String> map,
+  T? Function(String) converter,
+) {
+  final value = map[key];
+  return value == null ? null : converter(value);
+}
+
+extension<T extends Enum> on Map<T, String> {
+  T? _$fromName(String? value) =>
+      entries.where((element) => element.value == value).firstOrNull?.key;
 }
 
 RouteBase get $driverVerificationRoute => GoRouteData.$route(

@@ -7,6 +7,7 @@ import 'package:driver/src/app/navigation/shell_routes.dart';
 import 'package:driver/src/core/privacy/protected_screen.dart';
 import 'package:driver/src/features/auth/auth_routes.dart';
 import 'package:driver/src/features/dashboard/dashboard_routes.dart';
+import 'package:driver/src/features/profile/domain/entities/driver_document.dart';
 import 'package:driver/src/features/profile/presentation/bloc/account/account_cubit.dart';
 import 'package:driver/src/features/profile/presentation/pages/account_page.dart';
 import 'package:driver/src/features/profile/presentation/pages/document_upload_page.dart';
@@ -121,7 +122,9 @@ class DriverVehicleInformationRoute extends GoRouteData
   name: ProfileRoutes.documents,
 )
 class DriverDocumentsRoute extends GoRouteData with $DriverDocumentsRoute {
-  const DriverDocumentsRoute();
+  const DriverDocumentsRoute({this.open});
+
+  final DriverDocumentType? open;
 
   @override
   Page<void> buildPage(BuildContext context, GoRouterState state) =>
@@ -131,7 +134,7 @@ class DriverDocumentsRoute extends GoRouteData with $DriverDocumentsRoute {
         child: BlocProvider(
           create: (_) =>
               context.dependencies.profile.createDocumentUploadCubit(),
-          child: const ProtectedScreen(child: DocumentUploadPage()),
+          child: ProtectedScreen(child: DocumentUploadPage(initialType: open)),
         ),
       );
 }

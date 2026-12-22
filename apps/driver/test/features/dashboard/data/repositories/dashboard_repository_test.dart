@@ -9,6 +9,7 @@ import 'package:driver/src/features/dashboard/data/repositories/dashboard_reposi
 import 'package:driver/src/features/dashboard/domain/entities/dashboard_stats.dart';
 import 'package:driver/src/features/performance/domain/entities/performance_stats.dart';
 import 'package:driver/src/features/performance/domain/repositories/performance_repository.dart';
+import 'package:driver/src/features/profile/domain/failures/profile_photo_required_failure.dart';
 import 'package:driver/src/features/ride_history/domain/repositories/ride_history_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:foundation/foundation.dart';
@@ -721,6 +722,56 @@ void main() {
     );
     verify(() => sessionService.saveDriverOnlineStatus(false)).called(1);
   });
+
+  test(
+    'names the missing profile photo when going online is refused',
+    () async {
+      final availabilityDataSource = MockAvailabilityRemoteDataSource();
+      final sessionService = MockSecureSessionService();
+
+      when(() => sessionService.readDriverId())
+          .thenAnswer((_) async => 'driver-42');
+      when(
+        () => availabilityDataSource.updateOnlineStatus(
+          driverId: 'driver-42',
+          isOnline: true,
+        ),
+      ).thenThrow(
+        _httpFailure(
+          statusCode: 422,
+          data: <String, dynamic>{'code': ProfilePhotoRequiredFailure.code},
+        ),
+      );
+      when(
+        () => availabilityDataSource.updateOnlineStatus(
+          driverId: 'driver-42',
+          isOnline: false,
+        ),
+      ).thenAnswer((_) async {});
+      when(() => _rideRepository.clearDriverLocation())
+          .thenAnswer((_) async => const Ok(null));
+      when(() => sessionService.saveDriverOnlineStatus(false))
+          .thenAnswer((_) async {});
+
+      final repository = _buildRepository(
+        availabilityDataSource: availabilityDataSource,
+        sessionService: sessionService,
+      );
+
+      final result = await repository.updateOnlineStatus(
+        isOnline: true,
+        lat: 7.828,
+        lng: 123.434,
+      );
+
+      expect(result, const Err<void, Failure>(ProfilePhotoRequiredFailure()));
+      expect(
+        ErrorHandler.getErrorMessage(const ProfilePhotoRequiredFailure()),
+        'Add your profile photo to go online.',
+      );
+      verify(() => sessionService.saveDriverOnlineStatus(false)).called(1);
+    },
+  );
 
   test('asks for a top up when credits are too low to send an offer', () async {
     when(

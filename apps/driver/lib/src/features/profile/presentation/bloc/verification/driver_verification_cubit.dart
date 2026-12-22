@@ -2,7 +2,13 @@ import 'package:driver/src/features/profile/domain/entities/driver_document.dart
 import 'package:driver/src/features/profile/domain/repositories/document_repository.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-enum DriverVerification { unknown, needsDocuments, underReview, verified }
+enum DriverVerification {
+  unknown,
+  needsDocuments,
+  needsFacePhoto,
+  underReview,
+  verified,
+}
 
 class DriverVerificationCubit extends Cubit<DriverVerification> {
   DriverVerificationCubit(this._repository) : super(DriverVerification.unknown);
@@ -37,7 +43,11 @@ class DriverVerificationCubit extends Cubit<DriverVerification> {
   }
 
   static DriverVerification _verificationOf(DriverDocumentSummary summary) {
-    if (summary.verified) return DriverVerification.verified;
+    if (summary.verified) {
+      return summary.needsFacePhoto
+          ? DriverVerification.needsFacePhoto
+          : DriverVerification.verified;
+    }
     if (summary.needsUpload) return DriverVerification.needsDocuments;
     return DriverVerification.underReview;
   }

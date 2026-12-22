@@ -21,11 +21,13 @@ class const DocumentUploadPage({
   this.onBack,
   this.onSignOut,
   this.onContinue,
+  this.initialType,
 }) extends StatefulWidget {
   final Future<XFile?> Function()? pickPhoto;
   final VoidCallback? onBack;
   final Future<void> Function()? onSignOut;
   final VoidCallback? onContinue;
+  final DriverDocumentType? initialType;
 
   bool get isRequiredStep => onSignOut != null;
 
@@ -34,7 +36,7 @@ class const DocumentUploadPage({
 }
 
 class _DocumentUploadPageState extends State<DocumentUploadPage> {
-  DriverDocumentType? _openType;
+  late DriverDocumentType? _openType = widget.initialType;
   Uint8List? _draftBytes;
   String? _draftError;
   bool _isPickingPhoto = false;

@@ -16,6 +16,7 @@ import 'package:driver/src/features/dashboard/domain/entities/dashboard_stats.da
 import 'package:driver/src/features/dashboard/domain/entities/dispatch_snapshot.dart';
 import 'package:driver/src/features/dashboard/domain/repositories/dashboard_repository.dart';
 import 'package:driver/src/features/performance/domain/repositories/performance_repository.dart';
+import 'package:driver/src/features/profile/domain/failures/profile_photo_required_failure.dart';
 import 'package:driver/src/features/ride_history/domain/repositories/ride_history_repository.dart';
 import 'package:foundation/foundation.dart';
 
@@ -90,6 +91,8 @@ final class DashboardRepositoryImpl implements DashboardRepository {
       409 => const BusinessRuleFailure(
         'Finish your active ride before going offline.',
       ),
+      422 when _responseCode(error) == ProfilePhotoRequiredFailure.code =>
+        const ProfilePhotoRequiredFailure(),
       400 || 422 => ValidationFailure(
         _safeAvailabilityMessage(error.response?.data) ??
             'The online status request was invalid. Please try again.',
@@ -135,6 +138,11 @@ final class DashboardRepositoryImpl implements DashboardRepository {
     DioExceptionType.sendTimeout ||
     DioExceptionType.receiveTimeout => true,
     _ => false,
+  };
+
+  Object? _responseCode(DioException error) => switch (error.response?.data) {
+    {'code': final Object? code} => code,
+    _ => null,
   };
 
   String? _safeAvailabilityMessage(Object? responseData) {

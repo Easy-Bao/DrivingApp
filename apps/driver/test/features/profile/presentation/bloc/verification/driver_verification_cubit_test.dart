@@ -69,18 +69,29 @@ void main() {
     expect(summary.isUnderReview, isTrue);
   });
 
-  test('a verified driver needs nothing, even without a face photo', () {
-    final summary = _summary(
-      (type) => type == DriverDocumentType.facePhoto
-          ? DriverDocumentStatus.missing
-          : DriverDocumentStatus.approved,
-      verified: true,
-    );
+  for (final (photo, expected) in [
+    (DriverDocumentStatus.missing, DriverVerification.needsFacePhoto),
+    (DriverDocumentStatus.rejected, DriverVerification.needsFacePhoto),
+    (DriverDocumentStatus.pending, DriverVerification.verified),
+    (DriverDocumentStatus.approved, DriverVerification.verified),
+  ]) {
+    test('a verified driver with a ${photo.name} face photo', () {
+      final summary = _summary(
+        (type) => type == DriverDocumentType.facePhoto
+            ? photo
+            : DriverDocumentStatus.approved,
+        verified: true,
+      );
+      final cubit = DriverVerificationCubit(_Documents(Ok(summary)));
+      addTearDown(cubit.close);
 
-    expect(summary.needsUpload, isFalse);
-    expect(summary.isUnderReview, isFalse);
-    expect(summary.isComplete, isTrue);
-  });
+      cubit.syncSummary(summary);
+
+      expect(cubit.state, expected);
+      expect(summary.needsUpload, isFalse);
+      expect(summary.isComplete, photo == DriverDocumentStatus.approved);
+    });
+  }
 
   test('the cubit follows the document status', () async {
     final documents = _Documents(
