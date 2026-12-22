@@ -72,6 +72,16 @@ void main() {
       ),
       InboxNotificationCategory.general,
     );
+    expect(
+      presenter.categoryOf(
+        buildNotification(
+          type: 'announcement',
+          title: 'Receipt policy update',
+          message: 'Check each receipt before reporting a discrepancy.',
+        ),
+      ),
+      InboxNotificationCategory.general,
+    );
   });
 
   test(

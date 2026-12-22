@@ -17,6 +17,9 @@ final class InboxPresenter(
     if (notification.type == 'driver' || notification.type == 'chat') {
       return InboxNotificationCategory.message;
     }
+    if (notification.type == 'announcement') {
+      return InboxNotificationCategory.general;
+    }
     final title = notification.title.toLowerCase();
     final message = notification.message.toLowerCase();
     if (title.contains('receipt') || message.contains('receipt')) {
