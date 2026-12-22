@@ -20,9 +20,8 @@ class const DocumentPhotoFrame({
     final photo = bytes;
     final radius = BorderRadius.circular(AppRadius.lg);
     final decoration = BoxDecoration(
-      color: colors.surfaceContainerLowest,
+      color: colors.surfaceContainerHighest,
       borderRadius: radius,
-      border: Border.all(color: colors.outlineVariant),
     );
     if (photo == null) {
       return ExcludeSemantics(
@@ -39,11 +38,7 @@ class const DocumentPhotoFrame({
             height: 200,
             decoration: decoration,
             alignment: Alignment.center,
-            child: AppIcon(
-              AppIcons.camera,
-              size: 32,
-              color: colors.onSurfaceVariant,
-            ),
+            child: AppIcon(AppIcons.camera, size: 40, color: colors.onSurface),
           ),
         ),
       );

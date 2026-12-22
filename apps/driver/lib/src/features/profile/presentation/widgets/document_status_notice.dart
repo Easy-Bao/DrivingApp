@@ -20,7 +20,6 @@ class const DocumentStatusNotice({super.key, required this.document})
     final String body;
     final Color background;
     final Color foreground;
-    final Color border;
     final IconData icon;
 
     switch (doc.status) {
@@ -31,15 +30,13 @@ class const DocumentStatusNotice({super.key, required this.document})
             : 'Please upload a clearer photo so we can approve this document.';
         background = colors.errorContainer;
         foreground = colors.onErrorContainer;
-        border = colors.error.withValues(alpha: 0.35);
         icon = AppIcons.alertCircle;
       case DriverDocumentStatus.pending:
         title = 'Under review';
         body =
             'We received your ${doc.type.label.toLowerCase()}. Uploading a new photo replaces this submission.';
-        background = colors.surfaceContainerLowest;
+        background = colors.surfaceContainerHighest;
         foreground = colors.onSurface;
-        border = colors.outlineVariant;
         icon = AppIcons.clock;
       case DriverDocumentStatus.approved:
         final daysLeft = doc.daysUntilExpiry();
@@ -49,7 +46,6 @@ class const DocumentStatusNotice({super.key, required this.document})
               'Expired on ${doc.expiresOn}. Upload a renewed copy to keep driving without interruption.';
           background = colors.errorContainer;
           foreground = colors.onErrorContainer;
-          border = colors.error.withValues(alpha: 0.35);
           icon = AppIcons.alertCircle;
         } else if (daysLeft != null && daysLeft <= 14) {
           title = 'Expiring soon';
@@ -57,7 +53,6 @@ class const DocumentStatusNotice({super.key, required this.document})
               'Expires on ${doc.expiresOn}. Upload a renewed copy before it expires.';
           background = semantic.warningContainer;
           foreground = semantic.onWarningContainer;
-          border = semantic.warning.withValues(alpha: 0.35);
           icon = AppIcons.alertCircle;
         } else {
           title = doc.expiresOn != null
@@ -67,7 +62,6 @@ class const DocumentStatusNotice({super.key, required this.document})
               'Your ${doc.type.label.toLowerCase()} is approved. You can upload a new copy whenever it is renewed.';
           background = semantic.successContainer;
           foreground = semantic.onSuccessContainer;
-          border = semantic.success.withValues(alpha: 0.3);
           icon = AppIcons.checkCircle;
         }
       case DriverDocumentStatus.missing:
@@ -83,7 +77,6 @@ class const DocumentStatusNotice({super.key, required this.document})
         decoration: BoxDecoration(
           color: background,
           borderRadius: BorderRadius.circular(AppRadius.lg),
-          border: Border.all(color: border),
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -99,7 +92,7 @@ class const DocumentStatusNotice({super.key, required this.document})
                 children: [
                   Text(
                     title,
-                    style: textStyles.labelLarge?.copyWith(color: foreground),
+                    style: textStyles.titleSmall?.copyWith(color: foreground),
                   ),
                   const SizedBox(height: AppSpacing.xs),
                   Text(

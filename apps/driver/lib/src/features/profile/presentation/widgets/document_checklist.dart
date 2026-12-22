@@ -18,23 +18,19 @@ class const DocumentChecklist({
   };
 
   @override
-  Widget build(BuildContext context) => AppSurfaceCard(
-    padding: EdgeInsets.zero,
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        for (final (index, type) in DriverDocumentType.values.indexed) ...[
-          if (index > 0)
-            Divider(height: 1, color: context.colorScheme.outlineVariant),
-          _DocumentRow(
-            key: ValueKey<String>(keyFor(type)),
-            type: type,
-            document: summary.latest[type],
-            onTap: onOpen == null ? null : () => onOpen!(type),
-          ),
-        ],
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      for (final (index, type) in DriverDocumentType.values.indexed) ...[
+        if (index > 0) const Divider(height: 1, indent: 60),
+        _DocumentRow(
+          key: ValueKey<String>(keyFor(type)),
+          type: type,
+          document: summary.latest[type],
+          onTap: onOpen == null ? null : () => onOpen!(type),
+        ),
       ],
-    ),
+    ],
   );
 }
 
@@ -55,30 +51,35 @@ class const _DocumentRow({
     final status = document?.status ?? DriverDocumentStatus.missing;
     final isExpired = document?.isExpired ?? false;
     final daysLeft = document?.daysUntilExpiry();
-    final (icon, color, detail) = switch (status) {
+    final (icon, color, background, detail) = switch (status) {
       DriverDocumentStatus.missing => (
         AppIcons.circleEmpty,
         colors.onSurfaceVariant,
+        colors.surfaceContainerHighest,
         status.label,
       ),
       DriverDocumentStatus.pending => (
         AppIcons.clock,
         semantic.info,
+        semantic.infoContainer,
         status.label,
       ),
       DriverDocumentStatus.rejected => (
         AppIcons.alertCircle,
         colors.error,
+        colors.errorContainer,
         status.label,
       ),
       DriverDocumentStatus.approved when isExpired => (
         AppIcons.alertCircle,
         colors.error,
+        colors.errorContainer,
         'Expired ${document?.expiresOn}',
       ),
       DriverDocumentStatus.approved => (
         AppIcons.checkCircle,
         semantic.success,
+        semantic.successContainer,
         daysLeft == null
             ? status.label
             : 'Approved until ${document?.expiresOn}',
@@ -102,16 +103,21 @@ class const _DocumentRow({
         hoverColor: Colors.transparent,
         overlayColor: AppQuietInteraction.focusOverlay(colors.primary),
         child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.lg),
+          padding: const EdgeInsets.symmetric(vertical: 14),
           child: Row(
             children: [
-              AppIcon(icon, size: 22, color: color),
-              const SizedBox(width: AppSpacing.md),
+              AppIconTile(icon, color: color, backgroundColor: background),
+              const SizedBox(width: AppSpacing.lg),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(type.label, style: context.textStyles.titleSmall),
+                    Text(
+                      type.label,
+                      style: context.textStyles.bodyLarge?.copyWith(
+                        fontWeight: AppFontWeight.strong,
+                      ),
+                    ),
                     const SizedBox(height: 2),
                     Text(
                       detail,

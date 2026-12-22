@@ -149,22 +149,7 @@ class _VehicleInformationPageState extends State<VehicleInformationPage> {
                 children: [
                   Column(
                     children: [
-                      ExcludeSemantics(
-                        child: Container(
-                          width: 76,
-                          height: 76,
-                          decoration: BoxDecoration(
-                            color: colorScheme.surfaceContainerHighest,
-                            shape: BoxShape.circle,
-                          ),
-                          alignment: Alignment.center,
-                          child: AppIcon(
-                            AppIcons.carFront,
-                            size: 28,
-                            color: colorScheme.onSurface,
-                          ),
-                        ),
-                      ),
+                      const AppIconTile(AppIcons.carFront, size: 72),
                       const SizedBox(height: AppSpacing.md),
                       Text(
                         'Your registered service vehicle',
@@ -178,9 +163,8 @@ class _VehicleInformationPageState extends State<VehicleInformationPage> {
                   const SizedBox(height: AppSpacing.xxxl),
                   DecoratedBox(
                     decoration: BoxDecoration(
-                      color: colorScheme.surfaceContainerLowest,
+                      color: colorScheme.surfaceContainerHighest,
                       borderRadius: BorderRadius.circular(AppRadius.lg),
-                      border: Border.all(color: colorScheme.outlineVariant),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -194,14 +178,10 @@ class _VehicleInformationPageState extends State<VehicleInformationPage> {
                                   _handleFieldChanged();
                                 },
                         ),
-                        Divider(
+                        const Divider(
                           height: 1,
-                          thickness: 1,
                           indent: 52,
                           endIndent: AppSpacing.lg,
-                          color: colorScheme.outlineVariant.withValues(
-                            alpha: 0.65,
-                          ),
                         ),
                         _VehicleField(
                           icon: AppIcons.hash,

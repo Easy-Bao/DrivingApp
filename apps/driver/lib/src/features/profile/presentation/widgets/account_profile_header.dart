@@ -26,7 +26,8 @@ class const AccountProfileHeader({
       excludeSemantics: true,
       child: AppPressable(
         child: AppSurfaceCard(
-          color: colorScheme.surfaceContainerLowest,
+          color: colorScheme.surfaceContainerHighest,
+          showBorder: false,
           padding: EdgeInsets.zero,
           child: InkWell(
             key: const ValueKey<String>('driver-profile-summary'),
@@ -46,16 +47,20 @@ class const AccountProfileHeader({
                       key: const ValueKey<String>('driver-profile-avatar'),
                       width: 56,
                       height: 56,
-                      decoration: BoxDecoration(
-                        color: colorScheme.surfaceContainerHighest,
+                      decoration: const BoxDecoration(
+                        color: AppPalette.amber,
                         shape: BoxShape.circle,
                       ),
                       alignment: Alignment.center,
-                      child: Text(
-                        account.initials.isEmpty ? 'D' : account.initials,
-                        style: textStyles.titleLarge?.copyWith(
-                          color: colorScheme.onSurface,
-                          letterSpacing: -0.3,
+                      padding: const EdgeInsets.all(AppSpacing.sm),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          account.initials.isEmpty ? 'D' : account.initials,
+                          style: textStyles.titleLarge?.copyWith(
+                            color: AppPalette.obsidian,
+                            letterSpacing: -0.3,
+                          ),
                         ),
                       ),
                     ),

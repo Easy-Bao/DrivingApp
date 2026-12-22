@@ -27,13 +27,7 @@ class const PersonalDetailsPage({super.key, this.onBack})
         builder: (context, state) {
           final account = state.account;
           final colorScheme = context.colorScheme;
-          final insetHairline = Divider(
-            height: 1,
-            thickness: 1,
-            indent: 52,
-            endIndent: AppSpacing.lg,
-            color: colorScheme.outlineVariant.withValues(alpha: 0.65),
-          );
+          const insetHairline = Divider(height: 1, indent: 40);
 
           final isInitialLoading = state.isLoading && account.isEmpty;
           final displayedAccount = isInitialLoading ? _loadingAccount : account;
@@ -75,35 +69,28 @@ class const PersonalDetailsPage({super.key, this.onBack})
                             )
                           : const SizedBox.shrink(),
                     ),
-                    DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: colorScheme.surfaceContainerLowest,
-                        borderRadius: BorderRadius.circular(AppRadius.lg),
-                        border: Border.all(color: colorScheme.outlineVariant),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          _ContactDetailRow(
-                            icon: AppIcons.account,
-                            label: 'Full name',
-                            value: displayedAccount.name,
-                          ),
-                          insetHairline,
-                          _ContactDetailRow(
-                            icon: AppIcons.phone,
-                            label: 'Mobile number',
-                            value: displayedAccount.phone,
-                            useTabular: true,
-                          ),
-                          insetHairline,
-                          _ContactDetailRow(
-                            icon: AppIcons.mail,
-                            label: 'Email',
-                            value: displayedAccount.email,
-                          ),
-                        ],
-                      ),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _ContactDetailRow(
+                          icon: AppIcons.account,
+                          label: 'Full name',
+                          value: displayedAccount.name,
+                        ),
+                        insetHairline,
+                        _ContactDetailRow(
+                          icon: AppIcons.phone,
+                          label: 'Mobile number',
+                          value: displayedAccount.phone,
+                          useTabular: true,
+                        ),
+                        insetHairline,
+                        _ContactDetailRow(
+                          icon: AppIcons.mail,
+                          label: 'Email',
+                          value: displayedAccount.email,
+                        ),
+                      ],
                     ),
                   ],
                 );
@@ -130,16 +117,11 @@ class const PersonalDetailsPage({super.key, this.onBack})
                     else
                       detailContent,
                     const SizedBox(height: AppSpacing.md),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.xs,
-                      ),
-                      child: Text(
-                        'Your personal details are verified with your account and can’t be edited here.',
-                        style: context.textStyles.bodySmall?.copyWith(
-                          color: colorScheme.onSurfaceVariant,
-                          height: 1.45,
-                        ),
+                    Text(
+                      'Your personal details are verified with your account and can’t be edited here.',
+                      style: context.textStyles.bodySmall?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                        height: 1.45,
                       ),
                     ),
                   ],
@@ -159,7 +141,6 @@ class const _PersonalDetailsHeader({required this.account})
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.colorScheme;
     final textStyles = context.textStyles;
 
     return Center(
@@ -167,16 +148,20 @@ class const _PersonalDetailsHeader({required this.account})
         child: Container(
           width: 72,
           height: 72,
-          decoration: BoxDecoration(
-            color: colorScheme.surfaceContainerHighest,
+          decoration: const BoxDecoration(
+            color: AppPalette.amber,
             shape: BoxShape.circle,
           ),
           alignment: Alignment.center,
-          child: Text(
-            account.initials.isEmpty ? 'D' : account.initials,
-            style: textStyles.headlineSmall?.copyWith(
-              color: colorScheme.onSurface,
-              letterSpacing: -0.3,
+          padding: const EdgeInsets.all(AppSpacing.md),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              account.initials.isEmpty ? 'D' : account.initials,
+              style: textStyles.headlineSmall?.copyWith(
+                color: AppPalette.obsidian,
+                letterSpacing: -0.3,
+              ),
             ),
           ),
         ),
@@ -212,18 +197,14 @@ class const _ContactDetailRow({
     return Semantics(
       readOnly: true,
       child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.lg),
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Padding(
               padding: const EdgeInsets.only(top: 2),
               child: ExcludeSemantics(
-                child: AppIcon(
-                  icon,
-                  size: 18,
-                  color: colorScheme.onSurfaceVariant,
-                ),
+                child: AppIcon(icon, size: 24, color: colorScheme.onSurface),
               ),
             ),
             const SizedBox(width: AppSpacing.lg),
@@ -233,7 +214,7 @@ class const _ContactDetailRow({
                 children: [
                   Text(
                     label,
-                    style: textStyles.labelMedium?.copyWith(
+                    style: textStyles.bodySmall?.copyWith(
                       color: colorScheme.onSurfaceVariant,
                     ),
                   ),
