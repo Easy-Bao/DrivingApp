@@ -1,12 +1,13 @@
 import 'dart:async';
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:design_system/design_system.dart';
 import 'package:driver/src/features/profile/domain/entities/driver_document.dart';
 import 'package:driver/src/features/profile/domain/repositories/document_repository.dart';
 import 'package:driver/src/features/profile/presentation/bloc/document_upload/document_upload_cubit.dart';
+import 'package:driver/src/features/profile/presentation/controllers/face_camera.dart';
 import 'package:driver/src/features/profile/presentation/pages/document_upload_page.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:foundation/foundation.dart';
@@ -160,6 +161,71 @@ void main() {
     expect(photo.existsSync(), isFalse);
     expect(_preview, findsOneWidget);
     expect(repository.uploads, isEmpty);
+  });
+
+  group('face photo', () {
+    void answerCamera(Object? Function() answer) {
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(FaceCamera.channel, (call) async {
+        expect(call.method, 'takePhoto');
+        return answer();
+      });
+      addTearDown(
+        () => messenger.setMockMethodCallHandler(FaceCamera.channel, null),
+      );
+    }
+
+    testWidgets('comes from the guided camera and can be sent', (tester) async {
+      final directory = Directory.systemTemp.createTempSync();
+      addTearDown(() => directory.deleteSync(recursive: true));
+      final photo = File('${directory.path}/face.png')
+        ..writeAsBytesSync(_pngBytes);
+      answerCamera(() => photo.path);
+      final repository = _FakeDocumentRepository();
+      await pumpPage(tester, repository);
+      await _tap(tester, _facePhoto);
+      await tester.ensureVisible(_takePhoto);
+      await tester.pumpAndSettle();
+      await tester.runAsync(() async {
+        await tester.tap(_takePhoto);
+        for (var attempt = 0; attempt < 20; attempt++) {
+          await tester.pump();
+          await Future<void>.delayed(const Duration(milliseconds: 10));
+          if (_preview.evaluate().isNotEmpty) break;
+        }
+      });
+      await tester.pumpAndSettle();
+      expect(_preview, findsOneWidget);
+
+      await _tap(tester, _send);
+      expect(repository.uploads, [DriverDocumentType.facePhoto]);
+    });
+
+    testWidgets('closing the camera changes nothing', (tester) async {
+      answerCamera(() => null);
+      await pumpPage(tester, _FakeDocumentRepository());
+      await _tap(tester, _facePhoto);
+      await _tap(tester, _takePhoto);
+
+      expect(_preview, findsNothing);
+      expect(
+        find.byKey(const ValueKey('driver-document-upload-error')),
+        findsNothing,
+      );
+    });
+
+    testWidgets('a camera problem is explained', (tester) async {
+      answerCamera(() => throw PlatformException(code: 'busy'));
+      await pumpPage(tester, _FakeDocumentRepository());
+      await _tap(tester, _facePhoto);
+      await _tap(tester, _takePhoto);
+
+      expect(
+        find.text('The camera could not take your photo. Try again.'),
+        findsOneWidget,
+      );
+    });
   });
 
   testWidgets('previews a photo, sends it and moves to the next document', (

@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:design_system/design_system.dart';
 import 'package:driver/src/features/profile/domain/entities/driver_document.dart';
 import 'package:driver/src/features/profile/presentation/bloc/document_upload/document_upload_cubit.dart';
+import 'package:driver/src/features/profile/presentation/controllers/face_camera.dart';
 import 'package:driver/src/features/profile/presentation/widgets/document_checklist.dart';
 import 'package:driver/src/features/profile/presentation/widgets/document_photo_frame.dart';
 import 'package:driver/src/features/profile/presentation/widgets/document_status_notice.dart';
@@ -74,13 +75,12 @@ class _DocumentUploadPageState extends State<DocumentUploadPage> {
       final usingOverride = source == ImageSource.camera && pickPhoto != null;
       final picked = usingOverride
           ? await pickPhoto()
+          : _openType == DriverDocumentType.facePhoto
+          ? await _takeFacePhoto()
           : await ImagePicker().pickImage(
               source: source,
               maxWidth: 1800,
               imageQuality: 90,
-              preferredCameraDevice: _openType == DriverDocumentType.facePhoto
-                  ? CameraDevice.front
-                  : CameraDevice.rear,
               requestFullMetadata: false,
             );
       if (picked == null) return;
@@ -117,7 +117,9 @@ class _DocumentUploadPageState extends State<DocumentUploadPage> {
       if (!mounted) return;
       setState(() {
         _draftBytes = null;
-        _draftError = 'The selected photo could not be loaded. Choose another.';
+        _draftError = _openType == DriverDocumentType.facePhoto
+            ? 'The camera could not take your photo. Try again.'
+            : 'The selected photo could not be loaded. Choose another.';
       });
     } finally {
       try {
@@ -127,6 +129,11 @@ class _DocumentUploadPageState extends State<DocumentUploadPage> {
       }
       _isPickingPhoto = false;
     }
+  }
+
+  Future<XFile?> _takeFacePhoto() async {
+    final path = await FaceCamera.takePhoto();
+    return path == null ? null : XFile(path);
   }
 
   Future<void> _submit() async {
