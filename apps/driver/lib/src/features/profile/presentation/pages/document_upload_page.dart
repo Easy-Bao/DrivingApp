@@ -278,7 +278,7 @@ class _DocumentUploadPageState extends State<DocumentUploadPage> {
       ),
       DriverDocumentSummary(nextNeeded: null) => (
         'We’re checking your documents',
-        'We’ll notify you when the review is done.',
+        '${DriverDocument.reviewTime} We’ll notify you when it’s done.',
       ),
       DriverDocumentSummary(verified: true) => (
         'A document needs your attention',

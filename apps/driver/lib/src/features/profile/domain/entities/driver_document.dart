@@ -80,6 +80,8 @@ abstract class DriverDocument with _$DriverDocument {
 
   const DriverDocument._();
 
+  static const reviewTime = 'Reviews usually take 1–3 days.';
+
   factory DriverDocument.fromJson(Map<String, dynamic> json) =>
       _$DriverDocumentFromJson(json);
 

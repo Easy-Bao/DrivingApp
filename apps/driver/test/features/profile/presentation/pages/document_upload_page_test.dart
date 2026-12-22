@@ -371,6 +371,7 @@ void main() {
       await _tap(tester, _license);
 
       expect(repository.openedPhotos, [7]);
+      expect(find.textContaining('1–3 days'), findsOneWidget);
       expect(sentPhoto, findsOneWidget);
       expect(emptyFrame, findsNothing);
       await _tap(tester, sentPhoto);
@@ -521,6 +522,7 @@ void main() {
     );
     expect(find.text('3 of 3 sent'), findsOneWidget);
     expect(find.text('We’re checking your documents'), findsOneWidget);
+    expect(find.textContaining('1–3 days'), findsOneWidget);
 
     await _tap(tester, _continue);
     expect(continued, isTrue);

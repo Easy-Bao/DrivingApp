@@ -34,7 +34,7 @@ class const DocumentStatusNotice({super.key, required this.document})
       case DriverDocumentStatus.pending:
         title = 'Under review';
         body =
-            'We received your ${doc.type.label.toLowerCase()}. Uploading a new photo replaces this submission.';
+            'We received your ${doc.type.label.toLowerCase()}. ${DriverDocument.reviewTime} Uploading a new photo replaces this submission.';
         background = colors.surfaceContainerHighest;
         foreground = colors.onSurface;
         icon = AppIcons.clock;

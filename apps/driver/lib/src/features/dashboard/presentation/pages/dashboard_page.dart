@@ -1190,7 +1190,8 @@ class _DashboardPageState extends State<DashboardPage>
         'Upload your missing documents to go online.',
       DriverVerification.needsFacePhoto =>
         const ProfilePhotoRequiredFailure().message,
-      DriverVerification.underReview => 'Your documents are under review. You can go online once they are approved.',
+      DriverVerification.underReview =>
+        'Your documents are under review. ${DriverDocument.reviewTime} You can go online once they are approved.',
       DriverVerification.unknown || DriverVerification.verified => null,
     };
     final awaitingApproval = verificationMessage != null;
