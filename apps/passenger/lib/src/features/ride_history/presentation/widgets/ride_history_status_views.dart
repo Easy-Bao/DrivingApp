@@ -146,7 +146,7 @@ class RideHistoryLoadingView extends StatelessWidget {
                   ] else
                     Divider(
                       height: 1,
-                      indent: 54,
+                      indent: 60,
                       color: context.colorScheme.outlineVariant.withValues(
                         alpha: 0.7,
                       ),

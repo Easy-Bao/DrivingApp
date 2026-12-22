@@ -337,7 +337,7 @@ class _RideHistoryListViewState extends State<RideHistoryListView> {
           AppSpacing.sm,
         ),
         sliver: const SliverToBoxAdapter(
-          child: RideHistorySectionLabel(label: 'Active ride'),
+          child: AppSectionHeader('Active ride'),
         ),
       ),
       SliverPadding(
@@ -379,9 +379,7 @@ class _RideHistoryListViewState extends State<RideHistoryListView> {
               horizontalPadding,
               AppSpacing.xs,
             ),
-            sliver: SliverToBoxAdapter(
-              child: RideHistorySectionLabel(label: entry.key),
-            ),
+            sliver: SliverToBoxAdapter(child: AppSectionHeader(entry.key)),
           ),
         )
         ..add(
@@ -397,7 +395,7 @@ class _RideHistoryListViewState extends State<RideHistoryListView> {
                     if (index > 0)
                       Divider(
                         height: 1,
-                        indent: 54,
+                        indent: 60,
                         color: context.colorScheme.outlineVariant.withValues(
                           alpha: 0.7,
                         ),

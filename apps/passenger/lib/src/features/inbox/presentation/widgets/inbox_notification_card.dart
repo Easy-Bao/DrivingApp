@@ -64,12 +64,9 @@ class InboxNotificationCard extends StatelessWidget {
       notification.title,
       maxLines: isExpanded ? null : 2,
       overflow: isExpanded ? TextOverflow.visible : TextOverflow.ellipsis,
-      style: textStyles.titleSmall?.copyWith(
-        fontSize: 15,
+      style: textStyles.bodyLarge?.copyWith(
         height: 1.3,
-        color: isUnread
-            ? colorScheme.onSurface
-            : colorScheme.onSurface.withValues(alpha: 0.88),
+        color: colorScheme.onSurface,
         fontWeight: isUnread ? AppFontWeight.strong : AppFontWeight.regular,
       ),
     );
@@ -98,8 +95,8 @@ class InboxNotificationCard extends StatelessWidget {
           ExcludeSemantics(
             child: Container(
               key: ValueKey<String>('inbox-unread-dot-${notification.id}'),
-              width: 6,
-              height: 6,
+              width: 8,
+              height: 8,
               decoration: BoxDecoration(
                 color: colorScheme.primary,
                 shape: BoxShape.circle,
@@ -124,16 +121,11 @@ class InboxNotificationCard extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Material(
-            color: isUnread
-                ? colorScheme.surfaceContainerLowest
-                : Colors.transparent,
-            borderRadius: isUnread
-                ? BorderRadius.circular(AppRadius.md)
-                : BorderRadius.zero,
-            clipBehavior: Clip.antiAlias,
+            type: MaterialType.transparency,
             child: InkWell(
               key: ValueKey<String>('inbox-notification-${notification.id}'),
               onTap: onTap,
+              borderRadius: BorderRadius.circular(AppRadius.md),
               enableFeedback: false,
               splashFactory: NoSplash.splashFactory,
               splashColor: Colors.transparent,
@@ -143,44 +135,15 @@ class InboxNotificationCard extends StatelessWidget {
                 colorScheme.primary,
               ),
               child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.md,
-                  vertical: 15,
-                ),
+                padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Padding(
-                      padding: const EdgeInsets.only(top: 1),
-                      child: ExcludeSemantics(
-                        child: AnimatedContainer(
-                          duration: animationDuration,
-                          curve: AppMotion.easeOut,
-                          width: 38,
-                          height: 38,
-                          decoration: BoxDecoration(
-                            color: isUnread
-                                ? colorScheme.primaryContainer
-                                : Colors.transparent,
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                              color: isUnread
-                                  ? colorScheme.primary.withValues(alpha: 0.12)
-                                  : colorScheme.outlineVariant,
-                            ),
-                          ),
-                          alignment: Alignment.center,
-                          child: AppIcon(
-                            icon,
-                            size: 17,
-                            color: isUnread
-                                ? colorScheme.primary
-                                : colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ),
+                    AppIconTile(
+                      icon,
+                      color: isUnread ? null : colorScheme.onSurfaceVariant,
                     ),
-                    const SizedBox(width: 14),
+                    const SizedBox(width: AppSpacing.lg),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -324,7 +287,7 @@ class InboxNotificationCard extends StatelessWidget {
             Divider(
               height: 1,
               thickness: 1,
-              indent: 64,
+              indent: 60,
               color: colorScheme.outlineVariant.withValues(alpha: 0.65),
             ),
         ],

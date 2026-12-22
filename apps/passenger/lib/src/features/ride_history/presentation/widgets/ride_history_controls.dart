@@ -29,9 +29,8 @@ class RideHistorySummary extends StatelessWidget {
     final colors = context.colorScheme;
     return Container(
       decoration: BoxDecoration(
-        color: colors.surfaceContainerLowest,
+        color: colors.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: colors.outlineVariant),
       ),
       child: IntrinsicHeight(
         child: Row(
@@ -48,7 +47,7 @@ class RideHistorySummary extends StatelessWidget {
               thickness: 1,
               indent: AppSpacing.md,
               endIndent: AppSpacing.md,
-              color: colors.outlineVariant.withValues(alpha: 0.7),
+              color: colors.outlineVariant,
             ),
             Expanded(
               child: _SummaryMetric(
@@ -130,78 +129,27 @@ class RideHistoryFilters extends StatelessWidget {
   }
 }
 
-class RideHistorySectionLabel extends StatelessWidget {
-  const RideHistorySectionLabel({required this.label, super.key});
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      header: true,
-      child: Text(
-        label,
-        style: context.textStyles.labelMedium?.tabular.copyWith(
-          color: context.colorScheme.onSurfaceVariant,
-          letterSpacing: 0.25,
-        ),
-      ),
-    );
-  }
-}
-
 class RideHistoryFilteredEmpty extends StatelessWidget {
   const RideHistoryFilteredEmpty({required this.filter, super.key});
   final RideHistoryFilter filter;
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colorScheme;
-    final message = switch (filter) {
-      RideHistoryFilter.all =>
+    final (title, message) = switch (filter) {
+      RideHistoryFilter.all => (
+        'No rides yet',
         'Your completed and cancelled rides will appear here.',
-      RideHistoryFilter.completed => 'No completed rides yet.',
-      RideHistoryFilter.cancelled => 'No cancelled rides.',
-    };
-
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(24, 20, 24, 48),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            ExcludeSemantics(
-              child: Container(
-                width: 48,
-                height: 48,
-                decoration: BoxDecoration(
-                  color: colors.surfaceContainerHighest,
-                  shape: BoxShape.circle,
-                ),
-                alignment: Alignment.center,
-                child: AppIcon(
-                  AppIcons.route,
-                  size: 20,
-                  color: colors.onSurfaceVariant,
-                ),
-              ),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 320),
-              child: Text(
-                message,
-                textAlign: TextAlign.center,
-                style: context.textStyles.bodyMedium?.copyWith(
-                  color: colors.onSurfaceVariant,
-                  height: 1.45,
-                ),
-              ),
-            ),
-          ],
-        ),
       ),
-    );
+      RideHistoryFilter.completed => (
+        'No completed rides yet',
+        'Rides you finish will appear here.',
+      ),
+      RideHistoryFilter.cancelled => (
+        'No cancelled rides',
+        'Rides you cancel will appear here.',
+      ),
+    };
+    return AppEmptyView(icon: AppIcons.route, title: title, message: message);
   }
 }
 
@@ -232,9 +180,8 @@ class _SummaryMetric extends StatelessWidget {
             label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: context.textStyles.labelSmall?.copyWith(
+            style: context.textStyles.bodySmall?.copyWith(
               color: colors.onSurfaceVariant,
-              letterSpacing: 0.2,
             ),
           ),
           const SizedBox(height: AppSpacing.xs),

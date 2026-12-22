@@ -33,19 +33,16 @@ class ActiveRideCard extends StatelessWidget {
       label: '$statusLabel to $destination',
       child: AppPressable(
         child: Material(
-          color: colors.surfaceContainerLowest,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppRadius.lg),
-            side: BorderSide(color: colors.outlineVariant),
-          ),
+          color: colors.primary,
+          borderRadius: BorderRadius.circular(AppRadius.lg),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
             key: ValueKey<String>('active-ride-${ride.id}'),
             enableFeedback: false,
             splashFactory: NoSplash.splashFactory,
             overlayColor: AppQuietInteraction.focusOverlay(
-              colors.primary,
-              alpha: 0.08,
+              colors.onPrimary,
+              alpha: 0.16,
             ),
             onTap: onTap,
             child: Padding(
@@ -55,28 +52,17 @@ class ActiveRideCard extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      ExcludeSemantics(
-                        child: Container(
-                          width: 38,
-                          height: 38,
-                          decoration: BoxDecoration(
-                            color: colors.surfaceContainerHighest,
-                            shape: BoxShape.circle,
-                          ),
-                          alignment: Alignment.center,
-                          child: AppIcon(
-                            AppIcons.navigation,
-                            size: 16,
-                            color: colors.onSurface,
-                          ),
-                        ),
+                      const AppIconTile(
+                        AppIcons.navigation,
+                        color: AppPalette.obsidian,
+                        backgroundColor: AppPalette.amber,
                       ),
                       const SizedBox(width: AppSpacing.md),
                       Expanded(
                         child: Text(
                           statusLabel,
                           style: context.textStyles.titleSmall?.copyWith(
-                            color: colors.onSurface,
+                            color: colors.onPrimary,
                           ),
                         ),
                       ),
@@ -85,14 +71,14 @@ class ActiveRideCard extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: context.textStyles.titleMedium?.tabular.copyWith(
-                          color: colors.onSurface,
+                          color: colors.onPrimary,
                         ),
                       ),
                       const SizedBox(width: AppSpacing.xs),
                       ExcludeSemantics(
                         child: AppIcon(
                           AppIcons.chevronRight,
-                          color: colors.onSurfaceVariant,
+                          color: colors.onPrimary.withValues(alpha: 0.72),
                           size: 16,
                         ),
                       ),
@@ -104,7 +90,7 @@ class ActiveRideCard extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: context.textStyles.bodyLarge?.copyWith(
-                      color: colors.onSurface,
+                      color: colors.onPrimary,
                       fontWeight: AppFontWeight.strong,
                     ),
                   ),
@@ -115,7 +101,7 @@ class ActiveRideCard extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: context.textStyles.bodySmall?.copyWith(
-                        color: colors.onSurfaceVariant,
+                        color: colors.onPrimary.withValues(alpha: 0.72),
                       ),
                     ),
                   ],
@@ -150,7 +136,10 @@ class PastRideCard extends StatelessWidget {
         ? colors.error
         : context.semanticColors.success;
     final destination = presenter.destinationLabel(ride);
-    final metadata = presenter.rideMetadata(ride);
+    final metadata = [
+      if (isCancelled) statusLabel,
+      presenter.rideMetadata(ride),
+    ].where((value) => value.isNotEmpty).join(' · ');
 
     return Semantics(
       button: true,
@@ -171,31 +160,14 @@ class PastRideCard extends StatelessWidget {
             child: ConstrainedBox(
               constraints: const BoxConstraints(minHeight: 68),
               child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 14),
+                padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
                 child: Row(
                   children: [
-                    ExcludeSemantics(
-                      child: Container(
-                        width: 40,
-                        height: 40,
-                        decoration: BoxDecoration(
-                          color: colors.surfaceContainerLowest,
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: isCancelled
-                                ? colors.error.withValues(alpha: 0.35)
-                                : colors.outlineVariant,
-                          ),
-                        ),
-                        alignment: Alignment.center,
-                        child: AppIcon(
-                          isCancelled ? AppIcons.close : AppIcons.check,
-                          color: statusColor,
-                          size: 16,
-                        ),
-                      ),
+                    AppIconTile(
+                      isCancelled ? AppIcons.close : AppIcons.check,
+                      color: statusColor,
                     ),
-                    const SizedBox(width: 14),
+                    const SizedBox(width: AppSpacing.lg),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -237,12 +209,6 @@ class PastRideCard extends StatelessWidget {
                               : colors.onSurface,
                         ),
                       ),
-                    ),
-                    const SizedBox(width: AppSpacing.xs),
-                    AppIcon(
-                      AppIcons.chevronRight,
-                      color: colors.onSurfaceVariant,
-                      size: 16,
                     ),
                   ],
                 ),
