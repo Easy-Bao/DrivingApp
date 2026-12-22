@@ -229,6 +229,7 @@ void main() {
     expect(find.text('Driver accepted'), findsOneWidget);
     expect(find.text('Nearby driver'), findsOneWidget);
     expect(find.text('Fare ₱27.88'), findsOneWidget);
+    expect(find.text('₱27.88'), findsNothing);
     await tester.tap(find.text('Confirm'));
     expect(chosen, same(_offer));
   });

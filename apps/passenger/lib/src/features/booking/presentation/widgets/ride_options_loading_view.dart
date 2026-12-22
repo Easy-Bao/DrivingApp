@@ -16,7 +16,6 @@ class RideOptionsLoadingView extends StatelessWidget {
         borderRadius: const BorderRadius.vertical(
           top: Radius.circular(AppRadius.sheet),
         ),
-        border: Border(top: BorderSide(color: colors.outlineVariant)),
         boxShadow: [
           BoxShadow(
             color: colors.onSurface.withValues(alpha: 0.06),
@@ -80,7 +79,6 @@ class RideOptionsLoadingView extends StatelessWidget {
       decoration: BoxDecoration(
         color: colors.surfaceContainerLowest,
         borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: colors.outlineVariant),
       ),
       child: const Row(
         children: [

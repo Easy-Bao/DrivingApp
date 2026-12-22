@@ -153,12 +153,13 @@ class _FindingDriverNearbyPanelState extends State<FindingDriverNearbyPanel> {
                 FindingDriverSheetHeader(
                   title: Text(title),
                   subtitle: subtitle,
-                  trailing: Text(
-                    formatPesoAmount(widget.fare),
-                    style: context.textStyles.titleMedium?.tabular.copyWith(
-                      color: colors.onSurface,
-                    ),
-                  ),
+                  trailing: readyOffers.isNotEmpty
+                      ? null
+                      : Text(
+                          formatPesoAmount(widget.fare),
+                          style: context.textStyles.titleMedium?.tabular
+                              .copyWith(color: colors.onSurface),
+                        ),
                 ),
                 if (widget.isChoosingDriver &&
                     driverIds.isEmpty &&
@@ -436,9 +437,9 @@ class const _DriverRow({
           children: [
             AppNetworkImage(
               imageUrl: resolvedDriver?.avatarUrl,
-              width: 44,
-              height: 44,
-              borderRadius: BorderRadius.circular(22),
+              width: 48,
+              height: 48,
+              borderRadius: BorderRadius.circular(24),
               fallbackIcon: AppIcons.account,
             ),
             const SizedBox(width: AppSpacing.md),
@@ -544,9 +545,7 @@ class const _DriverRow({
       enabled: !isBusy,
       label: 'Select ${resolvedDriver.displayName}',
       child: Material(
-        color: isSelected
-            ? colors.primary.withValues(alpha: 0.06)
-            : Colors.transparent,
+        color: isSelected ? colors.surfaceContainerHighest : Colors.transparent,
         borderRadius: radius,
         child: InkWell(
           onTap: isBusy ? null : () => selectCallback(resolvedDriver),

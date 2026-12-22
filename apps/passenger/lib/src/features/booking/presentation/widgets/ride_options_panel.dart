@@ -184,7 +184,7 @@ class _RideOptionsPanelState extends State<RideOptionsPanel> {
             child: InkWell(
               key: const ValueKey('fare-summary'),
               onTap: openDetails,
-              borderRadius: BorderRadius.circular(AppRadius.pill),
+              borderRadius: BorderRadius.circular(AppRadius.md),
               enableFeedback: false,
               splashFactory: NoSplash.splashFactory,
               overlayColor: AppQuietInteraction.focusOverlay(
@@ -205,8 +205,8 @@ class _RideOptionsPanelState extends State<RideOptionsPanel> {
                       AppSpacing.sm,
                     ),
                     decoration: BoxDecoration(
-                      color: colors.surfaceContainerLow,
-                      borderRadius: BorderRadius.circular(AppRadius.pill),
+                      color: colors.surfaceContainerHighest,
+                      borderRadius: BorderRadius.circular(AppRadius.md),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
@@ -462,9 +462,6 @@ class _RideOptionsPanelState extends State<RideOptionsPanel> {
           borderRadius: const BorderRadius.vertical(
             top: Radius.circular(AppRadius.sheet),
           ),
-          border: Border(
-            top: BorderSide(color: context.colorScheme.outlineVariant),
-          ),
           boxShadow: [
             BoxShadow(
               color: context.colorScheme.onSurface.withValues(alpha: 0.06),
@@ -607,12 +604,11 @@ class const _RideOptionTile({
             constraints: const BoxConstraints(minHeight: 60),
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
             decoration: BoxDecoration(
-              color: isActive
-                  ? colors.surfaceContainerLow
-                  : colors.surfaceContainerLowest,
+              color: colors.surfaceContainerHighest,
               borderRadius: radius,
               border: Border.all(
-                color: isActive ? colors.onSurface : colors.outlineVariant,
+                color: isActive ? colors.onSurface : Colors.transparent,
+                width: 1.5,
               ),
             ),
             child: Column(

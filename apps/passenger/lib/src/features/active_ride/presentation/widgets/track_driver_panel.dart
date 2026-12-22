@@ -77,259 +77,296 @@ class const TrackDriverPanel({
           )
         : null;
 
-    return Material(
-      color: colors.surfaceContainerLowest,
-      shape: RoundedRectangleBorder(
-        borderRadius: const BorderRadius.vertical(
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        borderRadius: BorderRadius.vertical(
           top: Radius.circular(AppRadius.sheet),
         ),
-        side: BorderSide(color: colors.outlineVariant),
+        boxShadow: [
+          BoxShadow(
+            color: AppPalette.keyShadow,
+            blurRadius: 8,
+            offset: Offset(0, -2),
+          ),
+          BoxShadow(
+            color: AppPalette.ambientShadow,
+            blurRadius: 20,
+            offset: Offset(0, -6),
+          ),
+        ],
       ),
-      clipBehavior: Clip.antiAlias,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(
-          AppLayout.pagePadding,
-          AppSpacing.xl,
-          AppLayout.pagePadding,
-          AppSpacing.lg,
+      child: Material(
+        color: colors.surfaceContainerLowest,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(
+            top: Radius.circular(AppRadius.sheet),
+          ),
         ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            AnimatedSize(
-              duration: transitionDuration,
-              curve: AppMotion.easeOut,
-              alignment: Alignment.topLeft,
-              child: AnimatedSwitcher(
+        clipBehavior: Clip.antiAlias,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppLayout.pagePadding,
+            AppSpacing.xl,
+            AppLayout.pagePadding,
+            AppSpacing.lg,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              AnimatedSize(
                 duration: transitionDuration,
-                switchInCurve: AppMotion.easeOut,
-                switchOutCurve: AppMotion.easeOutReverse,
-                child: milestone == null
-                    ? const SizedBox.shrink()
-                    : Padding(
-                        key: milestone.key,
-                        padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                        child: Align(
-                          alignment: Alignment.centerLeft,
-                          child: milestone,
+                curve: AppMotion.easeOut,
+                alignment: Alignment.topLeft,
+                child: AnimatedSwitcher(
+                  duration: transitionDuration,
+                  switchInCurve: AppMotion.easeOut,
+                  switchOutCurve: AppMotion.easeOutReverse,
+                  child: milestone == null
+                      ? const SizedBox.shrink()
+                      : Padding(
+                          key: milestone.key,
+                          padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                          child: Align(
+                            alignment: Alignment.centerLeft,
+                            child: milestone,
+                          ),
                         ),
-                      ),
-              ),
-            ),
-            Wrap(
-              alignment: WrapAlignment.spaceBetween,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: AppSpacing.lg,
-              runSpacing: AppSpacing.sm,
-              children: [
-                Text(
-                  statusTitle,
-                  style: context.textStyles.titleLarge?.copyWith(
-                    color: colors.onSurface,
-                    letterSpacing: -0.3,
-                  ),
                 ),
-                if (etaText.trim().isNotEmpty)
+              ),
+              Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: AppSpacing.lg,
+                runSpacing: AppSpacing.sm,
+                children: [
                   Text(
-                    etaText,
-                    key: const ValueKey('live-trip-eta'),
-                    style: context.textStyles.titleMedium?.tabular.copyWith(
+                    statusTitle,
+                    style: context.textStyles.titleLarge?.copyWith(
                       color: colors.onSurface,
+                      letterSpacing: -0.3,
                     ),
                   ),
-              ],
-            ),
-            const SizedBox(height: 4),
-            Text(
-              statusSubtitle,
-              style: context.textStyles.bodyMedium?.copyWith(
-                color: colors.onSurfaceVariant,
+                  if (etaText.trim().isNotEmpty) _EtaBadge(etaText),
+                ],
               ),
-            ),
-            if (ride.farePesos case final fare?) ...[
+              const SizedBox(height: 4),
+              Text(
+                statusSubtitle,
+                style: context.textStyles.bodyMedium?.copyWith(
+                  color: colors.onSurfaceVariant,
+                ),
+              ),
+              if (ride.farePesos case final fare?) ...[
+                const SizedBox(height: AppSpacing.lg),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'Agreed fare',
+                        style: context.textStyles.bodyMedium?.copyWith(
+                          color: colors.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.md),
+                    Expanded(
+                      child: Text(
+                        formatPesoAmount(fare),
+                        textAlign: TextAlign.end,
+                        style: context.textStyles.titleMedium?.tabular.copyWith(
+                          color: colors.onSurface,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+              const SizedBox(height: AppSpacing.lg),
+              Divider(height: 1, color: hairline),
               const SizedBox(height: AppSpacing.lg),
               Row(
                 children: [
-                  Expanded(
-                    child: Text(
-                      'Agreed fare',
-                      style: context.textStyles.bodyMedium?.copyWith(
-                        color: colors.onSurfaceVariant,
-                      ),
+                  ExcludeSemantics(
+                    child: CircleAvatar(
+                      radius: 24,
+                      backgroundColor: colors.surfaceContainerHighest,
+                      foregroundColor: colors.onSurface,
+                      child: const AppIcon(AppIcons.account, size: 22),
                     ),
                   ),
                   const SizedBox(width: AppSpacing.md),
                   Expanded(
-                    child: Text(
-                      formatPesoAmount(fare),
-                      textAlign: TextAlign.end,
-                      style: context.textStyles.titleMedium?.tabular.copyWith(
-                        color: colors.onSurface,
-                      ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: context.textStyles.titleMedium?.copyWith(
+                            color: colors.onSurface,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          vehicle,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: context.textStyles.bodySmall?.tabular.copyWith(
+                            color: colors.onSurfaceVariant,
+                          ),
+                        ),
+                        if (rating != null && rating.trim().isNotEmpty) ...[
+                          const SizedBox(height: AppSpacing.xs),
+                          Semantics(
+                            label: '$rating out of 5 stars',
+                            excludeSemantics: true,
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                AppIcon(
+                                  AppIcons.starFilled,
+                                  size: 16,
+                                  color: context.semanticColors.rating,
+                                ),
+                                const SizedBox(width: AppSpacing.xs),
+                                Text(
+                                  rating,
+                                  style: context.textStyles.labelSmall?.tabular
+                                      .copyWith(color: colors.onSurface),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
                   ),
-                ],
-              ),
-            ],
-            const SizedBox(height: AppSpacing.lg),
-            Divider(height: 1, color: hairline),
-            const SizedBox(height: AppSpacing.lg),
-            Row(
-              children: [
-                ExcludeSemantics(
-                  child: CircleAvatar(
-                    radius: 23,
-                    backgroundColor: colors.surfaceContainerHigh,
-                    foregroundColor: colors.onSurfaceVariant,
-                    child: const AppIcon(AppIcons.account, size: 22),
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.md),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: context.textStyles.titleMedium?.copyWith(
-                          color: colors.onSurface,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        vehicle,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: context.textStyles.bodySmall?.tabular.copyWith(
-                          color: colors.onSurfaceVariant,
-                        ),
-                      ),
-                      if (rating != null && rating.trim().isNotEmpty) ...[
-                        const SizedBox(height: AppSpacing.xs),
-                        Semantics(
-                          label: '$rating out of 5 stars',
-                          excludeSemantics: true,
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              AppIcon(
-                                AppIcons.starFilled,
-                                size: 16,
-                                color: context.semanticColors.rating,
+                  if (showContactActions) ...[
+                    if (onCallDriverPressed case final onCall?) ...[
+                      const SizedBox(width: AppSpacing.sm),
+                      IconButton.filledTonal(
+                        tooltip: 'Call driver',
+                        onPressed: onCall,
+                        style:
+                            IconButton.styleFrom(
+                              minimumSize: const Size.square(
+                                AppSize.minimumTouchTarget,
                               ),
-                              const SizedBox(width: AppSpacing.xs),
-                              Text(
-                                rating,
-                                style: context.textStyles.labelSmall?.tabular
-                                    .copyWith(color: colors.onSurface),
+                              enableFeedback: false,
+                              splashFactory: NoSplash.splashFactory,
+                            ).copyWith(
+                              overlayColor: AppQuietInteraction.focusOverlay(
+                                colors.primary,
                               ),
-                            ],
-                          ),
-                        ),
-                      ],
+                            ),
+                        icon: const AppIcon(AppIcons.phone, size: 19),
+                      ),
                     ],
-                  ),
-                ),
-                if (showContactActions) ...[
-                  if (onCallDriverPressed case final onCall?) ...[
                     const SizedBox(width: AppSpacing.sm),
-                    IconButton.filledTonal(
-                      tooltip: 'Call driver',
-                      onPressed: onCall,
-                      style:
-                          IconButton.styleFrom(
-                            minimumSize: const Size.square(
-                              AppSize.minimumTouchTarget,
+                    Badge(
+                      isLabelVisible: unreadChatMessagesCount > 0,
+                      label: Semantics(
+                        label: '$unreadChatMessagesCount unread',
+                        excludeSemantics: true,
+                        child: Text(
+                          '$unreadChatMessagesCount',
+                          style: context.textStyles.labelSmall?.tabular
+                              .copyWith(color: colors.onError),
+                        ),
+                      ),
+                      child: IconButton.filledTonal(
+                        tooltip: 'Message driver',
+                        onPressed: onChatDriverPressed,
+                        style:
+                            IconButton.styleFrom(
+                              minimumSize: const Size.square(
+                                AppSize.minimumTouchTarget,
+                              ),
+                              enableFeedback: false,
+                              splashFactory: NoSplash.splashFactory,
+                            ).copyWith(
+                              overlayColor: AppQuietInteraction.focusOverlay(
+                                colors.primary,
+                              ),
                             ),
-                            enableFeedback: false,
-                            splashFactory: NoSplash.splashFactory,
-                          ).copyWith(
-                            overlayColor: AppQuietInteraction.focusOverlay(
-                              colors.primary,
-                            ),
-                          ),
-                      icon: const AppIcon(AppIcons.phone, size: 19),
+                        icon: const AppIcon(AppIcons.messageCircle, size: 19),
+                      ),
                     ),
                   ],
-                  const SizedBox(width: AppSpacing.sm),
-                  Badge(
-                    isLabelVisible: unreadChatMessagesCount > 0,
-                    label: Semantics(
-                      label: '$unreadChatMessagesCount unread',
-                      excludeSemantics: true,
-                      child: Text(
-                        '$unreadChatMessagesCount',
-                        style: context.textStyles.labelSmall?.tabular.copyWith(
-                          color: colors.onError,
-                        ),
-                      ),
-                    ),
-                    child: IconButton.filledTonal(
-                      tooltip: 'Message driver',
-                      onPressed: onChatDriverPressed,
-                      style:
-                          IconButton.styleFrom(
-                            minimumSize: const Size.square(
-                              AppSize.minimumTouchTarget,
-                            ),
-                            enableFeedback: false,
-                            splashFactory: NoSplash.splashFactory,
-                          ).copyWith(
-                            overlayColor: AppQuietInteraction.focusOverlay(
-                              colors.primary,
-                            ),
-                          ),
-                      icon: const AppIcon(AppIcons.messageCircle, size: 19),
-                    ),
-                  ),
                 ],
-              ],
-            ),
-            const SizedBox(height: AppSpacing.md),
-            Divider(height: 1, color: hairline),
-            const SizedBox(height: AppSpacing.xs),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton.icon(
-                onPressed: onReportDriverPressed,
-                style: AppQuietInteraction.textButtonStyle(
-                  colors,
-                  foregroundColor: colors.onSurfaceVariant,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.xs,
+              ),
+              const SizedBox(height: AppSpacing.md),
+              Divider(height: 1, color: hairline),
+              const SizedBox(height: AppSpacing.xs),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  onPressed: onReportDriverPressed,
+                  style: AppQuietInteraction.textButtonStyle(
+                    colors,
+                    foregroundColor: colors.onSurfaceVariant,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.xs,
+                    ),
                   ),
+                  icon: const AppIcon(AppIcons.flag, size: 16),
+                  label: const Text('Report issue'),
                 ),
-                icon: const AppIcon(AppIcons.flag, size: 16),
-                label: const Text('Report issue'),
               ),
-            ),
-            if (!onTrip) ...[
-              const SizedBox(height: AppSpacing.sm),
-              OutlinedButton(
-                style: AppQuietInteraction.outlinedButtonStyle(
-                  context,
-                  foregroundColor: colors.error,
+              if (!onTrip) ...[
+                const SizedBox(height: AppSpacing.sm),
+                OutlinedButton(
+                  style: AppQuietInteraction.outlinedButtonStyle(
+                    context,
+                    foregroundColor: colors.error,
+                  ),
+                  onPressed: isCancellingTrip ? null : onCancelTripPressed,
+                  child: Text(isCancellingTrip ? 'Canceling…' : 'Cancel ride'),
                 ),
-                onPressed: isCancellingTrip ? null : onCancelTripPressed,
-                child: Text(isCancellingTrip ? 'Canceling…' : 'Cancel ride'),
-              ),
+              ],
+              if (onTrip && onEmergencyStopPressed != null) ...[
+                const SizedBox(height: AppSpacing.sm),
+                OutlinedButton(
+                  key: const ValueKey('passenger-emergency-stop'),
+                  style: AppQuietInteraction.outlinedButtonStyle(
+                    context,
+                    foregroundColor: colors.error,
+                  ),
+                  onPressed: onEmergencyStopPressed,
+                  child: const Text('End trip for safety'),
+                ),
+              ],
             ],
-            if (onTrip && onEmergencyStopPressed != null) ...[
-              const SizedBox(height: AppSpacing.sm),
-              OutlinedButton(
-                key: const ValueKey('passenger-emergency-stop'),
-                style: AppQuietInteraction.outlinedButtonStyle(
-                  context,
-                  foregroundColor: colors.error,
-                ),
-                onPressed: onEmergencyStopPressed,
-                child: const Text('End trip for safety'),
-              ),
-            ],
-          ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class const _EtaBadge(this.label) extends StatelessWidget {
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: AppPalette.amber,
+        borderRadius: BorderRadius.circular(AppRadius.md),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.md,
+          vertical: AppSpacing.sm,
+        ),
+        child: Text(
+          label,
+          key: const ValueKey('live-trip-eta'),
+          style: context.textStyles.titleLarge?.tabular.copyWith(
+            color: AppPalette.obsidian,
+          ),
         ),
       ),
     );

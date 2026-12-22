@@ -18,10 +18,13 @@ class const RideChoiceTile({
   @override
   Widget build(BuildContext context) {
     final colors = context.colorScheme;
-    final radius = BorderRadius.circular(pill ? AppRadius.pill : AppRadius.lg);
+    final radius = BorderRadius.circular(AppRadius.md);
     final textStyle =
-        (pill ? context.textStyles.labelLarge : context.textStyles.titleSmall)
-            ?.copyWith(color: selected ? colors.onPrimary : colors.onSurface);
+        ((pill
+                    ? context.textStyles.labelLarge
+                    : context.textStyles.titleSmall) ??
+                DefaultTextStyle.of(context).style)
+            .copyWith(color: selected ? colors.onPrimary : colors.onSurface);
     return Semantics(
       button: true,
       selected: selected,
@@ -50,18 +53,19 @@ class const RideChoiceTile({
             ),
             alignment: pill ? null : Alignment.center,
             decoration: BoxDecoration(
-              color: selected ? colors.primary : colors.surfaceContainerLowest,
+              color: selected ? colors.primary : colors.surfaceContainerHighest,
               borderRadius: radius,
-              border: Border.all(
-                color: selected ? colors.primary : colors.outlineVariant,
-              ),
             ),
-            child: Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.center,
-              style: tabular ? textStyle?.tabular : textStyle,
+            child: AnimatedDefaultTextStyle(
+              duration: AppMotion.resolveDuration(context, AppMotion.fast),
+              curve: AppMotion.easeOut,
+              style: tabular ? textStyle.tabular : textStyle,
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+              ),
             ),
           ),
         ),

@@ -12,24 +12,40 @@ class const FindingDriverSheet({
   @override
   Widget build(BuildContext context) {
     final colors = context.colorScheme;
-    return Material(
-      color: colors.surfaceContainerLowest,
-      shape: RoundedRectangleBorder(
-        borderRadius: const BorderRadius.vertical(
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        borderRadius: BorderRadius.vertical(
           top: Radius.circular(AppRadius.sheet),
         ),
-        side: BorderSide(color: colors.outlineVariant),
-      ),
-      clipBehavior: Clip.antiAlias,
-      elevation: 4,
-      shadowColor: colors.onSurface.withValues(alpha: 0.08),
-      child: SafeArea(
-        top: false,
-        child: ConstrainedBox(
-          constraints: BoxConstraints(
-            maxHeight: MediaQuery.sizeOf(context).height * maxHeightFactor,
+        boxShadow: [
+          BoxShadow(
+            color: AppPalette.keyShadow,
+            blurRadius: 8,
+            offset: Offset(0, -2),
           ),
-          child: child,
+          BoxShadow(
+            color: AppPalette.ambientShadow,
+            blurRadius: 20,
+            offset: Offset(0, -6),
+          ),
+        ],
+      ),
+      child: Material(
+        color: colors.surfaceContainerLowest,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(
+            top: Radius.circular(AppRadius.sheet),
+          ),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: SafeArea(
+          top: false,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.sizeOf(context).height * maxHeightFactor,
+            ),
+            child: child,
+          ),
         ),
       ),
     );
