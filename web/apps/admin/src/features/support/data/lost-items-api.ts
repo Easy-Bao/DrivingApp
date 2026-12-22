@@ -22,9 +22,11 @@ export interface LostItemReportPayload {
   dropoff: string
 }
 
-export function fetchLostItemReports(): Promise<{
+export interface LostItemReportPagePayload {
   items: LostItemReportPayload[]
   has_more: boolean
-}> {
-  return httpClient('/v1/admin/lost-item-reports')
+}
+
+export function fetchLostItemReports(): Promise<LostItemReportPagePayload> {
+  return httpClient<LostItemReportPagePayload>('/v1/admin/lost-item-reports')
 }

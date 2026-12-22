@@ -1,7 +1,6 @@
 import type { CreditEntryPayload } from '@/features/credits/data/credits-api'
 import type { CreditEntryKind, CreditEntryRecord } from '@/features/credits/types'
 
-// Same wording as the driver app's credit history, so operators and drivers name entries alike.
 const CREDIT_ENTRY_LABELS: Record<CreditEntryKind, string> = {
   welcome: 'Welcome credits',
   booking_fee: 'Booking',
