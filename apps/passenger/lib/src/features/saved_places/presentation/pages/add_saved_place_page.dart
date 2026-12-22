@@ -359,21 +359,7 @@ class _AddCategoryPageState extends State<AddCategoryPage> {
           style: AppQuietInteraction.iconButtonStyle(colorScheme),
           icon: AppIcon(AppIcons.close, color: colorScheme.onSurface, size: 20),
         ),
-        title: Text(
-          widget.isEditing ? 'Edit place' : 'Add place',
-          style: textStyles.titleMedium?.copyWith(
-            letterSpacing: -0.2,
-            color: colorScheme.onSurface,
-          ),
-        ),
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(1),
-          child: Divider(
-            height: 1,
-            thickness: 1,
-            color: colorScheme.outlineVariant.withValues(alpha: 0.7),
-          ),
-        ),
+        title: Text(widget.isEditing ? 'Edit place' : 'Add place'),
       ),
       bottomNavigationBar: SavedPlaceSaveBar(
         isEditing: widget.isEditing,

@@ -154,32 +154,13 @@ class SavedPlaceLocationPreviewCard extends StatelessWidget {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  AnimatedContainer(
-                    duration: AppMotion.resolveDuration(
-                      context,
-                      AppMotion.fast,
-                    ),
-                    curve: AppMotion.easeOut,
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color: isLocationPinned
-                          ? colorScheme.primaryContainer
-                          : colorScheme.surfaceContainerHighest,
-                      shape: BoxShape.circle,
-                    ),
-                    alignment: Alignment.center,
-                    child: ExcludeSemantics(
-                      child: AppIcon(
-                        isLocationPinned ? selectedIcon : AppIcons.pinOff,
-                        size: 18,
-                        color: isLocationPinned
-                            ? colorScheme.onPrimaryContainer
-                            : colorScheme.onSurfaceVariant,
-                      ),
-                    ),
+                  AppIconTile(
+                    isLocationPinned ? selectedIcon : AppIcons.pinOff,
+                    color: isLocationPinned
+                        ? null
+                        : colorScheme.onSurfaceVariant,
                   ),
-                  const SizedBox(width: AppSpacing.md),
+                  const SizedBox(width: AppSpacing.lg),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -192,8 +173,8 @@ class SavedPlaceLocationPreviewCard extends StatelessWidget {
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: textStyles.titleSmall?.copyWith(
-                            fontSize: 15,
+                          style: textStyles.bodyLarge?.copyWith(
+                            fontWeight: AppFontWeight.strong,
                             color: colorScheme.onSurface,
                           ),
                         ),
@@ -311,131 +292,125 @@ class SavedPlaceNameCard extends StatelessWidget {
     final colorScheme = context.colorScheme;
     final textStyles = context.textStyles;
 
-    return AppSurfaceCard(
+    return Column(
       key: const ValueKey<String>('add-place-name-card'),
-      color: colorScheme.surfaceContainerLowest,
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          'Place name',
+          style: textStyles.labelMedium?.copyWith(
+            color: colorScheme.onSurfaceVariant,
+          ),
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        TextField(
+          key: const ValueKey<String>('add-place-name-field'),
+          controller: controller,
+          textCapitalization: TextCapitalization.words,
+          textInputAction: TextInputAction.done,
+          onSubmitted: (_) {
+            if (canSave) onSubmitted();
+          },
+          style: textStyles.bodyLarge?.copyWith(color: colorScheme.onSurface),
+          decoration: InputDecoration(
+            hintText: "e.g. Mom's house, Gym, School",
+            hintStyle: textStyles.bodyMedium?.copyWith(
+              color: colorScheme.onSurfaceVariant.withValues(alpha: 0.7),
+            ),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.md + 2,
+              vertical: 14,
+            ),
+            suffixIcon: hasText
+                ? IconButton(
+                    key: const ValueKey<String>('add-place-clear-name'),
+                    tooltip: 'Clear name',
+                    onPressed: onClear,
+                    style: AppQuietInteraction.iconButtonStyle(
+                      colorScheme,
+                      foregroundColor: colorScheme.onSurfaceVariant,
+                    ),
+                    icon: const AppIcon(AppIcons.close, size: 16),
+                  )
+                : null,
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(AppRadius.md),
+              borderSide: BorderSide(
+                color: nameError != null
+                    ? colorScheme.error
+                    : colorScheme.outlineVariant,
+              ),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(AppRadius.md),
+              borderSide: BorderSide(
+                color: nameError != null
+                    ? colorScheme.error
+                    : colorScheme.primary,
+                width: 1.5,
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: AppSpacing.xs + 2),
+        if (nameError case final error?)
+          Semantics(
+            liveRegion: true,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(top: 1),
+                  child: ExcludeSemantics(
+                    child: AppIcon(
+                      AppIcons.alertCircle,
+                      size: 14,
+                      color: colorScheme.error,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    error,
+                    style: textStyles.labelMedium?.copyWith(
+                      color: colorScheme.error,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          )
+        else
           Text(
-            'Place name',
-            style: textStyles.labelMedium?.copyWith(
+            'Shown on your Home shortcuts and Saved places.',
+            style: textStyles.bodySmall?.copyWith(
+              color: colorScheme.onSurfaceVariant,
+            ),
+          ),
+        if (availablePresets.isNotEmpty) ...[
+          const SizedBox(height: AppSpacing.lg),
+          Text(
+            'Quick labels',
+            style: textStyles.labelSmall?.copyWith(
               color: colorScheme.onSurfaceVariant,
             ),
           ),
           const SizedBox(height: AppSpacing.sm),
-          TextField(
-            key: const ValueKey<String>('add-place-name-field'),
-            controller: controller,
-            textCapitalization: TextCapitalization.words,
-            textInputAction: TextInputAction.done,
-            onSubmitted: (_) {
-              if (canSave) onSubmitted();
-            },
-            style: textStyles.bodyLarge?.copyWith(color: colorScheme.onSurface),
-            decoration: InputDecoration(
-              hintText: "e.g. Mom's house, Gym, School",
-              hintStyle: textStyles.bodyMedium?.copyWith(
-                color: colorScheme.onSurfaceVariant.withValues(alpha: 0.7),
-              ),
-              filled: true,
-              fillColor: colorScheme.surface,
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.md + 2,
-                vertical: 14,
-              ),
-              suffixIcon: hasText
-                  ? IconButton(
-                      key: const ValueKey<String>('add-place-clear-name'),
-                      tooltip: 'Clear name',
-                      onPressed: onClear,
-                      style: AppQuietInteraction.iconButtonStyle(
-                        colorScheme,
-                        foregroundColor: colorScheme.onSurfaceVariant,
-                      ),
-                      icon: const AppIcon(AppIcons.close, size: 16),
-                    )
-                  : null,
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(AppRadius.md),
-                borderSide: BorderSide(
-                  color: nameError != null
-                      ? colorScheme.error
-                      : colorScheme.outlineVariant,
+          Wrap(
+            spacing: AppSpacing.sm,
+            runSpacing: AppSpacing.sm,
+            children: [
+              for (final preset in availablePresets)
+                _QuickLabelChip(
+                  preset: preset,
+                  isSelected: selectedPresetName == preset.name,
+                  onTap: () => onPresetSelected(preset),
                 ),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(AppRadius.md),
-                borderSide: BorderSide(
-                  color: nameError != null
-                      ? colorScheme.error
-                      : colorScheme.primary,
-                  width: 1.5,
-                ),
-              ),
-            ),
+            ],
           ),
-          const SizedBox(height: AppSpacing.xs + 2),
-          if (nameError case final error?)
-            Semantics(
-              liveRegion: true,
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.only(top: 1),
-                    child: ExcludeSemantics(
-                      child: AppIcon(
-                        AppIcons.alertCircle,
-                        size: 14,
-                        color: colorScheme.error,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(
-                      error,
-                      style: textStyles.labelMedium?.copyWith(
-                        color: colorScheme.error,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            )
-          else
-            Text(
-              'Shown on your Home shortcuts and Saved places.',
-              style: textStyles.bodySmall?.copyWith(
-                color: colorScheme.onSurfaceVariant,
-              ),
-            ),
-          if (availablePresets.isNotEmpty) ...[
-            const SizedBox(height: AppSpacing.lg),
-            Text(
-              'Quick labels',
-              style: textStyles.labelSmall?.copyWith(
-                color: colorScheme.onSurfaceVariant,
-              ),
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            Wrap(
-              spacing: AppSpacing.sm,
-              runSpacing: AppSpacing.sm,
-              children: [
-                for (final preset in availablePresets)
-                  _QuickLabelChip(
-                    preset: preset,
-                    isSelected: selectedPresetName == preset.name,
-                    onTap: () => onPresetSelected(preset),
-                  ),
-              ],
-            ),
-          ],
         ],
-      ),
+      ],
     );
   }
 }
@@ -473,7 +448,7 @@ class _QuickLabelChip extends StatelessWidget {
           highlightColor: Colors.transparent,
           hoverColor: Colors.transparent,
           overlayColor: AppQuietInteraction.focusOverlay(colorScheme.primary),
-          borderRadius: BorderRadius.circular(AppRadius.pill),
+          borderRadius: BorderRadius.circular(AppRadius.md),
           child: AnimatedContainer(
             duration: duration,
             curve: AppMotion.easeOut,
@@ -485,13 +460,10 @@ class _QuickLabelChip extends StatelessWidget {
               vertical: AppSpacing.sm,
             ),
             decoration: BoxDecoration(
-              color: isSelected ? colorScheme.primary : colorScheme.surface,
-              borderRadius: BorderRadius.circular(AppRadius.pill),
-              border: Border.all(
-                color: isSelected
-                    ? colorScheme.primary
-                    : colorScheme.outlineVariant,
-              ),
+              color: isSelected
+                  ? colorScheme.primary
+                  : colorScheme.surfaceContainerHighest,
+              borderRadius: BorderRadius.circular(AppRadius.md),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
@@ -499,16 +471,16 @@ class _QuickLabelChip extends StatelessWidget {
                 ExcludeSemantics(
                   child: AppIcon(
                     preset.icon,
-                    size: 14,
+                    size: 18,
                     color: isSelected
                         ? colorScheme.onPrimary
-                        : colorScheme.onSurfaceVariant,
+                        : colorScheme.onSurface,
                   ),
                 ),
-                const SizedBox(width: 6),
+                const SizedBox(width: AppSpacing.sm),
                 Text(
                   preset.label,
-                  style: context.textStyles.labelMedium?.copyWith(
+                  style: context.textStyles.labelLarge?.copyWith(
                     color: isSelected
                         ? colorScheme.onPrimary
                         : colorScheme.onSurface,
@@ -540,119 +512,92 @@ class SavedPlaceIconPicker extends StatelessWidget {
     final colorScheme = context.colorScheme;
     final textStyles = context.textStyles;
 
-    return AppSurfaceCard(
-      color: colorScheme.surfaceContainerLowest,
-      padding: const EdgeInsets.all(AppSpacing.md),
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final columns = constraints.maxWidth < 310
-              ? 3
-              : constraints.maxWidth >= 460
-              ? 6
-              : 4;
-          const spacing = AppSpacing.sm;
-          final tileWidth =
-              (constraints.maxWidth - (spacing * (columns - 1))) / columns;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final columns = constraints.maxWidth < 310
+            ? 3
+            : constraints.maxWidth >= 460
+            ? 6
+            : 4;
+        const spacing = AppSpacing.sm;
+        final tileWidth =
+            (constraints.maxWidth - (spacing * (columns - 1))) / columns;
 
-          return Wrap(
-            spacing: spacing,
-            runSpacing: spacing,
-            children: [
-              for (final option in savedPlaceIconOptions)
-                SizedBox(
-                  width: tileWidth,
-                  child: Semantics(
-                    button: true,
-                    selected: selectedIcon == option.icon,
-                    label: option.label,
-                    child: Material(
-                      type: MaterialType.transparency,
-                      child: InkWell(
-                        key: ValueKey<String>('add-place-icon-${option.name}'),
-                        onTap: () => onSelected(option.icon),
-                        enableFeedback: false,
-                        splashFactory: NoSplash.splashFactory,
-                        splashColor: Colors.transparent,
-                        highlightColor: Colors.transparent,
-                        hoverColor: Colors.transparent,
-                        overlayColor: AppQuietInteraction.focusOverlay(
-                          colorScheme.primary,
-                          alpha: 0.14,
+        return Wrap(
+          spacing: spacing,
+          runSpacing: spacing,
+          children: [
+            for (final option in savedPlaceIconOptions)
+              SizedBox(
+                width: tileWidth,
+                child: Semantics(
+                  button: true,
+                  selected: selectedIcon == option.icon,
+                  label: option.label,
+                  child: Material(
+                    type: MaterialType.transparency,
+                    child: InkWell(
+                      key: ValueKey<String>('add-place-icon-${option.name}'),
+                      onTap: () => onSelected(option.icon),
+                      enableFeedback: false,
+                      splashFactory: NoSplash.splashFactory,
+                      splashColor: Colors.transparent,
+                      highlightColor: Colors.transparent,
+                      hoverColor: Colors.transparent,
+                      overlayColor: AppQuietInteraction.focusOverlay(
+                        colorScheme.primary,
+                        alpha: 0.14,
+                      ),
+                      borderRadius: BorderRadius.circular(AppRadius.md),
+                      child: AnimatedContainer(
+                        duration: animationDuration,
+                        curve: AppMotion.easeOut,
+                        constraints: const BoxConstraints(minHeight: 72),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.xs,
+                          vertical: AppSpacing.sm + 2,
                         ),
-                        borderRadius: BorderRadius.circular(AppRadius.md),
-                        child: AnimatedContainer(
-                          duration: animationDuration,
-                          curve: AppMotion.easeOut,
-                          constraints: const BoxConstraints(minHeight: 72),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: AppSpacing.xs,
-                            vertical: AppSpacing.sm + 2,
-                          ),
-                          decoration: BoxDecoration(
-                            color: selectedIcon == option.icon
-                                ? colorScheme.primaryContainer.withValues(
-                                    alpha: 0.48,
-                                  )
-                                : colorScheme.surface,
-                            borderRadius: BorderRadius.circular(AppRadius.md),
-                            border: Border.all(
-                              color: selectedIcon == option.icon
-                                  ? colorScheme.primary
-                                  : colorScheme.outlineVariant.withValues(
-                                      alpha: 0.7,
-                                    ),
-                              width: selectedIcon == option.icon ? 1.5 : 1,
+                        decoration: BoxDecoration(
+                          color: selectedIcon == option.icon
+                              ? colorScheme.primary
+                              : colorScheme.surfaceContainerHighest,
+                          borderRadius: BorderRadius.circular(AppRadius.md),
+                        ),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            ExcludeSemantics(
+                              child: AppIcon(
+                                option.icon,
+                                size: 24,
+                                color: selectedIcon == option.icon
+                                    ? colorScheme.onPrimary
+                                    : colorScheme.onSurface,
+                              ),
                             ),
-                          ),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              AnimatedContainer(
-                                duration: animationDuration,
-                                curve: AppMotion.easeOut,
-                                width: 34,
-                                height: 34,
-                                decoration: BoxDecoration(
-                                  color: selectedIcon == option.icon
-                                      ? colorScheme.primary
-                                      : colorScheme.surfaceContainerHighest,
-                                  shape: BoxShape.circle,
-                                ),
-                                alignment: Alignment.center,
-                                child: ExcludeSemantics(
-                                  child: AppIcon(
-                                    option.icon,
-                                    color: selectedIcon == option.icon
-                                        ? colorScheme.onPrimary
-                                        : colorScheme.onSurfaceVariant,
-                                    size: 17,
-                                  ),
-                                ),
+                            const SizedBox(height: 6),
+                            Text(
+                              option.label,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              textAlign: TextAlign.center,
+                              style: textStyles.labelSmall?.copyWith(
+                                color: selectedIcon == option.icon
+                                    ? colorScheme.onPrimary
+                                    : colorScheme.onSurface,
                               ),
-                              const SizedBox(height: 6),
-                              Text(
-                                option.label,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                textAlign: TextAlign.center,
-                                style: textStyles.labelSmall?.copyWith(
-                                  color: selectedIcon == option.icon
-                                      ? colorScheme.onSurface
-                                      : colorScheme.onSurfaceVariant,
-                                ),
-                              ),
-                            ],
-                          ),
+                            ),
+                          ],
                         ),
                       ),
                     ),
                   ),
                 ),
-            ],
-          );
-        },
-      ),
+              ),
+          ],
+        );
+      },
     );
   }
 }

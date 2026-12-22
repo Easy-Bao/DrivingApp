@@ -255,21 +255,7 @@ class _SavedPlacePageState extends State<SavedPlacePage> {
             size: 20,
           ),
         ),
-        title: Text(
-          'Saved places',
-          style: context.textStyles.titleMedium?.copyWith(
-            letterSpacing: -0.2,
-            color: colorScheme.onSurface,
-          ),
-        ),
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(1),
-          child: Divider(
-            height: 1,
-            thickness: 1,
-            color: colorScheme.outlineVariant.withValues(alpha: 0.7),
-          ),
-        ),
+        title: const Text('Saved places'),
       ),
       body: SafeArea(
         top: false,
