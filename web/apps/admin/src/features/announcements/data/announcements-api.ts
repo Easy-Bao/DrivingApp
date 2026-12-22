@@ -15,9 +15,13 @@ export function fetchAnnouncements(): Promise<{ items: AnnouncementPayload[] }> 
   return httpClient<{ items: AnnouncementPayload[] }>('/v1/admin/announcements')
 }
 
-export function sendAnnouncement(draft: AnnouncementDraft): Promise<AnnouncementPayload> {
+export function sendAnnouncement(
+  draft: AnnouncementDraft,
+  idempotencyKey: string,
+): Promise<AnnouncementPayload> {
   return httpClient<AnnouncementPayload>('/v1/admin/announcements', {
     method: 'POST',
+    headers: { 'Idempotency-Key': idempotencyKey },
     body: JSON.stringify(draft),
   })
 }

@@ -115,25 +115,34 @@ describe('admin/announcements page', () => {
     expect(wrapper.text()).not.toContain('Loading announcements…')
   })
 
-  it('warns against resending when the reply to a send is lost', async () => {
-    const sent: AnnouncementPayload[] = []
+  it('warns on a lost reply and reuses the send key when retrying the same draft', async () => {
+    const sent = new Map<string | null, AnnouncementPayload>()
+    const keys: Array<string | null> = []
+    const json = (body: unknown, status = 200) =>
+      new Response(JSON.stringify(body), {
+        status,
+        headers: { 'Content-Type': 'application/json' },
+      })
     vi.stubGlobal(
       'fetch',
       vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
         if (init?.method === 'POST') {
-          sent.push({
+          const key = new Headers(init.headers).get('Idempotency-Key')
+          keys.push(key)
+          const previous = sent.get(key)
+          if (previous) return json(previous, 201)
+          const created = {
             ...JSON.parse(String(init.body)),
-            id: 1,
+            id: sent.size + 1,
             recipient_count: 3,
             sent_by_name: 'Ops Admin',
             created_at: '2026-12-21T04:00:00Z',
-          })
-          throw new TypeError('Failed to fetch')
+          }
+          sent.set(key, created)
+          if (keys.length === 1) throw new TypeError('Failed to fetch')
+          return json(created, 201)
         }
-        return new Response(JSON.stringify({ items: sent }), {
-          status: 200,
-          headers: { 'Content-Type': 'application/json' },
-        })
+        return json({ items: [...sent.values()] })
       }),
     )
     const wrapper = mount(AnnouncementsPage, { attachTo: document.body })
@@ -148,6 +157,21 @@ describe('admin/announcements page', () => {
     expect(wrapper.find('#announcement-form [role="alert"]').text()).toContain(
       'Check Sent Announcements below before sending again.',
     )
+
+    await wrapper.find('#announcement-form').trigger('submit')
+    dialogButton('Send Now')!.click()
+    await flushPromises()
+    expect(keys[0]).toBeTruthy()
+    expect(keys[1]).toBe(keys[0])
+    expect(sent.size).toBe(1)
+    expect(wrapper.text()).toContain('Added to 3 inboxes.')
+
+    await fill(wrapper, 'Pilot starts Monday', 'Update the app.')
+    await wrapper.find('#announcement-form').trigger('submit')
+    dialogButton('Send Now')!.click()
+    await flushPromises()
+    expect(keys[2]).not.toBe(keys[0])
+    expect(sent.size).toBe(2)
     wrapper.unmount()
   })
 })

@@ -21,13 +21,17 @@ export function useAnnouncements() {
   const announcements = computed<AnnouncementRecord[]>(() =>
     (resource.data.value?.items ?? []).map(toAnnouncementRecord),
   )
+  let pendingSend: { draft: string; key: string } | undefined
 
   async function send(input: AnnouncementDraft): Promise<ActionResult<{ message: string }>> {
     const checked = toAnnouncementDraft(input)
     if (!checked.ok) return actionFailure(checked.error)
     let count: number
     try {
-      count = (await sendAnnouncement(checked.draft)).recipient_count
+      const draft = JSON.stringify(checked.draft)
+      if (pendingSend?.draft !== draft) pendingSend = { draft, key: crypto.randomUUID() }
+      count = (await sendAnnouncement(checked.draft, pendingSend.key)).recipient_count
+      pendingSend = undefined
     } catch (cause) {
       // A lost reply can hide a send that went through, and a resend would notify everyone twice.
       await resource.refresh()
