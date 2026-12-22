@@ -124,6 +124,29 @@ func (q *Queries) DriverDocumentReusedAcrossTypes(ctx context.Context, arg Drive
 	return exists, err
 }
 
+const driverHasUsableDocument = `-- name: DriverHasUsableDocument :one
+SELECT COALESCE((
+    SELECT document.status <> 'rejected'
+    FROM driver_documents AS document
+    WHERE document.driver_id = $1
+      AND document.document_type = $2
+    ORDER BY document.created_at DESC, document.id DESC
+    LIMIT 1
+), false)::boolean
+`
+
+type DriverHasUsableDocumentParams struct {
+	DriverID     int32  `db:"driver_id"`
+	DocumentType string `db:"document_type"`
+}
+
+func (q *Queries) DriverHasUsableDocument(ctx context.Context, arg DriverHasUsableDocumentParams) (bool, error) {
+	row := q.db.QueryRow(ctx, driverHasUsableDocument, arg.DriverID, arg.DocumentType)
+	var column_1 bool
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
 const getDriverDocumentByID = `-- name: GetDriverDocumentByID :one
 SELECT id, driver_id, document_type, storage_key, status, content_type,
     size_bytes, checksum_sha256, created_at, reviewed_at, reviewed_by,

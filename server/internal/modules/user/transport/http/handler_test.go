@@ -312,6 +312,37 @@ func TestProfileUpdateValidatesBlankNameAndVehicleFields(t *testing.T) {
 	}
 }
 
+type photoRequiredStoreStub struct {
+	profileUpdateStoreStub
+}
+
+func (*photoRequiredStoreStub) UpdateOnlineStatus(context.Context, int, int, bool) (domain.Profile, error) {
+	return domain.Profile{}, domain.ErrDriverPhotoRequired
+}
+
+func TestGoingOnlineWithoutAPhotoTellsTheDriverWhatIsMissing(t *testing.T) {
+	manager := security.NewTokenManager("user-handler-test-secret")
+	token, err := manager.IssueWithRole("9", "driver")
+	if err != nil {
+		t.Fatal(err)
+	}
+	service := app.NewProfileService(app.ProfileServiceDependencies{Repository: &photoRequiredStoreStub{}})
+	router := chi.NewRouter()
+	router.Post("/drivers/{id}/online", NewHandler(Dependencies{Service: service, Verifier: manager}).Online)
+
+	req := httptest.NewRequest(http.MethodPost, "/drivers/9/online", strings.NewReader(`{"is_online":true}`))
+	req.Header.Set("Authorization", "Bearer "+token)
+	rec := httptest.NewRecorder()
+	router.ServeHTTP(rec, req)
+
+	body := rec.Body.String()
+	if rec.Code != http.StatusUnprocessableEntity ||
+		!strings.Contains(body, domain.DriverPhotoRequiredCode) ||
+		!strings.Contains(body, domain.DriverPhotoRequiredMessage) {
+		t.Fatalf("status = %d, body = %s", rec.Code, body)
+	}
+}
+
 func TestAvatarUploadReturns413WhenMultipartBodyExceedsMaxBytes(t *testing.T) {
 	manager := security.NewTokenManager("user-handler-test-secret")
 	token, err := manager.IssueWithRole("9", "passenger")

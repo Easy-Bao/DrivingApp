@@ -65,6 +65,16 @@ FROM users
 WHERE id = $1
   AND role = 'driver';
 
+-- name: DriverHasUsableDocument :one
+SELECT COALESCE((
+    SELECT document.status <> 'rejected'
+    FROM driver_documents AS document
+    WHERE document.driver_id = sqlc.arg(driver_id)
+      AND document.document_type = sqlc.arg(document_type)
+    ORDER BY document.created_at DESC, document.id DESC
+    LIMIT 1
+), false)::boolean;
+
 -- name: MarkDriverVerifiedWhenDocumentsApproved :execrows
 UPDATE users AS account
 SET is_verified = true,

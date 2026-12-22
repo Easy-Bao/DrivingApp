@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	creditpostgres "github.com/Easy-Bao/DrivingApp/server/internal/modules/credit/adapter/postgres"
+	driverdomain "github.com/Easy-Bao/DrivingApp/server/internal/modules/driver/domain"
 	"github.com/Easy-Bao/DrivingApp/server/internal/modules/user/app"
 	"github.com/Easy-Bao/DrivingApp/server/internal/modules/user/domain"
 	platformdatabase "github.com/Easy-Bao/DrivingApp/server/internal/platform/database"
@@ -452,8 +453,8 @@ func (repository *ProfileRepository) UpdateOnlineStatus(
 		return domain.Profile{}, fmt.Errorf("lock driver online status profile: %w", err)
 	}
 	if isOnline {
-		requireBalance := !lockedProfile.IsOnline
-		if !requireBalance {
+		startsTakingRides := !lockedProfile.IsOnline
+		if !startsTakingRides {
 			activeRideCount, countErr := transactionQueries.CountActiveRidesForDriver(
 				ctx,
 				pgtype.Int4{Int32: lockedProfile.UserID, Valid: true},
@@ -461,9 +462,12 @@ func (repository *ProfileRepository) UpdateOnlineStatus(
 			if countErr != nil {
 				return domain.Profile{}, fmt.Errorf("count active driver rides: %w", countErr)
 			}
-			requireBalance = activeRideCount == 0
+			startsTakingRides = activeRideCount == 0
 		}
-		if requireBalance {
+		if startsTakingRides {
+			if err := repository.requireDriverPhoto(ctx, transactionQueries, lockedProfile.UserID); err != nil {
+				return domain.Profile{}, err
+			}
 			if err := creditpostgres.RequireBookingBalance(ctx, transactionQueries, int(lockedProfile.UserID)); err != nil {
 				return domain.Profile{}, err
 			}
@@ -511,6 +515,27 @@ func (repository *ProfileRepository) UpdateOnlineStatus(
 		profile.IsOnline,
 		profile.OnlineLastSeenAt,
 	), nil
+}
+
+func (repository *ProfileRepository) requireDriverPhoto(
+	ctx context.Context,
+	queries *databasepostgres.Queries,
+	driverID int32,
+) error {
+	if repository.allowUnverifiedTestDrivers {
+		return nil
+	}
+	hasPhoto, err := queries.DriverHasUsableDocument(ctx, databasepostgres.DriverHasUsableDocumentParams{
+		DriverID:     driverID,
+		DocumentType: string(driverdomain.FacePhoto),
+	})
+	if err != nil {
+		return fmt.Errorf("check driver face photo: %w", err)
+	}
+	if !hasPhoto {
+		return domain.ErrDriverPhotoRequired
+	}
+	return nil
 }
 
 func (repository *ProfileRepository) validate() error {

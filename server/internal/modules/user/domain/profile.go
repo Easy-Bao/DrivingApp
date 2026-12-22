@@ -14,6 +14,13 @@ var ErrDriverAvailabilityBlocked = errors.New(
 	"driver cannot go offline with an active ride",
 )
 
+var ErrDriverPhotoRequired = errors.New("driver needs a face photo to go online")
+
+const (
+	DriverPhotoRequiredCode    = "profile_photo_required"
+	DriverPhotoRequiredMessage = "Add your profile photo to go online."
+)
+
 var ErrProfileNotFound = errors.New("profile not found")
 
 var ErrInvalidRole = errors.New("unsupported profile role")

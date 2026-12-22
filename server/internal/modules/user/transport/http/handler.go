@@ -451,6 +451,14 @@ func (handler *Handler) Online(w http.ResponseWriter, r *http.Request) {
 			response.Error(w, http.StatusConflict, "Finish your active ride before going offline.")
 			return
 		}
+		if errors.Is(err, domain.ErrDriverPhotoRequired) {
+			response.WriteProblem(w, response.Problem{
+				Status:  http.StatusUnprocessableEntity,
+				Code:    domain.DriverPhotoRequiredCode,
+				Message: domain.DriverPhotoRequiredMessage,
+			})
+			return
+		}
 		if errors.Is(err, creditdomain.ErrInsufficientCredits) {
 			response.WriteProblem(w, response.Problem{
 				Status:  http.StatusPaymentRequired,
