@@ -12,6 +12,7 @@ import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import android.view.WindowManager
+import com.zervx.easyride.driver.face.bridge.FaceCaptureChannel
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -34,6 +35,7 @@ private const val LOG_TAG = "EasyRideDriver"
 class MainActivity : FlutterActivity() {
     private var incomingRideTone: ToneGenerator? = null
     private val mainHandler = Handler(Looper.getMainLooper())
+    private val faceCapture = FaceCaptureChannel(this)
 
     override fun onCreate(savedInstanceState: android.os.Bundle?) {
         resetBackgroundServiceAfterInstall()
@@ -76,6 +78,7 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        faceCapture.register(flutterEngine.dartExecutor.binaryMessenger)
         MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
             DRIVER_ALERT_CHANNEL,
@@ -94,6 +97,11 @@ class MainActivity : FlutterActivity() {
                 else -> result.notImplemented()
             }
         }
+    }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        faceCapture.onActivityResult(requestCode, resultCode, data)
     }
 
     private fun setScreenProtected(isProtected: Boolean) {

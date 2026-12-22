@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="face_surface">#FFFFFF</color>
+    <color name="face_placeholder">#F1F5F9</color>
+    <color name="face_ink">#090D16</color>
+    <color name="face_muted">#5A697D</color>
+    <color name="face_outline">#E2E8F0</color>
+    <color name="face_adjust">#F59E0B</color>
+    <color name="face_success">#1F7A53</color>
+    <color name="face_check_blue">#60A5FA</color>
+    <color name="face_check_green">#4ADE80</color>
+    <color name="face_check_amber">#F59E0B</color>
+    <color name="face_check_pink">#F472B6</color>
+
+    <string name="face_none">Place your face in the frame</string>
+    <string name="face_many">Only you should be in the frame</string>
+    <string name="face_dark">Find a brighter spot</string>
+    <string name="face_closer">Move closer</string>
+    <string name="face_back">Move back a little</string>
+    <string name="face_center">Center your face in the frame</string>
+    <string name="face_straight">Look straight at the camera</string>
+    <string name="face_eyes">Open your eyes and take off sunglasses</string>
+    <string name="face_hold">Hold still</string>
+    <string name="face_colors">Keep still while the colors change</string>
+    <string name="face_blink">Blink once</string>
+    <string name="face_turn">Turn your head to one side, then back</string>
+    <string name="face_done">Photo taken</string>
+    <string name="face_retry_note">That photo was not clear. Let\'s try once more.</string>
+    <string name="face_note">Keep your whole face inside the frame.</string>
+    <string name="face_close">Close</string>
+    <string name="face_permission_title">Allow the camera</string>
+    <string name="face_permission_note">We need it to take your profile photo.</string>
+    <string name="face_blocked_note">Turn on the camera for EasyRide Driver in your phone settings.</string>
+    <string name="face_allow">Allow camera</string>
+    <string name="face_open_settings">Open settings</string>
+    <string name="face_unavailable_title">The front camera is not working</string>
+    <string name="face_unavailable_note">Close other apps that use the camera, then try again.</string>
+
+    <style name="FaceCaptureTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/face_surface</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:colorAccent">@color/face_ink</item>
+    </style>
+</resources>
