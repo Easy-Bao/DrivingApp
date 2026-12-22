@@ -296,9 +296,10 @@ class _AddCategoryPageState extends State<AddCategoryPage> {
   Widget build(BuildContext context) {
     final colorScheme = context.colorScheme;
     final textStyles = context.textStyles;
-    final animationDuration = MediaQuery.disableAnimationsOf(context)
-        ? Duration.zero
-        : const Duration(milliseconds: 180);
+    final animationDuration = AppMotion.resolveDuration(
+      context,
+      AppMotion.fast,
+    );
     final canSave = !_isLoadingLocation && _isLocationPinned;
     final addressLabel =
         _place?.fullAddress ??

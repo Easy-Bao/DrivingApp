@@ -8,6 +8,7 @@ export 'package:design_system/src/tokens/layout.dart';
 export 'package:design_system/src/tokens/motion.dart';
 export 'package:design_system/src/tokens/palette.dart';
 export 'package:design_system/src/tokens/radius.dart';
+export 'package:design_system/src/tokens/shadow.dart';
 export 'package:design_system/src/tokens/size.dart';
 export 'package:design_system/src/tokens/spacing.dart';
 export 'package:design_system/src/tokens/status_colors.dart';

@@ -157,18 +157,7 @@ class const _LocateButton({required this.isLocating, required this.onPressed})
         child: DecoratedBox(
           decoration: const BoxDecoration(
             shape: BoxShape.circle,
-            boxShadow: [
-              BoxShadow(
-                color: AppPalette.keyShadow,
-                blurRadius: 3,
-                offset: Offset(0, 1),
-              ),
-              BoxShadow(
-                color: AppPalette.ambientShadow,
-                blurRadius: 12,
-                offset: Offset(0, 4),
-              ),
-            ],
+            boxShadow: AppShadow.control,
           ),
           child: Material(
             key: const ValueKey<String>('map-pin-locate'),

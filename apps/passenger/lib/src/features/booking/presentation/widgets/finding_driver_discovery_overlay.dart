@@ -143,18 +143,7 @@ class const _NearbyDriverSelectionChip({
       child: DecoratedBox(
         decoration: BoxDecoration(
           borderRadius: radius,
-          boxShadow: const [
-            BoxShadow(
-              color: AppPalette.keyShadow,
-              blurRadius: 3,
-              offset: Offset(0, 1),
-            ),
-            BoxShadow(
-              color: AppPalette.ambientShadow,
-              blurRadius: 12,
-              offset: Offset(0, 4),
-            ),
-          ],
+          boxShadow: AppShadow.control,
         ),
         child: Material(
           color: isSelected ? scheme.primary : scheme.surfaceContainerLowest,

@@ -1,8 +1,8 @@
 import 'package:design_system/src/theme/theme_context.dart';
 import 'package:design_system/src/theme/typography.dart';
 import 'package:design_system/src/tokens/motion.dart';
-import 'package:design_system/src/tokens/palette.dart';
 import 'package:design_system/src/tokens/radius.dart';
+import 'package:design_system/src/tokens/shadow.dart';
 import 'package:design_system/src/tokens/size.dart';
 import 'package:design_system/src/tokens/spacing.dart';
 import 'package:design_system/src/widgets/iconography/app_icon.dart';
@@ -154,18 +154,7 @@ class AppFloatingTabBar extends StatelessWidget {
           color: colorScheme.surface,
           borderRadius: BorderRadius.circular(AppRadius.sheet),
           border: Border.all(color: colorScheme.outlineVariant),
-          boxShadow: const [
-            BoxShadow(
-              color: AppPalette.keyShadow,
-              blurRadius: 8,
-              offset: Offset(0, 2),
-            ),
-            BoxShadow(
-              color: AppPalette.ambientShadow,
-              blurRadius: 24,
-              offset: Offset(0, 8),
-            ),
-          ],
+          boxShadow: AppShadow.floating,
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -187,18 +176,7 @@ class AppFloatingTabBar extends StatelessWidget {
           color: colorScheme.outlineVariant.withValues(alpha: 0.6),
           width: 0.5,
         ),
-        boxShadow: const [
-          BoxShadow(
-            color: AppPalette.keyShadow,
-            blurRadius: 6,
-            offset: Offset(0, 2),
-          ),
-          BoxShadow(
-            color: AppPalette.ambientShadow,
-            blurRadius: 20,
-            offset: Offset(0, 6),
-          ),
-        ],
+        boxShadow: AppShadow.floating,
       ),
       child: inner,
     );

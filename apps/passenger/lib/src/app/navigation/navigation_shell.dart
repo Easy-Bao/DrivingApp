@@ -387,12 +387,7 @@ class _ShellLayoutState extends State<ShellLayout> {
         child: AnimatedSlide(
           key: const ValueKey('passenger-tab-bar-visibility'),
           offset: visible ? Offset.zero : const Offset(0, 1),
-          duration: AppMotion.resolveDuration(
-            context,
-            visible
-                ? const Duration(milliseconds: 120)
-                : const Duration(milliseconds: 180),
-          ),
+          duration: AppMotion.resolveDuration(context, AppMotion.fast),
           curve: AppMotion.easeOut,
           child: Padding(
             padding: EdgeInsets.only(bottom: bottomPadding + 10),

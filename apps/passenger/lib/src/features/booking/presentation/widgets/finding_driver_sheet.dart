@@ -17,18 +17,7 @@ class const FindingDriverSheet({
         borderRadius: BorderRadius.vertical(
           top: Radius.circular(AppRadius.sheet),
         ),
-        boxShadow: [
-          BoxShadow(
-            color: AppPalette.keyShadow,
-            blurRadius: 8,
-            offset: Offset(0, -2),
-          ),
-          BoxShadow(
-            color: AppPalette.ambientShadow,
-            blurRadius: 20,
-            offset: Offset(0, -6),
-          ),
-        ],
+        boxShadow: AppShadow.sheet,
       ),
       child: Material(
         color: colors.surfaceContainerLowest,

@@ -310,18 +310,7 @@ class _DriverDropdownCardState()
               decoration: BoxDecoration(
                 color: colors.surfaceContainerLowest,
                 borderRadius: BorderRadius.circular(AppRadius.sheet),
-                boxShadow: const [
-                  BoxShadow(
-                    color: AppPalette.keyShadow,
-                    blurRadius: 6,
-                    offset: Offset(0, 2),
-                  ),
-                  BoxShadow(
-                    color: AppPalette.ambientShadow,
-                    blurRadius: 20,
-                    offset: Offset(0, 6),
-                  ),
-                ],
+                boxShadow: AppShadow.floating,
               ),
               child: Padding(
                 padding: const EdgeInsets.all(AppSpacing.lg),

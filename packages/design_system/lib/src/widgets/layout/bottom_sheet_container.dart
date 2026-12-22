@@ -1,6 +1,6 @@
 import 'package:design_system/src/theme/theme_context.dart';
-import 'package:design_system/src/tokens/palette.dart';
 import 'package:design_system/src/tokens/radius.dart';
+import 'package:design_system/src/tokens/shadow.dart';
 import 'package:design_system/src/tokens/spacing.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -40,20 +40,7 @@ class const AppBottomSheetContainer({
               top: Radius.circular(AppRadius.sheet),
             ),
             border: Border(top: BorderSide(color: colors.outlineVariant)),
-            boxShadow: showShadow
-                ? const [
-                    BoxShadow(
-                      color: AppPalette.keyShadow,
-                      blurRadius: 8,
-                      offset: Offset(0, -2),
-                    ),
-                    BoxShadow(
-                      color: AppPalette.ambientShadow,
-                      blurRadius: 20,
-                      offset: Offset(0, -6),
-                    ),
-                  ]
-                : null,
+            boxShadow: showShadow ? AppShadow.sheet : null,
           ),
           child: ClipRRect(
             borderRadius: const BorderRadius.vertical(

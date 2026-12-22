@@ -52,7 +52,10 @@ class _LaunchSplashOverlayState extends State<LaunchSplashOverlay>
     _progress = _ride.drive(Tween<double>(begin: rideStart, end: 1));
     _exit = AnimationController(vsync: this, duration: _exitDuration);
     _fade = _exit.drive(
-      Tween<double>(begin: 1, end: 0).chain(CurveTween(curve: Curves.easeIn)),
+      Tween<double>(
+        begin: 1,
+        end: 0,
+      ).chain(CurveTween(curve: AppMotion.easeOut)),
     );
   }
 

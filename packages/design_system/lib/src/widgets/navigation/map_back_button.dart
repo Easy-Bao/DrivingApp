@@ -1,7 +1,7 @@
 import 'package:design_system/src/theme/quiet_button_style.dart';
 import 'package:design_system/src/theme/theme_context.dart';
 import 'package:design_system/src/tokens/app_icons.dart';
-import 'package:design_system/src/tokens/palette.dart';
+import 'package:design_system/src/tokens/shadow.dart';
 import 'package:design_system/src/tokens/size.dart';
 import 'package:design_system/src/widgets/iconography/app_icon.dart';
 import 'package:material_ui/material_ui.dart';
@@ -29,18 +29,7 @@ class const AppMapBackButton({
       child: DecoratedBox(
         decoration: const BoxDecoration(
           shape: BoxShape.circle,
-          boxShadow: [
-            BoxShadow(
-              color: AppPalette.keyShadow,
-              blurRadius: 3,
-              offset: Offset(0, 1),
-            ),
-            BoxShadow(
-              color: AppPalette.ambientShadow,
-              blurRadius: 12,
-              offset: Offset(0, 4),
-            ),
-          ],
+          boxShadow: AppShadow.control,
         ),
         child: Material(
           color: colors.surfaceContainerLowest,
