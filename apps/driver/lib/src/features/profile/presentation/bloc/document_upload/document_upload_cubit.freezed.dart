@@ -21,6 +21,8 @@ mixin _$DocumentUploadState {
   bool get isLoadingSummary;
   bool get hasLoadedSummary;
   String? get summaryMessage;
+  Map<int, Uint8List> get sentPhotos;
+  int? get unavailablePhotoId;
 
   /// Create a copy of DocumentUploadState
   /// with the given fields replaced by the non-null parameter values.
@@ -51,7 +53,13 @@ mixin _$DocumentUploadState {
             (identical(other.hasLoadedSummary, _this.hasLoadedSummary) ||
                 other.hasLoadedSummary == _this.hasLoadedSummary) &&
             (identical(other.summaryMessage, _this.summaryMessage) ||
-                other.summaryMessage == _this.summaryMessage));
+                other.summaryMessage == _this.summaryMessage) &&
+            const DeepCollectionEquality().equals(
+              other.sentPhotos,
+              _this.sentPhotos,
+            ) &&
+            (identical(other.unavailablePhotoId, _this.unavailablePhotoId) ||
+                other.unavailablePhotoId == _this.unavailablePhotoId));
   }
 
   @override
@@ -66,13 +74,15 @@ mixin _$DocumentUploadState {
       _this.isLoadingSummary,
       _this.hasLoadedSummary,
       _this.summaryMessage,
+      const DeepCollectionEquality().hash(_this.sentPhotos),
+      _this.unavailablePhotoId,
     );
   }
 
   @override
   String toString() {
     final _this = this as DocumentUploadState;
-    return 'DocumentUploadState(status: ${_this.status}, document: ${_this.document}, message: ${_this.message}, summary: ${_this.summary}, isLoadingSummary: ${_this.isLoadingSummary}, hasLoadedSummary: ${_this.hasLoadedSummary}, summaryMessage: ${_this.summaryMessage})';
+    return 'DocumentUploadState(status: ${_this.status}, document: ${_this.document}, message: ${_this.message}, summary: ${_this.summary}, isLoadingSummary: ${_this.isLoadingSummary}, hasLoadedSummary: ${_this.hasLoadedSummary}, summaryMessage: ${_this.summaryMessage}, sentPhotos: ${_this.sentPhotos}, unavailablePhotoId: ${_this.unavailablePhotoId})';
   }
 }
 
@@ -91,6 +101,8 @@ abstract mixin class $DocumentUploadStateCopyWith<$Res> {
     bool isLoadingSummary,
     bool hasLoadedSummary,
     String? summaryMessage,
+    Map<int, Uint8List> sentPhotos,
+    int? unavailablePhotoId,
   });
 
   $DriverDocumentCopyWith<$Res>? get document;
@@ -117,6 +129,8 @@ class _$DocumentUploadStateCopyWithImpl<$Res>
     Object? isLoadingSummary = null,
     Object? hasLoadedSummary = null,
     Object? summaryMessage = freezed,
+    Object? sentPhotos = null,
+    Object? unavailablePhotoId = freezed,
   }) {
     return _then(
       DocumentUploadState(
@@ -148,6 +162,14 @@ class _$DocumentUploadStateCopyWithImpl<$Res>
             ? _self.summaryMessage
             : summaryMessage // ignore: cast_nullable_to_non_nullable
                   as String?,
+        sentPhotos: null == sentPhotos
+            ? _self.sentPhotos
+            : sentPhotos // ignore: cast_nullable_to_non_nullable
+                  as Map<int, Uint8List>,
+        unavailablePhotoId: freezed == unavailablePhotoId
+            ? _self.unavailablePhotoId
+            : unavailablePhotoId // ignore: cast_nullable_to_non_nullable
+                  as int?,
       ),
     );
   }
@@ -190,7 +212,10 @@ class _DocumentUploadState extends DocumentUploadState {
     this.isLoadingSummary = false,
     this.hasLoadedSummary = false,
     this.summaryMessage,
-  }) : super._();
+    Map<int, Uint8List> sentPhotos = const <int, Uint8List>{},
+    this.unavailablePhotoId,
+  }) : _sentPhotos = sentPhotos,
+       super._();
 
   @override
   @JsonKey()
@@ -210,6 +235,17 @@ class _DocumentUploadState extends DocumentUploadState {
   final bool hasLoadedSummary;
   @override
   final String? summaryMessage;
+  final Map<int, Uint8List> _sentPhotos;
+  @override
+  @JsonKey()
+  Map<int, Uint8List> get sentPhotos {
+    if (_sentPhotos is EqualUnmodifiableMapView) return _sentPhotos;
+    // ignore: implicit_dynamic_type
+    return EqualUnmodifiableMapView(_sentPhotos);
+  }
+
+  @override
+  final int? unavailablePhotoId;
 
   /// Create a copy of DocumentUploadState
   /// with the given fields replaced by the non-null parameter values.
@@ -237,7 +273,13 @@ class _DocumentUploadState extends DocumentUploadState {
             (identical(other.hasLoadedSummary, hasLoadedSummary) ||
                 other.hasLoadedSummary == hasLoadedSummary) &&
             (identical(other.summaryMessage, summaryMessage) ||
-                other.summaryMessage == summaryMessage));
+                other.summaryMessage == summaryMessage) &&
+            const DeepCollectionEquality().equals(
+              other.sentPhotos,
+              _sentPhotos,
+            ) &&
+            (identical(other.unavailablePhotoId, unavailablePhotoId) ||
+                other.unavailablePhotoId == unavailablePhotoId));
   }
 
   @override
@@ -251,12 +293,14 @@ class _DocumentUploadState extends DocumentUploadState {
       isLoadingSummary,
       hasLoadedSummary,
       summaryMessage,
+      const DeepCollectionEquality().hash(_sentPhotos),
+      unavailablePhotoId,
     );
   }
 
   @override
   String toString() {
-    return 'DocumentUploadState(status: $status, document: $document, message: $message, summary: $summary, isLoadingSummary: $isLoadingSummary, hasLoadedSummary: $hasLoadedSummary, summaryMessage: $summaryMessage)';
+    return 'DocumentUploadState(status: $status, document: $document, message: $message, summary: $summary, isLoadingSummary: $isLoadingSummary, hasLoadedSummary: $hasLoadedSummary, summaryMessage: $summaryMessage, sentPhotos: $sentPhotos, unavailablePhotoId: $unavailablePhotoId)';
   }
 }
 
@@ -277,6 +321,8 @@ abstract mixin class _$DocumentUploadStateCopyWith<$Res>
     bool isLoadingSummary,
     bool hasLoadedSummary,
     String? summaryMessage,
+    Map<int, Uint8List> sentPhotos,
+    int? unavailablePhotoId,
   });
 
   @override
@@ -305,6 +351,8 @@ class __$DocumentUploadStateCopyWithImpl<$Res>
     Object? isLoadingSummary = null,
     Object? hasLoadedSummary = null,
     Object? summaryMessage = freezed,
+    Object? sentPhotos = null,
+    Object? unavailablePhotoId = freezed,
   }) {
     return _then(
       _DocumentUploadState(
@@ -336,6 +384,14 @@ class __$DocumentUploadStateCopyWithImpl<$Res>
             ? _self.summaryMessage
             : summaryMessage // ignore: cast_nullable_to_non_nullable
                   as String?,
+        sentPhotos: null == sentPhotos
+            ? _self._sentPhotos
+            : sentPhotos // ignore: cast_nullable_to_non_nullable
+                  as Map<int, Uint8List>,
+        unavailablePhotoId: freezed == unavailablePhotoId
+            ? _self.unavailablePhotoId
+            : unavailablePhotoId // ignore: cast_nullable_to_non_nullable
+                  as int?,
       ),
     );
   }

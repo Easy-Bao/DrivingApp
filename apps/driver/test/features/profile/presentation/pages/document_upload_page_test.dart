@@ -16,10 +16,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
 class _FakeDocumentRepository implements DocumentRepository {
-  @override
-  Future<Result<Uint8List, Failure>> fetchContent(int documentId) =>
-      throw UnimplementedError();
-
   _FakeDocumentRepository({
     this.documents = const <DriverDocument>[],
     this.summaryCompleter,
@@ -32,6 +28,15 @@ class _FakeDocumentRepository implements DocumentRepository {
   final bool verified;
   final Failure? uploadFailure;
   final List<DriverDocumentType> uploads = [];
+  final List<int> openedPhotos = [];
+  Failure? photoFailure;
+
+  @override
+  Future<Result<Uint8List, Failure>> fetchContent(int documentId) async {
+    openedPhotos.add(documentId);
+    if (photoFailure case final failure?) return Err(failure);
+    return Ok(_pngBytes);
+  }
 
   @override
   Future<Result<DriverDocumentSummary, Failure>> fetchSummary() async =>
@@ -335,6 +340,72 @@ void main() {
       find.text('Plate number does not match the vehicle'),
       findsOneWidget,
     );
+  });
+
+  group('a document that was already sent', () {
+    DriverDocument license({String contentType = 'image/jpeg'}) =>
+        DriverDocument(
+          id: 7,
+          type: DriverDocumentType.driverLicense,
+          status: DriverDocumentStatus.pending,
+          contentType: contentType,
+        );
+    final sentPhoto = find.byKey(const ValueKey('driver-document-sent-photo'));
+    final emptyFrame = find.byKey(
+      const ValueKey('driver-document-empty-preview'),
+    );
+
+    testWidgets('shows its photo and does not open the camera on tap', (
+      tester,
+    ) async {
+      var opened = 0;
+      final repository = _FakeDocumentRepository(documents: [license()]);
+      await pumpPage(
+        tester,
+        repository,
+        pickPhoto: () async {
+          opened++;
+          return null;
+        },
+      );
+      await _tap(tester, _license);
+
+      expect(repository.openedPhotos, [7]);
+      expect(sentPhoto, findsOneWidget);
+      expect(emptyFrame, findsNothing);
+      await _tap(tester, sentPhoto);
+      expect(opened, 0);
+
+      expect(find.text('Take a new photo'), findsOneWidget);
+      await _tap(tester, _takePhoto);
+      expect(opened, 1);
+    });
+
+    testWidgets('can load its photo again after a failure', (tester) async {
+      final repository = _FakeDocumentRepository(documents: [license()])
+        ..photoFailure = const NetworkFailure('Offline');
+      await pumpPage(tester, repository);
+      await _tap(tester, _license);
+      expect(find.text('Your photo could not be loaded.'), findsOneWidget);
+
+      repository.photoFailure = null;
+      await _tap(
+        tester,
+        find.byKey(const ValueKey('driver-document-sent-photo-retry')),
+      );
+      expect(sentPhoto, findsOneWidget);
+    });
+
+    testWidgets('says when it was a PDF', (tester) async {
+      final repository = _FakeDocumentRepository(
+        documents: [license(contentType: 'application/pdf')],
+      );
+      await pumpPage(tester, repository);
+      await _tap(tester, _license);
+
+      expect(find.text('You sent a PDF file.'), findsOneWidget);
+      expect(repository.openedPhotos, isEmpty);
+    });
   });
 
   testWidgets('asks for a new photo when an approved document expired', (

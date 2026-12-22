@@ -48,7 +48,18 @@ class _DocumentUploadPageState extends State<DocumentUploadPage> {
   @override
   void initState() {
     super.initState();
-    unawaited(BlocProvider.of<DocumentUploadCubit>(context).loadSummary());
+    unawaited(_loadDocuments());
+  }
+
+  Future<void> _loadDocuments() async {
+    await BlocProvider.of<DocumentUploadCubit>(context).loadSummary();
+    if (mounted) _loadSentPhoto();
+  }
+
+  void _loadSentPhoto() {
+    final cubit = BlocProvider.of<DocumentUploadCubit>(context);
+    final document = cubit.state.summary.latest[_openType];
+    if (document != null) unawaited(cubit.loadSentPhoto(document));
   }
 
   void _open(DriverDocumentType type) {
@@ -58,6 +69,7 @@ class _DocumentUploadPageState extends State<DocumentUploadPage> {
       _draftBytes = null;
       _draftError = null;
     });
+    _loadSentPhoto();
   }
 
   void _closeDocument() => setState(() {
@@ -367,11 +379,19 @@ class _DocumentUploadPageState extends State<DocumentUploadPage> {
         DocumentStatusNotice(document: document),
         const SizedBox(height: AppSpacing.lg),
       ],
-      DocumentPhotoFrame(
-        type: type,
-        bytes: _draftBytes,
-        onTakePhoto: takePhoto,
-      ),
+      if (document != null && !hasDraft)
+        SentDocumentFrame(
+          document: document,
+          bytes: state.sentPhotos[document.id],
+          isUnavailable: state.unavailablePhotoId == document.id,
+          onRetry: _loadSentPhoto,
+        )
+      else
+        DocumentPhotoFrame(
+          type: type,
+          bytes: _draftBytes,
+          onTakePhoto: takePhoto,
+        ),
       if (_draftError case final error?) ...[
         const SizedBox(height: AppSpacing.md),
         AppErrorBanner(
@@ -417,11 +437,17 @@ class _DocumentUploadPageState extends State<DocumentUploadPage> {
           onPressed: takePhoto,
           child: const Text('Take again'),
         ),
-      ] else
+      ] else if (state.summary.needsPhoto(type))
         FilledButton(
           key: const ValueKey('driver-document-choose-photo'),
           onPressed: takePhoto,
           child: const Text('Take photo'),
+        )
+      else
+        OutlinedButton(
+          key: const ValueKey('driver-document-choose-photo'),
+          onPressed: takePhoto,
+          child: const Text('Take a new photo'),
         ),
       if (type != DriverDocumentType.facePhoto) ...[
         const SizedBox(height: AppSpacing.md),

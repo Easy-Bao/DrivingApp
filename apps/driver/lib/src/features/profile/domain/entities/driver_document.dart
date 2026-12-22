@@ -88,6 +88,8 @@ abstract class DriverDocument with _$DriverDocument {
       ? null
       : DriverDocument.fromJson(json);
 
+  bool get isPhoto => contentType != 'application/pdf';
+
   bool get isExpired =>
       status == DriverDocumentStatus.approved && (daysUntilExpiry() ?? 0) < 0;
 

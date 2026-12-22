@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:driver/src/features/profile/domain/entities/driver_document.dart';
 import 'package:driver/src/features/profile/domain/repositories/document_repository.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -19,6 +21,8 @@ abstract class DocumentUploadState with _$DocumentUploadState {
     @Default(false) bool isLoadingSummary,
     @Default(false) bool hasLoadedSummary,
     String? summaryMessage,
+    @Default(<int, Uint8List>{}) Map<int, Uint8List> sentPhotos,
+    int? unavailablePhotoId,
   }) = _DocumentUploadState;
 
   const DocumentUploadState._();
@@ -58,9 +62,24 @@ class DocumentUploadCubit extends Cubit<DocumentUploadState> {
     );
   }
 
+  Future<void> loadSentPhoto(DriverDocument document) async {
+    final id = document.id;
+    if (isClosed || !document.isPhoto || state.sentPhotos.containsKey(id)) {
+      return;
+    }
+    emit(state.copyWith(unavailablePhotoId: null));
+    final result = await repository.fetchContent(id);
+    if (isClosed) return;
+    result.fold(
+      (_) => emit(state.copyWith(unavailablePhotoId: id)),
+      (bytes) =>
+          emit(state.copyWith(sentPhotos: {...state.sentPhotos, id: bytes})),
+    );
+  }
+
   Future<void> submit({
     required DriverDocumentType type,
-    required List<int> bytes,
+    required Uint8List bytes,
     required String contentType,
   }) async {
     if (isClosed || state.isUploading) return;
@@ -93,6 +112,7 @@ class DocumentUploadCubit extends Cubit<DocumentUploadState> {
               status: DocumentUploadStatus.succeeded,
               document: document,
               summary: nextSummary,
+              sentPhotos: {...state.sentPhotos, document.id: bytes},
             ),
           );
           onSummaryUpdated?.call(nextSummary);
