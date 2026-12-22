@@ -50,7 +50,7 @@ func (store *Store) Balance(ctx context.Context, driverID int) (int64, error) {
 	return balance, nil
 }
 
-func (store *Store) FirstPage(ctx context.Context, driverID int, limit int) (int64, []domain.Entry, error) {
+func (store *Store) HistorySnapshot(ctx context.Context, driverID int, limit int) (int64, []domain.Entry, error) {
 	if err := store.validate(); err != nil {
 		return 0, nil, err
 	}

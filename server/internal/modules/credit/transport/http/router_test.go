@@ -27,7 +27,7 @@ func (store *stubStore) Balance(_ context.Context, driverID int) (int64, error) 
 	return store.balance, nil
 }
 
-func (store *stubStore) FirstPage(ctx context.Context, driverID int, limit int) (int64, []domain.Entry, error) {
+func (store *stubStore) HistorySnapshot(ctx context.Context, driverID int, limit int) (int64, []domain.Entry, error) {
 	entries, err := store.Entries(ctx, driverID, 0, limit)
 	return store.balance, entries, err
 }

@@ -18,7 +18,7 @@ var ErrServiceUnavailable = errors.New("driver credit service is unavailable")
 type Store interface {
 	Balance(ctx context.Context, driverID int) (int64, error)
 	Entries(ctx context.Context, driverID int, beforeID int64, limit int) ([]domain.Entry, error)
-	FirstPage(ctx context.Context, driverID int, limit int) (int64, []domain.Entry, error)
+	HistorySnapshot(ctx context.Context, driverID int, limit int) (int64, []domain.Entry, error)
 }
 
 type Service struct {
@@ -65,7 +65,7 @@ func (service *Service) History(ctx context.Context, driverID int, limit int) (d
 		return domain.Summary{}, EntryPage{}, ErrServiceUnavailable
 	}
 	limit = entryPageSize(limit)
-	balance, entries, err := service.store.FirstPage(ctx, driverID, limit+1)
+	balance, entries, err := service.store.HistorySnapshot(ctx, driverID, limit+1)
 	if err != nil {
 		return domain.Summary{}, EntryPage{}, fmt.Errorf("load driver credit history: %w", err)
 	}

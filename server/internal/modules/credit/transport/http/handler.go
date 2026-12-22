@@ -73,42 +73,62 @@ func (handler *Handler) Entries(writer http.ResponseWriter, request *http.Reques
 		response.Error(writer, http.StatusUnauthorized, "unauthorized")
 		return
 	}
-	handler.writeEntries(writer, request, driverID, false)
+	beforeID, limit, ok := parseEntryPageRequest(writer, request)
+	if !ok {
+		return
+	}
+	handler.writeEntryPage(writer, request, driverID, beforeID, limit)
 }
 
-// AdminDriverEntries lets an admin page through any driver's credit history.
 func (handler *Handler) AdminDriverEntries(writer http.ResponseWriter, request *http.Request) {
 	driverID, ok := sharedrequest.PositiveIntParam(writer, request, "id", "invalid driver id")
 	if !ok {
 		return
 	}
-	handler.writeEntries(writer, request, driverID, true)
+	beforeID, limit, ok := parseEntryPageRequest(writer, request)
+	if !ok {
+		return
+	}
+	if beforeID > 0 {
+		handler.writeEntryPage(writer, request, driverID, beforeID, limit)
+		return
+	}
+	summary, page, err := handler.service.History(request.Context(), driverID, limit)
+	if err != nil {
+		writeServiceError(writer, err)
+		return
+	}
+	current := newSummaryResponse(summary)
+	response.JSON(writer, http.StatusOK, newEntryPageResponse(page, &current))
 }
 
-func (handler *Handler) writeEntries(writer http.ResponseWriter, request *http.Request, driverID int, includeSummary bool) {
+func (handler *Handler) writeEntryPage(
+	writer http.ResponseWriter,
+	request *http.Request,
+	driverID int,
+	beforeID int64,
+	limit int,
+) {
+	page, err := handler.service.Entries(request.Context(), driverID, beforeID, limit)
+	if err != nil {
+		writeServiceError(writer, err)
+		return
+	}
+	response.JSON(writer, http.StatusOK, newEntryPageResponse(page, nil))
+}
+
+func parseEntryPageRequest(writer http.ResponseWriter, request *http.Request) (int64, int, bool) {
 	query := request.URL.Query()
 	beforeID, okBefore := optionalPositiveInt64(query.Get("before"))
 	limit, okLimit := optionalPositiveInt64(query.Get("limit"))
 	if !okBefore || !okLimit {
 		response.Error(writer, http.StatusBadRequest, "The page request is invalid.")
-		return
+		return 0, 0, false
 	}
-	pageLimit := int(min(limit, creditapp.MaxEntryPageSize))
-	var page creditapp.EntryPage
-	var summary *SummaryResponse
-	var err error
-	if includeSummary && beforeID == 0 {
-		var current domain.Summary
-		current, page, err = handler.service.History(request.Context(), driverID, pageLimit)
-		result := newSummaryResponse(current)
-		summary = &result
-	} else {
-		page, err = handler.service.Entries(request.Context(), driverID, beforeID, pageLimit)
-	}
-	if err != nil {
-		writeServiceError(writer, err)
-		return
-	}
+	return beforeID, int(min(limit, creditapp.MaxEntryPageSize)), true
+}
+
+func newEntryPageResponse(page creditapp.EntryPage, summary *SummaryResponse) EntryPageResponse {
 	items := make([]EntryResponse, 0, len(page.Entries))
 	for _, entry := range page.Entries {
 		items = append(items, NewEntryResponse(entry))
@@ -118,7 +138,7 @@ func (handler *Handler) writeEntries(writer http.ResponseWriter, request *http.R
 		next := page.NextBeforeID
 		result.NextBefore = &next
 	}
-	response.JSON(writer, http.StatusOK, result)
+	return result
 }
 
 func NewEntryResponse(entry domain.Entry) EntryResponse {
