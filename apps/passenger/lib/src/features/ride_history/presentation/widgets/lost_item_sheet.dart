@@ -155,7 +155,7 @@ class _LostItemFormState extends State<LostItemForm> {
                 style: FilledButton.styleFrom(
                   minimumSize: const Size.fromHeight(AppSize.controlHeight),
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(AppRadius.pill),
+                    borderRadius: BorderRadius.circular(AppRadius.md),
                   ),
                 ),
                 onPressed: _canSubmit ? _submit : null,
@@ -180,7 +180,7 @@ class RideDetailsLostItemStatus extends StatelessWidget {
     final (title, background, foreground) = switch (report.status) {
       LostItemStatus.pending => (
         'Lost item reported. Waiting for your driver.',
-        colors.surfaceContainerLow,
+        colors.surfaceContainerHighest,
         colors.onSurface,
       ),
       LostItemStatus.found => (
@@ -190,7 +190,7 @@ class RideDetailsLostItemStatus extends StatelessWidget {
       ),
       LostItemStatus.notFound => (
         'Your driver could not find your item.',
-        colors.surfaceContainerLow,
+        colors.surfaceContainerHighest,
         colors.onSurface,
       ),
     };
@@ -199,17 +199,17 @@ class RideDetailsLostItemStatus extends StatelessWidget {
       liveRegion: true,
       child: Container(
         key: const ValueKey('passenger-lost-item-status'),
-        padding: const EdgeInsets.all(AppSpacing.md),
+        padding: const EdgeInsets.all(AppSpacing.lg),
         decoration: BoxDecoration(
           color: background,
-          borderRadius: BorderRadius.circular(AppRadius.md),
+          borderRadius: BorderRadius.circular(AppRadius.lg),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
               title,
-              style: context.textStyles.labelLarge?.copyWith(color: foreground),
+              style: context.textStyles.titleSmall?.copyWith(color: foreground),
             ),
             const SizedBox(height: AppSpacing.xs),
             Text(

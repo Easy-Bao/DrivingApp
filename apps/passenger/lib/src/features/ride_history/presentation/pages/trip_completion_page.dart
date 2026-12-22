@@ -191,23 +191,20 @@ class _TripCompletionPageState extends State<TripCompletionPage> {
                           child: ExcludeSemantics(
                             child: AppEntranceTransition(
                               child: Container(
-                                width: 64,
-                                height: 64,
+                                width: 72,
+                                height: 72,
                                 decoration: BoxDecoration(
                                   color: widget.returnToReceipt
-                                      ? colors.surfaceContainerLowest
+                                      ? colors.surfaceContainerHighest
                                       : context.semanticColors.successContainer,
                                   shape: BoxShape.circle,
-                                  border: widget.returnToReceipt
-                                      ? Border.all(color: colors.outlineVariant)
-                                      : null,
                                 ),
                                 alignment: Alignment.center,
                                 child: AppIcon(
                                   widget.returnToReceipt
                                       ? AppIcons.star
                                       : AppIcons.check,
-                                  size: 28,
+                                  size: 32,
                                   color: widget.returnToReceipt
                                       ? context.semanticColors.rating
                                       : context
@@ -287,7 +284,7 @@ class _TripCompletionPageState extends State<TripCompletionPage> {
                                               isSelected
                                                   ? AppIcons.starFilled
                                                   : AppIcons.star,
-                                              size: 34,
+                                              size: 40,
                                               color: isSelected
                                                   ? context
                                                         .semanticColors
@@ -358,32 +355,6 @@ class _TripCompletionPageState extends State<TripCompletionPage> {
                                       .labelSmall
                                       ?.tabular
                                       .copyWith(color: colors.onSurfaceVariant),
-                                  filled: true,
-                                  fillColor: colors.surfaceContainerLowest,
-                                  border: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(
-                                      AppRadius.md,
-                                    ),
-                                    borderSide: BorderSide(
-                                      color: colors.outlineVariant,
-                                    ),
-                                  ),
-                                  enabledBorder: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(
-                                      AppRadius.md,
-                                    ),
-                                    borderSide: BorderSide(
-                                      color: colors.outlineVariant,
-                                    ),
-                                  ),
-                                  focusedBorder: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(
-                                      AppRadius.md,
-                                    ),
-                                    borderSide: BorderSide(
-                                      color: colors.primary,
-                                    ),
-                                  ),
                                 ),
                               ),
                             ),
@@ -414,8 +385,7 @@ class _TripCompletionPageState extends State<TripCompletionPage> {
                                 : AppSpacing.xs,
                           ),
                           decoration: BoxDecoration(
-                            color: colors.surfaceContainerLowest,
-                            border: Border.all(color: colors.outlineVariant),
+                            color: colors.surfaceContainerHighest,
                             borderRadius: BorderRadius.circular(AppRadius.lg),
                           ),
                           child: Column(
@@ -433,12 +403,7 @@ class _TripCompletionPageState extends State<TripCompletionPage> {
                                       : 'Destination',
                                 ),
                                 const SizedBox(height: AppSpacing.md),
-                                Divider(
-                                  height: 1,
-                                  color: colors.outlineVariant.withValues(
-                                    alpha: 0.7,
-                                  ),
-                                ),
+                                const Divider(height: 1),
                                 const SizedBox(height: AppSpacing.md),
                               ],
                               Row(
@@ -464,7 +429,7 @@ class _TripCompletionPageState extends State<TripCompletionPage> {
                                       textAlign: TextAlign.end,
                                       style: context
                                           .textStyles
-                                          .titleMedium
+                                          .titleLarge
                                           ?.tabular
                                           .copyWith(color: colors.onSurface),
                                     ),
@@ -473,12 +438,7 @@ class _TripCompletionPageState extends State<TripCompletionPage> {
                               ),
                               if (!widget.returnToReceipt) ...[
                                 const SizedBox(height: AppSpacing.md),
-                                Divider(
-                                  height: 1,
-                                  color: colors.outlineVariant.withValues(
-                                    alpha: 0.7,
-                                  ),
-                                ),
+                                const Divider(height: 1),
                                 TextButton(
                                   onPressed: busy
                                       ? null

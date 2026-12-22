@@ -40,8 +40,8 @@ class RideDetailsDriverSection extends StatelessWidget {
           children: [
             ExcludeSemantics(
               child: Container(
-                width: 44,
-                height: 44,
+                width: 48,
+                height: 48,
                 decoration: BoxDecoration(
                   color: colors.surfaceContainerHighest,
                   shape: BoxShape.circle,
@@ -55,7 +55,7 @@ class RideDetailsDriverSection extends StatelessWidget {
                 ),
               ),
             ),
-            const SizedBox(width: AppSpacing.md),
+            const SizedBox(width: AppSpacing.lg),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -152,13 +152,10 @@ class _RideDetailsContactButton extends StatelessWidget {
             shape: const CircleBorder(),
           ).copyWith(
             backgroundColor: WidgetStatePropertyAll(
-              colors.surfaceContainerLowest,
-            ),
-            side: WidgetStatePropertyAll(
-              BorderSide(color: colors.outlineVariant),
+              colors.surfaceContainerHighest,
             ),
           ),
-      icon: AppIcon(icon, size: 18),
+      icon: AppIcon(icon, size: 20),
     );
   }
 }
@@ -196,6 +193,12 @@ class RideDetailsRouteSection extends StatelessWidget {
     final pLng = pickupLongitude;
     final dLat = dropoffLatitude;
     final dLng = dropoffLongitude;
+    final (statusBackground, statusForeground) = isCompleted
+        ? (
+            context.semanticColors.successContainer,
+            context.semanticColors.onSuccessContainer,
+          )
+        : (colors.surfaceContainerHighest, colors.onSurface);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -208,20 +211,13 @@ class RideDetailsRouteSection extends StatelessWidget {
               vertical: AppSpacing.xs,
             ),
             decoration: BoxDecoration(
-              color: colors.surfaceContainerLowest,
-              borderRadius: BorderRadius.circular(AppRadius.pill),
-              border: Border.all(
-                color: isCompleted
-                    ? context.semanticColors.success.withValues(alpha: 0.4)
-                    : colors.outlineVariant,
-              ),
+              color: statusBackground,
+              borderRadius: BorderRadius.circular(AppRadius.sm),
             ),
             child: Text(
               statusLabel,
-              style: context.textStyles.labelSmall?.copyWith(
-                color: isCompleted
-                    ? context.semanticColors.success
-                    : colors.onSurfaceVariant,
+              style: context.textStyles.labelMedium?.copyWith(
+                color: statusForeground,
               ),
             ),
           ),
@@ -233,12 +229,8 @@ class RideDetailsRouteSection extends StatelessWidget {
             dLng != null &&
             (pLat != 0 || pLng != 0) &&
             (dLat != 0 || dLng != 0)) ...[
-          Container(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(AppRadius.lg),
-              border: Border.all(color: colors.outlineVariant),
-            ),
-            clipBehavior: Clip.antiAlias,
+          ClipRRect(
+            borderRadius: BorderRadius.circular(AppRadius.lg),
             child: SizedBox(
               height: 180,
               child: RideDetailsMap(
@@ -262,7 +254,7 @@ class RideDetailsRouteSection extends StatelessWidget {
               if (durationMinutes case final duration?)
                 '${duration.round()} min',
             ].join(' · '),
-            style: context.textStyles.labelSmall?.tabular.copyWith(
+            style: context.textStyles.bodyMedium?.tabular.copyWith(
               color: colors.onSurfaceVariant,
             ),
           ),
@@ -317,7 +309,7 @@ class RideDetailsFareBreakdown extends StatelessWidget {
                     : formatPesoAmount(resolvedFare),
                 key: const ValueKey('receipt-total-fare'),
                 textAlign: TextAlign.end,
-                style: context.textStyles.titleLarge?.tabular.copyWith(
+                style: context.textStyles.headlineSmall?.tabular.copyWith(
                   color: colors.onSurface,
                 ),
               ),

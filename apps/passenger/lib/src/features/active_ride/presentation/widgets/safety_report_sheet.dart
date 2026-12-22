@@ -70,9 +70,8 @@ class const _ReportTripSummary({
     final colors = context.colorScheme;
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: colors.surfaceContainerLowest,
+        color: colors.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: colors.outlineVariant),
       ),
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.md),
@@ -87,7 +86,7 @@ class const _ReportTripSummary({
                       width: 40,
                       height: 40,
                       decoration: BoxDecoration(
-                        color: colors.surfaceContainerHighest,
+                        color: colors.surfaceContainerLowest,
                         shape: BoxShape.circle,
                       ),
                       alignment: Alignment.center,

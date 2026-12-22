@@ -265,6 +265,25 @@ class _RideDetailsPageState extends State<RideDetailsPage> {
     }
   }
 
+  Future<void> _reportSafetyIssue({
+    required String rideId,
+    required String driverName,
+    required String vehiclePlate,
+    required String vehicleType,
+  }) async {
+    final submitted = await showSafetyReportSheet(
+      context,
+      rideId: rideId,
+      driverName: driverName,
+      vehiclePlate: vehiclePlate,
+      vehicleType: vehicleType,
+      trackRepository: widget.trackRepository,
+    );
+    if (submitted && mounted) {
+      setState(() => _hasReportedSafetyIssue = true);
+    }
+  }
+
   String? _receiptDate(
     BuildContext context,
     RideSnapshot? snapshot,
@@ -317,7 +336,10 @@ class _RideDetailsPageState extends State<RideDetailsPage> {
             'Driver';
 
         final colors = context.colorScheme;
-        final hairline = colors.outlineVariant.withValues(alpha: 0.7);
+        const sectionDivider = Padding(
+          padding: EdgeInsets.symmetric(vertical: AppSpacing.xl),
+          child: Divider(height: 1),
+        );
         final statusLabel = switch (status) {
           'completed' => 'Completed',
           'cancelled' || 'canceled' => 'Canceled',
@@ -370,12 +392,7 @@ class _RideDetailsPageState extends State<RideDetailsPage> {
                       onViewChatHistory: () =>
                           unawaited(_openDriverChat(state)),
                     ),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                        vertical: AppSpacing.xl,
-                      ),
-                      child: Divider(height: 1, color: hairline),
-                    ),
+                    sectionDivider,
                     RideDetailsRouteSection(
                       statusLabel: statusLabel,
                       isCompleted: isCompleted,
@@ -403,12 +420,7 @@ class _RideDetailsPageState extends State<RideDetailsPage> {
                         snapshot.driverId?.isNotEmpty == true &&
                         rideId != null) ...[
                       if (state.submittedReview case final review?) ...[
-                        Padding(
-                          padding: const EdgeInsets.symmetric(
-                            vertical: AppSpacing.xl,
-                          ),
-                          child: Divider(height: 1, color: hairline),
-                        ),
+                        sectionDivider,
                         Row(
                           children: [
                             Expanded(
@@ -466,11 +478,8 @@ class _RideDetailsPageState extends State<RideDetailsPage> {
                                   minimumSize: const WidgetStatePropertyAll(
                                     Size(0, AppSize.minimumTouchTarget),
                                   ),
-                                  side: WidgetStatePropertyAll(
-                                    BorderSide(color: colors.outlineVariant),
-                                  ),
                                   backgroundColor: WidgetStatePropertyAll(
-                                    colors.surfaceContainerLowest,
+                                    colors.surfaceContainerHighest,
                                   ),
                                   shape: WidgetStatePropertyAll(
                                     RoundedRectangleBorder(
@@ -491,12 +500,7 @@ class _RideDetailsPageState extends State<RideDetailsPage> {
                       ],
                     ],
                     if (isCompleted) ...[
-                      Padding(
-                        padding: const EdgeInsets.symmetric(
-                          vertical: AppSpacing.xl,
-                        ),
-                        child: Divider(height: 1, color: hairline),
-                      ),
+                      sectionDivider,
                       RideDetailsFareBreakdown(snapshot: snapshot, fare: fare),
                     ],
                     if (ride != null && canBookRideAgain(ride, status)) ...[
@@ -508,120 +512,72 @@ class _RideDetailsPageState extends State<RideDetailsPage> {
                         child: const Text('Book again'),
                       ),
                     ],
-                    Padding(
-                      padding: const EdgeInsets.only(
+                    const Padding(
+                      padding: EdgeInsets.only(
                         top: AppSpacing.xl,
                         bottom: AppSpacing.sm,
                       ),
-                      child: Divider(height: 1, color: hairline),
+                      child: Divider(height: 1),
                     ),
                     if (isCompleted && rideId != null && rideId.isNotEmpty)
                       if (_lostItem case final lostItem?) ...[
                         RideDetailsLostItemStatus(report: lostItem),
                         const SizedBox(height: AppSpacing.sm),
                       ] else
-                        Align(
-                          alignment: Alignment.centerLeft,
-                          child: TextButton.icon(
-                            key: const ValueKey('passenger-report-lost-item'),
-                            onPressed: () => unawaited(_reportLostItem(rideId)),
-                            style:
-                                AppQuietInteraction.textButtonStyle(
-                                  colors,
-                                  foregroundColor: colors.onSurfaceVariant,
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: AppSpacing.xs,
-                                  ),
-                                ).copyWith(
-                                  minimumSize: const WidgetStatePropertyAll(
-                                    Size(0, AppSize.minimumTouchTarget),
-                                  ),
-                                ),
-                            icon: const AppIcon(AppIcons.lifeBuoy, size: 16),
-                            label: const Text('Report a lost item'),
+                        AppSettingsNavigationTile(
+                          key: const ValueKey('passenger-report-lost-item'),
+                          icon: AppIcons.lifeBuoy,
+                          title: 'Report a lost item',
+                          onTap: () => unawaited(_reportLostItem(rideId)),
+                        ),
+                    if (_hasReportedSafetyIssue)
+                      Container(
+                        alignment: Alignment.centerLeft,
+                        padding: const EdgeInsets.only(top: AppSpacing.md),
+                        child: Semantics(
+                          container: true,
+                          liveRegion: true,
+                          child: Container(
+                            key: const ValueKey(
+                              'passenger-safety-issue-reported',
+                            ),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: AppSpacing.md,
+                              vertical: AppSpacing.sm,
+                            ),
+                            decoration: BoxDecoration(
+                              color: context.semanticColors.successContainer,
+                              borderRadius: BorderRadius.circular(AppRadius.sm),
+                            ),
+                            child: Text(
+                              'Issue reported',
+                              style: context.textStyles.labelLarge?.copyWith(
+                                color:
+                                    context.semanticColors.onSuccessContainer,
+                              ),
+                            ),
                           ),
                         ),
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: _hasReportedSafetyIssue
-                          ? Semantics(
-                              container: true,
-                              liveRegion: true,
-                              child: Container(
-                                key: const ValueKey(
-                                  'passenger-safety-issue-reported',
-                                ),
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: AppSpacing.md,
-                                  vertical: AppSpacing.sm,
-                                ),
-                                decoration: BoxDecoration(
-                                  color:
-                                      context.semanticColors.successContainer,
-                                  borderRadius: BorderRadius.circular(
-                                    AppRadius.pill,
-                                  ),
-                                ),
-                                child: Text(
-                                  'Issue reported',
-                                  style: context.textStyles.labelLarge
-                                      ?.copyWith(
-                                        color: context
-                                            .semanticColors
-                                            .onSuccessContainer,
-                                      ),
-                                ),
-                              ),
-                            )
-                          : TextButton.icon(
-                              onPressed: rideId == null || rideId.isEmpty
-                                  ? null
-                                  : () async {
-                                      final submitted =
-                                          await showSafetyReportSheet(
-                                            context,
-                                            rideId: rideId,
-                                            driverName: driverName,
-                                            vehiclePlate:
-                                                ride?.vehiclePlate ??
-                                                snapshot?.plateNumber ??
-                                                '',
-                                            vehicleType:
-                                                ride?.vehicleType ??
-                                                snapshot?.vehicleType ??
-                                                '',
-                                            trackRepository:
-                                                widget.trackRepository,
-                                          );
-                                      if (submitted && mounted) {
-                                        setState(
-                                          () => _hasReportedSafetyIssue = true,
-                                        );
-                                      }
-                                    },
-                              style:
-                                  AppQuietInteraction.textButtonStyle(
-                                    colors,
-                                    foregroundColor: colors.onSurfaceVariant,
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: AppSpacing.xs,
-                                    ),
-                                  ).copyWith(
-                                    minimumSize: const WidgetStatePropertyAll(
-                                      Size(0, AppSize.minimumTouchTarget),
-                                    ),
-                                    shape: WidgetStatePropertyAll(
-                                      RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(
-                                          AppRadius.md,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                              icon: const AppIcon(AppIcons.flag, size: 16),
-                              label: const Text('Report an issue'),
-                            ),
-                    ),
+                      )
+                    else if (rideId != null && rideId.isNotEmpty)
+                      AppSettingsNavigationTile(
+                        icon: AppIcons.flag,
+                        title: 'Report an issue',
+                        onTap: () => unawaited(
+                          _reportSafetyIssue(
+                            rideId: rideId,
+                            driverName: driverName,
+                            vehiclePlate:
+                                ride?.vehiclePlate ??
+                                snapshot?.plateNumber ??
+                                '',
+                            vehicleType:
+                                ride?.vehicleType ??
+                                snapshot?.vehicleType ??
+                                '',
+                          ),
+                        ),
+                      ),
                   ],
                 ),
         );
@@ -643,8 +599,8 @@ class _RideDetailsPageState extends State<RideDetailsPage> {
             children: [
               Row(
                 children: [
-                  Bone.circle(size: 44),
-                  SizedBox(width: AppSpacing.md),
+                  Bone.circle(size: 48),
+                  SizedBox(width: AppSpacing.lg),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
