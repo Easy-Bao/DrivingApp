@@ -18,11 +18,6 @@ class const TripHistoryRow({super.key, required this.trip, required this.onTap})
     final status = (valueAsString(trip['status']) ?? 'completed').toLowerCase();
     final isCompleted = status == 'completed';
     final isCanceled = status == 'cancelled' || status == 'canceled';
-    final statusColor = isCompleted
-        ? context.semanticColors.success
-        : isCanceled
-        ? colorScheme.error
-        : colorScheme.onSurfaceVariant;
     final statusLabel = isCompleted
         ? 'Completed'
         : isCanceled
@@ -42,7 +37,7 @@ class const TripHistoryRow({super.key, required this.trip, required this.onTap})
     final distance =
         rawDistance is num && rawDistance.isFinite && rawDistance > 0
         ? DistanceFormatter.fromKilometers(rawDistance)
-        : '—';
+        : null;
 
     return Semantics(
       button: true,
@@ -68,71 +63,37 @@ class const TripHistoryRow({super.key, required this.trip, required this.onTap})
                   children: [
                     Expanded(
                       child: Text(
-                        tripTime,
-                        style: textStyles.labelMedium?.tabular.copyWith(
-                          color: colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: AppSpacing.sm),
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        ExcludeSemantics(
-                          child: Container(
-                            width: 6,
-                            height: 6,
-                            decoration: BoxDecoration(
-                              color: statusColor,
-                              shape: BoxShape.circle,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        Text(
-                          statusLabel,
-                          style: textStyles.labelSmall?.copyWith(
-                            color: statusColor,
-                            letterSpacing: 0.1,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-                const SizedBox(height: AppSpacing.md),
-                CompactRouteTimeline(pickup: fromName, dropoff: toName),
-                const SizedBox(height: AppSpacing.md),
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        distance,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                        '$statusLabel · $tripTime',
                         style: textStyles.bodySmall?.tabular.copyWith(
-                          color: colorScheme.onSurfaceVariant,
+                          color: isCanceled
+                              ? colorScheme.error
+                              : colorScheme.onSurfaceVariant,
                         ),
                       ),
                     ),
                     const SizedBox(width: AppSpacing.sm),
                     Text(
                       fareText,
-                      style: textStyles.titleSmall?.tabular.copyWith(
-                        fontSize: 15,
-                        color: colorScheme.onSurface,
-                      ),
-                    ),
-                    const SizedBox(width: AppSpacing.xs),
-                    ExcludeSemantics(
-                      child: AppIcon(
-                        AppIcons.chevronRight,
-                        size: 16,
-                        color: colorScheme.onSurfaceVariant,
+                      style: textStyles.bodyLarge?.tabular.copyWith(
+                        fontWeight: AppFontWeight.strong,
+                        color: isCanceled
+                            ? colorScheme.onSurfaceVariant
+                            : colorScheme.onSurface,
                       ),
                     ),
                   ],
                 ),
+                const SizedBox(height: AppSpacing.md),
+                CompactRouteTimeline(pickup: fromName, dropoff: toName),
+                if (distance != null) ...[
+                  const SizedBox(height: AppSpacing.md),
+                  Text(
+                    distance,
+                    style: textStyles.bodySmall?.tabular.copyWith(
+                      color: colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
@@ -150,9 +111,6 @@ class const TripHistoryLoadingSkeleton({
 
   @override
   Widget build(BuildContext context) {
-    final hairlineColor = context.colorScheme.outlineVariant.withValues(
-      alpha: 0.7,
-    );
     return Skeletonizer.zone(
       child: ListView.separated(
         padding: EdgeInsets.fromLTRB(
@@ -165,8 +123,7 @@ class const TripHistoryLoadingSkeleton({
           parent: ClampingScrollPhysics(),
         ),
         itemCount: 4,
-        separatorBuilder: (_, _) =>
-            Divider(height: 1, thickness: 1, color: hairlineColor),
+        separatorBuilder: (_, _) => const Divider(height: 1),
         itemBuilder: (_, _) => const Padding(
           padding: EdgeInsets.symmetric(vertical: AppSpacing.lg),
           child: Column(
@@ -175,8 +132,8 @@ class const TripHistoryLoadingSkeleton({
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Bone.text(width: 68, fontSize: 12),
-                  Bone.text(width: 72, fontSize: 12),
+                  Bone.text(width: 132, fontSize: 12),
+                  Bone.text(width: 64, fontSize: 16),
                 ],
               ),
               SizedBox(height: AppSpacing.md),
@@ -184,13 +141,7 @@ class const TripHistoryLoadingSkeleton({
               SizedBox(height: AppSpacing.sm),
               Bone.text(width: 150, fontSize: 14),
               SizedBox(height: AppSpacing.md),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Bone.text(width: 56, fontSize: 12),
-                  Bone.text(width: 64, fontSize: 14),
-                ],
-              ),
+              Bone.text(width: 56, fontSize: 12),
             ],
           ),
         ),

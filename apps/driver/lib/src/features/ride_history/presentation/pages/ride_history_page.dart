@@ -175,13 +175,6 @@ class _TripHistoryPageState extends State<TripHistoryPage>
                         ],
                       ),
                     ),
-                    Divider(
-                      height: 1,
-                      thickness: 1,
-                      color: context.colorScheme.outlineVariant.withValues(
-                        alpha: 0.7,
-                      ),
-                    ),
                     Expanded(
                       child: BlocConsumer<TripHistoryCubit, TripHistoryState>(
                         listenWhen: (previous, current) =>

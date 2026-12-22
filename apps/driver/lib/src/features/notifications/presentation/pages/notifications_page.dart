@@ -162,21 +162,20 @@ class const NotificationsPage({super.key, this.now, this.onOpenNotification})
                         ),
                         child: AppSectionHeader(group.label),
                       ),
-                      for (final notification in group.items)
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                          child: _NotificationRow(
-                            notification: notification,
-                            timeLabel: notificationTimeLabel(
-                              notification.createdAt,
-                              clock,
-                            ),
-                            hasDestination:
-                                _destinationPath(notification.type) != null,
-                            onTap: () =>
-                                _handleTap(context, cubit, notification),
+                      for (final (index, notification)
+                          in group.items.indexed) ...[
+                        if (index > 0) const Divider(height: 1, indent: 60),
+                        _NotificationRow(
+                          notification: notification,
+                          timeLabel: notificationTimeLabel(
+                            notification.createdAt,
+                            clock,
                           ),
+                          hasDestination:
+                              _destinationPath(notification.type) != null,
+                          onTap: () => _handleTap(context, cubit, notification),
                         ),
+                      ],
                     ],
                     if (state.hasMore)
                       Padding(
@@ -307,103 +306,61 @@ class const _NotificationRow({
     final textStyles = context.textStyles;
     final unread = !notification.isRead;
     final interactive = unread || hasDestination;
-    final radius = BorderRadius.circular(AppRadius.lg);
     return Semantics(
       button: interactive,
       label: unread ? 'Unread' : null,
-      child: AnimatedContainer(
-        duration: AppMotion.resolveDuration(context, AppMotion.fast),
-        curve: AppMotion.easeOut,
-        decoration: BoxDecoration(
-          color: unread
-              ? colorScheme.primary.withValues(alpha: 0.06)
-              : colorScheme.surfaceContainerLowest,
-          borderRadius: radius,
-          border: Border.all(
-            color: unread
-                ? colorScheme.primary.withValues(alpha: 0.25)
-                : colorScheme.outlineVariant.withValues(alpha: 0.65),
-          ),
-        ),
-        child: Material(
-          type: MaterialType.transparency,
-          child: InkWell(
-            onTap: interactive ? onTap : null,
-            enableFeedback: false,
-            splashFactory: NoSplash.splashFactory,
-            overlayColor: AppQuietInteraction.focusOverlay(colorScheme.primary),
-            borderRadius: radius,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(
-                minHeight: AppSize.minimumTouchTarget,
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(AppSpacing.md),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        if (unread) ...[
-                          Padding(
-                            padding: const EdgeInsets.only(top: 6),
-                            child: ExcludeSemantics(
-                              child: Container(
-                                width: 8,
-                                height: 8,
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  color: colorScheme.primary,
-                                ),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: AppSpacing.sm),
-                        ],
-                        Expanded(
-                          child: Text(
-                            notification.title,
-                            style: textStyles.titleSmall?.copyWith(
-                              fontWeight: unread
-                                  ? AppFontWeight.strong
-                                  : AppFontWeight.regular,
-                              color: colorScheme.onSurface,
-                            ),
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          onTap: interactive ? onTap : null,
+          enableFeedback: false,
+          splashFactory: NoSplash.splashFactory,
+          overlayColor: AppQuietInteraction.focusOverlay(colorScheme.primary),
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 14),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                AppIconTile(
+                  _notificationIcon(notification.type),
+                  color: unread ? colorScheme.onPrimary : null,
+                  backgroundColor: unread ? colorScheme.primary : null,
+                ),
+                const SizedBox(width: AppSpacing.lg),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        notification.title,
+                        style: textStyles.bodyLarge?.copyWith(
+                          fontWeight: unread
+                              ? AppFontWeight.strong
+                              : AppFontWeight.regular,
+                          color: colorScheme.onSurface,
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.xs),
+                      Text(
+                        notification.body,
+                        style: textStyles.bodyMedium?.copyWith(
+                          color: colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                      if (timeLabel.isNotEmpty) ...[
+                        const SizedBox(height: AppSpacing.xs),
+                        Text(
+                          timeLabel,
+                          style: textStyles.bodySmall?.tabular.copyWith(
+                            color: colorScheme.onSurfaceVariant,
                           ),
                         ),
-                        if (timeLabel.isNotEmpty) ...[
-                          const SizedBox(width: AppSpacing.sm),
-                          Text(
-                            timeLabel,
-                            style: textStyles.bodySmall?.tabular.copyWith(
-                              color: colorScheme.onSurfaceVariant,
-                            ),
-                          ),
-                        ],
-                        if (hasDestination) ...[
-                          const SizedBox(width: AppSpacing.xs),
-                          ExcludeSemantics(
-                            child: AppIcon(
-                              AppIcons.chevronRight,
-                              size: 16,
-                              color: colorScheme.onSurfaceVariant,
-                            ),
-                          ),
-                        ],
                       ],
-                    ),
-                    const SizedBox(height: AppSpacing.xs),
-                    Text(
-                      notification.body,
-                      style: textStyles.bodyMedium?.copyWith(
-                        color: colorScheme.onSurfaceVariant,
-                        height: 1.4,
-                      ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
+              ],
             ),
           ),
         ),
@@ -412,10 +369,15 @@ class const _NotificationRow({
   }
 }
 
+IconData _notificationIcon(String type) => switch (type) {
+  'credit_top_up' => AppIcons.wallet,
+  'document' => AppIcons.fileText,
+  _ => AppIcons.bell,
+};
+
 class const _NotificationsLoadingSkeleton() extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.colorScheme;
     return ExcludeSemantics(
       child: Skeletonizer.zone(
         key: const ValueKey<String>('driver-notifications-loading-skeleton'),
@@ -430,27 +392,28 @@ class const _NotificationsLoadingSkeleton() extends StatelessWidget {
               child: Bone.text(width: 56, fontSize: 14),
             ),
             for (var index = 0; index < 3; index++)
-              Container(
-                margin: const EdgeInsets.only(bottom: AppSpacing.sm),
-                padding: const EdgeInsets.all(AppSpacing.md),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(AppRadius.lg),
-                  border: Border.all(
-                    color: colorScheme.outlineVariant.withValues(alpha: 0.65),
-                  ),
-                ),
-                child: const Column(
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 14),
+                child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      children: [
-                        Expanded(child: Bone.text(width: 150, fontSize: 14)),
-                        SizedBox(width: AppSpacing.sm),
-                        Bone.text(width: 48, fontSize: 12),
-                      ],
+                    Bone.square(
+                      size: 44,
+                      borderRadius: BorderRadius.all(
+                        Radius.circular(AppRadius.md),
+                      ),
                     ),
-                    SizedBox(height: AppSpacing.xs),
-                    Bone.multiText(lines: 2, fontSize: 13),
+                    SizedBox(width: AppSpacing.lg),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Bone.text(width: 150, fontSize: 16),
+                          SizedBox(height: AppSpacing.xs),
+                          Bone.multiText(lines: 2, fontSize: 14),
+                        ],
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -480,11 +443,10 @@ class const _LostItemCard({
     ].where((part) => part.isNotEmpty).join(' to ');
     return Container(
       key: ValueKey<String>('driver-lost-item-${request.id}'),
-      padding: const EdgeInsets.all(AppSpacing.md),
+      padding: const EdgeInsets.all(AppSpacing.lg),
       decoration: BoxDecoration(
-        color: colorScheme.surfaceContainerLowest,
+        color: colorScheme.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: colorScheme.outlineVariant),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -495,7 +457,7 @@ class const _LostItemCard({
               Expanded(
                 child: Text(
                   request.description,
-                  style: textStyles.titleSmall?.copyWith(
+                  style: textStyles.titleMedium?.copyWith(
                     color: colorScheme.onSurface,
                   ),
                 ),
@@ -535,7 +497,13 @@ class const _LostItemCard({
               Expanded(
                 child: OutlinedButton(
                   key: ValueKey<String>('driver-lost-item-${request.id}-none'),
-                  style: AppQuietInteraction.outlinedButtonStyle(context),
+                  style: AppQuietInteraction.outlinedButtonStyle(context)
+                      .copyWith(
+                        backgroundColor: WidgetStatePropertyAll(
+                          colorScheme.surfaceContainerLowest,
+                        ),
+                        side: const WidgetStatePropertyAll(BorderSide.none),
+                      ),
                   onPressed: () => onAnswer(false),
                   child: const Text('Not found'),
                 ),

@@ -169,21 +169,20 @@ class _TripDetailPageState extends State<TripDetailPage> {
         builder: (context) {
           final colorScheme = context.colorScheme;
           final textStyles = context.textStyles;
-          final statusColor = isCompleted
-              ? context.semanticColors.success
-              : isCanceled
-              ? colorScheme.error
-              : colorScheme.onSurfaceVariant;
           final statusLabel = isCompleted
               ? 'Completed'
               : isCanceled
               ? 'Canceled'
               : sentenceCase(status, 'Past trip');
-          final hairline = Divider(
-            height: 1,
-            thickness: 1,
-            color: colorScheme.outlineVariant.withValues(alpha: 0.7),
-          );
+          final (statusBackground, statusForeground) = isCompleted
+              ? (
+                  context.semanticColors.successContainer,
+                  context.semanticColors.onSuccessContainer,
+                )
+              : isCanceled
+              ? (colorScheme.errorContainer, colorScheme.onErrorContainer)
+              : (colorScheme.surfaceContainerHighest, colorScheme.onSurface);
+          const hairline = Divider(height: 1);
 
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -200,8 +199,8 @@ class _TripDetailPageState extends State<TripDetailPage> {
                 children: [
                   ExcludeSemantics(
                     child: Container(
-                      width: 42,
-                      height: 42,
+                      width: 48,
+                      height: 48,
                       decoration: BoxDecoration(
                         color: colorScheme.surfaceContainerHighest,
                         shape: BoxShape.circle,
@@ -209,12 +208,12 @@ class _TripDetailPageState extends State<TripDetailPage> {
                       alignment: Alignment.center,
                       child: AppIcon(
                         AppIcons.account,
-                        size: 18,
+                        size: 24,
                         color: colorScheme.onSurface,
                       ),
                     ),
                   ),
-                  const SizedBox(width: 14),
+                  const SizedBox(width: AppSpacing.lg),
                   Expanded(
                     child: Text(
                       _passengerName,
@@ -236,10 +235,7 @@ class _TripDetailPageState extends State<TripDetailPage> {
                             shape: const CircleBorder(),
                           ).copyWith(
                             backgroundColor: WidgetStatePropertyAll(
-                              colorScheme.surfaceContainerLowest,
-                            ),
-                            side: WidgetStatePropertyAll(
-                              BorderSide(color: colorScheme.outlineVariant),
+                              colorScheme.surfaceContainerHighest,
                             ),
                           ),
                       icon: _isContactingPassenger
@@ -251,7 +247,7 @@ class _TripDetailPageState extends State<TripDetailPage> {
                                 semanticsLabel: 'Opening chat',
                               ),
                             )
-                          : const AppIcon(AppIcons.messageCircle, size: 18),
+                          : const AppIcon(AppIcons.messageCircle, size: 20),
                     ),
                 ],
               ),
@@ -270,40 +266,22 @@ class _TripDetailPageState extends State<TripDetailPage> {
               Row(
                 children: [
                   const Expanded(child: AppSectionHeader('Route')),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 5,
-                    ),
+                  DecoratedBox(
                     decoration: BoxDecoration(
-                      color: colorScheme.surfaceContainerLowest,
-                      borderRadius: BorderRadius.circular(AppRadius.pill),
-                      border: Border.all(
-                        color: statusColor.withValues(alpha: 0.35),
-                      ),
+                      color: statusBackground,
+                      borderRadius: BorderRadius.circular(AppRadius.sm),
                     ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        ExcludeSemantics(
-                          child: Container(
-                            width: 6,
-                            height: 6,
-                            decoration: BoxDecoration(
-                              color: statusColor,
-                              shape: BoxShape.circle,
-                            ),
-                          ),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.md,
+                        vertical: AppSpacing.xs,
+                      ),
+                      child: Text(
+                        statusLabel,
+                        style: textStyles.labelMedium?.copyWith(
+                          color: statusForeground,
                         ),
-                        const SizedBox(width: 6),
-                        Text(
-                          statusLabel,
-                          style: textStyles.labelSmall?.copyWith(
-                            color: statusColor,
-                            letterSpacing: 0.1,
-                          ),
-                        ),
-                      ],
+                      ),
                     ),
                   ),
                 ],
@@ -372,20 +350,15 @@ class _TripDetailPageState extends State<TripDetailPage> {
                   if (_passengerRating != null)
                     const SizedBox(height: AppSpacing.md),
                   Container(
-                    padding: const EdgeInsets.only(left: AppSpacing.md),
+                    padding: const EdgeInsets.all(AppSpacing.lg),
                     decoration: BoxDecoration(
-                      border: Border(
-                        left: BorderSide(
-                          color: colorScheme.outlineVariant,
-                          width: 2,
-                        ),
-                      ),
+                      color: colorScheme.surfaceContainerHighest,
+                      borderRadius: BorderRadius.circular(AppRadius.lg),
                     ),
                     child: Text(
                       feedback,
-                      style: textStyles.bodyMedium?.copyWith(
-                        color: colorScheme.onSurfaceVariant,
-                        height: 1.45,
+                      style: textStyles.bodyLarge?.copyWith(
+                        color: colorScheme.onSurface,
                       ),
                     ),
                   ),
@@ -394,10 +367,7 @@ class _TripDetailPageState extends State<TripDetailPage> {
               const SizedBox(height: AppSpacing.xl),
               hairline,
               const SizedBox(height: AppSpacing.xl),
-              Text(
-                'Fare details',
-                style: textStyles.titleMedium?.copyWith(letterSpacing: -0.2),
-              ),
+              const AppSectionHeader('Fare details'),
               const SizedBox(height: AppSpacing.md),
               Row(
                 crossAxisAlignment: CrossAxisAlignment.baseline,
@@ -415,7 +385,6 @@ class _TripDetailPageState extends State<TripDetailPage> {
                   Text(
                     fare == null ? 'Unavailable' : formatPesoAmount(fare),
                     style: textStyles.headlineSmall?.tabular.copyWith(
-                      letterSpacing: -0.4,
                       color: isCanceled
                           ? colorScheme.onSurfaceVariant
                           : colorScheme.onSurface,
@@ -577,11 +546,7 @@ class _TripDetailLoaderState extends State<TripDetailLoader> {
 class const _TripDetailSkeleton() extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
-    final hairline = Divider(
-      height: 1,
-      thickness: 1,
-      color: context.colorScheme.outlineVariant.withValues(alpha: 0.7),
-    );
+    const hairline = Divider(height: 1);
     return Semantics(
       label: 'Loading trip details',
       child: ExcludeSemantics(
@@ -598,8 +563,8 @@ class const _TripDetailSkeleton() extends StatelessWidget {
               const SizedBox(height: AppSpacing.md),
               const Row(
                 children: [
-                  Bone.circle(size: 42),
-                  SizedBox(width: 14),
+                  Bone.circle(size: 48),
+                  SizedBox(width: AppSpacing.lg),
                   Expanded(child: Bone.text(width: 140, fontSize: 16)),
                 ],
               ),
@@ -613,7 +578,7 @@ class const _TripDetailSkeleton() extends StatelessWidget {
                     width: 84,
                     height: 24,
                     borderRadius: BorderRadius.all(
-                      Radius.circular(AppRadius.pill),
+                      Radius.circular(AppRadius.sm),
                     ),
                   ),
                 ],
