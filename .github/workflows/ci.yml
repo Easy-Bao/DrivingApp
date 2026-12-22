@@ -123,6 +123,10 @@ jobs:
         working-directory: apps/driver
         run: flutter build apk --debug
 
+      - name: Test Driver Android code
+        working-directory: apps/driver/android
+        run: ./gradlew :app:testDebugUnitTest
+
       - name: Build Go services
         working-directory: server
         run: go build ./...
