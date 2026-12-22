@@ -389,6 +389,7 @@ func buildApplicationModules(dependencies httpRouterDependencies) applicationMod
 			Payments:      adminapp.NewPaymentService(statsReader),
 			Reviews:       adminapp.NewReviewService(statsReader),
 			Announcements: adminapp.NewAnnouncementService(statsReader),
+			LostItems:     adminapp.NewLostItemService(statsReader),
 			Reports:       adminapp.NewReportService(statsReader, config.ReportingLocation),
 			Pricing: adminapp.NewPricingService(
 				adminPricingManager{source: dependencies.pricingSource},

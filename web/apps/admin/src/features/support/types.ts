@@ -16,3 +16,20 @@ export interface ReviewRecord {
   hiddenBy: string
   canModerate: boolean
 }
+
+export type LostItemStatus = 'pending' | 'found' | 'not_found'
+
+export interface LostItemRecord {
+  id: number
+  tripReference: string
+  route: string
+  description: string
+  status: LostItemStatus
+  driverNote: string
+  reportedAt: string
+  respondedAt: string | null
+  riderName: string
+  riderPhone: string
+  driverName: string
+  driverPhone: string
+}

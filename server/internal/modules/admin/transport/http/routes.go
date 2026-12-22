@@ -97,6 +97,7 @@ func (router *Router) RegisterRoutes(mux chi.Router) {
 	command.Method(http.MethodPost, api.V1Prefix+"/admin/trips/{id}/cancellation-review",
 		router.audited("trip.cancellation_reviewed", "ride", router.handler.ReviewCancellation))
 	read.Get(api.V1Prefix+"/admin/safety-reports", router.handler.SafetyReports)
+	read.Get(api.V1Prefix+"/admin/lost-item-reports", router.handler.LostItemReports)
 	command.Method(http.MethodPost, api.V1Prefix+"/admin/safety-reports/{id}/review",
 		router.audited("safety_report.reviewed", "safety_report", router.handler.ReviewSafetyReport))
 	read.Get(api.V1Prefix+"/admin/emergencies", router.handler.EmergencyStops)

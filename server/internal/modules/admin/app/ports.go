@@ -28,4 +28,5 @@ type Store interface {
 	ReportStore
 	AdminSetupStore
 	AnnouncementStore
+	LostItemStore
 }

@@ -5,7 +5,6 @@ export const supportRoutes = defineRouteModule({
   redirects: {
     '/support': '/support/ratings-reviews',
     '/support/tickets': '/support/ratings-reviews',
-    '/support/lost-found': '/support/ratings-reviews',
   },
   routes: [
     {
@@ -18,6 +17,19 @@ export const supportRoutes = defineRouteModule({
           label: 'Reviews',
           icon: 'lucide:star',
           keywords: ['ratings', 'feedback', 'moderation', 'comments'],
+        },
+      },
+    },
+    {
+      path: '/support/lost-found',
+      name: 'lost-found',
+      component: () => import('@/features/support/pages/LostFoundPage.vue'),
+      meta: {
+        nav: {
+          placement: 'support',
+          label: 'Lost & Found',
+          icon: 'lucide:package-search',
+          keywords: ['lost items', 'left behind', 'forgotten', 'belongings'],
         },
       },
     },
