@@ -1,13 +1,19 @@
+import 'dart:typed_data';
+
 import 'package:design_system/design_system.dart';
 import 'package:driver/src/features/profile/domain/entities/account_snapshot.dart';
+import 'package:driver/src/features/profile/domain/repositories/document_repository.dart';
 import 'package:driver/src/features/profile/domain/repositories/profile_repository.dart';
 import 'package:driver/src/features/profile/presentation/bloc/account/account_cubit.dart';
 import 'package:driver/src/features/profile/presentation/bloc/account/account_state.dart';
+import 'package:driver/src/features/profile/presentation/bloc/photo/driver_photo_cubit.dart';
 import 'package:driver/src/features/profile/presentation/pages/personal_details_page.dart';
+import 'package:driver/src/features/profile/presentation/widgets/driver_avatar.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:foundation/foundation.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:mocktail/mocktail.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
 class _FakeProfileRepository(this.account) implements ProfileRepository {
@@ -44,7 +50,44 @@ class _FakeProfileRepository(this.account) implements ProfileRepository {
   }
 }
 
+class _Documents extends Mock implements DocumentRepository {}
+
+class _PhotoCubit extends DriverPhotoCubit {
+  _PhotoCubit() : super(_Documents());
+
+  void show(Uint8List bytes) => emit(bytes);
+}
+
 void main() {
+  testWidgets('the photo is shown larger than the initials', (tester) async {
+    final photo = _PhotoCubit();
+    final account = AccountCubit(
+      repository: _FakeProfileRepository(
+        const AccountSnapshot(name: 'Bao Driver'),
+      ),
+    )..emit(const AccountState(account: AccountSnapshot(name: 'Bao Driver')));
+    addTearDown(photo.close);
+    addTearDown(account.close);
+    await tester.pumpWidget(
+      MultiBlocProvider(
+        providers: [
+          BlocProvider<DriverPhotoCubit>.value(value: photo),
+          BlocProvider<AccountCubit>.value(value: account),
+        ],
+        child: MaterialApp(
+          theme: AppTheme.main,
+          home: PersonalDetailsPage(onBack: () {}),
+        ),
+      ),
+    );
+    final avatar = find.byType(DriverAvatar);
+    expect(tester.getSize(avatar), const Size.square(72));
+
+    photo.show(Uint8List.fromList([0]));
+    await tester.pump();
+    expect(tester.getSize(avatar), const Size.square(144));
+  });
+
   testWidgets(
     'shows read-only contact details and updates from account state',
     (tester) async {

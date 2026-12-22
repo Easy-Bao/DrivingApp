@@ -4,19 +4,25 @@ import 'package:driver/src/features/profile/presentation/bloc/photo/driver_photo
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
-class const DriverAvatar({super.key, required this.size, required this.child})
-    extends StatelessWidget {
+class const DriverAvatar({
+  super.key,
+  required this.size,
+  this.photoSize,
+  required this.child,
+}) extends StatelessWidget {
   final double size;
+  final double? photoSize;
   final Widget child;
 
   @override
   Widget build(BuildContext context) {
     final photo = context.watch<DriverPhotoCubit?>()?.state;
+    final shownSize = photo == null ? size : photoSize ?? size;
     return SizedBox.square(
-      dimension: size,
+      dimension: shownSize,
       child: photo == null
           ? child
-          : _DriverPhoto(bytes: photo, size: size, fallback: child),
+          : _DriverPhoto(bytes: photo, size: shownSize, fallback: child),
     );
   }
 }

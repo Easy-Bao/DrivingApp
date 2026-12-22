@@ -148,6 +148,7 @@ class const _PersonalDetailsHeader({required this.account})
       child: ExcludeSemantics(
         child: DriverAvatar(
           size: 72,
+          photoSize: 144,
           child: Container(
             decoration: const BoxDecoration(
               color: AppPalette.amber,
