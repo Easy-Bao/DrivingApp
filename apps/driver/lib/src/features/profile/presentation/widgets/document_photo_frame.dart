@@ -49,15 +49,16 @@ class const DocumentPhotoFrame({
       label: 'Your ${type.label.toLowerCase()} photo',
       child: Container(
         key: const ValueKey('driver-document-photo-preview'),
-        height: 320,
+        constraints: const BoxConstraints(minHeight: 200, maxHeight: 480),
         decoration: decoration,
         clipBehavior: Clip.antiAlias,
         child: Image.memory(
           photo,
           width: double.infinity,
           cacheWidth: cacheWidth > 0 ? cacheWidth : null,
-          fit: BoxFit.contain,
+          fit: BoxFit.cover,
           errorBuilder: (context, _, _) => Center(
+            heightFactor: 1,
             child: Text(
               'Preview unavailable',
               style: context.textStyles.bodyMedium?.copyWith(
