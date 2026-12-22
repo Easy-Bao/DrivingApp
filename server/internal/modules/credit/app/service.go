@@ -18,6 +18,7 @@ var ErrServiceUnavailable = errors.New("driver credit service is unavailable")
 type Store interface {
 	Balance(ctx context.Context, driverID int) (int64, error)
 	Entries(ctx context.Context, driverID int, beforeID int64, limit int) ([]domain.Entry, error)
+	FirstPage(ctx context.Context, driverID int, limit int) (int64, []domain.Entry, error)
 }
 
 type Service struct {
@@ -48,10 +49,7 @@ func (service *Service) Entries(ctx context.Context, driverID int, beforeID int6
 	if service == nil || service.store == nil {
 		return EntryPage{}, ErrServiceUnavailable
 	}
-	if limit <= 0 {
-		limit = DefaultEntryPageSize
-	}
-	limit = min(limit, MaxEntryPageSize)
+	limit = entryPageSize(limit)
 	if beforeID < 0 {
 		beforeID = 0
 	}
@@ -59,10 +57,33 @@ func (service *Service) Entries(ctx context.Context, driverID int, beforeID int6
 	if err != nil {
 		return EntryPage{}, fmt.Errorf("load driver credit entries: %w", err)
 	}
+	return newEntryPage(entries, limit), nil
+}
+
+func (service *Service) History(ctx context.Context, driverID int, limit int) (domain.Summary, EntryPage, error) {
+	if service == nil || service.store == nil {
+		return domain.Summary{}, EntryPage{}, ErrServiceUnavailable
+	}
+	limit = entryPageSize(limit)
+	balance, entries, err := service.store.FirstPage(ctx, driverID, limit+1)
+	if err != nil {
+		return domain.Summary{}, EntryPage{}, fmt.Errorf("load driver credit history: %w", err)
+	}
+	return domain.NewSummary(balance), newEntryPage(entries, limit), nil
+}
+
+func entryPageSize(limit int) int {
+	if limit <= 0 {
+		return DefaultEntryPageSize
+	}
+	return min(limit, MaxEntryPageSize)
+}
+
+func newEntryPage(entries []domain.Entry, limit int) EntryPage {
 	page := EntryPage{Entries: entries}
 	if len(entries) > limit {
 		page.Entries = entries[:limit]
 		page.NextBeforeID = page.Entries[limit-1].ID
 	}
-	return page, nil
+	return page
 }

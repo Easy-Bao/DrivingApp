@@ -19,7 +19,7 @@ import {
   useToast,
   type BadgeTone,
 } from '@/shared'
-import { topUpHistoryPathForDriver } from '@/features/credits'
+import { DriverCreditHistory, topUpHistoryPathForDriver } from '@/features/credits'
 import { useDrivers, type DriverRecord, type DriverStatus } from '@/features/users'
 
 const searchQuery = ref('')
@@ -358,6 +358,13 @@ async function confirmStatusUpdate() {
           {{ inspectedDriver.suspensionReason }}
         </div>
       </div>
+
+      <DriverCreditHistory
+        v-if="inspectedDriver"
+        :key="inspectedDriver.driverId"
+        :driver-id="inspectedDriver.driverId"
+        class="mt-5 pt-4 border-t border-neutral-100"
+      />
 
       <template #footer>
         <div

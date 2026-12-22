@@ -80,3 +80,37 @@ export function savePaymentDetails(input: PaymentDetailsInput): Promise<PaymentD
   if (input.qrCode) form.set('qr_code', input.qrCode, input.qrCode.name || 'payment-qr')
   return httpClient<PaymentDetailsPayload>(PAYMENT_DETAILS_PATH, { method: 'PUT', body: form })
 }
+
+export interface DriverCreditSummaryPayload {
+  balance: number
+  booking_fee: number
+  can_take_bookings: boolean
+}
+
+export interface CreditEntryPayload {
+  id: number
+  kind: string
+  amount: number
+  balance_after: number
+  ride_id?: number
+  booking_reference?: string
+  top_up_id?: number
+  top_up_reference?: string
+  created_at: string
+}
+
+export interface CreditEntryPagePayload {
+  items: CreditEntryPayload[]
+  next_before: number | null
+  summary?: DriverCreditSummaryPayload
+}
+
+const DRIVER_CREDITS_PATH = '/v1/admin/credits/drivers'
+
+export function fetchDriverCreditEntries(
+  driverId: number,
+  before?: number,
+): Promise<CreditEntryPagePayload> {
+  const query = before ? `?before=${before}` : ''
+  return httpClient<CreditEntryPagePayload>(`${DRIVER_CREDITS_PATH}/${driverId}/entries${query}`)
+}

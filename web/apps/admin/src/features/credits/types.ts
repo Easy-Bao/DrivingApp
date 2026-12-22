@@ -23,3 +23,20 @@ export interface PaymentDetailsRecord {
   updatedAt: string
   updatedByName: string
 }
+
+export type CreditEntryKind =
+  | 'welcome'
+  | 'booking_fee'
+  | 'top_up'
+  | 'cancellation_penalty'
+  | 'booking_fee_refund'
+  | 'cancellation_penalty_refund'
+
+export interface CreditEntryRecord {
+  id: number
+  label: string
+  reference: string
+  amount: number
+  balanceAfter: number
+  createdAt: string
+}
