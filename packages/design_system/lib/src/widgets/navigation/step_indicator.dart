@@ -85,10 +85,9 @@ class const _Step({
               alignment: Alignment.center,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: isReached ? colors.primary : colors.surface,
-                border: Border.all(
-                  color: isReached ? colors.primary : colors.outlineVariant,
-                ),
+                color: isReached
+                    ? colors.primary
+                    : colors.surfaceContainerHighest,
               ),
               child: AppIcon(
                 isDone ? AppIcons.check : step.icon,

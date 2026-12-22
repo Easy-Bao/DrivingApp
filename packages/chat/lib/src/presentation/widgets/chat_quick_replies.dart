@@ -30,7 +30,7 @@ class const ChatQuickReplies({
               child: Material(
                 type: MaterialType.transparency,
                 child: InkWell(
-                  borderRadius: BorderRadius.circular(AppRadius.pill),
+                  borderRadius: BorderRadius.circular(AppRadius.md),
                   enableFeedback: false,
                   splashFactory: NoSplash.splashFactory,
                   overlayColor: AppQuietInteraction.focusOverlay(
@@ -48,8 +48,8 @@ class const ChatQuickReplies({
                           vertical: AppSpacing.sm,
                         ),
                         decoration: BoxDecoration(
-                          color: colors.surfaceContainerHigh,
-                          borderRadius: BorderRadius.circular(AppRadius.pill),
+                          color: colors.surfaceContainerHighest,
+                          borderRadius: BorderRadius.circular(AppRadius.md),
                         ),
                         child: Text(
                           reply,

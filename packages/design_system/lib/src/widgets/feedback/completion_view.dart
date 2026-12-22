@@ -1,7 +1,6 @@
+import 'package:design_system/src/theme/quiet_button_style.dart';
 import 'package:design_system/src/theme/theme_context.dart';
 import 'package:design_system/src/tokens/app_icons.dart';
-import 'package:design_system/src/tokens/radius.dart';
-import 'package:design_system/src/tokens/size.dart';
 import 'package:design_system/src/tokens/spacing.dart';
 import 'package:design_system/src/widgets/iconography/app_icon.dart';
 import 'package:design_system/src/widgets/motion/pressable.dart';
@@ -72,8 +71,8 @@ class const AppCompletionView({
             child: ExcludeSemantics(
               child: AppEntranceTransition(
                 child: Container(
-                  width: 64,
-                  height: 64,
+                  width: 72,
+                  height: 72,
                   decoration: BoxDecoration(
                     color: containerColor,
                     shape: BoxShape.circle,
@@ -81,7 +80,7 @@ class const AppCompletionView({
                   alignment: Alignment.center,
                   child: AppIcon(
                     icon ?? defaultIcon,
-                    size: 30,
+                    size: 32,
                     color: iconColor,
                   ),
                 ),
@@ -135,32 +134,14 @@ class const AppCompletionView({
           const SizedBox(height: AppSpacing.xxl),
           FilledButton(
             onPressed: onPrimaryAction,
-            style: FilledButton.styleFrom(
-              minimumSize: const Size.fromHeight(AppSize.controlHeight),
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.lg,
-                vertical: AppSpacing.md,
-              ),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(AppRadius.pill),
-              ),
-            ),
+            style: AppQuietInteraction.filledButtonStyle(context),
             child: Text(primaryActionLabel, textAlign: TextAlign.center),
           ),
           if (hasSecondaryAction) ...[
             const SizedBox(height: AppSpacing.sm),
             OutlinedButton(
               onPressed: onSecondaryAction,
-              style: OutlinedButton.styleFrom(
-                minimumSize: const Size.fromHeight(AppSize.controlHeight),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.lg,
-                  vertical: AppSpacing.md,
-                ),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(AppRadius.pill),
-                ),
-              ),
+              style: AppQuietInteraction.outlinedButtonStyle(context),
               child: Text(secondaryActionLabel!, textAlign: TextAlign.center),
             ),
           ],

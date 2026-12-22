@@ -1,8 +1,8 @@
 import 'dart:async';
 
+import 'package:design_system/src/theme/quiet_button_style.dart';
 import 'package:design_system/src/theme/theme_context.dart';
 import 'package:design_system/src/tokens/radius.dart';
-import 'package:design_system/src/tokens/size.dart';
 import 'package:design_system/src/tokens/spacing.dart';
 import 'package:design_system/src/widgets/feedback/completion_view.dart';
 import 'package:flutter/services.dart';
@@ -202,24 +202,6 @@ class _TripSafetyReportFormState extends State<TripSafetyReportForm> {
                                     _category = option.value;
                                     _errorMessage = null;
                                   }),
-                            selectedColor: colors.primary,
-                            backgroundColor: colors.surface,
-                            checkmarkColor: colors.onPrimary,
-                            labelStyle: context.textStyles.labelLarge?.copyWith(
-                              color: _category == option.value
-                                  ? colors.onPrimary
-                                  : colors.onSurface,
-                            ),
-                            side: BorderSide(
-                              color: _category == option.value
-                                  ? colors.primary
-                                  : colors.outlineVariant,
-                            ),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(
-                                AppRadius.pill,
-                              ),
-                            ),
                             materialTapTargetSize: MaterialTapTargetSize.padded,
                             visualDensity: VisualDensity.standard,
                           ),
@@ -272,21 +254,7 @@ class _TripSafetyReportFormState extends State<TripSafetyReportForm> {
                         const SizedBox(height: AppSpacing.md),
                       ],
                       FilledButton(
-                        style: FilledButton.styleFrom(
-                          minimumSize: const Size.fromHeight(
-                            AppSize.controlHeight,
-                          ),
-                          textStyle: context.textStyles.labelLarge,
-                          backgroundColor: colors.primary,
-                          foregroundColor: colors.onPrimary,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: AppSpacing.lg,
-                            vertical: AppSpacing.md,
-                          ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(AppRadius.pill),
-                          ),
-                        ),
+                        style: AppQuietInteraction.filledButtonStyle(context),
                         onPressed: _canSubmit ? _submit : null,
                         child: _isSubmitting
                             ? Row(

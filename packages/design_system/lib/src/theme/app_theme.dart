@@ -89,15 +89,21 @@ class AppTheme._() {
       outlinedButtonTheme: AppComponentThemes.outlinedButton(colors, textTheme),
       textButtonTheme: AppComponentThemes.textButton(colors, textTheme),
       chipTheme: ChipThemeData(
-        backgroundColor: colors.surface,
-        selectedColor: colors.primaryContainer,
+        backgroundColor: colors.surfaceContainerHighest,
+        selectedColor: colors.primary,
         disabledColor: colors.surfaceContainerHighest,
-        side: BorderSide(color: colors.outlineVariant),
+        showCheckmark: false,
+        side: BorderSide.none,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadius.pill),
+          borderRadius: BorderRadius.circular(AppRadius.md),
         ),
-        labelStyle: textTheme.labelLarge,
-        secondaryLabelStyle: textTheme.labelLarge,
+        labelStyle: textTheme.labelLarge?.copyWith(
+          color: WidgetStateColor.resolveWith(
+            (states) => states.contains(WidgetState.selected)
+                ? colors.onPrimary
+                : colors.onSurface,
+          ),
+        ),
         padding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.md,
           vertical: AppSpacing.sm,
