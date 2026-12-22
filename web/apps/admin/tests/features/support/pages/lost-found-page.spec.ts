@@ -21,14 +21,14 @@ function report(overrides: Partial<LostItemReportPayload> = {}): LostItemReportP
   }
 }
 
-function installFakeLostItemsServer(items: LostItemReportPayload[] | null) {
+function installFakeLostItemsServer(items: LostItemReportPayload[] | null, hasMore = false) {
   const json = (body: unknown, status = 200) =>
     new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
   vi.stubGlobal(
     'fetch',
     vi.fn(async (input: RequestInfo | URL) => {
       const path = new URL(String(input), window.location.origin).pathname.replace(/^\/api/, '')
-      if (path === '/v1/admin/lost-item-reports' && items) return json({ items, has_more: false })
+      if (path === '/v1/admin/lost-item-reports' && items) return json({ items, has_more: hasMore })
       return json({ message: 'Offline in tests.' }, 503)
     }),
   )
@@ -75,6 +75,18 @@ describe('support/lost-found page', () => {
     await flushPromises()
     expect(empty.text()).toContain('No lost items reported')
     empty.unmount()
+  })
+
+  it('scopes the waiting count and no-match state to loaded reports when results are capped', async () => {
+    installFakeLostItemsServer([report()], true)
+    const wrapper = mount(LostFoundPage)
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('Waiting on driver in loaded reports: 1')
+    expect(wrapper.text()).toContain('Search, filters, and counts cover the first 1 reports')
+
+    await wrapper.get('input[aria-label="Search lost item reports"]').setValue('wallet')
+    expect(wrapper.text()).toContain('No loaded reports match these filters')
   })
 
   it('shows a retry banner when reports cannot load', async () => {

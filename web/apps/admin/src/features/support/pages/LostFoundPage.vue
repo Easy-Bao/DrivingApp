@@ -84,7 +84,8 @@ const {
             v-if="waitingCount > 0"
             class="px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-200 text-[11px] font-semibold text-amber-800 tabular-nums"
           >
-            Waiting on driver: {{ waitingCount }}
+            {{ hasMore ? 'Waiting on driver in loaded reports:' : 'Waiting on driver:' }}
+            {{ waitingCount }}
           </span>
           <BaseSelect
             v-model="statusFilter"
@@ -169,7 +170,9 @@ const {
                 !loaded
                   ? 'Loading lost item reports…'
                   : hasActiveFilters
-                    ? 'No reports match these filters'
+                    ? hasMore
+                      ? 'No loaded reports match these filters'
+                      : 'No reports match these filters'
                     : 'No lost items reported'
               "
               :description="
@@ -192,7 +195,8 @@ const {
         :items-per-page="itemsPerPage"
       />
       <p v-if="hasMore" class="px-4 pb-3 text-[11px] text-neutral-500">
-        Showing the first 200 reports, waiting ones first.
+        Search, filters, and counts cover the first {{ reports.length }} reports, waiting ones
+        first.
       </p>
     </div>
   </div>
