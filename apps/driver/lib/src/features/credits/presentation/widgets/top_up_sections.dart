@@ -27,11 +27,7 @@ class const TopUpStepProgress({
     TopUpStep.proof => hasProof,
   };
 
-  bool _canTap(TopUpStep step) {
-    if (!enabled || step == currentStep) return false;
-    if (step == TopUpStep.amount) return true;
-    return hasValidAmount;
-  }
+  bool _canTap(TopUpStep step) => enabled && step.number < currentStep.number;
 
   @override
   Widget build(BuildContext context) {
@@ -353,28 +349,48 @@ class const TopUpAmountCard({
             ],
           ),
           const SizedBox(height: AppSpacing.lg),
-          Wrap(
-            spacing: AppSpacing.sm,
-            runSpacing: AppSpacing.sm,
-            children: [
-              for (final preset in CreditTopUp.suggestedAmounts)
-                _AmountChip(
-                  chipKey: ValueKey<String>('driver-top-up-amount-$preset'),
-                  label: '₱$preset',
-                  semanticsLabel: '$preset credits',
-                  selected: selectedPreset == preset,
-                  enabled: enabled,
-                  onTap: () => onSelectPresetOrCustom(preset),
-                ),
-              _AmountChip(
-                chipKey: const ValueKey<String>('driver-top-up-amount-other'),
-                label: 'Other',
-                semanticsLabel: 'Other custom amount',
-                selected: isCustomAmount,
-                enabled: enabled,
-                onTap: () => onSelectPresetOrCustom(null),
-              ),
-            ],
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final columns = MediaQuery.textScalerOf(context).scale(14) > 20
+                  ? 2
+                  : 3;
+              final chipWidth =
+                  (constraints.maxWidth - AppSpacing.sm * (columns - 1)) /
+                  columns;
+              return Wrap(
+                spacing: AppSpacing.sm,
+                runSpacing: AppSpacing.sm,
+                children: [
+                  for (final preset in CreditTopUp.suggestedAmounts)
+                    SizedBox(
+                      width: chipWidth,
+                      child: _AmountChip(
+                        chipKey: ValueKey<String>(
+                          'driver-top-up-amount-$preset',
+                        ),
+                        label: '₱$preset',
+                        semanticsLabel: '$preset credits',
+                        selected: selectedPreset == preset,
+                        enabled: enabled,
+                        onTap: () => onSelectPresetOrCustom(preset),
+                      ),
+                    ),
+                  SizedBox(
+                    width: chipWidth,
+                    child: _AmountChip(
+                      chipKey: const ValueKey<String>(
+                        'driver-top-up-amount-other',
+                      ),
+                      label: 'Other',
+                      semanticsLabel: 'Other custom amount',
+                      selected: isCustomAmount,
+                      enabled: enabled,
+                      onTap: () => onSelectPresetOrCustom(null),
+                    ),
+                  ),
+                ],
+              );
+            },
           ),
           AnimatedSize(
             duration: AppMotion.resolveDuration(context, AppMotion.fast),
@@ -538,7 +554,6 @@ class const _AmountChip({
           duration: AppMotion.resolveDuration(context, AppMotion.fast),
           curve: AppMotion.easeOut,
           constraints: const BoxConstraints(
-            minWidth: 70,
             minHeight: AppSize.minimumTouchTarget,
           ),
           padding: const EdgeInsets.symmetric(

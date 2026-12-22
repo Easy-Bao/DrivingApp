@@ -217,7 +217,13 @@ void main() {
       expect(cubit.previousStep(), isTrue);
       expect(cubit.state.step, TopUpStep.payment);
 
+      cubit.goToStep(TopUpStep.proof);
+      expect(cubit.state.step, TopUpStep.payment);
+
       cubit.goToStep(TopUpStep.amount);
+      expect(cubit.state.step, TopUpStep.amount);
+
+      cubit.goToStep(TopUpStep.proof);
       expect(cubit.state.step, TopUpStep.amount);
     },
   );

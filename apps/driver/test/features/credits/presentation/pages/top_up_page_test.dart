@@ -155,6 +155,23 @@ void main() {
     );
     expect(find.text('Step 1 of 3 · Amount'), findsOneWidget);
 
+    for (final step in ['payment', 'proof']) {
+      await tester.tap(
+        find.byKey(ValueKey<String>('driver-top-up-step-$step')),
+        warnIfMissed: false,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Step 1 of 3 · Amount'), findsOneWidget);
+    }
+    final amounts = [
+      for (final amount in ['50', '100', '200'])
+        tester.getRect(
+          find.byKey(ValueKey<String>('driver-top-up-amount-$amount')),
+        ),
+    ];
+    expect(amounts.map((rect) => rect.top).toSet(), hasLength(1));
+    expect(amounts.map((rect) => rect.width.round()).toSet(), hasLength(1));
+
     await tester.tap(
       find.byKey(const ValueKey<String>('driver-top-up-amount-200')),
     );

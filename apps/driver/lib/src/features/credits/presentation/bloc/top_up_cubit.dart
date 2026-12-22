@@ -213,10 +213,9 @@ class TopUpCubit({required this._repository}) extends Cubit<TopUpState> {
     if (isClosed ||
         state.isSubmitting ||
         state.created != null ||
-        target == state.step) {
+        target.number >= state.step.number) {
       return;
     }
-    if (target != TopUpStep.amount && !state.canAdvanceFromAmount) return;
     emit(state.copyWith(step: target, submitErrorMessage: null));
   }
 
