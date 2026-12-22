@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:driver/src/features/profile/domain/entities/driver_document.dart';
 import 'package:driver/src/features/profile/domain/repositories/document_repository.dart';
 import 'package:driver/src/features/profile/presentation/bloc/verification/driver_verification_cubit.dart';
@@ -5,6 +7,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:foundation/foundation.dart';
 
 class _Documents(this.result) implements DocumentRepository {
+  @override
+  Future<Result<Uint8List, Failure>> fetchContent(int documentId) =>
+      throw UnimplementedError();
+
   Result<DriverDocumentSummary, Failure> result;
 
   @override

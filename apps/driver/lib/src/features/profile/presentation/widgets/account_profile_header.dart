@@ -1,5 +1,6 @@
 import 'package:design_system/design_system.dart';
 import 'package:driver/src/features/profile/domain/entities/account_snapshot.dart';
+import 'package:driver/src/features/profile/presentation/widgets/driver_avatar.dart';
 import 'package:material_ui/material_ui.dart';
 
 class const AccountProfileHeader({
@@ -43,23 +44,24 @@ class const AccountProfileHeader({
               child: Row(
                 children: [
                   ExcludeSemantics(
-                    child: Container(
+                    child: DriverAvatar(
                       key: const ValueKey<String>('driver-profile-avatar'),
-                      width: 56,
-                      height: 56,
-                      decoration: const BoxDecoration(
-                        color: AppPalette.amber,
-                        shape: BoxShape.circle,
-                      ),
-                      alignment: Alignment.center,
-                      padding: const EdgeInsets.all(AppSpacing.sm),
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(
-                          account.initials.isEmpty ? 'D' : account.initials,
-                          style: textStyles.titleLarge?.copyWith(
-                            color: AppPalette.obsidian,
-                            letterSpacing: -0.3,
+                      size: 56,
+                      child: Container(
+                        decoration: const BoxDecoration(
+                          color: AppPalette.amber,
+                          shape: BoxShape.circle,
+                        ),
+                        alignment: Alignment.center,
+                        padding: const EdgeInsets.all(AppSpacing.sm),
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            account.initials.isEmpty ? 'D' : account.initials,
+                            style: textStyles.titleLarge?.copyWith(
+                              color: AppPalette.obsidian,
+                              letterSpacing: -0.3,
+                            ),
                           ),
                         ),
                       ),

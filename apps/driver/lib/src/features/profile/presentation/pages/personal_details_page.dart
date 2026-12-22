@@ -2,6 +2,7 @@ import 'package:design_system/design_system.dart';
 import 'package:driver/src/features/profile/domain/entities/account_snapshot.dart';
 import 'package:driver/src/features/profile/presentation/bloc/account/account_cubit.dart';
 import 'package:driver/src/features/profile/presentation/bloc/account/account_state.dart';
+import 'package:driver/src/features/profile/presentation/widgets/driver_avatar.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -145,22 +146,23 @@ class const _PersonalDetailsHeader({required this.account})
 
     return Center(
       child: ExcludeSemantics(
-        child: Container(
-          width: 72,
-          height: 72,
-          decoration: const BoxDecoration(
-            color: AppPalette.amber,
-            shape: BoxShape.circle,
-          ),
-          alignment: Alignment.center,
-          padding: const EdgeInsets.all(AppSpacing.md),
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              account.initials.isEmpty ? 'D' : account.initials,
-              style: textStyles.headlineSmall?.copyWith(
-                color: AppPalette.obsidian,
-                letterSpacing: -0.3,
+        child: DriverAvatar(
+          size: 72,
+          child: Container(
+            decoration: const BoxDecoration(
+              color: AppPalette.amber,
+              shape: BoxShape.circle,
+            ),
+            alignment: Alignment.center,
+            padding: const EdgeInsets.all(AppSpacing.md),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                account.initials.isEmpty ? 'D' : account.initials,
+                style: textStyles.headlineSmall?.copyWith(
+                  color: AppPalette.obsidian,
+                  letterSpacing: -0.3,
+                ),
               ),
             ),
           ),

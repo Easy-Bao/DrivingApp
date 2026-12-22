@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:dio/dio.dart';
 
 import 'package:driver/src/features/profile/domain/entities/driver_document.dart';
@@ -10,6 +12,8 @@ abstract interface class DocumentRemoteDataSource {
   });
 
   Future<DriverDocumentSummary> fetchStatus();
+
+  Future<Uint8List> fetchContent(int documentId);
 }
 
 final class DocumentRemoteDataSourceImpl implements DocumentRemoteDataSource {
@@ -65,5 +69,14 @@ final class DocumentRemoteDataSourceImpl implements DocumentRemoteDataSource {
         for (final item in items)
           if (item is Map<String, dynamic>) ?DriverDocument.tryFromJson(item),
     ], verified: response.data?['verified'] == true);
+  }
+
+  @override
+  Future<Uint8List> fetchContent(int documentId) async {
+    final response = await _dio.get<List<int>>(
+      _path(<String>['$documentId', 'content']),
+      options: Options(responseType: ResponseType.bytes),
+    );
+    return Uint8List.fromList(response.data ?? const <int>[]);
   }
 }

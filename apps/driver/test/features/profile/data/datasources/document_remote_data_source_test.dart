@@ -53,6 +53,33 @@ void main() {
     );
   });
 
+  test('reads a photo back through the private driver route', () async {
+    final dio = _MockDio();
+    when(() => dio.get<List<int>>(any(), options: any(named: 'options')))
+        .thenAnswer(
+          (_) async => Response<List<int>>(
+            requestOptions: RequestOptions(),
+            statusCode: 200,
+            data: const <int>[1, 2, 3],
+          ),
+        );
+
+    expect(await DocumentRemoteDataSourceImpl(dio).fetchContent(12), <int>[
+      1,
+      2,
+      3,
+    ]);
+    final options =
+        verify(
+              () => dio.get<List<int>>(
+                '/api/v1/drivers/me/documents/12/content',
+                options: captureAny(named: 'options'),
+              ),
+            ).captured.single
+            as Options;
+    expect(options.responseType, ResponseType.bytes);
+  });
+
   test('reads verification and skips retired document types', () async {
     final dio = _MockDio();
     final dataSource = DocumentRemoteDataSourceImpl(dio);

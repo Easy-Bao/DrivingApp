@@ -16,6 +16,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
 class _FakeDocumentRepository implements DocumentRepository {
+  @override
+  Future<Result<Uint8List, Failure>> fetchContent(int documentId) =>
+      throw UnimplementedError();
+
   _FakeDocumentRepository({
     this.documents = const <DriverDocument>[],
     this.summaryCompleter,

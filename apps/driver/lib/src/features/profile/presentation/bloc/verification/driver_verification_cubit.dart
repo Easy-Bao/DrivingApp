@@ -11,9 +11,11 @@ enum DriverVerification {
 }
 
 class DriverVerificationCubit extends Cubit<DriverVerification> {
-  DriverVerificationCubit(this._repository) : super(DriverVerification.unknown);
+  DriverVerificationCubit(this._repository, {this.onSummary})
+    : super(DriverVerification.unknown);
 
   final DocumentRepository _repository;
+  final void Function(DriverDocumentSummary summary)? onSummary;
   bool _isLoading = false;
 
   Future<void> load() async {
@@ -22,7 +24,7 @@ class DriverVerificationCubit extends Cubit<DriverVerification> {
     try {
       final result = await _repository.fetchSummary();
       if (isClosed) return;
-      result.fold((_) {}, (summary) => emit(_verificationOf(summary)));
+      result.fold((_) {}, syncSummary);
     } finally {
       _isLoading = false;
     }
@@ -35,7 +37,9 @@ class DriverVerificationCubit extends Cubit<DriverVerification> {
   }
 
   void syncSummary(DriverDocumentSummary summary) {
-    if (!isClosed) emit(_verificationOf(summary));
+    if (isClosed) return;
+    emit(_verificationOf(summary));
+    onSummary?.call(summary);
   }
 
   void reset() {

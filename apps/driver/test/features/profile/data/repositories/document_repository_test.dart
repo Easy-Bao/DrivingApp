@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:dio/dio.dart';
 import 'package:driver/src/features/profile/data/datasources/document_remote_data_source.dart';
 import 'package:driver/src/features/profile/data/repositories/document_repository_impl.dart';
@@ -7,6 +9,9 @@ import 'package:foundation/foundation.dart';
 
 class _RefusingDataSource(final int statusCode)
     implements DocumentRemoteDataSource {
+  @override
+  Future<Uint8List> fetchContent(int documentId) => throw UnimplementedError();
+
   @override
   Future<DriverDocumentSummary> fetchStatus() => throw UnimplementedError();
 

@@ -9,6 +9,7 @@ import 'package:driver/src/features/auth/auth_routes.dart';
 import 'package:driver/src/features/chat/chat_routes.dart';
 import 'package:driver/src/features/dashboard/dashboard_routes.dart';
 import 'package:driver/src/features/notifications/notifications_routes.dart';
+import 'package:driver/src/features/profile/presentation/bloc/photo/driver_photo_cubit.dart';
 import 'package:driver/src/features/profile/profile_routes.dart';
 import 'package:driver/src/features/settings/settings_routes.dart';
 import 'package:driver/src/features/welcome/presentation/bloc/welcome_cubit.dart';
@@ -192,6 +193,9 @@ class _AppState extends State<App> with WidgetsBindingObserver {
         providers: [
           BlocProvider<LocationAccessCubit>.value(value: _locationAccessCubit),
           BlocProvider<RideFlowCubit>.value(value: _rideFlowCubit),
+          BlocProvider<DriverPhotoCubit>.value(
+            value: widget.dependencies.profile.photoCubit,
+          ),
         ],
         child: MaterialApp.router(
           routerConfig: _router,

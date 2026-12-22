@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:dio/dio.dart';
 import 'package:driver/src/features/profile/data/datasources/document_remote_data_source.dart';
 import 'package:driver/src/features/profile/domain/entities/driver_document.dart';
@@ -90,6 +92,22 @@ final class DocumentRepositoryImpl implements DocumentRepository {
           serverMessage: 'Unable to load your documents. Try again.',
           networkMessage: 'Unable to connect. Try again.',
           timeoutMessage: 'Unable to load your documents. Try again.',
+        ),
+      );
+    }
+  }
+
+  @override
+  Future<Result<Uint8List, Failure>> fetchContent(int documentId) async {
+    try {
+      return Ok(await _dataSource.fetchContent(documentId));
+    } catch (error) {
+      return Err(
+        FailureMapper.fromException(
+          error,
+          serverMessage: 'Unable to load your photo. Try again.',
+          networkMessage: 'Unable to connect. Try again.',
+          timeoutMessage: 'Unable to load your photo. Try again.',
         ),
       );
     }
