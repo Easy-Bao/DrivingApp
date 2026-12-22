@@ -2,6 +2,7 @@ package domain
 
 import (
 	"errors"
+	"fmt"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -22,12 +23,11 @@ const (
 
 var (
 	ErrAnnouncementAudience     = errors.New("announcement audience must be drivers, riders or everyone")
-	ErrAnnouncementTitle        = errors.New("announcement title must be 1 to 80 characters")
-	ErrAnnouncementBody         = errors.New("announcement message must be 1 to 500 characters")
+	ErrAnnouncementTitle        = fmt.Errorf("announcement title must be 1 to %d characters", MaxAnnouncementTitleLength)
+	ErrAnnouncementBody         = fmt.Errorf("announcement message must be 1 to %d characters", MaxAnnouncementBodyLength)
 	ErrAnnouncementNoRecipients = errors.New("no active account matches the announcement audience")
 )
 
-// Roles lists the account roles that receive an announcement for this audience.
 func (audience AnnouncementAudience) Roles() []string {
 	switch audience {
 	case AnnouncementDrivers:

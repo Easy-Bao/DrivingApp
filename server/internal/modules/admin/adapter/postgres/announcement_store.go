@@ -11,16 +11,13 @@ import (
 	platformdatabase "github.com/Easy-Bao/DrivingApp/server/internal/platform/database"
 	"github.com/Easy-Bao/DrivingApp/server/internal/platform/database/pgutil"
 	databasepostgres "github.com/Easy-Bao/DrivingApp/server/internal/platform/database/sqlc"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 const announcementSentAction = "announcement.sent"
 
 var _ adminapp.AnnouncementStore = (*StatsReader)(nil)
 
-// SendAnnouncement queues one inbox notification per active account in the audience;
-// the push relay then delivers them to phones like any other inbox notification.
-// shortcut: the relay pushes 100 rows every 3 seconds and skips rows older than 15 minutes, so
-// past about 30,000 recipients the rest get only the inbox entry; batch the relay before then.
 func (reader *StatsReader) SendAnnouncement(
 	ctx context.Context,
 	adminID int,
@@ -30,12 +27,9 @@ func (reader *StatsReader) SendAnnouncement(
 	if err := reader.validate(); err != nil {
 		return domain.Announcement{}, err
 	}
-	sentBy, err := optionalAdminID(adminID)
+	sentBy, err := pgutil.ToPositiveInt32(adminID, "admin id")
 	if err != nil {
 		return domain.Announcement{}, err
-	}
-	if !sentBy.Valid {
-		return domain.Announcement{}, fmt.Errorf("send announcement: admin id %d is not valid", adminID)
 	}
 	roles := draft.Audience.Roles()
 	if roles == nil {
@@ -67,13 +61,13 @@ func (reader *StatsReader) SendAnnouncement(
 		Title:          draft.Title,
 		Body:           draft.Body,
 		RecipientCount: int32(recipients),
-		SentBy:         sentBy,
+		SentBy:         pgtype.Int4{Int32: sentBy, Valid: true},
 	})
 	if err != nil {
 		return domain.Announcement{}, fmt.Errorf("record announcement: %w", err)
 	}
 	if _, err := queries.CreateAuditEvent(ctx, databasepostgres.CreateAuditEventParams{
-		ActorID:    sentBy.Int32,
+		ActorID:    sentBy,
 		Action:     announcementSentAction,
 		TargetType: "announcement",
 		TargetID:   pgutil.ToText(strconv.Itoa(int(created.ID))),

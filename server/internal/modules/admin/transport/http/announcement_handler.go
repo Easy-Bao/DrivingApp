@@ -2,6 +2,7 @@ package http
 
 import (
 	"errors"
+	"fmt"
 	"net/http"
 	"time"
 
@@ -41,9 +42,16 @@ func newAnnouncementResponse(announcement domain.Announcement) announcementRespo
 	}
 }
 
-func (handler *Handler) Announcements(w http.ResponseWriter, r *http.Request) {
+func (handler *Handler) announcementsReady(w http.ResponseWriter) bool {
 	if handler == nil || handler.announcements == nil {
 		response.Error(w, http.StatusInternalServerError, announcementsUnavailable)
+		return false
+	}
+	return true
+}
+
+func (handler *Handler) Announcements(w http.ResponseWriter, r *http.Request) {
+	if !handler.announcementsReady(w) {
 		return
 	}
 	announcements, err := handler.announcements.Announcements(r.Context())
@@ -59,8 +67,7 @@ func (handler *Handler) Announcements(w http.ResponseWriter, r *http.Request) {
 }
 
 func (handler *Handler) SendAnnouncement(w http.ResponseWriter, r *http.Request) {
-	if handler == nil || handler.announcements == nil {
-		response.Error(w, http.StatusInternalServerError, announcementsUnavailable)
+	if !handler.announcementsReady(w) {
 		return
 	}
 	adminID, ok := handler.adminPrincipal(w, r)
@@ -73,21 +80,28 @@ func (handler *Handler) SendAnnouncement(w http.ResponseWriter, r *http.Request)
 		return
 	}
 	draft, err := domain.NewAnnouncementDraft(payload.Audience, payload.Title, payload.Body)
-	if err == nil {
-		var sent domain.Announcement
-		sent, err = handler.announcements.Send(r.Context(), adminID, draft, middleware.RequestIDFromRequest(r))
-		if err == nil {
-			response.JSON(w, http.StatusCreated, newAnnouncementResponse(sent))
-			return
-		}
+	if err != nil {
+		writeAnnouncementError(w, err)
+		return
 	}
+	sent, err := handler.announcements.Send(r.Context(), adminID, draft, middleware.RequestIDFromRequest(r))
+	if err != nil {
+		writeAnnouncementError(w, err)
+		return
+	}
+	response.JSON(w, http.StatusCreated, newAnnouncementResponse(sent))
+}
+
+func writeAnnouncementError(w http.ResponseWriter, err error) {
 	switch {
 	case errors.Is(err, domain.ErrAnnouncementAudience):
 		response.Error(w, http.StatusUnprocessableEntity, "Choose who receives the announcement: drivers, riders or everyone.")
 	case errors.Is(err, domain.ErrAnnouncementTitle):
-		response.Error(w, http.StatusUnprocessableEntity, "Write a title of up to 80 characters.")
+		response.Error(w, http.StatusUnprocessableEntity,
+			fmt.Sprintf("Write a title of up to %d characters.", domain.MaxAnnouncementTitleLength))
 	case errors.Is(err, domain.ErrAnnouncementBody):
-		response.Error(w, http.StatusUnprocessableEntity, "Write a message of up to 500 characters.")
+		response.Error(w, http.StatusUnprocessableEntity,
+			fmt.Sprintf("Write a message of up to %d characters.", domain.MaxAnnouncementBodyLength))
 	case errors.Is(err, domain.ErrAnnouncementNoRecipients):
 		response.Error(w, http.StatusConflict, "No active account matches this audience yet, so nothing was sent.")
 	default:
