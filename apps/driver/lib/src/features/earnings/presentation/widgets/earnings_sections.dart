@@ -41,19 +41,19 @@ class const EarningsSummaryHeader({
       children: [
         Text(
           _periodCaption(context),
-          style: textStyles.bodySmall?.tabular.copyWith(
+          style: textStyles.bodyMedium?.tabular.copyWith(
             color: colorScheme.onSurfaceVariant,
           ),
         ),
-        const SizedBox(height: AppSpacing.xs + 2),
+        const SizedBox(height: AppSpacing.xs),
         FittedBox(
           fit: BoxFit.scaleDown,
           alignment: Alignment.centerLeft,
           child: Text(
             formatPesoAmount(summary.total),
             style: textStyles.displayLarge?.tabular.copyWith(
-              fontSize: 36,
-              letterSpacing: -1.2,
+              fontSize: 48,
+              letterSpacing: -1.4,
               color: summary.total < 0
                   ? colorScheme.error
                   : colorScheme.onSurface,
@@ -63,7 +63,7 @@ class const EarningsSummaryHeader({
         const SizedBox(height: AppSpacing.xs),
         Text(
           'From ${_rideCountLabel(summary.tripsCount)}',
-          style: textStyles.bodySmall?.tabular.copyWith(
+          style: textStyles.bodyMedium?.tabular.copyWith(
             color: colorScheme.onSurfaceVariant,
           ),
         ),
@@ -72,11 +72,8 @@ class const EarningsSummaryHeader({
           Container(
             padding: const EdgeInsets.all(AppSpacing.md),
             decoration: BoxDecoration(
-              color: colorScheme.surfaceContainerLowest,
-              borderRadius: BorderRadius.circular(AppRadius.lg),
-              border: Border.all(
-                color: colorScheme.error.withValues(alpha: 0.35),
-              ),
+              color: colorScheme.errorContainer,
+              borderRadius: BorderRadius.circular(AppRadius.md),
             ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -86,8 +83,8 @@ class const EarningsSummaryHeader({
                   child: ExcludeSemantics(
                     child: AppIcon(
                       AppIcons.alertCircle,
-                      size: 16,
-                      color: colorScheme.error,
+                      size: 18,
+                      color: colorScheme.onErrorContainer,
                     ),
                   ),
                 ),
@@ -98,15 +95,15 @@ class const EarningsSummaryHeader({
                     children: [
                       Text(
                         'Adjustment',
-                        style: textStyles.labelMedium?.copyWith(
-                          color: colorScheme.error,
+                        style: textStyles.titleSmall?.copyWith(
+                          color: colorScheme.onErrorContainer,
                         ),
                       ),
                       const SizedBox(height: 2),
                       Text(
                         'Fee deductions or dispute adjustments applied',
                         style: textStyles.bodySmall?.copyWith(
-                          color: colorScheme.onSurfaceVariant,
+                          color: colorScheme.onErrorContainer,
                         ),
                       ),
                     ],
@@ -132,7 +129,6 @@ class const EarningsStatsSection({
   @override
   Widget build(BuildContext context) {
     final colorScheme = context.colorScheme;
-    final hairlineColor = colorScheme.outlineVariant.withValues(alpha: 0.7);
     final active = summary.days.where((day) => day.tripsCount > 0).length;
     final stats = [
       ('Trips', '${summary.tripsCount}'),
@@ -151,9 +147,10 @@ class const EarningsStatsSection({
     ];
 
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
+      padding: const EdgeInsets.all(AppSpacing.lg),
       decoration: BoxDecoration(
-        border: Border.symmetric(horizontal: BorderSide(color: hairlineColor)),
+        color: colorScheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(AppRadius.lg),
       ),
       child: LayoutBuilder(
         builder: (context, constraints) {
@@ -175,7 +172,6 @@ class const EarningsStatsSection({
                   Text(
                     value,
                     style: context.textStyles.titleMedium?.tabular.copyWith(
-                      letterSpacing: -0.2,
                       color: colorScheme.onSurface,
                     ),
                   ),
@@ -195,15 +191,9 @@ class const EarningsStatsSection({
                     child: items[index],
                   ),
                   if (index != items.length - 1)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                        vertical: AppSpacing.sm,
-                      ),
-                      child: Divider(
-                        height: 1,
-                        thickness: 1,
-                        color: hairlineColor,
-                      ),
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: AppSpacing.sm),
+                      child: Divider(height: 1),
                     ),
                 ],
               ],
@@ -227,8 +217,7 @@ class const EarningsStatsSection({
                   if (index != items.length - 1)
                     VerticalDivider(
                       width: 1,
-                      thickness: 1,
-                      color: hairlineColor,
+                      color: colorScheme.outlineVariant,
                     ),
                 ],
               ],
@@ -266,25 +255,16 @@ class const EarningsRecentList({
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: Semantics(
-                header: true,
-                child: Text(
-                  'Recent',
-                  style: textStyles.titleMedium?.copyWith(letterSpacing: -0.2),
-                ),
-              ),
-            ),
-            if (recent.length > 3)
-              TextButton(
-                key: const ValueKey<String>('driver-earnings-toggle-recent'),
-                onPressed: onToggleShowAll,
-                style: AppQuietInteraction.textButtonStyle(colorScheme),
-                child: Text(showAll ? 'Show less' : 'See all'),
-              ),
-          ],
+        AppSectionHeader(
+          'Recent',
+          trailing: recent.length > 3
+              ? TextButton(
+                  key: const ValueKey<String>('driver-earnings-toggle-recent'),
+                  onPressed: onToggleShowAll,
+                  style: AppQuietInteraction.textButtonStyle(colorScheme),
+                  child: Text(showAll ? 'Show less' : 'See all'),
+                )
+              : null,
         ),
         const SizedBox(height: AppSpacing.sm),
         AnimatedSize(
@@ -310,12 +290,7 @@ class const EarningsRecentList({
                   selectedPeriod: selectedPeriod,
                 ),
                 if (index != visible.length - 1)
-                  Divider(
-                    height: 1,
-                    thickness: 1,
-                    indent: 52,
-                    color: colorScheme.outlineVariant.withValues(alpha: 0.65),
-                  ),
+                  const Divider(height: 1, indent: 60),
               ],
             ],
           ),
@@ -347,34 +322,19 @@ class const _EarningsRecentRow({
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          ExcludeSemantics(
-            child: Container(
-              width: 38,
-              height: 38,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                border: Border.all(
-                  color: isNegative
-                      ? colorScheme.error.withValues(alpha: 0.35)
-                      : colorScheme.outlineVariant,
-                ),
-              ),
-              alignment: Alignment.center,
-              child: AppIcon(
-                isNegative ? AppIcons.minus : AppIcons.arrowUpRight,
-                size: 16,
-                color: isNegative ? colorScheme.error : colorScheme.onSurface,
-              ),
-            ),
+          AppIconTile(
+            isNegative ? AppIcons.minus : AppIcons.arrowUpRight,
+            color: isNegative ? colorScheme.onErrorContainer : null,
+            backgroundColor: isNegative ? colorScheme.errorContainer : null,
           ),
-          const SizedBox(width: 14),
+          const SizedBox(width: AppSpacing.lg),
           Expanded(
             child: LayoutBuilder(
               builder: (context, constraints) {
                 final amount = Text(
                   '${day.amount > 0 ? '+' : ''}${formatPesoAmount(day.amount)}',
-                  style: textStyles.titleSmall?.tabular.copyWith(
-                    fontSize: 15,
+                  style: textStyles.bodyLarge?.tabular.copyWith(
+                    fontWeight: AppFontWeight.strong,
                     color: isNegative
                         ? colorScheme.error
                         : colorScheme.onSurface,
@@ -385,8 +345,8 @@ class const _EarningsRecentRow({
                   children: [
                     Text(
                       dateTitle,
-                      style: textStyles.titleSmall?.tabular.copyWith(
-                        fontSize: 15,
+                      style: textStyles.bodyLarge?.tabular.copyWith(
+                        fontWeight: AppFontWeight.strong,
                         color: colorScheme.onSurface,
                       ),
                     ),
