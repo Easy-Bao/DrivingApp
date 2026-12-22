@@ -42,15 +42,8 @@ class MapPinSavedPlaceSearchBar extends StatelessWidget {
             AppMapBackButton(onPressed: onBack),
             const SizedBox(width: AppSpacing.sm),
             Expanded(
-              child: Material(
-                color: colors.surface,
-                elevation: 2,
-                shadowColor: AppPalette.keyShadow,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(AppRadius.pill),
-                  side: BorderSide(color: colors.outlineVariant),
-                ),
-                clipBehavior: Clip.antiAlias,
+              child: _FloatingSurface(
+                radius: AppRadius.pill,
                 child: SizedBox(
                   height: 52,
                   child: Row(
@@ -126,16 +119,9 @@ class MapPinSavedPlaceSearchBar extends StatelessWidget {
         ),
         if (showResults) ...[
           const SizedBox(height: AppSpacing.sm),
-          Material(
+          _FloatingSurface(
             key: const ValueKey<String>('map-pin-saved-place-results'),
-            color: colors.surface,
-            elevation: 4,
-            shadowColor: AppPalette.keyShadow,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(AppRadius.lg),
-              side: BorderSide(color: colors.outlineVariant),
-            ),
-            clipBehavior: Clip.antiAlias,
+            radius: AppRadius.lg,
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxHeight: 240),
               child: _buildResultsBody(context),
@@ -200,12 +186,7 @@ class MapPinSavedPlaceSearchBar extends StatelessWidget {
       shrinkWrap: true,
       padding: EdgeInsets.zero,
       itemCount: results.length,
-      separatorBuilder: (_, _) => Divider(
-        height: 1,
-        thickness: 1,
-        indent: 56,
-        color: colors.outlineVariant.withValues(alpha: 0.65),
-      ),
+      separatorBuilder: (_, _) => const Divider(height: 1, indent: 72),
       itemBuilder: (context, index) {
         final place = results[index];
         final title = place.displayName.trim().isNotEmpty
@@ -229,22 +210,7 @@ class MapPinSavedPlaceSearchBar extends StatelessWidget {
             ),
             child: Row(
               children: [
-                ExcludeSemantics(
-                  child: Container(
-                    width: 32,
-                    height: 32,
-                    decoration: BoxDecoration(
-                      color: colors.surfaceContainerHighest,
-                      shape: BoxShape.circle,
-                    ),
-                    alignment: Alignment.center,
-                    child: AppIcon(
-                      AppIcons.pin,
-                      size: 15,
-                      color: colors.onSurfaceVariant,
-                    ),
-                  ),
-                ),
+                const AppIconTile(AppIcons.pin),
                 const SizedBox(width: AppSpacing.md),
                 Expanded(
                   child: Column(
@@ -255,8 +221,9 @@ class MapPinSavedPlaceSearchBar extends StatelessWidget {
                         title,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: textStyles.titleSmall?.copyWith(
+                        style: textStyles.bodyLarge?.copyWith(
                           color: colors.onSurface,
+                          fontWeight: AppFontWeight.strong,
                         ),
                       ),
                       if (subtitle.isNotEmpty && subtitle != title) ...[
@@ -278,6 +245,43 @@ class MapPinSavedPlaceSearchBar extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+}
+
+class const _FloatingSurface({
+  super.key,
+  required this.radius,
+  required this.child,
+}) extends StatelessWidget {
+  final double radius;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final borderRadius = BorderRadius.circular(radius);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: borderRadius,
+        boxShadow: const [
+          BoxShadow(
+            color: AppPalette.keyShadow,
+            blurRadius: 3,
+            offset: Offset(0, 1),
+          ),
+          BoxShadow(
+            color: AppPalette.ambientShadow,
+            blurRadius: 12,
+            offset: Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Material(
+        color: context.colorScheme.surface,
+        borderRadius: borderRadius,
+        clipBehavior: Clip.antiAlias,
+        child: child,
+      ),
     );
   }
 }

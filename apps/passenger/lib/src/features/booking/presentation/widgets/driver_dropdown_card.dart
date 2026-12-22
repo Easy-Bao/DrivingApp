@@ -284,6 +284,11 @@ class _DriverDropdownCardState()
     super.dispose();
   }
 
+  String get _vehicleSummary => [
+    widget.driver.vehicleType.trim(),
+    widget.driver.plateNumber.trim(),
+  ].where((value) => value.isNotEmpty).join(' · ');
+
   @override
   Widget build(BuildContext context) {
     final colors = context.colorScheme;
@@ -305,12 +310,16 @@ class _DriverDropdownCardState()
               decoration: BoxDecoration(
                 color: colors.surfaceContainerLowest,
                 borderRadius: BorderRadius.circular(AppRadius.sheet),
-                border: Border.all(color: colors.outlineVariant),
-                boxShadow: [
+                boxShadow: const [
                   BoxShadow(
-                    color: colors.shadow.withValues(alpha: 0.06),
-                    blurRadius: 16.0,
-                    offset: const Offset(0, 4),
+                    color: AppPalette.keyShadow,
+                    blurRadius: 6,
+                    offset: Offset(0, 2),
+                  ),
+                  BoxShadow(
+                    color: AppPalette.ambientShadow,
+                    blurRadius: 20,
+                    offset: Offset(0, 6),
                   ),
                 ],
               ),
@@ -371,25 +380,17 @@ class _DriverDropdownCardState()
                                 crossAxisAlignment: CrossAxisAlignment.center,
                                 children: [
                                   Container(
-                                    width: 44.0,
-                                    height: 44.0,
+                                    width: 48.0,
+                                    height: 48.0,
                                     decoration: BoxDecoration(
-                                      color: colors.surfaceContainerLowest,
+                                      color: colors.surfaceContainerHighest,
                                       shape: BoxShape.circle,
-                                      border: Border.all(
-                                        color: widget.isNearestDriver
-                                            ? colors.onSurface
-                                            : colors.outlineVariant,
-                                        width: widget.isNearestDriver
-                                            ? 1.5
-                                            : 1.0,
-                                      ),
                                     ),
                                     alignment: Alignment.center,
                                     child: AppIcon(
                                       AppIcons.account,
                                       color: colors.onSurface,
-                                      size: 20.0,
+                                      size: 24.0,
                                     ),
                                   ),
                                   const SizedBox(width: AppSpacing.md),
@@ -421,16 +422,11 @@ class _DriverDropdownCardState()
                                                       vertical: 2.0,
                                                     ),
                                                 decoration: BoxDecoration(
-                                                  color: colors
-                                                      .surfaceContainerLowest,
+                                                  color: AppPalette.amber,
                                                   borderRadius:
                                                       BorderRadius.circular(
-                                                        AppRadius.pill,
+                                                        AppRadius.sm,
                                                       ),
-                                                  border: Border.all(
-                                                    color:
-                                                        colors.outlineVariant,
-                                                  ),
                                                 ),
                                                 child: Text(
                                                   'Top match',
@@ -438,26 +434,24 @@ class _DriverDropdownCardState()
                                                       .textStyles
                                                       .labelSmall
                                                       ?.copyWith(
-                                                        color: colors.onSurface,
+                                                        color:
+                                                            AppPalette.obsidian,
                                                       ),
                                                 ),
                                               ),
                                             ],
                                           ],
                                         ),
-                                        const SizedBox(height: 6.0),
-                                        Wrap(
-                                          spacing: 6,
-                                          runSpacing: 4,
-                                          children: [
-                                            _DriverVehicleBadge(
-                                              driver: widget.driver,
-                                            ),
-                                            _DriverLicensePlateBadge(
-                                              plateNumber:
-                                                  widget.driver.plateNumber,
-                                            ),
-                                          ],
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          _vehicleSummary,
+                                          style: context
+                                              .textStyles
+                                              .bodyMedium
+                                              ?.tabular
+                                              .copyWith(
+                                                color: colors.onSurfaceVariant,
+                                              ),
                                         ),
                                       ],
                                     ),
@@ -479,117 +473,43 @@ class _DriverDropdownCardState()
                               const SizedBox(height: AppSpacing.md),
                               Row(
                                 children: [
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 10.0,
-                                      vertical: 5.0,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: colors.surfaceContainerLowest,
-                                      borderRadius: BorderRadius.circular(
-                                        AppRadius.pill,
-                                      ),
-                                      border: Border.all(
-                                        color: widget.driver.hasPassengerOnboard
-                                            ? context.semanticColors.warning
-                                                  .withValues(alpha: 0.5)
-                                            : context.semanticColors.success
-                                                  .withValues(alpha: 0.45),
-                                      ),
-                                    ),
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        AppIcon(
-                                          widget.driver.hasPassengerOnboard
-                                              ? AppIcons.users
-                                              : AppIcons.accountCheck,
-                                          size: 13.0,
-                                          color:
-                                              widget.driver.hasPassengerOnboard
-                                              ? context.semanticColors.warning
-                                              : context.semanticColors.success,
-                                        ),
-                                        const SizedBox(width: 6.0),
-                                        Text(
-                                          widget.driver.hasPassengerOnboard
-                                              ? 'On a trip'
-                                              : 'Available',
-                                          style: context.textStyles.labelSmall
-                                              ?.copyWith(
-                                                color:
-                                                    widget
-                                                        .driver
-                                                        .hasPassengerOnboard
-                                                    ? context
-                                                          .semanticColors
-                                                          .warning
-                                                    : context
-                                                          .semanticColors
-                                                          .success,
-                                              ),
-                                        ),
-                                      ],
-                                    ),
+                                  _AvailabilityLabel(
+                                    isOnTrip: widget.driver.hasPassengerOnboard,
                                   ),
                                   const Spacer(),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 10,
-                                      vertical: 5,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: colors.surfaceContainerLowest,
-                                      borderRadius: BorderRadius.circular(
-                                        AppRadius.pill,
+                                  Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      AppIcon(
+                                        AppIcons.starFilled,
+                                        color: context.semanticColors.rating,
+                                        size: 16.0,
                                       ),
-                                      border: Border.all(
-                                        color: colors.outlineVariant,
+                                      const SizedBox(width: 4.0),
+                                      Text(
+                                        widget.driver.rating.toStringAsFixed(1),
+                                        style: context
+                                            .textStyles
+                                            .labelSmall
+                                            ?.tabular
+                                            .copyWith(color: colors.onSurface),
                                       ),
-                                    ),
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        AppIcon(
-                                          AppIcons.starFilled,
-                                          color: context.semanticColors.rating,
-                                          size: 14.0,
-                                        ),
-                                        const SizedBox(width: 4.0),
-                                        Text(
-                                          widget.driver.rating.toStringAsFixed(
-                                            1,
-                                          ),
-                                          style: context
-                                              .textStyles
-                                              .labelSmall
-                                              ?.tabular
-                                              .copyWith(
-                                                color: colors.onSurface,
-                                              ),
-                                        ),
-                                        const SizedBox(width: 5.0),
-                                        _buildReviewCountLabel(),
-                                      ],
-                                    ),
+                                      const SizedBox(width: 5.0),
+                                      _buildReviewCountLabel(),
+                                    ],
                                   ),
                                 ],
                               ),
-                              Padding(
-                                padding: const EdgeInsets.symmetric(
+                              const Padding(
+                                padding: EdgeInsets.symmetric(
                                   vertical: AppSpacing.md,
                                 ),
-                                child: Divider(
-                                  height: 1,
-                                  color: colors.outlineVariant.withValues(
-                                    alpha: 0.7,
-                                  ),
-                                ),
+                                child: Divider(height: 1),
                               ),
                               Text(
                                 'Recent feedback',
-                                style: context.textStyles.labelSmall?.copyWith(
-                                  color: colors.onSurfaceVariant,
+                                style: context.textStyles.titleSmall?.copyWith(
+                                  color: colors.onSurface,
                                 ),
                               ),
                               const SizedBox(height: 6),
@@ -645,76 +565,45 @@ class _DriverDropdownCardState()
   }
 }
 
-class const _DriverVehicleBadge({required this.driver})
+class const _AvailabilityLabel({required this.isOnTrip})
     extends StatelessWidget {
-  final Driver driver;
-
-  IconData get _icon {
-    final vehicleType = driver.vehicleType.toLowerCase();
-    if (vehicleType.contains('tricycle') || vehicleType.contains('tuk')) {
-      return AppIcons.tuktuk;
-    }
-    if (vehicleType.contains('suv') || vehicleType.contains('sedan')) {
-      return AppIcons.carFront;
-    }
-    return AppIcons.car;
-  }
+  final bool isOnTrip;
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colorScheme;
-    final label = driver.vehicleType.trim().isEmpty
-        ? 'Vehicle'
-        : driver.vehicleType.trim();
+    final semantic = context.semanticColors;
+    final (background, foreground, icon, label) = isOnTrip
+        ? (
+            semantic.warningContainer,
+            semantic.onWarningContainer,
+            AppIcons.users,
+            'On a trip',
+          )
+        : (
+            semantic.successContainer,
+            semantic.onSuccessContainer,
+            AppIcons.accountCheck,
+            'Available',
+          );
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.sm,
+        vertical: AppSpacing.xs,
+      ),
       decoration: BoxDecoration(
-        color: colors.surfaceContainerLowest,
-        borderRadius: BorderRadius.circular(AppRadius.pill),
-        border: Border.all(color: colors.outlineVariant),
+        color: background,
+        borderRadius: BorderRadius.circular(AppRadius.sm),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          AppIcon(_icon, size: 13, color: colors.onSurfaceVariant),
-          const SizedBox(width: 5),
+          AppIcon(icon, size: 14, color: foreground),
+          const SizedBox(width: 6),
           Text(
             label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: context.textStyles.labelSmall?.copyWith(
-              color: colors.onSurface,
-            ),
+            style: context.textStyles.labelMedium?.copyWith(color: foreground),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class const _DriverLicensePlateBadge({required this.plateNumber})
-    extends StatelessWidget {
-  final String plateNumber;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colorScheme;
-    final label = plateNumber.trim().isEmpty ? '—' : plateNumber.trim();
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-      decoration: BoxDecoration(
-        color: colors.surfaceContainerLowest,
-        borderRadius: BorderRadius.circular(AppRadius.pill),
-        border: Border.all(color: colors.outlineVariant),
-      ),
-      child: Text(
-        label,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: context.textStyles.labelSmall?.tabular.copyWith(
-          color: colors.onSurface,
-          letterSpacing: 0.5,
-        ),
       ),
     );
   }

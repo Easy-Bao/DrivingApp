@@ -92,7 +92,7 @@ class const MapPinBottomSheet({
                   key: const ValueKey<String>('map-pin-address'),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: textStyles.titleMedium?.copyWith(
+                  style: textStyles.titleLarge?.copyWith(
                     color: isGeocoding
                         ? colors.onSurfaceVariant
                         : colors.onSurface,
@@ -154,34 +154,49 @@ class const _LocateButton({required this.isLocating, required this.onPressed})
         label: 'Use my current location',
         onTap: isLocating ? null : onPressed,
         excludeSemantics: true,
-        child: Material(
-          key: const ValueKey<String>('map-pin-locate'),
-          color: colors.surface,
-          shape: CircleBorder(side: BorderSide(color: colors.outlineVariant)),
-          elevation: 2,
-          shadowColor: AppPalette.keyShadow,
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: isLocating ? null : onPressed,
-            enableFeedback: false,
-            splashFactory: NoSplash.splashFactory,
-            overlayColor: AppQuietInteraction.focusOverlay(colors.primary),
-            child: SizedBox.square(
-              dimension: AppSize.minimumTouchTarget,
-              child: Center(
-                child: isLocating
-                    ? SizedBox.square(
-                        dimension: 18,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
+        child: DecoratedBox(
+          decoration: const BoxDecoration(
+            shape: BoxShape.circle,
+            boxShadow: [
+              BoxShadow(
+                color: AppPalette.keyShadow,
+                blurRadius: 3,
+                offset: Offset(0, 1),
+              ),
+              BoxShadow(
+                color: AppPalette.ambientShadow,
+                blurRadius: 12,
+                offset: Offset(0, 4),
+              ),
+            ],
+          ),
+          child: Material(
+            key: const ValueKey<String>('map-pin-locate'),
+            color: colors.surface,
+            shape: const CircleBorder(),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: isLocating ? null : onPressed,
+              enableFeedback: false,
+              splashFactory: NoSplash.splashFactory,
+              overlayColor: AppQuietInteraction.focusOverlay(colors.primary),
+              child: SizedBox.square(
+                dimension: AppSize.minimumTouchTarget,
+                child: Center(
+                  child: isLocating
+                      ? SizedBox.square(
+                          dimension: 18,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: colors.onSurface,
+                          ),
+                        )
+                      : AppIcon(
+                          AppIcons.locate,
+                          size: 20,
                           color: colors.onSurface,
                         ),
-                      )
-                    : AppIcon(
-                        AppIcons.locate,
-                        size: 20,
-                        color: colors.onSurface,
-                      ),
+                ),
               ),
             ),
           ),

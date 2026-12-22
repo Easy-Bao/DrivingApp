@@ -131,7 +131,7 @@ class const _NearbyDriverSelectionChip({
   @override
   Widget build(BuildContext context) {
     final scheme = context.colorScheme;
-    final radius = BorderRadius.circular(AppRadius.pill);
+    final radius = BorderRadius.circular(AppRadius.md);
     final foregroundColor = isSelected ? scheme.onPrimary : scheme.onSurface;
     final distance = DistanceFormatter.fromKilometers(driver.distanceKm);
 
@@ -140,79 +140,90 @@ class const _NearbyDriverSelectionChip({
       selected: isSelected,
       label:
           '${driver.displayName}, ${driver.vehicleType}, rating ${driver.rating.toStringAsFixed(1)}, $distance away',
-      child: Material(
-        color: isSelected ? scheme.primary : scheme.surfaceContainerLowest,
-        elevation: isSelected ? 1 : 0,
-        shadowColor: scheme.shadow.withValues(alpha: 0.12),
-        borderRadius: radius,
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
           borderRadius: radius,
-          enableFeedback: false,
-          splashFactory: NoSplash.splashFactory,
-          overlayColor: AppQuietInteraction.focusOverlay(
-            isSelected ? scheme.onPrimary : scheme.primary,
-            alpha: isSelected ? 0.16 : 0.12,
-          ),
-          child: Container(
-            constraints: const BoxConstraints(
-              minHeight: AppSize.minimumTouchTarget,
+          boxShadow: const [
+            BoxShadow(
+              color: AppPalette.keyShadow,
+              blurRadius: 3,
+              offset: Offset(0, 1),
             ),
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-            decoration: BoxDecoration(
-              border: Border.all(
-                color: isSelected ? scheme.primary : scheme.outlineVariant,
+            BoxShadow(
+              color: AppPalette.ambientShadow,
+              blurRadius: 12,
+              offset: Offset(0, 4),
+            ),
+          ],
+        ),
+        child: Material(
+          color: isSelected ? scheme.primary : scheme.surfaceContainerLowest,
+          borderRadius: radius,
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: radius,
+            enableFeedback: false,
+            splashFactory: NoSplash.splashFactory,
+            overlayColor: AppQuietInteraction.focusOverlay(
+              isSelected ? scheme.onPrimary : scheme.primary,
+              alpha: isSelected ? 0.16 : 0.12,
+            ),
+            child: Container(
+              constraints: const BoxConstraints(
+                minHeight: AppSize.minimumTouchTarget,
               ),
-              borderRadius: radius,
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                AppIcon(_vehicleIcon, size: 17, color: foregroundColor),
-                const SizedBox(width: AppSpacing.sm),
-                Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      driver.displayName,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: context.textStyles.labelMedium?.copyWith(
-                        color: foregroundColor,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  AppIcon(_vehicleIcon, size: 20, color: foregroundColor),
+                  const SizedBox(width: AppSpacing.sm),
+                  Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        driver.displayName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: context.textStyles.labelMedium?.copyWith(
+                          color: foregroundColor,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 1),
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        AppIcon(
-                          AppIcons.starFilled,
-                          size: 13,
-                          color: isSelected
-                              ? scheme.onPrimary
-                              : context.semanticColors.rating,
-                        ),
-                        const SizedBox(width: 3),
-                        Text(
-                          driver.rating.toStringAsFixed(1),
-                          style: context.textStyles.labelSmall?.tabular
-                              .copyWith(color: foregroundColor),
-                        ),
-                        const SizedBox(width: 7),
-                        Text(
-                          distance,
-                          style: context.textStyles.labelSmall?.tabular
-                              .copyWith(
-                                color: foregroundColor.withValues(alpha: 0.78),
-                              ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ],
+                      const SizedBox(height: 1),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          AppIcon(
+                            AppIcons.starFilled,
+                            size: 13,
+                            color: isSelected
+                                ? scheme.onPrimary
+                                : context.semanticColors.rating,
+                          ),
+                          const SizedBox(width: 3),
+                          Text(
+                            driver.rating.toStringAsFixed(1),
+                            style: context.textStyles.labelSmall?.tabular
+                                .copyWith(color: foregroundColor),
+                          ),
+                          const SizedBox(width: 7),
+                          Text(
+                            distance,
+                            style: context.textStyles.labelSmall?.tabular
+                                .copyWith(
+                                  color: foregroundColor.withValues(
+                                    alpha: 0.78,
+                                  ),
+                                ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
           ),
         ),

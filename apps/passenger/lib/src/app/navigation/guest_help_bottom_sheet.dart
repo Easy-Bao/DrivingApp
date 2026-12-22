@@ -119,11 +119,10 @@ class const GuestHelpBottomSheet({super.key}) extends StatelessWidget {
             const SizedBox(height: AppSpacing.lg),
             Container(
               key: const ValueKey<String>('guest-help-emergency-notice'),
-              padding: const EdgeInsets.all(AppSpacing.md),
+              padding: const EdgeInsets.all(AppSpacing.lg),
               decoration: BoxDecoration(
-                color: colors.surface,
-                borderRadius: BorderRadius.circular(AppRadius.md),
-                border: Border.all(color: colors.outlineVariant),
+                color: colors.surfaceContainerHighest,
+                borderRadius: BorderRadius.circular(AppRadius.lg),
               ),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
