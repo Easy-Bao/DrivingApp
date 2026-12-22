@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { toAnnouncementDraft, toAnnouncementRecord } from '@/features/announcements'
+import {
+  toAnnouncementRecord,
+  validateAnnouncementDraft,
+} from '@/features/announcements/domain/announcements'
 
 describe('features/announcements rules', () => {
   const valid = {
@@ -10,7 +13,7 @@ describe('features/announcements rules', () => {
 
   it('tidies a valid draft the way the server does', () => {
     expect(
-      toAnnouncementDraft({
+      validateAnnouncementDraft({
         ...valid,
         title: '  Pilot   starts Monday ',
         body: '\n Update the app. \n',
@@ -26,22 +29,21 @@ describe('features/announcements rules', () => {
       [{ body: '  ' }, 'Write a message.'],
       [{ body: 'a'.repeat(501) }, '500 characters or fewer'],
     ] as const) {
-      const result = toAnnouncementDraft({ ...valid, ...input } as never)
+      const result = validateAnnouncementDraft({ ...valid, ...input } as never)
       expect(result.ok).toBe(false)
       expect(result.ok ? '' : result.error).toContain(error)
     }
-    expect(toAnnouncementDraft({ ...valid, title: 'é'.repeat(80) }).ok).toBe(true)
+    expect(validateAnnouncementDraft({ ...valid, title: 'é'.repeat(80) }).ok).toBe(true)
   })
 
   it('treats the same characters as spaces as the server does', () => {
-    // Go's unicode.IsSpace counts U+0085 but not U+FEFF; JavaScript's \s is the other way round.
-    expect(toAnnouncementDraft({ ...valid, title: '\u0085' }).ok).toBe(false)
-    expect(toAnnouncementDraft({ ...valid, title: 'A\u0085\u0085B' })).toMatchObject({
+    expect(validateAnnouncementDraft({ ...valid, title: '\u0085' }).ok).toBe(false)
+    expect(validateAnnouncementDraft({ ...valid, title: 'A\u0085\u0085B' })).toMatchObject({
       ok: true,
       draft: { title: 'A B' },
     })
-    expect(toAnnouncementDraft({ ...valid, title: '\ufeff' }).ok).toBe(true)
-    expect(toAnnouncementDraft({ ...valid, body: '\u0085x\u0085' })).toMatchObject({
+    expect(validateAnnouncementDraft({ ...valid, title: '\ufeff' }).ok).toBe(true)
+    expect(validateAnnouncementDraft({ ...valid, body: '\u0085x\u0085' })).toMatchObject({
       ok: true,
       draft: { body: 'x' },
     })

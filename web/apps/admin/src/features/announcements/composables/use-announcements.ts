@@ -3,10 +3,11 @@ import { HttpClientError } from '@/core/http/http-client'
 import {
   fetchAnnouncements,
   sendAnnouncement,
+  type AnnouncementPayload,
 } from '@/features/announcements/data/announcements-api'
 import {
-  toAnnouncementDraft,
   toAnnouncementRecord,
+  validateAnnouncementDraft,
 } from '@/features/announcements/domain/announcements'
 import type { AnnouncementDraft, AnnouncementRecord } from '@/features/announcements/types'
 import { actionFailure, describeError, useSharedLiveResource, type ActionResult } from '@/shared'
@@ -21,19 +22,23 @@ export function useAnnouncements() {
   const announcements = computed<AnnouncementRecord[]>(() =>
     (resource.data.value?.items ?? []).map(toAnnouncementRecord),
   )
-  let pendingSend: { draft: string; key: string } | undefined
+  let pendingSend: { fingerprint: string; key: string } | undefined
+
+  function idempotencyKeyFor(draft: AnnouncementDraft): string {
+    const fingerprint = JSON.stringify(draft)
+    if (pendingSend?.fingerprint !== fingerprint) {
+      pendingSend = { fingerprint, key: crypto.randomUUID() }
+    }
+    return pendingSend.key
+  }
 
   async function send(input: AnnouncementDraft): Promise<ActionResult<{ message: string }>> {
-    const checked = toAnnouncementDraft(input)
+    const checked = validateAnnouncementDraft(input)
     if (!checked.ok) return actionFailure(checked.error)
-    let count: number
+    let sent: AnnouncementPayload
     try {
-      const draft = JSON.stringify(checked.draft)
-      if (pendingSend?.draft !== draft) pendingSend = { draft, key: crypto.randomUUID() }
-      count = (await sendAnnouncement(checked.draft, pendingSend.key)).recipient_count
-      pendingSend = undefined
+      sent = await sendAnnouncement(checked.draft, idempotencyKeyFor(checked.draft))
     } catch (cause) {
-      // A lost reply can hide a send that went through, and a resend would notify everyone twice.
       await resource.refresh()
       return actionFailure(
         cause instanceof HttpClientError
@@ -41,7 +46,9 @@ export function useAnnouncements() {
           : UNCONFIRMED_SEND,
       )
     }
+    pendingSend = undefined
     await resource.refresh()
+    const count = sent.recipient_count
     return {
       ok: true,
       message: `Added to ${count} ${count === 1 ? 'inbox' : 'inboxes'}.`,

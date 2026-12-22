@@ -10,18 +10,17 @@ import {
   formatTimestamp,
   useToast,
 } from '@/shared'
+import { useAnnouncements, type AnnouncementDraft } from '@/features/announcements'
 import {
   ANNOUNCEMENT_AUDIENCES,
   MAX_ANNOUNCEMENT_BODY_LENGTH,
   MAX_ANNOUNCEMENT_TITLE_LENGTH,
   audienceRecipients,
-  tidyBody,
-  tidyTitle,
   characterCount,
-  toAnnouncementDraft,
-  useAnnouncements,
-  type AnnouncementDraft,
-} from '@/features/announcements'
+  normalizeAnnouncementBody,
+  normalizeAnnouncementTitle,
+  validateAnnouncementDraft,
+} from '@/features/announcements/domain/announcements'
 
 const { announcements, loaded, loading, error, refresh, send } = useAnnouncements()
 const { message: toastMessage, tone: toastTone, showToast, dismissToast } = useToast('info')
@@ -32,12 +31,16 @@ const formError = ref('')
 const confirming = ref(false)
 const sending = ref(false)
 
-const titleLength = computed(() => characterCount(tidyTitle(draft.value.title)))
-const bodyLength = computed(() => characterCount(tidyBody(draft.value.body)))
+const titleLength = computed(() => characterCount(normalizeAnnouncementTitle(draft.value.title)))
+const bodyLength = computed(() => characterCount(normalizeAnnouncementBody(draft.value.body)))
+const confirmDescription = computed(
+  () =>
+    `“${normalizeAnnouncementTitle(draft.value.title)}” goes to the app inbox of ${audienceRecipients(draft.value.audience)}. It can't be taken back.`,
+)
 
 function reviewBeforeSending() {
   formError.value = ''
-  const checked = toAnnouncementDraft(draft.value)
+  const checked = validateAnnouncementDraft(draft.value)
   if (!checked.ok) {
     formError.value = checked.error
     return
@@ -50,12 +53,11 @@ async function confirmSend() {
   sending.value = true
   try {
     const result = await send(draft.value)
+    confirming.value = false
     if (!result.ok) {
-      confirming.value = false
       formError.value = result.error
       return
     }
-    confirming.value = false
     draft.value = emptyDraft()
     showToast(result.message, 'success')
   } finally {
@@ -215,7 +217,7 @@ async function confirmSend() {
       :submitting="sending"
       :close-on-confirm="false"
       title="Send Announcement"
-      :description="`“${tidyTitle(draft.title)}” goes to the app inbox of ${audienceRecipients(draft.audience)}. It can't be taken back.`"
+      :description="confirmDescription"
       tone="amber"
       confirm-label="Send Now"
       submitting-label="Sending…"

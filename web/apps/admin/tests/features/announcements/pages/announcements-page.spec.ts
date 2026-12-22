@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import AnnouncementsPage from '@/features/announcements/pages/AnnouncementsPage.vue'
-import type { AnnouncementPayload } from '@/features/announcements'
+import type { AnnouncementPayload } from '@/features/announcements/data/announcements-api'
 
 function installFakeAnnouncementsServer(recipients: number) {
   const sent: AnnouncementPayload[] = []
