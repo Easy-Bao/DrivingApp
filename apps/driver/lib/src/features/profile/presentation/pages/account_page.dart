@@ -160,7 +160,7 @@ class _AccountPageState extends State<AccountPage> {
                             ),
                             const SizedBox(height: AppSpacing.xxl),
                             AppSettingsSection(
-                              label: 'Account',
+                              label: 'Alerts and security',
                               children: [
                                 AppSettingsNavigationTile(
                                   icon: AppIcons.bell,

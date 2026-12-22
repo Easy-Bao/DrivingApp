@@ -174,7 +174,7 @@ void main() {
     );
 
     final header = tester.widget<Text>(find.text('Activity'));
-    expect(header.style?.fontSize, 32);
+    expect(header.style?.fontSize, 28);
     expect(
       tester
           .getSize(

@@ -400,7 +400,6 @@ class _ProfileInfoPageState extends State<ProfileInfoPage> {
                   color: colorScheme.onSurface,
                 ),
               ),
-              centerTitle: true,
               bottom: PreferredSize(
                 preferredSize: const Size.fromHeight(1),
                 child: Divider(
@@ -513,7 +512,7 @@ class _ProfileInfoPageState extends State<ProfileInfoPage> {
           onPickPhoto: loading ? () {} : () => unawaited(_openPhotoActions()),
         ),
         const SizedBox(height: AppSpacing.xxxl),
-        const ProfileInfoSectionHeader(title: 'Profile'),
+        const AppSectionHeader('Profile'),
         const SizedBox(height: AppSpacing.sm),
         ProfileInfoEditableCard(
           nameController: loading ? _loadingNameController : _nameController,
@@ -528,7 +527,7 @@ class _ProfileInfoPageState extends State<ProfileInfoPage> {
           },
         ),
         const SizedBox(height: AppSpacing.xxl),
-        const ProfileInfoSectionHeader(title: 'Contact'),
+        const AppSectionHeader('Contact'),
         const SizedBox(height: AppSpacing.sm),
         ProfileInfoContactCard(
           phone: loading ? '09170000000' : _phone,

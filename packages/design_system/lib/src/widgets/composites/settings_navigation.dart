@@ -5,6 +5,7 @@ import 'package:design_system/src/tokens/radius.dart';
 import 'package:design_system/src/tokens/size.dart';
 import 'package:design_system/src/tokens/spacing.dart';
 import 'package:design_system/src/widgets/iconography/app_icon.dart';
+import 'package:design_system/src/widgets/layout/section_header.dart';
 import 'package:material_ui/material_ui.dart';
 
 class const AppSettingsSection({
@@ -20,33 +21,9 @@ class const AppSettingsSection({
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Semantics(
-          header: true,
-          child: Text(
-            label.toUpperCase(),
-            style: Theme.of(context).textTheme.labelSmall?.copyWith(
-              color: context.colorScheme.onSurfaceVariant,
-              letterSpacing: 0.9,
-            ),
-          ),
-        ),
+        AppSectionHeader(label),
         const SizedBox(height: AppSpacing.xs),
-        Column(
-          children: [
-            for (var index = 0; index < children.length; index++) ...[
-              children[index],
-              if (index != children.length - 1)
-                Divider(
-                  height: 1,
-                  thickness: 1,
-                  indent: 52,
-                  color: context.colorScheme.outlineVariant.withValues(
-                    alpha: 0.65,
-                  ),
-                ),
-            ],
-          ],
-        ),
+        ...children,
       ],
     );
   }
@@ -84,30 +61,17 @@ class const AppSettingsNavigationTile({
         overlayColor: AppQuietInteraction.focusOverlay(colorScheme.primary),
         borderRadius: BorderRadius.circular(AppRadius.md),
         child: ConstrainedBox(
-          constraints: BoxConstraints(
-            minHeight: AppSize.minimumTouchTarget + (subtitle == null ? 8 : 18),
+          constraints: const BoxConstraints(
+            minHeight: AppSize.minimumTouchTarget + AppSpacing.sm,
           ),
           child: Padding(
-            padding: EdgeInsets.symmetric(vertical: subtitle == null ? 10 : 14),
+            padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
             child: Row(
               children: [
                 ExcludeSemantics(
-                  child: Container(
-                    width: 38,
-                    height: 38,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      border: Border.all(color: colorScheme.outlineVariant),
-                    ),
-                    alignment: Alignment.center,
-                    child: AppIcon(
-                      icon,
-                      size: 17,
-                      color: colorScheme.onSurface,
-                    ),
-                  ),
+                  child: AppIcon(icon, size: 24, color: colorScheme.onSurface),
                 ),
-                const SizedBox(width: 14),
+                const SizedBox(width: AppSpacing.lg),
                 Expanded(
                   child: ExcludeSemantics(
                     child: Column(
@@ -116,9 +80,9 @@ class const AppSettingsNavigationTile({
                       children: [
                         Text(
                           title,
-                          style: textTheme.titleSmall?.copyWith(
-                            fontSize: 15,
+                          style: textTheme.bodyLarge?.copyWith(
                             color: colorScheme.onSurface,
+                            height: 1.3,
                           ),
                         ),
                         if (subtitle != null) ...[

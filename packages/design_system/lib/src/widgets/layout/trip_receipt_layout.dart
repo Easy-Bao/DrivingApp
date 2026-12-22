@@ -1,4 +1,3 @@
-import 'package:design_system/src/theme/typography.dart';
 import 'package:design_system/src/tokens/app_icons.dart';
 import 'package:design_system/src/tokens/layout.dart';
 import 'package:design_system/src/tokens/spacing.dart';
@@ -13,13 +12,14 @@ class TripReceiptLayout extends StatelessWidget {
     this.dateLabel,
   });
 
+  static const _maximumToolbarHeight = 72.0;
+
   final VoidCallback onBack;
   final String? dateLabel;
   final Widget child;
 
   @override
   Widget build(BuildContext context) {
-    const toolbarHeight = 72.0;
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final neutralColors = colors.brightness == Brightness.light
@@ -35,25 +35,15 @@ class TripReceiptLayout extends StatelessWidget {
       child: Scaffold(
         backgroundColor: colors.surface,
         appBar: AppBar(
-          backgroundColor: Colors.transparent,
-          toolbarHeight: toolbarHeight,
+          toolbarHeight: MediaQuery.textScalerOf(context)
+              .scale(kToolbarHeight)
+              .clamp(kToolbarHeight, _maximumToolbarHeight),
           leading: IconButton(
             tooltip: MaterialLocalizations.of(context).backButtonTooltip,
             onPressed: onBack,
             icon: const AppIcon(AppIcons.arrowLeft, size: 20),
           ),
-          centerTitle: true,
-          actions: const [SizedBox(width: kToolbarHeight)],
-          title: Text(
-            dateLabel ?? 'Ride details',
-            textAlign: TextAlign.center,
-            maxLines: 2,
-            style: theme.textTheme.bodyMedium?.tabular.copyWith(
-              color: neutralColors.onSurfaceVariant,
-              height: 1.25,
-              letterSpacing: 0,
-            ),
-          ),
+          title: Text(dateLabel ?? 'Ride details', maxLines: 2),
         ),
         body: SafeArea(
           top: false,

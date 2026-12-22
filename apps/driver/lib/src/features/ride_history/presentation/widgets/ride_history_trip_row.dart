@@ -219,74 +219,28 @@ class const TripHistoryMessageState({
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.colorScheme;
-    final textStyles = context.textStyles;
-
     return RefreshIndicator(
-      color: colorScheme.onSurface,
+      color: context.colorScheme.onSurface,
       onRefresh: onRefresh,
-      child: ListView(
+      child: CustomScrollView(
         physics: const AlwaysScrollableScrollPhysics(
           parent: ClampingScrollPhysics(),
         ),
-        padding: EdgeInsets.fromLTRB(
-          horizontalPadding,
-          84,
-          horizontalPadding,
-          84,
-        ),
-        children: [
-          Center(
-            child: ExcludeSemantics(
-              child: Container(
-                width: 52,
-                height: 52,
-                decoration: BoxDecoration(
-                  color: colorScheme.surfaceContainerLowest,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: colorScheme.outlineVariant),
-                ),
-                alignment: Alignment.center,
-                child: AppIcon(
-                  icon,
-                  size: 20,
-                  color: colorScheme.onSurfaceVariant,
-                ),
+        slivers: [
+          SliverFillRemaining(
+            hasScrollBody: false,
+            child: AppEmptyView(
+              icon: icon,
+              title: title,
+              message: message,
+              actionLabel: actionLabel,
+              onAction: onAction,
+              padding: EdgeInsets.symmetric(
+                horizontal: horizontalPadding,
+                vertical: AppSpacing.xxxl,
               ),
             ),
           ),
-          const SizedBox(height: AppSpacing.lg),
-          Text(
-            title,
-            textAlign: TextAlign.center,
-            style: textStyles.titleMedium?.copyWith(
-              color: colorScheme.onSurface,
-            ),
-          ),
-          const SizedBox(height: AppSpacing.xs + 2),
-          Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 300),
-              child: Text(
-                message,
-                textAlign: TextAlign.center,
-                style: textStyles.bodySmall?.copyWith(
-                  height: 1.45,
-                  color: colorScheme.onSurfaceVariant,
-                ),
-              ),
-            ),
-          ),
-          if (actionLabel case final label? when onAction != null) ...[
-            const SizedBox(height: AppSpacing.lg),
-            Center(
-              child: TextButton(
-                onPressed: onAction,
-                style: AppQuietInteraction.textButtonStyle(colorScheme),
-                child: Text(label),
-              ),
-            ),
-          ],
         ],
       ),
     );

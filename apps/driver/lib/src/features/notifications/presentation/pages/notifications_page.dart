@@ -93,7 +93,13 @@ class const NotificationsPage({super.key, this.now, this.onOpenNotification})
                           : const SizedBox.shrink(),
                     ),
                     if (state.lostItems.isNotEmpty) ...[
-                      const _GroupLabel('Lost items'),
+                      const Padding(
+                        padding: EdgeInsets.only(
+                          top: AppSpacing.lg,
+                          bottom: AppSpacing.md,
+                        ),
+                        child: AppSectionHeader('Lost items'),
+                      ),
                       for (final request in state.lostItems)
                         Padding(
                           padding: const EdgeInsets.only(bottom: AppSpacing.sm),
@@ -140,12 +146,22 @@ class const NotificationsPage({super.key, this.now, this.onOpenNotification})
                     else if (state.hasLoaded &&
                         state.items.isEmpty &&
                         state.lostItems.isEmpty)
-                      const _NotificationsEmpty(),
+                      const AppEmptyView(
+                        icon: AppIcons.bell,
+                        title: 'No notifications yet',
+                        message: 'Document reviews and account updates will show up here.',
+                      ),
                     for (final group in groupNotificationsByDay(
                       state.items,
                       clock,
                     )) ...[
-                      _GroupLabel(group.label),
+                      Padding(
+                        padding: const EdgeInsets.only(
+                          top: AppSpacing.lg,
+                          bottom: AppSpacing.md,
+                        ),
+                        child: AppSectionHeader(group.label),
+                      ),
                       for (final notification in group.items)
                         Padding(
                           padding: const EdgeInsets.only(bottom: AppSpacing.sm),
@@ -270,74 +286,6 @@ class const _UnreadBar({required this.unreadCount, required this.onMarkAllRead})
           child: const Text('Mark all read'),
         ),
       ],
-    );
-  }
-}
-
-class const _GroupLabel(this.label) extends StatelessWidget {
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(top: AppSpacing.md, bottom: AppSpacing.sm),
-      child: Semantics(
-        header: true,
-        child: Text(
-          label,
-          style: context.textStyles.titleSmall?.copyWith(
-            color: context.colorScheme.onSurface,
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class const _NotificationsEmpty() extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = context.colorScheme;
-    final textStyles = context.textStyles;
-    return Padding(
-      padding: const EdgeInsets.only(top: AppSpacing.xxxl),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          ExcludeSemantics(
-            child: Container(
-              width: 52,
-              height: 52,
-              decoration: BoxDecoration(
-                color: colorScheme.surfaceContainerHighest,
-                shape: BoxShape.circle,
-              ),
-              alignment: Alignment.center,
-              child: AppIcon(
-                AppIcons.bell,
-                size: 22,
-                color: colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ),
-          const SizedBox(height: AppSpacing.md),
-          Text(
-            'No notifications yet',
-            textAlign: TextAlign.center,
-            style: textStyles.titleMedium?.copyWith(
-              color: colorScheme.onSurface,
-            ),
-          ),
-          const SizedBox(height: AppSpacing.xs),
-          Text(
-            'Document reviews and account updates will show up here.',
-            textAlign: TextAlign.center,
-            style: textStyles.bodyMedium?.copyWith(
-              color: colorScheme.onSurfaceVariant,
-            ),
-          ),
-        ],
-      ),
     );
   }
 }

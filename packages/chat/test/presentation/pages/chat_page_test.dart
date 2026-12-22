@@ -260,10 +260,14 @@ void main() {
         final emptyLabel = find.text('No messages yet');
         expect(emptyLabel, accessDenied ? findsOneWidget : findsNothing);
         if (accessDenied) {
-          final center = find
-              .ancestor(of: emptyLabel, matching: find.byType(Center))
-              .first;
-          expect(tester.getCenter(emptyLabel), tester.getCenter(center));
+          expect(
+            find.ancestor(of: emptyLabel, matching: find.byType(AppEmptyView)),
+            findsOneWidget,
+          );
+          expect(
+            find.text('Send a message to start the conversation.'),
+            findsNothing,
+          );
         }
         verifyNever(() => repository.fetchRoomMessages(any()));
         expect(tester.takeException(), isNull);

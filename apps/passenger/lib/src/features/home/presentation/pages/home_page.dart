@@ -200,16 +200,7 @@ class _HomePageState extends State<HomePage> {
                                 unawaited(_openNewSavedPlaceFlow()),
                           ),
                           const SizedBox(height: AppSpacing.xxl),
-                          Semantics(
-                            header: true,
-                            child: Text(
-                              'RECENT ACTIVITY',
-                              style: context.textStyles.labelSmall?.copyWith(
-                                color: context.colorScheme.onSurfaceVariant,
-                                letterSpacing: 0.9,
-                              ),
-                            ),
-                          ),
+                          const AppSectionHeader('Recent trips'),
                           const SizedBox(height: AppSpacing.xs),
                           Expanded(
                             child: HomeRecentActivitySection(

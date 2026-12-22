@@ -42,9 +42,8 @@ class const RidePassengerRow({
             width: 42,
             height: 42,
             decoration: BoxDecoration(
-              color: colorScheme.surfaceContainerLowest,
+              color: colorScheme.surfaceContainerHighest,
               shape: BoxShape.circle,
-              border: Border.all(color: colorScheme.outlineVariant),
             ),
             alignment: Alignment.center,
             child: AppIcon(

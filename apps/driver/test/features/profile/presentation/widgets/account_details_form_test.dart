@@ -59,7 +59,7 @@ void main() {
       await tester.scrollUntilVisible(find.text('driver@example.com'), 150);
       expect(find.text('driver@example.com'), findsOneWidget);
       expect(find.byType(TextField), findsNothing);
-      expect(find.text('Save Changes'), findsNothing);
+      expect(find.text('Save changes'), findsNothing);
       await tester.scrollUntilVisible(
         find.text(
           'Your personal details are verified with your account and can’t be edited here.',

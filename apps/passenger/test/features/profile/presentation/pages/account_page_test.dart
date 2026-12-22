@@ -199,9 +199,9 @@ void main() {
 
     expect(find.text('Saved places'), findsOneWidget);
     expect(find.text('Profile and saved places'), findsNothing);
-    expect(find.text('ACCOUNT'), findsNothing);
+    expect(find.text('Account'), findsOneWidget);
     expect(find.text('Settings'), findsNothing);
-    expect(find.text('PREFERENCES'), findsNothing);
+    expect(find.text('Preferences'), findsNothing);
     expect(find.text('About EasyRide'), findsNothing);
     await tester.scrollUntilVisible(
       find.byKey(const ValueKey('passenger-account-logout')),

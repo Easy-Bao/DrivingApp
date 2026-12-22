@@ -28,7 +28,7 @@ class const AppPageHeader({
   @override
   Widget build(BuildContext context) {
     final titleStyle = useLargeTitle
-        ? context.textStyles.displayLarge
+        ? context.textStyles.displaySmall
         : context.textStyles.titleLarge;
 
     return Padding(
@@ -118,12 +118,9 @@ class const AppSecondaryPage({
         toolbarHeight: subtitle == null ? kToolbarHeight : 72,
         title: Column(
           mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              title,
-              style: Theme.of(context).textTheme.titleLarge
-                  ?.copyWith(letterSpacing: -0.2),
-            ),
+            Text(title),
             if (subtitle case final subtitle?) ...[
               const SizedBox(height: 2),
               Text(
@@ -136,7 +133,6 @@ class const AppSecondaryPage({
             ],
           ],
         ),
-        centerTitle: true,
       ),
       body: SafeArea(
         top: false,

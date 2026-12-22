@@ -115,7 +115,11 @@ class const PerformancePage({super.key, this.onBack, this.onRefresh})
                       ),
                     )
                   else
-                    _buildEmptyState(context),
+                    const AppEmptyView(
+                      icon: AppIcons.chartBars,
+                      title: 'No performance data yet',
+                      message: 'Finish trips to see your rating and completion here.',
+                    ),
                 ],
               );
             },
@@ -136,47 +140,5 @@ class const PerformancePage({super.key, this.onBack, this.onRefresh})
         PerformanceRatingBreakdown(stats: stats),
       ],
     ];
-  }
-
-  Widget _buildEmptyState(BuildContext context) {
-    final colorScheme = context.colorScheme;
-    final textStyles = context.textStyles;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: AppSpacing.xxxl),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 320),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              ExcludeSemantics(
-                child: AppIcon(
-                  AppIcons.chartBars,
-                  size: 28,
-                  color: colorScheme.onSurfaceVariant,
-                ),
-              ),
-              const SizedBox(height: AppSpacing.md),
-              Text(
-                'No performance data yet',
-                textAlign: TextAlign.center,
-                style: textStyles.titleMedium?.copyWith(
-                  color: colorScheme.onSurface,
-                ),
-              ),
-              const SizedBox(height: AppSpacing.xs),
-              Text(
-                'Finish trips to see your rating and completion here.',
-                textAlign: TextAlign.center,
-                style: textStyles.bodySmall?.copyWith(
-                  color: colorScheme.onSurfaceVariant,
-                  height: 1.4,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
   }
 }

@@ -65,7 +65,7 @@ void main() {
     expect(find.byType(AppBar), findsNothing);
     expect(find.text('Account'), findsOneWidget);
     expect(find.text('Personal details'), findsNothing);
-    expect(find.text('DRIVING'), findsOneWidget);
+    expect(find.text('Driving'), findsOneWidget);
     expect(find.textContaining('Motorcycle'), findsOneWidget);
     expect(find.textContaining('XYZ-123'), findsOneWidget);
     expect(find.text('Ratings and trip reliability'), findsNothing);
@@ -73,17 +73,20 @@ void main() {
     expect(find.text('Notifications'), findsOneWidget);
     expect(find.text('Documents'), findsOneWidget);
     expect(find.text('License, registration, insurance, ID'), findsNothing);
-    expect(find.text('UPDATES', skipOffstage: false), findsNothing);
+    expect(find.text('Updates', skipOffstage: false), findsNothing);
     expect(find.text('APP SETTINGS'), findsNothing);
-    expect(find.text('DEVICE', skipOffstage: false), findsNothing);
+    expect(find.text('Device', skipOffstage: false), findsNothing);
     expect(find.text('Battery use', skipOffstage: false), findsNothing);
     expect(find.text('Settings'), findsNothing);
     expect(find.text('Location, support, and app details'), findsNothing);
     expect(find.text('About EasyRide'), findsNothing);
-    expect(find.text('ACCOUNT', skipOffstage: false), findsOneWidget);
+    expect(
+      find.text('Alerts and security', skipOffstage: false),
+      findsOneWidget,
+    );
     expect(find.text('Change password', skipOffstage: false), findsOneWidget);
     expect(find.text('Delete account', skipOffstage: false), findsNothing);
-    expect(find.text('HELP AND LEGAL', skipOffstage: false), findsOneWidget);
+    expect(find.text('Help and legal', skipOffstage: false), findsOneWidget);
     expect(find.text('Help and support', skipOffstage: false), findsOneWidget);
     expect(find.text('Terms of Service', skipOffstage: false), findsOneWidget);
     expect(find.text('Privacy Policy', skipOffstage: false), findsOneWidget);

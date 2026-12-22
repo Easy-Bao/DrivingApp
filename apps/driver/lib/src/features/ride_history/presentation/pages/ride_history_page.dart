@@ -159,7 +159,7 @@ class _TripHistoryPageState extends State<TripHistoryPage>
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          const AppPageHeader(title: 'Trip History'),
+                          const AppPageHeader(title: 'Trip history'),
                           const SizedBox(height: AppSpacing.lg),
                           BlocSelector<
                             TripHistoryCubit,
@@ -335,16 +335,7 @@ class _TripHistoryPageState extends State<TripHistoryPage>
                                 : AppSpacing.xl,
                             bottom: AppSpacing.sm,
                           ),
-                          child: Semantics(
-                            header: true,
-                            child: Text(
-                              row.dateLabel.toUpperCase(),
-                              style: context.textStyles.labelSmall?.copyWith(
-                                color: context.colorScheme.onSurfaceVariant,
-                                letterSpacing: 0.9,
-                              ),
-                            ),
-                          ),
+                          child: AppSectionHeader(row.dateLabel),
                         );
                       }
                       final tripRow = TripHistoryRow(

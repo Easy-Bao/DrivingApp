@@ -27,7 +27,7 @@ class AppComponentThemes._() {
           AppSize.controlHeight,
         ),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadius.pill),
+          borderRadius: BorderRadius.circular(AppRadius.md),
         ),
         textStyle: textTheme.labelLarge?.copyWith(fontSize: 15),
       ),
@@ -56,7 +56,7 @@ class AppComponentThemes._() {
           AppSize.controlHeight,
         ),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadius.pill),
+          borderRadius: BorderRadius.circular(AppRadius.md),
         ),
         textStyle: textTheme.labelLarge?.copyWith(fontSize: 15),
       ),
@@ -85,7 +85,7 @@ class AppComponentThemes._() {
           AppSize.controlHeight,
         ),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadius.pill),
+          borderRadius: BorderRadius.circular(AppRadius.md),
         ),
         textStyle: textTheme.labelLarge?.copyWith(fontSize: 15),
       ),
@@ -114,7 +114,7 @@ class AppComponentThemes._() {
   static InputDecorationTheme input(ColorScheme colors, TextTheme textTheme) {
     OutlineInputBorder border(Color color, {double width = 1}) {
       return OutlineInputBorder(
-        borderRadius: BorderRadius.circular(AppRadius.lg),
+        borderRadius: BorderRadius.circular(AppRadius.md),
         borderSide: BorderSide(color: color, width: width),
       );
     }

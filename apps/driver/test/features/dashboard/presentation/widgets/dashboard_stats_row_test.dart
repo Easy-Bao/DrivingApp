@@ -20,7 +20,7 @@ void main() {
     );
 
     expect(find.text("Today's Net Earnings"), findsOneWidget);
-    expect(find.text('Trips Today'), findsOneWidget);
+    expect(find.text('Trips today'), findsOneWidget);
     expect(find.text('Try again'), findsNothing);
   });
 
@@ -171,7 +171,7 @@ void main() {
     );
 
     expect(find.text("Today's Net Earnings"), findsOneWidget);
-    expect(find.text('Trips Today'), findsOneWidget);
+    expect(find.text('Trips today'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

@@ -355,9 +355,8 @@ class _DriverProfileDetailsSheetState extends State<DriverProfileDetailsSheet> {
                 width: 44,
                 height: 44,
                 decoration: BoxDecoration(
-                  color: colors.surfaceContainerLowest,
+                  color: colors.surfaceContainerHighest,
                   shape: BoxShape.circle,
-                  border: Border.all(color: colors.outlineVariant),
                 ),
                 alignment: Alignment.center,
                 child: AppIcon(

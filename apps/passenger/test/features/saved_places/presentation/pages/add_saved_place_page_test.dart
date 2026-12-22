@@ -242,9 +242,11 @@ void main() {
         findsOneWidget,
       );
 
-      await tester.tap(
-        find.byKey(const ValueKey<String>('add-place-clear-name')),
+      final clearName = find.byKey(
+        const ValueKey<String>('add-place-clear-name'),
       );
+      await tester.ensureVisible(clearName);
+      await tester.tap(clearName);
       await tester.pump();
       expect(
         tester

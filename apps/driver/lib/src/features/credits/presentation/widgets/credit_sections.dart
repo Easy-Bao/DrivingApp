@@ -136,30 +136,17 @@ class const CreditSectionTitle(this.text, {super.key, this.trailing})
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.colorScheme;
-    final textStyles = context.textStyles;
-    return Semantics(
-      header: true,
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              text,
-              style: textStyles.titleMedium?.copyWith(
-                letterSpacing: -0.2,
-                color: colorScheme.onSurface,
+    final trailing = this.trailing;
+    return AppSectionHeader(
+      text,
+      trailing: trailing == null
+          ? null
+          : Text(
+              trailing,
+              style: context.textStyles.labelSmall?.tabular.copyWith(
+                color: context.colorScheme.onSurfaceVariant,
               ),
             ),
-          ),
-          if (trailing case final trailingText?)
-            Text(
-              trailingText,
-              style: textStyles.labelSmall?.tabular.copyWith(
-                color: colorScheme.onSurfaceVariant,
-              ),
-            ),
-        ],
-      ),
     );
   }
 }

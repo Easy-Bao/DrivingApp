@@ -314,16 +314,7 @@ class _IncomingRideRequestPageState extends State<IncomingRideRequestPage> {
                                 const SizedBox(height: AppSpacing.xl),
                                 hairline,
                                 const SizedBox(height: AppSpacing.xl),
-                                Semantics(
-                                  header: true,
-                                  child: Text(
-                                    'ROUTE',
-                                    style: textStyles.labelSmall?.copyWith(
-                                      color: colorScheme.onSurfaceVariant,
-                                      letterSpacing: 0.9,
-                                    ),
-                                  ),
-                                ),
+                                const AppSectionHeader('Route'),
                                 const SizedBox(height: AppSpacing.md),
                                 CompactRouteTimeline(
                                   pickup:

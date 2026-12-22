@@ -52,7 +52,7 @@ class DashboardStatsRow extends StatelessWidget {
               Expanded(
                 child: _buildStatCard(
                   context,
-                  label: 'Trips Today',
+                  label: 'Trips today',
                   value: hasError && !hasExistingStats
                       ? '—'
                       : '$completedTrips',
@@ -154,10 +154,7 @@ class DashboardStatsRow extends StatelessWidget {
                 child: Container(
                   width: 28,
                   height: 28,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    border: Border.all(color: colorScheme.outlineVariant),
-                  ),
+                  decoration: const BoxDecoration(shape: BoxShape.circle),
                   alignment: Alignment.center,
                   child: AppIcon(
                     icon,

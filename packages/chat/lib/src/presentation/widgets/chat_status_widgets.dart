@@ -76,13 +76,12 @@ class const ChatEmptyState({
         ),
       );
     }
-    return Center(
-      child: Text(
-        'No messages yet',
-        style: context.textStyles.bodyMedium?.copyWith(
-          color: colors.onSurfaceVariant,
-        ),
-      ),
+    return AppEmptyView(
+      icon: AppIcons.messageCircle,
+      title: 'No messages yet',
+      message: state.isAccessDenied
+          ? 'Messages from this trip will appear here.'
+          : 'Send a message to start the conversation.',
     );
   }
 }

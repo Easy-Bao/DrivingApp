@@ -33,12 +33,9 @@ class RideHistoryMessageView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colorScheme;
     final horizontalPadding = MediaQuery.sizeOf(context).width < 360
         ? AppLayout.pagePadding
         : AppLayout.pagePaddingWide;
-    final label = actionLabel;
-    final action = onAction;
 
     return CustomScrollView(
       physics: const AlwaysScrollableScrollPhysics(),
@@ -60,80 +57,17 @@ class RideHistoryMessageView extends StatelessWidget {
         ),
         SliverFillRemaining(
           hasScrollBody: false,
-          child: Padding(
+          child: AppEmptyView(
+            icon: icon,
+            title: title,
+            message: message,
+            actionLabel: actionLabel,
+            onAction: onAction,
             padding: EdgeInsets.fromLTRB(
-              32,
-              24,
-              32,
+              AppSpacing.xxxl,
+              AppSpacing.xxl,
+              AppSpacing.xxxl,
               _rideHistoryBottomClearance(context),
-            ),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                if (icon case final iconData?) ...[
-                  Container(
-                    width: 60,
-                    height: 60,
-                    decoration: BoxDecoration(
-                      color: colors.surfaceContainerLowest,
-                      shape: BoxShape.circle,
-                      border: Border.all(color: colors.outlineVariant),
-                    ),
-                    alignment: Alignment.center,
-                    child: AppIcon(
-                      iconData,
-                      size: 24,
-                      color: colors.onSurfaceVariant,
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.lg),
-                ],
-                Text(
-                  title,
-                  textAlign: TextAlign.center,
-                  style: context.textStyles.titleMedium?.copyWith(
-                    color: colors.onSurface,
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 280),
-                  child: Text(
-                    message,
-                    textAlign: TextAlign.center,
-                    style: context.textStyles.bodyMedium?.copyWith(
-                      color: colors.onSurfaceVariant,
-                      height: 1.45,
-                    ),
-                  ),
-                ),
-                if (label != null && action != null) ...[
-                  const SizedBox(height: AppSpacing.lg),
-                  TextButton(
-                    onPressed: action,
-                    style:
-                        TextButton.styleFrom(
-                          foregroundColor: colors.onSurface,
-                          enableFeedback: false,
-                          splashFactory: NoSplash.splashFactory,
-                          minimumSize: const Size(
-                            0,
-                            AppSize.minimumTouchTarget,
-                          ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(AppRadius.md),
-                          ),
-                        ).copyWith(
-                          overlayColor: WidgetStateProperty.resolveWith(
-                            (states) => states.contains(WidgetState.focused)
-                                ? colors.primary.withValues(alpha: 0.12)
-                                : Colors.transparent,
-                          ),
-                        ),
-                    child: Text(label),
-                  ),
-                ],
-              ],
             ),
           ),
         ),

@@ -168,9 +168,8 @@ class const _PersonalDetailsHeader({required this.account})
           width: 72,
           height: 72,
           decoration: BoxDecoration(
-            color: colorScheme.surfaceContainerLowest,
+            color: colorScheme.surfaceContainerHighest,
             shape: BoxShape.circle,
-            border: Border.all(color: colorScheme.outlineVariant),
           ),
           alignment: Alignment.center,
           child: Text(

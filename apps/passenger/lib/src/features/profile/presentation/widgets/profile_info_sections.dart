@@ -42,44 +42,6 @@ class ProfileInfoHero extends StatelessWidget {
   }
 }
 
-class ProfileInfoSectionHeader extends StatelessWidget {
-  const ProfileInfoSectionHeader({
-    super.key,
-    required this.title,
-    this.trailing,
-  });
-
-  final String title;
-  final Widget? trailing;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
-      child: Row(
-        children: [
-          Expanded(
-            child: Semantics(
-              header: true,
-              child: Text(
-                title.toUpperCase(),
-                style: context.textStyles.labelSmall?.copyWith(
-                  letterSpacing: 0.9,
-                  color: context.colorScheme.onSurfaceVariant,
-                ),
-              ),
-            ),
-          ),
-          if (trailing case final trailingWidget?) ...[
-            const SizedBox(width: AppSpacing.sm),
-            trailingWidget,
-          ],
-        ],
-      ),
-    );
-  }
-}
-
 class ProfileInfoEditableCard extends StatelessWidget {
   const ProfileInfoEditableCard({
     super.key,

@@ -78,7 +78,7 @@ String _formatDateGroup(
   required DateTime yesterday,
 }) {
   final parsed = DateTime.tryParse(isoString)?.toLocal();
-  if (parsed == null) return 'Past Trip';
+  if (parsed == null) return 'Past trip';
   final tripDate = DateTime(parsed.year, parsed.month, parsed.day);
   if (tripDate == today) return 'Today';
   if (tripDate == yesterday) return 'Yesterday';

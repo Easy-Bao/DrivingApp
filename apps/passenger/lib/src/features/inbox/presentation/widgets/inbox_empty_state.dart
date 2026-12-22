@@ -18,9 +18,6 @@ class InboxEmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.colorScheme;
-    final textStyles = context.textStyles;
-
     final IconData icon;
     final String title;
     final String description;
@@ -50,78 +47,18 @@ class InboxEmptyState extends StatelessWidget {
       }
     }
 
-    return Center(
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(
-          AppSpacing.xxl,
-          AppSpacing.xxl,
-          AppSpacing.xxl,
-          AppSpacing.xxl + bottomPadding,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ExcludeSemantics(
-              child: Container(
-                width: 56,
-                height: 56,
-                decoration: BoxDecoration(
-                  color: colorScheme.surfaceContainerLowest,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: colorScheme.outlineVariant),
-                ),
-                alignment: Alignment.center,
-                child: AppIcon(
-                  icon,
-                  size: 22,
-                  color: colorScheme.onSurfaceVariant,
-                ),
-              ),
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            Text(
-              title,
-              textAlign: TextAlign.center,
-              style: textStyles.titleMedium?.copyWith(
-                color: colorScheme.onSurface,
-              ),
-            ),
-            const SizedBox(height: AppSpacing.xs + 2),
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 280),
-              child: Text(
-                description,
-                textAlign: TextAlign.center,
-                style: textStyles.bodyMedium?.copyWith(
-                  color: colorScheme.onSurfaceVariant,
-                  height: 1.48,
-                ),
-              ),
-            ),
-            if (!isGuest &&
-                filter != InboxFilter.all &&
-                onResetFilter != null) ...[
-              const SizedBox(height: AppSpacing.md),
-              TextButton(
-                key: const ValueKey<String>('inbox-reset-filter'),
-                onPressed: onResetFilter,
-                style:
-                    TextButton.styleFrom(
-                      enableFeedback: false,
-                      splashFactory: NoSplash.splashFactory,
-                    ).copyWith(
-                      overlayColor: WidgetStateProperty.resolveWith((states) {
-                        if (states.contains(WidgetState.focused)) {
-                          return colorScheme.primary.withValues(alpha: 0.12);
-                        }
-                        return Colors.transparent;
-                      }),
-                    ),
-                child: const Text('Show all'),
-              ),
-            ],
-          ],
-        ),
+    return AppEmptyView(
+      icon: icon,
+      title: title,
+      message: description,
+      actionKey: const ValueKey<String>('inbox-reset-filter'),
+      actionLabel: isGuest || filter == InboxFilter.all ? null : 'Show all',
+      onAction: onResetFilter,
+      padding: EdgeInsets.fromLTRB(
+        AppSpacing.xxl,
+        AppSpacing.xxl,
+        AppSpacing.xxl,
+        AppSpacing.xxl + bottomPadding,
       ),
     );
   }

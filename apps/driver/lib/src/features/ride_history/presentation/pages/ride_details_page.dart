@@ -194,7 +194,7 @@ class _TripDetailPageState extends State<TripDetailPage> {
                 hairline,
                 const SizedBox(height: AppSpacing.xl),
               ],
-              const _SectionHeader(label: 'Passenger'),
+              const AppSectionHeader('Passenger'),
               const SizedBox(height: AppSpacing.md),
               Row(
                 children: [
@@ -203,9 +203,8 @@ class _TripDetailPageState extends State<TripDetailPage> {
                       width: 42,
                       height: 42,
                       decoration: BoxDecoration(
-                        color: colorScheme.surfaceContainerLowest,
+                        color: colorScheme.surfaceContainerHighest,
                         shape: BoxShape.circle,
-                        border: Border.all(color: colorScheme.outlineVariant),
                       ),
                       alignment: Alignment.center,
                       child: AppIcon(
@@ -270,7 +269,7 @@ class _TripDetailPageState extends State<TripDetailPage> {
               const SizedBox(height: AppSpacing.xl),
               Row(
                 children: [
-                  const Expanded(child: _SectionHeader(label: 'Route')),
+                  const Expanded(child: AppSectionHeader('Route')),
                   Container(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 10,
@@ -633,24 +632,6 @@ class const _TripDetailSkeleton() extends StatelessWidget {
               ],
             ],
           ),
-        ),
-      ),
-    );
-  }
-}
-
-class const _SectionHeader({required this.label}) extends StatelessWidget {
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      header: true,
-      child: Text(
-        label.toUpperCase(),
-        style: context.textStyles.labelSmall?.copyWith(
-          color: context.colorScheme.onSurfaceVariant,
-          letterSpacing: 0.9,
         ),
       ),
     );

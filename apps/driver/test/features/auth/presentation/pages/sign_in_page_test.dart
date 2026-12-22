@@ -95,7 +95,6 @@ void main() {
     );
     expect(find.text('Email'), findsOneWidget);
     expect(find.text('Password'), findsOneWidget);
-    expect(find.textContaining('By signing in'), findsOneWidget);
     final fields = tester
         .widgetList<TextField>(find.byType(TextField))
         .toList();
@@ -114,6 +113,12 @@ void main() {
       'secret',
     );
     expect(find.byTooltip('Hide password'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.textContaining('By signing in'),
+      120,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.textContaining('By signing in'), findsOneWidget);
   });
 
   testWidgets('prevents repeated submission while signing in', (tester) async {

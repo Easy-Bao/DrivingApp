@@ -123,7 +123,7 @@ class _VehicleInformationPageState extends State<VehicleInformationPage> {
   @override
   Widget build(BuildContext context) {
     return AppSecondaryPage(
-      title: 'Vehicle Information',
+      title: 'Vehicle information',
       onBack: widget.onBack ?? () => context.pop(),
       maxWidth: AppLayout.pageMaxWidth,
       child: BlocConsumer<AccountCubit, AccountState>(
@@ -154,11 +154,8 @@ class _VehicleInformationPageState extends State<VehicleInformationPage> {
                           width: 76,
                           height: 76,
                           decoration: BoxDecoration(
-                            color: colorScheme.surfaceContainerLowest,
+                            color: colorScheme.surfaceContainerHighest,
                             shape: BoxShape.circle,
-                            border: Border.all(
-                              color: colorScheme.outlineVariant,
-                            ),
                           ),
                           alignment: Alignment.center,
                           child: AppIcon(
@@ -208,7 +205,7 @@ class _VehicleInformationPageState extends State<VehicleInformationPage> {
                         ),
                         _VehicleField(
                           icon: AppIcons.hash,
-                          label: 'Plate Number',
+                          label: 'Plate number',
                           hintText: 'e.g. ABC-1234',
                           controller: _plateNumberController,
                           readOnly: state.isSaving,
@@ -297,7 +294,7 @@ class _VehicleInformationPageState extends State<VehicleInformationPage> {
                                 semanticsLabel: 'Saving vehicle information',
                               ),
                             )
-                          : const Text('Save Changes'),
+                          : const Text('Save changes'),
                     ),
                   ),
                 ],
@@ -342,7 +339,7 @@ class const _VehicleTypeField({required this.value, required this.onChanged})
               children: [
                 ExcludeSemantics(
                   child: Text(
-                    'Vehicle Type',
+                    'Vehicle type',
                     style: textStyles.labelMedium?.copyWith(
                       color: colorScheme.onSurfaceVariant,
                     ),
@@ -354,13 +351,13 @@ class const _VehicleTypeField({required this.value, required this.onChanged})
                     'driver-account-field-Vehicle Type',
                   ),
                   value: value,
-                  menuTitle: 'Vehicle Type',
+                  menuTitle: 'Vehicle type',
                   onChanged: onChanged,
                   style: textStyles.bodyLarge?.copyWith(
                     color: colorScheme.onSurface,
                   ),
                   decoration: InputDecoration(
-                    labelText: 'Vehicle Type',
+                    labelText: 'Vehicle type',
                     floatingLabelBehavior: FloatingLabelBehavior.never,
                     isDense: true,
                     filled: false,

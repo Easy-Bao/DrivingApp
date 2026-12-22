@@ -328,8 +328,8 @@ void main() {
     (tester) async {
       await tester.pumpWidget(buildSubject());
 
-      expect(find.text('PROFILE'), findsOneWidget);
-      expect(find.text('CONTACT'), findsOneWidget);
+      expect(find.text('Profile'), findsOneWidget);
+      expect(find.text('Contact'), findsOneWidget);
       expect(find.text('Verified'), findsNothing);
       expect(
         find.text(

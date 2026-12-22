@@ -366,7 +366,6 @@ class _AddCategoryPageState extends State<AddCategoryPage> {
             color: colorScheme.onSurface,
           ),
         ),
-        centerTitle: true,
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(1),
           child: Divider(
@@ -404,7 +403,7 @@ class _AddCategoryPageState extends State<AddCategoryPage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      const SavedPlaceFieldLabel('Location'),
+                      const AppSectionHeader('Location'),
                       const SizedBox(height: AppSpacing.sm),
                       SavedPlaceLocationPreviewCard(
                         previewTitle: previewTitle,
@@ -416,7 +415,7 @@ class _AddCategoryPageState extends State<AddCategoryPage> {
                         onAdjustPin: () => unawaited(_adjustPin()),
                       ),
                       const SizedBox(height: AppSpacing.xxl),
-                      const SavedPlaceFieldLabel('Details'),
+                      const AppSectionHeader('Details'),
                       const SizedBox(height: AppSpacing.sm),
                       SavedPlaceNameCard(
                         controller: _controller,
@@ -430,7 +429,7 @@ class _AddCategoryPageState extends State<AddCategoryPage> {
                         onPresetSelected: _applyPreset,
                       ),
                       const SizedBox(height: AppSpacing.xxl),
-                      const SavedPlaceFieldLabel('Icon'),
+                      const AppSectionHeader('Icon'),
                       const SizedBox(height: AppSpacing.sm),
                       SavedPlaceIconPicker(
                         selectedIcon: _selectedIcon,

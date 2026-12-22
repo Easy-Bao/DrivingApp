@@ -104,7 +104,7 @@ void main() {
 
     expect(find.text('3'), findsOneWidget);
     expect(find.text('Top up to take bookings'), findsOneWidget);
-    expect(find.text('No credit activity yet.'), findsOneWidget);
+    expect(find.text('No credit activity yet'), findsOneWidget);
   });
 
   testWidgets('lists recent top ups and reloads after sending one', (

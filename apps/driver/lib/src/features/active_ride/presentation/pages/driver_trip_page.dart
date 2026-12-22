@@ -724,11 +724,10 @@ class _DriverTripPageState extends State<DriverTripPage> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       Text(
-                        'CASH FARE TO COLLECT',
+                        'Cash fare to collect',
                         textAlign: TextAlign.center,
-                        style: textStyles.labelSmall?.copyWith(
+                        style: textStyles.bodyMedium?.copyWith(
                           color: colors.onSurfaceVariant,
-                          letterSpacing: 0.9,
                         ),
                       ),
                       const SizedBox(height: AppSpacing.xs),

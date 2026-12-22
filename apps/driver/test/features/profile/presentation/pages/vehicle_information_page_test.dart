@@ -88,7 +88,7 @@ void main() {
       ),
     );
 
-    expect(find.text('Vehicle Information'), findsOneWidget);
+    expect(find.text('Vehicle information'), findsOneWidget);
     expect(find.text('Full Name'), findsNothing);
     expect(
       tester.widget<AppSelectField<String>>(find.byKey(_vehicleKey)).value,
@@ -98,7 +98,7 @@ void main() {
       tester
           .widget<TextField>(
             find.byKey(
-              const ValueKey<String>('driver-account-field-Plate Number'),
+              const ValueKey<String>('driver-account-field-Plate number'),
             ),
           )
           .readOnly,

@@ -47,9 +47,8 @@ class const AccountProfileHeader({
                       width: 56,
                       height: 56,
                       decoration: BoxDecoration(
-                        color: colorScheme.surface,
+                        color: colorScheme.surfaceContainerHighest,
                         shape: BoxShape.circle,
-                        border: Border.all(color: colorScheme.outlineVariant),
                       ),
                       alignment: Alignment.center,
                       child: Text(

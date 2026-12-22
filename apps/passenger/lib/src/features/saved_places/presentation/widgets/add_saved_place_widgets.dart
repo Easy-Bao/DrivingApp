@@ -88,29 +88,6 @@ const List<SavedPlacePreset> savedPlaceQuickPresets = <SavedPlacePreset>[
   ),
 ];
 
-class SavedPlaceFieldLabel extends StatelessWidget {
-  const SavedPlaceFieldLabel(this.label, {super.key});
-
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
-      child: Semantics(
-        header: true,
-        child: Text(
-          label.toUpperCase(),
-          style: context.textStyles.labelSmall?.copyWith(
-            color: context.colorScheme.onSurfaceVariant,
-            letterSpacing: 0.9,
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 class SavedPlaceLocationPreviewCard extends StatelessWidget {
   const SavedPlaceLocationPreviewCard({
     super.key,
@@ -784,9 +761,8 @@ class SavedPlaceLocationUnavailableView extends StatelessWidget {
                 width: 44,
                 height: 44,
                 decoration: BoxDecoration(
-                  color: colorScheme.surfaceContainerLowest,
+                  color: colorScheme.surfaceContainerHighest,
                   shape: BoxShape.circle,
-                  border: Border.all(color: colorScheme.outlineVariant),
                 ),
                 alignment: Alignment.center,
                 child: AppIcon(

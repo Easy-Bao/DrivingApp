@@ -114,9 +114,8 @@ class const _ChatUnavailablePage() extends StatelessWidget {
                       width: 52,
                       height: 52,
                       decoration: BoxDecoration(
-                        color: colors.surfaceContainerLowest,
+                        color: colors.surfaceContainerHighest,
                         shape: BoxShape.circle,
-                        border: Border.all(color: colors.outlineVariant),
                       ),
                       alignment: Alignment.center,
                       child: AppIcon(

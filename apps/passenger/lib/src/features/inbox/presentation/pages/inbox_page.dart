@@ -385,18 +385,7 @@ class _InboxPageState extends State<InboxPage>
               AppSpacing.sm,
             ),
             sliver: SliverToBoxAdapter(
-              child: _wrapFilterTransition(
-                Semantics(
-                  header: true,
-                  child: Text(
-                    entry.key.toUpperCase(),
-                    style: context.textStyles.labelSmall?.copyWith(
-                      color: context.colorScheme.onSurfaceVariant,
-                      letterSpacing: 0.9,
-                    ),
-                  ),
-                ),
-              ),
+              child: _wrapFilterTransition(AppSectionHeader(entry.key)),
             ),
           ),
         )

@@ -67,7 +67,7 @@ class AppQuietInteraction._() {
       splashFactory: NoSplash.splashFactory,
       minimumSize: const Size.fromHeight(AppSize.controlHeight),
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppRadius.lg),
+        borderRadius: BorderRadius.circular(AppRadius.md),
       ),
       textStyle: context.textStyles.labelLarge,
     ).copyWith(overlayColor: focusOverlay(colors.onPrimary, alpha: 0.16));
@@ -92,7 +92,7 @@ class AppQuietInteraction._() {
       splashFactory: NoSplash.splashFactory,
       minimumSize: const Size.fromHeight(AppSize.controlHeight),
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppRadius.lg),
+        borderRadius: BorderRadius.circular(AppRadius.md),
       ),
       textStyle: context.textStyles.labelLarge,
     ).copyWith(overlayColor: focusOverlay(foregroundColor ?? colors.primary));

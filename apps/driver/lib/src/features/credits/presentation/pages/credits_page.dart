@@ -226,38 +226,12 @@ class const CreditsPage({super.key, this.onBack, this.onTopUp})
             horizontal: AppSpacing.lg,
             vertical: AppSpacing.xl,
           ),
-          child: Column(
-            children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: colorScheme.surfaceContainerHigh,
-                  shape: BoxShape.circle,
-                ),
-                alignment: Alignment.center,
-                child: AppIcon(
-                  AppIcons.receipt,
-                  size: 18,
-                  color: colorScheme.onSurfaceVariant,
-                ),
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              Text(
-                'No credit activity yet.',
-                style: textStyles.bodyMedium?.copyWith(
-                  color: colorScheme.onSurface,
-                ),
-              ),
-              const SizedBox(height: AppSpacing.xs),
-              Text(
+          child: const AppEmptyView(
+            icon: AppIcons.receipt,
+            title: 'No credit activity yet',
+            message:
                 'Booking fees, approved top ups, and refunds will appear here.',
-                textAlign: TextAlign.center,
-                style: textStyles.bodySmall?.copyWith(
-                  color: colorScheme.onSurfaceVariant,
-                ),
-              ),
-            ],
+            padding: EdgeInsets.zero,
           ),
         )
       else

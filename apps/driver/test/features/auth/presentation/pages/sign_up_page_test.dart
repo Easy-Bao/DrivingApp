@@ -216,6 +216,11 @@ void main() {
     await _fillAbout(tester);
     await _fillSignIn(tester);
 
+    await tester.scrollUntilVisible(
+      _field('terms'),
+      120,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(_field('terms'), findsOneWidget);
     expect(_field('privacy'), findsOneWidget);
     expect(find.text('Create account'), findsOneWidget);

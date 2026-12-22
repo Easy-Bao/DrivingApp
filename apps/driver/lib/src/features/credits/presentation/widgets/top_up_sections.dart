@@ -930,9 +930,8 @@ class const TopUpProofCard({
                         width: 48,
                         height: 48,
                         decoration: BoxDecoration(
-                          color: colorScheme.surfaceContainerLowest,
+                          color: colorScheme.surfaceContainerHighest,
                           shape: BoxShape.circle,
-                          border: Border.all(color: colorScheme.outlineVariant),
                         ),
                         alignment: Alignment.center,
                         child: AppIcon(

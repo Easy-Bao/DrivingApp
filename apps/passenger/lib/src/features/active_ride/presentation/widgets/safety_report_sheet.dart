@@ -87,9 +87,8 @@ class const _ReportTripSummary({
                       width: 40,
                       height: 40,
                       decoration: BoxDecoration(
-                        color: colors.surfaceContainerLowest,
+                        color: colors.surfaceContainerHighest,
                         shape: BoxShape.circle,
-                        border: Border.all(color: colors.outlineVariant),
                       ),
                       alignment: Alignment.center,
                       child: Text(

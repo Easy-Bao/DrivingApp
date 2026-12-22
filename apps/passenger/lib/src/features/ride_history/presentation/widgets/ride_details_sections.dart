@@ -4,26 +4,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:passenger/src/features/active_ride/active_ride.dart';
 import 'package:passenger/src/features/ride_history/presentation/widgets/ride_details_map.dart';
 
-class RideDetailsSectionLabel extends StatelessWidget {
-  const RideDetailsSectionLabel(this.label, {super.key});
-
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      header: true,
-      child: Text(
-        label,
-        style: context.textStyles.labelSmall?.copyWith(
-          color: context.colorScheme.onSurfaceVariant,
-          letterSpacing: 0.85,
-        ),
-      ),
-    );
-  }
-}
-
 class RideDetailsDriverSection extends StatelessWidget {
   const RideDetailsDriverSection({
     super.key,
@@ -54,7 +34,7 @@ class RideDetailsDriverSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const RideDetailsSectionLabel('DRIVER'),
+        const AppSectionHeader('Driver'),
         const SizedBox(height: AppSpacing.md),
         Row(
           children: [
@@ -63,9 +43,8 @@ class RideDetailsDriverSection extends StatelessWidget {
                 width: 44,
                 height: 44,
                 decoration: BoxDecoration(
-                  color: colors.surfaceContainerLowest,
+                  color: colors.surfaceContainerHighest,
                   shape: BoxShape.circle,
-                  border: Border.all(color: colors.outlineVariant),
                 ),
                 alignment: Alignment.center,
                 child: Text(
@@ -221,37 +200,31 @@ class RideDetailsRouteSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Wrap(
-          spacing: AppSpacing.sm,
-          runSpacing: AppSpacing.xs,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          alignment: WrapAlignment.spaceBetween,
-          children: [
-            const RideDetailsSectionLabel('ROUTE'),
-            Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.sm,
-                vertical: AppSpacing.xs,
-              ),
-              decoration: BoxDecoration(
-                color: colors.surfaceContainerLowest,
-                borderRadius: BorderRadius.circular(AppRadius.pill),
-                border: Border.all(
-                  color: isCompleted
-                      ? context.semanticColors.success.withValues(alpha: 0.4)
-                      : colors.outlineVariant,
-                ),
-              ),
-              child: Text(
-                statusLabel,
-                style: context.textStyles.labelSmall?.copyWith(
-                  color: isCompleted
-                      ? context.semanticColors.success
-                      : colors.onSurfaceVariant,
-                ),
+        AppSectionHeader(
+          'Route',
+          trailing: Container(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.sm,
+              vertical: AppSpacing.xs,
+            ),
+            decoration: BoxDecoration(
+              color: colors.surfaceContainerLowest,
+              borderRadius: BorderRadius.circular(AppRadius.pill),
+              border: Border.all(
+                color: isCompleted
+                    ? context.semanticColors.success.withValues(alpha: 0.4)
+                    : colors.outlineVariant,
               ),
             ),
-          ],
+            child: Text(
+              statusLabel,
+              style: context.textStyles.labelSmall?.copyWith(
+                color: isCompleted
+                    ? context.semanticColors.success
+                    : colors.onSurfaceVariant,
+              ),
+            ),
+          ),
         ),
         const SizedBox(height: AppSpacing.md),
         if (pLat != null &&
@@ -321,7 +294,7 @@ class RideDetailsFareBreakdown extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const RideDetailsSectionLabel('FARE BREAKDOWN'),
+        const AppSectionHeader('Fare breakdown'),
         const SizedBox(height: AppSpacing.md),
         Row(
           crossAxisAlignment: CrossAxisAlignment.baseline,

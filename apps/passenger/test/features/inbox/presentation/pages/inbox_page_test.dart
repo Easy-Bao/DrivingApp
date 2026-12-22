@@ -310,9 +310,12 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('TODAY'), findsOneWidget);
-      expect(find.text('YESTERDAY'), findsOneWidget);
-      expect(find.text('EARLIER'), findsOneWidget);
+      expect(find.widgetWithText(AppSectionHeader, 'Today'), findsOneWidget);
+      expect(
+        find.widgetWithText(AppSectionHeader, 'Yesterday'),
+        findsOneWidget,
+      );
+      expect(find.widgetWithText(AppSectionHeader, 'Earlier'), findsOneWidget);
 
       await tester.tap(
         find.byKey(const ValueKey<String>('inbox-filter-rides')),

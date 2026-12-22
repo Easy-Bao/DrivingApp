@@ -82,8 +82,8 @@ void main() {
       expect(find.text('Email'), findsOneWidget);
       expect(find.text('bao@example.com'), findsOneWidget);
       expect(find.byType(TextField), findsNothing);
-      expect(find.text('Save Changes'), findsNothing);
-      expect(find.text('Vehicle Type'), findsNothing);
+      expect(find.text('Save changes'), findsNothing);
+      expect(find.text('Vehicle type'), findsNothing);
       expect(
         find.text(
           'Your personal details are verified with your account and can’t be edited here.',
