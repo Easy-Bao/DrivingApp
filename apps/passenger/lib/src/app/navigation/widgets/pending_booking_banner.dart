@@ -24,7 +24,7 @@ class const PendingBookingBanner({
       title: 'Continue your booking',
       subtitle: destinationName,
       icon: AppIcons.route,
-      badgeBorderColor: colors.outlineVariant,
+      badgeColor: colors.surfaceContainerHighest,
       iconColor: colors.onSurface,
       actionLabel: 'Continue',
       onAction: onContinue,

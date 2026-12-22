@@ -8,7 +8,7 @@ class ShellStatusBanner extends StatelessWidget {
     required this.title,
     required this.subtitle,
     required this.icon,
-    required this.badgeBorderColor,
+    required this.badgeColor,
     required this.iconColor,
     this.statusDotColor,
     this.showSpinner = false,
@@ -25,7 +25,7 @@ class ShellStatusBanner extends StatelessWidget {
   final String title;
   final String subtitle;
   final IconData icon;
-  final Color badgeBorderColor;
+  final Color badgeColor;
   final Color iconColor;
   final Color? statusDotColor;
   final bool showSpinner;
@@ -61,7 +61,7 @@ class ShellStatusBanner extends StatelessWidget {
           child: Row(
             children: [
               _ShellBannerBadge(
-                borderColor: badgeBorderColor,
+                color: badgeColor,
                 iconColor: iconColor,
                 icon: icon,
                 showSpinner: showSpinner,
@@ -138,13 +138,13 @@ class ShellStatusBanner extends StatelessWidget {
 
 class _ShellBannerBadge extends StatelessWidget {
   const _ShellBannerBadge({
-    required this.borderColor,
+    required this.color,
     required this.iconColor,
     required this.icon,
     required this.showSpinner,
   });
 
-  final Color borderColor;
+  final Color color;
   final Color iconColor;
   final IconData icon;
   final bool showSpinner;
@@ -153,12 +153,11 @@ class _ShellBannerBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colorScheme;
     return Container(
-      width: 36,
-      height: 36,
+      width: 40,
+      height: 40,
       decoration: BoxDecoration(
-        color: colors.surfaceContainerLowest,
-        shape: BoxShape.circle,
-        border: Border.all(color: borderColor),
+        color: color,
+        borderRadius: BorderRadius.circular(AppRadius.md),
       ),
       alignment: Alignment.center,
       child: showSpinner
@@ -170,7 +169,7 @@ class _ShellBannerBadge extends StatelessWidget {
                 color: colors.onSurface,
               ),
             )
-          : AppIcon(icon, color: iconColor, size: 17),
+          : AppIcon(icon, color: iconColor, size: 20),
     );
   }
 }
@@ -198,11 +197,11 @@ class _ShellBannerActionButton extends StatelessWidget {
             horizontal: AppSpacing.md,
             vertical: AppSpacing.sm,
           ),
-          minimumSize: const Size(AppSize.minimumTouchTarget, 36),
+          minimumSize: const Size(AppSize.minimumTouchTarget, 40),
           tapTargetSize: MaterialTapTargetSize.padded,
-          textStyle: context.textStyles.labelSmall,
+          textStyle: context.textStyles.labelMedium,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppRadius.pill),
+            borderRadius: BorderRadius.circular(AppRadius.md),
           ),
         ).copyWith(
           overlayColor: AppQuietInteraction.focusOverlay(

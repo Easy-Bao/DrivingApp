@@ -39,20 +39,19 @@ class const ActiveBookingBanner({
       ActiveBookingBannerTone.error => colors.error,
     };
 
-    final Color badgeBorderColor = switch (tone) {
-      ActiveBookingBannerTone.active ||
-      ActiveBookingBannerTone.matched => colors.outlineVariant,
-      ActiveBookingBannerTone.warning => semantic.warning.withValues(
-        alpha: 0.45,
+    final (Color badgeColor, Color iconColor) = switch (tone) {
+      ActiveBookingBannerTone.active || ActiveBookingBannerTone.matched => (
+        colors.surfaceContainerHighest,
+        colors.onSurface,
       ),
-      ActiveBookingBannerTone.error => colors.error.withValues(alpha: 0.45),
-    };
-
-    final Color iconColor = switch (tone) {
-      ActiveBookingBannerTone.active ||
-      ActiveBookingBannerTone.matched => colors.onSurface,
-      ActiveBookingBannerTone.warning => semantic.warning,
-      ActiveBookingBannerTone.error => colors.error,
+      ActiveBookingBannerTone.warning => (
+        semantic.warningContainer,
+        semantic.onWarningContainer,
+      ),
+      ActiveBookingBannerTone.error => (
+        colors.errorContainer,
+        colors.onErrorContainer,
+      ),
     };
 
     return ShellStatusBanner(
@@ -60,7 +59,7 @@ class const ActiveBookingBanner({
       title: title,
       subtitle: subtitle,
       icon: icon,
-      badgeBorderColor: badgeBorderColor,
+      badgeColor: badgeColor,
       iconColor: iconColor,
       statusDotColor: indicatorColor,
       showSpinner: isLoading && !reduceMotion,
