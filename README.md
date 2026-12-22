@@ -24,6 +24,30 @@ This is the Melos-based monorepo for the EasyRide booking application. It houses
 
 ---
 
+## Architecture
+
+### Whole System
+
+![The passenger and driver apps and the admin portal use one Go API server, which stores data in PostgreSQL, Redis and MinIO](docs/architecture/system.svg)
+
+### Server
+
+![A request passes shared checks and reaches one of twelve modules, each split into transport, app, domain and adapter](docs/architecture/server.svg)
+
+### Mobile Apps
+
+![Both Flutter apps are split into features with presentation, domain and data layers, built on shared packages](docs/architecture/mobile.svg)
+
+### Ride Flow
+
+![A passenger asks for a ride, drivers send offers, the passenger picks one, and the trip is tracked until it is paid](docs/architecture/ride-flow.svg)
+
+### Web
+
+![The Vue admin portal calls the admin API through one HTTP client, next to a static landing site and shared packages](docs/architecture/web.svg)
+
+---
+
 ## Getting Started
 
 ### 1. Use the pinned Flutter toolchain
