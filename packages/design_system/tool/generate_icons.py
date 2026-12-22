@@ -8,6 +8,9 @@ Each SVG under packages/design_system/icons/<category>/<name>.svg uses:
   Q, C and Z commands or their relative forms (no A, S or T commands)
 - Single currentColor fill with optional fill-opacity="0.3" duotone secondary layers
 
+Icons with the EasyRide signature (one solid core, one 45 degree slice) are drawn by
+draw_icons.py, which writes the expanded SVGs that this compiler reads.
+
 Primary solid layers are compiled into Unicode PUA code points starting at 0xE000.
 Secondary 30% opacity duotone layers are compiled into paired code points starting at 0xE400.
 """
