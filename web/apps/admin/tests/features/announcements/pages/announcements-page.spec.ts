@@ -114,4 +114,40 @@ describe('admin/announcements page', () => {
     expect(wrapper.text()).toContain('Offline in tests.')
     expect(wrapper.text()).not.toContain('Loading announcements…')
   })
+
+  it('warns against resending when the reply to a send is lost', async () => {
+    const sent: AnnouncementPayload[] = []
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+        if (init?.method === 'POST') {
+          sent.push({
+            ...JSON.parse(String(init.body)),
+            id: 1,
+            recipient_count: 3,
+            sent_by_name: 'Ops Admin',
+            created_at: '2026-12-21T04:00:00Z',
+          })
+          throw new TypeError('Failed to fetch')
+        }
+        return new Response(JSON.stringify({ items: sent }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        })
+      }),
+    )
+    const wrapper = mount(AnnouncementsPage, { attachTo: document.body })
+    await flushPromises()
+    await fill(wrapper, 'Pilot starts Monday', 'Update the app.')
+    await wrapper.find('#announcement-form').trigger('submit')
+    await flushPromises()
+    dialogButton('Send Now')!.click()
+    await flushPromises()
+
+    expect(wrapper.find('tbody').text()).toContain('Pilot starts Monday')
+    expect(wrapper.find('#announcement-form [role="alert"]').text()).toContain(
+      'Check Sent Announcements below before sending again.',
+    )
+    wrapper.unmount()
+  })
 })
