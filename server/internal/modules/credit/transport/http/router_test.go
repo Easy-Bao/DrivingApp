@@ -27,6 +27,11 @@ func (store *stubStore) Balance(_ context.Context, driverID int) (int64, error) 
 	return store.balance, nil
 }
 
+func (store *stubStore) FirstPage(ctx context.Context, driverID int, limit int) (int64, []domain.Entry, error) {
+	entries, err := store.Entries(ctx, driverID, 0, limit)
+	return store.balance, entries, err
+}
+
 func (store *stubStore) Entries(_ context.Context, driverID int, beforeID int64, limit int) ([]domain.Entry, error) {
 	store.driverID, store.before = driverID, beforeID
 	if len(store.entries) > limit {
@@ -209,10 +214,10 @@ func TestAdminReadsTheDriverNamedInThePath(t *testing.T) {
 		mux.ServeHTTP(recorder, request)
 		return recorder
 	}
-	summaryPath := "/api/v1/admin/credits/drivers/12"
-	entriesPath := summaryPath + "/entries?before=20&limit=1"
+	firstPagePath := "/api/v1/admin/credits/drivers/12/entries"
+	entriesPath := firstPagePath + "?before=20&limit=1"
 
-	for _, path := range []string{summaryPath, entriesPath} {
+	for _, path := range []string{firstPagePath, entriesPath} {
 		if recorder := serve(httptest.NewRequest(http.MethodGet, path, nil)); recorder.Code != http.StatusUnauthorized {
 			t.Fatalf("anonymous %s status = %d, want 401", path, recorder.Code)
 		}
@@ -226,13 +231,13 @@ func TestAdminReadsTheDriverNamedInThePath(t *testing.T) {
 		t.Fatalf("non-admins reached the store for driver %d", store.driverID)
 	}
 
-	summary := serve(authorized(t, verifier, security.RoleAdmin, summaryPath))
-	if summary.Code != http.StatusOK || store.driverID != 12 {
-		t.Fatalf("admin summary = %d for driver %d; body = %s", summary.Code, store.driverID, summary.Body.String())
+	firstPage := serve(authorized(t, verifier, security.RoleAdmin, firstPagePath))
+	if firstPage.Code != http.StatusOK || store.driverID != 12 || store.before != 0 {
+		t.Fatalf("admin first page = %d for driver %d; body = %s", firstPage.Code, store.driverID, firstPage.Body.String())
 	}
-	var body SummaryResponse
-	if err := json.Unmarshal(summary.Body.Bytes(), &body); err != nil || body.Balance != 95 || !body.CanTakeBookings {
-		t.Fatalf("summary = %+v, err = %v", body, err)
+	var body EntryPageResponse
+	if err := json.Unmarshal(firstPage.Body.Bytes(), &body); err != nil || body.Summary == nil || body.Summary.Balance != 95 || !body.Summary.CanTakeBookings || len(body.Items) != 2 {
+		t.Fatalf("first page = %+v, err = %v", body, err)
 	}
 
 	store.driverID = 0
@@ -243,7 +248,7 @@ func TestAdminReadsTheDriverNamedInThePath(t *testing.T) {
 	}
 
 	for _, path := range []string{
-		"/api/v1/admin/credits/drivers/abc",
+		"/api/v1/admin/credits/drivers/abc/entries",
 		"/api/v1/admin/credits/drivers/0/entries",
 		"/api/v1/admin/credits/drivers/12/entries?before=abc",
 	} {

@@ -16,7 +16,7 @@ function entry(id: number, overrides: Partial<CreditEntryPayload> = {}): CreditE
 }
 
 function installFakeDriverCredits(options: {
-  balance: number | (() => number)
+  balance: number
   entries: CreditEntryPayload[]
   failEntries?: boolean
 }) {
@@ -29,17 +29,23 @@ function installFakeDriverCredits(options: {
       const url = new URL(String(input), window.location.origin)
       const path = url.pathname.replace(/^\/api/, '')
       paths.push(path + url.search)
-      if (path === '/v1/admin/credits/drivers/32') {
-        const balance = typeof options.balance === 'function' ? options.balance() : options.balance
-        return json({ balance, booking_fee: 5, can_take_bookings: balance >= 5 })
-      }
       if (path === '/v1/admin/credits/drivers/32/entries') {
         if (options.failEntries)
           return json({ message: 'Credits are unavailable right now. Try again.' }, 503)
         const before = Number(url.searchParams.get('before') ?? Infinity)
         const older = options.entries.filter((item) => item.id < before)
         const items = older.slice(0, 2)
-        return json({ items, next_before: older.length > 2 ? items[1]!.id : null })
+        return json({
+          items,
+          next_before: older.length > 2 ? items[1]!.id : null,
+          ...(before === Infinity && {
+            summary: {
+              balance: options.balance,
+              booking_fee: 5,
+              can_take_bookings: options.balance >= 5,
+            },
+          }),
+        })
       }
       return json({ message: 'Offline in tests.' }, 503)
     }),
@@ -70,6 +76,7 @@ describe('credits/driver credit history', () => {
     expect(wrapper.findAll('li')).toHaveLength(2)
     expect(wrapper.text()).toContain('Trip 709')
     expect(wrapper.text()).toContain('−5')
+    expect(server.paths).toEqual(['/v1/admin/credits/drivers/32/entries'])
 
     const loadOlder = wrapper.findAll('button').find((button) => /load more/i.test(button.text()))
     await loadOlder!.trigger('click')
@@ -98,28 +105,5 @@ describe('credits/driver credit history', () => {
 
     expect(wrapper.text()).toContain('Credits are unavailable right now. Try again.')
     expect(wrapper.text()).not.toContain('No credit activity yet.')
-  })
-
-  it('reloads once when a charge lands between the balance and the history', async () => {
-    let summaryCalls = 0
-    const server = installFakeDriverCredits({
-      balance: () => (++summaryCalls === 1 ? 5 : 0),
-      entries: [entry(9, { balance_after: 0 })],
-    })
-    const wrapper = mount(DriverCreditHistory, { props: { driverId: 32 } })
-    await flushPromises()
-
-    expect(server.paths.filter((path) => path === '/v1/admin/credits/drivers/32')).toHaveLength(2)
-    expect(wrapper.text()).toContain('Too low to take bookings')
-    expect(wrapper.text()).not.toContain('Can take bookings')
-  })
-
-  it('asks for a retry when the balance and history keep disagreeing', async () => {
-    installFakeDriverCredits({ balance: 5, entries: [entry(9, { balance_after: 0 })] })
-    const wrapper = mount(DriverCreditHistory, { props: { driverId: 32 } })
-    await flushPromises()
-
-    expect(wrapper.text()).not.toContain('Can take bookings')
-    expect(wrapper.find('[role="alert"]').exists()).toBe(true)
   })
 })

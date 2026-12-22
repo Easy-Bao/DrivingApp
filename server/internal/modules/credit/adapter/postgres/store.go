@@ -7,8 +7,10 @@ import (
 
 	creditapp "github.com/Easy-Bao/DrivingApp/server/internal/modules/credit/app"
 	"github.com/Easy-Bao/DrivingApp/server/internal/modules/credit/domain"
+	platformdatabase "github.com/Easy-Bao/DrivingApp/server/internal/platform/database"
 	"github.com/Easy-Bao/DrivingApp/server/internal/platform/database/pgutil"
 	databasepostgres "github.com/Easy-Bao/DrivingApp/server/internal/platform/database/sqlc"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -46,6 +48,30 @@ func (store *Store) Balance(ctx context.Context, driverID int) (int64, error) {
 		return 0, fmt.Errorf("read driver credit balance: %w", err)
 	}
 	return balance, nil
+}
+
+func (store *Store) FirstPage(ctx context.Context, driverID int, limit int) (int64, []domain.Entry, error) {
+	if err := store.validate(); err != nil {
+		return 0, nil, err
+	}
+	tx, err := store.pool.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly})
+	if err != nil {
+		return 0, nil, fmt.Errorf("begin credit history snapshot: %w", err)
+	}
+	defer platformdatabase.Rollback(ctx, tx)
+	snapshot := &Store{pool: store.pool, queries: store.queries.WithTx(tx)}
+	balance, err := snapshot.Balance(ctx, driverID)
+	if err != nil {
+		return 0, nil, err
+	}
+	entries, err := snapshot.Entries(ctx, driverID, 0, limit)
+	if err != nil {
+		return 0, nil, err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return 0, nil, fmt.Errorf("finish credit history snapshot: %w", err)
+	}
+	return balance, entries, nil
 }
 
 func (store *Store) Entries(ctx context.Context, driverID int, beforeID int64, limit int) ([]domain.Entry, error) {

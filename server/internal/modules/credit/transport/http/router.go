@@ -64,7 +64,6 @@ func (router *Router) RegisterRoutes(mux chi.Router) {
 		return middleware.Audit(router.audit, router.logger, action, targetType)(handler)
 	}
 	adminPath := api.V1Prefix + "/admin/credits"
-	withPolicy(middleware.RouteRead, adminOnly).Get(adminPath+"/drivers/{id}", router.handler.AdminDriverSummary)
 	withPolicy(middleware.RouteRead, adminOnly).Get(adminPath+"/drivers/{id}/entries", router.handler.AdminDriverEntries)
 	withPolicy(middleware.RouteRead, adminOnly).Get(adminPath+"/payment-details", router.topUps.AdminPaymentDetails)
 	withPolicy(middleware.RouteRead, adminOnly).Get(adminPath+"/payment-details/qr", router.topUps.PaymentQRCode)

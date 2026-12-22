@@ -102,13 +102,10 @@ export interface CreditEntryPayload {
 export interface CreditEntryPagePayload {
   items: CreditEntryPayload[]
   next_before: number | null
+  summary?: DriverCreditSummaryPayload
 }
 
 const DRIVER_CREDITS_PATH = '/v1/admin/credits/drivers'
-
-export function fetchDriverCreditSummary(driverId: number): Promise<DriverCreditSummaryPayload> {
-  return httpClient<DriverCreditSummaryPayload>(`${DRIVER_CREDITS_PATH}/${driverId}`)
-}
 
 export function fetchDriverCreditEntries(
   driverId: number,

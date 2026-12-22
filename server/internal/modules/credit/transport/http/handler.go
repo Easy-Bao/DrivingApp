@@ -40,8 +40,9 @@ type EntryResponse struct {
 }
 
 type EntryPageResponse struct {
-	Items      []EntryResponse `json:"items"`
-	NextBefore *int64          `json:"next_before"`
+	Items      []EntryResponse  `json:"items"`
+	NextBefore *int64           `json:"next_before"`
+	Summary    *SummaryResponse `json:"summary,omitempty"`
 }
 
 func (handler *Handler) Summary(writer http.ResponseWriter, request *http.Request) {
@@ -50,29 +51,20 @@ func (handler *Handler) Summary(writer http.ResponseWriter, request *http.Reques
 		response.Error(writer, http.StatusUnauthorized, "unauthorized")
 		return
 	}
-	handler.writeSummary(writer, request, driverID)
-}
-
-// AdminDriverSummary lets an admin read any driver's balance, keyed by the driver id in the path.
-func (handler *Handler) AdminDriverSummary(writer http.ResponseWriter, request *http.Request) {
-	driverID, ok := sharedrequest.PositiveIntParam(writer, request, "id", "invalid driver id")
-	if !ok {
-		return
-	}
-	handler.writeSummary(writer, request, driverID)
-}
-
-func (handler *Handler) writeSummary(writer http.ResponseWriter, request *http.Request, driverID int) {
 	summary, err := handler.service.Summary(request.Context(), driverID)
 	if err != nil {
 		writeServiceError(writer, err)
 		return
 	}
-	response.JSON(writer, http.StatusOK, SummaryResponse{
+	response.JSON(writer, http.StatusOK, newSummaryResponse(summary))
+}
+
+func newSummaryResponse(summary domain.Summary) SummaryResponse {
+	return SummaryResponse{
 		Balance:         summary.Balance,
 		BookingFee:      summary.BookingFee,
 		CanTakeBookings: summary.CanTakeBookings,
-	})
+	}
 }
 
 func (handler *Handler) Entries(writer http.ResponseWriter, request *http.Request) {
@@ -81,7 +73,7 @@ func (handler *Handler) Entries(writer http.ResponseWriter, request *http.Reques
 		response.Error(writer, http.StatusUnauthorized, "unauthorized")
 		return
 	}
-	handler.writeEntries(writer, request, driverID)
+	handler.writeEntries(writer, request, driverID, false)
 }
 
 // AdminDriverEntries lets an admin page through any driver's credit history.
@@ -90,10 +82,10 @@ func (handler *Handler) AdminDriverEntries(writer http.ResponseWriter, request *
 	if !ok {
 		return
 	}
-	handler.writeEntries(writer, request, driverID)
+	handler.writeEntries(writer, request, driverID, true)
 }
 
-func (handler *Handler) writeEntries(writer http.ResponseWriter, request *http.Request, driverID int) {
+func (handler *Handler) writeEntries(writer http.ResponseWriter, request *http.Request, driverID int, includeSummary bool) {
 	query := request.URL.Query()
 	beforeID, okBefore := optionalPositiveInt64(query.Get("before"))
 	limit, okLimit := optionalPositiveInt64(query.Get("limit"))
@@ -101,7 +93,18 @@ func (handler *Handler) writeEntries(writer http.ResponseWriter, request *http.R
 		response.Error(writer, http.StatusBadRequest, "The page request is invalid.")
 		return
 	}
-	page, err := handler.service.Entries(request.Context(), driverID, beforeID, int(min(limit, creditapp.MaxEntryPageSize)))
+	pageLimit := int(min(limit, creditapp.MaxEntryPageSize))
+	var page creditapp.EntryPage
+	var summary *SummaryResponse
+	var err error
+	if includeSummary && beforeID == 0 {
+		var current domain.Summary
+		current, page, err = handler.service.History(request.Context(), driverID, pageLimit)
+		result := newSummaryResponse(current)
+		summary = &result
+	} else {
+		page, err = handler.service.Entries(request.Context(), driverID, beforeID, pageLimit)
+	}
 	if err != nil {
 		writeServiceError(writer, err)
 		return
@@ -110,7 +113,7 @@ func (handler *Handler) writeEntries(writer http.ResponseWriter, request *http.R
 	for _, entry := range page.Entries {
 		items = append(items, NewEntryResponse(entry))
 	}
-	result := EntryPageResponse{Items: items}
+	result := EntryPageResponse{Items: items, Summary: summary}
 	if page.NextBeforeID > 0 {
 		next := page.NextBeforeID
 		result.NextBefore = &next
