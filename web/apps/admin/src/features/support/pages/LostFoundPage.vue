@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { useLostItems } from '@/features/support/composables/use-lost-items'
 import {
   LOST_ITEM_STATUS_LABELS,
   lostItemStatusTone,
-  useLostItems,
-  type LostItemStatus,
-} from '@/features/support'
+} from '@/features/support/domain/lost-item-records'
+import type { LostItemStatus } from '@/features/support/types'
 import {
   BaseSelect,
   EmptyTableRow,

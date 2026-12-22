@@ -4,7 +4,7 @@ import { toLostItemRecord } from '@/features/support/domain/lost-item-records'
 import type { LostItemRecord } from '@/features/support/types'
 import { useSharedLiveResource } from '@/shared'
 
-export const LOST_ITEMS_REFRESH_MS = 60_000
+const LOST_ITEMS_REFRESH_MS = 60_000
 
 export function useLostItems() {
   const resource = useSharedLiveResource('lost-item-reports', fetchLostItemReports, {

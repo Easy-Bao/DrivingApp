@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { lostItemStatusTone, toLostItemRecord } from '@/features/support'
+import { lostItemStatusTone, toLostItemRecord } from '@/features/support/domain/lost-item-records'
 
 describe('support/lost item records', () => {
   const payload = {

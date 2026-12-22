@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import LostFoundPage from '@/features/support/pages/LostFoundPage.vue'
-import type { LostItemReportPayload } from '@/features/support'
+import type { LostItemReportPayload } from '@/features/support/data/lost-items-api'
 
 function report(overrides: Partial<LostItemReportPayload> = {}): LostItemReportPayload {
   return {
