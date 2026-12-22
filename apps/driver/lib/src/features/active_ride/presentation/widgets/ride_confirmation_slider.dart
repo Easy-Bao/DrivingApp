@@ -166,7 +166,6 @@ class _RideConfirmationSliderState extends State<RideConfirmationSlider>
                           overflow: TextOverflow.ellipsis,
                           textAlign: TextAlign.center,
                           style: context.textStyles.labelLarge?.copyWith(
-                            fontWeight: FontWeight.w500,
                             color: colors.onSurface,
                           ),
                         ),

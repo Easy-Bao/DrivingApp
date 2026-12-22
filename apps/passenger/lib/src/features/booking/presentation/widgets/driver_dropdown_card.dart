@@ -136,7 +136,6 @@ class _DriverDropdownCardState()
   Widget _buildReviewCountLabel() {
     final bloc = _bookingBloc;
     final labelStyle = context.textStyles.labelSmall?.tabular.copyWith(
-      fontWeight: FontWeight.w500,
       color: context.colorScheme.onSurfaceVariant,
     );
     if (bloc == null) {
@@ -225,7 +224,6 @@ class _DriverDropdownCardState()
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: context.textStyles.labelMedium?.copyWith(
-                    fontWeight: FontWeight.w500,
                     color: colors.onSurface,
                   ),
                 ),
@@ -259,7 +257,6 @@ class _DriverDropdownCardState()
                 Text(
                   rating.toStringAsFixed(1),
                   style: context.textStyles.labelSmall?.tabular.copyWith(
-                    fontWeight: FontWeight.w500,
                     color: colors.onSurfaceVariant,
                   ),
                 ),
@@ -410,8 +407,6 @@ class _DriverDropdownCardState()
                                                     .textStyles
                                                     .titleMedium
                                                     ?.copyWith(
-                                                      fontWeight:
-                                                          FontWeight.w600,
                                                       color: colors.onSurface,
                                                     ),
                                                 overflow: TextOverflow.ellipsis,
@@ -443,8 +438,6 @@ class _DriverDropdownCardState()
                                                       .textStyles
                                                       .labelSmall
                                                       ?.copyWith(
-                                                        fontWeight:
-                                                            FontWeight.w500,
                                                         color: colors.onSurface,
                                                       ),
                                                 ),
@@ -524,7 +517,6 @@ class _DriverDropdownCardState()
                                               : 'Available',
                                           style: context.textStyles.labelSmall
                                               ?.copyWith(
-                                                fontWeight: FontWeight.w500,
                                                 color:
                                                     widget
                                                         .driver
@@ -573,7 +565,6 @@ class _DriverDropdownCardState()
                                               .labelSmall
                                               ?.tabular
                                               .copyWith(
-                                                fontWeight: FontWeight.w500,
                                                 color: colors.onSurface,
                                               ),
                                         ),
@@ -598,7 +589,6 @@ class _DriverDropdownCardState()
                               Text(
                                 'Recent feedback',
                                 style: context.textStyles.labelSmall?.copyWith(
-                                  fontWeight: FontWeight.w500,
                                   color: colors.onSurfaceVariant,
                                 ),
                               ),
@@ -694,7 +684,6 @@ class const _DriverVehicleBadge({required this.driver})
             overflow: TextOverflow.ellipsis,
             style: context.textStyles.labelSmall?.copyWith(
               color: colors.onSurface,
-              fontWeight: FontWeight.w500,
             ),
           ),
         ],
@@ -724,7 +713,6 @@ class const _DriverLicensePlateBadge({required this.plateNumber})
         overflow: TextOverflow.ellipsis,
         style: context.textStyles.labelSmall?.tabular.copyWith(
           color: colors.onSurface,
-          fontWeight: FontWeight.w500,
           letterSpacing: 0.5,
         ),
       ),

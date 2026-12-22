@@ -46,7 +46,6 @@ class _TripCancellationDialogState extends State<TripCancellationDialog> {
                 'Cancel ride?',
                 style: context.textStyles.titleLarge?.copyWith(
                   fontSize: 18,
-                  fontWeight: FontWeight.w600,
                   letterSpacing: -0.2,
                   color: colors.onSurface,
                 ),
@@ -88,17 +87,13 @@ class _TripCancellationDialogState extends State<TripCancellationDialog> {
             AppResponsiveActionRow(
               primaryLabel: 'Cancel ride',
               secondaryLabel: 'Keep ride',
-              labelStyle: context.textStyles.labelLarge?.copyWith(
-                fontWeight: FontWeight.w500,
-              ),
+              labelStyle: context.textStyles.labelLarge,
               secondary: OutlinedButton(
                 style: AppQuietInteraction.outlinedButtonStyle(context)
                     .copyWith(
                       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                       textStyle: WidgetStatePropertyAll(
-                        context.textStyles.labelLarge?.copyWith(
-                          fontWeight: FontWeight.w500,
-                        ),
+                        context.textStyles.labelLarge,
                       ),
                     ),
                 onPressed: () => Navigator.pop(context),
@@ -109,9 +104,7 @@ class _TripCancellationDialogState extends State<TripCancellationDialog> {
                 style: AppQuietInteraction.filledButtonStyle(context).copyWith(
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   textStyle: WidgetStatePropertyAll(
-                    context.textStyles.labelLarge?.copyWith(
-                      fontWeight: FontWeight.w500,
-                    ),
+                    context.textStyles.labelLarge,
                   ),
                   backgroundColor: WidgetStateProperty.resolveWith(
                     (states) => states.contains(WidgetState.disabled)

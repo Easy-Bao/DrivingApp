@@ -135,7 +135,11 @@ void main() {
       find.descendant(of: tabBar, matching: find.byType(AnimatedScale)),
       findsNothing,
     );
-    void expectStaticDestination(int index, String label) {
+    void expectStaticDestination(
+      int index,
+      String label, {
+      bool selected = false,
+    }) {
       final item = find.byKey(ValueKey<String>('driver-tab-item-$index'));
       final labelWidget = tester.widget<Text>(
         find.descendant(of: item, matching: find.text(label)),
@@ -148,7 +152,10 @@ void main() {
         labelWidget.style?.fontSize,
         AppTheme.main.textTheme.labelMedium?.fontSize,
       );
-      expect(labelWidget.style?.fontWeight, FontWeight.w500);
+      expect(
+        labelWidget.style?.fontWeight,
+        selected ? AppFontWeight.strong : AppFontWeight.regular,
+      );
       expect(iconWidget.size, AppSize.navigationIcon);
       expect(inkWell.splashFactory, NoSplash.splashFactory);
       expect(
@@ -161,7 +168,7 @@ void main() {
       );
     }
 
-    expectStaticDestination(0, 'Dashboard');
+    expectStaticDestination(0, 'Dashboard', selected: true);
     expectStaticDestination(1, 'Trips');
     expectStaticDestination(2, 'Earnings');
     expectStaticDestination(3, 'Account');
@@ -190,6 +197,6 @@ void main() {
     expect(end.size, start.size);
     expect(end.center.dx, closeTo(tester.getCenter(earnings).dx, 0.1));
     expectStaticDestination(0, 'Dashboard');
-    expectStaticDestination(2, 'Earnings');
+    expectStaticDestination(2, 'Earnings', selected: true);
   });
 }

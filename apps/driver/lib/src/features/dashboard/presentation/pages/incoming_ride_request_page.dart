@@ -245,7 +245,6 @@ class _IncomingRideRequestPageState extends State<IncomingRideRequestPage> {
                                         : 'New ride request',
                                     style: textStyles.titleMedium?.copyWith(
                                       color: colorScheme.onSurface,
-                                      fontWeight: FontWeight.w600,
                                     ),
                                   ),
                                 ),
@@ -281,7 +280,6 @@ class _IncomingRideRequestPageState extends State<IncomingRideRequestPage> {
                                   'Fare',
                                   style: textStyles.labelMedium?.copyWith(
                                     color: colorScheme.onSurfaceVariant,
-                                    fontWeight: FontWeight.w500,
                                   ),
                                 ),
                                 const SizedBox(height: AppSpacing.xs),
@@ -295,7 +293,6 @@ class _IncomingRideRequestPageState extends State<IncomingRideRequestPage> {
                                     style: textStyles.displayLarge?.tabular
                                         .copyWith(
                                           fontSize: 40,
-                                          fontWeight: FontWeight.w600,
                                           letterSpacing: -1.4,
                                           color: colorScheme.onSurface,
                                         ),
@@ -323,7 +320,6 @@ class _IncomingRideRequestPageState extends State<IncomingRideRequestPage> {
                                     'ROUTE',
                                     style: textStyles.labelSmall?.copyWith(
                                       color: colorScheme.onSurfaceVariant,
-                                      fontWeight: FontWeight.w500,
                                       letterSpacing: 0.9,
                                     ),
                                   ),
@@ -346,7 +342,6 @@ class _IncomingRideRequestPageState extends State<IncomingRideRequestPage> {
                                     'Passenger note',
                                     style: textStyles.labelMedium?.copyWith(
                                       color: colorScheme.onSurfaceVariant,
-                                      fontWeight: FontWeight.w500,
                                     ),
                                   ),
                                   const SizedBox(height: AppSpacing.sm),

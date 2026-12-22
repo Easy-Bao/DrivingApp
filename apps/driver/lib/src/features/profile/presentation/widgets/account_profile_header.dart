@@ -56,7 +56,6 @@ class const AccountProfileHeader({
                         account.initials.isEmpty ? 'D' : account.initials,
                         style: textStyles.titleLarge?.copyWith(
                           color: colorScheme.onSurface,
-                          fontWeight: FontWeight.w600,
                           letterSpacing: -0.3,
                         ),
                       ),
@@ -72,7 +71,6 @@ class const AccountProfileHeader({
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: textStyles.titleLarge?.copyWith(
-                            fontWeight: FontWeight.w600,
                             letterSpacing: -0.3,
                             color: colorScheme.onSurface,
                           ),

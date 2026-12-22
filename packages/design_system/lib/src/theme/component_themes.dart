@@ -29,10 +29,7 @@ class AppComponentThemes._() {
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadius.pill),
         ),
-        textStyle: textTheme.labelLarge?.copyWith(
-          fontWeight: FontWeight.w500,
-          fontSize: 15,
-        ),
+        textStyle: textTheme.labelLarge?.copyWith(fontSize: 15),
       ),
     );
   }
@@ -61,10 +58,7 @@ class AppComponentThemes._() {
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadius.pill),
         ),
-        textStyle: textTheme.labelLarge?.copyWith(
-          fontWeight: FontWeight.w500,
-          fontSize: 15,
-        ),
+        textStyle: textTheme.labelLarge?.copyWith(fontSize: 15),
       ),
     );
   }
@@ -93,10 +87,7 @@ class AppComponentThemes._() {
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadius.pill),
         ),
-        textStyle: textTheme.labelLarge?.copyWith(
-          fontWeight: FontWeight.w500,
-          fontSize: 15,
-        ),
+        textStyle: textTheme.labelLarge?.copyWith(fontSize: 15),
       ),
     );
   }
@@ -115,7 +106,7 @@ class AppComponentThemes._() {
           AppSize.minimumTouchTarget,
           AppSize.minimumTouchTarget,
         ),
-        textStyle: textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w500),
+        textStyle: textTheme.labelLarge,
       ),
     );
   }
@@ -136,10 +127,7 @@ class AppComponentThemes._() {
         vertical: AppSpacing.lg,
       ),
       hintStyle: textTheme.bodyLarge?.copyWith(color: colors.onSurfaceVariant),
-      labelStyle: textTheme.bodyLarge?.copyWith(
-        color: colors.onSurface,
-        fontWeight: FontWeight.w500,
-      ),
+      labelStyle: textTheme.bodyLarge?.copyWith(color: colors.onSurface),
       prefixIconColor: colors.onSurfaceVariant,
       suffixIconColor: colors.onSurfaceVariant,
       border: border(colors.outline),

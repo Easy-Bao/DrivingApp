@@ -79,7 +79,7 @@ class MarkerBitmapRenderer._() {
       const Offset(82, 25),
       width: 250,
       fontSize: 23,
-      fontWeight: FontWeight.w600,
+      fontWeight: AppFontWeight.strong,
       color: TripMapMarkerStyle.labelForeground,
     );
     if (lines.length > 1) {
@@ -89,7 +89,7 @@ class MarkerBitmapRenderer._() {
         const Offset(82, 55),
         width: 250,
         fontSize: 18,
-        fontWeight: FontWeight.w500,
+        fontWeight: AppFontWeight.regular,
         color: AppPalette.gray600,
         tabularFigures: true,
       );

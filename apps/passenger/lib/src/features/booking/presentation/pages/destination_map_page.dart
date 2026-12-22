@@ -216,7 +216,7 @@ class _DestinationMapPageState() extends State<DestinationMapPage> {
                   Text(
                     widget.placeName,
                     style: context.textStyles.titleLarge?.copyWith(
-                      fontWeight: FontWeight.w600,
+                      fontWeight: AppFontWeight.strong,
                       color: context.colorScheme.onSurface,
                     ),
                   ),
@@ -225,7 +225,7 @@ class _DestinationMapPageState() extends State<DestinationMapPage> {
                     _isLoading ? 'Fetching address…' : _fullAddress,
                     style: context.textStyles.bodySmall?.copyWith(
                       color: context.colorScheme.onSurfaceVariant,
-                      fontWeight: FontWeight.w500,
+                      fontWeight: AppFontWeight.regular,
                     ),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
@@ -295,7 +295,7 @@ class _DestinationMapPageState() extends State<DestinationMapPage> {
                         textAlign: TextAlign.center,
                         style: context.textStyles.titleSmall?.copyWith(
                           color: context.colorScheme.onPrimary,
-                          fontWeight: FontWeight.w500,
+                          fontWeight: AppFontWeight.regular,
                         ),
                       ),
                     ),

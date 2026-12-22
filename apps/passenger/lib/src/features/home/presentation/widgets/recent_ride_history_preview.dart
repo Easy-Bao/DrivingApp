@@ -72,7 +72,7 @@ class const RecentRideHistoryPreview({
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: context.textStyles.bodyLarge?.copyWith(
-                            fontWeight: FontWeight.w500,
+                            fontWeight: AppFontWeight.strong,
                             color: colors.onSurface,
                           ),
                         ),

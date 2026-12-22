@@ -188,7 +188,6 @@ class const _FailedLabel({required this.canRetry, this.onRetry})
       canRetry ? 'Not sent. Tap to retry.' : 'Not sent',
       style: context.textStyles.labelSmall?.copyWith(
         color: canRetry ? colors.error : colors.onSurfaceVariant,
-        fontWeight: FontWeight.w500,
       ),
     );
     if (!canRetry) {
@@ -243,7 +242,6 @@ class const _ChatDayLabel({required this.date}) extends StatelessWidget {
           formatChatDay(context, date),
           style: context.textStyles.labelSmall?.copyWith(
             color: colors.onSurfaceVariant,
-            fontWeight: FontWeight.w500,
           ),
         ),
       ),

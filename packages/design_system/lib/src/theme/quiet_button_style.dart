@@ -69,9 +69,7 @@ class AppQuietInteraction._() {
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppRadius.lg),
       ),
-      textStyle: context.textStyles.labelLarge?.copyWith(
-        fontWeight: FontWeight.w500,
-      ),
+      textStyle: context.textStyles.labelLarge,
     ).copyWith(overlayColor: focusOverlay(colors.onPrimary, alpha: 0.16));
   }
 
@@ -96,9 +94,7 @@ class AppQuietInteraction._() {
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppRadius.lg),
       ),
-      textStyle: context.textStyles.labelLarge?.copyWith(
-        fontWeight: FontWeight.w500,
-      ),
+      textStyle: context.textStyles.labelLarge,
     ).copyWith(overlayColor: focusOverlay(foregroundColor ?? colors.primary));
   }
 
@@ -115,9 +111,7 @@ class AppQuietInteraction._() {
       minimumSize: expand
           ? const Size.fromHeight(AppSize.minimumTouchTarget)
           : const Size(AppSize.minimumTouchTarget, AppSize.minimumTouchTarget),
-      textStyle: context.textStyles.labelLarge?.copyWith(
-        fontWeight: FontWeight.w500,
-      ),
+      textStyle: context.textStyles.labelLarge,
     ).copyWith(overlayColor: focusOverlay(foregroundColor ?? colors.primary));
   }
 }

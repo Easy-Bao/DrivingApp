@@ -54,7 +54,6 @@ class AvailabilityCard extends StatelessWidget {
                                 ? 'Finish your active trip before going offline'
                                 : 'Active trip',
                             style: context.textStyles.bodyMedium?.copyWith(
-                              fontWeight: FontWeight.w500,
                               color: context.colorScheme.onSurface,
                             ),
                           ),
@@ -231,7 +230,6 @@ class _StatusPill extends StatelessWidget {
             isOnline ? 'ONLINE' : 'OFFLINE',
             style: context.textStyles.labelSmall?.copyWith(
               color: foregroundColor,
-              fontWeight: FontWeight.w500,
               letterSpacing: 0.3,
             ),
           ),

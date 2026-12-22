@@ -122,7 +122,7 @@ class const AppSecondaryPage({
             Text(
               title,
               style: Theme.of(context).textTheme.titleLarge
-                  ?.copyWith(fontWeight: FontWeight.w600, letterSpacing: -0.2),
+                  ?.copyWith(letterSpacing: -0.2),
             ),
             if (subtitle case final subtitle?) ...[
               const SizedBox(height: 2),

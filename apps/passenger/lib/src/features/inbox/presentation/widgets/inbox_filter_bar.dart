@@ -216,12 +216,10 @@ class _InboxFilterTab extends StatelessWidget {
     final semanticLabel = showCount ? '$_label, $badgeCount' : _label;
     final labelStyle = (textStyles.labelLarge ?? defaultStyle).copyWith(
       color: isSelected ? colorScheme.onSurface : colorScheme.onSurfaceVariant,
-      fontWeight: FontWeight.w500,
       letterSpacing: 0,
     );
     final countStyle = (textStyles.labelSmall ?? defaultStyle).tabular.copyWith(
       color: isSelected ? colorScheme.onSurface : colorScheme.onSurfaceVariant,
-      fontWeight: FontWeight.w500,
     );
 
     return Semantics(

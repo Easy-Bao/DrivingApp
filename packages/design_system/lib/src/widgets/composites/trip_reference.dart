@@ -112,7 +112,7 @@ class _TripReferenceState extends State<TripReference> {
                           .copyWith(
                             color: colors.onSurface,
                             fontSize: fontSize,
-                            fontWeight: FontWeight.w600,
+                            fontWeight: AppFontWeight.strong,
                           ),
                 ),
               ),

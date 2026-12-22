@@ -21,10 +21,7 @@ class const RideChoiceTile({
     final radius = BorderRadius.circular(pill ? AppRadius.pill : AppRadius.lg);
     final textStyle =
         (pill ? context.textStyles.labelLarge : context.textStyles.titleSmall)
-            ?.copyWith(
-              color: selected ? colors.onPrimary : colors.onSurface,
-              fontWeight: FontWeight.w500,
-            );
+            ?.copyWith(color: selected ? colors.onPrimary : colors.onSurface);
     return Semantics(
       button: true,
       selected: selected,

@@ -277,7 +277,6 @@ class _AccountProfileCard extends StatelessWidget {
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: textStyles.titleLarge?.copyWith(
-                    fontWeight: FontWeight.w600,
                     letterSpacing: -0.3,
                     color: colorScheme.onSurface,
                   ),
@@ -298,7 +297,6 @@ class _AccountProfileCard extends StatelessWidget {
                   Text(
                     'Personal details',
                     style: textStyles.labelLarge?.copyWith(
-                      fontWeight: FontWeight.w500,
                       color: colorScheme.primary,
                     ),
                   ),

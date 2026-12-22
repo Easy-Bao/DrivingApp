@@ -148,7 +148,7 @@ class const _InboxTabIcon({required this.color, required this.inboxCubit})
                       unreadCount > 99 ? '99+' : '$unreadCount',
                       style: context.textStyles.labelSmall?.tabular.copyWith(
                         color: context.colorScheme.onError,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: AppFontWeight.strong,
                       ),
                     ),
                   ),

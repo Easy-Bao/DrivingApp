@@ -372,7 +372,6 @@ class ProfilePhotoViewer extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: context.textStyles.titleMedium?.copyWith(
                         color: foregroundColor,
-                        fontWeight: FontWeight.w500,
                       ),
                     ),
                   ),

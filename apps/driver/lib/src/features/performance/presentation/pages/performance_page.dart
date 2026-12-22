@@ -162,7 +162,6 @@ class const PerformancePage({super.key, this.onBack, this.onRefresh})
                 textAlign: TextAlign.center,
                 style: textStyles.titleMedium?.copyWith(
                   color: colorScheme.onSurface,
-                  fontWeight: FontWeight.w500,
                 ),
               ),
               const SizedBox(height: AppSpacing.xs),

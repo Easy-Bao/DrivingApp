@@ -192,7 +192,7 @@ void main() {
         final titleText = tester.widget<Text>(
           find.text('Cancel driver search?'),
         );
-        expect(titleText.style?.fontWeight, FontWeight.w600);
+        expect(titleText.style?.fontWeight, AppFontWeight.strong);
 
         final confirmButton = tester.widget<FilledButton>(
           find.byType(FilledButton),
@@ -202,11 +202,11 @@ void main() {
         );
         expect(
           confirmButton.style?.textStyle?.resolve({})?.fontWeight,
-          FontWeight.w500,
+          AppFontWeight.strong,
         );
         expect(
           cancelButton.style?.textStyle?.resolve({})?.fontWeight,
-          FontWeight.w500,
+          AppFontWeight.strong,
         );
 
         final confirmParagraph = tester.renderObject<RenderParagraph>(

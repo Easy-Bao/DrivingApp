@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:design_system/design_system.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -42,30 +44,33 @@ void main() {
     'exposes the balanced type scale and wires ProductSans across themes',
     () {
       final theme = AppTheme.main;
-      expect(theme.textTheme.displayLarge?.fontWeight, FontWeight.w700);
+      expect(theme.textTheme.displayLarge?.fontWeight, AppFontWeight.strong);
       expect(theme.textTheme.headlineLarge?.fontSize, 32);
-      expect(theme.textTheme.headlineLarge?.fontWeight, FontWeight.w700);
+      expect(theme.textTheme.headlineLarge?.fontWeight, AppFontWeight.strong);
       expect(theme.textTheme.titleLarge?.fontSize, 20);
-      expect(theme.textTheme.titleLarge?.fontWeight, FontWeight.w600);
+      expect(theme.textTheme.titleLarge?.fontWeight, AppFontWeight.strong);
       expect(theme.textTheme.titleMedium?.fontSize, 16);
-      expect(theme.textTheme.titleMedium?.fontWeight, FontWeight.w500);
-      expect(theme.textTheme.titleSmall?.fontWeight, FontWeight.w500);
+      expect(theme.textTheme.titleMedium?.fontWeight, AppFontWeight.strong);
+      expect(theme.textTheme.titleSmall?.fontWeight, AppFontWeight.strong);
       expect(theme.textTheme.bodyMedium?.fontSize, 14);
       expect(theme.textTheme.bodySmall?.fontSize, 13);
       expect(theme.textTheme.labelLarge?.fontSize, 14);
-      expect(theme.textTheme.labelLarge?.fontWeight, FontWeight.w500);
+      expect(theme.textTheme.labelLarge?.fontWeight, AppFontWeight.strong);
 
       const family = AppTypography.resolvedFontFamily;
       expect(theme.textTheme.bodyMedium?.fontFamily, family);
       expect(theme.textTheme.titleLarge?.fontFamily, family);
       expect(theme.appBarTheme.titleTextStyle?.fontFamily, family);
       expect(theme.snackBarTheme.contentTextStyle?.fontFamily, family);
-      expect(theme.snackBarTheme.contentTextStyle?.fontWeight, FontWeight.w500);
+      expect(
+        theme.snackBarTheme.contentTextStyle?.fontWeight,
+        AppFontWeight.regular,
+      );
       expect(theme.chipTheme.labelStyle?.fontFamily, family);
       expect(theme.inputDecorationTheme.labelStyle?.fontFamily, family);
       expect(
         theme.inputDecorationTheme.labelStyle?.fontWeight,
-        FontWeight.w500,
+        AppFontWeight.regular,
       );
       expect(
         theme.filledButtonTheme.style?.textStyle?.resolve({})?.fontFamily,
@@ -73,7 +78,7 @@ void main() {
       );
       expect(
         theme.filledButtonTheme.style?.textStyle?.resolve({})?.fontWeight,
-        FontWeight.w500,
+        AppFontWeight.strong,
       );
       expect(
         theme.outlinedButtonTheme.style?.textStyle?.resolve({})?.fontFamily,
@@ -81,18 +86,48 @@ void main() {
       );
       expect(
         theme.outlinedButtonTheme.style?.textStyle?.resolve({})?.fontWeight,
-        FontWeight.w500,
+        AppFontWeight.strong,
       );
       expect(
         theme.elevatedButtonTheme.style?.textStyle?.resolve({})?.fontWeight,
-        FontWeight.w500,
+        AppFontWeight.strong,
       );
       expect(
         theme.textButtonTheme.style?.textStyle?.resolve({})?.fontWeight,
-        FontWeight.w500,
+        AppFontWeight.strong,
       );
     },
   );
+
+  test('uses only the weights Product Sans is bundled with', () {
+    const text = AppTypography.textTheme;
+    final styles = [
+      text.displayLarge,
+      text.displayMedium,
+      text.displaySmall,
+      text.headlineLarge,
+      text.headlineMedium,
+      text.headlineSmall,
+      text.titleLarge,
+      text.titleMedium,
+      text.titleSmall,
+      text.bodyLarge,
+      text.bodyMedium,
+      text.bodySmall,
+      text.labelLarge,
+      text.labelMedium,
+      text.labelSmall,
+    ];
+    final bundled = RegExp(r'weight: (\d+)')
+        .allMatches(File('pubspec.yaml').readAsStringSync())
+        .map((match) => int.parse(match.group(1)!))
+        .toSet();
+
+    expect(bundled, {AppFontWeight.regular.value, AppFontWeight.strong.value});
+    for (final style in styles) {
+      expect(bundled, contains(style?.fontWeight?.value));
+    }
+  });
 
   test('keeps icon controls at the shared touch target', () {
     final style = AppTheme.main.iconButtonTheme.style!;

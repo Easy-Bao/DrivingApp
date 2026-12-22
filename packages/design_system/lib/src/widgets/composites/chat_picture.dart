@@ -517,7 +517,6 @@ class _ChatPictureTopBar extends StatelessWidget {
                   'Photo',
                   style: context.textStyles.titleMedium?.copyWith(
                     color: AppPalette.white,
-                    fontWeight: FontWeight.w500,
                   ),
                 ),
               ),

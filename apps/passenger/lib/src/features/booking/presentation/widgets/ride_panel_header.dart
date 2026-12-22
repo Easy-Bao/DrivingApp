@@ -64,7 +64,6 @@ class RidePanelHeader extends StatelessWidget {
                     title,
                     style: context.textStyles.titleLarge?.copyWith(
                       color: colors.onSurface,
-                      fontWeight: FontWeight.w600,
                       letterSpacing: -0.3,
                     ),
                   ),

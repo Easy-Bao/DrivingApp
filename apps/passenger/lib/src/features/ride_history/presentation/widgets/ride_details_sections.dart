@@ -17,7 +17,6 @@ class RideDetailsSectionLabel extends StatelessWidget {
         label,
         style: context.textStyles.labelSmall?.copyWith(
           color: context.colorScheme.onSurfaceVariant,
-          fontWeight: FontWeight.w500,
           letterSpacing: 0.85,
         ),
       ),
@@ -73,7 +72,6 @@ class RideDetailsDriverSection extends StatelessWidget {
                   _driverInitials(driverName),
                   style: context.textStyles.titleSmall?.copyWith(
                     color: colors.onSurface,
-                    fontWeight: FontWeight.w500,
                   ),
                 ),
               ),
@@ -87,7 +85,6 @@ class RideDetailsDriverSection extends StatelessWidget {
                     driverName,
                     style: context.textStyles.titleMedium?.copyWith(
                       color: colors.onSurface,
-                      fontWeight: FontWeight.w500,
                     ),
                   ),
                   const SizedBox(height: 2),
@@ -251,7 +248,6 @@ class RideDetailsRouteSection extends StatelessWidget {
                   color: isCompleted
                       ? context.semanticColors.success
                       : colors.onSurfaceVariant,
-                  fontWeight: FontWeight.w500,
                 ),
               ),
             ),
@@ -295,7 +291,6 @@ class RideDetailsRouteSection extends StatelessWidget {
             ].join(' · '),
             style: context.textStyles.labelSmall?.tabular.copyWith(
               color: colors.onSurfaceVariant,
-              fontWeight: FontWeight.w500,
             ),
           ),
           const SizedBox(height: AppSpacing.md),
@@ -337,7 +332,7 @@ class RideDetailsFareBreakdown extends StatelessWidget {
                 'Total fare',
                 style: context.textStyles.bodyLarge?.copyWith(
                   color: colors.onSurface,
-                  fontWeight: FontWeight.w500,
+                  fontWeight: AppFontWeight.strong,
                 ),
               ),
             ),
@@ -351,7 +346,6 @@ class RideDetailsFareBreakdown extends StatelessWidget {
                 textAlign: TextAlign.end,
                 style: context.textStyles.titleLarge?.tabular.copyWith(
                   color: colors.onSurface,
-                  fontWeight: FontWeight.w600,
                 ),
               ),
             ),

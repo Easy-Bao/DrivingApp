@@ -65,7 +65,6 @@ class _SafetyReportButtonState extends State<SafetyReportButton> {
                   'Issue reported',
                   style: context.textStyles.labelLarge?.copyWith(
                     color: semanticColors.onSuccessContainer,
-                    fontWeight: FontWeight.w500,
                   ),
                 ),
               ),

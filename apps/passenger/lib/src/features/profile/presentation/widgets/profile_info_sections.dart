@@ -64,7 +64,6 @@ class ProfileInfoSectionHeader extends StatelessWidget {
               child: Text(
                 title.toUpperCase(),
                 style: context.textStyles.labelSmall?.copyWith(
-                  fontWeight: FontWeight.w500,
                   letterSpacing: 0.9,
                   color: context.colorScheme.onSurfaceVariant,
                 ),
@@ -121,7 +120,6 @@ class ProfileInfoEditableCard extends StatelessWidget {
                   textInputAction: TextInputAction.done,
                   textCapitalization: TextCapitalization.words,
                   style: context.textStyles.bodyLarge?.copyWith(
-                    fontWeight: FontWeight.w400,
                     color: colorScheme.onSurface,
                   ),
                   decoration: _bareFieldDecoration(
@@ -137,7 +135,6 @@ class ProfileInfoEditableCard extends StatelessWidget {
                       error,
                       style: context.textStyles.labelMedium?.copyWith(
                         color: colorScheme.error,
-                        fontWeight: FontWeight.w500,
                       ),
                     ),
                   ),
@@ -153,7 +150,6 @@ class ProfileInfoEditableCard extends StatelessWidget {
               value: gender,
               menuTitle: 'Gender',
               style: context.textStyles.bodyLarge?.copyWith(
-                fontWeight: FontWeight.w400,
                 color: colorScheme.onSurface,
               ),
               decoration: _bareFieldDecoration(
@@ -375,7 +371,6 @@ class _ProfileFieldRow extends StatelessWidget {
           Text(
             label,
             style: context.textStyles.labelMedium?.copyWith(
-              fontWeight: FontWeight.w500,
               color: context.colorScheme.onSurfaceVariant,
             ),
           ),
@@ -406,7 +401,6 @@ class _ProfileValueRow extends StatelessWidget {
     final isEmpty = value.isEmpty;
     final baseStyle = context.textStyles.bodyLarge;
     final style = (tabular ? baseStyle?.tabular : baseStyle)?.copyWith(
-      fontWeight: isEmpty ? FontWeight.w400 : FontWeight.w500,
       color: isEmpty
           ? colorScheme.onSurfaceVariant.withValues(alpha: 0.7)
           : colorScheme.onSurfaceVariant,

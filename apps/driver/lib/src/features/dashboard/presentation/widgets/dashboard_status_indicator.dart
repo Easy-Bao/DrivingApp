@@ -21,7 +21,6 @@ class DashboardAppBar extends StatelessWidget implements PreferredSizeWidget {
           Text(
             'EasyRide',
             style: context.textStyles.headlineSmall?.copyWith(
-              fontWeight: FontWeight.w600,
               letterSpacing: -0.4,
               color: context.colorScheme.onSurface,
             ),
@@ -31,7 +30,6 @@ class DashboardAppBar extends StatelessWidget implements PreferredSizeWidget {
             'DRIVER',
             style: context.textStyles.labelSmall?.copyWith(
               color: context.colorScheme.onSurfaceVariant,
-              fontWeight: FontWeight.w500,
               letterSpacing: 1.0,
             ),
           ),
@@ -118,7 +116,6 @@ class const DashboardStatusIndicator({
           isOnline ? 'Ready for your next ride' : 'You’re offline',
           textAlign: TextAlign.center,
           style: context.textStyles.titleMedium?.copyWith(
-            fontWeight: FontWeight.w600,
             letterSpacing: -0.2,
             color: colorScheme.onSurface,
           ),

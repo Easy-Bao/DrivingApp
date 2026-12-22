@@ -286,7 +286,6 @@ class const _GroupLabel(this.label) extends StatelessWidget {
         child: Text(
           label,
           style: context.textStyles.titleSmall?.copyWith(
-            fontWeight: FontWeight.w600,
             color: context.colorScheme.onSurface,
           ),
         ),
@@ -326,7 +325,6 @@ class const _NotificationsEmpty() extends StatelessWidget {
             'No notifications yet',
             textAlign: TextAlign.center,
             style: textStyles.titleMedium?.copyWith(
-              fontWeight: FontWeight.w500,
               color: colorScheme.onSurface,
             ),
           ),
@@ -420,8 +418,8 @@ class const _NotificationRow({
                             notification.title,
                             style: textStyles.titleSmall?.copyWith(
                               fontWeight: unread
-                                  ? FontWeight.w600
-                                  : FontWeight.w500,
+                                  ? AppFontWeight.strong
+                                  : AppFontWeight.regular,
                               color: colorScheme.onSurface,
                             ),
                           ),
@@ -550,7 +548,6 @@ class const _LostItemCard({
                 child: Text(
                   request.description,
                   style: textStyles.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w600,
                     color: colorScheme.onSurface,
                   ),
                 ),
@@ -694,9 +691,7 @@ class _LostItemAnswerFormState extends State<_LostItemAnswerForm> {
                 header: true,
                 child: Text(
                   widget.found ? 'You found the item' : 'Item not found',
-                  style: textStyles.headlineSmall?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
+                  style: textStyles.headlineSmall,
                 ),
               ),
               const SizedBox(height: AppSpacing.sm),

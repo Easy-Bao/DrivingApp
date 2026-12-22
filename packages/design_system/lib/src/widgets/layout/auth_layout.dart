@@ -1,4 +1,5 @@
 import 'package:design_system/src/theme/theme_context.dart';
+import 'package:design_system/src/theme/typography.dart';
 import 'package:design_system/src/tokens/app_icons.dart';
 import 'package:design_system/src/tokens/layout.dart';
 import 'package:design_system/src/tokens/radius.dart';
@@ -100,9 +101,7 @@ class AppAuthLayout extends StatelessWidget {
                             header: true,
                             child: Text(
                               title,
-                              style: context.textStyles.headlineSmall?.copyWith(
-                                fontWeight: FontWeight.w600,
-                              ),
+                              style: context.textStyles.headlineSmall,
                             ),
                           ),
                           const SizedBox(height: AppSpacing.sm),
@@ -157,7 +156,7 @@ class AppAuthLayout extends StatelessWidget {
             text: description.substring(start, end),
             style: baseStyle?.copyWith(
               color: context.colorScheme.onSurface,
-              fontWeight: FontWeight.w600,
+              fontWeight: AppFontWeight.strong,
             ),
           ),
           if (end < description.length)

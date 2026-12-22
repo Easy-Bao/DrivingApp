@@ -1,5 +1,6 @@
 import 'package:design_system/src/theme/quiet_button_style.dart';
 import 'package:design_system/src/theme/theme_context.dart';
+import 'package:design_system/src/theme/typography.dart';
 import 'package:design_system/src/tokens/motion.dart';
 import 'package:design_system/src/tokens/radius.dart';
 import 'package:design_system/src/tokens/size.dart';
@@ -129,7 +130,7 @@ class const _AppSegmentedTabItem({
         context.textStyles.labelLarge ?? Theme.of(context).textTheme.bodyMedium;
     final labelStyle = (baseStyle ?? const TextStyle()).copyWith(
       color: isSelected ? colorScheme.onSurface : colorScheme.onSurfaceVariant,
-      fontWeight: isSelected ? FontWeight.w500 : FontWeight.w400,
+      fontWeight: isSelected ? AppFontWeight.strong : AppFontWeight.regular,
       letterSpacing: 0,
     );
 

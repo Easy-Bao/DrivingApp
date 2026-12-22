@@ -416,17 +416,14 @@ class _RideDetailsPageState extends State<RideDetailsPage> {
                                 'Ride rating',
                                 style: context.textStyles.bodyLarge?.copyWith(
                                   color: colors.onSurface,
-                                  fontWeight: FontWeight.w500,
+                                  fontWeight: AppFontWeight.strong,
                                 ),
                               ),
                             ),
                             Text(
                               review.rating.toStringAsFixed(0),
                               style: context.textStyles.titleSmall?.tabular
-                                  .copyWith(
-                                    color: colors.onSurface,
-                                    fontWeight: FontWeight.w500,
-                                  ),
+                                  .copyWith(color: colors.onSurface),
                             ),
                             const SizedBox(width: AppSpacing.xs),
                             AppIcon(
@@ -572,7 +569,6 @@ class _RideDetailsPageState extends State<RideDetailsPage> {
                                         color: context
                                             .semanticColors
                                             .onSuccessContainer,
-                                        fontWeight: FontWeight.w500,
                                       ),
                                 ),
                               ),

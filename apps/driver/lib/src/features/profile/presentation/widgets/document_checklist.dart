@@ -111,12 +111,7 @@ class const _DocumentRow({
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      type.label,
-                      style: context.textStyles.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
+                    Text(type.label, style: context.textStyles.titleSmall),
                     const SizedBox(height: 2),
                     Text(
                       detail,

@@ -167,7 +167,6 @@ class _RideCancellationSheetState extends State<RideCancellationSheet> {
                   'Cancel ride?',
                   style: textStyles.titleLarge?.copyWith(
                     fontSize: 18,
-                    fontWeight: FontWeight.w600,
                     letterSpacing: -0.2,
                     color: colors.onSurface,
                   ),
@@ -246,7 +245,6 @@ class _RideCancellationSheetState extends State<RideCancellationSheet> {
                           ),
                           style: textStyles.bodySmall?.copyWith(
                             color: noteTextColor,
-                            fontWeight: FontWeight.w500,
                             height: 1.45,
                           ),
                         ),
@@ -289,7 +287,6 @@ class _RideCancellationSheetState extends State<RideCancellationSheet> {
                           _validationMessage!,
                           style: textStyles.bodySmall?.copyWith(
                             color: colors.error,
-                            fontWeight: FontWeight.w500,
                           ),
                         ),
                       ),
@@ -319,7 +316,6 @@ class _RideCancellationSheetState extends State<RideCancellationSheet> {
                       TextSpan(
                         text: 'Passenger did not arrive',
                         style: textStyles.bodySmall?.copyWith(
-                          fontWeight: FontWeight.w500,
                           color: colors.onSurface,
                         ),
                       ),
@@ -336,9 +332,7 @@ class _RideCancellationSheetState extends State<RideCancellationSheet> {
               AppResponsiveActionRow(
                 primaryLabel: _isSubmitting ? 'Canceling…' : 'Cancel ride',
                 secondaryLabel: 'Keep ride',
-                labelStyle: textStyles.labelLarge?.copyWith(
-                  fontWeight: FontWeight.w500,
-                ),
+                labelStyle: textStyles.labelLarge,
                 secondary: OutlinedButton(
                   style: AppQuietInteraction.outlinedButtonStyle(context)
                       .copyWith(

@@ -49,7 +49,6 @@ class RideHistoryHeader extends StatelessWidget {
                 title,
                 textAlign: TextAlign.center,
                 style: context.textStyles.titleLarge?.copyWith(
-                  fontWeight: FontWeight.w600,
                   letterSpacing: -0.3,
                   color: colors.onSurface,
                 ),

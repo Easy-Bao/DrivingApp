@@ -36,7 +36,6 @@ class const ChatHeader({
               initial.toUpperCase(),
               style: context.textStyles.titleMedium?.copyWith(
                 color: colors.onPrimaryContainer,
-                fontWeight: FontWeight.w500,
               ),
             ),
           ),
@@ -52,7 +51,6 @@ class const ChatHeader({
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: context.textStyles.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w600,
                   color: colors.onSurface,
                 ),
               ),
@@ -90,9 +88,6 @@ class const ChatHeader({
                               overflow: TextOverflow.ellipsis,
                               style: context.textStyles.bodySmall?.copyWith(
                                 color: subtitleColor,
-                                fontWeight: isPeerTyping
-                                    ? FontWeight.w500
-                                    : FontWeight.w400,
                               ),
                             ),
                           ),

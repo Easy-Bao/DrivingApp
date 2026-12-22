@@ -182,7 +182,6 @@ class _SigninPageContentState extends State<_SigninPageContent> {
                           'Your session expired. Sign in again to continue.',
                           style: context.textStyles.bodySmall?.copyWith(
                             color: context.semanticColors.onWarningContainer,
-                            fontWeight: FontWeight.w500,
                           ),
                         ),
                       ),

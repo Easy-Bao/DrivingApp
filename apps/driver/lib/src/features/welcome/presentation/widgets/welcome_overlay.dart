@@ -201,7 +201,6 @@ class const _WelcomeSheet({
                       'Drive with EasyRide',
                       textAlign: TextAlign.center,
                       style: textStyles.titleLarge?.copyWith(
-                        fontWeight: FontWeight.w600,
                         letterSpacing: -0.3,
                       ),
                     ),

@@ -110,9 +110,7 @@ class _LostItemFormState extends State<LostItemForm> {
                 header: true,
                 child: Text(
                   'Report a lost item',
-                  style: context.textStyles.headlineSmall?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
+                  style: context.textStyles.headlineSmall,
                 ),
               ),
               const SizedBox(height: AppSpacing.sm),
@@ -211,10 +209,7 @@ class RideDetailsLostItemStatus extends StatelessWidget {
           children: [
             Text(
               title,
-              style: context.textStyles.labelLarge?.copyWith(
-                color: foreground,
-                fontWeight: FontWeight.w500,
-              ),
+              style: context.textStyles.labelLarge?.copyWith(color: foreground),
             ),
             const SizedBox(height: AppSpacing.xs),
             Text(

@@ -1,4 +1,5 @@
 import 'package:design_system/src/theme/theme_context.dart';
+import 'package:design_system/src/theme/typography.dart';
 import 'package:design_system/src/tokens/app_icons.dart';
 import 'package:design_system/src/tokens/motion.dart';
 import 'package:design_system/src/tokens/spacing.dart';
@@ -104,7 +105,7 @@ class const _Step({
           textAlign: TextAlign.center,
           style: context.textStyles.labelMedium?.copyWith(
             color: isReached ? colors.onSurface : colors.onSurfaceVariant,
-            fontWeight: isCurrent ? FontWeight.w600 : null,
+            fontWeight: isCurrent ? AppFontWeight.strong : null,
           ),
         ),
       ],

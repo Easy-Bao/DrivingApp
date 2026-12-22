@@ -156,7 +156,6 @@ Future<void> showSavedPlaceChipOptionsSheet(
                 overflow: TextOverflow.ellipsis,
                 textAlign: TextAlign.center,
                 style: sheetContext.textStyles.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w600,
                   color: colors.onSurface,
                 ),
               ),
@@ -205,7 +204,7 @@ Future<void> showSavedPlaceChipOptionsSheet(
                           'Remove shortcut',
                           style: sheetContext.textStyles.bodyLarge?.copyWith(
                             color: colors.error,
-                            fontWeight: FontWeight.w500,
+                            fontWeight: AppFontWeight.strong,
                           ),
                         ),
                       ),

@@ -87,7 +87,7 @@ class const CreditBalanceSummary({super.key, required this.summary})
                       overflow: TextOverflow.ellipsis,
                       style: textStyles.labelSmall?.copyWith(
                         color: badgeFg,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: AppFontWeight.strong,
                       ),
                     ),
                   ),
@@ -102,7 +102,6 @@ class const CreditBalanceSummary({super.key, required this.summary})
                 key: const ValueKey<String>('driver-credit-balance'),
                 style: textStyles.displayLarge?.tabular.copyWith(
                   fontSize: 44,
-                  fontWeight: FontWeight.w700,
                   letterSpacing: -1.2,
                   color: isNegative ? colorScheme.error : colorScheme.onSurface,
                 ),
@@ -120,7 +119,7 @@ class const CreditBalanceSummary({super.key, required this.summary})
               textAlign: TextAlign.center,
               style: textStyles.bodyMedium?.tabular.copyWith(
                 color: captionColor,
-                fontWeight: emphasizeCaption ? FontWeight.w500 : null,
+                fontWeight: emphasizeCaption ? AppFontWeight.strong : null,
               ),
             ),
           ],
@@ -147,7 +146,6 @@ class const CreditSectionTitle(this.text, {super.key, this.trailing})
             child: Text(
               text,
               style: textStyles.titleMedium?.copyWith(
-                fontWeight: FontWeight.w600,
                 letterSpacing: -0.2,
                 color: colorScheme.onSurface,
               ),
@@ -260,7 +258,7 @@ class const CreditEntryTile({super.key, required this.entry})
                   Text(
                     entry.kind.label,
                     style: textStyles.bodyMedium?.copyWith(
-                      fontWeight: FontWeight.w600,
+                      fontWeight: AppFontWeight.strong,
                       color: colorScheme.onSurface,
                     ),
                   ),
@@ -281,7 +279,7 @@ class const CreditEntryTile({super.key, required this.entry})
                 Text(
                   amount,
                   style: textStyles.bodyMedium?.tabular.copyWith(
-                    fontWeight: FontWeight.w700,
+                    fontWeight: AppFontWeight.strong,
                     color: amountColor,
                   ),
                 ),
@@ -381,7 +379,7 @@ class const CreditTopUpTile({super.key, required this.topUp})
                           SelectableText(
                             topUp.reference,
                             style: textStyles.bodyMedium?.tabular.copyWith(
-                              fontWeight: FontWeight.w600,
+                              fontWeight: AppFontWeight.strong,
                               color: colorScheme.onSurface,
                             ),
                           ),
@@ -399,7 +397,7 @@ class const CreditTopUpTile({super.key, required this.topUp})
                             child: Text(
                               topUp.status.label,
                               style: textStyles.labelSmall?.copyWith(
-                                fontWeight: FontWeight.w600,
+                                fontWeight: AppFontWeight.strong,
                                 color: badgeFg,
                               ),
                             ),
@@ -451,7 +449,6 @@ class const CreditTopUpTile({super.key, required this.topUp})
                     reason,
                     style: textStyles.bodySmall?.copyWith(
                       color: colorScheme.onErrorContainer,
-                      fontWeight: FontWeight.w500,
                     ),
                   ),
                 ),

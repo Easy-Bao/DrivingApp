@@ -83,7 +83,6 @@ class InboxEmptyState extends StatelessWidget {
               title,
               textAlign: TextAlign.center,
               style: textStyles.titleMedium?.copyWith(
-                fontWeight: FontWeight.w600,
                 color: colorScheme.onSurface,
               ),
             ),

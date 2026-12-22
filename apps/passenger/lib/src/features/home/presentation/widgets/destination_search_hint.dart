@@ -269,7 +269,6 @@ class _HomeDestinationSearchHintState extends State<HomeDestinationSearchHint>
         (theme.textTheme.bodyLarge ?? const TextStyle(fontSize: 16)).copyWith(
           height: 1.25,
           color: fallbackColor,
-          fontWeight: FontWeight.w500,
         );
     final viewportHeight = MediaQuery.textScalerOf(context)
         .scale(_viewportHeight)

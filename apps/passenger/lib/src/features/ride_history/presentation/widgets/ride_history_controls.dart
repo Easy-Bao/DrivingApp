@@ -142,7 +142,6 @@ class RideHistorySectionLabel extends StatelessWidget {
         label,
         style: context.textStyles.labelMedium?.tabular.copyWith(
           color: context.colorScheme.onSurfaceVariant,
-          fontWeight: FontWeight.w500,
           letterSpacing: 0.25,
         ),
       ),
@@ -236,7 +235,6 @@ class _SummaryMetric extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             style: context.textStyles.labelSmall?.copyWith(
               color: colors.onSurfaceVariant,
-              fontWeight: FontWeight.w500,
               letterSpacing: 0.2,
             ),
           ),
@@ -248,7 +246,6 @@ class _SummaryMetric extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             style: context.textStyles.titleLarge?.tabular.copyWith(
               color: colors.onSurface,
-              fontWeight: FontWeight.w600,
             ),
           ),
         ],
@@ -312,7 +309,6 @@ class _RideHistoryFilterTab extends StatelessWidget {
                             color: isSelected
                                 ? colors.onSurface
                                 : colors.onSurfaceVariant,
-                            fontWeight: FontWeight.w500,
                           ),
                   child: Text(
                     _label,

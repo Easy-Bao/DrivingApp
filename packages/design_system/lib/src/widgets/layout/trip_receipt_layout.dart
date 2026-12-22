@@ -50,7 +50,6 @@ class TripReceiptLayout extends StatelessWidget {
             maxLines: 2,
             style: theme.textTheme.bodyMedium?.tabular.copyWith(
               color: neutralColors.onSurfaceVariant,
-              fontWeight: FontWeight.w500,
               height: 1.25,
               letterSpacing: 0,
             ),

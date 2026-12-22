@@ -148,7 +148,6 @@ class const _RouteStopText({required this.label, required this.value})
           label,
           style: theme.textTheme.labelSmall?.copyWith(
             color: theme.colorScheme.onSurfaceVariant,
-            fontWeight: FontWeight.w500,
           ),
         ),
         const SizedBox(height: 1),
@@ -158,7 +157,6 @@ class const _RouteStopText({required this.label, required this.value})
           overflow: TextOverflow.ellipsis,
           style: theme.textTheme.bodyMedium?.tabular.copyWith(
             color: theme.colorScheme.onSurface,
-            fontWeight: FontWeight.w500,
           ),
         ),
       ],

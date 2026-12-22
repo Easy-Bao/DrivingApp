@@ -81,7 +81,6 @@ class const IncomingRequestActionBar({
                           textAlign: TextAlign.center,
                           style: textStyles.titleSmall?.copyWith(
                             color: colorScheme.onSurface,
-                            fontWeight: FontWeight.w500,
                           ),
                         ),
                       ),

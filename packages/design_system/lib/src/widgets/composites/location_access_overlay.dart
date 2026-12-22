@@ -182,10 +182,7 @@ class const _LocationAccessSheet({
                                 child: Text(
                                   presentation.title,
                                   style: context.textStyles.titleLarge
-                                      ?.copyWith(
-                                        fontWeight: FontWeight.w600,
-                                        letterSpacing: -0.3,
-                                      ),
+                                      ?.copyWith(letterSpacing: -0.3),
                                 ),
                               ),
                               const SizedBox(height: AppSpacing.xs),

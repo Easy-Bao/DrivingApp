@@ -96,7 +96,6 @@ class const _ReportTripSummary({
                         initials,
                         style: context.textStyles.labelLarge?.copyWith(
                           color: colors.onSurface,
-                          fontWeight: FontWeight.w500,
                         ),
                       ),
                     ),
@@ -110,7 +109,6 @@ class const _ReportTripSummary({
                           displayName,
                           style: context.textStyles.titleSmall?.copyWith(
                             color: colors.onSurface,
-                            fontWeight: FontWeight.w500,
                           ),
                         ),
                         if (vehicleLabel.isNotEmpty)

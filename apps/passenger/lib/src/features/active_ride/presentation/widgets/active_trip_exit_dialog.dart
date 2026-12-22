@@ -15,9 +15,7 @@ class const ActiveTripExitDialog({
   Widget build(BuildContext context) {
     final colors = context.colorScheme;
     final textStyles = context.textStyles;
-    final buttonTextStyle = textStyles.labelLarge?.copyWith(
-      fontWeight: FontWeight.w500,
-    );
+    final buttonTextStyle = textStyles.labelLarge;
     return Dialog(
       backgroundColor: colors.surfaceContainerLowest,
       elevation: 0,
@@ -43,7 +41,6 @@ class const ActiveTripExitDialog({
                   'Trip in progress',
                   style: textStyles.titleLarge?.copyWith(
                     fontSize: 18,
-                    fontWeight: FontWeight.w600,
                     color: colors.onSurface,
                   ),
                 ),

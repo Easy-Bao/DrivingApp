@@ -43,7 +43,7 @@ class const DriverTabAvatar({
             style: context.textStyles.labelSmall?.copyWith(
               color: color,
               fontSize: initials.length > 1 ? 9 : 11,
-              fontWeight: FontWeight.w700,
+              fontWeight: AppFontWeight.strong,
               height: 1,
               letterSpacing: 0,
             ),

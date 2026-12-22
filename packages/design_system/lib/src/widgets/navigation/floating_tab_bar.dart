@@ -1,4 +1,5 @@
 import 'package:design_system/src/theme/theme_context.dart';
+import 'package:design_system/src/theme/typography.dart';
 import 'package:design_system/src/tokens/motion.dart';
 import 'package:design_system/src/tokens/palette.dart';
 import 'package:design_system/src/tokens/radius.dart';
@@ -290,7 +291,9 @@ class _AppFloatingTabItem extends StatelessWidget {
                         .clamp(maxScaleFactor: 1.2),
                     style: labelStyle?.copyWith(
                       color: targetColor,
-                      fontWeight: FontWeight.w500,
+                      fontWeight: isSelected
+                          ? AppFontWeight.strong
+                          : AppFontWeight.regular,
                     ),
                   ),
                 ),

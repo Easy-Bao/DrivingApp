@@ -82,7 +82,6 @@ class const BookingAuthBottomSheet({
                 style: context.textStyles.titleLarge?.copyWith(
                   fontSize: 18,
                   color: colors.onSurface,
-                  fontWeight: FontWeight.w600,
                   letterSpacing: -0.2,
                 ),
                 textAlign: TextAlign.center,

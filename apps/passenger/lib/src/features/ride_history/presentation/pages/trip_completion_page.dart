@@ -168,7 +168,6 @@ class _TripCompletionPageState extends State<TripCompletionPage> {
                 widget.returnToReceipt ? 'Rate your ride' : 'Ride completed',
                 style: context.textStyles.titleMedium?.copyWith(
                   color: colors.onSurface,
-                  fontWeight: FontWeight.w500,
                 ),
               ),
             ),
@@ -225,7 +224,6 @@ class _TripCompletionPageState extends State<TripCompletionPage> {
                           textAlign: TextAlign.center,
                           style: context.textStyles.headlineSmall?.copyWith(
                             color: colors.onSurface,
-                            fontWeight: FontWeight.w600,
                             letterSpacing: -0.3,
                           ),
                         ),
@@ -468,10 +466,7 @@ class _TripCompletionPageState extends State<TripCompletionPage> {
                                           .textStyles
                                           .titleMedium
                                           ?.tabular
-                                          .copyWith(
-                                            color: colors.onSurface,
-                                            fontWeight: FontWeight.w600,
-                                          ),
+                                          .copyWith(color: colors.onSurface),
                                     ),
                                   ),
                                 ],

@@ -283,12 +283,7 @@ class _DocumentUploadPageState extends State<DocumentUploadPage> {
         ],
         Semantics(
           header: true,
-          child: Text(
-            title,
-            style: context.textStyles.headlineSmall?.copyWith(
-              fontWeight: FontWeight.w600,
-            ),
-          ),
+          child: Text(title, style: context.textStyles.headlineSmall),
         ),
         const SizedBox(height: AppSpacing.sm),
         Text(description, style: _mutedStyle),
@@ -378,9 +373,7 @@ class _DocumentUploadPageState extends State<DocumentUploadPage> {
       const SizedBox(height: AppSpacing.xl),
       Text(
         hasDraft ? 'Check before you send' : 'For a photo we can approve',
-        style: context.textStyles.titleSmall?.copyWith(
-          fontWeight: FontWeight.w600,
-        ),
+        style: context.textStyles.titleSmall,
       ),
       for (final tip in type.photoTips) ...[
         const SizedBox(height: AppSpacing.sm),

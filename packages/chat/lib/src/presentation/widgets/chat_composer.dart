@@ -246,7 +246,6 @@ class const ChatEndedFooter({
                 textAlign: TextAlign.center,
                 style: context.textStyles.bodyMedium?.copyWith(
                   color: colors.onSurface,
-                  fontWeight: FontWeight.w500,
                 ),
               ),
               if (onContactSupport case final contactSupport?)
@@ -293,7 +292,7 @@ class const _ChatSupportPrompt({required this.onContactSupport})
             minimumSize: const Size(0, AppSize.minimumTouchTarget),
             tapTargetSize: MaterialTapTargetSize.shrinkWrap,
             textStyle: style?.copyWith(
-              fontWeight: FontWeight.w500,
+              fontWeight: AppFontWeight.strong,
               decoration: TextDecoration.underline,
             ),
           ),

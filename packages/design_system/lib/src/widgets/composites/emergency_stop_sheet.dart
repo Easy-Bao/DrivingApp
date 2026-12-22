@@ -65,7 +65,6 @@ class _AppEmergencyStopSheetState extends State<AppEmergencyStopSheet> {
                 'End trip for safety?',
                 style: context.textStyles.titleLarge?.copyWith(
                   fontSize: 18,
-                  fontWeight: FontWeight.w600,
                   letterSpacing: -0.2,
                   color: colors.onSurface,
                 ),
@@ -104,9 +103,7 @@ class _AppEmergencyStopSheetState extends State<AppEmergencyStopSheet> {
                       foregroundColor: colors.error,
                     ).copyWith(
                       textStyle: WidgetStatePropertyAll(
-                        context.textStyles.labelLarge?.copyWith(
-                          fontWeight: FontWeight.w500,
-                        ),
+                        context.textStyles.labelLarge,
                       ),
                     ),
                 onPressed: onCall,
@@ -117,17 +114,13 @@ class _AppEmergencyStopSheetState extends State<AppEmergencyStopSheet> {
             AppResponsiveActionRow(
               primaryLabel: 'End trip',
               secondaryLabel: 'Keep trip',
-              labelStyle: context.textStyles.labelLarge?.copyWith(
-                fontWeight: FontWeight.w500,
-              ),
+              labelStyle: context.textStyles.labelLarge,
               secondary: OutlinedButton(
                 style: AppQuietInteraction.outlinedButtonStyle(context)
                     .copyWith(
                       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                       textStyle: WidgetStatePropertyAll(
-                        context.textStyles.labelLarge?.copyWith(
-                          fontWeight: FontWeight.w500,
-                        ),
+                        context.textStyles.labelLarge,
                       ),
                     ),
                 onPressed: () => Navigator.pop(context),
@@ -138,9 +131,7 @@ class _AppEmergencyStopSheetState extends State<AppEmergencyStopSheet> {
                 style: AppQuietInteraction.filledButtonStyle(context).copyWith(
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   textStyle: WidgetStatePropertyAll(
-                    context.textStyles.labelLarge?.copyWith(
-                      fontWeight: FontWeight.w500,
-                    ),
+                    context.textStyles.labelLarge,
                   ),
                   backgroundColor: WidgetStateProperty.resolveWith(
                     (states) => states.contains(WidgetState.disabled)

@@ -164,9 +164,7 @@ class _TripSafetyReportFormState extends State<TripSafetyReportForm> {
                       header: true,
                       child: Text(
                         widget.title,
-                        style: context.textStyles.headlineSmall?.copyWith(
-                          fontWeight: FontWeight.w600,
-                        ),
+                        style: context.textStyles.headlineSmall,
                       ),
                     ),
                     const SizedBox(height: AppSpacing.sm),
@@ -185,9 +183,7 @@ class _TripSafetyReportFormState extends State<TripSafetyReportForm> {
                       header: true,
                       child: Text(
                         'What happened?',
-                        style: context.textStyles.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w500,
-                        ),
+                        style: context.textStyles.titleMedium,
                       ),
                     ),
                     const SizedBox(height: AppSpacing.sm),
@@ -280,9 +276,7 @@ class _TripSafetyReportFormState extends State<TripSafetyReportForm> {
                           minimumSize: const Size.fromHeight(
                             AppSize.controlHeight,
                           ),
-                          textStyle: context.textStyles.labelLarge?.copyWith(
-                            fontWeight: FontWeight.w500,
-                          ),
+                          textStyle: context.textStyles.labelLarge,
                           backgroundColor: colors.primary,
                           foregroundColor: colors.onPrimary,
                           padding: const EdgeInsets.symmetric(

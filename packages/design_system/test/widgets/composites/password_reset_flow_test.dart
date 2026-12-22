@@ -34,7 +34,7 @@ void main() {
         (span) => span.text == 'person@example.com',
       );
       expect(emailSpan.style?.color, AppTheme.main.colorScheme.onSurface);
-      expect(emailSpan.style?.fontWeight, FontWeight.w600);
+      expect(emailSpan.style?.fontWeight, AppFontWeight.strong);
       expect(find.text('New password'), findsNothing);
       expect(
         tester.widget<FilledButton>(find.byType(FilledButton)).onPressed,

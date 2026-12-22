@@ -67,7 +67,6 @@ class const FindingDriverNearestPanel({
                           'Nearest driver',
                           style: context.textStyles.labelSmall?.copyWith(
                             color: colors.onSurfaceVariant,
-                            fontWeight: FontWeight.w500,
                           ),
                         ),
                         Text(
@@ -75,7 +74,6 @@ class const FindingDriverNearestPanel({
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: context.textStyles.titleMedium?.copyWith(
-                            fontWeight: FontWeight.w600,
                             color: colors.onSurface,
                           ),
                         ),
@@ -92,7 +90,6 @@ class const FindingDriverNearestPanel({
                   Text(
                     formatPesoAmount(fare),
                     style: context.textStyles.titleMedium?.tabular.copyWith(
-                      fontWeight: FontWeight.w600,
                       color: colors.onSurface,
                     ),
                   ),
@@ -113,7 +110,7 @@ class const FindingDriverNearestPanel({
                         color: isOnTrip
                             ? semanticColors.warning
                             : semanticColors.success,
-                        fontWeight: FontWeight.w500,
+                        fontWeight: AppFontWeight.strong,
                       ),
                     ),
                   ],
@@ -125,9 +122,7 @@ class const FindingDriverNearestPanel({
                 primaryLabel: 'Choose',
                 secondaryLabel: 'View profile',
                 spacing: 10,
-                labelStyle: context.textStyles.labelLarge?.copyWith(
-                  fontWeight: FontWeight.w500,
-                ),
+                labelStyle: context.textStyles.labelLarge,
                 secondary: OutlinedButton(
                   onPressed: onViewFullProfilePressed,
                   style: AppQuietInteraction.outlinedButtonStyle(context),

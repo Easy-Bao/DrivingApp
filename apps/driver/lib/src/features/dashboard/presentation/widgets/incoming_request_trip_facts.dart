@@ -82,7 +82,6 @@ class const _TripFact({required this.label, required this.value})
               overflow: TextOverflow.ellipsis,
               style: textStyles.labelSmall?.copyWith(
                 color: colorScheme.onSurfaceVariant,
-                fontWeight: FontWeight.w500,
               ),
             ),
             const SizedBox(height: AppSpacing.xs),
@@ -93,7 +92,6 @@ class const _TripFact({required this.label, required this.value})
                 maxLines: 1,
                 style: textStyles.titleMedium?.tabular.copyWith(
                   color: colorScheme.onSurface,
-                  fontWeight: FontWeight.w600,
                 ),
               ),
             ),
@@ -125,7 +123,6 @@ class const IncomingRequestDiscountNotice({super.key, required this.discount})
           '$discount discount · Check ID at pickup',
           style: context.textStyles.labelMedium?.copyWith(
             color: semanticColors.onWarningContainer,
-            fontWeight: FontWeight.w500,
           ),
         ),
       ),

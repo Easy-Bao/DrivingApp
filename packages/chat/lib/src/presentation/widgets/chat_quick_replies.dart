@@ -54,7 +54,6 @@ class const ChatQuickReplies({
                         child: Text(
                           reply,
                           style: context.textStyles.labelLarge?.copyWith(
-                            fontWeight: FontWeight.w500,
                             color: colors.onSurface,
                           ),
                         ),

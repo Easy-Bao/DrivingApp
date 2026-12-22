@@ -62,9 +62,7 @@ class const AppErrorBanner({
                   foregroundColor: scheme.onErrorContainer,
                   enableFeedback: false,
                   splashFactory: NoSplash.splashFactory,
-                  textStyle: context.textStyles.labelLarge?.copyWith(
-                    fontWeight: FontWeight.w500,
-                  ),
+                  textStyle: context.textStyles.labelLarge,
                 ),
                 child: const Text('Retry'),
               ),

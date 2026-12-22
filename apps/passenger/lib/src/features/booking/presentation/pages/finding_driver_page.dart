@@ -1043,7 +1043,6 @@ class const _DriverMatchedTransitionSheet({this.driverName})
                     'Ride confirmed',
                     style: context.textStyles.titleMedium?.copyWith(
                       color: colors.onSurface,
-                      fontWeight: FontWeight.w600,
                     ),
                   ),
                   const SizedBox(height: 2),

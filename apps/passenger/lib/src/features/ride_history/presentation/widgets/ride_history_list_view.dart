@@ -272,10 +272,7 @@ class _RideHistoryListViewState extends State<RideHistoryListView> {
           Text(
             loadMoreError,
             textAlign: TextAlign.center,
-            style: context.textStyles.bodySmall?.copyWith(
-              color: colors.error,
-              fontWeight: FontWeight.w500,
-            ),
+            style: context.textStyles.bodySmall?.copyWith(color: colors.error),
           ),
           const SizedBox(height: 6),
         ],

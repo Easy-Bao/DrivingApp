@@ -145,7 +145,6 @@ class DashboardStatsRow extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: context.textStyles.labelSmall?.copyWith(
                     letterSpacing: 0.3,
-                    fontWeight: FontWeight.w500,
                     color: colorScheme.onSurfaceVariant,
                   ),
                 ),
@@ -175,7 +174,6 @@ class DashboardStatsRow extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: context.textStyles.headlineSmall?.tabular.copyWith(
-              fontWeight: FontWeight.w600,
               color: colorScheme.onSurface,
               letterSpacing: -0.5,
             ),

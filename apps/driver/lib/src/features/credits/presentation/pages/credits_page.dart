@@ -179,7 +179,6 @@ class const CreditsPage({super.key, this.onBack, this.onTopUp})
                   'Wait for one to be reviewed before sending another.',
                   style: textStyles.bodySmall?.copyWith(
                     color: semantic.onWarningContainer,
-                    fontWeight: FontWeight.w500,
                   ),
                 ),
               ),
@@ -247,7 +246,6 @@ class const CreditsPage({super.key, this.onBack, this.onTopUp})
               Text(
                 'No credit activity yet.',
                 style: textStyles.bodyMedium?.copyWith(
-                  fontWeight: FontWeight.w500,
                   color: colorScheme.onSurface,
                 ),
               ),

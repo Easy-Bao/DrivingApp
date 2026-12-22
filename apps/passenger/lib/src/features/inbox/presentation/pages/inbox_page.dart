@@ -392,7 +392,6 @@ class _InboxPageState extends State<InboxPage>
                     entry.key.toUpperCase(),
                     style: context.textStyles.labelSmall?.copyWith(
                       color: context.colorScheme.onSurfaceVariant,
-                      fontWeight: FontWeight.w500,
                       letterSpacing: 0.9,
                     ),
                   ),

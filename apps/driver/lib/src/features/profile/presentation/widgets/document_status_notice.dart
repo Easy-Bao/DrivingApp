@@ -99,10 +99,7 @@ class const DocumentStatusNotice({super.key, required this.document})
                 children: [
                   Text(
                     title,
-                    style: textStyles.labelLarge?.copyWith(
-                      color: foreground,
-                      fontWeight: FontWeight.w600,
-                    ),
+                    style: textStyles.labelLarge?.copyWith(color: foreground),
                   ),
                   const SizedBox(height: AppSpacing.xs),
                   Text(

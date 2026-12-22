@@ -157,7 +157,6 @@ class _FindingDriverNearbyPanelState extends State<FindingDriverNearbyPanel> {
                     formatPesoAmount(widget.fare),
                     style: context.textStyles.titleMedium?.tabular.copyWith(
                       color: colors.onSurface,
-                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ),
@@ -184,7 +183,6 @@ class _FindingDriverNearbyPanelState extends State<FindingDriverNearbyPanel> {
                               'Looking for drivers',
                               style: context.textStyles.titleSmall?.copyWith(
                                 color: colors.onSurface,
-                                fontWeight: FontWeight.w500,
                               ),
                             ),
                             const SizedBox(height: 2),
@@ -454,7 +452,6 @@ class const _DriverRow({
                     overflow: TextOverflow.ellipsis,
                     style: context.textStyles.titleSmall?.copyWith(
                       color: colors.onSurface,
-                      fontWeight: FontWeight.w500,
                     ),
                   ),
                   if (vehicleSummary.isNotEmpty)
@@ -493,7 +490,6 @@ class const _DriverRow({
                   'Fare ${formatPesoAmount(readyOffer.proposedFare)}',
                   style: context.textStyles.titleSmall?.tabular.copyWith(
                     color: colors.onSurface,
-                    fontWeight: FontWeight.w600,
                   ),
                 ),
                 FilledButton(

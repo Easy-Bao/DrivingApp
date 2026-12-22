@@ -43,7 +43,6 @@ class const EarningsSummaryHeader({
           _periodCaption(context),
           style: textStyles.bodySmall?.tabular.copyWith(
             color: colorScheme.onSurfaceVariant,
-            fontWeight: FontWeight.w500,
           ),
         ),
         const SizedBox(height: AppSpacing.xs + 2),
@@ -54,7 +53,6 @@ class const EarningsSummaryHeader({
             formatPesoAmount(summary.total),
             style: textStyles.displayLarge?.tabular.copyWith(
               fontSize: 36,
-              fontWeight: FontWeight.w600,
               letterSpacing: -1.2,
               color: summary.total < 0
                   ? colorScheme.error
@@ -102,7 +100,6 @@ class const EarningsSummaryHeader({
                         'Adjustment',
                         style: textStyles.labelMedium?.copyWith(
                           color: colorScheme.error,
-                          fontWeight: FontWeight.w500,
                         ),
                       ),
                       const SizedBox(height: 2),
@@ -178,7 +175,6 @@ class const EarningsStatsSection({
                   Text(
                     value,
                     style: context.textStyles.titleMedium?.tabular.copyWith(
-                      fontWeight: FontWeight.w600,
                       letterSpacing: -0.2,
                       color: colorScheme.onSurface,
                     ),
@@ -277,10 +273,7 @@ class const EarningsRecentList({
                 header: true,
                 child: Text(
                   'Recent',
-                  style: textStyles.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w500,
-                    letterSpacing: -0.2,
-                  ),
+                  style: textStyles.titleMedium?.copyWith(letterSpacing: -0.2),
                 ),
               ),
             ),
@@ -382,7 +375,6 @@ class const _EarningsRecentRow({
                   '${day.amount > 0 ? '+' : ''}${formatPesoAmount(day.amount)}',
                   style: textStyles.titleSmall?.tabular.copyWith(
                     fontSize: 15,
-                    fontWeight: FontWeight.w600,
                     color: isNegative
                         ? colorScheme.error
                         : colorScheme.onSurface,
@@ -395,7 +387,6 @@ class const _EarningsRecentRow({
                       dateTitle,
                       style: textStyles.titleSmall?.tabular.copyWith(
                         fontSize: 15,
-                        fontWeight: FontWeight.w500,
                         color: colorScheme.onSurface,
                       ),
                     ),

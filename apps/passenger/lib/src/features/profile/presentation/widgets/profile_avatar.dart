@@ -180,7 +180,6 @@ class ProfileAvatar extends StatelessWidget {
             style: context.textStyles.titleLarge?.copyWith(
               color: context.colorScheme.onPrimaryContainer,
               fontSize: size * 0.28,
-              fontWeight: FontWeight.w600,
               letterSpacing: -0.2,
             ),
           ),

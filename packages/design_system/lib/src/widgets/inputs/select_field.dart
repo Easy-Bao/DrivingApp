@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:design_system/src/theme/typography.dart';
 import 'package:design_system/src/tokens/app_icons.dart';
 import 'package:design_system/src/tokens/motion.dart';
 import 'package:design_system/src/tokens/radius.dart';
@@ -143,7 +144,7 @@ class _AppSelectFieldState<T> extends State<AppSelectField<T>> {
                         (widget.style ?? Theme.of(context).textTheme.bodyLarge)
                             ?.copyWith(
                               fontWeight: option.value == widget.value
-                                  ? FontWeight.w500
+                                  ? AppFontWeight.strong
                                   : null,
                             ),
                   ),
@@ -271,8 +272,7 @@ class _AppSelectMenu<T> extends StatelessWidget {
               header: true,
               child: Text(
                 title,
-                style: Theme.of(context).textTheme.titleMedium
-                    ?.copyWith(fontWeight: FontWeight.w600),
+                style: Theme.of(context).textTheme.titleMedium,
               ),
             ),
             const SizedBox(height: AppSpacing.md),
@@ -330,7 +330,7 @@ class _AppSelectOptionTile<T> extends StatelessWidget {
                         option.label,
                         style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                           color: foreground,
-                          fontWeight: selected ? FontWeight.w500 : null,
+                          fontWeight: selected ? AppFontWeight.strong : null,
                         ),
                       ),
                     ),

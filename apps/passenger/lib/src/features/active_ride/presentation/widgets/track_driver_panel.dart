@@ -127,7 +127,6 @@ class const TrackDriverPanel({
                   statusTitle,
                   style: context.textStyles.titleLarge?.copyWith(
                     color: colors.onSurface,
-                    fontWeight: FontWeight.w600,
                     letterSpacing: -0.3,
                   ),
                 ),
@@ -137,7 +136,6 @@ class const TrackDriverPanel({
                     key: const ValueKey('live-trip-eta'),
                     style: context.textStyles.titleMedium?.tabular.copyWith(
                       color: colors.onSurface,
-                      fontWeight: FontWeight.w500,
                     ),
                   ),
               ],
@@ -168,7 +166,6 @@ class const TrackDriverPanel({
                       textAlign: TextAlign.end,
                       style: context.textStyles.titleMedium?.tabular.copyWith(
                         color: colors.onSurface,
-                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ),
@@ -199,7 +196,6 @@ class const TrackDriverPanel({
                         overflow: TextOverflow.ellipsis,
                         style: context.textStyles.titleMedium?.copyWith(
                           color: colors.onSurface,
-                          fontWeight: FontWeight.w500,
                         ),
                       ),
                       const SizedBox(height: 2),
@@ -228,10 +224,7 @@ class const TrackDriverPanel({
                               Text(
                                 rating,
                                 style: context.textStyles.labelSmall?.tabular
-                                    .copyWith(
-                                      color: colors.onSurface,
-                                      fontWeight: FontWeight.w500,
-                                    ),
+                                    .copyWith(color: colors.onSurface),
                               ),
                             ],
                           ),
@@ -371,7 +364,6 @@ class const _PassengerTripMilestone({
           label,
           style: context.textStyles.labelMedium?.copyWith(
             color: foregroundColor,
-            fontWeight: FontWeight.w500,
           ),
         ),
       ),

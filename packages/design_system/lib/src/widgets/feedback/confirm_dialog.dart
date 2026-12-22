@@ -131,9 +131,7 @@ class const AppConfirmDialog({
       ),
     };
 
-    final buttonTextStyle = textStyles.labelLarge?.copyWith(
-      fontWeight: FontWeight.w500,
-    );
+    final buttonTextStyle = textStyles.labelLarge;
 
     final confirmButton = FilledButton(
       key: confirmButtonKey,
@@ -232,7 +230,6 @@ class const AppConfirmDialog({
                     style: textStyles.titleLarge?.copyWith(
                       fontSize: 18,
                       color: colors.onSurface,
-                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ),

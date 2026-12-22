@@ -266,7 +266,6 @@ class _VehicleInformationPageState extends State<VehicleInformationPage> {
                                       (_validationError ?? state.errorMessage)!,
                                       style: textStyles.bodySmall?.copyWith(
                                         color: colorScheme.error,
-                                        fontWeight: FontWeight.w500,
                                       ),
                                     ),
                                   ),
@@ -345,7 +344,6 @@ class const _VehicleTypeField({required this.value, required this.onChanged})
                   child: Text(
                     'Vehicle Type',
                     style: textStyles.labelMedium?.copyWith(
-                      fontWeight: FontWeight.w500,
                       color: colorScheme.onSurfaceVariant,
                     ),
                   ),
@@ -359,7 +357,6 @@ class const _VehicleTypeField({required this.value, required this.onChanged})
                   menuTitle: 'Vehicle Type',
                   onChanged: onChanged,
                   style: textStyles.bodyLarge?.copyWith(
-                    fontWeight: FontWeight.w500,
                     color: colorScheme.onSurface,
                   ),
                   decoration: InputDecoration(
@@ -455,10 +452,7 @@ class _VehicleFieldState extends State<_VehicleField> {
         (widget.useTabular
                 ? textStyles.bodyLarge?.tabular
                 : textStyles.bodyLarge)
-            ?.copyWith(
-              fontWeight: FontWeight.w500,
-              color: colorScheme.onSurface,
-            );
+            ?.copyWith(color: colorScheme.onSurface);
 
     return AnimatedContainer(
       duration: AppMotion.resolveDuration(context, AppMotion.fast),
@@ -498,7 +492,6 @@ class _VehicleFieldState extends State<_VehicleField> {
                   child: Text(
                     widget.label,
                     style: textStyles.labelMedium?.copyWith(
-                      fontWeight: FontWeight.w500,
                       color: _hasFocus
                           ? colorScheme.primary
                           : colorScheme.onSurfaceVariant,

@@ -102,7 +102,6 @@ class const AppCompletionView({
                     textAlign: TextAlign.center,
                     style: textStyles.headlineSmall?.copyWith(
                       color: colors.onSurface,
-                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ),

@@ -103,7 +103,6 @@ class SavedPlaceFieldLabel extends StatelessWidget {
           label.toUpperCase(),
           style: context.textStyles.labelSmall?.copyWith(
             color: context.colorScheme.onSurfaceVariant,
-            fontWeight: FontWeight.w500,
             letterSpacing: 0.9,
           ),
         ),
@@ -218,7 +217,6 @@ class SavedPlaceLocationPreviewCard extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           style: textStyles.titleSmall?.copyWith(
                             fontSize: 15,
-                            fontWeight: FontWeight.w500,
                             color: colorScheme.onSurface,
                           ),
                         ),
@@ -283,7 +281,6 @@ class SavedPlaceLocationPreviewCard extends StatelessWidget {
                               isLocationPinned ? 'Adjust pin' : 'Pick on map',
                               style: textStyles.labelLarge?.copyWith(
                                 color: colorScheme.primary,
-                                fontWeight: FontWeight.w500,
                               ),
                             ),
                           ),
@@ -348,7 +345,6 @@ class SavedPlaceNameCard extends StatelessWidget {
             'Place name',
             style: textStyles.labelMedium?.copyWith(
               color: colorScheme.onSurfaceVariant,
-              fontWeight: FontWeight.w500,
             ),
           ),
           const SizedBox(height: AppSpacing.sm),
@@ -360,10 +356,7 @@ class SavedPlaceNameCard extends StatelessWidget {
             onSubmitted: (_) {
               if (canSave) onSubmitted();
             },
-            style: textStyles.bodyLarge?.copyWith(
-              color: colorScheme.onSurface,
-              fontWeight: FontWeight.w400,
-            ),
+            style: textStyles.bodyLarge?.copyWith(color: colorScheme.onSurface),
             decoration: InputDecoration(
               hintText: "e.g. Mom's house, Gym, School",
               hintStyle: textStyles.bodyMedium?.copyWith(
@@ -429,7 +422,6 @@ class SavedPlaceNameCard extends StatelessWidget {
                       error,
                       style: textStyles.labelMedium?.copyWith(
                         color: colorScheme.error,
-                        fontWeight: FontWeight.w500,
                       ),
                     ),
                   ),
@@ -449,7 +441,6 @@ class SavedPlaceNameCard extends StatelessWidget {
               'Quick labels',
               style: textStyles.labelSmall?.copyWith(
                 color: colorScheme.onSurfaceVariant,
-                fontWeight: FontWeight.w500,
               ),
             ),
             const SizedBox(height: AppSpacing.sm),
@@ -544,7 +535,6 @@ class _QuickLabelChip extends StatelessWidget {
                     color: isSelected
                         ? colorScheme.onPrimary
                         : colorScheme.onSurface,
-                    fontWeight: FontWeight.w500,
                   ),
                 ),
               ],
@@ -673,7 +663,6 @@ class SavedPlaceIconPicker extends StatelessWidget {
                                   color: selectedIcon == option.icon
                                       ? colorScheme.onSurface
                                       : colorScheme.onSurfaceVariant,
-                                  fontWeight: FontWeight.w500,
                                 ),
                               ),
                             ],
@@ -812,7 +801,6 @@ class SavedPlaceLocationUnavailableView extends StatelessWidget {
               'Location unavailable',
               style: textStyles.titleSmall?.copyWith(
                 color: colorScheme.onSurface,
-                fontWeight: FontWeight.w500,
               ),
             ),
             const SizedBox(height: 2),

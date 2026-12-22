@@ -152,7 +152,11 @@ void main() {
       find.descendant(of: tabBar, matching: find.byType(AnimatedScale)),
       findsNothing,
     );
-    void expectStaticDestination(int index, String label) {
+    void expectStaticDestination(
+      int index,
+      String label, {
+      bool selected = false,
+    }) {
       final item = find.byKey(
         ValueKey<String>('passenger-floating-tab-item-$index'),
       );
@@ -167,7 +171,10 @@ void main() {
         labelWidget.style?.fontSize,
         AppTheme.main.textTheme.labelMedium?.fontSize,
       );
-      expect(labelWidget.style?.fontWeight, FontWeight.w500);
+      expect(
+        labelWidget.style?.fontWeight,
+        selected ? AppFontWeight.strong : AppFontWeight.regular,
+      );
       expect(iconWidget.size, AppSize.navigationIcon);
       expect(inkWell.splashFactory, NoSplash.splashFactory);
       expect(
@@ -184,7 +191,7 @@ void main() {
       );
     }
 
-    expectStaticDestination(0, 'Home');
+    expectStaticDestination(0, 'Home', selected: true);
     expectStaticDestination(1, 'Activity');
     expectStaticDestination(2, 'Inbox');
     expectStaticDestination(3, 'Me');
@@ -232,7 +239,7 @@ void main() {
       closeTo(tester.getCenter(find.text('Activity')).dx, 0.1),
     );
     expectStaticDestination(0, 'Home');
-    expectStaticDestination(1, 'Activity');
+    expectStaticDestination(1, 'Activity', selected: true);
     expect(find.byKey(const ValueKey<String>('activity-page')), findsOneWidget);
 
     final cancelGesture = await tester.startGesture(

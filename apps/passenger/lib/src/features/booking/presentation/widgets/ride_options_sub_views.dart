@@ -63,14 +63,12 @@ class RideOfferSubView extends StatelessWidget {
             if (hasValidFare) onBackToSummary();
           },
           style: context.textStyles.displaySmall?.tabular.copyWith(
-            fontWeight: FontWeight.w600,
             color: colors.onSurface,
             letterSpacing: -0.8,
           ),
           decoration: InputDecoration(
             prefixText: '₱ ',
             prefixStyle: context.textStyles.displaySmall?.copyWith(
-              fontWeight: FontWeight.w600,
               color: colors.onSurfaceVariant,
             ),
             hintText: '0.00',
@@ -369,7 +367,7 @@ class RideSummaryTripCard extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: context.textStyles.bodyLarge?.copyWith(
-                    fontWeight: FontWeight.w500,
+                    fontWeight: AppFontWeight.strong,
                     color: colors.onSurface,
                   ),
                 ),
@@ -386,7 +384,7 @@ class RideSummaryTripCard extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: context.textStyles.bodyLarge?.copyWith(
-                    fontWeight: FontWeight.w500,
+                    fontWeight: AppFontWeight.strong,
                     color: colors.onSurface,
                   ),
                 ),

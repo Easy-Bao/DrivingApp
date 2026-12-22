@@ -127,7 +127,6 @@ class const DriverTripPanel({
                   ? 'Head to destination'
                   : 'Head to pickup',
               style: textStyles.titleLarge?.tabular.copyWith(
-                fontWeight: FontWeight.w600,
                 letterSpacing: -0.3,
                 color: colorScheme.onSurface,
               ),
@@ -146,7 +145,6 @@ class const DriverTripPanel({
                 routeSummary!,
                 key: const ValueKey<String>('driver-route-summary'),
                 style: textStyles.titleSmall?.tabular.copyWith(
-                  fontWeight: FontWeight.w500,
                   color: colorScheme.onSurface,
                 ),
               ),
@@ -168,7 +166,6 @@ class const DriverTripPanel({
                     formatPesoAmount(fare),
                     textAlign: TextAlign.end,
                     style: textStyles.titleMedium?.tabular.copyWith(
-                      fontWeight: FontWeight.w600,
                       color: colorScheme.onSurface,
                     ),
                   ),
@@ -345,7 +342,6 @@ class const _TripMilestonePill({
               label,
               style: context.textStyles.labelSmall?.copyWith(
                 color: foregroundColor,
-                fontWeight: FontWeight.w500,
               ),
             ),
           ),
@@ -383,7 +379,6 @@ class const _TripNotice({required this.message, this.onDismiss})
                 message,
                 style: context.textStyles.bodySmall?.copyWith(
                   color: colors.onErrorContainer,
-                  fontWeight: FontWeight.w500,
                   height: 1.4,
                 ),
               ),

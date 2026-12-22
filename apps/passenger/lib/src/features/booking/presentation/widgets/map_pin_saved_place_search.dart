@@ -257,7 +257,6 @@ class MapPinSavedPlaceSearchBar extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: textStyles.titleSmall?.copyWith(
                           color: colors.onSurface,
-                          fontWeight: FontWeight.w500,
                         ),
                       ),
                       if (subtitle.isNotEmpty && subtitle != title) ...[

@@ -165,7 +165,7 @@ class const _ProgressNode({
                           '${step.number}',
                           style: textStyles.labelSmall?.tabular.copyWith(
                             color: badgeFg,
-                            fontWeight: FontWeight.w700,
+                            fontWeight: AppFontWeight.strong,
                           ),
                         ),
                 ),
@@ -180,10 +180,8 @@ class const _ProgressNode({
                           ? colorScheme.onSurface
                           : colorScheme.onSurfaceVariant,
                       fontWeight: isActive
-                          ? FontWeight.w600
-                          : isDone
-                          ? FontWeight.w500
-                          : FontWeight.w400,
+                          ? AppFontWeight.strong
+                          : AppFontWeight.regular,
                     ),
                   ),
                 ),
@@ -244,7 +242,6 @@ class const TopUpStageHeading({
           Text(
             title,
             style: textStyles.titleLarge?.copyWith(
-              fontWeight: FontWeight.w600,
               letterSpacing: -0.3,
               color: colorScheme.onSurface,
             ),
@@ -306,7 +303,6 @@ class const TopUpAmountCard({
                   child: Text(
                     hasValidAmount ? formatPesoAmount(amount.toDouble()) : '₱—',
                     style: textStyles.displaySmall?.tabular.copyWith(
-                      fontWeight: FontWeight.w700,
                       letterSpacing: -0.8,
                       color: colorScheme.onSurface,
                     ),
@@ -327,7 +323,7 @@ class const TopUpAmountCard({
                   hasValidAmount ? '$amount credits' : '₱1 = 1 credit',
                   style: textStyles.labelMedium?.tabular.copyWith(
                     color: colorScheme.onSurface,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: AppFontWeight.strong,
                   ),
                 ),
               ),
@@ -418,7 +414,6 @@ class const TopUpHowItWorksCard({super.key}) extends StatelessWidget {
           Text(
             'How it works',
             style: textStyles.labelLarge?.copyWith(
-              fontWeight: FontWeight.w600,
               color: colorScheme.onSurface,
             ),
           ),
@@ -546,7 +541,9 @@ class const _AmountChip({
                   : enabled
                   ? colorScheme.onSurface
                   : colorScheme.onSurfaceVariant.withValues(alpha: 0.45),
-              fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+              fontWeight: selected
+                  ? AppFontWeight.strong
+                  : AppFontWeight.regular,
             ),
           ),
         ),
@@ -609,7 +606,6 @@ class const TopUpAmountBanner({
                   'Transfer exactly ${formatPesoAmount(amount.toDouble())}',
                   style: textStyles.labelLarge?.tabular.copyWith(
                     color: semantic.onInfoContainer,
-                    fontWeight: FontWeight.w600,
                   ),
                 ),
                 Text(
@@ -859,7 +855,7 @@ class const _PaymentDetailRow({required this.label, required this.value})
               value,
               textAlign: TextAlign.end,
               style: textStyles.bodyMedium?.copyWith(
-                fontWeight: FontWeight.w600,
+                fontWeight: AppFontWeight.strong,
                 color: context.colorScheme.onSurface,
               ),
             ),
@@ -950,7 +946,6 @@ class const TopUpProofCard({
                         'Add payment screenshot',
                         style: textStyles.titleSmall?.copyWith(
                           color: colorScheme.onSurface,
-                          fontWeight: FontWeight.w600,
                         ),
                       ),
                       const SizedBox(height: AppSpacing.xs),
@@ -995,7 +990,7 @@ class const TopUpProofCard({
                             overflow: TextOverflow.ellipsis,
                             style: textStyles.labelSmall?.copyWith(
                               color: semantic.onSuccessContainer,
-                              fontWeight: FontWeight.w600,
+                              fontWeight: AppFontWeight.strong,
                             ),
                           ),
                         ),
@@ -1146,7 +1141,7 @@ class const TopUpCompletionSummaryCard({super.key, required this.topUp})
                   topUp.status.label,
                   style: textStyles.labelSmall?.copyWith(
                     color: semantic.onInfoContainer,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: AppFontWeight.strong,
                   ),
                 ),
               ),

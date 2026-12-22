@@ -66,7 +66,6 @@ class const MapPinBottomSheet({
                     locationLabel,
                     style: textStyles.labelMedium?.copyWith(
                       color: colors.onSurfaceVariant,
-                      fontWeight: FontWeight.w500,
                     ),
                   ),
                   if (helperText case final hint? when hint.isNotEmpty) ...[
@@ -97,7 +96,6 @@ class const MapPinBottomSheet({
                     color: isGeocoding
                         ? colors.onSurfaceVariant
                         : colors.onSurface,
-                    fontWeight: FontWeight.w600,
                     letterSpacing: -0.2,
                   ),
                 ),

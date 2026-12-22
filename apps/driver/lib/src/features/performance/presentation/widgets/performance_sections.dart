@@ -39,7 +39,6 @@ class const PerformanceRatingSummary({super.key, required this.stats})
                   rating,
                   style: textStyles.displayLarge?.tabular.copyWith(
                     fontSize: 44,
-                    fontWeight: FontWeight.w600,
                     letterSpacing: -1.2,
                     color: colorScheme.onSurface,
                   ),
@@ -194,7 +193,6 @@ class const _StatTile({required this.label, required this.value})
             Text(
               value,
               style: textStyles.headlineSmall?.tabular.copyWith(
-                fontWeight: FontWeight.w600,
                 letterSpacing: -0.4,
                 color: colorScheme.onSurface,
               ),
@@ -252,7 +250,6 @@ class const _SectionTitle(this.text) extends StatelessWidget {
       child: Text(
         text,
         style: context.textStyles.titleMedium?.copyWith(
-          fontWeight: FontWeight.w600,
           letterSpacing: -0.2,
           color: context.colorScheme.onSurface,
         ),
@@ -276,9 +273,7 @@ class const _RatingRow({
     final textScaler = MediaQuery.textScalerOf(context);
     final labelWidth = textScaler.scale(28).clamp(28.0, 64.0);
     final countWidth = textScaler.scale(32).clamp(32.0, 72.0);
-    final labelStyle = context.textStyles.labelMedium?.tabular.copyWith(
-      fontWeight: FontWeight.w500,
-    );
+    final labelStyle = context.textStyles.labelMedium?.tabular;
     return Semantics(
       container: true,
       label: stars == 1 ? '1 star: $count' : '$stars stars: $count',

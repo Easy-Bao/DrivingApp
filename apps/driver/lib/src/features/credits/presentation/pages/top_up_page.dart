@@ -504,7 +504,6 @@ class const _TopUpStageActionBar({
                                 ),
                                 style: textStyles.bodySmall?.copyWith(
                                   color: colorScheme.onErrorContainer,
-                                  fontWeight: FontWeight.w500,
                                 ),
                               ),
                             ),
@@ -525,8 +524,8 @@ class const _TopUpStageActionBar({
                         ? colorScheme.onSurface
                         : colorScheme.onSurfaceVariant,
                     fontWeight: showReadyPill
-                        ? FontWeight.w600
-                        : FontWeight.w500,
+                        ? AppFontWeight.strong
+                        : AppFontWeight.regular,
                   ),
                 ),
               ),
@@ -535,7 +534,7 @@ class const _TopUpStageActionBar({
                   'Ready',
                   style: textStyles.labelSmall?.copyWith(
                     color: context.semanticColors.success,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: AppFontWeight.strong,
                   ),
                 ),
             ],

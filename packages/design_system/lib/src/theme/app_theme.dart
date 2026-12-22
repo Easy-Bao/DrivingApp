@@ -66,7 +66,6 @@ class AppTheme._() {
         backgroundColor: colors.inverseSurface,
         contentTextStyle: textTheme.bodyMedium?.copyWith(
           color: colors.onInverseSurface,
-          fontWeight: FontWeight.w500,
         ),
         actionTextColor: colors.inversePrimary,
         shape: RoundedRectangleBorder(
@@ -116,7 +115,6 @@ class AppTheme._() {
         ),
         selectedLabelTextStyle: textTheme.labelMedium?.copyWith(
           color: colors.onSurface,
-          fontWeight: FontWeight.w500,
         ),
         unselectedLabelTextStyle: textTheme.labelMedium?.copyWith(
           color: colors.onSurfaceVariant,

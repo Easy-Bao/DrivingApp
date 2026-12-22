@@ -177,7 +177,6 @@ class const _PersonalDetailsHeader({required this.account})
             account.initials.isEmpty ? 'D' : account.initials,
             style: textStyles.headlineSmall?.copyWith(
               color: colorScheme.onSurface,
-              fontWeight: FontWeight.w600,
               letterSpacing: -0.3,
             ),
           ),
@@ -206,7 +205,6 @@ class const _ContactDetailRow({
     final baseValueStyle =
         (useTabular ? textStyles.bodyLarge?.tabular : textStyles.bodyLarge)
             ?.copyWith(
-              fontWeight: isEmpty ? FontWeight.w400 : FontWeight.w500,
               color: isEmpty
                   ? colorScheme.onSurfaceVariant
                   : colorScheme.onSurface,
@@ -238,7 +236,6 @@ class const _ContactDetailRow({
                     label,
                     style: textStyles.labelMedium?.copyWith(
                       color: colorScheme.onSurfaceVariant,
-                      fontWeight: FontWeight.w500,
                     ),
                   ),
                   const SizedBox(height: AppSpacing.xs),

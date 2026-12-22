@@ -162,7 +162,6 @@ class _RideOptionsPanelState extends State<RideOptionsPanel> {
                   key: const ValueKey('total-fare-amount'),
                   style: context.textStyles.headlineLarge?.tabular.copyWith(
                     fontSize: 32,
-                    fontWeight: FontWeight.w600,
                     color: colors.onSurface,
                     letterSpacing: -0.8,
                     height: 1.15,
@@ -215,7 +214,6 @@ class _RideOptionsPanelState extends State<RideOptionsPanel> {
                         Text(
                           'Details',
                           style: context.textStyles.labelLarge?.copyWith(
-                            fontWeight: FontWeight.w500,
                             color: colors.onSurface,
                           ),
                         ),
@@ -639,7 +637,9 @@ class const _RideOptionTile({
                     color: isActive
                         ? colors.onSurface
                         : colors.onSurfaceVariant,
-                    fontWeight: isActive ? FontWeight.w600 : FontWeight.w500,
+                    fontWeight: isActive
+                        ? AppFontWeight.strong
+                        : AppFontWeight.regular,
                   ),
                 ),
               ],

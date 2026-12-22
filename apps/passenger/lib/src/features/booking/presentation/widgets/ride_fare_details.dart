@@ -55,7 +55,9 @@ class RideFareDetails extends StatelessWidget {
               label,
               style: context.textStyles.bodyMedium?.copyWith(
                 color: emphasize ? colors.onSurface : colors.onSurfaceVariant,
-                fontWeight: emphasize ? FontWeight.w600 : FontWeight.w400,
+                fontWeight: emphasize
+                    ? AppFontWeight.strong
+                    : AppFontWeight.regular,
               ),
             ),
           ),
@@ -69,7 +71,9 @@ class RideFareDetails extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: context.textStyles.bodyMedium?.tabular.copyWith(
                 color: colors.onSurface,
-                fontWeight: emphasize ? FontWeight.w600 : FontWeight.w500,
+                fontWeight: emphasize
+                    ? AppFontWeight.strong
+                    : AppFontWeight.regular,
               ),
             ),
           ),
@@ -91,7 +95,6 @@ class RideFareDetails extends StatelessWidget {
               title,
               style: context.textStyles.labelMedium?.copyWith(
                 color: colors.onSurfaceVariant,
-                fontWeight: FontWeight.w500,
               ),
             ),
           ),
@@ -209,7 +212,6 @@ class RideFareDetails extends StatelessWidget {
                         'Total fare',
                         style: context.textStyles.titleSmall?.copyWith(
                           color: colors.onSurface,
-                          fontWeight: FontWeight.w600,
                         ),
                       ),
                       const SizedBox(height: 2),
@@ -227,7 +229,6 @@ class RideFareDetails extends StatelessWidget {
                   _currency(totalFare),
                   style: context.textStyles.headlineSmall?.tabular.copyWith(
                     color: colors.onSurface,
-                    fontWeight: FontWeight.w600,
                     letterSpacing: -0.4,
                   ),
                 ),

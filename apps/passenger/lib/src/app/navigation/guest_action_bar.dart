@@ -97,7 +97,6 @@ class const GuestActionBar({
                           textAlign: TextAlign.center,
                           style: context.textStyles.bodySmall?.copyWith(
                             color: colors.onSurfaceVariant,
-                            fontWeight: FontWeight.w500,
                           ),
                         ),
                       ),

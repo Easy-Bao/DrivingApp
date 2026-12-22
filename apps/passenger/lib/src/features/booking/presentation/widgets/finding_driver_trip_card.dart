@@ -48,7 +48,6 @@ class FindingDriverTripCard extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: context.textStyles.bodyMedium?.copyWith(
                   color: colors.onSurface,
-                  fontWeight: FontWeight.w500,
                 ),
               ),
             ],
@@ -117,7 +116,6 @@ class FindingDriverTripCard extends StatelessWidget {
                   textAlign: TextAlign.end,
                   style: context.textStyles.titleMedium?.tabular.copyWith(
                     color: colors.onSurface,
-                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ),

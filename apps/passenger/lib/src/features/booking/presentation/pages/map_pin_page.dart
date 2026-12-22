@@ -784,7 +784,6 @@ class _MapPinPageState()
                       style: context.textStyles.bodyLarge?.copyWith(
                         color: colors.onSurfaceVariant,
                         fontSize: 15,
-                        fontWeight: FontWeight.w400,
                       ),
                     ),
                   ],
