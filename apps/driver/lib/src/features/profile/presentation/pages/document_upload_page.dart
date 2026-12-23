@@ -372,11 +372,12 @@ class _DocumentUploadPageState extends State<DocumentUploadPage> {
   ) {
     final document = state.summary.latest[type];
     final hasDraft = _draftBytes != null;
+    final canSend = state.summary.canSend(type);
     final isUploading = state.isUploading;
     final takePhoto = isUploading ? null : () => unawaited(_choosePhoto());
     return _page([
       if (document != null && !hasDraft) ...[
-        DocumentStatusNotice(document: document),
+        DocumentStatusNotice(document: document, isLocked: !canSend),
         const SizedBox(height: AppSpacing.lg),
       ],
       if (document != null && !hasDraft)
@@ -399,65 +400,67 @@ class _DocumentUploadPageState extends State<DocumentUploadPage> {
           message: error,
         ),
       ],
-      const SizedBox(height: AppSpacing.xl),
-      Text(
-        hasDraft ? 'Check before you send' : 'For a photo we can approve',
-        style: context.textStyles.titleSmall,
-      ),
-      for (final tip in type.photoTips) ...[
-        const SizedBox(height: AppSpacing.sm),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            ExcludeSemantics(child: Text('•', style: _mutedStyle)),
-            const SizedBox(width: AppSpacing.sm),
-            Expanded(child: Text(tip, style: _mutedStyle)),
-          ],
+      if (canSend) ...[
+        const SizedBox(height: AppSpacing.xl),
+        Text(
+          hasDraft ? 'Check before you send' : 'For a photo we can approve',
+          style: context.textStyles.titleSmall,
         ),
-      ],
-      const SizedBox(height: AppSpacing.xxl),
-      if (hasDraft) ...[
-        FilledButton(
-          key: const ValueKey('driver-document-submit'),
-          onPressed: isUploading ? null : () => unawaited(_submit()),
-          child: isUploading
-              ? SizedBox.square(
-                  dimension: 20,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: context.colorScheme.onSurfaceVariant,
-                    semanticsLabel: 'Sending photo',
-                  ),
-                )
-              : const Text('Send photo'),
-        ),
-        const SizedBox(height: AppSpacing.md),
-        OutlinedButton(
-          key: const ValueKey('driver-document-choose-photo'),
-          onPressed: takePhoto,
-          child: const Text('Take again'),
-        ),
-      ] else if (state.summary.needsPhoto(type))
-        FilledButton(
-          key: const ValueKey('driver-document-choose-photo'),
-          onPressed: takePhoto,
-          child: const Text('Take photo'),
-        )
-      else
-        OutlinedButton(
-          key: const ValueKey('driver-document-choose-photo'),
-          onPressed: takePhoto,
-          child: const Text('Take a new photo'),
-        ),
-      if (type != DriverDocumentType.facePhoto) ...[
-        const SizedBox(height: AppSpacing.md),
-        OutlinedButton(
-          key: const ValueKey('driver-document-choose-gallery'),
-          onPressed: isUploading
-              ? null
-              : () => unawaited(_choosePhoto(source: ImageSource.gallery)),
-          child: const Text('Choose from gallery'),
-        ),
+        for (final tip in type.photoTips) ...[
+          const SizedBox(height: AppSpacing.sm),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              ExcludeSemantics(child: Text('•', style: _mutedStyle)),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(child: Text(tip, style: _mutedStyle)),
+            ],
+          ),
+        ],
+        const SizedBox(height: AppSpacing.xxl),
+        if (hasDraft) ...[
+          FilledButton(
+            key: const ValueKey('driver-document-submit'),
+            onPressed: isUploading ? null : () => unawaited(_submit()),
+            child: isUploading
+                ? SizedBox.square(
+                    dimension: 20,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: context.colorScheme.onSurfaceVariant,
+                      semanticsLabel: 'Sending photo',
+                    ),
+                  )
+                : const Text('Send photo'),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          OutlinedButton(
+            key: const ValueKey('driver-document-choose-photo'),
+            onPressed: takePhoto,
+            child: const Text('Take again'),
+          ),
+        ] else if (state.summary.needsPhoto(type))
+          FilledButton(
+            key: const ValueKey('driver-document-choose-photo'),
+            onPressed: takePhoto,
+            child: const Text('Take photo'),
+          )
+        else
+          OutlinedButton(
+            key: const ValueKey('driver-document-choose-photo'),
+            onPressed: takePhoto,
+            child: const Text('Take a new photo'),
+          ),
+        if (type != DriverDocumentType.facePhoto) ...[
+          const SizedBox(height: AppSpacing.md),
+          OutlinedButton(
+            key: const ValueKey('driver-document-choose-gallery'),
+            onPressed: isUploading
+                ? null
+                : () => unawaited(_choosePhoto(source: ImageSource.gallery)),
+            child: const Text('Choose from gallery'),
+          ),
+        ],
       ],
     ]);
   }

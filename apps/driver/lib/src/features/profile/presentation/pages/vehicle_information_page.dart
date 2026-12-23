@@ -6,6 +6,8 @@ import 'package:driver/src/core/vehicle/vehicle_types.dart';
 import 'package:driver/src/features/profile/domain/entities/account_snapshot.dart';
 import 'package:driver/src/features/profile/presentation/bloc/account/account_cubit.dart';
 import 'package:driver/src/features/profile/presentation/bloc/account/account_state.dart';
+import 'package:driver/src/features/profile/presentation/bloc/verification/driver_verification_cubit.dart';
+import 'package:driver/src/features/profile/presentation/widgets/account_detail_row.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -13,9 +15,11 @@ import 'package:material_ui/material_ui.dart';
 
 class const VehicleInformationPage({
   super.key,
+  required this.verification,
   this.onBack,
   this.onVehicleChanged,
 }) extends StatefulWidget {
+  final DriverVerification verification;
   final VoidCallback? onBack;
   final VoidCallback? onVehicleChanged;
 
@@ -160,123 +164,10 @@ class _VehicleInformationPageState extends State<VehicleInformationPage> {
                     ],
                   ),
                   const SizedBox(height: AppSpacing.xxxl),
-                  DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: colorScheme.surfaceContainerHighest,
-                      borderRadius: BorderRadius.circular(AppRadius.lg),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        _VehicleTypeField(
-                          value: _vehicleType,
-                          onChanged: state.isSaving
-                              ? null
-                              : (value) {
-                                  _vehicleType = value;
-                                  _handleFieldChanged();
-                                },
-                        ),
-                        const Divider(
-                          height: 1,
-                          indent: 52,
-                          endIndent: AppSpacing.lg,
-                        ),
-                        _VehicleField(
-                          icon: AppIcons.plateNumber,
-                          label: 'Plate number',
-                          hintText: 'ABC 123',
-                          inputFormatters: const [PlateNumberInputFormatter()],
-                          controller: _plateNumberController,
-                          readOnly: state.isSaving,
-                          textInputAction: TextInputAction.done,
-                          textCapitalization: TextCapitalization.characters,
-                          useTabular: true,
-                          onSubmitted: (_) {
-                            if (!state.isSaving) unawaited(_submitSave());
-                          },
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.xs,
-                    ),
-                    child: Text(
-                      'Changing your vehicle type or plate needs new vehicle papers before you can go online again.',
-                      style: textStyles.bodySmall?.copyWith(
-                        color: colorScheme.onSurfaceVariant,
-                        height: 1.45,
-                      ),
-                    ),
-                  ),
-                  AnimatedSize(
-                    duration: AppMotion.resolveDuration(
-                      context,
-                      AppMotion.fast,
-                    ),
-                    curve: AppMotion.easeOut,
-                    alignment: Alignment.topLeft,
-                    child: (_validationError ?? state.errorMessage) != null
-                        ? Padding(
-                            padding: const EdgeInsets.only(top: AppSpacing.md),
-                            child: Semantics(
-                              liveRegion: true,
-                              child: Row(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Padding(
-                                    padding: const EdgeInsets.only(top: 2),
-                                    child: ExcludeSemantics(
-                                      child: AppIcon(
-                                        AppIcons.alertCircle,
-                                        size: 15,
-                                        color: colorScheme.error,
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(width: AppSpacing.sm),
-                                  Expanded(
-                                    child: Text(
-                                      (_validationError ?? state.errorMessage)!,
-                                      style: textStyles.bodySmall?.copyWith(
-                                        color: colorScheme.error,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          )
-                        : const SizedBox.shrink(),
-                  ),
-                  const SizedBox(height: AppSpacing.xxl),
-                  SizedBox(
-                    height: AppSize.controlHeight,
-                    width: double.infinity,
-                    child: FilledButton(
-                      key: const ValueKey<String>(
-                        'driver-account-details-save',
-                      ),
-                      onPressed: state.isSaving || !_hasChanges
-                          ? null
-                          : _submitSave,
-                      style: AppQuietInteraction.filledButtonStyle(context),
-                      child: state.isSaving
-                          ? SizedBox(
-                              width: 20,
-                              height: 20,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: colorScheme.primary,
-                                semanticsLabel: 'Saving vehicle information',
-                              ),
-                            )
-                          : const Text('Save changes'),
-                    ),
-                  ),
+                  if (widget.verification.allowsDetailChanges)
+                    ..._editableDetails(state)
+                  else
+                    ..._lockedDetails(state.account),
                 ],
               );
             },
@@ -284,6 +175,142 @@ class _VehicleInformationPageState extends State<VehicleInformationPage> {
         },
       ),
     );
+  }
+
+  List<Widget> _lockedDetails(AccountSnapshot account) => [
+    AccountDetailRow(
+      icon: AppIcons.carFront,
+      label: 'Vehicle type',
+      value: account.vehicleType,
+    ),
+    const Divider(height: 1, indent: 40),
+    AccountDetailRow(
+      icon: AppIcons.plateNumber,
+      label: 'Plate number',
+      value: account.plateNumber,
+      useTabular: true,
+    ),
+    if (widget.verification.isAccountVerified) ...[
+      const SizedBox(height: AppSpacing.md),
+      Text(
+        'Your vehicle is verified and can no longer be changed.',
+        style: context.textStyles.bodySmall?.copyWith(
+          color: context.colorScheme.onSurfaceVariant,
+          height: 1.45,
+        ),
+      ),
+    ],
+  ];
+
+  List<Widget> _editableDetails(AccountState state) {
+    final colorScheme = context.colorScheme;
+    final textStyles = context.textStyles;
+    return [
+      DecoratedBox(
+        decoration: BoxDecoration(
+          color: colorScheme.surfaceContainerHighest,
+          borderRadius: BorderRadius.circular(AppRadius.lg),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _VehicleTypeField(
+              value: _vehicleType,
+              onChanged: state.isSaving
+                  ? null
+                  : (value) {
+                      _vehicleType = value;
+                      _handleFieldChanged();
+                    },
+            ),
+            const Divider(height: 1, indent: 52, endIndent: AppSpacing.lg),
+            _VehicleField(
+              icon: AppIcons.plateNumber,
+              label: 'Plate number',
+              hintText: 'ABC 123',
+              inputFormatters: const [PlateNumberInputFormatter()],
+              controller: _plateNumberController,
+              readOnly: state.isSaving,
+              textInputAction: TextInputAction.done,
+              textCapitalization: TextCapitalization.characters,
+              useTabular: true,
+              onSubmitted: (_) {
+                if (!state.isSaving) unawaited(_submitSave());
+              },
+            ),
+          ],
+        ),
+      ),
+      const SizedBox(height: AppSpacing.md),
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
+        child: Text(
+          'Changing your vehicle type or plate needs new vehicle papers before you can go online again.',
+          style: textStyles.bodySmall?.copyWith(
+            color: colorScheme.onSurfaceVariant,
+            height: 1.45,
+          ),
+        ),
+      ),
+      AnimatedSize(
+        duration: AppMotion.resolveDuration(context, AppMotion.fast),
+        curve: AppMotion.easeOut,
+        alignment: Alignment.topLeft,
+        child: (_validationError ?? state.errorMessage) != null
+            ? Padding(
+                padding: const EdgeInsets.only(top: AppSpacing.md),
+                child: Semantics(
+                  liveRegion: true,
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.only(top: 2),
+                        child: ExcludeSemantics(
+                          child: AppIcon(
+                            AppIcons.alertCircle,
+                            size: 15,
+                            color: colorScheme.error,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: AppSpacing.sm),
+                      Expanded(
+                        child: Text(
+                          (_validationError ?? state.errorMessage)!,
+                          style: textStyles.bodySmall?.copyWith(
+                            color: colorScheme.error,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              )
+            : const SizedBox.shrink(),
+      ),
+      const SizedBox(height: AppSpacing.xxl),
+      SizedBox(
+        height: AppSize.controlHeight,
+        width: double.infinity,
+        child: FilledButton(
+          key: const ValueKey<String>('driver-account-details-save'),
+          onPressed: state.isSaving || !_hasChanges ? null : _submitSave,
+          style: AppQuietInteraction.filledButtonStyle(context),
+          child: state.isSaving
+              ? SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: colorScheme.primary,
+                    semanticsLabel: 'Saving vehicle information',
+                  ),
+                )
+              : const Text('Save changes'),
+        ),
+      ),
+    ];
   }
 }
 

@@ -80,6 +80,8 @@ abstract class DriverDocument with _$DriverDocument {
 
   const DriverDocument._();
 
+  static const _renewalDays = 14;
+
   static const reviewTime = 'Reviews usually take 1–3 days.';
 
   factory DriverDocument.fromJson(Map<String, dynamic> json) =>
@@ -94,6 +96,9 @@ abstract class DriverDocument with _$DriverDocument {
 
   bool get isExpired =>
       status == DriverDocumentStatus.approved && (daysUntilExpiry() ?? 0) < 0;
+
+  bool get isRenewable =>
+      (daysUntilExpiry() ?? _renewalDays + 1) <= _renewalDays;
 
   int? daysUntilExpiry({DateTime? now}) {
     final raw = expiresOn?.trim() ?? '';
@@ -168,6 +173,11 @@ abstract class DriverDocumentSummary with _$DriverDocumentSummary {
     DriverDocumentStatus.approved => latest[type]!.isExpired,
     DriverDocumentStatus.pending => false,
   };
+
+  bool canSend(DriverDocumentType type) =>
+      !verified ||
+      statusOf(type) != DriverDocumentStatus.approved ||
+      latest[type]!.isRenewable;
 
   int get sentCount => DriverDocumentType.values.length - _waiting.length;
 

@@ -146,6 +146,11 @@ Failure _mapFailure(Object error) {
       'Go offline before changing your registered vehicle information.',
     );
   }
+  if (error is DioException && error.response?.statusCode == 403) {
+    return const BusinessRuleFailure(
+      'Your account is verified, so these details can no longer be changed.',
+    );
+  }
   return FailureMapper.fromException(
     error,
     serverMessage: 'Your driver account is temporarily unavailable.',

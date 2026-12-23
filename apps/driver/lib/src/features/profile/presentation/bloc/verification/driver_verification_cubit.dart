@@ -7,7 +7,11 @@ enum DriverVerification {
   needsDocuments,
   needsFacePhoto,
   underReview,
-  verified,
+  verified;
+
+  bool get isAccountVerified => this == verified || this == needsFacePhoto;
+
+  bool get allowsDetailChanges => this == needsDocuments || this == underReview;
 }
 
 class DriverVerificationCubit extends Cubit<DriverVerification> {
