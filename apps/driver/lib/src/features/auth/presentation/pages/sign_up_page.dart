@@ -416,11 +416,12 @@ class _SignUpFormState extends State<_SignUpForm> {
     _Step.about when widget.googleDraft == null => (
       'Become a driver',
       'Start with 100 welcome credits. You’ll need your driver’s license, '
-          'vehicle papers and a face photo.',
+          'vehicle papers, a vehicle photo and a face photo.',
     ),
     _Step.about => (
       'Finish your driver account',
-      'You’ll need your driver’s license, vehicle papers and a face photo.',
+      'You’ll need your driver’s license, vehicle papers, a vehicle photo '
+          'and a face photo.',
     ),
     _Step.signIn => (
       'Set up your sign-in',

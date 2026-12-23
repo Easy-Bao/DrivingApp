@@ -1,14 +1,20 @@
+import 'dart:typed_data';
+
 import 'package:design_system/design_system.dart';
 import 'package:driver/src/features/profile/domain/entities/account_snapshot.dart';
+import 'package:driver/src/features/profile/domain/entities/driver_document.dart';
+import 'package:driver/src/features/profile/domain/repositories/document_repository.dart';
 import 'package:driver/src/features/profile/domain/repositories/profile_repository.dart';
 import 'package:driver/src/features/profile/presentation/bloc/account/account_cubit.dart';
 import 'package:driver/src/features/profile/presentation/bloc/account/account_state.dart';
+import 'package:driver/src/features/profile/presentation/bloc/photo/vehicle_photo_cubit.dart';
 import 'package:driver/src/features/profile/presentation/bloc/verification/driver_verification_cubit.dart';
 import 'package:driver/src/features/profile/presentation/pages/vehicle_information_page.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:foundation/foundation.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:mocktail/mocktail.dart';
 
 class _FakeProfileRepository(this.account) implements ProfileRepository {
   AccountSnapshot account;
@@ -43,6 +49,8 @@ class _FakeProfileRepository(this.account) implements ProfileRepository {
     return Ok(account);
   }
 }
+
+class _Documents extends Mock implements DocumentRepository {}
 
 const _vehicleKey = ValueKey<String>('driver-account-field-Vehicle Type');
 const _saveKey = ValueKey<String>('driver-account-details-save');
@@ -296,5 +304,74 @@ void main() {
         reason: '$verification',
       );
     }
+  });
+
+  group('vehicle photo', () {
+    Future<void> pumpWith(
+      WidgetTester tester,
+      DriverDocumentStatus? status, {
+      VoidCallback? onAddPhoto,
+    }) async {
+      final documents = _Documents();
+      when(documents.fetchSummary).thenAnswer(
+        (_) async => Ok(
+          DriverDocumentSummary.fromDocuments([
+            if (status != null)
+              DriverDocument(
+                id: 5,
+                type: DriverDocumentType.vehiclePhoto,
+                status: status,
+                contentType: 'image/jpeg',
+              ),
+          ]),
+        ),
+      );
+      when(() => documents.fetchContent(5))
+          .thenAnswer((_) async => Ok(Uint8List.fromList([0])));
+      final photo = VehiclePhotoCubit(documents);
+      final account = AccountCubit(
+        repository: _FakeProfileRepository(const AccountSnapshot()),
+      );
+      addTearDown(photo.close);
+      addTearDown(account.close);
+      await photo.load();
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.main,
+          home: MultiBlocProvider(
+            providers: [
+              BlocProvider<AccountCubit>.value(value: account),
+              BlocProvider<VehiclePhotoCubit>.value(value: photo),
+            ],
+            child: VehicleInformationPage(
+              verification: DriverVerification.verified,
+              onBack: () {},
+              onAddPhoto: onAddPhoto,
+            ),
+          ),
+        ),
+      );
+    }
+
+    final photo = find.byKey(const ValueKey<String>('driver-vehicle-photo'));
+    final addPhoto = find.byKey(
+      const ValueKey<String>('driver-vehicle-add-photo'),
+    );
+
+    testWidgets('is shown once it was sent', (tester) async {
+      await pumpWith(tester, DriverDocumentStatus.approved, onAddPhoto: () {});
+      expect(photo, findsOneWidget);
+      expect(addPhoto, findsNothing);
+    });
+
+    testWidgets('can be added while it is missing or refused', (tester) async {
+      var added = 0;
+      for (final status in [null, DriverDocumentStatus.rejected]) {
+        await pumpWith(tester, status, onAddPhoto: () => added++);
+        expect(photo, findsNothing);
+        await tester.tap(addPhoto);
+      }
+      expect(added, 2);
+    });
   });
 }

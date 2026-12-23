@@ -79,13 +79,14 @@ function getStatusTone(status: DriverApplication['status']): BadgeTone {
 }
 
 function documentProgressDetail(application: DriverApplication): string {
+  const total = application.slots.length
   const uploaded = application.slots.filter((slot) => slot.document !== null).length
   const pending = application.slots.filter((slot) => slot.document?.status === 'pending').length
   const rejected = application.slots.filter((slot) => slot.document?.status === 'rejected').length
-  if (rejected > 0) return `${uploaded} of 3 uploaded · ${rejected} rejected`
-  if (pending > 0) return `${uploaded} of 3 uploaded · ${pending} pending`
-  if (uploaded < 3) return `${uploaded} of 3 uploaded`
-  return 'All 3 uploaded'
+  if (rejected > 0) return `${uploaded} of ${total} uploaded · ${rejected} rejected`
+  if (pending > 0) return `${uploaded} of ${total} uploaded · ${pending} pending`
+  if (uploaded < total) return `${uploaded} of ${total} uploaded`
+  return `All ${total} uploaded`
 }
 
 function navigateToDetails(id: string) {
@@ -97,7 +98,7 @@ function navigateToDetails(id: string) {
   <div class="space-y-6">
     <PageHeader
       title="Driver Applications"
-      description="New drivers and their license, vehicle papers and face photo."
+      description="New drivers and their license, vehicle papers and photos."
     />
 
     <LoadErrorBanner :message="error" :retrying="loading" @retry="refresh()" />
@@ -189,7 +190,9 @@ function navigateToDetails(id: string) {
                 <div class="text-[11px] text-neutral-500 font-mono">{{ application.plate }}</div>
               </td>
               <td class="py-3 px-4 tabular-nums text-neutral-700">
-                <div>{{ application.approvedCount }} of 3 approved</div>
+                <div>
+                  {{ application.approvedCount }} of {{ application.slots.length }} approved
+                </div>
                 <div class="text-[11px] text-neutral-500">
                   {{ documentProgressDetail(application) }}
                 </div>

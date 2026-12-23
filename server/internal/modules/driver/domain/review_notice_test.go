@@ -1,6 +1,7 @@
 package domain
 
 import (
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -23,9 +24,9 @@ func TestReviewNoticeNamesTheDocumentAndTheOutcome(t *testing.T) {
 	}
 }
 
-func TestRequiredDocumentsAreLicensePapersAndFacePhoto(t *testing.T) {
+func TestRequiredDocumentsAreLicensePapersAndPhotos(t *testing.T) {
 	required := RequiredTypes()
-	if len(required) != 3 || required[0] != DriverLicense || required[1] != VehicleRegistration || required[2] != FacePhoto {
+	if !slices.Equal(required, []Type{DriverLicense, VehicleRegistration, VehiclePhoto, FacePhoto}) {
 		t.Fatalf("required = %v", required)
 	}
 	for _, retired := range []string{"vehicle_insurance", "government_id"} {
@@ -33,8 +34,13 @@ func TestRequiredDocumentsAreLicensePapersAndFacePhoto(t *testing.T) {
 			t.Fatalf("%s should no longer be accepted", retired)
 		}
 	}
-	if FacePhoto.Accepts("application/pdf") || !FacePhoto.Accepts("image/jpeg") || !VehicleRegistration.Accepts("application/pdf") {
-		t.Fatal("a face photo must be a picture while papers may be a PDF")
+	for _, photo := range []Type{VehiclePhoto, FacePhoto} {
+		if photo.Accepts("application/pdf") || !photo.Accepts("image/jpeg") {
+			t.Fatalf("%s must be a picture", photo)
+		}
+	}
+	if !VehicleRegistration.Accepts("application/pdf") {
+		t.Fatal("papers may be a PDF")
 	}
 }
 

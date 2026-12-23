@@ -9,7 +9,7 @@ import {
 } from '../../support/fake-application-server'
 
 describe('driver applications', () => {
-  it('maps applications into the three required document slots', () => {
+  it('maps applications into the four required document slots', () => {
     const application = toDriverApplication(
       applicationPayload({
         status: 'incomplete',
@@ -23,6 +23,7 @@ describe('driver applications', () => {
     expect(application.slots.map((slot) => [slot.docType, slot.document?.status ?? null])).toEqual([
       ['Driver license', 'approved'],
       ['Vehicle papers (OR/CR)', null],
+      ['Vehicle photo', null],
       ['Face photo', null],
     ])
     expect(application.approvedCount).toBe(1)
@@ -37,7 +38,8 @@ describe('driver applications', () => {
         documents: [
           applicationDocument(11, 'driver_license'),
           applicationDocument(12, 'vehicle_registration'),
-          applicationDocument(13, 'face_photo'),
+          applicationDocument(13, 'vehicle_photo'),
+          applicationDocument(14, 'face_photo'),
         ],
       }),
     ])
@@ -58,12 +60,13 @@ describe('driver applications', () => {
       { status: 'approved', expires_on: '2029-08-15' },
       { status: 'approved', expires_on: '2027-03-01' },
       { status: 'approved' },
+      { status: 'approved' },
     ])
     expect(detail.application.value?.status).toBe('Approved')
 
     id.value = '40'
     await flushPromises()
-    const face = detail.application.value!.slots[2]!.document!
+    const face = detail.application.value!.slots[3]!.document!
     expect((await detail.rejectDocument(face, ' ')).ok).toBe(false)
     expect(await detail.rejectDocument(face, 'Face is not clearly visible')).toEqual({
       ok: true,

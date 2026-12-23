@@ -29,6 +29,7 @@ export const DOCUMENT_TYPE_LABELS: Record<string, string> = {
   vehicle_registration: 'Vehicle Registration',
   vehicle_insurance: 'Insurance',
   government_id: 'Government ID',
+  vehicle_photo: 'Vehicle Photo',
   face_photo: 'Face Photo',
 }
 

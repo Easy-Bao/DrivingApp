@@ -45,7 +45,7 @@ class const DocumentPhotoFrame({
     }
     return _PhotoPreview(
       key: const ValueKey('driver-document-photo-preview'),
-      label: 'Your ${type.label.toLowerCase()} photo',
+      label: 'Your ${type.photoLabel}',
       bytes: photo,
     );
   }
@@ -69,7 +69,7 @@ class const SentDocumentFrame({
     if (photo != null) {
       return _PhotoPreview(
         key: const ValueKey('driver-document-sent-photo'),
-        label: 'The ${document.type.label.toLowerCase()} photo you sent',
+        label: 'The ${document.type.photoLabel} you sent',
         bytes: photo,
       );
     }

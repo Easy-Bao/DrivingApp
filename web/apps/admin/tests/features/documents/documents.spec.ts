@@ -61,6 +61,7 @@ describe('features/documents', () => {
       'Plate number does not match the vehicle',
     )
     expect(rejectionGroundsFor('vehicle_registration')).not.toContain('Face is not clearly visible')
+    expect(rejectionGroundsFor('vehicle_photo')).toContain('Vehicle is not fully visible')
     expect(toExpiringRecord({ ...base, remindedAt: '2026-12-01T00:00:00Z' }, now)).toMatchObject({
       status: 'Expiring Soon',
       canRemind: true,

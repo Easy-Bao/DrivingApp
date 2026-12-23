@@ -182,5 +182,5 @@ SET status = 'rejected',
     reviewed_by = NULL,
     rejection_reason = 'Vehicle details changed.'
 WHERE driver_id = sqlc.arg(driver_id)
-  AND document_type = 'vehicle_registration'
+  AND document_type IN ('vehicle_registration', 'vehicle_photo')
   AND status IN ('pending', 'approved');

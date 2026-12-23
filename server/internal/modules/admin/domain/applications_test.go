@@ -17,10 +17,10 @@ func TestApplicationStatusFollowsTheLatestRequiredDocuments(t *testing.T) {
 	}{
 		{"verified", DriverApplication{Verified: true, Documents: docs("pending")}, ApplicationApproved},
 		{"nothing uploaded", DriverApplication{}, ApplicationIncomplete},
-		{"missing face photo", DriverApplication{Documents: docs("pending", "approved")}, ApplicationIncomplete},
+		{"missing face photo", DriverApplication{Documents: docs("pending", "approved", "approved")}, ApplicationIncomplete},
 		{"rejection wins", DriverApplication{Documents: docs("approved", "rejected")}, ApplicationNeedsReupload},
-		{"ready to review", DriverApplication{Documents: docs("pending", "approved", "pending")}, ApplicationPendingReview},
-		{"all approved", DriverApplication{Documents: docs("approved", "approved", "approved")}, ApplicationApproved},
+		{"ready to review", DriverApplication{Documents: docs("pending", "approved", "approved", "pending")}, ApplicationPendingReview},
+		{"all approved", DriverApplication{Documents: docs("approved", "approved", "approved", "approved")}, ApplicationApproved},
 	} {
 		if got := test.application.Status(); got != test.want {
 			t.Errorf("%s: status = %s, want %s", test.name, got, test.want)

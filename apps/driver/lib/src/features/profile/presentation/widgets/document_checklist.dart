@@ -14,6 +14,7 @@ class const DocumentChecklist({
     DriverDocumentType.driverLicense => 'driver-document-type-license',
     DriverDocumentType.vehicleRegistration =>
       'driver-document-type-registration',
+    DriverDocumentType.vehiclePhoto => 'driver-document-type-vehicle-photo',
     DriverDocumentType.facePhoto => 'driver-document-type-face-photo',
   };
 

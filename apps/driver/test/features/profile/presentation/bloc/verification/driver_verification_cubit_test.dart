@@ -44,10 +44,11 @@ DriverDocumentSummary _summary(
 ], verified: verified);
 
 void main() {
-  test('requires the license, vehicle papers and a face photo', () {
+  test('requires the license, vehicle papers and both photos', () {
     expect(DriverDocumentType.values.map((type) => type.apiValue), <String>[
       'driver_license',
       'vehicle_registration',
+      'vehicle_photo',
       'face_photo',
     ]);
   });

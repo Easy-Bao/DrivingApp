@@ -8,6 +8,7 @@ import 'package:driver/src/features/profile/presentation/bloc/account/account_cu
 import 'package:driver/src/features/profile/presentation/bloc/account/account_state.dart';
 import 'package:driver/src/features/profile/presentation/bloc/verification/driver_verification_cubit.dart';
 import 'package:driver/src/features/profile/presentation/widgets/account_detail_row.dart';
+import 'package:driver/src/features/profile/presentation/widgets/vehicle_photo_header.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -18,10 +19,12 @@ class const VehicleInformationPage({
   required this.verification,
   this.onBack,
   this.onVehicleChanged,
+  this.onAddPhoto,
 }) extends StatefulWidget {
   final DriverVerification verification;
   final VoidCallback? onBack;
   final VoidCallback? onVehicleChanged;
+  final VoidCallback? onAddPhoto;
 
   @override
   State<VehicleInformationPage> createState() => _VehicleInformationPageState();
@@ -94,7 +97,7 @@ class _VehicleInformationPageState extends State<VehicleInformationPage> {
       final confirmed = await showAppConfirmDialog(
         context,
         title: 'Change your vehicle?',
-        message: 'You will need to upload new vehicle papers, and you can go online again once they are approved.',
+        message: 'You will need to send new vehicle papers and a new vehicle photo, and you can go online again once they are approved.',
         confirmLabel: 'Change vehicle',
         cancelLabel: 'Cancel',
       );
@@ -133,9 +136,6 @@ class _VehicleInformationPageState extends State<VehicleInformationPage> {
         listenWhen: (previous, current) => previous.account != current.account,
         listener: (_, state) => _applyAccount(state.account),
         builder: (context, state) {
-          final colorScheme = context.colorScheme;
-          final textStyles = context.textStyles;
-
           return LayoutBuilder(
             builder: (context, constraints) {
               final horizontalPadding = constraints.maxWidth < 360
@@ -150,19 +150,7 @@ class _VehicleInformationPageState extends State<VehicleInformationPage> {
                   AppSpacing.xxxl,
                 ),
                 children: [
-                  Column(
-                    children: [
-                      const AppIconTile(AppIcons.carFront, size: 72),
-                      const SizedBox(height: AppSpacing.md),
-                      Text(
-                        'Your registered service vehicle',
-                        textAlign: TextAlign.center,
-                        style: textStyles.bodyMedium?.copyWith(
-                          color: colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
-                  ),
+                  VehiclePhotoHeader(onAddPhoto: widget.onAddPhoto),
                   const SizedBox(height: AppSpacing.xxxl),
                   if (widget.verification.allowsDetailChanges)
                     ..._editableDetails(state)
@@ -245,7 +233,7 @@ class _VehicleInformationPageState extends State<VehicleInformationPage> {
       Padding(
         padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
         child: Text(
-          'Changing your vehicle type or plate needs new vehicle papers before you can go online again.',
+          'Changing your vehicle type or plate needs new vehicle papers and a new photo before you can go online again.',
           style: textStyles.bodySmall?.copyWith(
             color: colorScheme.onSurfaceVariant,
             height: 1.45,

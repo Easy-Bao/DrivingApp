@@ -1,7 +1,7 @@
 import { vi } from 'vitest'
 import type { ApplicationDocumentPayload, DriverApplicationPayload } from '@/features/users'
 
-const REQUIRED = ['driver_license', 'vehicle_registration', 'face_photo']
+const REQUIRED = ['driver_license', 'vehicle_registration', 'vehicle_photo', 'face_photo']
 
 export function applicationDocument(
   id: number,
@@ -37,7 +37,8 @@ export function applicationPayload(
     documents: [
       applicationDocument(1, 'driver_license'),
       applicationDocument(2, 'vehicle_registration'),
-      applicationDocument(3, 'face_photo'),
+      applicationDocument(3, 'vehicle_photo'),
+      applicationDocument(4, 'face_photo'),
     ],
     ...overrides,
   }

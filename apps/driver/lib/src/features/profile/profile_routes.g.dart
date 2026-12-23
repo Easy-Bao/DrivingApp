@@ -115,6 +115,7 @@ mixin $DriverDocumentsRoute on GoRouteData {
 const _$DriverDocumentTypeEnumMap = {
   DriverDocumentType.driverLicense: 'driver-license',
   DriverDocumentType.vehicleRegistration: 'vehicle-registration',
+  DriverDocumentType.vehiclePhoto: 'vehicle-photo',
   DriverDocumentType.facePhoto: 'face-photo',
 };
 

@@ -9,6 +9,7 @@ import 'package:driver/src/features/auth/auth_routes.dart';
 import 'package:driver/src/features/dashboard/dashboard_routes.dart';
 import 'package:driver/src/features/profile/domain/entities/driver_document.dart';
 import 'package:driver/src/features/profile/presentation/bloc/account/account_cubit.dart';
+import 'package:driver/src/features/profile/presentation/bloc/photo/vehicle_photo_cubit.dart';
 import 'package:driver/src/features/profile/presentation/bloc/verification/driver_verification_cubit.dart';
 import 'package:driver/src/features/profile/presentation/pages/account_page.dart';
 import 'package:driver/src/features/profile/presentation/pages/document_upload_page.dart';
@@ -107,14 +108,28 @@ class DriverVehicleInformationRoute extends GoRouteData
       name: state.name,
       child: BlocProvider<AccountCubit>.value(
         value: cubit,
-        child: BlocBuilder<DriverVerificationCubit, DriverVerification>(
-          bloc: verificationCubit,
-          builder: (context, verification) => VehicleInformationPage(
-            verification: verification,
-            onVehicleChanged: () {
-              unawaited(verificationCubit.load());
-              const DriverDocumentsRoute().pushReplacement(context);
-            },
+        child: BlocProvider(
+          create: (_) {
+            final photoCubit = profile.createVehiclePhotoCubit();
+            unawaited(photoCubit.load());
+            return photoCubit;
+          },
+          child: BlocBuilder<DriverVerificationCubit, DriverVerification>(
+            bloc: verificationCubit,
+            builder: (context, verification) => VehicleInformationPage(
+              verification: verification,
+              onVehicleChanged: () {
+                unawaited(verificationCubit.load());
+                const DriverDocumentsRoute().pushReplacement(context);
+              },
+              onAddPhoto: () async {
+                await const DriverDocumentsRoute(
+                  open: DriverDocumentType.vehiclePhoto,
+                ).push<void>(context);
+                if (!context.mounted) return;
+                await BlocProvider.of<VehiclePhotoCubit>(context).load();
+              },
+            ),
           ),
         ),
       ),

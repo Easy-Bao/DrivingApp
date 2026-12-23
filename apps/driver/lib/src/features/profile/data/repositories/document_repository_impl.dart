@@ -37,7 +37,7 @@ final class DocumentRepositoryImpl implements DocumentRepository {
       if (statusCode == 415) {
         return Err(
           ValidationFailure(
-            type == DriverDocumentType.facePhoto
+            type.isPictureOnly
                 ? 'Choose a JPEG or PNG photo.'
                 : 'Choose a PDF, JPEG, or PNG file.',
           ),
