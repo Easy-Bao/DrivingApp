@@ -119,6 +119,10 @@ final class AppDependencies {
 
   late final ForegroundPushPresenter pushPresenter = ForegroundPushPresenter(
     messaging: _pushMessaging,
+    notifications: PluginLocalNotifications(
+      androidIcon: '@drawable/ic_notification',
+      accentColor: AppPalette.obsidian,
+    ),
   );
 
   late final SessionBloc sessionBloc =
