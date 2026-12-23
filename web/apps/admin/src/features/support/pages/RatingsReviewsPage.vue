@@ -252,7 +252,7 @@ function stars(rating: number): string {
             v-if="paginatedItems.length === 0"
             :colspan="5"
             :loading="searching || (loading && !loaded)"
-            :illustration="hasActiveFilters ? 'search' : 'emptyList'"
+            :illustration="hasActiveFilters ? 'search' : 'ratings'"
             :title="
               searching || (loading && !loaded)
                 ? 'Loading reviews…'

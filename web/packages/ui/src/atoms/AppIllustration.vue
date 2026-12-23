@@ -1,14 +1,24 @@
 <script setup lang="ts">
 import caughtUp from '../assets/illustrations/caught-up.svg'
-import emptyList from '../assets/illustrations/empty-list.svg'
 import mapRoute from '../assets/illustrations/map-route.svg'
+import notifications from '../assets/illustrations/notifications.svg'
+import ratings from '../assets/illustrations/ratings.svg'
 import search from '../assets/illustrations/search.svg'
 import secureSignIn from '../assets/illustrations/secure-sign-in.svg'
+import wallet from '../assets/illustrations/wallet.svg'
 import baoBao from '../assets/vehicles/bao-bao.svg'
 import tricycle from '../assets/vehicles/tricycle.svg'
 
 export type IllustrationName =
-  'caughtUp' | 'emptyList' | 'mapRoute' | 'search' | 'secureSignIn' | 'baoBao' | 'tricycle'
+  | 'caughtUp'
+  | 'mapRoute'
+  | 'notifications'
+  | 'ratings'
+  | 'search'
+  | 'secureSignIn'
+  | 'wallet'
+  | 'baoBao'
+  | 'tricycle'
 
 defineProps<{
   name: IllustrationName
@@ -16,10 +26,12 @@ defineProps<{
 
 const SOURCES: Record<IllustrationName, string> = {
   caughtUp,
-  emptyList,
   mapRoute,
+  notifications,
+  ratings,
   search,
   secureSignIn,
+  wallet,
   baoBao,
   tricycle,
 }

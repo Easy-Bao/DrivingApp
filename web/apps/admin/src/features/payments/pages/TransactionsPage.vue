@@ -162,7 +162,7 @@ function exportCsv() {
             v-if="paginatedItems.length === 0"
             :colspan="6"
             :loading="searching || (loading && !loaded)"
-            :illustration="searchQuery ? 'search' : 'emptyList'"
+            :illustration="searchQuery ? 'search' : 'wallet'"
             :title="
               searching || (loading && !loaded)
                 ? 'Loading wallet entries…'

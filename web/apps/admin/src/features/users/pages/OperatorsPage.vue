@@ -173,7 +173,7 @@ async function confirmStatusChange() {
             v-if="paginatedOperators.length === 0"
             :colspan="6"
             :loading="!loaded"
-            :illustration="searchQuery.trim() ? 'search' : 'emptyList'"
+            :illustration="searchQuery.trim() ? 'search' : null"
             :title="
               !loaded
                 ? 'Loading operators…'

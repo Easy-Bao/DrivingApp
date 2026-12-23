@@ -285,7 +285,7 @@ async function rejectReviewedDocument() {
             v-if="paginatedItems.length === 0"
             :colspan="7"
             :loading="!loaded"
-            :illustration="hasActiveFilters ? 'search' : 'emptyList'"
+            :illustration="hasActiveFilters ? 'search' : null"
             :title="
               loaded
                 ? hasActiveFilters

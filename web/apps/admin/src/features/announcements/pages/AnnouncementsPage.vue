@@ -206,7 +206,7 @@ async function confirmSend() {
             v-if="announcements.length === 0 && (loaded || !error)"
             :colspan="4"
             :loading="loading && !loaded"
-            illustration="emptyList"
+            illustration="notifications"
             :title="loaded ? 'No announcements yet' : 'Loading announcements…'"
             :description="loaded ? 'Announcements you send appear here.' : undefined"
           />

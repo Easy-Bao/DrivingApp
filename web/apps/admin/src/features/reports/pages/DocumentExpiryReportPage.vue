@@ -149,7 +149,7 @@ function exportRows() {
             v-if="months.length === 0"
             :colspan="documentTypes.length + 2"
             :loading="loading && !loaded"
-            illustration="emptyList"
+            :illustration="null"
             :title="loading && !loaded ? 'Loading report…' : 'No documents expiring soon'"
             :description="
               loading && !loaded

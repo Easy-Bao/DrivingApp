@@ -266,7 +266,7 @@ const handleExport = () => {
             v-if="paginatedTrips.length === 0"
             :colspan="8"
             :loading="searching || (loading && !loaded)"
-            :illustration="hasActiveFilters ? 'search' : 'emptyList'"
+            :illustration="hasActiveFilters ? 'search' : 'mapRoute'"
             :title="
               searching || (loading && !loaded)
                 ? 'Loading trips…'

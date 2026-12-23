@@ -216,7 +216,7 @@ function formatStatusLabel(status: string): string {
             v-if="paginatedSessions.length === 0"
             :colspan="7"
             :loading="!loaded"
-            :illustration="hasActiveFilters ? 'search' : 'emptyList'"
+            :illustration="hasActiveFilters ? 'search' : 'mapRoute'"
             :title="
               !loaded
                 ? 'Loading bidding sessions…'

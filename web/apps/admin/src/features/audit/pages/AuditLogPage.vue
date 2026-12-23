@@ -130,7 +130,7 @@ function exportEntries() {
             v-if="paginatedItems.length === 0"
             :colspan="4"
             :loading="searching || (loading && !loaded)"
-            :illustration="searchQuery.trim() ? 'search' : 'emptyList'"
+            :illustration="searchQuery.trim() ? 'search' : null"
             :title="
               loaded && !searching
                 ? searchQuery.trim()

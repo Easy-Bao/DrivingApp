@@ -218,7 +218,7 @@ function exportCsv() {
             v-if="paginatedItems.length === 0"
             :colspan="7"
             :loading="loading && !loaded"
-            :illustration="hasActiveFilters ? 'search' : 'emptyList'"
+            :illustration="hasActiveFilters ? 'search' : 'wallet'"
             :title="
               loading && !loaded
                 ? 'Loading driver earnings…'

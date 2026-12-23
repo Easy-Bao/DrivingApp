@@ -9,7 +9,7 @@ const props = withDefaults(
     colspan: number
     title?: string
     description?: string
-    illustration?: IllustrationName
+    illustration?: IllustrationName | null
     loading?: boolean
     showReset?: boolean
     resetLabel?: string
@@ -49,7 +49,7 @@ const resolvedDescription = computed(() => {
             aria-hidden="true"
           />
         </span>
-        <AppIllustration v-else :name="illustration" class="h-24 mb-1" />
+        <AppIllustration v-else-if="illustration" :name="illustration" class="h-20 mb-1" />
         <p class="text-[13px] font-semibold text-neutral-800">{{ title }}</p>
         <p v-if="resolvedDescription" class="text-[11px] text-neutral-500">
           {{ resolvedDescription }}

@@ -114,7 +114,7 @@ function exportRows() {
             v-if="rows.length === 0"
             :colspan="6"
             :loading="loading && !loaded"
-            illustration="emptyList"
+            illustration="mapRoute"
             :title="loading && !loaded ? 'Loading report…' : 'No trips in this period'"
             :description="
               loading && !loaded

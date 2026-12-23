@@ -386,7 +386,7 @@ function exportHistoryCsv() {
             v-if="paginatedItems.length === 0"
             :colspan="7"
             :loading="searching || (loading && !loaded)"
-            :illustration="searchQuery.trim() ? 'search' : 'emptyList'"
+            :illustration="searchQuery.trim() ? 'search' : 'wallet'"
             :title="emptyTitle"
             :description="searching || (loading && !loaded) ? undefined : emptyDescription"
             :show-reset="hasActiveFilters"

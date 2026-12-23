@@ -160,7 +160,7 @@ const {
             v-if="paginatedReports.length === 0 && (loaded || !error)"
             :colspan="5"
             :loading="loading && !loaded"
-            :illustration="hasActiveFilters ? 'search' : 'emptyList'"
+            :illustration="hasActiveFilters ? 'search' : null"
             :title="
               !loaded
                 ? 'Loading lost item reports…'

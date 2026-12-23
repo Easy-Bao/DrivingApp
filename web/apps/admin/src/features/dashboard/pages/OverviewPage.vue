@@ -255,7 +255,7 @@ const {
               v-if="paginatedTrips.length === 0"
               :colspan="7"
               :loading="tripsLoading && !tripsLoaded"
-              :illustration="statusFilter === 'all' ? 'emptyList' : 'search'"
+              :illustration="statusFilter === 'all' ? 'mapRoute' : 'search'"
               :title="
                 tripsLoading && !tripsLoaded
                   ? 'Loading recent dispatches…'

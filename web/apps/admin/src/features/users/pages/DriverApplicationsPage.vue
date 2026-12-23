@@ -215,7 +215,7 @@ function navigateToDetails(id: string) {
             v-if="paginatedApplications.length === 0"
             :colspan="7"
             :loading="!loaded"
-            :illustration="hasActiveFilters ? 'search' : 'emptyList'"
+            :illustration="hasActiveFilters ? 'search' : 'tricycle'"
             :title="
               loaded
                 ? hasActiveFilters

@@ -225,7 +225,7 @@ async function confirmStandingUpdate() {
             v-if="paginatedItems.length === 0"
             :colspan="9"
             :loading="!loaded || searching"
-            :illustration="hasActiveFilters ? 'search' : 'emptyList'"
+            :illustration="hasActiveFilters ? 'search' : null"
             :title="
               !loaded || searching
                 ? 'Loading riders…'
