@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:maps/maps.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:passenger/src/features/booking/presentation/widgets/finding_driver_no_driver_panel.dart';
+import 'package:passenger/src/features/booking/presentation/widgets/no_driver_picture.dart';
 
 void main() {
   const destination = Place(
@@ -62,7 +63,7 @@ void main() {
       ),
     );
 
-    expect(find.byType(AppIllustrationPicture), findsOneWidget);
+    expect(find.byType(NoDriverPicture), findsOneWidget);
     expect(find.text('Driver timed out'), findsOneWidget);
     expect(find.text('Search again or choose another driver.'), findsOneWidget);
     expect(find.text('No drivers nearby'), findsNothing);

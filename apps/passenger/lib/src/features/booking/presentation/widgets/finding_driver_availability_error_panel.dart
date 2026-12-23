@@ -22,7 +22,10 @@ class const FindingDriverAvailabilityErrorPanel({
   @override
   Widget build(BuildContext context) {
     return FindingDriverStatusSheet(
-      illustration: AppIllustration.offline,
+      picture: const AppIllustrationPicture(
+        AppIllustration.offline,
+        height: 76,
+      ),
       title: 'Unable to find drivers',
       message: message,
       destination: destination.name,
