@@ -11,6 +11,7 @@ import { TripDetailsModal, useTrips, type TripRecord, type TripStatus } from '@/
 import {
   BaseSelect,
   BookingIdCell,
+  DataTable,
   EmptyTableRow,
   LoadErrorBanner,
   PageHeader,
@@ -200,79 +201,80 @@ const {
           <LoadErrorBanner :message="tripsError" :retrying="tripsLoading" @retry="refreshTrips()" />
         </div>
 
-        <div class="overflow-x-auto" :aria-busy="tripsLoading && !tripsLoaded">
-          <table class="w-full min-w-[780px] text-left text-xs">
-            <thead
-              class="bg-neutral-50 text-neutral-500 border-b border-neutral-100 uppercase font-semibold"
+        <DataTable :aria-busy="tripsLoading && !tripsLoaded">
+          <thead
+            class="bg-neutral-50 text-neutral-500 border-b border-neutral-100 uppercase font-semibold"
+          >
+            <tr>
+              <th class="py-3 px-4">Booking ID</th>
+              <th class="py-3 px-4">Passenger</th>
+              <th class="py-3 px-4">Driver</th>
+              <th class="py-3 px-4">Route</th>
+              <th class="py-3 px-4">Trip Fare</th>
+              <th class="py-3 px-4">Status</th>
+              <th class="py-3 px-4 text-end">Action</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-neutral-100 text-neutral-700">
+            <tr
+              v-for="trip in paginatedTrips"
+              :key="trip.id"
+              class="hover:bg-neutral-50/60 transition-colors"
             >
-              <tr>
-                <th class="py-3 px-4">Booking ID</th>
-                <th class="py-3 px-4">Passenger</th>
-                <th class="py-3 px-4">Driver</th>
-                <th class="py-3 px-4">Route</th>
-                <th class="py-3 px-4">Trip Fare</th>
-                <th class="py-3 px-4">Status</th>
-                <th class="py-3 px-4 text-right">Action</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-neutral-100 text-neutral-700">
-              <tr
-                v-for="trip in paginatedTrips"
-                :key="trip.id"
-                class="hover:bg-neutral-50/60 transition-colors"
+              <td class="py-3.5 px-4 whitespace-nowrap">
+                <BookingIdCell :booking-id="trip.id" />
+              </td>
+              <td data-label="Passenger" class="py-3.5 px-4 font-medium text-neutral-900">
+                {{ trip.rider }}
+              </td>
+              <td data-label="Driver" class="py-3.5 px-4">{{ trip.driver ?? 'Unassigned' }}</td>
+              <td
+                data-wide
+                data-label="Route"
+                class="py-3.5 px-4 text-neutral-500 max-w-xs truncate"
+                :title="`${trip.pickup} → ${trip.dropoff}`"
               >
-                <td class="py-3.5 px-4 whitespace-nowrap">
-                  <BookingIdCell :booking-id="trip.id" />
-                </td>
-                <td class="py-3.5 px-4 font-medium text-neutral-900">{{ trip.rider }}</td>
-                <td class="py-3.5 px-4">{{ trip.driver ?? 'Unassigned' }}</td>
-                <td
-                  class="py-3.5 px-4 text-neutral-500 max-w-xs truncate"
-                  :title="`${trip.pickup} → ${trip.dropoff}`"
-                >
-                  {{ trip.pickup }} → {{ trip.dropoff }}
-                </td>
-                <td class="py-3.5 px-4 font-mono font-semibold text-neutral-900 tabular-nums">
-                  {{ formatCentavos(trip.fareCentavos) }}
-                </td>
-                <td class="py-3.5 px-4">
-                  <StatusBadge :label="trip.status" :tone="tripStatusTone(trip.status)" />
-                </td>
-                <td class="py-3.5 px-4 text-right whitespace-nowrap">
-                  <button
-                    type="button"
-                    class="text-xs text-neutral-700 hover:text-neutral-900 font-semibold cursor-pointer"
-                    @click="selectedTrip = trip"
-                  >
-                    View Details
-                  </button>
-                </td>
-              </tr>
-              <EmptyTableRow
-                v-if="paginatedTrips.length === 0"
-                :colspan="7"
-                :loading="tripsLoading && !tripsLoaded"
-                :illustration="statusFilter === 'all' ? 'emptyList' : 'search'"
-                :title="
-                  tripsLoading && !tripsLoaded
-                    ? 'Loading recent dispatches…'
-                    : statusFilter === 'all'
-                      ? 'No recent dispatches yet'
-                      : 'No dispatches match the selected status'
-                "
-                :description="
-                  tripsLoading && !tripsLoaded
-                    ? undefined
-                    : statusFilter === 'all'
-                      ? 'New passenger rides will appear here as they are booked.'
-                      : 'Try selecting another status filter or reset to view all dispatches.'
-                "
-                :show-reset="statusFilter !== 'all'"
-                @reset="statusFilter = 'all'"
-              />
-            </tbody>
-          </table>
-        </div>
+                {{ trip.pickup }} → {{ trip.dropoff }}
+              </td>
+              <td
+                data-label="Trip Fare"
+                class="py-3.5 px-4 font-mono font-semibold text-neutral-900 tabular-nums"
+              >
+                {{ formatCentavos(trip.fareCentavos) }}
+              </td>
+              <td data-label="Status" class="py-3.5 px-4">
+                <StatusBadge :label="trip.status" :tone="tripStatusTone(trip.status)" />
+              </td>
+              <td class="py-3.5 px-4 text-end whitespace-nowrap">
+                <button type="button" class="row-action press" @click="selectedTrip = trip">
+                  View Details
+                </button>
+              </td>
+            </tr>
+            <EmptyTableRow
+              v-if="paginatedTrips.length === 0"
+              :colspan="7"
+              :loading="tripsLoading && !tripsLoaded"
+              :illustration="statusFilter === 'all' ? 'emptyList' : 'search'"
+              :title="
+                tripsLoading && !tripsLoaded
+                  ? 'Loading recent dispatches…'
+                  : statusFilter === 'all'
+                    ? 'No recent dispatches yet'
+                    : 'No dispatches match the selected status'
+              "
+              :description="
+                tripsLoading && !tripsLoaded
+                  ? undefined
+                  : statusFilter === 'all'
+                    ? 'New passenger rides will appear here as they are booked.'
+                    : 'Try selecting another status filter or reset to view all dispatches.'
+              "
+              :show-reset="statusFilter !== 'all'"
+              @reset="statusFilter = 'all'"
+            />
+          </tbody>
+        </DataTable>
 
         <TablePagination
           v-model:current-page="currentPage"
