@@ -24,7 +24,7 @@ const { copied, toastMessage, copy } = useClipboardCopy(`Copied ${props.label}`)
       type="button"
       :title="`Copy ${label}: ${bookingId}`"
       :aria-label="`Copy ${label} ${bookingId}`"
-      class="inline-flex items-center justify-center p-1 text-neutral-500 hover:text-neutral-900 hover:bg-neutral-100 transition-colors cursor-pointer shrink-0"
+      class="inline-flex items-center justify-center size-6 text-neutral-500 hover:text-neutral-900 hover:bg-neutral-100 transition-colors cursor-pointer shrink-0"
       @click="copy(bookingId)"
     >
       <Icon

@@ -24,7 +24,7 @@ const indicatorId = `segmented-${useId()}`
   <div
     role="group"
     :aria-label="ariaLabel"
-    class="inline-flex items-center gap-0.5 p-0.5 rounded-lg bg-neutral-100 ring-1 ring-inset ring-neutral-200/70"
+    class="inline-flex max-w-full flex-wrap items-center gap-0.5 p-0.5 rounded-lg bg-neutral-100 ring-1 ring-inset ring-neutral-200/70"
   >
     <button
       v-for="option in options"

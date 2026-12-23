@@ -7,10 +7,10 @@ const props = withDefaults(
   defineProps<{
     label: string
     direction: SortDirection | null
-    align?: 'left' | 'right'
+    align?: 'start' | 'end'
   }>(),
   {
-    align: 'left',
+    align: 'start',
   },
 )
 
@@ -32,11 +32,11 @@ const indicatorIcon = computed(() => {
 </script>
 
 <template>
-  <th class="py-3 px-4" :class="align === 'right' ? 'text-right' : ''" :aria-sort="ariaSort">
+  <th class="py-3 px-4" :class="align === 'end' ? 'text-end' : ''" :aria-sort="ariaSort">
     <button
       type="button"
-      class="group -mx-1 inline-flex items-center gap-1 rounded-md px-1 uppercase font-semibold transition-colors cursor-pointer hover:text-neutral-900"
-      :class="[direction ? 'text-neutral-900' : '', align === 'right' ? 'flex-row-reverse' : '']"
+      class="group -mx-1 inline-flex min-h-6 items-center gap-1 rounded-md px-1 uppercase font-semibold transition-colors cursor-pointer hover:text-neutral-900"
+      :class="[direction ? 'text-neutral-900' : '', align === 'end' ? 'flex-row-reverse' : '']"
       @click="emit('sort')"
     >
       <span>{{ label }}</span>

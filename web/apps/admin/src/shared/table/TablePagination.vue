@@ -91,7 +91,7 @@ function goToPage(page: number) {
         :disabled="safeCurrentPage <= 1"
         @click="goToPage(safeCurrentPage - 1)"
       >
-        <Icon icon="lucide:chevron-left" class="mr-1 text-xs" aria-hidden="true" />
+        <Icon icon="lucide:chevron-left" class="me-1 text-xs" aria-hidden="true" />
         <span>Prev</span>
       </button>
 
@@ -134,7 +134,7 @@ function goToPage(page: number) {
         @click="goToPage(safeCurrentPage + 1)"
       >
         <span>Next</span>
-        <Icon icon="lucide:chevron-right" class="ml-1 text-xs" aria-hidden="true" />
+        <Icon icon="lucide:chevron-right" class="ms-1 text-xs" aria-hidden="true" />
       </button>
     </nav>
   </div>
