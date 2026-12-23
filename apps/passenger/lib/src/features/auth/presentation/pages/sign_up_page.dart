@@ -356,7 +356,7 @@ class _SignupPageContentState extends State<_SignupPageContent> {
                 TextButton(
                   onPressed: isLoading
                       ? null
-                      : () => const SignInRoute().pushReplacement(context),
+                      : () => context.popToOrReplaceWith(const SignInRoute()),
                   child: const Text('Sign in'),
                 ),
               ],

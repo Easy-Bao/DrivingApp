@@ -270,7 +270,8 @@ class _SigninPageContentState extends State<_SigninPageContent> {
                 TextButton(
                   onPressed: isLoading
                       ? null
-                      : () => const SignUpRoute().pushReplacement(context),
+                      : () =>
+                            unawaited(const SignUpRoute().push<void>(context)),
                   child: const Text('Sign up'),
                 ),
               ],
