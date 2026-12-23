@@ -128,9 +128,11 @@ class HomeSearchBar extends StatelessWidget {
                   ),
                   onTap: onTap,
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.lg,
-                      vertical: 15,
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.lg,
+                      AppSpacing.sm,
+                      AppSpacing.sm,
+                      AppSpacing.sm,
                     ),
                     child: Row(
                       children: [
@@ -149,10 +151,11 @@ class HomeSearchBar extends StatelessWidget {
                         ),
                         const SizedBox(width: AppSpacing.sm),
                         ExcludeSemantics(
-                          child: AppIcon(
+                          child: AppIconTile(
                             AppIcons.arrowRight,
-                            color: colors.onSurfaceVariant,
-                            size: 18,
+                            size: 40,
+                            color: colors.onPrimary,
+                            backgroundColor: colors.primary,
                           ),
                         ),
                       ],
@@ -334,14 +337,18 @@ class HomeRecentActivitySection extends StatelessWidget {
       RideHistoryFailureKind.server ||
       RideHistoryFailureKind.other => 'Unable to load activity',
     };
-    return AppRetryErrorView(
+    return AppEmptyView(
+      illustration: AppIllustration.offline,
       title: title,
       message: state.message,
       actionLabel: 'Retry activity',
-      icon: state.failureKind == RideHistoryFailureKind.connection
-          ? AppIcons.wifiOff
-          : AppIcons.alertCircle,
-      onRetry: onRetry,
+      onAction: onRetry,
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.xxl,
+        AppSpacing.lg,
+        AppSpacing.xxl,
+        AppFloatingTabBar.height + AppSpacing.xxxl,
+      ),
     );
   }
 }

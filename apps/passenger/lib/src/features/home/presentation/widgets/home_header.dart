@@ -16,7 +16,6 @@ class const HomeHeader({
   @override
   Widget build(BuildContext context) {
     final colors = context.colorScheme;
-    final textStyles = context.textStyles;
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.dark.copyWith(
         statusBarColor: Colors.transparent,
@@ -46,23 +45,7 @@ class const HomeHeader({
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Text(
-                      'RideCo',
-                      style: textStyles.titleMedium?.copyWith(
-                        color: colors.onSurface,
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.xs),
-                    Semantics(
-                      header: true,
-                      child: Text(
-                        'Where to today?',
-                        style: textStyles.displaySmall?.copyWith(
-                          color: colors.onSurface,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.lg),
+                    const _HeaderGreeting(),
                     HomeSearchBar(onTap: onSearchTap),
                     const SizedBox(height: AppSpacing.md),
                     HomePickupStatus(onRetry: onRetryLocation),
@@ -73,6 +56,55 @@ class const HomeHeader({
           ),
         ),
       ),
+    );
+  }
+}
+
+class const _HeaderGreeting() extends StatelessWidget {
+  static const _vehicleWidth = 124.0;
+  static const _largestTextScaleWithVehicle = 1.4;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colorScheme;
+    final textStyles = context.textStyles;
+    final showsVehicle =
+        MediaQuery.textScalerOf(context).scale(1) <=
+        _largestTextScaleWithVehicle;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        Expanded(
+          child: Padding(
+            padding: const EdgeInsets.only(bottom: AppSpacing.lg),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'RideCo',
+                  style: textStyles.titleMedium?.copyWith(
+                    color: colors.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.xs),
+                Semantics(
+                  header: true,
+                  child: Text(
+                    'Where to today?',
+                    style: textStyles.displaySmall?.copyWith(
+                      color: colors.onSurface,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        if (showsVehicle)
+          AppDriveIn(
+            child: AppVehiclePicture.of('baobao', width: _vehicleWidth)!,
+          ),
+      ],
     );
   }
 }

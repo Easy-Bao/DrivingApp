@@ -12,7 +12,7 @@ class const RecentRideHistoryEmptyState({required this.isGuest, super.key})
         bottom: AppFloatingTabBar.height + AppSpacing.xxxl,
       ),
       child: AppEmptyView(
-        icon: isGuest ? AppIcons.tuktuk : AppIcons.route,
+        illustration: AppIllustration.mapRoute,
         title: isGuest ? 'Your trips, in one place' : 'No recent trips yet',
         message: isGuest
             ? 'Sign in or create an account to book rides and keep your trip history here.'

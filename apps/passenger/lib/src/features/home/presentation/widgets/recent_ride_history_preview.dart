@@ -46,7 +46,10 @@ class const RecentRideHistoryPreview({
               padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
               child: Row(
                 children: [
-                  const AppIconTile(AppIcons.pin),
+                  AppIconTile(
+                    AppIcons.pin,
+                    picture: AppVehiclePicture.of(ride.vehicleType),
+                  ),
                   const SizedBox(width: AppSpacing.lg),
                   Expanded(
                     child: Column(

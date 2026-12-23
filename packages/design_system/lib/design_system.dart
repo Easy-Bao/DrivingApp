@@ -51,6 +51,7 @@ export 'package:design_system/src/widgets/layout/responsive_layout.dart';
 export 'package:design_system/src/widgets/layout/section_header.dart';
 export 'package:design_system/src/widgets/layout/trip_receipt_layout.dart';
 export 'package:design_system/src/widgets/media/network_image.dart';
+export 'package:design_system/src/widgets/motion/drive_in.dart';
 export 'package:design_system/src/widgets/motion/pressable.dart';
 export 'package:design_system/src/widgets/navigation/floating_tab_bar.dart';
 export 'package:design_system/src/widgets/navigation/map_back_button.dart';
