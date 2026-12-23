@@ -18,8 +18,8 @@ import (
 var _ ports.LostItemStore = (*RideRepository)(nil)
 
 const (
-	lostItemDriverNoticeTitle = "A rider left an item"
-	lostItemDriverNoticeBody  = "A rider reported an item left in your vehicle. Check and reply in Notifications."
+	lostItemDriverNoticeTitle = "A passenger left an item"
+	lostItemDriverNoticeBody  = "A passenger reported an item left in your vehicle. Check and reply in Notifications."
 )
 
 func (repository *RideRepository) CreateLostItemReport(

@@ -443,7 +443,7 @@ void main() {
         const RideFlowTerminal(
           rideId: 'trip-cancel',
           status: 'cancelled',
-          message: 'This trip was canceled.',
+          message: 'This trip was cancelled.',
         ),
       );
       await tester.pump();
@@ -451,7 +451,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(
-        find.text('The ride could not be canceled. Please try again.'),
+        find.text('The ride could not be cancelled. Please try again.'),
         findsNothing,
       );
       expect(find.text('Reason for cancellation'), findsNothing);
@@ -480,7 +480,7 @@ void main() {
         const RideFlowTerminal(
           rideId: 'trip-cancel',
           status: 'cancelled',
-          message: 'This trip was canceled.',
+          message: 'This trip was cancelled.',
         ),
       );
       await tester.pumpAndSettle();

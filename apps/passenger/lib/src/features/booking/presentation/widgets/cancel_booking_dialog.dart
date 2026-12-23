@@ -16,8 +16,8 @@ class const CancelBookingDialog({
         ? 'Cancel ride request?'
         : 'Cancel driver search?';
     final message = switch ((isActiveRequest, destination.isNotEmpty)) {
-      (true, true) => 'Your request to $destination will be canceled.',
-      (true, false) => 'Your ride request will be canceled.',
+      (true, true) => 'Your request to $destination will be cancelled.',
+      (true, false) => 'Your ride request will be cancelled.',
       (false, true) => 'You will stop looking for drivers to $destination.',
       (false, false) => 'You will stop looking for nearby drivers.',
     };

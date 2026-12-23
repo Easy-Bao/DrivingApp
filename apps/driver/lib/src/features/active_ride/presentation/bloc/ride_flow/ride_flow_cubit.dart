@@ -144,7 +144,7 @@ class RideFlowCubit({
         message: switch (status) {
           'completed' => 'This trip has already been completed.',
           'not_found' => 'This trip is no longer available.',
-          _ => 'This trip was canceled.',
+          _ => 'This trip was cancelled.',
         },
       ),
     );

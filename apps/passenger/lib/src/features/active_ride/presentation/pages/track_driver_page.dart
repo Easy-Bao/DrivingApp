@@ -311,11 +311,11 @@ class _TrackDriverPageState extends State<TrackDriverPage> {
           return;
         }
         final notice = message.trim().isEmpty
-            ? 'Your driver canceled this trip.'
+            ? 'Your driver cancelled this trip.'
             : message.trim();
         unawaited(
           _returnHomeAfterNotice(
-            title: 'Trip canceled',
+            title: 'Trip cancelled',
             message: '$notice You can book another ride from home.',
           ),
         );

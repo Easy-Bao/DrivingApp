@@ -84,7 +84,7 @@ extension ShortHopBookingStatePresentation on ShortHopBookingState {
       'Arriving in ${_formatDuration(eta)}.',
     ShortHopInTransit() => 'Your short hop is in progress.',
     ShortHopCompleted(:final fare) => 'Trip complete • ${fare.displayAmount}.',
-    ShortHopCancelled(:final reason) => 'Ride canceled: $reason',
+    ShortHopCancelled(:final reason) => 'Ride cancelled: $reason',
     ShortHopFailed(:final message, :final code) =>
       'Ride failed [$code]: $message',
   };

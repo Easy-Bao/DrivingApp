@@ -122,7 +122,7 @@ class TrackDriverSyncSession {
             await _finishTerminal(
               const TrackDriverCanceled(canceledByPassenger: false),
               logMessage:
-                  'Unable to clear the canceled passenger ride locally.',
+                  'Unable to clear the cancelled passenger ride locally.',
             );
             return;
           }

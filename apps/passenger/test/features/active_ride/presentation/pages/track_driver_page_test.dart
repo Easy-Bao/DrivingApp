@@ -287,7 +287,7 @@ void main() {
     (
       'the driver cancels',
       const TrackDriverCanceled(canceledByPassenger: false),
-      'Trip canceled',
+      'Trip cancelled',
     ),
     (
       'the trip stops being active',

@@ -80,7 +80,7 @@ void main() {
         ),
         ShortHopCancelled(
           rideId: RideId('ride-1'),
-          reason: 'Passenger canceled.',
+          reason: 'Passenger cancelled.',
         ),
         ShortHopFailed(message: 'Dispatch unavailable.', code: 503),
       ];

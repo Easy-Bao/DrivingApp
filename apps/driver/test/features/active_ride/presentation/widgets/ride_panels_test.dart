@@ -94,7 +94,7 @@ void main() {
   }
 
   testWidgets(
-    'keeps primary action label intact while canceling or recording no-show',
+    'keeps primary action label intact while cancelling or recording no-show',
     (tester) async {
       await tester.pumpWidget(
         MaterialApp(

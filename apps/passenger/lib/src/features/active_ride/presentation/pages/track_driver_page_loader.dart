@@ -113,8 +113,8 @@ class _TrackDriverPageLoaderState extends State<TrackDriverPageLoader> {
   Future<void> _returnHomeAfterCancel() async {
     await showAppConfirmDialog(
       context,
-      title: 'Trip canceled',
-      message: 'This trip was canceled. You can book another ride from home.',
+      title: 'Trip cancelled',
+      message: 'This trip was cancelled. You can book another ride from home.',
       confirmLabel: 'Back to home',
       confirmButtonKey: const ValueKey<String>('passenger-trip-ended-home'),
       tone: AppConfirmDialogTone.warning,

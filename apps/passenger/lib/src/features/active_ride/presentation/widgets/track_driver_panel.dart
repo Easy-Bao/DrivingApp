@@ -322,7 +322,7 @@ class const TrackDriverPanel({
                     foregroundColor: colors.error,
                   ),
                   onPressed: isCancellingTrip ? null : onCancelTripPressed,
-                  child: Text(isCancellingTrip ? 'Canceling…' : 'Cancel ride'),
+                  child: Text(isCancellingTrip ? 'Cancelling…' : 'Cancel ride'),
                 ),
               ],
               if (onTrip && onEmergencyStopPressed != null) ...[

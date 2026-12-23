@@ -76,7 +76,7 @@ class const FindingDriverStatusSheet({
                       child: CircularProgressIndicator(
                         strokeWidth: 2,
                         color: colors.error,
-                        semanticsLabel: 'Canceling search',
+                        semanticsLabel: 'Cancelling search',
                       ),
                     )
                   : const Text('Cancel search'),

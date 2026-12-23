@@ -335,7 +335,7 @@ class _FindingDriverNearbyPanelState extends State<FindingDriverNearbyPanel> {
                           foregroundColor: colors.error,
                         ),
                         child: Text(
-                          widget.isCanceling ? 'Canceling…' : 'Cancel search',
+                          widget.isCanceling ? 'Cancelling…' : 'Cancel search',
                         ),
                       ),
                     ],
@@ -347,7 +347,7 @@ class _FindingDriverNearbyPanelState extends State<FindingDriverNearbyPanel> {
                         foregroundColor: colors.error,
                       ),
                       child: Text(
-                        widget.isCanceling ? 'Canceling…' : 'Cancel request',
+                        widget.isCanceling ? 'Cancelling…' : 'Cancel request',
                       ),
                     ),
                 ],
@@ -367,7 +367,7 @@ class _FindingDriverNearbyPanelState extends State<FindingDriverNearbyPanel> {
     required bool isCanceling,
   }) {
     final colors = context.colorScheme;
-    final cancelLabel = isCanceling ? 'Canceling…' : 'Cancel search';
+    final cancelLabel = isCanceling ? 'Cancelling…' : 'Cancel search';
     return AppResponsiveActionRow(
       reverseInRow: false,
       spacing: AppSpacing.sm,

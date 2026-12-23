@@ -53,7 +53,7 @@ class _TripCancellationDialogState extends State<TripCancellationDialog> {
             ),
             const SizedBox(height: AppSpacing.xs),
             Text(
-              'Tell us why you are canceling.',
+              'Tell us why you are cancelling.',
               style: context.textStyles.bodyMedium?.copyWith(
                 color: colors.onSurfaceVariant,
                 height: 1.45,

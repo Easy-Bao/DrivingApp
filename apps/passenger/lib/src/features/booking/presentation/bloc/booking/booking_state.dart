@@ -149,7 +149,7 @@ extension BookingStateModernApi on BookingState {
     BookingSessionRecoveryInProgress() => 'Checking your active request.',
     BookingSessionRecoveryFailure(:final message) => message,
     BookingRideRecovered() => 'Your ride was accepted.',
-    BookingCanceled() => 'Booking canceled.',
+    BookingCanceled() => 'Booking cancelled.',
     BookingFailure(:final message) => message,
   };
 

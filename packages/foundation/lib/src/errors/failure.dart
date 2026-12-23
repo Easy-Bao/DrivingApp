@@ -179,7 +179,7 @@ class AppFailure {
     }
     if (category == NetworkErrorCategory.requestCancelled) {
       return createFailure(
-        title: 'Request canceled',
+        title: 'Request cancelled',
         userMessage: mapped.message,
         actionText: 'Retry',
         type: ErrorType.unknown,
@@ -478,7 +478,7 @@ Failure? mapDiagnosticCategoryToFailure(
       504,
     ),
     NetworkErrorCategory.requestCancelled => const UnexpectedFailure(
-      'Request canceled. Try again.',
+      'Request cancelled. Try again.',
     ),
     NetworkErrorCategory.invalidJson => const ServerFailure(
       'Something went wrong. Try again.',

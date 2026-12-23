@@ -21,7 +21,7 @@ class const TripHistoryRow({super.key, required this.trip, required this.onTap})
     final statusLabel = isCompleted
         ? 'Completed'
         : isCanceled
-        ? 'Canceled'
+        ? 'Cancelled'
         : sentenceCase(status.replaceAll('_', ' '), 'Trip');
     final fromName = valueAsString(trip['pickup_name']) ?? 'Pickup';
     final toName = valueAsString(trip['dropoff_name']) ?? 'Drop-off';

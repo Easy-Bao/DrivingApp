@@ -264,7 +264,7 @@ class const DriverTripPanel({
                         side: const WidgetStatePropertyAll(BorderSide.none),
                       ),
                   onPressed: isAnyBusy ? null : onCancel,
-                  child: Text(isCanceling ? 'Canceling…' : 'Cancel ride'),
+                  child: Text(isCanceling ? 'Cancelling…' : 'Cancel ride'),
                 ),
               ],
               if (inTransit && onEmergencyStop != null) ...[

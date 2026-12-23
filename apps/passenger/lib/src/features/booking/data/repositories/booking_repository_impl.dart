@@ -113,7 +113,7 @@ final class BookingRepositoryImpl implements BookingRepository {
       final canceled = await _dataSource.cancelSession(sessionId);
       return canceled
           ? const Ok(null)
-          : const Err(ServerFailure('The booking was not canceled.'));
+          : const Err(ServerFailure('The booking was not cancelled.'));
     } catch (error) {
       return Err(_mapFailure(error));
     }

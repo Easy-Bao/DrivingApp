@@ -486,7 +486,7 @@ class const _LostItemCard({
           ],
           const SizedBox(height: AppSpacing.md),
           Text(
-            'Check your vehicle, then let the rider know.',
+            'Check your vehicle, then let the passenger know.',
             style: textStyles.bodySmall?.copyWith(
               color: colorScheme.onSurfaceVariant,
             ),
@@ -613,8 +613,8 @@ class _LostItemAnswerFormState extends State<_LostItemAnswerForm> {
               const SizedBox(height: AppSpacing.sm),
               Text(
                 widget.found
-                    ? 'The rider gets a notice in their inbox. Add how they can get it back.'
-                    : 'The rider gets a notice that the item was not in your vehicle.',
+                    ? 'The passenger gets a notice in their inbox. Add how they can get it back.'
+                    : 'The passenger gets a notice that the item was not in your vehicle.',
                 style: textStyles.bodyMedium?.copyWith(
                   color: colorScheme.onSurfaceVariant,
                 ),
@@ -653,7 +653,7 @@ class _LostItemAnswerFormState extends State<_LostItemAnswerForm> {
                 key: const ValueKey<String>('driver-lost-item-send'),
                 style: AppQuietInteraction.filledButtonStyle(context),
                 onPressed: _isSending ? null : _send,
-                child: Text(_isSending ? 'Sending…' : 'Send to rider'),
+                child: Text(_isSending ? 'Sending…' : 'Send to passenger'),
               ),
             ],
           ),

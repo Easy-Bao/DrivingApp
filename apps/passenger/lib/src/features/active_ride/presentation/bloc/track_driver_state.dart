@@ -70,8 +70,8 @@ mixin _CanceledMessage {
   bool get canceledByPassenger;
 
   String get message => canceledByPassenger
-      ? 'Ride canceled.'
-      : 'Your driver canceled this trip.';
+      ? 'Ride cancelled.'
+      : 'Your driver cancelled this trip.';
 }
 
 mixin _EmergencyStoppedMessage {

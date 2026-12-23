@@ -364,7 +364,7 @@ void main() {
   );
 
   testWidgets(
-    'asks for confirmation before canceling an active driver search',
+    'asks for confirmation before cancelling an active driver search',
     (tester) async {
       registerFallbackValue(const ClearMapAnnotationsEvent());
       registerFallbackValue(const CancelBookingEvent());

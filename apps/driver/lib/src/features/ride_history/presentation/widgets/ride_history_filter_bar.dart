@@ -41,7 +41,7 @@ class const TripHistoryFilterBar({
         ),
         AppSegmentedTabOption(
           value: DriverTripHistoryFilter.cancelled,
-          label: 'Canceled',
+          label: 'Cancelled',
           keySuffix: 'cancelled',
         ),
       ],

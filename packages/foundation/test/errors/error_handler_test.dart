@@ -163,7 +163,7 @@ void main() {
             type: DioExceptionType.cancel,
           ),
         ),
-        'Request canceled. Try again.',
+        'Request cancelled. Try again.',
       );
       expect(
         ErrorHandler.getErrorMessage(TimeoutException('internal timeout')),

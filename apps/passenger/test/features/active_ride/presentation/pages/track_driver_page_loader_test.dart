@@ -89,12 +89,12 @@ void main() {
     expect(terminated, isTrue);
   });
 
-  testWidgets('explains a trip canceled while away, then returns home', (
+  testWidgets('explains a trip cancelled while away, then returns home', (
     tester,
   ) async {
     await _pumpLoader(tester, status: 'cancelled', onRideTerminated: () {});
 
-    expect(find.text('Trip canceled'), findsOneWidget);
+    expect(find.text('Trip cancelled'), findsOneWidget);
     expect(find.text('home'), findsNothing);
     expect(find.byType(SnackBar), findsNothing);
 
@@ -103,7 +103,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Trip canceled'), findsNothing);
+    expect(find.text('Trip cancelled'), findsNothing);
     expect(find.text('home'), findsOneWidget);
     expect(find.text('Unable to load trip'), findsNothing);
   });

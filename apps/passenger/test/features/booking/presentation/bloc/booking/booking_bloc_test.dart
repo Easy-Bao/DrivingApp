@@ -1406,69 +1406,72 @@ void main() {
   });
 
   group('BookingBloc — CancelBookingEvent', () {
-    test('stops offer polling after the booking session is canceled', () async {
-      final lifecycleCoordinator = AppLifecycleCoordinator();
-      var fetchCount = 0;
-      when(() => bookingRepository.createSession(any())).thenAnswer(
-        (_) async => const Ok(
-          BidSessionSnapshot(
-            id: 'cancel-session',
-            status: 'open',
-            expiresAt: null,
-            bookingReference: '701612345678901',
+    test(
+      'stops offer polling after the booking session is cancelled',
+      () async {
+        final lifecycleCoordinator = AppLifecycleCoordinator();
+        var fetchCount = 0;
+        when(() => bookingRepository.createSession(any())).thenAnswer(
+          (_) async => const Ok(
+            BidSessionSnapshot(
+              id: 'cancel-session',
+              status: 'open',
+              expiresAt: null,
+              bookingReference: '701612345678901',
+            ),
           ),
-        ),
-      );
-      when(() => bookingRepository.fetchOffers('cancel-session'))
-          .thenAnswer((_) async {
-            fetchCount++;
-            return const Ok([]);
-          });
-      final bloc = _makeBookingBloc(
-        driverRepo: driverRepo,
-        bookingRepository: bookingRepository,
-        driverProfileRepository: driverProfileRepository,
-        secureSessionService: secureSessionService,
-        lifecycleCoordinator: lifecycleCoordinator,
-        offerRefreshInterval: const Duration(milliseconds: 5),
-      );
-      var blocClosed = false;
-      addTearDown(() async {
-        if (!blocClosed) await bloc.close();
-        await lifecycleCoordinator.dispose();
-      });
+        );
+        when(() => bookingRepository.fetchOffers('cancel-session'))
+            .thenAnswer((_) async {
+              fetchCount++;
+              return const Ok([]);
+            });
+        final bloc = _makeBookingBloc(
+          driverRepo: driverRepo,
+          bookingRepository: bookingRepository,
+          driverProfileRepository: driverProfileRepository,
+          secureSessionService: secureSessionService,
+          lifecycleCoordinator: lifecycleCoordinator,
+          offerRefreshInterval: const Duration(milliseconds: 5),
+        );
+        var blocClosed = false;
+        addTearDown(() async {
+          if (!blocClosed) await bloc.close();
+          await lifecycleCoordinator.dispose();
+        });
 
-      final offersReceived = bloc.stream.firstWhere(
-        (state) => state is BookingOffersReceived,
-      );
-      bloc.add(
-        const StartOpenBookingEvent(
-          trip: testTrip,
-          pickupLat: 7.82,
-          pickupLng: 123.43,
-          distanceKm: 2,
-          durationMinutes: 5,
-        ),
-      );
-      await offersReceived.timeout(const Duration(milliseconds: 500));
-      await Future<void>.delayed(const Duration(milliseconds: 20));
-      expect(fetchCount, greaterThan(1));
+        final offersReceived = bloc.stream.firstWhere(
+          (state) => state is BookingOffersReceived,
+        );
+        bloc.add(
+          const StartOpenBookingEvent(
+            trip: testTrip,
+            pickupLat: 7.82,
+            pickupLng: 123.43,
+            distanceKm: 2,
+            durationMinutes: 5,
+          ),
+        );
+        await offersReceived.timeout(const Duration(milliseconds: 500));
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+        expect(fetchCount, greaterThan(1));
 
-      final bookingCanceled = bloc.stream.firstWhere(
-        (state) => state is BookingCanceled,
-      );
-      bloc.add(const CancelBookingEvent());
-      await bookingCanceled.timeout(const Duration(milliseconds: 500));
-      final fetchCountAtCancellation = fetchCount;
-      await Future<void>.delayed(const Duration(milliseconds: 20));
+        final bookingCanceled = bloc.stream.firstWhere(
+          (state) => state is BookingCanceled,
+        );
+        bloc.add(const CancelBookingEvent());
+        await bookingCanceled.timeout(const Duration(milliseconds: 500));
+        final fetchCountAtCancellation = fetchCount;
+        await Future<void>.delayed(const Duration(milliseconds: 20));
 
-      expect(fetchCount, fetchCountAtCancellation);
-      await bloc.close();
-      blocClosed = true;
-    });
+        expect(fetchCount, fetchCountAtCancellation);
+        await bloc.close();
+        blocClosed = true;
+      },
+    );
 
     test(
-      'retries an ambiguous creation with the same request before canceling',
+      'retries an ambiguous creation with the same request before cancelling',
       () async {
         var createCalls = 0;
         when(() => bookingRepository.createSession(any()))
@@ -1876,7 +1879,7 @@ void main() {
       },
     );
 
-    test('keeps nearby driver search active and blocking until explicitly canceled', () async {
+    test('keeps nearby driver search active and blocking until explicitly cancelled', () async {
       when(
         () => driverRepo.getNearbyDrivers(
           lat: any(named: 'lat'),

@@ -2,7 +2,7 @@ import 'package:driver/src/features/ride_history/presentation/pages/ride_details
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  test('a canceled trip says who canceled it and why', () {
+  test('a cancelled trip says who cancelled it and why', () {
     final facts = tripFacts({
       'status': 'cancelled',
       'driver_id': 9,
@@ -14,7 +14,7 @@ void main() {
 
     expect(facts, [
       ('Duration', '1 h 15 min'),
-      ('Canceled by', 'Passenger'),
+      ('Cancelled by', 'Passenger'),
       ('Reason', 'Changed plans'),
     ]);
   });

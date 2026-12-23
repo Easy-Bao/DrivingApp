@@ -258,7 +258,7 @@ void main() {
     );
     await tester.pump();
 
-    expect(find.text('No canceled trips'), findsNothing);
+    expect(find.text('No cancelled trips'), findsNothing);
     expect(find.byType(TripHistoryLoadMoreFooter), findsOneWidget);
   });
 
@@ -349,8 +349,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('No canceled trips'), findsOneWidget);
-    expect(find.text('Canceled trips will appear here.'), findsOneWidget);
+    expect(find.text('No cancelled trips'), findsOneWidget);
+    expect(find.text('Cancelled trips will appear here.'), findsOneWidget);
     await tester.tap(find.text('Show all trips'));
     await tester.pumpAndSettle();
 
@@ -418,8 +418,8 @@ void main() {
                     'id': 7,
                     'status': 'cancelled',
                     'created_at': '2026-12-19T08:46:58Z',
-                    'pickup_name': 'Canceled Pickup',
-                    'dropoff_name': 'Canceled Dropoff',
+                    'pickup_name': 'Cancelled Pickup',
+                    'dropoff_name': 'Cancelled Dropoff',
                     'fare_amount': 4000,
                   },
               ],
@@ -446,7 +446,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Canceled Pickup'), findsNothing);
+    expect(find.text('Cancelled Pickup'), findsNothing);
 
     tabs.commit(0);
     await tester.pumpAndSettle();
@@ -456,6 +456,6 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(calls, 2);
-    expect(find.text('Canceled Pickup'), findsOneWidget);
+    expect(find.text('Cancelled Pickup'), findsOneWidget);
   });
 }

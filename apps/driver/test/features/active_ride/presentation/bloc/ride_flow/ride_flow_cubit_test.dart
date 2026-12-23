@@ -502,7 +502,7 @@ void main() {
     await cubit.close();
   });
 
-  test('evicts a ride canceled while the driver was disconnected', () async {
+  test('evicts a ride cancelled while the driver was disconnected', () async {
     when(() => mockRideRepository.fetchRide('test-ride-id')).thenAnswer(
       (_) async => const Ok(
         RideSnapshot(
@@ -528,7 +528,7 @@ void main() {
       const RideFlowTerminal(
         rideId: 'test-ride-id',
         status: 'cancelled',
-        message: 'This trip was canceled.',
+        message: 'This trip was cancelled.',
       ),
     );
     verify(() => mockSessionService.clearActiveRideId()).called(1);

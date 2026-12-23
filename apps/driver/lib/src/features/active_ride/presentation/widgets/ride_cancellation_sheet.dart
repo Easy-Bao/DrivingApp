@@ -47,7 +47,7 @@ class RideCancellationSheet extends StatefulWidget {
 
   static String creditNote(String? reason) {
     if (reason == null) {
-      return 'Canceling costs $cancellationPenalty credits unless it is for '
+      return 'Cancelling costs $cancellationPenalty credits unless it is for '
           'your safety.';
     }
     if (safetyReasons.contains(reason)) {
@@ -55,11 +55,11 @@ class RideCancellationSheet extends StatefulWidget {
           '$bookingFee-credit booking fee is not refunded.';
     }
     if (immediateFaultReasons.contains(reason)) {
-      return 'Canceling costs $cancellationPenalty credits, and your '
+      return 'Cancelling costs $cancellationPenalty credits, and your '
           '$bookingFee-credit booking fee is not refunded. Your balance may go '
           'below zero.';
     }
-    return 'Canceling costs $cancellationPenalty credits now. They are '
+    return 'Cancelling costs $cancellationPenalty credits now. They are '
         'returned if a review clears you. Your balance may go below zero.';
   }
 
@@ -315,7 +315,7 @@ class _RideCancellationSheetState extends State<RideCancellationSheet> {
               ),
               const SizedBox(height: AppSpacing.xl),
               AppResponsiveActionRow(
-                primaryLabel: _isSubmitting ? 'Canceling…' : 'Cancel ride',
+                primaryLabel: _isSubmitting ? 'Cancelling…' : 'Cancel ride',
                 secondaryLabel: 'Keep ride',
                 labelStyle: textStyles.labelLarge,
                 secondary: OutlinedButton(
@@ -353,7 +353,7 @@ class _RideCancellationSheetState extends State<RideCancellationSheet> {
                       ? null
                       : () => unawaited(_submit()),
                   child: Text(
-                    _isSubmitting ? 'Canceling…' : 'Cancel ride',
+                    _isSubmitting ? 'Cancelling…' : 'Cancel ride',
                     textAlign: TextAlign.center,
                   ),
                 ),

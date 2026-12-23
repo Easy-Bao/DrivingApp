@@ -342,7 +342,7 @@ class _RideDetailsPageState extends State<RideDetailsPage> {
         );
         final statusLabel = switch (status) {
           'completed' => 'Completed',
-          'cancelled' || 'canceled' => 'Canceled',
+          'cancelled' || 'canceled' => 'Cancelled',
           'assigned' || 'accepted' => 'Awaiting pickup',
           'arrived' => 'At pickup',
           'in_transit' => 'In progress',

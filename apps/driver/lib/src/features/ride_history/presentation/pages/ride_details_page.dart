@@ -172,7 +172,7 @@ class _TripDetailPageState extends State<TripDetailPage> {
           final statusLabel = isCompleted
               ? 'Completed'
               : isCanceled
-              ? 'Canceled'
+              ? 'Cancelled'
               : sentenceCase(status, 'Past trip');
           final (statusBackground, statusForeground) = isCompleted
               ? (
@@ -452,7 +452,7 @@ List<(String, String)> tripFacts(Map<String, dynamic> trip) {
         : canceledBy == valueAsString(trip['passenger_id'])
         ? 'Passenger'
         : 'Support';
-    if (who != null) facts.add(('Canceled by', who));
+    if (who != null) facts.add(('Cancelled by', who));
     final reason = valueAsString(trip['cancellation_reason']);
     if (reason != null && reason.isNotEmpty) {
       facts.add(('Reason', sentenceCase(reason.replaceAll('_', ' '), reason)));

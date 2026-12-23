@@ -414,7 +414,7 @@ void main() {
     sessionBloc.add(const SessionStarted());
     await tester.pumpAndSettle();
     expect(repository.overviewCalls, 1);
-    expect(find.text('Canceled Dropoff'), findsNothing);
+    expect(find.text('Cancelled Dropoff'), findsNothing);
 
     tabs.commit(0);
     await tester.pumpAndSettle();
@@ -424,7 +424,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(repository.overviewCalls, 2);
-    expect(find.text('Canceled Dropoff'), findsOneWidget);
+    expect(find.text('Cancelled Dropoff'), findsOneWidget);
   });
 }
 
@@ -444,8 +444,8 @@ final class _GrowingRideHistoryRepository implements RideHistoryRepository {
             if (overviewCalls > 1)
               const RideHistory(
                 id: 'ride-cancelled',
-                pickup: 'Canceled Pickup',
-                destination: 'Canceled Dropoff',
+                pickup: 'Cancelled Pickup',
+                destination: 'Cancelled Dropoff',
                 pickupLat: 0,
                 pickupLng: 0,
                 destLat: 0,

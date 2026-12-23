@@ -364,15 +364,15 @@ class _TripHistoryPageState extends State<TripHistoryPage>
     final (title, message) = switch (filter) {
       DriverTripHistoryFilter.all => (
         'No trips yet',
-        'Completed and canceled trips will appear here.',
+        'Completed and cancelled trips will appear here.',
       ),
       DriverTripHistoryFilter.completed => (
         'No completed trips yet',
         'Completed trips will appear here.',
       ),
       DriverTripHistoryFilter.cancelled => (
-        'No canceled trips',
-        'Canceled trips will appear here.',
+        'No cancelled trips',
+        'Cancelled trips will appear here.',
       ),
     };
     final isFiltered = filter != DriverTripHistoryFilter.all;

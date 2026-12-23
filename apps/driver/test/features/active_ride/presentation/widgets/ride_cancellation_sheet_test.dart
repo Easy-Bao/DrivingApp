@@ -38,7 +38,7 @@ void main() {
       expect(find.text('Reason for cancellation'), findsOneWidget);
       expect(find.text('Select a reason'), findsOneWidget);
       expect(
-        find.text('Canceling costs 10 credits unless it is for your safety.'),
+        find.text('Cancelling costs 10 credits unless it is for your safety.'),
         findsOneWidget,
       );
       expect(find.textContaining('Passenger did not arrive'), findsOneWidget);
@@ -292,14 +292,14 @@ void main() {
     await choose('Vehicle problem');
     expect(
       note(),
-      'Canceling costs 10 credits, and your 5-credit booking fee is not '
+      'Cancelling costs 10 credits, and your 5-credit booking fee is not '
       'refunded. Your balance may go below zero.',
     );
 
     await choose('Passenger is unreachable');
     expect(
       note(),
-      'Canceling costs 10 credits now. They are returned if a review clears '
+      'Cancelling costs 10 credits now. They are returned if a review clears '
       'you. Your balance may go below zero.',
     );
 

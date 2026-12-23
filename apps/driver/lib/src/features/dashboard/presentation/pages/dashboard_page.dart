@@ -555,8 +555,8 @@ class _DashboardPageState extends State<DashboardPage>
           'This trip is no longer available. You have been returned to the dispatch queue.',
         ),
         _ => (
-          'Trip canceled',
-          'This trip was canceled. Return to dispatch to view your other bookings and ride requests.',
+          'Trip cancelled',
+          'This trip was cancelled. Return to dispatch to view your other bookings and ride requests.',
         ),
       };
       await showDialog<void>(

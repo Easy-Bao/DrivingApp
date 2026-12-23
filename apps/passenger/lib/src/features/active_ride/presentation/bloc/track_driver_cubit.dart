@@ -246,7 +246,7 @@ class TrackDriverCubit extends Cubit<TrackDriverState> {
           await sessionService.saveActiveRideId('');
         } catch (error, stackTrace) {
           dev.log(
-            'Unable to clear the canceled passenger ride locally.',
+            'Unable to clear the cancelled passenger ride locally.',
             error: error,
             stackTrace: stackTrace,
           );
@@ -258,7 +258,7 @@ class TrackDriverCubit extends Cubit<TrackDriverState> {
       if (!isClosed) emit(const TrackDriverCanceled());
       return true;
     } catch (error) {
-      dev.log('Error canceling trip in track cubit: $error');
+      dev.log('Error cancelling trip in track cubit: $error');
       return false;
     } finally {
       _isCancellingTrip = false;

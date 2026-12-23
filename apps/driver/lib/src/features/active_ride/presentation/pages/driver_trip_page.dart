@@ -602,7 +602,7 @@ class _DriverTripPageState extends State<DriverTripPage> {
             if (canceled) return null;
             return _rideCubit.lastActionFailureMessage ??
                 _rideCubit.state.failureMessage ??
-                'The ride could not be canceled. Please try again.';
+                'The ride could not be cancelled. Please try again.';
           } catch (error) {
             return ErrorHandler.getErrorMessage(error);
           } finally {
@@ -628,11 +628,11 @@ class _DriverTripPageState extends State<DriverTripPage> {
     AppSnackBar.show(
       context,
       isSafety
-          ? 'Trip canceled. No cancellation penalty was charged.'
+          ? 'Trip cancelled. No cancellation penalty was charged.'
           : isImmediateFault
-          ? 'Trip canceled. ${RideCancellationSheet.cancellationPenalty} '
+          ? 'Trip cancelled. ${RideCancellationSheet.cancellationPenalty} '
                 'credits were charged.'
-          : 'Trip canceled. ${RideCancellationSheet.cancellationPenalty} '
+          : 'Trip cancelled. ${RideCancellationSheet.cancellationPenalty} '
                 'credits were charged and will be returned if a review clears '
                 'you.',
       tone: isSafety ? AppSnackBarTone.info : AppSnackBarTone.warning,

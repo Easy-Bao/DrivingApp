@@ -70,7 +70,7 @@ void main() {
                 unawaited(
                   showAppConfirmDialog(
                     context,
-                    title: 'Trip canceled',
+                    title: 'Trip cancelled',
                     message: 'This trip is no longer active.',
                     confirmLabel: 'Back to dispatch',
                     barrierDismissible: false,
