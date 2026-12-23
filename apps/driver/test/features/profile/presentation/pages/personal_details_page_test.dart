@@ -59,7 +59,9 @@ class _PhotoCubit extends DriverPhotoCubit {
 }
 
 void main() {
-  testWidgets('the photo is shown larger than the initials', (tester) async {
+  testWidgets('the photo is larger than the initials and opens in full', (
+    tester,
+  ) async {
     final photo = _PhotoCubit();
     final account = AccountCubit(
       repository: _FakeProfileRepository(
@@ -83,9 +85,25 @@ void main() {
     final avatar = find.byType(DriverAvatar);
     expect(tester.getSize(avatar), const Size.square(72));
 
+    final viewPhoto = find.byKey(const ValueKey<String>('driver-view-photo'));
+    expect(viewPhoto, findsNothing);
+
     photo.show(Uint8List.fromList([0]));
     await tester.pump();
     expect(tester.getSize(avatar), const Size.square(144));
+
+    final viewer = find.byKey(const ValueKey<String>('profile-photo-viewer'));
+    await tester.tap(viewPhoto);
+    await tester.pumpAndSettle();
+    expect(viewer, findsOneWidget);
+    expect(find.byType(BottomSheet), findsNothing);
+
+    await tester.tap(
+      find.byKey(const ValueKey<String>('profile-photo-viewer-close')),
+    );
+    await tester.pumpAndSettle();
+    expect(viewer, findsNothing);
+    expect(viewPhoto, findsOneWidget);
   });
 
   testWidgets(

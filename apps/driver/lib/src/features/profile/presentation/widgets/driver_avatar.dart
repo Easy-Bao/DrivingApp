@@ -14,6 +14,11 @@ class const DriverAvatar({
   final double? photoSize;
   final Widget child;
 
+  static const photoAlignment = Alignment(0, -0.3);
+
+  static int cacheWidthFor(BuildContext context, double size) =>
+      (size * MediaQuery.devicePixelRatioOf(context)).ceil();
+
   @override
   Widget build(BuildContext context) {
     final photo = context.watch<DriverPhotoCubit?>()?.state;
@@ -44,9 +49,9 @@ class const _DriverPhoto({
         key: const ValueKey<String>('driver-photo'),
         width: size,
         height: size,
-        cacheWidth: (size * MediaQuery.devicePixelRatioOf(context)).ceil(),
+        cacheWidth: DriverAvatar.cacheWidthFor(context, size),
         fit: BoxFit.cover,
-        alignment: const Alignment(0, -0.3),
+        alignment: DriverAvatar.photoAlignment,
         gaplessPlayback: true,
         errorBuilder: (_, _, _) => fallback,
       ),
