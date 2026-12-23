@@ -9,7 +9,15 @@ import {
   type ReportRange,
   type RiderCohortRow,
 } from '@/features/reports'
-import { EmptyTableRow, LoadErrorBanner, PageHeader, exportToCsv, formatCentavos } from '@/shared'
+import {
+  DataTable,
+  EmptyTableRow,
+  LoadErrorBanner,
+  PageHeader,
+  StatTile,
+  exportToCsv,
+  formatCentavos,
+} from '@/shared'
 
 const range = ref<ReportRange>(DEFAULT_REPORT_RANGE)
 const { rows, loaded, loading, error, refresh } = useReport<RiderCohortRow>('riders', range)
@@ -51,79 +59,69 @@ function exportRows() {
     <ReportFilterBar v-model:range="range" :can-export="rows.length > 0" @export="exportRows" />
     <LoadErrorBanner :message="error" :retrying="loading" @retry="refresh()" />
 
-    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4" :aria-busy="loading && !loaded">
-      <div class="bg-white border border-neutral-200 p-4 rounded-xl shadow-card">
-        <span class="text-xs font-medium text-neutral-500">Riders</span>
-        <div class="text-xl font-bold font-mono tabular-nums text-neutral-900 mt-1">
-          {{ loaded ? totals.riders.toLocaleString() : '—' }}
-        </div>
-      </div>
-      <div class="bg-white border border-neutral-200 p-4 rounded-xl shadow-card">
-        <span class="text-xs font-medium text-neutral-500">Active in Period</span>
-        <div class="text-xl font-bold font-mono tabular-nums text-neutral-900 mt-1">
-          <template v-if="loaded">
-            {{ totals.active.toLocaleString() }}
-            <span class="text-xs font-medium text-neutral-500">
-              {{ percent(totals.active, totals.riders) }}
-            </span>
-          </template>
-          <template v-else>—</template>
-        </div>
-      </div>
-      <div class="bg-white border border-neutral-200 p-4 rounded-xl shadow-card">
-        <span class="text-xs font-medium text-neutral-500">Rider Spend</span>
-        <div class="text-xl font-bold font-mono tabular-nums text-neutral-900 mt-1">
-          {{ loaded ? formatCentavos(totals.spend) : '—' }}
-        </div>
-      </div>
+    <div class="stat-grid" :aria-busy="loading && !loaded">
+      <StatTile label="Riders" :value="loaded ? totals.riders.toLocaleString() : '—'" />
+      <StatTile label="Active in Period" :value="loaded ? totals.active.toLocaleString() : '—'"
+        ><template v-if="loaded" #default>{{
+          percent(totals.active, totals.riders)
+        }}</template></StatTile
+      >
+      <StatTile label="Rider Spend" :value="loaded ? formatCentavos(totals.spend) : '—'" />
     </div>
 
     <div class="bg-white border border-neutral-200 overflow-hidden rounded-xl shadow-card">
-      <div class="overflow-x-auto">
-        <table class="min-w-[720px] w-full text-left text-xs" :aria-busy="loading && !loaded">
-          <thead
-            class="bg-neutral-50 text-neutral-500 uppercase border-b border-neutral-100 font-semibold"
+      <DataTable fold="compact" :aria-busy="loading && !loaded">
+        <thead
+          class="bg-neutral-50 text-neutral-500 uppercase border-b border-neutral-100 font-semibold"
+        >
+          <tr>
+            <th class="py-3 px-4">Signup Month</th>
+            <th class="py-3 px-4 text-end">Riders</th>
+            <th class="py-3 px-4 text-end">Active</th>
+            <th class="py-3 px-4 text-end">Completed</th>
+            <th class="py-3 px-4 text-end">Cancelled</th>
+            <th class="py-3 px-4 text-end">Spend</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-neutral-100">
+          <tr
+            v-for="row in rows"
+            :key="row.cohort"
+            class="hover:bg-neutral-50/70 transition-colors"
           >
-            <tr>
-              <th class="py-3 px-4">Signup Month</th>
-              <th class="py-3 px-4 text-right">Riders</th>
-              <th class="py-3 px-4 text-right">Active</th>
-              <th class="py-3 px-4 text-right">Completed</th>
-              <th class="py-3 px-4 text-right">Cancelled</th>
-              <th class="py-3 px-4 text-right">Spend</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-neutral-100">
-            <tr
-              v-for="row in rows"
-              :key="row.cohort"
-              class="hover:bg-neutral-50/70 transition-colors"
+            <td class="py-3 px-4 font-semibold text-neutral-900">
+              {{ formatReportMonth(row.cohort) }}
+            </td>
+            <td data-label="Riders" class="py-3 px-4 text-end font-mono tabular-nums">
+              {{ row.riders }}
+            </td>
+            <td data-label="Active" class="py-3 px-4 text-end font-mono tabular-nums">
+              {{ row.active_riders }}
+              <span class="text-neutral-500">({{ percent(row.active_riders, row.riders) }})</span>
+            </td>
+            <td data-label="Completed" class="py-3 px-4 text-end font-mono tabular-nums">
+              {{ row.completed }}
+            </td>
+            <td data-label="Cancelled" class="py-3 px-4 text-end font-mono tabular-nums">
+              {{ row.cancelled }}
+            </td>
+            <td
+              data-label="Spend"
+              class="py-3 px-4 text-end font-mono font-bold tabular-nums text-neutral-900"
             >
-              <td class="py-3 px-4 font-semibold text-neutral-900">
-                {{ formatReportMonth(row.cohort) }}
-              </td>
-              <td class="py-3 px-4 text-right font-mono tabular-nums">{{ row.riders }}</td>
-              <td class="py-3 px-4 text-right font-mono tabular-nums">
-                {{ row.active_riders }}
-                <span class="text-neutral-500">({{ percent(row.active_riders, row.riders) }})</span>
-              </td>
-              <td class="py-3 px-4 text-right font-mono tabular-nums">{{ row.completed }}</td>
-              <td class="py-3 px-4 text-right font-mono tabular-nums">{{ row.cancelled }}</td>
-              <td class="py-3 px-4 text-right font-mono font-bold tabular-nums text-neutral-900">
-                {{ formatCentavos(row.spend) }}
-              </td>
-            </tr>
-            <EmptyTableRow
-              v-if="rows.length === 0"
-              :colspan="6"
-              :loading="loading && !loaded"
-              illustration="emptyList"
-              :title="loading && !loaded ? 'Loading report…' : 'No riders yet'"
-              :description="loading && !loaded ? undefined : 'Cohorts appear once riders sign up.'"
-            />
-          </tbody>
-        </table>
-      </div>
+              {{ formatCentavos(row.spend) }}
+            </td>
+          </tr>
+          <EmptyTableRow
+            v-if="rows.length === 0"
+            :colspan="6"
+            :loading="loading && !loaded"
+            illustration="emptyList"
+            :title="loading && !loaded ? 'Loading report…' : 'No riders yet'"
+            :description="loading && !loaded ? undefined : 'Cohorts appear once riders sign up.'"
+          />
+        </tbody>
+      </DataTable>
     </div>
   </div>
 </template>

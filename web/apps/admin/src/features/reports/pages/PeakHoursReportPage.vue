@@ -10,7 +10,14 @@ import {
   type PeakHourRow,
   type ReportRange,
 } from '@/features/reports'
-import { EmptyTableRow, LoadErrorBanner, PageHeader, exportToCsv, formatCentavos } from '@/shared'
+import {
+  DataTable,
+  EmptyTableRow,
+  LoadErrorBanner,
+  PageHeader,
+  exportToCsv,
+  formatCentavos,
+} from '@/shared'
 
 const range = ref<ReportRange>(DEFAULT_REPORT_RANGE)
 const { rows, loaded, loading, error, refresh, timezone } = useReport<PeakHourRow>(
@@ -61,63 +68,59 @@ function exportRows() {
     </p>
 
     <div class="bg-white border border-neutral-200 overflow-hidden rounded-xl shadow-card">
-      <div class="overflow-x-auto">
-        <table class="min-w-[760px] w-full text-left text-xs" :aria-busy="loading && !loaded">
-          <thead
-            class="bg-neutral-50 text-neutral-500 uppercase border-b border-neutral-100 font-semibold"
-          >
-            <tr>
-              <th class="py-3 px-4">Hour</th>
-              <th class="py-3 px-4 w-1/3">Requests</th>
-              <th class="py-3 px-4 text-right">Completed</th>
-              <th class="py-3 px-4 text-right">Cancelled</th>
-              <th class="py-3 px-4 text-right">Average Fare</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-neutral-100">
-            <tr
-              v-for="row in rows"
-              :key="row.hour"
-              class="hover:bg-neutral-50/70 transition-colors"
-            >
-              <td class="py-3 px-4 font-semibold text-neutral-900 whitespace-nowrap">
-                {{ formatHourWindow(row.hour) }}
-              </td>
-              <td class="py-3 px-4">
-                <div class="flex items-center gap-2">
-                  <div class="h-2 flex-1 bg-neutral-100 rounded-full overflow-hidden">
-                    <div
-                      class="h-full bg-neutral-800 rounded-full"
-                      :style="{ width: barWidth(row) }"
-                    />
-                  </div>
-                  <span class="font-mono tabular-nums w-8 text-right">{{ row.requested }}</span>
+      <DataTable fold="compact" :aria-busy="loading && !loaded">
+        <thead
+          class="bg-neutral-50 text-neutral-500 uppercase border-b border-neutral-100 font-semibold"
+        >
+          <tr>
+            <th class="py-3 px-4">Hour</th>
+            <th class="py-3 px-4 w-1/3">Requests</th>
+            <th class="py-3 px-4 text-end">Completed</th>
+            <th class="py-3 px-4 text-end">Cancelled</th>
+            <th class="py-3 px-4 text-end">Average Fare</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-neutral-100">
+          <tr v-for="row in rows" :key="row.hour" class="hover:bg-neutral-50/70 transition-colors">
+            <td class="py-3 px-4 font-semibold text-neutral-900 whitespace-nowrap">
+              {{ formatHourWindow(row.hour) }}
+            </td>
+            <td data-label="Requests" class="py-3 px-4">
+              <div class="flex items-center gap-2">
+                <div class="h-2 flex-1 bg-neutral-100 rounded-full overflow-hidden">
+                  <div
+                    class="h-full bg-neutral-800 rounded-full"
+                    :style="{ width: barWidth(row) }"
+                  />
                 </div>
-              </td>
-              <td class="py-3 px-4 text-right font-mono tabular-nums">
-                {{ row.completed }}
-                <span class="text-neutral-500">({{ percent(row.completed, row.requested) }})</span>
-              </td>
-              <td class="py-3 px-4 text-right font-mono tabular-nums">{{ row.cancelled }}</td>
-              <td class="py-3 px-4 text-right font-mono tabular-nums">
-                {{ row.completed > 0 ? formatCentavos(row.average_fare) : '—' }}
-              </td>
-            </tr>
-            <EmptyTableRow
-              v-if="rows.length === 0"
-              :colspan="5"
-              :loading="loading && !loaded"
-              illustration="emptyList"
-              :title="loading && !loaded ? 'Loading report…' : 'No requests in this period'"
-              :description="
-                loading && !loaded
-                  ? undefined
-                  : `Nothing was requested in: ${REPORT_RANGE_LABELS[range]}.`
-              "
-            />
-          </tbody>
-        </table>
-      </div>
+                <span class="font-mono tabular-nums w-8 text-end">{{ row.requested }}</span>
+              </div>
+            </td>
+            <td data-label="Completed" class="py-3 px-4 text-end font-mono tabular-nums">
+              {{ row.completed }}
+              <span class="text-neutral-500">({{ percent(row.completed, row.requested) }})</span>
+            </td>
+            <td data-label="Cancelled" class="py-3 px-4 text-end font-mono tabular-nums">
+              {{ row.cancelled }}
+            </td>
+            <td data-label="Average Fare" class="py-3 px-4 text-end font-mono tabular-nums">
+              {{ row.completed > 0 ? formatCentavos(row.average_fare) : '—' }}
+            </td>
+          </tr>
+          <EmptyTableRow
+            v-if="rows.length === 0"
+            :colspan="5"
+            :loading="loading && !loaded"
+            illustration="emptyList"
+            :title="loading && !loaded ? 'Loading report…' : 'No requests in this period'"
+            :description="
+              loading && !loaded
+                ? undefined
+                : `Nothing was requested in: ${REPORT_RANGE_LABELS[range]}.`
+            "
+          />
+        </tbody>
+      </DataTable>
     </div>
   </div>
 </template>
