@@ -90,11 +90,15 @@ extension _BookingBlocBidSession on BookingBloc {
     if (isClosed ||
         !_lifecycleCoordinator.isForeground ||
         _activeBidSessionId != sessionId ||
-        _isCancellingBooking ||
-        _isRefreshingOffers) {
+        _isCancellingBooking) {
+      return;
+    }
+    if (_isRefreshingOffers) {
+      if (source != 'periodic') _offerRefreshRequestedFor = sessionId;
       return;
     }
     _isRefreshingOffers = true;
+    _offerRefreshRequestedFor = null;
     if (!kReleaseMode) {
       dev.Timeline.instantSync(
         'passenger.booking.offer_snapshot',
@@ -163,6 +167,9 @@ extension _BookingBlocBidSession on BookingBloc {
       }
     } finally {
       _isRefreshingOffers = false;
+      if (_offerRefreshRequestedFor == sessionId) {
+        unawaited(_loadOfferSnapshot(sessionId, source: 'requested'));
+      }
     }
   }
 
@@ -605,6 +612,7 @@ extension _BookingBlocBidSession on BookingBloc {
     unawaited(_offerRefreshTask?.dispose());
     _offerRefreshTask = null;
     _isRefreshingOffers = false;
+    _offerRefreshRequestedFor = null;
     _cleanupRealtimeSubscriptions();
   }
 

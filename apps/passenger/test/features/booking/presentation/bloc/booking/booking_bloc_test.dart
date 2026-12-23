@@ -29,6 +29,24 @@ class FakeBookingSessionRequest extends Fake implements BookingSessionRequest {}
 
 class MockSecureSessionService extends Mock implements SessionStore {}
 
+class _LiveSocket implements RealtimeSocketConnector, RealtimeSocket {
+  final _messages = StreamController<Object?>();
+
+  void send(Map<String, Object?> event) => _messages.add(jsonEncode(event));
+
+  @override
+  Future<RealtimeSocket> connect(
+    Uri uri, {
+    required Map<String, String> headers,
+  }) async => this;
+
+  @override
+  Stream<Object?> get messages => _messages.stream;
+
+  @override
+  Future<void> close() => _messages.close();
+}
+
 BookingBloc _makeBookingBloc({
   required DriverRepository driverRepo,
   required BookingRepository bookingRepository,
@@ -45,7 +63,9 @@ BookingBloc _makeBookingBloc({
   Duration nearbyDriverActivePollInterval =
       BookingBloc.defaultNearbyDriverActivePollInterval,
   DateTime Function()? now,
+  RealtimeWebSocketClient? realtimeClient,
 }) => BookingBloc(
+  realtimeClient: realtimeClient,
   driverRepository: driverRepo,
   bookingRepository: bookingRepository,
   driverProfileRepository: driverProfileRepository,
@@ -1003,6 +1023,77 @@ void main() {
         verify(() => bookingRepository.createSession(any())).called(2);
       },
     );
+
+    test('a live update during a refresh is checked after it', () async {
+      const open = BidSessionSnapshot(
+        id: 'selected-request',
+        status: 'open',
+        expiresAt: null,
+      );
+      const declined = BidSessionSnapshot(
+        id: 'selected-request',
+        status: 'declined',
+        expiresAt: null,
+      );
+      when(() => bookingRepository.createSession(any()))
+          .thenAnswer((_) async => const Ok(open));
+      final firstRefresh = Completer<Result<BidSessionSnapshot, Failure>>();
+      var refreshes = 0;
+      when(() => bookingRepository.fetchSession('selected-request')).thenAnswer(
+        (_) => refreshes++ == 0
+            ? firstRefresh.future
+            : Future.value(const Ok(declined)),
+      );
+      final socket = _LiveSocket();
+      final realtime = RealtimeWebSocketClient(
+        uri: Uri.parse('ws://localhost/realtime'),
+        tokenProvider: () async => 'token',
+        connector: socket,
+      );
+      await realtime.start();
+      final bloc = _makeBookingBloc(
+        driverRepo: driverRepo,
+        bookingRepository: bookingRepository,
+        driverProfileRepository: driverProfileRepository,
+        secureSessionService: secureSessionService,
+        realtimeClient: realtime,
+      );
+      addTearDown(() async {
+        await bloc.close();
+        await realtime.dispose();
+      });
+      bloc.add(
+        const StartDirectBookingEvent(
+          targetDriver: selectedDriver,
+          trip: pickupTrip,
+          pickupLat: 7.828,
+          pickupLng: 123.434,
+          distanceKm: 2,
+          durationMinutes: 5,
+        ),
+      );
+      await pumpEventQueue();
+      expect(refreshes, 1);
+
+      final failure = bloc.stream.firstWhere(
+        (state) => state is BookingFailure && state.isDriverDeclined,
+      );
+      socket.send({
+        'id': 'event-1',
+        'type': 'ride.offer.updated',
+        'version': 1,
+        'occurred_at': '2026-12-23T12:00:00Z',
+        'scope': {'passenger_id': '7'},
+        'payload': {
+          'session': {'id': 'selected-request', 'status': 'declined'},
+        },
+      });
+      await pumpEventQueue();
+      firstRefresh.complete(const Ok(open));
+
+      await failure.timeout(const Duration(seconds: 1));
+      expect(refreshes, 2);
+    });
 
     test('cancels the persisted booking ID when dispatch expires', () async {
       when(() => bookingRepository.createSession(any())).thenAnswer(

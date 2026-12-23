@@ -71,6 +71,7 @@ class BookingBloc extends Bloc<BookingEvent, BookingState> {
   bool _isCancellingBooking = false;
   bool _cancelPendingBidSessionCreation = false;
   bool _isRefreshingOffers = false;
+  String? _offerRefreshRequestedFor;
   bool _isFetchingNearbyDrivers = false;
   bool _nearbySearchTimedOutWaitingForLookup = false;
   bool _realtimeWasConnected = false;
