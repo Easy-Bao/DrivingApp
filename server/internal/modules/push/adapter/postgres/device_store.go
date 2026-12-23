@@ -181,18 +181,3 @@ func (store *Store) PoolDriverIDs(ctx context.Context, query domain.PoolQuery) (
 	}
 	return ids, nil
 }
-
-func (store *Store) SenderName(ctx context.Context, userID int) (string, error) {
-	if err := store.validate(); err != nil {
-		return "", err
-	}
-	dbUserID, err := pgutil.ToPositiveInt32(userID, "user id")
-	if err != nil {
-		return "", err
-	}
-	name, err := store.queries.GetPushSenderName(ctx, dbUserID)
-	if err != nil {
-		return "", fmt.Errorf("read push sender name: %w", err)
-	}
-	return name.String, nil
-}

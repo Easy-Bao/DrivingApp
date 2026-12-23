@@ -34,10 +34,9 @@ type DeviceDirectory interface {
 
 type RecipientResolver func(ctx context.Context) ([]int, error)
 
-type MessagePreparer func(ctx context.Context) (domain.Message, []int, error)
-
 type delivery struct {
-	prepare MessagePreparer
+	message domain.Message
+	resolve RecipientResolver
 }
 
 type Dispatcher struct {
@@ -88,20 +87,10 @@ func (dispatcher *Dispatcher) Notify(message domain.Message, userIDs ...int) {
 	})
 }
 
+// NotifyResolved queues work without waiting for delivery. A worker resolves
+// the recipients; a full queue drops the message.
 func (dispatcher *Dispatcher) NotifyResolved(message domain.Message, resolve RecipientResolver) {
-	if resolve == nil {
-		return
-	}
-	dispatcher.NotifyPrepared(func(ctx context.Context) (domain.Message, []int, error) {
-		userIDs, err := resolve(ctx)
-		return message, userIDs, err
-	})
-}
-
-// NotifyPrepared queues work without waiting for delivery. A worker prepares
-// the message; a full queue drops it.
-func (dispatcher *Dispatcher) NotifyPrepared(prepare MessagePreparer) {
-	if !dispatcher.Enabled() || prepare == nil {
+	if !dispatcher.Enabled() || resolve == nil {
 		return
 	}
 	dispatcher.mu.RLock()
@@ -110,7 +99,7 @@ func (dispatcher *Dispatcher) NotifyPrepared(prepare MessagePreparer) {
 		return
 	}
 	select {
-	case dispatcher.queue <- delivery{prepare: prepare}:
+	case dispatcher.queue <- delivery{message: message, resolve: resolve}:
 	default:
 		dispatcher.logger.Warn("push notification queue is full; dropping notification")
 	}
@@ -151,9 +140,9 @@ func (dispatcher *Dispatcher) work() {
 }
 
 func (dispatcher *Dispatcher) deliver(ctx context.Context, item delivery) {
-	message, userIDs, err := item.prepare(ctx)
+	userIDs, err := item.resolve(ctx)
 	if err != nil {
-		dispatcher.logger.WarnContext(ctx, "prepare push notification failed", "error", err)
+		dispatcher.logger.WarnContext(ctx, "resolve push recipients failed", "error", err)
 		return
 	}
 	userIDs = positiveUnique(userIDs)
@@ -169,7 +158,7 @@ func (dispatcher *Dispatcher) deliver(ctx context.Context, item delivery) {
 	group.SetLimit(_sendConcurrency)
 	for _, device := range devices {
 		group.Go(func() error {
-			dispatcher.send(groupCtx, device.Token, message)
+			dispatcher.send(groupCtx, device.Token, item.message)
 			return nil
 		})
 	}

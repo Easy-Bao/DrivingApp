@@ -71,8 +71,3 @@ WHERE account.account_status = 'active'
   )
 ORDER BY profile.online_last_seen_at DESC
 LIMIT sqlc.arg('limit')::int;
-
--- name: GetPushSenderName :one
-SELECT name
-FROM users
-WHERE id = sqlc.arg('user_id');

@@ -12,11 +12,6 @@ import (
 type resolvingNotifierStub struct {
 	notifierStub
 	resolved []resolvedNotification
-	prepared []MessagePreparer
-}
-
-func (stub *resolvingNotifierStub) NotifyPrepared(prepare MessagePreparer) {
-	stub.prepared = append(stub.prepared, prepare)
 }
 
 type resolvedNotification struct {
@@ -31,7 +26,6 @@ func (stub *resolvingNotifierStub) NotifyResolved(message domain.Message, resolv
 type poolDirectoryStub struct {
 	query domain.PoolQuery
 	ids   []int
-	names map[int]string
 }
 
 func (stub *poolDirectoryStub) PoolDriverIDs(_ context.Context, query domain.PoolQuery) ([]int, error) {
@@ -70,7 +64,7 @@ func TestPoolRideRequestNotifiesOnlineDrivers(t *testing.T) {
 		t.Fatalf("resolved = %d sent = %d", len(notifier.resolved), len(notifier.sent))
 	}
 	got := notifier.resolved[0]
-	if got.message.Title != "New ride request" || got.message.Body != "Plaza to Airport · ₱130.00" ||
+	if got.message.Title != "Passenger offered ₱130.00" || got.message.Body != "Plaza to Airport" ||
 		got.message.Channel != domain.ChannelRides || got.message.TTL != 25*time.Second ||
 		got.message.Tag != "ride-request-41" || got.message.Data["session_id"] != "41" {
 		t.Fatalf("message = %+v", got.message)
@@ -94,7 +88,8 @@ func TestTargetedRideRequestNotifiesOnlyThatDriver(t *testing.T) {
 		t.Fatalf("sent = %d resolved = %d", len(notifier.sent), len(notifier.resolved))
 	}
 	got := notifier.sent[0]
-	if got.userIDs[0] != 12 || got.message.Title != "Request for you" || got.message.TTL != _defaultRequestTTL {
+	if got.userIDs[0] != 12 || got.message.Title != "Passenger offered ₱90.00" ||
+		got.message.Body != "Request for you" || got.message.TTL != _defaultRequestTTL {
 		t.Fatalf("notification = %+v", got)
 	}
 }

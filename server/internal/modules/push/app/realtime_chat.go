@@ -1,7 +1,6 @@
 package app
 
 import (
-	"context"
 	"encoding/json"
 	"strconv"
 	"strings"
@@ -15,7 +14,6 @@ import (
 const (
 	_chatTTL          = time.Hour
 	_chatPreviewRunes = 160
-	_senderNameLimit  = 2 * time.Second
 )
 
 type chatPayload struct {
@@ -37,12 +35,12 @@ func (notifications *RealtimeNotifications) chatMessage(envelope event.Envelope)
 		return
 	}
 	recipientID := 0
-	fallbackTitle := ""
+	title := ""
 	switch senderID {
 	case passengerID:
-		recipientID, fallbackTitle = driverID, "Your passenger"
+		recipientID, title = driverID, "Your passenger"
 	case driverID:
-		recipientID, fallbackTitle = passengerID, "Your driver"
+		recipientID, title = passengerID, "Your driver"
 	default:
 		return
 	}
@@ -54,7 +52,7 @@ func (notifications *RealtimeNotifications) chatMessage(envelope event.Envelope)
 		return
 	}
 	message := domain.Message{
-		Title:   fallbackTitle,
+		Title:   title,
 		Body:    body,
 		Channel: domain.ChannelMessages,
 		Tag:     "chat-" + payload.RoomID,
@@ -67,17 +65,7 @@ func (notifications *RealtimeNotifications) chatMessage(envelope event.Envelope)
 	if envelope.Scope.RideID != "" {
 		message.Data["ride_id"] = envelope.Scope.RideID
 	}
-	notifications.notifier.NotifyPrepared(func(ctx context.Context) (domain.Message, []int, error) {
-		if notifications.senders != nil {
-			nameCtx, cancel := context.WithTimeout(ctx, _senderNameLimit)
-			name, err := notifications.senders.SenderName(nameCtx, senderID)
-			cancel()
-			if err == nil && strings.TrimSpace(name) != "" {
-				message.Title = strings.TrimSpace(name)
-			}
-		}
-		return message, []int{recipientID}, nil
-	})
+	notifications.notifier.Notify(message, recipientID)
 }
 
 func chatPreview(text string) string {

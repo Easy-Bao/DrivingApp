@@ -88,19 +88,6 @@ func (q *Queries) DeleteUserPushDevice(ctx context.Context, arg DeleteUserPushDe
 	return err
 }
 
-const getPushSenderName = `-- name: GetPushSenderName :one
-SELECT name
-FROM users
-WHERE id = $1
-`
-
-func (q *Queries) GetPushSenderName(ctx context.Context, userID int32) (pgtype.Text, error) {
-	row := q.db.QueryRow(ctx, getPushSenderName, userID)
-	var name pgtype.Text
-	err := row.Scan(&name)
-	return name, err
-}
-
 const listPushPoolDriverIDs = `-- name: ListPushPoolDriverIDs :many
 SELECT profile.user_id
 FROM driver_profiles AS profile

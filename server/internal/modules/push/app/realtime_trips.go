@@ -19,7 +19,6 @@ const (
 type offerPayload struct {
 	ID          int64  `json:"id"`
 	SessionID   int    `json:"session_id"`
-	DriverName  string `json:"driver_name"`
 	ProposedFee int64  `json:"proposed_fare"`
 	Status      string `json:"status"`
 }
@@ -31,18 +30,16 @@ type offerUpdateEnvelope struct {
 }
 
 type ridePayload struct {
-	ID            int    `json:"id"`
-	PassengerID   int    `json:"passenger_id"`
-	DriverID      *int   `json:"driver_id"`
-	Status        string `json:"status"`
-	FareAmount    int64  `json:"fare_amount"`
-	PickupName    string `json:"pickup_name"`
-	DropoffName   string `json:"dropoff_name"`
-	DriverName    string `json:"driver_name"`
-	VehicleType   string `json:"vehicle_type"`
-	PlateNumber   string `json:"plate_number"`
-	PassengerName string `json:"passenger_name"`
-	CancelledBy   *int   `json:"cancelled_by"`
+	ID          int    `json:"id"`
+	PassengerID int    `json:"passenger_id"`
+	DriverID    *int   `json:"driver_id"`
+	Status      string `json:"status"`
+	FareAmount  int64  `json:"fare_amount"`
+	PickupName  string `json:"pickup_name"`
+	DropoffName string `json:"dropoff_name"`
+	VehicleType string `json:"vehicle_type"`
+	PlateNumber string `json:"plate_number"`
+	CancelledBy *int   `json:"cancelled_by"`
 }
 
 type rideEnvelope struct {
@@ -63,13 +60,9 @@ func (notifications *RealtimeNotifications) offerUpdate(envelope event.Envelope)
 	switch {
 	case payload.Offer != nil && payload.Offer.Status == "pending" && payload.Reason == "":
 		offer := payload.Offer
-		driver := strings.TrimSpace(offer.DriverName)
-		if driver == "" {
-			driver = "A driver"
-		}
 		notifications.notifier.Notify(domain.Message{
-			Title:   "New offer",
-			Body:    driver + " offered " + formatPeso(offer.ProposedFee),
+			Title:   "Driver offered " + formatPeso(offer.ProposedFee),
+			Body:    "Tap to accept or decline.",
 			Channel: domain.ChannelRides,
 			Tag:     "ride-offer-" + strconv.Itoa(offer.SessionID),
 			TTL:     _offerTTL,
@@ -129,13 +122,9 @@ func (notifications *RealtimeNotifications) rideMatched(envelope event.Envelope)
 	if len(payload.Offer) == 0 || ride.DriverID == nil {
 		return
 	}
-	passenger := strings.TrimSpace(ride.PassengerName)
-	if passenger == "" {
-		passenger = "the passenger"
-	}
-	body := "Pick up " + passenger
+	body := "Go to the pickup."
 	if pickup := strings.TrimSpace(ride.PickupName); pickup != "" {
-		body += " at " + pickup
+		body = "Pick up at " + pickup
 	}
 	notifications.notifier.Notify(rideMessage(ride, "Passenger confirmed", body, _rideUpdateTTL), *ride.DriverID)
 }
@@ -148,11 +137,7 @@ func (notifications *RealtimeNotifications) rideStatus(envelope event.Envelope) 
 	ride := payload.Ride
 	switch ride.Status {
 	case "arrived":
-		body := "Your driver is waiting at the pickup."
-		if driver := strings.TrimSpace(ride.DriverName); driver != "" {
-			body = driver + " is waiting at the pickup."
-		}
-		notifications.notifier.Notify(rideMessage(ride, "Driver arrived", body, _rideUpdateTTL), ride.PassengerID)
+		notifications.notifier.Notify(rideMessage(ride, "Driver arrived", "Your driver is waiting at the pickup.", _rideUpdateTTL), ride.PassengerID)
 	case "completed":
 		body := "Thanks for riding."
 		if ride.FareAmount > 0 {
@@ -184,9 +169,6 @@ func (notifications *RealtimeNotifications) rideCancelled(ride *ridePayload) {
 		body := "This trip was cancelled."
 		if cancelledBy == ride.PassengerID {
 			body = "The passenger cancelled."
-			if passenger := strings.TrimSpace(ride.PassengerName); passenger != "" {
-				body = passenger + " cancelled the trip."
-			}
 		}
 		notifications.notifier.Notify(rideMessage(ride, "Trip cancelled", body, _rideResultTTL), driverID)
 	}

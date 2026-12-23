@@ -31,8 +31,6 @@ func (stub *pushNotifierStub) Notify(_ pushdomain.Message, userIDs ...int) {
 
 func (stub *pushNotifierStub) NotifyResolved(pushdomain.Message, pushapplication.RecipientResolver) {}
 
-func (stub *pushNotifierStub) NotifyPrepared(pushapplication.MessagePreparer) {}
-
 func TestPushingEventPublisherPushesEvenWhenRealtimeDeliveryFails(t *testing.T) {
 	inner := &envelopePublisherStub{err: errors.New("redis unavailable")}
 	notifier := &pushNotifierStub{}

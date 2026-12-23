@@ -22,15 +22,10 @@ const (
 type ResolvingNotifier interface {
 	Notifier
 	NotifyResolved(message domain.Message, resolve RecipientResolver)
-	NotifyPrepared(prepare MessagePreparer)
 }
 
 type PoolDriverDirectory interface {
 	PoolDriverIDs(ctx context.Context, query domain.PoolQuery) ([]int, error)
-}
-
-type SenderDirectory interface {
-	SenderName(ctx context.Context, userID int) (string, error)
 }
 
 type RealtimeConfig struct {
@@ -40,20 +35,14 @@ type RealtimeConfig struct {
 type RealtimeNotifications struct {
 	notifier ResolvingNotifier
 	drivers  PoolDriverDirectory
-	senders  SenderDirectory
 	config   RealtimeConfig
 	logger   *slog.Logger
 	now      func() time.Time
 }
 
-type RealtimeDirectory interface {
-	PoolDriverDirectory
-	SenderDirectory
-}
-
 func NewRealtimeNotifications(
 	notifier ResolvingNotifier,
-	directory RealtimeDirectory,
+	drivers PoolDriverDirectory,
 	config RealtimeConfig,
 	logger *slog.Logger,
 ) *RealtimeNotifications {
@@ -62,8 +51,7 @@ func NewRealtimeNotifications(
 	}
 	return &RealtimeNotifications{
 		notifier: notifier,
-		drivers:  directory,
-		senders:  directory,
+		drivers:  drivers,
 		config:   config,
 		logger:   logger,
 		now:      time.Now,
@@ -110,8 +98,8 @@ func (notifications *RealtimeNotifications) rideRequest(envelope event.Envelope)
 	}
 	session := payload.Session
 	message := domain.Message{
-		Title:   "New ride request",
-		Body:    joinSummary(routeSummary(session.PickupName, session.DropoffName), farePart(session.OfferedFare)),
+		Title:   rideRequestTitle(session.OfferedFare),
+		Body:    routeSummary(session.PickupName, session.DropoffName),
 		Channel: domain.ChannelRides,
 		Tag:     "ride-request-" + strconv.Itoa(session.ID),
 		TTL:     notifications.requestTTL(session.ExpiresAt),
@@ -121,7 +109,7 @@ func (notifications *RealtimeNotifications) rideRequest(envelope event.Envelope)
 		},
 	}
 	if session.TargetDriverID != nil && *session.TargetDriverID > 0 {
-		message.Title = "Request for you"
+		message.Body = joinSummary("Request for you", message.Body)
 		notifications.notifier.Notify(message, *session.TargetDriverID)
 		return
 	}
@@ -147,9 +135,9 @@ func (notifications *RealtimeNotifications) requestTTL(expiresAt time.Time) time
 	return max(expiresAt.Sub(notifications.now()), _minimumRequestTTL)
 }
 
-func farePart(centavos int64) string {
-	if centavos <= 0 {
-		return ""
+func rideRequestTitle(offeredFare int64) string {
+	if offeredFare <= 0 {
+		return "New ride request"
 	}
-	return formatPeso(centavos)
+	return "Passenger offered " + formatPeso(offeredFare)
 }
