@@ -120,6 +120,7 @@ type Querier interface {
 	HasPendingBidOffer(ctx context.Context, arg HasPendingBidOfferParams) (bool, error)
 	HideReviewComment(ctx context.Context, arg HideReviewCommentParams) error
 	InsertChatMessage(ctx context.Context, arg InsertChatMessageParams) error
+	IsDriverDocumentLocked(ctx context.Context, arg IsDriverDocumentLockedParams) (bool, error)
 	IsDriverVerified(ctx context.Context, id int32) (bool, error)
 	ListActiveBidSessions(ctx context.Context, expiresAt pgtype.Timestamptz) ([]BidSession, error)
 	ListActiveRidesForDriver(ctx context.Context, driverID pgtype.Int4) ([]ListActiveRidesForDriverRow, error)

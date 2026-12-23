@@ -3,6 +3,7 @@ import 'package:driver/src/features/profile/domain/entities/account_snapshot.dar
 import 'package:driver/src/features/profile/domain/repositories/profile_repository.dart';
 import 'package:driver/src/features/profile/presentation/bloc/account/account_cubit.dart';
 import 'package:driver/src/features/profile/presentation/bloc/account/account_state.dart';
+import 'package:driver/src/features/profile/presentation/bloc/verification/driver_verification_cubit.dart';
 import 'package:driver/src/features/profile/presentation/pages/vehicle_information_page.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -57,7 +58,10 @@ Widget _page(AccountCubit cubit) => MaterialApp(
   theme: AppTheme.main,
   home: BlocProvider<AccountCubit>.value(
     value: cubit,
-    child: VehicleInformationPage(onBack: () {}),
+    child: VehicleInformationPage(
+      verification: DriverVerification.underReview,
+      onBack: () {},
+    ),
   ),
 );
 
@@ -83,7 +87,10 @@ void main() {
         theme: AppTheme.main,
         home: BlocProvider<AccountCubit>.value(
           value: cubit,
-          child: VehicleInformationPage(onBack: () {}),
+          child: VehicleInformationPage(
+            verification: DriverVerification.underReview,
+            onBack: () {},
+          ),
         ),
       ),
     );
@@ -144,7 +151,10 @@ void main() {
         theme: AppTheme.main,
         home: BlocProvider<AccountCubit>.value(
           value: cubit,
-          child: VehicleInformationPage(onBack: () {}),
+          child: VehicleInformationPage(
+            verification: DriverVerification.underReview,
+            onBack: () {},
+          ),
         ),
       ),
     );
@@ -214,6 +224,7 @@ void main() {
         home: BlocProvider<AccountCubit>.value(
           value: cubit,
           child: VehicleInformationPage(
+            verification: DriverVerification.underReview,
             onBack: () {},
             onVehicleChanged: () => vehicleChanged++,
           ),
@@ -236,5 +247,54 @@ void main() {
 
     expect(repository.account.vehicleType, 'Bao Bao');
     expect(vehicleChanged, 1);
+  });
+
+  testWidgets('a verified vehicle is shown but cannot be edited', (
+    tester,
+  ) async {
+    const saved = AccountSnapshot(
+      vehicleType: 'Tricycle',
+      plateNumber: 'XYZ 987',
+    );
+    final cubit = AccountCubit(repository: _FakeProfileRepository(saved))
+      ..emit(const AccountState(account: saved));
+    addTearDown(cubit.close);
+    Widget page(DriverVerification verification) => MaterialApp(
+      theme: AppTheme.main,
+      home: BlocProvider<AccountCubit>.value(
+        value: cubit,
+        child: VehicleInformationPage(
+          verification: verification,
+          onBack: () {},
+        ),
+      ),
+    );
+    final note = find.text(
+      'Your vehicle is verified and can no longer be changed.',
+    );
+
+    for (final verification in DriverVerification.values) {
+      await tester.pumpWidget(page(verification));
+      final canEdit =
+          verification == DriverVerification.needsDocuments ||
+          verification == DriverVerification.underReview;
+      expect(find.text('Tricycle'), findsOneWidget, reason: '$verification');
+      expect(find.text('XYZ 987'), findsOneWidget, reason: '$verification');
+      expect(
+        find.byType(TextField),
+        canEdit ? findsOneWidget : findsNothing,
+        reason: '$verification',
+      );
+      expect(
+        find.byKey(_saveKey),
+        canEdit ? findsOneWidget : findsNothing,
+        reason: '$verification',
+      );
+      expect(
+        note,
+        verification.isAccountVerified ? findsOneWidget : findsNothing,
+        reason: '$verification',
+      );
+    }
   });
 }

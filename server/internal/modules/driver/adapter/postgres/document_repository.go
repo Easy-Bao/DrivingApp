@@ -56,6 +56,18 @@ func (repository *DocumentRepository) Create(
 	if err := queries.LockDriverDocumentUploads(ctx, driverID); err != nil {
 		return domain.Document{}, nil, fmt.Errorf("lock driver document uploads: %w", err)
 	}
+	renewableBy := time.Now().UTC().Add(app.ExpiryReminderWindow)
+	locked, err := queries.IsDriverDocumentLocked(ctx, databasepostgres.IsDriverDocumentLockedParams{
+		RenewableBy:  toDate(&renewableBy),
+		DriverID:     driverID,
+		DocumentType: string(item.Type),
+	})
+	if err != nil {
+		return domain.Document{}, nil, fmt.Errorf("check locked driver document: %w", err)
+	}
+	if locked {
+		return domain.Document{}, nil, domain.ErrDocumentLocked
+	}
 	reused, err := queries.DriverDocumentReusedAcrossTypes(
 		ctx,
 		databasepostgres.DriverDocumentReusedAcrossTypesParams{

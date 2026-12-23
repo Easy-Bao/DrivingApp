@@ -32,6 +32,7 @@ var (
 	ErrDocumentFinalized      = errors.New("driver document review is finalized")
 	ErrUnreadablePhoto        = errors.New("driver document photo is damaged, cut off or too small")
 	ErrDocumentReused         = errors.New("driver document was already submitted as another type")
+	ErrDocumentLocked         = errors.New("approved document of a verified driver cannot be replaced")
 	ErrDocumentCorrupt        = errors.New("driver document content failed integrity validation")
 )
 

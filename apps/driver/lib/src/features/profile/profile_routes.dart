@@ -9,6 +9,7 @@ import 'package:driver/src/features/auth/auth_routes.dart';
 import 'package:driver/src/features/dashboard/dashboard_routes.dart';
 import 'package:driver/src/features/profile/domain/entities/driver_document.dart';
 import 'package:driver/src/features/profile/presentation/bloc/account/account_cubit.dart';
+import 'package:driver/src/features/profile/presentation/bloc/verification/driver_verification_cubit.dart';
 import 'package:driver/src/features/profile/presentation/pages/account_page.dart';
 import 'package:driver/src/features/profile/presentation/pages/document_upload_page.dart';
 import 'package:driver/src/features/profile/presentation/pages/personal_details_page.dart';
@@ -98,16 +99,20 @@ class DriverVehicleInformationRoute extends GoRouteData
   Page<void> buildPage(BuildContext context, GoRouterState state) {
     final profile = context.dependencies.profile;
     final cubit = profile.accountCubit;
+    final verificationCubit = profile.verificationCubit;
     unawaited(cubit.load());
+    unawaited(verificationCubit.load());
     return AppTransitionPage<void>.push(
       key: state.pageKey,
       name: state.name,
       child: BlocProvider<AccountCubit>.value(
         value: cubit,
-        child: Builder(
-          builder: (context) => VehicleInformationPage(
+        child: BlocBuilder<DriverVerificationCubit, DriverVerification>(
+          bloc: verificationCubit,
+          builder: (context, verification) => VehicleInformationPage(
+            verification: verification,
             onVehicleChanged: () {
-              unawaited(profile.verificationCubit.load());
+              unawaited(verificationCubit.load());
               const DriverDocumentsRoute().pushReplacement(context);
             },
           ),

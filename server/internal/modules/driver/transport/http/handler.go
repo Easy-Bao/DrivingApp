@@ -401,6 +401,8 @@ func writeServiceError(writer http.ResponseWriter, err error) {
 		response.Error(writer, http.StatusUnsupportedMediaType, "Only PDF, JPEG, and PNG documents are supported.")
 	case errors.Is(err, domain.ErrUnreadablePhoto):
 		response.Error(writer, http.StatusUnprocessableEntity, "The photo is damaged, cut off or too small to read. Take it again.")
+	case errors.Is(err, domain.ErrDocumentLocked):
+		response.Error(writer, http.StatusForbidden, "This document is approved and can no longer be changed.")
 	case errors.Is(err, domain.ErrDocumentReused):
 		response.Error(writer, http.StatusConflict, "This photo was already sent for another document.")
 	case errors.Is(err, domain.ErrDocumentNotFound):

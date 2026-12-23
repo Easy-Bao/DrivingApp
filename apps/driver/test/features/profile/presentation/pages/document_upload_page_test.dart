@@ -434,6 +434,42 @@ void main() {
     expect(find.text('Add driver license'), findsOneWidget);
   });
 
+  testWidgets('an approved document of a verified driver stays as it is', (
+    tester,
+  ) async {
+    final soon = DateTime.now().toUtc().add(const Duration(days: 7));
+    await pumpPage(
+      tester,
+      _FakeDocumentRepository(
+        verified: true,
+        documents: [
+          for (final type in DriverDocumentType.values)
+            _document(
+              type,
+              DriverDocumentStatus.approved,
+              expiresOn: type == DriverDocumentType.driverLicense
+                  ? soon.toIso8601String().split('T').first
+                  : null,
+            ),
+        ],
+      ),
+    );
+
+    await _tap(tester, _papers);
+    expect(
+      find.text('Your vehicle papers can no longer be changed.'),
+      findsOneWidget,
+    );
+    expect(_takePhoto, findsNothing);
+    expect(_gallery, findsNothing);
+
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
+    await _tap(tester, _license);
+    expect(find.text('Expiring soon'), findsOneWidget);
+    expect(_takePhoto, findsOneWidget);
+  });
+
   testWidgets('rejects photos that are not JPEG or PNG', (tester) async {
     await pumpPage(
       tester,

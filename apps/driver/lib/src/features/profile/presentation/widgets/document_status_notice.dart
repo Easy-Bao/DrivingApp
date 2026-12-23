@@ -2,9 +2,13 @@ import 'package:design_system/design_system.dart';
 import 'package:driver/src/features/profile/domain/entities/driver_document.dart';
 import 'package:material_ui/material_ui.dart';
 
-class const DocumentStatusNotice({super.key, required this.document})
-    extends StatelessWidget {
+class const DocumentStatusNotice({
+  super.key,
+  required this.document,
+  this.isLocked = false,
+}) extends StatelessWidget {
   final DriverDocument? document;
+  final bool isLocked;
 
   @override
   Widget build(BuildContext context) {
@@ -47,7 +51,7 @@ class const DocumentStatusNotice({super.key, required this.document})
           background = colors.errorContainer;
           foreground = colors.onErrorContainer;
           icon = AppIcons.alertCircle;
-        } else if (daysLeft != null && daysLeft <= 14) {
+        } else if (doc.isRenewable) {
           title = 'Expiring soon';
           body =
               'Expires on ${doc.expiresOn}. Upload a renewed copy before it expires.';
@@ -58,8 +62,9 @@ class const DocumentStatusNotice({super.key, required this.document})
           title = doc.expiresOn != null
               ? 'Expires ${doc.expiresOn}'
               : 'Verified';
-          body =
-              'Your ${doc.type.label.toLowerCase()} is approved. You can upload a new copy whenever it is renewed.';
+          body = isLocked
+              ? 'Your ${doc.type.label.toLowerCase()} can no longer be changed.'
+              : 'Your ${doc.type.label.toLowerCase()} is approved. You can upload a new copy whenever it is renewed.';
           background = semantic.successContainer;
           foreground = semantic.onSuccessContainer;
           icon = AppIcons.checkCircle;

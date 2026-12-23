@@ -10,6 +10,12 @@ var ErrDriverVehicleChangeWhileOnline = errors.New(
 	"driver vehicle identity cannot change while online",
 )
 
+var ErrDriverDetailsLocked = errors.New("verified driver details cannot change")
+
+const DriverDetailsLockedMessage = "Your account is verified, so these details can no longer be changed."
+
+var ErrInvalidDriverName = errors.New("driver name is not a full name")
+
 var ErrDriverAvailabilityBlocked = errors.New(
 	"driver cannot go offline with an active ride",
 )
