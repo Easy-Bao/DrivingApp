@@ -93,7 +93,17 @@ func TestAcceptedOfferNotifiesBothSides(t *testing.T) {
 		"ride": baseRide("accepted"), "offer": map[string]any{"id": 1},
 	}))
 	got := notifiedTo(notifier)
-	if got[3] != "Driver found|Juan is on the way · Vios ABC 123" || got[12] != "Passenger confirmed|Pick up Ana at Plaza" {
+	if got[3] != "Your driver is on the way|Vios · ABC 123" || got[12] != "Passenger confirmed|Pick up Ana at Plaza" {
+		t.Fatalf("notified = %v", got)
+	}
+}
+
+func TestAcceptedRideWithoutVehicleDetailsStillTellsThePassenger(t *testing.T) {
+	notifications, notifier, _ := newRealtimeTest()
+	ride := baseRide("accepted")
+	ride["vehicle_type"], ride["plate_number"] = " ", ""
+	notifications.Handle(mustEnvelope(t, event.RideMatched, rideScope(), map[string]any{"ride": ride}))
+	if got := notifiedTo(notifier); got[3] != "Your driver is on the way|Tap to follow your trip." {
 		t.Fatalf("notified = %v", got)
 	}
 }

@@ -121,12 +121,11 @@ func (notifications *RealtimeNotifications) rideMatched(envelope event.Envelope)
 		return
 	}
 	ride := payload.Ride
-	driverName := strings.TrimSpace(ride.DriverName)
-	onTheWay := "Your driver is on the way"
-	if driverName != "" {
-		onTheWay = driverName + " is on the way"
+	vehicle := joinSummary(ride.VehicleType, ride.PlateNumber)
+	if vehicle == "" {
+		vehicle = "Tap to follow your trip."
 	}
-	notifications.notifier.Notify(rideMessage(ride, "Driver found", joinSummary(onTheWay, vehicle(ride)), _rideUpdateTTL), ride.PassengerID)
+	notifications.notifier.Notify(rideMessage(ride, "Your driver is on the way", vehicle, _rideUpdateTTL), ride.PassengerID)
 	if len(payload.Offer) == 0 || ride.DriverID == nil {
 		return
 	}
@@ -214,8 +213,4 @@ func rideMessage(ride *ridePayload, title, body string, ttl time.Duration) domai
 			"status":  ride.Status,
 		},
 	}
-}
-
-func vehicle(ride *ridePayload) string {
-	return strings.TrimSpace(strings.TrimSpace(ride.VehicleType) + " " + strings.TrimSpace(ride.PlateNumber))
 }
