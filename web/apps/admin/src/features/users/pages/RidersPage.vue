@@ -276,7 +276,7 @@ async function confirmStandingUpdate() {
         />
       </template>
 
-      <div v-if="inspectedRider" class="grid grid-cols-2 gap-3 text-xs">
+      <div v-if="inspectedRider" class="detail-grid text-xs">
         <div>
           <div class="text-[11px] text-neutral-500">Phone</div>
           <div class="font-mono font-semibold text-neutral-900">{{ inspectedRider.phone }}</div>

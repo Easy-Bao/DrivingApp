@@ -111,7 +111,7 @@ function resetView() {
           <button
             type="button"
             aria-label="Rotate left"
-            class="ml-1 px-2 py-1 rounded-md border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-700 font-semibold cursor-pointer press"
+            class="ms-1 px-2 py-1 rounded-md border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-700 font-semibold cursor-pointer press"
             @click="rotateLeft"
           >
             <Icon icon="lucide:rotate-ccw" class="text-xs" aria-hidden="true" />
@@ -127,7 +127,7 @@ function resetView() {
           <button
             v-if="hasTransform"
             type="button"
-            class="ml-1 px-2 py-1 text-[11px] font-semibold text-neutral-600 hover:text-neutral-900 cursor-pointer"
+            class="ms-1 px-2 py-1 text-[11px] font-semibold text-neutral-600 hover:text-neutral-900 cursor-pointer"
             @click="resetView"
           >
             Reset

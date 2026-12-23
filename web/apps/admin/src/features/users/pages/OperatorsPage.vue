@@ -129,7 +129,7 @@ async function confirmStatusChange() {
             <td class="py-3 px-4">
               <div class="font-semibold text-neutral-900">
                 {{ operator.name }}
-                <span v-if="operator.isYou" class="ml-1 text-[11px] font-medium text-neutral-500"
+                <span v-if="operator.isYou" class="ms-1 text-[11px] font-medium text-neutral-500"
                   >(you)</span
                 >
               </div>

@@ -166,7 +166,9 @@ async function handleReopen(doc: DriverDocumentRecord) {
         </thead>
         <tbody class="divide-y divide-neutral-100 text-neutral-700">
           <tr v-for="doc in paginatedItems" :key="doc.id" class="hover:bg-neutral-50/50">
-            <td class="py-3 px-4 font-mono font-bold text-neutral-900">{{ doc.ref }}</td>
+            <td class="py-3 px-4 font-mono font-bold text-neutral-900 whitespace-nowrap">
+              {{ doc.ref }}
+            </td>
             <td data-label="Driver" class="py-3 px-4">
               <RouterLink
                 :to="`/users/driver-applications/${doc.driverId}`"

@@ -204,7 +204,7 @@ async function handleReject() {
 </script>
 
 <template>
-  <div class="space-y-6">
+  <div class="space-y-6 max-w-6xl">
     <button
       type="button"
       class="inline-flex min-h-8 items-center gap-1.5 text-xs font-semibold text-neutral-700 hover:text-neutral-900 cursor-pointer"
@@ -226,10 +226,10 @@ async function handleReject() {
           </div>
           <StatusBadge :label="application.status" :tone="getStatusTone(application.status)" />
         </div>
-        <dl class="grid grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+        <dl class="detail-grid text-xs">
           <div>
             <dt class="text-neutral-500">Email</dt>
-            <dd class="font-medium text-neutral-900 break-all">{{ application.email }}</dd>
+            <dd class="font-medium text-neutral-900 wrap-anywhere">{{ application.email }}</dd>
           </div>
           <div>
             <dt class="text-neutral-500">Phone</dt>
@@ -278,7 +278,7 @@ async function handleReject() {
             class="px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
           >
             <div class="space-y-1">
-              <div class="flex items-center gap-2">
+              <div class="flex flex-wrap items-center gap-2">
                 <span class="font-semibold text-neutral-900">{{ slot.docType }}</span>
                 <StatusBadge
                   :label="documentStatusLabel(slot.document)"
@@ -318,7 +318,8 @@ async function handleReject() {
       </section>
 
       <div
-        class="bg-white border border-neutral-200 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl shadow-card"
+        class="bg-white border border-neutral-200 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl"
+        :class="canApprove ? 'sticky bottom-0 z-10 shadow-raised' : 'shadow-card'"
       >
         <div class="text-xs text-neutral-600">
           <span v-if="!isActiveAccount" class="text-rose-700 font-semibold">

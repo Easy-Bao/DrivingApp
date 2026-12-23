@@ -256,7 +256,7 @@ const exportReports = () => {
             <td data-label="Reporter" class="py-3.5 px-4">
               <div class="font-medium text-neutral-900">
                 {{ item.reporterName }}
-                <span class="text-[10px] uppercase font-mono text-neutral-500 ml-1">
+                <span class="text-[10px] uppercase font-mono text-neutral-500 ms-1">
                   ({{ item.reporterRole === 'passenger' ? 'rider' : 'driver' }})
                 </span>
               </div>

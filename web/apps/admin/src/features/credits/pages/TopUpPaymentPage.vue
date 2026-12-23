@@ -149,7 +149,7 @@ async function executeSave() {
 </script>
 
 <template>
-  <div class="space-y-6">
+  <div class="space-y-6 max-w-5xl">
     <PageHeader
       title="Top-up Payment"
       description="The bank account and QR code drivers pay to when they buy credits. One credit costs ₱1."

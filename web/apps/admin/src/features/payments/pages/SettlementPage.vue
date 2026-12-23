@@ -71,7 +71,7 @@ async function submitResolution() {
 </script>
 
 <template>
-  <div class="space-y-6">
+  <div class="space-y-6 max-w-6xl">
     <button
       type="button"
       class="inline-flex min-h-8 items-center gap-1.5 text-xs font-semibold text-neutral-700 hover:text-neutral-900 cursor-pointer"
@@ -173,7 +173,7 @@ async function submitResolution() {
               :tone="cashOutcomeTone(record.cashOutcome)"
             />
           </div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+          <div class="detail-grid text-xs">
             <div>
               <div class="text-neutral-500">Cash Received</div>
               <div class="font-mono font-bold tabular-nums text-neutral-900 mt-0.5">

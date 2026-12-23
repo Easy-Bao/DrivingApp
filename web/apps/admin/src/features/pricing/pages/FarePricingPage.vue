@@ -158,7 +158,7 @@ async function confirmSave() {
 </script>
 
 <template>
-  <div class="space-y-6">
+  <div class="space-y-6 max-w-5xl">
     <PageHeader
       title="Pricing"
       description="Fares and commission for new trips. Saved changes apply right away; trips already accepted keep their price."
@@ -279,7 +279,7 @@ async function confirmSave() {
         aria-labelledby="timings-heading"
       >
         <h2 id="timings-heading" class="text-sm font-semibold text-neutral-900">Ride Timings</h2>
-        <dl class="grid grid-cols-2 gap-3">
+        <dl class="detail-grid">
           <div>
             <dt class="text-neutral-500">Bidding Window</dt>
             <dd class="font-mono font-semibold text-neutral-900 mt-0.5">
@@ -304,7 +304,7 @@ async function confirmSave() {
               {{ Math.round(timings.arrivalRadiusMeters) }} m
             </dd>
           </div>
-          <div class="col-span-2 pt-2 border-t border-neutral-100">
+          <div>
             <dt class="text-neutral-500">Report Time Zone</dt>
             <dd class="font-mono text-neutral-800 mt-0.5">{{ timings.reportingTimezone }}</dd>
           </div>

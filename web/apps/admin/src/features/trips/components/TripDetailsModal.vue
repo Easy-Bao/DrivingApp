@@ -69,7 +69,7 @@ function handleOpenUpdate(open: boolean) {
           type="button"
           title="Copy Booking ID"
           aria-label="Copy Booking ID"
-          class="inline-flex items-center gap-1 p-1 rounded-md text-neutral-500 hover:text-neutral-900 hover:bg-neutral-100 transition-colors cursor-pointer shrink-0"
+          class="inline-flex items-center justify-center size-6 rounded-md text-neutral-500 hover:text-neutral-900 hover:bg-neutral-100 transition-colors cursor-pointer shrink-0"
           @click="copyBookingId(trip.id)"
         >
           <Icon
@@ -188,7 +188,7 @@ function handleOpenUpdate(open: boolean) {
           </button>
         </div>
         <p v-else-if="timeline.length === 0" class="text-neutral-500">No changes recorded yet.</p>
-        <ol v-else class="border-l border-neutral-200 pl-3 space-y-2">
+        <ol v-else class="border-s border-neutral-200 ps-3 space-y-2">
           <li v-for="entry in timeline" :key="entry.id">
             <div class="font-medium text-neutral-900">{{ entry.label }}</div>
             <div v-if="entry.detail" class="text-neutral-700">{{ entry.detail }}</div>

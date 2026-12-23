@@ -109,7 +109,7 @@ async function submitPasswordChange() {
 </script>
 
 <template>
-  <div class="space-y-6 w-full">
+  <div class="space-y-6 max-w-5xl w-full">
     <PageHeader title="Profile" description="Your account details and password.">
       <template #actions>
         <button

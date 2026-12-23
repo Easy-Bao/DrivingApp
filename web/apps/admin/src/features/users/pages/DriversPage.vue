@@ -288,7 +288,7 @@ async function confirmStatusUpdate() {
         <StatusBadge :label="inspectedDriver.status" :tone="statusTone(inspectedDriver.status)" />
       </template>
 
-      <div v-if="inspectedDriver" class="grid grid-cols-2 gap-3 text-xs">
+      <div v-if="inspectedDriver" class="detail-grid text-xs">
         <div>
           <div class="text-[11px] text-neutral-500">Phone</div>
           <div class="font-mono font-semibold text-neutral-900">{{ inspectedDriver.phone }}</div>

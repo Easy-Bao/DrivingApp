@@ -92,7 +92,7 @@ function mapLink(incident: SosIncident): string {
           <div class="font-mono font-semibold text-neutral-900 mt-0.5">{{ incident.coords }}</div>
           <button
             type="button"
-            class="mt-1 inline-flex items-center gap-1 text-neutral-700 hover:text-neutral-900 font-semibold cursor-pointer"
+            class="mt-1 inline-flex min-h-6 items-center gap-1 text-neutral-700 hover:text-neutral-900 font-semibold cursor-pointer"
             @click="copyCoordinates(incident)"
           >
             <Icon

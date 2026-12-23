@@ -124,7 +124,7 @@ const confirmResolution = async () => {
         class="bg-white p-4 rounded-xl shadow-card"
         :class="
           alert.status === 'Active'
-            ? 'border border-rose-200 border-l-4 border-l-rose-600'
+            ? 'border border-rose-200 border-s-4 border-s-rose-600'
             : 'border border-neutral-200'
         "
       >
@@ -141,16 +141,18 @@ const confirmResolution = async () => {
               :label="alert.status"
               :tone="alert.status === 'Active' ? 'danger' : 'success'"
             />
-            <span class="inline-flex items-center gap-1.5 text-xs text-neutral-500 font-mono">
+            <span
+              class="inline-flex flex-wrap items-center gap-x-1.5 text-xs text-neutral-500 font-mono"
+            >
               <BookingIdCell :booking-id="alert.tripId" label="Booking ID" />
               <span>· {{ formatTimestamp(alert.timeTriggered) }}</span>
             </span>
           </div>
 
-          <div class="flex flex-wrap items-center gap-2">
+          <div class="grid grid-cols-2 sm:flex gap-2 shrink-0">
             <button
               type="button"
-              class="px-3 py-1.5 rounded-lg bg-white border border-neutral-300 text-neutral-700 text-xs font-medium hover:bg-neutral-50 cursor-pointer press"
+              class="inline-flex min-h-8 items-center justify-center px-3 py-1.5 rounded-lg bg-white border border-neutral-300 text-neutral-700 text-xs font-medium hover:bg-neutral-50 cursor-pointer press"
               @click="locationAlert = alert"
             >
               Location
@@ -158,21 +160,21 @@ const confirmResolution = async () => {
             <a
               v-if="alert.driverPhone"
               :href="telLink(alert.driverPhone)"
-              class="px-3 py-1.5 rounded-lg bg-white border border-neutral-300 text-neutral-700 text-xs font-medium hover:bg-neutral-50 transition-colors press"
+              class="inline-flex min-h-8 items-center justify-center px-3 py-1.5 rounded-lg bg-white border border-neutral-300 text-neutral-700 text-xs font-medium hover:bg-neutral-50 transition-colors press"
             >
               Call Driver
             </a>
             <a
               v-if="alert.riderPhone"
               :href="telLink(alert.riderPhone)"
-              class="px-3 py-1.5 rounded-lg bg-white border border-neutral-300 text-neutral-700 text-xs font-medium hover:bg-neutral-50 transition-colors press"
+              class="inline-flex min-h-8 items-center justify-center px-3 py-1.5 rounded-lg bg-white border border-neutral-300 text-neutral-700 text-xs font-medium hover:bg-neutral-50 transition-colors press"
             >
               Call Rider
             </a>
             <button
               v-if="alert.status === 'Active'"
               type="button"
-              class="px-3 py-1.5 rounded-lg bg-neutral-900 text-white text-xs font-medium hover:bg-neutral-800 cursor-pointer press"
+              class="inline-flex min-h-8 items-center justify-center px-3 py-1.5 rounded-lg bg-neutral-900 text-white text-xs font-medium hover:bg-neutral-800 cursor-pointer press"
               @click="openResolveDialog(alert)"
             >
               Resolve
@@ -180,7 +182,7 @@ const confirmResolution = async () => {
           </div>
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+        <div class="grid gap-4 sm:grid-cols-[repeat(auto-fit,minmax(13rem,1fr))] text-xs">
           <div>
             <div class="text-[11px] text-neutral-500 uppercase tracking-wider mb-1">Reason</div>
             <div class="font-semibold text-neutral-900">{{ alert.reason }}</div>

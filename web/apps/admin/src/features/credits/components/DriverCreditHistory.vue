@@ -50,7 +50,7 @@ const {
       <li
         v-for="entry in entries"
         :key="entry.id"
-        class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 px-3 py-2"
+        class="flex items-baseline justify-between gap-3 px-3 py-2"
       >
         <div class="min-w-0">
           <div class="font-semibold text-neutral-900">{{ entry.label }}</div>
@@ -59,7 +59,7 @@ const {
             <span v-if="entry.reference" class="font-mono"> · {{ entry.reference }}</span>
           </div>
         </div>
-        <div class="text-end tabular-nums font-mono">
+        <div class="shrink-0 text-end tabular-nums font-mono">
           <div
             class="font-semibold"
             :class="entry.amount < 0 ? 'text-rose-700' : 'text-emerald-700'"

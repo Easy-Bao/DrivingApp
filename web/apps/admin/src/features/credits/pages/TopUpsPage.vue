@@ -422,7 +422,7 @@ async function rejectReviewed() {
       </template>
 
       <div v-if="reviewed" class="space-y-4 text-xs">
-        <dl class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <dl class="detail-grid">
           <div>
             <dt class="text-[11px] text-neutral-500">Credits</dt>
             <dd class="font-mono font-bold text-neutral-900">

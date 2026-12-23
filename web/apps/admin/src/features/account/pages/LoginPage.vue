@@ -88,7 +88,7 @@ async function submitSignIn() {
               :disabled="submitting"
               :aria-invalid="Boolean(errorMessage) || undefined"
               :aria-describedby="errorMessage ? 'login-error' : undefined"
-              class="w-full px-3 pr-9 py-2 rounded-lg bg-white border border-neutral-300 text-xs text-neutral-900 focus:outline-none focus:border-neutral-900 focus:ring-1 focus:ring-neutral-900 disabled:bg-neutral-50 disabled:cursor-not-allowed"
+              class="w-full ps-3 pe-9 py-2 rounded-lg bg-white border border-neutral-300 text-xs text-neutral-900 focus:outline-none focus:border-neutral-900 focus:ring-1 focus:ring-neutral-900 disabled:bg-neutral-50 disabled:cursor-not-allowed"
               @input="clearError"
             />
             <button
@@ -96,7 +96,7 @@ async function submitSignIn() {
               :disabled="submitting"
               :aria-pressed="showPassword"
               :aria-label="showPassword ? 'Hide password' : 'Show password'"
-              class="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded-md text-neutral-500 hover:text-neutral-900 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+              class="absolute end-2 top-1/2 -translate-y-1/2 p-1 rounded-md text-neutral-500 hover:text-neutral-900 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
               @click="showPassword = !showPassword"
             >
               <Icon
