@@ -25,6 +25,7 @@ class RideFlowCubit({
   String? _activePassengerName;
   bool _isActionInFlight = false;
   String? _lastActionFailureMessage;
+  bool _lastActionFoundTripEnded = false;
   int _actionGeneration = 0;
   Future<void>? _rideStatusSync;
   Timer? _rideStatusSyncTimer;
@@ -39,6 +40,7 @@ class RideFlowCubit({
       super(const RideFlowInitial());
 
   String? get lastActionFailureMessage => _lastActionFailureMessage;
+  bool get lastActionFoundTripEnded => _lastActionFoundTripEnded;
 
   String? get activeRideId => _activeRideId;
   String? get activePassengerId => _activePassengerId;
@@ -349,7 +351,7 @@ class RideFlowCubit({
       return;
     }
     final tripBeforeAction = state;
-    _lastActionFailureMessage = null;
+    _clearLastFailure();
     final actionGeneration = ++_actionGeneration;
     _isActionInFlight = true;
     _waitTracker.clear();
@@ -398,7 +400,7 @@ class RideFlowCubit({
     final rideId = _activeRideId;
     if (_isActionInFlight || rideId == null) return false;
     final tripBeforeAction = state;
-    _lastActionFailureMessage = null;
+    _clearLastFailure();
     final actionGeneration = ++_actionGeneration;
     _isActionInFlight = true;
     try {
@@ -502,7 +504,7 @@ class RideFlowCubit({
     double? passengerLongitude,
   }) async {
     if (_isActionInFlight) return false;
-    _lastActionFailureMessage = null;
+    _clearLastFailure();
     final activeRideId = _activeRideId;
     if (activeRideId == null || activeRideId.isEmpty) {
       emit(const RideFlowError('This trip is no longer active.'));
@@ -664,6 +666,7 @@ class RideFlowCubit({
             _rememberPassenger(authoritative);
             return authoritative;
           }
+          _lastActionFoundTripEnded = failure is TripEndedFailure;
           emit(RideFlowError(failure.message));
           return null;
       }
@@ -681,7 +684,7 @@ class RideFlowCubit({
   }) async {
     if (_isActionInFlight) return null;
     final tripBeforeAction = state;
-    _lastActionFailureMessage = null;
+    _clearLastFailure();
     final actionGeneration = ++_actionGeneration;
     _isActionInFlight = true;
     _waitTracker.cancelTimer();
@@ -720,6 +723,11 @@ class RideFlowCubit({
     emit(const RideFlowInitial());
   }
 
+  void _clearLastFailure() {
+    _lastActionFailureMessage = null;
+    _lastActionFoundTripEnded = false;
+  }
+
   void _clearLocalRideState({bool clearLastFailure = false}) {
     _waitTracker.clear();
     _stopRideStatusSyncTimer();
@@ -729,7 +737,7 @@ class RideFlowCubit({
     _activePassengerName = null;
     _passengerContact = null;
     if (clearLastFailure) {
-      _lastActionFailureMessage = null;
+      _clearLastFailure();
     }
   }
 

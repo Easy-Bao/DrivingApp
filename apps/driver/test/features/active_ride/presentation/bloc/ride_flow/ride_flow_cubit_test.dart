@@ -291,9 +291,36 @@ void main() {
       expect(cubit.state, snapshot);
       expect(cubit.lastActionFailureMessage, isNotEmpty);
       expect(cubit.activeRideId, 'test-ride-id');
+      expect(cubit.lastActionFoundTripEnded, isFalse);
       await cubit.close();
     },
   );
+
+  test('knows a completion failed because the trip already ended', () async {
+    when(
+      () => mockRideRepository.completeRide(
+        rideId: any(named: 'rideId'),
+        latitude: any(named: 'latitude'),
+        longitude: any(named: 'longitude'),
+      ),
+    ).thenAnswer((_) async => const Err(TripEndedFailure()));
+    when(() => mockRideRepository.fetchRide('test-ride-id')).thenAnswer(
+      (_) async => const Err(NetworkFailure('Connection interrupted')),
+    );
+    final cubit = _makeCubit(mockRideRepository, mockSessionService);
+    await cubit.resumeRide(
+      rideId: 'test-ride-id',
+      status: 'in_transit',
+      passengerName: 'Passenger',
+      destinationLatitude: 7.82,
+      destinationLongitude: 123.43,
+    );
+
+    await cubit.completeRide(driverLatitude: 7.81, driverLongitude: 123.42);
+
+    expect(cubit.lastActionFoundTripEnded, isTrue);
+    await cubit.close();
+  });
 
   group('RideFlowCubit — startRide()', () {
     final observedAt = DateTime.utc(2026, 10, 11, 10);

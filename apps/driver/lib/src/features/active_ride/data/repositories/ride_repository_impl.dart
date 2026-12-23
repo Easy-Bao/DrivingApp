@@ -443,10 +443,7 @@ Failure _mapFailure(Object error, {required _RideOperation operation}) {
       return const AuthFailure('Your driver session has ended. Sign in again.');
     }
     if (operation == _RideOperation.completeTrip && statusCode == 409) {
-      return const ServerFailure.withStatusCode(
-        'This trip is no longer active. Refresh your ride and try again.',
-        409,
-      );
+      return const TripEndedFailure();
     }
     if (operation == _RideOperation.completeTrip && statusCode == 503) {
       return const ServerFailure.withStatusCode(

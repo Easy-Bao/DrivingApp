@@ -479,15 +479,15 @@ class _DriverTripPageState extends State<DriverTripPage> {
       } else {
         return;
       }
-      final failureMsg =
-          _rideCubit.lastActionFailureMessage ??
-          _rideCubit.state.failureMessage;
-      if (failureMsg != null &&
-          (failureMsg.toLowerCase().contains('completed') ||
-              failureMsg.toLowerCase().contains('no longer active'))) {
+      if (_rideCubit.lastActionFoundTripEnded ||
+          _rideCubit.state is RideFlowTerminal ||
+          _rideCubit.activeRideId == null) {
         await _finishTrip();
         return;
       }
+      final failureMsg =
+          _rideCubit.lastActionFailureMessage ??
+          _rideCubit.state.failureMessage;
       _showError(
         failureMsg ?? 'The trip could not be updated. Please try again.',
       );
