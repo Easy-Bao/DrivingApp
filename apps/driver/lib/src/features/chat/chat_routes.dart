@@ -17,6 +17,17 @@ abstract final class ChatRoutes {
 
 List<RouteBase> get chatRoutes => $appRoutes;
 
+extension ChatRouterState on GoRouter {
+  bool isChatOpen(String roomId) {
+    if (routerDelegate.currentConfiguration.isEmpty) return false;
+    final current = state;
+    final extra = current.extra;
+    return current.uri.path == ChatRoutes.fullChatPath &&
+        extra is DriverChatRouteExtra &&
+        extra.roomId.trim() == roomId.trim();
+  }
+}
+
 final class DriverChatRouteExtra {
   const DriverChatRouteExtra({
     required this.roomId,

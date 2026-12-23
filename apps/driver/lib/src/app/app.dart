@@ -93,11 +93,7 @@ class _AppState extends State<App> with WidgetsBindingObserver {
 
   bool _showsWhileOpen(Map<String, String> data) {
     if (data['type'] != 'chat') return true;
-    final current = _router.routerDelegate.currentConfiguration;
-    final extra = current.extra;
-    return current.uri.path != ChatRoutes.fullChatPath ||
-        extra is! DriverChatRouteExtra ||
-        extra.roomId != data['room_id'];
+    return !_router.isChatOpen(data['room_id'] ?? '');
   }
 
   void _openPush(Map<String, String> data) {
@@ -111,6 +107,7 @@ class _AppState extends State<App> with WidgetsBindingObserver {
     final roomId = data['room_id']?.trim() ?? '';
     switch (data['type']) {
       case 'chat' when roomId.isNotEmpty:
+        if (_router.isChatOpen(roomId)) return;
         final route = DriverChatRoute(
           $extra: DriverChatRouteExtra(roomId: roomId, userId: driverId),
         );

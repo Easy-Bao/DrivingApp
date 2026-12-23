@@ -90,4 +90,44 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets('knows which chat is open on top of another page', (
+    tester,
+  ) async {
+    final router = GoRouter(
+      initialLocation: '/trip',
+      routes: [
+        for (final path in ['/trip', '/help', ChatRoutes.fullChatPath])
+          GoRoute(path: path, builder: (_, _) => Text(path)),
+      ],
+    );
+    addTearDown(router.dispose);
+    expect(router.isChatOpen('room-1'), isFalse);
+
+    await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+    await tester.pumpAndSettle();
+    expect(router.isChatOpen('room-1'), isFalse);
+
+    unawaited(
+      router.push<void>(
+        ChatRoutes.fullChatPath,
+        extra: const DriverChatRouteExtra(roomId: 'room-1', userId: '3'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(router.isChatOpen('room-1'), isTrue);
+    expect(router.isChatOpen('room-2'), isFalse);
+
+    unawaited(router.push<void>('/help'));
+    await tester.pumpAndSettle();
+    expect(router.isChatOpen('room-1'), isFalse);
+
+    router.pop();
+    await tester.pumpAndSettle();
+    expect(router.isChatOpen('room-1'), isTrue);
+
+    router.pop();
+    await tester.pumpAndSettle();
+    expect(router.isChatOpen('room-1'), isFalse);
+  });
 }

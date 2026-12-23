@@ -220,11 +220,7 @@ class _AppState extends State<App> with WidgetsBindingObserver {
   bool _showsWhileOpen(Map<String, String> data) {
     if (_sessionBloc.state is! AuthenticatedSession) return false;
     if (data['type'] != 'chat') return true;
-    final current = _router.routerDelegate.currentConfiguration;
-    final extra = current.extra;
-    return current.uri.path != ChatRoutes.fullDriverChatPath ||
-        extra is! DriverChatRouteExtra ||
-        extra.roomId != data['room_id'];
+    return !_router.isChatOpen(data['room_id'] ?? '');
   }
 
   void _syncPush(SessionState state) {
@@ -249,6 +245,7 @@ class _AppState extends State<App> with WidgetsBindingObserver {
     final roomId = data['room_id']?.trim() ?? '';
     switch (data['type']) {
       case 'chat' when roomId.isNotEmpty:
+        if (_router.isChatOpen(roomId)) return;
         final route = DriverChatRoute(
           $extra: DriverChatRouteExtra(
             roomId: roomId,
