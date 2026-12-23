@@ -319,8 +319,8 @@ class _SignUpFormState extends State<_SignUpForm> {
     _field(
       field: _Field.name,
       label: 'Full name',
-      hint: 'Juan Dela Cruz',
-      helper: 'Match the name on your driver’s license.',
+      hint: 'Juan D. Cruz',
+      helper: 'Include your middle initial, as shown on your driver’s license.',
       enabled: enabled,
       keyboardType: TextInputType.name,
       autofillHints: const [AutofillHints.name],

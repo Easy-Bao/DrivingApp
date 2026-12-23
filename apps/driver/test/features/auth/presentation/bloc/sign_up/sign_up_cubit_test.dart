@@ -17,7 +17,7 @@ void main() {
     SignUpCubit cubit, {
     String email = 'Driver@Example.com',
   }) => cubit.submit(
-    name: ' Test Driver ',
+    name: ' Test D. Driver ',
     email: email,
     phone: '+639171234567',
     password: 'secret-password',
@@ -38,7 +38,7 @@ void main() {
   test('normalizes details before registering', () async {
     const credentials = AuthCredentials(
       driverId: '42',
-      driverName: 'Test Driver',
+      driverName: 'Test D. Driver',
       driverEmail: 'driver@example.com',
       vehicleType: 'Tricycle',
       plateNumber: 'ABC 123',
@@ -62,7 +62,7 @@ void main() {
     expect(cubit.state, const SignUpSuccess(credentials));
     verify(
       () => repository.register(
-        name: 'Test Driver',
+        name: 'Test D. Driver',
         email: 'driver@example.com',
         phone: '+639171234567',
         password: 'secret-password',
@@ -112,7 +112,7 @@ void main() {
     addTearDown(cubit.close);
 
     await cubit.submit(
-      name: 'Test Driver',
+      name: 'Test D. Driver',
       email: 'driver@example.com',
       phone: '09171234567',
       password: 'secret-password',
@@ -122,7 +122,7 @@ void main() {
 
     verify(
       () => repository.register(
-        name: 'Test Driver',
+        name: 'Test D. Driver',
         email: 'driver@example.com',
         phone: '+639171234567',
         password: 'secret-password',
@@ -137,7 +137,7 @@ void main() {
     addTearDown(cubit.close);
 
     await cubit.submit(
-      name: 'Test Driver',
+      name: 'Test D. Driver',
       email: 'driver@example.com',
       phone: '09171234567',
       password: 'a' * 73,

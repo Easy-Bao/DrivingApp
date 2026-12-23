@@ -14,24 +14,24 @@ final class const AuthFormValidator() {
   static final RegExp _emailPattern = RegExp(
     r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$',
   );
-  static final RegExp _namePattern = RegExp(
-    r"^[\p{L}\p{M} .,'’-]+$",
+
+  /// Accepts one or more first names, a single middle initial with a period,
+  /// and one or more last names.
+  static final RegExp _fullNamePattern = RegExp(
+    r"^(?:\p{L}[\p{L}\p{M}'’-]+\.? )+\p{L}\p{M}*\.(?: \p{L}[\p{L}\p{M}'’-]+\.?)+$",
     unicode: true,
   );
-  static final RegExp _letterPattern = RegExp(r'\p{L}', unicode: true);
   static final RegExp _verificationCodePattern = RegExp(r'^\d{6}$');
 
   String? name(String value) {
-    final normalized = value.trim();
+    final normalized = value.trim().replaceAll(RegExp(r'\s+'), ' ');
     if (normalized.isEmpty) return 'Enter your full name.';
     if (normalized.runes.length > maximumNameLength) {
       return 'Keep your name to $maximumNameLength characters or fewer.';
     }
-    if (!_namePattern.hasMatch(normalized) ||
-        _letterPattern.allMatches(normalized).length < 2) {
-      return 'Enter your name as shown on your license.';
-    }
-    return null;
+    return _fullNamePattern.hasMatch(normalized)
+        ? null
+        : 'Use your first name, middle initial and last name, like Juan D. Cruz.';
   }
 
   String? email(String value) {

@@ -579,7 +579,7 @@ func driverInput(email string) authapp.RegisterInput {
 	return authapp.RegisterInput{
 		Email:       email,
 		Phone:       "+639171234521",
-		Name:        "Driver",
+		Name:        "Juan D. Driver",
 		Password:    "secret-8",
 		VehicleType: "Tricycle",
 		PlateNumber: "ABC 123",

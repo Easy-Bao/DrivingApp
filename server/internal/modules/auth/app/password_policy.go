@@ -1,8 +1,10 @@
 package app
 
 import (
+	"slices"
 	"strings"
 	"unicode"
+	"unicode/utf8"
 )
 
 const (
@@ -69,7 +71,11 @@ func isKeyboardRun(value string) bool {
 
 func personalParts(value string) []string {
 	normalized := strings.ToLower(strings.TrimSpace(value))
-	candidates := append(strings.Fields(normalized), normalized)
+	words := strings.Fields(normalized)
+	withoutInitials := slices.DeleteFunc(slices.Clone(words), func(word string) bool {
+		return utf8.RuneCountInString(compactText(word)) <= 1
+	})
+	candidates := append(words, normalized, strings.Join(withoutInitials, ""))
 	if localPart, _, isEmail := strings.Cut(normalized, "@"); isEmail {
 		candidates = append(candidates, localPart)
 	}

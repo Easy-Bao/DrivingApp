@@ -60,9 +60,11 @@ Iterable<String> _personalParts(String value) {
   final national = normalized.startsWith('+63')
       ? normalized.substring(3)
       : null;
+  final words = normalized.split(_whitespace);
   return [
-    ...normalized.split(_whitespace),
+    ...words,
     normalized,
+    words.where((word) => _compact(word).length > 1).join(),
     if (at >= 0) normalized.substring(0, at),
     if (national != null) ...[national, '0$national'],
   ].map(_compact).where((part) => part.length >= _minimumPersonalLength);

@@ -34,7 +34,7 @@ Future<void> _fillAbout(
   WidgetTester tester, {
   String phone = '09171234567',
 }) async {
-  await tester.enterText(_field('name'), 'Juan Driver');
+  await tester.enterText(_field('name'), 'Juan D. Driver');
   await tester.enterText(_field('phone'), phone);
   await _submit(tester);
 }
@@ -65,7 +65,7 @@ void main() {
 
   void registerFailsWith(String message) => when(
     () => repository.register(
-      name: 'Juan Driver',
+      name: 'Juan D. Driver',
       email: 'juan@example.com',
       phone: '+639171234567',
       password: 'secret-password',
@@ -140,7 +140,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.bySemanticsLabel('Step 1 of 3: About you'), findsOneWidget);
-    expect(find.text('Juan Driver'), findsOneWidget);
+    expect(find.text('Juan D. Driver'), findsOneWidget);
     await _submit(tester);
     expect(
       tester.widget<TextField>(_field('password')).controller!.text,
@@ -208,7 +208,9 @@ void main() {
     await pumpPage(tester);
     expect(find.textContaining('100 welcome credits'), findsOneWidget);
     expect(
-      find.text('Match the name on your driver’s license.'),
+      find.text(
+        'Include your middle initial, as shown on your driver’s license.',
+      ),
       findsOneWidget,
     );
     expect(_field('sign-in'), findsOneWidget);
@@ -247,7 +249,7 @@ void main() {
     when(
       () => repository.signInWithGoogle(
         idToken: 'id-token',
-        name: 'Juan Driver',
+        name: 'Juan D. Driver',
         phone: '+639171234567',
         vehicleType: 'Bao Bao',
         plateNumber: 'ABC 123',
@@ -266,7 +268,7 @@ void main() {
           googleDraft: const GoogleSignUpDraft(
             idToken: 'id-token',
             email: 'juan@example.com',
-            name: 'Juan Driver',
+            name: 'Juan D. Driver',
           ),
         ),
       ),

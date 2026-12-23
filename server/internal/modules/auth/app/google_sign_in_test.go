@@ -126,13 +126,13 @@ func TestGoogleSignInCreatesPassengerWithoutPassword(t *testing.T) {
 func TestGoogleSignInCreatesUnverifiedDriverWithVehicle(t *testing.T) {
 	repository := &googleUserRepository{}
 	_, err := newGoogleService(repository, verifiedIdentity()).SignIn(context.Background(), authapp.GoogleSignInInput{
-		IDToken: "token", Role: domain.Driver, Name: "Juan", Phone: "+639171234567", VehicleType: "Tricycle", PlateNumber: "ABC 123",
+		IDToken: "token", Role: domain.Driver, Name: "Juan D. Cruz", Phone: "+639171234567", VehicleType: "Tricycle", PlateNumber: "ABC 123",
 	})
 	if err != nil {
 		t.Fatalf("SignIn() error = %v", err)
 	}
 	created := repository.created
-	if created.IsVerified || created.Name != "Juan" || created.VehicleType != "Tricycle" || created.PlateNumber != "ABC 123" {
+	if created.IsVerified || created.Name != "Juan D. Cruz" || created.VehicleType != "Tricycle" || created.PlateNumber != "ABC 123" {
 		t.Fatalf("created = %+v", created)
 	}
 }

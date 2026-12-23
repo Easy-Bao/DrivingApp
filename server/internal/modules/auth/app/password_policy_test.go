@@ -23,3 +23,11 @@ func TestGuessablePasswords(t *testing.T) {
 		}
 	}
 }
+
+func TestGuessablePasswordsIgnoreAMiddleInitial(t *testing.T) {
+	t.Parallel()
+
+	if !isGuessablePassword("juancruz1", "Juan D. Cruz") {
+		t.Error("a name without its middle initial was accepted as a password")
+	}
+}
