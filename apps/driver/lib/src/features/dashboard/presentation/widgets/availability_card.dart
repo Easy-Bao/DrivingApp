@@ -169,7 +169,7 @@ class const _StatusTitle({required this.isOnline, required this.pulse})
                 height: 10,
                 decoration: BoxDecoration(
                   color: isOnline
-                      ? AppPalette.amber
+                      ? context.semanticColors.online
                       : context.semanticColors.offline,
                   shape: BoxShape.circle,
                 ),

@@ -48,8 +48,8 @@ class const AccountProfileHeader({
                       key: const ValueKey<String>('driver-profile-avatar'),
                       size: 56,
                       child: Container(
-                        decoration: const BoxDecoration(
-                          color: AppPalette.amber,
+                        decoration: BoxDecoration(
+                          color: context.colorScheme.primary,
                           shape: BoxShape.circle,
                         ),
                         alignment: Alignment.center,
@@ -59,7 +59,7 @@ class const AccountProfileHeader({
                           child: Text(
                             account.initials.isEmpty ? 'D' : account.initials,
                             style: textStyles.titleLarge?.copyWith(
-                              color: AppPalette.obsidian,
+                              color: context.colorScheme.onPrimary,
                               letterSpacing: -0.3,
                             ),
                           ),

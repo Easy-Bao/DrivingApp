@@ -167,7 +167,7 @@ final class AppDependencies {
     messaging: _pushMessaging,
     notifications: PluginLocalNotifications(
       androidIcon: '@drawable/ic_notification',
-      accentColor: AppPalette.amber,
+      accentColor: AppPalette.obsidian,
     ),
   );
 

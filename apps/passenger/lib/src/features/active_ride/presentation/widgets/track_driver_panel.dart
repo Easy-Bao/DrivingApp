@@ -347,7 +347,7 @@ class const _EtaBadge(this.label) extends StatelessWidget {
   Widget build(BuildContext context) {
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: AppPalette.amber,
+        color: context.colorScheme.primary,
         borderRadius: BorderRadius.circular(AppRadius.md),
       ),
       child: Padding(
@@ -359,7 +359,7 @@ class const _EtaBadge(this.label) extends StatelessWidget {
           label,
           key: const ValueKey('live-trip-eta'),
           style: context.textStyles.titleLarge?.tabular.copyWith(
-            color: AppPalette.obsidian,
+            color: context.colorScheme.onPrimary,
           ),
         ),
       ),

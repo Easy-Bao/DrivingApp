@@ -28,7 +28,7 @@ class DashboardAppBar extends StatelessWidget implements PreferredSizeWidget {
           const SizedBox(width: AppSpacing.sm),
           DecoratedBox(
             decoration: BoxDecoration(
-              color: AppPalette.amber,
+              color: context.colorScheme.surfaceContainerHighest,
               borderRadius: BorderRadius.circular(AppRadius.sm),
             ),
             child: Padding(
@@ -39,7 +39,7 @@ class DashboardAppBar extends StatelessWidget implements PreferredSizeWidget {
               child: Text(
                 'Driver',
                 style: context.textStyles.labelMedium?.copyWith(
-                  color: AppPalette.obsidian,
+                  color: context.colorScheme.onSurface,
                 ),
               ),
             ),
