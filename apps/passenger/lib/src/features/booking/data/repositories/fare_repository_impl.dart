@@ -47,7 +47,7 @@ final class FareRepositoryImpl({required this._remoteDataSource})
         mapBookingFailure(
           error,
           permissionMessage: 'Fare calculation is unavailable.',
-          timeoutMessage: 'Fare request timed out.',
+          timeoutMessage: 'This is taking too long. Try again.',
           networkMessage: 'Unable to calculate fare. Check your connection.',
           serverMessage: 'Fare calculation is unavailable.',
           validationFailure: const RouteCalculationFailure(),

@@ -80,7 +80,7 @@ final class InboxRepositoryImpl({required this.remoteDataSource})
       return Err(
         FailureMapper.fromException(
           error,
-          serverMessage: 'Notifications are temporarily unavailable.',
+          serverMessage: 'Unable to load notifications. Try again.',
         ),
       );
     }

@@ -137,7 +137,7 @@ class RideDetailsCubit extends Cubit<RideDetailsState> {
               ? ErrorHandler.getErrorMessage(
                   firstFailure ??
                       const ServerFailure(
-                        'Ride details are temporarily unavailable.',
+                        'Unable to load ride details. Try again.',
                       ),
                 )
               : null,

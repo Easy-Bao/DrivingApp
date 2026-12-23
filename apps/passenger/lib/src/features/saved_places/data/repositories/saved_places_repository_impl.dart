@@ -80,7 +80,7 @@ final class SavedPlacesRepositoryImpl implements SavedPlacesRepository {
     try {
       await _writeRaw(passengerId, places);
     } catch (_) {
-      throw const CacheFailure('Failed to write saved places to storage.');
+      throw const CacheFailure('Unable to save this place. Try again.');
     }
   }
 

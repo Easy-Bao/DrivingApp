@@ -38,26 +38,22 @@ final class RideHistoryRepositoryImpl({required this._remoteDataSource})
     if (error is DioException) {
       final statusCode = error.response?.statusCode;
       if (statusCode == 401) {
-        return const AuthFailure(
-          'Your session has ended. Sign in again to view activity.',
-        );
+        return const AuthFailure('Your session has expired. Sign in again.');
       }
       if (statusCode == 403) {
         return const ServerFailure.withStatusCode(
-          'You do not have permission to view this activity.',
+          'This is not available for your account.',
           403,
         );
       }
     }
     if (error is ServerException) {
       if (error.statusCode == 401) {
-        return const AuthFailure(
-          'Session expired or unauthorized. Please sign in again.',
-        );
+        return const AuthFailure('Your session has expired. Sign in again.');
       }
       if (error.statusCode == 403) {
         return const ServerFailure.withStatusCode(
-          'You do not have permission to view this activity.',
+          'This is not available for your account.',
           403,
         );
       }
@@ -65,7 +61,7 @@ final class RideHistoryRepositoryImpl({required this._remoteDataSource})
     return FailureMapper.fromException(
       error,
       serverMessage: 'Unable to load activity. Try again.',
-      cacheMessage: 'Unable to read saved activity data.',
+      cacheMessage: 'Unable to load activity. Try again.',
     );
   }
 

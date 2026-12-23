@@ -156,7 +156,7 @@ extension _BookingBlocSessionCreation on BookingBloc {
       ).copyWith(idempotencyKey: pending.idempotencyKey);
       if (!storedRequest.isValid || storedRequest.customFareAmount <= 0) {
         throw const ValidationFailure(
-          'The saved ride request is incomplete. Please start a new request.',
+          'Unable to load your request. Book again.',
         );
       }
 

@@ -1478,7 +1478,9 @@ void main() {
             .thenAnswer((_) async {
               createCalls++;
               if (createCalls == 1) {
-                return const Err(ServerFailure('Booking request timed out.'));
+                return const Err(
+                  ServerFailure('This is taking too long. Try again.'),
+                );
               }
               return const Ok(
                 BidSessionSnapshot(

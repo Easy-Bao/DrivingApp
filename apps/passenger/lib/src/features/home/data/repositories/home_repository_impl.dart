@@ -81,26 +81,22 @@ final class HomeRepositoryImpl({required this._homeRemoteDataSource})
     if (error is DioException) {
       final statusCode = error.response?.statusCode;
       if (statusCode == 401) {
-        return const AuthFailure(
-          'Session expired or unauthorized. Please sign in again.',
-        );
+        return const AuthFailure('Your session has expired. Sign in again.');
       }
       if (statusCode == 403) {
         return const ServerFailure.withStatusCode(
-          'You do not have permission to view home data.',
+          'This is not available for your account.',
           403,
         );
       }
     }
     if (error is ServerException) {
       if (error.statusCode == 401) {
-        return const AuthFailure(
-          'Session expired or unauthorized. Please sign in again.',
-        );
+        return const AuthFailure('Your session has expired. Sign in again.');
       }
       if (error.statusCode == 403) {
         return const ServerFailure.withStatusCode(
-          'You do not have permission to view home data.',
+          'This is not available for your account.',
           403,
         );
       }
@@ -108,7 +104,7 @@ final class HomeRepositoryImpl({required this._homeRemoteDataSource})
     return FailureMapper.fromException(
       error,
       serverMessage: 'Unable to load home. Try again.',
-      validationMessage: 'Invalid home data request.',
+      validationMessage: 'Unable to load home. Try again.',
     );
   }
 }

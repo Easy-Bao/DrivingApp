@@ -368,7 +368,7 @@ extension _BookingBlocBidSession on BookingBloc {
     final sessionId = _activeBidSessionId;
     if (sessionId == null || sessionId.isEmpty) {
       _isAutoAcceptingOffer = false;
-      emit(const BookingFailure('Booking session is no longer available.'));
+      emit(const BookingFailure('This request is no longer available.'));
       return;
     }
 

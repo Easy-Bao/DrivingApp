@@ -32,9 +32,7 @@ Failure mapBookingFailure(
   if (error is DioException) {
     final statusCode = error.response?.statusCode;
     if (handleAuth && statusCode == 401) {
-      return const AuthFailure(
-        'Your passenger session has ended. Sign in again.',
-      );
+      return const AuthFailure('Your session has expired. Sign in again.');
     }
     if (statusCode == 403) {
       return ServerFailure.withStatusCode(permissionMessage, 403);
@@ -57,9 +55,7 @@ Failure mapBookingFailure(
   }
   if (error is ServerException) {
     if (handleAuth && error.statusCode == 401) {
-      return const AuthFailure(
-        'Your passenger session has ended. Sign in again.',
-      );
+      return const AuthFailure('Your session has expired. Sign in again.');
     }
     if (error.statusCode == 403) {
       return ServerFailure.withStatusCode(permissionMessage, 403);

@@ -28,7 +28,7 @@ extension DriverProfileRepositoryResultApi on DriverProfileRepository {
   ) {
     return captureResult(
       () => fetchStats(driverId),
-      message: 'Driver statistics are temporarily unavailable.',
+      message: 'Unable to load driver details. Try again.',
     );
   }
 
@@ -40,7 +40,7 @@ extension DriverProfileRepositoryResultApi on DriverProfileRepository {
   }) {
     return captureResult(
       () => fetchReviews(driverId, page: page, limit: limit, cursor: cursor),
-      message: 'Driver reviews are temporarily unavailable.',
+      message: 'Unable to load reviews. Try again.',
     );
   }
 
@@ -49,7 +49,7 @@ extension DriverProfileRepositoryResultApi on DriverProfileRepository {
   ) {
     return captureResult(
       () => fetchMyRideReview(rideId),
-      message: 'Your ride rating is temporarily unavailable.',
+      message: 'Unable to load your rating. Try again.',
     );
   }
 

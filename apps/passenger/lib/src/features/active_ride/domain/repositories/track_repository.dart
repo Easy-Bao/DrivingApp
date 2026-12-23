@@ -67,14 +67,14 @@ extension TrackRepositoryResultAdapters on TrackRepository {
   Future<Result<RideSnapshot, DomainFailure>> fetchRideResult(String rideId) =>
       captureResult(
         () => fetchRide(rideId),
-        message: 'Ride details are temporarily unavailable.',
+        message: 'Unable to load ride details. Try again.',
       );
 
   Future<Result<RideCounterparty, DomainFailure>> fetchCounterpartyResult(
     String rideId,
   ) => captureResult(
     () => fetchCounterparty(rideId),
-    message: 'Driver contact details are temporarily unavailable.',
+    message: 'Unable to load driver details. Try again.',
   );
 
   Future<Result<DriverLocation, DomainFailure>> fetchDriverLocationResult(

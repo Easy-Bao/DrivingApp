@@ -40,9 +40,7 @@ final class SessionRepositoryImpl implements SessionRepository {
         ),
       );
     } catch (_) {
-      return const Err(
-        CacheFailure('Unable to restore the passenger session.'),
-      );
+      return const Err(CacheFailure('Sign in again to continue.'));
     }
   }
 
@@ -84,7 +82,7 @@ final class SessionRepositoryImpl implements SessionRepository {
       ]);
       return const Ok(Session.guest());
     } catch (_) {
-      return const Err(CacheFailure('Unable to clear the passenger session.'));
+      return const Err(CacheFailure('Unable to log out. Try again.'));
     }
   }
 }

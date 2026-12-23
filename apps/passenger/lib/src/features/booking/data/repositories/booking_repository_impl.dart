@@ -31,7 +31,7 @@ final class BookingRepositoryImpl implements BookingRepository {
       final sessionId = session.id;
       if (sessionId.isEmpty) {
         return const Err(
-          ServerFailure('The booking response has no session ID.'),
+          ServerFailure('Unable to request this ride. Try again.'),
         );
       }
       return Ok(session);
@@ -122,13 +122,13 @@ final class BookingRepositoryImpl implements BookingRepository {
 
 Failure _mapFailure(Object error) => mapBookingFailure(
   error,
-  permissionMessage: 'You do not have permission to manage this booking.',
-  timeoutMessage: 'Booking request timed out.',
+  permissionMessage: 'This is not available for your account.',
+  timeoutMessage: 'This is taking too long. Try again.',
   networkMessage: 'Unable to load booking. Check your connection.',
   serverMessage: 'Booking is unavailable. Try again shortly.',
   validationFailure: const ValidationFailure(
     'Unable to request this ride. Try again.',
   ),
-  conflictMessage: 'The request is already being processed. Please retry.',
-  parsingMessage: 'The booking response is invalid.',
+  conflictMessage: 'Your request is still being sent. Try again in a moment.',
+  parsingMessage: 'Something went wrong. Try again.',
 );

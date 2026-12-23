@@ -41,7 +41,7 @@ class SessionBloc({required this._sessionRepository})
     _sessionOperation++;
     final passengerId = event.passengerId.trim();
     if (passengerId.isEmpty) {
-      emit(const SessionFailure('Passenger session is unavailable.'));
+      emit(const SessionFailure('Sign in again to continue.'));
       return;
     }
     emit(

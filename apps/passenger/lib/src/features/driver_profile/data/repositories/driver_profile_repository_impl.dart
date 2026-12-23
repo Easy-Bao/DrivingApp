@@ -120,13 +120,11 @@ Failure _mapFailure(Object error) {
   if (error is DioException) {
     final statusCode = error.response?.statusCode;
     if (statusCode == 401) {
-      return const AuthFailure(
-        'Your passenger session has ended. Sign in again.',
-      );
+      return const AuthFailure('Your session has expired. Sign in again.');
     }
     if (statusCode == 403) {
       return const ServerFailure.withStatusCode(
-        'You do not have permission to access driver profiles.',
+        'This is not available for your account.',
         403,
       );
     }
@@ -135,22 +133,22 @@ Failure _mapFailure(Object error) {
     }
     if (statusCode == null) {
       return const NetworkFailure(
-        'Unable to load driver profiles. Check your connection.',
+        'Unable to load driver details. Check your connection.',
       );
     }
     return ServerFailure.withStatusCode(
-      'Driver profiles are temporarily unavailable.',
+      'Unable to load driver details. Try again.',
       statusCode,
     );
   }
   if (error is ServerException) {
     return FailureMapper.fromException(
       error,
-      serverMessage: 'Driver profiles are temporarily unavailable.',
+      serverMessage: 'Unable to load driver details. Try again.',
     );
   }
   if (error is FormatException || error is DataParsingException) {
     return const ValidationFailure('Unable to load driver details. Try again.');
   }
-  return const ServerFailure('Driver profiles are temporarily unavailable.');
+  return const ServerFailure('Unable to load driver details. Try again.');
 }

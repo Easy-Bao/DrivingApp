@@ -214,13 +214,11 @@ Failure _mapFailure(Object error) {
   if (error is DioException) {
     final statusCode = error.response?.statusCode;
     if (statusCode == 401) {
-      return const AuthFailure(
-        'Your passenger session has ended. Sign in again.',
-      );
+      return const AuthFailure('Your session has expired. Sign in again.');
     }
     if (statusCode == 403) {
       return const ServerFailure.withStatusCode(
-        'You do not have permission to view or update your profile.',
+        'This is not available for your account.',
         403,
       );
     }
@@ -235,7 +233,7 @@ Failure _mapFailure(Object error) {
           error.type == DioExceptionType.sendTimeout ||
           error.type == DioExceptionType.receiveTimeout) {
         return const ServerFailure.withStatusCode(
-          'Profile request timed out.',
+          'This is taking too long. Try again.',
           504,
         );
       }
@@ -244,7 +242,7 @@ Failure _mapFailure(Object error) {
       );
     }
     return ServerFailure.withStatusCode(
-      'Your profile is temporarily unavailable.',
+      'Unable to load your profile. Try again.',
       statusCode,
     );
   }
@@ -253,13 +251,11 @@ Failure _mapFailure(Object error) {
   }
   if (error is ServerException) {
     if (error.statusCode == 401) {
-      return const AuthFailure(
-        'Your passenger session has ended. Sign in again.',
-      );
+      return const AuthFailure('Your session has expired. Sign in again.');
     }
     if (error.statusCode == 403) {
       return const ServerFailure.withStatusCode(
-        'You do not have permission to view or update your profile.',
+        'This is not available for your account.',
         403,
       );
     }
@@ -267,9 +263,9 @@ Failure _mapFailure(Object error) {
       return const ValidationFailure('Check your details and try again.');
     }
     return ServerFailure.withStatusCode(
-      'Your profile is temporarily unavailable.',
+      'Unable to load your profile. Try again.',
       error.statusCode,
     );
   }
-  return const ServerFailure('Your profile is temporarily unavailable.');
+  return const ServerFailure('Unable to load your profile. Try again.');
 }

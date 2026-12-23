@@ -44,7 +44,7 @@ final class TrackRepositoryImpl({required this._remoteDataSource})
       if (data != null) {
         return Ok(RideUpdateDto.fromJson(data).toDomain());
       }
-      return const Err(ServerFailure('No status data returned from server.'));
+      return const Err(ServerFailure('Unable to load your ride. Try again.'));
     } catch (error) {
       return Err(
         FailureMapper.fromException(
@@ -60,7 +60,7 @@ final class TrackRepositoryImpl({required this._remoteDataSource})
     try {
       final data = await _remoteDataSource.fetchRide(rideId);
       if (data == null) {
-        return const Err(ServerFailure('No ride data returned from server.'));
+        return const Err(ServerFailure('Unable to load your ride. Try again.'));
       }
       final ride = RideDto.fromJson(data, fallbackId: rideId).toDomain();
       if (ride.id.isEmpty || ride.status.isEmpty) {
@@ -73,7 +73,7 @@ final class TrackRepositoryImpl({required this._remoteDataSource})
       return Err(
         FailureMapper.fromException(
           error,
-          serverMessage: 'Ride details are temporarily unavailable.',
+          serverMessage: 'Unable to load ride details. Try again.',
         ),
       );
     }
@@ -93,7 +93,7 @@ final class TrackRepositoryImpl({required this._remoteDataSource})
       return Err(
         FailureMapper.fromException(
           error,
-          serverMessage: 'Driver contact details are temporarily unavailable.',
+          serverMessage: 'Unable to load driver details. Try again.',
         ),
       );
     }
@@ -125,7 +125,7 @@ final class TrackRepositoryImpl({required this._remoteDataSource})
         );
       }
       return const Err(
-        ServerFailure('Driver location coordinates unavailable.'),
+        ServerFailure('Driver location unavailable. Try again.'),
       );
     } catch (error) {
       return Err(
@@ -150,9 +150,7 @@ final class TrackRepositoryImpl({required this._remoteDataSource})
       if (success) {
         return const Ok(null);
       }
-      return const Err(
-        ServerFailure('Failed to update ride status on server.'),
-      );
+      return const Err(ServerFailure('Unable to update the ride. Try again.'));
     } catch (error) {
       return Err(
         FailureMapper.fromException(
@@ -251,7 +249,7 @@ final class TrackRepositoryImpl({required this._remoteDataSource})
         FailureMapper.fromException(
           error,
           serverMessage: 'Unable to submit the safety report right now.',
-          validationMessage: 'Choose a valid report category and description.',
+          validationMessage: 'Choose a reason and describe what happened.',
         ),
       );
     }
@@ -323,7 +321,9 @@ final class TrackRepositoryImpl({required this._remoteDataSource})
       );
       return sent
           ? const Ok(null)
-          : const Err(NetworkFailure('Passenger location was not accepted.'));
+          : const Err(
+              NetworkFailure('Unable to share your current trip location.'),
+            );
     } catch (error) {
       return Err(
         FailureMapper.fromException(

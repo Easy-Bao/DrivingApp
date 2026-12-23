@@ -159,7 +159,7 @@ class DestinationMapRoute extends GoRouteData with $DestinationMapRoute {
     final longitude = _finiteOrNull(lng);
     final child = latitude == null || longitude == null
         ? const _BookingUnavailablePage(
-            message: 'Location data is unavailable.',
+            message: 'Unable to load this place. Try again.',
           )
         : DestinationMapPage(
             placeName: title ?? 'Location',
@@ -268,7 +268,7 @@ class RideSelectionRoute extends GoRouteData with $RideSelectionRoute {
     final destination = extra?.destination ?? _destinationFromQuery();
     final child = destination == null
         ? const _BookingUnavailablePage(
-            message: 'Trip route data is unavailable.',
+            message: 'Unable to load your trip. Try again.',
           )
         : BlocProvider<ProfileCubit>.value(
             value: dependencies.profile.profileCubit,
@@ -331,7 +331,7 @@ class FindingDriverRoute extends GoRouteData with $FindingDriverRoute {
     final Widget child;
     if (resolved == null || !resolved.fare.isFinite || resolved.fare <= 0) {
       child = const _BookingUnavailablePage(
-        message: 'Fare and trip data are unavailable.',
+        message: 'Unable to load your fare. Try again.',
       );
     } else {
       child = BlocProvider<LiveMapBloc>(

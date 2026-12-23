@@ -20,8 +20,8 @@ final class DriverRepositoryImpl({
 
   Failure _mapExceptionToFailure(Object error) => mapBookingFailure(
     error,
-    permissionMessage: 'You do not have permission to view nearby drivers.',
-    timeoutMessage: 'Driver availability request timed out.',
+    permissionMessage: 'This is not available for your account.',
+    timeoutMessage: 'This is taking too long. Try again.',
     networkMessage: 'Unable to check nearby drivers. Check your connection.',
     serverMessage: 'Unable to check drivers. Try again.',
     validationFailure: const ValidationFailure(

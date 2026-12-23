@@ -176,12 +176,18 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Location data is unavailable.'), findsOneWidget);
+      expect(
+        find.text('Unable to load this place. Try again.'),
+        findsOneWidget,
+      );
 
       router.go('${BookingRoutes.fullDestinationMapPath}?lat=14&lng=Infinity');
       await tester.pumpAndSettle();
 
-      expect(find.text('Location data is unavailable.'), findsOneWidget);
+      expect(
+        find.text('Unable to load this place. Try again.'),
+        findsOneWidget,
+      );
 
       final destinationMapRoute = bookingRoutes.whereType<GoRoute>().firstWhere(
         (route) => route.name == BookingRoutes.destinationMap,
@@ -261,7 +267,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Trip route data is unavailable.'), findsOneWidget);
+      expect(find.text('Unable to load your trip. Try again.'), findsOneWidget);
 
       RideSelectionPage extractSelectionPage(AppTransitionPage<void> page) {
         final profileProvider = page.child as BlocProvider<ProfileCubit>;

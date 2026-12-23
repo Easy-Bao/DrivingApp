@@ -171,10 +171,7 @@ void main() {
       result.fold((failure) {
         expect(failure, isA<ServerFailure>());
         expect(failure, isNot(isA<AuthFailure>()));
-        expect(
-          failure.message,
-          'You do not have permission to view or update your profile.',
-        );
+        expect(failure.message, 'This is not available for your account.');
         expect((failure as ServerFailure).statusCode, 403);
       }, (_) => fail('Expected a permission failure.'));
     },

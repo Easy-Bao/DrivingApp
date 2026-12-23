@@ -237,11 +237,17 @@ void main() {
     );
 
     expect(cubit.state.isSearching, isFalse);
-    expect(cubit.state.searchError, 'Something went wrong. Try again in a moment.');
+    expect(
+      cubit.state.searchError,
+      'Something went wrong. Try again in a moment.',
+    );
 
     cubit.clearSearch();
     expect(cubit.state.searchError, isNull);
-    expect(cubit.state.nearbyError, 'Something went wrong. Try again in a moment.');
+    expect(
+      cubit.state.nearbyError,
+      'Something went wrong. Try again in a moment.',
+    );
   });
 
   test('performSearch keeps destinations farther than 10 km', () async {

@@ -38,7 +38,7 @@ extension _BookingBlocSessionRecovery on BookingBloc {
       emit(
         BookingSessionRecoveryFailure(
           sessionId: sessionId ?? '',
-          message: 'Your saved request could not be read. Please retry.',
+          message: 'Unable to load your request. Try again.',
         ),
       );
       return;
@@ -114,7 +114,7 @@ extension _BookingBlocSessionRecovery on BookingBloc {
 
       if (!snapshot.isOpen) {
         throw const ValidationFailure(
-          'The saved request has an unknown status. Please retry.',
+          'Unable to load your request. Try again.',
         );
       }
 
@@ -138,7 +138,7 @@ extension _BookingBlocSessionRecovery on BookingBloc {
         await _secureSessionService.deletePendingBidSessionCreation();
       } else if (pendingCreation != null) {
         throw const ValidationFailure(
-          'Another saved request still needs to be recovered. Please retry.',
+          'You have another request open. Try again.',
         );
       }
 
@@ -186,7 +186,7 @@ extension _BookingBlocSessionRecovery on BookingBloc {
       emit(
         BookingSessionRecoveryFailure(
           sessionId: snapshot.id,
-          message: 'The accepted trip is being recovered. Please retry.',
+          message: 'Your trip is still loading. Try again.',
         ),
       );
       return;
@@ -254,9 +254,7 @@ extension _BookingBlocSessionRecovery on BookingBloc {
         durationMinutes <= 0 ||
         pickupName.isEmpty ||
         dropoffName.isEmpty) {
-      throw const ValidationFailure(
-        'The saved request is missing route details. Please retry.',
-      );
+      throw const ValidationFailure('Unable to load your request. Try again.');
     }
 
     final destination = Place(
