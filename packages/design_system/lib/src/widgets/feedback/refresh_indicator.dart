@@ -5,7 +5,7 @@ import 'dart:ui' show lerpDouble;
 import 'package:design_system/src/theme/theme_context.dart';
 import 'package:design_system/src/tokens/motion.dart';
 import 'package:design_system/src/tokens/shadow.dart';
-import 'package:flutter_svg/flutter_svg.dart';
+import 'package:design_system/src/widgets/iconography/app_svg.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Pull to refresh with a bao bao that fills with color from top to bottom.
@@ -374,11 +374,7 @@ class const _RefreshPicture({
     );
   }
 
-  static Widget _picture(String name) => SvgPicture.asset(
-    'assets/refresh/$name.svg',
-    package: 'design_system',
-    excludeFromSemantics: true,
-  );
+  static Widget _picture(String name) => AppSvg('refresh/$name');
 }
 
 class const _FillClipper(this.fraction) extends CustomClipper<Rect> {

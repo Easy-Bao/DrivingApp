@@ -1,4 +1,5 @@
-import 'package:flutter_svg/flutter_svg.dart';
+import 'package:design_system/src/widgets/iconography/app_svg.dart';
+import 'package:flutter_svg/flutter_svg.dart' show PictureInfo, vg;
 import 'package:material_ui/material_ui.dart';
 
 class const AppVehiclePicture._(this._asset, this.width, this._aspectRatio)
@@ -47,21 +48,10 @@ class const AppVehiclePicture._(this._asset, this.width, this._aspectRatio)
   static Future<PictureInfo?> loadMapMarker(String? vehicleType) async {
     final asset = assetName(vehicleType);
     if (asset == null) return null;
-    return vg.loadPicture(
-      SvgAssetLoader(
-        'assets/vehicles/${asset}_marker.svg',
-        packageName: 'design_system',
-      ),
-      null,
-    );
+    return vg.loadPicture(AppSvg.loader('vehicles/${asset}_marker'), null);
   }
 
   @override
-  Widget build(BuildContext context) => SvgPicture.asset(
-    'assets/vehicles/$_asset.svg',
-    package: 'design_system',
-    width: width,
-    height: width / _aspectRatio,
-    excludeFromSemantics: true,
-  );
+  Widget build(BuildContext context) =>
+      AppSvg('vehicles/$_asset', width: width, height: width / _aspectRatio);
 }

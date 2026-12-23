@@ -1,7 +1,6 @@
 import 'dart:io';
 
 import 'package:design_system/design_system.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -22,7 +21,7 @@ void main() {
         host(AppIllustrationPicture(illustration, key: ValueKey(illustration))),
       );
       await tester.pumpAndSettle();
-      expect(find.byType(SvgPicture), findsOneWidget);
+      expect(find.byType(AppSvg), findsOneWidget);
       expect(tester.takeException(), isNull);
     }
   });

@@ -1,7 +1,6 @@
 import 'dart:io';
 
 import 'package:design_system/design_system.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -16,12 +15,9 @@ void main() {
         MaterialApp(home: Center(child: AppVehiclePicture.of(type))),
       );
       await tester.pumpAndSettle();
-      final loader = tester
-          .widget<SvgPicture>(find.byType(SvgPicture))
-          .bytesLoader;
       expect(
-        (loader as SvgAssetLoader).assetName,
-        'assets/vehicles/$asset.svg',
+        tester.widget<AppSvg>(find.byType(AppSvg)).asset,
+        'vehicles/$asset',
       );
       expect(tester.takeException(), isNull);
     }
@@ -38,14 +34,11 @@ void main() {
     ]) {
       await tester.pumpWidget(MaterialApp(home: Center(child: picture)));
       await tester.pumpAndSettle();
-      final loader = tester
-          .widget<SvgPicture>(find.byType(SvgPicture))
-          .bytesLoader;
       expect(
-        (loader as SvgAssetLoader).assetName,
-        'assets/vehicles/$asset.svg',
+        tester.widget<AppSvg>(find.byType(AppSvg)).asset,
+        'vehicles/$asset',
       );
-      expect(tester.getSize(find.byType(SvgPicture)), const Size.square(40));
+      expect(tester.getSize(find.byType(AppSvg)), const Size.square(40));
       expect(tester.takeException(), isNull);
     }
     expect(AppVehiclePicture.cancelled('Sedan'), isNull);

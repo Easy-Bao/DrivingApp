@@ -1,4 +1,4 @@
-import 'package:flutter_svg/flutter_svg.dart';
+import 'package:design_system/src/widgets/iconography/app_svg.dart';
 import 'package:material_ui/material_ui.dart';
 
 class const GoogleLogo({super.key, this.size = 22}) extends StatelessWidget {
@@ -6,12 +6,10 @@ class const GoogleLogo({super.key, this.size = 22}) extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SvgPicture.asset(
-      'assets/logo/google.svg',
-      package: 'design_system',
+    return AppSvg(
+      'logo/google',
       width: size,
       height: size,
-      fit: BoxFit.contain,
       semanticsLabel: 'Google',
       errorBuilder: (context, error, stackTrace) => Icon(
         Icons.g_mobiledata,

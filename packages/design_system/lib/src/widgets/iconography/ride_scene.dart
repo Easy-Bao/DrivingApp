@@ -1,8 +1,8 @@
 import 'dart:async';
 
 import 'package:design_system/src/tokens/motion.dart';
+import 'package:design_system/src/widgets/iconography/app_svg.dart';
 import 'package:design_system/src/widgets/iconography/vehicle_picture.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 
 class AppRideScene extends StatefulWidget {
@@ -168,9 +168,5 @@ class const _ScenePart(this._asset) extends StatelessWidget {
   final String _asset;
 
   @override
-  Widget build(BuildContext context) => SvgPicture.asset(
-    'assets/illustrations/$_asset.svg',
-    package: 'design_system',
-    excludeFromSemantics: true,
-  );
+  Widget build(BuildContext context) => AppSvg('illustrations/$_asset');
 }

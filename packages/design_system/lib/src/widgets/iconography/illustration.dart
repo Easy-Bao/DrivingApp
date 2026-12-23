@@ -1,5 +1,5 @@
+import 'package:design_system/src/widgets/iconography/app_svg.dart';
 import 'package:design_system/src/widgets/motion/pressable.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 
 enum AppIllustration {
@@ -43,11 +43,9 @@ class const AppIllustrationPicture(
             MediaQuery.textScalerOf(context).scale(1) > 1.5);
     return AppEntranceTransition(
       alignment: Alignment.bottomCenter,
-      child: SvgPicture.asset(
-        'assets/illustrations/${illustration._asset}.svg',
-        package: 'design_system',
+      child: AppSvg(
+        'illustrations/${illustration._asset}',
         height: isCompact ? height * _compactScale : height,
-        excludeFromSemantics: true,
       ),
     );
   }
