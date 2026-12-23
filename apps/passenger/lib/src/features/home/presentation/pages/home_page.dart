@@ -156,6 +156,13 @@ class _HomePageState extends State<HomePage> {
         BlocListener<RideHistoryBloc, RideHistoryState>(
           listener: _syncUpcomingRideTracking,
         ),
+        if (_getTrackDriverCubit() case final trackDriverCubit?)
+          BlocListener<TrackDriverCubit, TrackDriverState>(
+            bloc: trackDriverCubit,
+            listenWhen: (previous, current) =>
+                !previous.isTerminal && current.isTerminal,
+            listener: (_, _) => _refreshRecentRideHistory(),
+          ),
       ],
       child: Scaffold(
         backgroundColor: context.canvasColor,
@@ -302,12 +309,21 @@ class _HomePageState extends State<HomePage> {
     unawaited(_homeCubit.startLocationTracking());
   }
 
-  void _loadRecentRideHistory() {
+  void _loadRecentRideHistory() => _addRideHistoryEvent(
+    (passengerId) => LoadRideHistoryEvent(passengerId: passengerId),
+  );
+
+  void _refreshRecentRideHistory() => _addRideHistoryEvent(
+    (passengerId) => RefreshRideHistoryEvent(passengerId: passengerId),
+  );
+
+  void _addRideHistoryEvent(
+    RideHistoryEvent Function(String passengerId) createEvent,
+  ) {
     final sessionState = BlocProvider.of<SessionBloc>(context).state;
     if (sessionState case AuthenticatedSession(:final passengerId)) {
       if (passengerId.trim().isEmpty) return;
-      BlocProvider.of<RideHistoryBloc>(context)
-          .add(LoadRideHistoryEvent(passengerId: passengerId));
+      BlocProvider.of<RideHistoryBloc>(context).add(createEvent(passengerId));
     }
   }
 

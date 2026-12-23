@@ -13,6 +13,8 @@ import 'package:passenger/src/app/navigation/navigation_observer.dart';
 import 'package:passenger/src/core/session/session_store.dart';
 import 'package:passenger/src/features/active_ride/active_ride.dart';
 import 'package:passenger/src/features/active_ride/domain/repositories/track_repository.dart';
+import 'package:passenger/src/features/active_ride/presentation/bloc/track_driver_cubit.dart';
+import 'package:passenger/src/features/active_ride/presentation/bloc/track_driver_state.dart';
 import 'package:passenger/src/features/auth/domain/entities/session.dart';
 import 'package:passenger/src/features/auth/domain/repositories/session_repository.dart';
 import 'package:passenger/src/features/auth/presentation/bloc/session/session_bloc.dart';
@@ -68,6 +70,9 @@ class _MockSessionRepository extends Mock implements SessionRepository {
 class _MockSessionStore extends Mock implements SessionStore {}
 
 class _MockTrackRepository extends Mock implements TrackRepository {}
+
+class _MockTrackDriverCubit extends MockCubit<TrackDriverState>
+    implements TrackDriverCubit {}
 
 void main() {
   testWidgets(
@@ -283,6 +288,86 @@ void main() {
     expect(homeRequestCount, 2);
     verify(savedPlacesCubit.loadPlaces).called(1);
     expect(find.text('Mountain View'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('refreshes the recent trips once when a trip ends', (
+    tester,
+  ) async {
+    final locationRepository = _MockCurrentLocationRepository();
+    final homeCubit = HomeCubit(
+      repository: _MockHomeRepository(),
+      currentLocationRepository: locationRepository,
+    );
+    final sessionBloc = SessionBloc(
+      sessionRepository: _MockSessionRepository(),
+    );
+    final locationAccess = _MockLocationAccessCubit();
+    final history = _MockRideHistoryBloc();
+    final savedPlaces = _MockSavedPlacesCubit();
+    final trackDriver = _MockTrackDriverCubit();
+    final trip = StreamController<TrackDriverState>();
+    final draft = BookingDraftCubit();
+    final lifecycle = AppLifecycleCoordinator();
+    const inProgress = TrackDriverTripInProgress(
+      driverLat: 7.8,
+      driverLng: 123.4,
+      progress: 0.5,
+      eta: '8 min',
+      driverName: 'Driver',
+      vehiclePlate: 'ABC-123',
+      vehicleType: 'Tricycle',
+    );
+    const completed = TrackDriverCompleted(driverId: '9', driverName: 'Driver');
+
+    when(() => locationAccess.state).thenReturn(const LocationAccessChecking());
+    when(() => history.state)
+        .thenReturn(const RideHistoryLoaded(past: [], upcoming: []));
+    when(() => savedPlaces.state).thenReturn(const SavedPlacesState());
+    when(savedPlaces.loadPlaces).thenAnswer((_) async {});
+    whenListen(trackDriver, trip.stream, initialState: inProgress);
+    addTearDown(() async {
+      await trip.close();
+      await homeCubit.close();
+      await sessionBloc.close();
+      await draft.close();
+      await lifecycle.dispose();
+    });
+    sessionBloc.add(
+      const SessionAuthenticatedRequested(passengerId: 'passenger-1'),
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.main,
+        home: MultiBlocProvider(
+          providers: [
+            BlocProvider<SessionBloc>.value(value: sessionBloc),
+            BlocProvider<LocationAccessCubit>.value(value: locationAccess),
+            BlocProvider<HomeCubit>.value(value: homeCubit),
+            BlocProvider<BookingDraftCubit>.value(value: draft),
+            BlocProvider<RideHistoryBloc>.value(value: history),
+            BlocProvider<SavedPlacesCubit>.value(value: savedPlaces),
+            BlocProvider<TrackDriverCubit>.value(value: trackDriver),
+          ],
+          child: HomePage(
+            bookingBloc: _MockBookingBloc(),
+            lifecycleCoordinator: lifecycle,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    const refresh = RefreshRideHistoryEvent(passengerId: 'passenger-1');
+    verifyNever(() => history.add(refresh));
+
+    trip.add(completed);
+    await tester.pumpAndSettle();
+    verify(() => history.add(refresh)).called(1);
+
+    trip.add(const TrackDriverInitial());
+    await tester.pumpAndSettle();
+    verifyNever(() => history.add(refresh));
     expect(tester.takeException(), isNull);
   });
 
