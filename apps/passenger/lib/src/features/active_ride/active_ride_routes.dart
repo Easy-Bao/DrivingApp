@@ -51,6 +51,7 @@ class TrackDriverRoute extends GoRouteData with $TrackDriverRoute {
         ? TrackDriverPageLoader(
             rideId: rideId,
             trackRepository: dependencies.activeRide.trackRepository,
+            driverProfileRepository: dependencies.driverProfile.repository,
             chatRepositoryFactory: dependencies.chat.repositoryFactory,
             sessionService: dependencies.sessionStore,
             lifecycleCoordinator: dependencies.lifecycleCoordinator,
@@ -60,6 +61,7 @@ class TrackDriverRoute extends GoRouteData with $TrackDriverRoute {
         : TrackDriverPage(
             ride: ride,
             trackRepository: dependencies.activeRide.trackRepository,
+            driverProfileRepository: dependencies.driverProfile.repository,
             chatRepositoryFactory: dependencies.chat.repositoryFactory,
             sessionService: dependencies.sessionStore,
             lifecycleCoordinator: dependencies.lifecycleCoordinator,

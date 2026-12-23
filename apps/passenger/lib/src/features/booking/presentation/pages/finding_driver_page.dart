@@ -23,6 +23,7 @@ import 'package:passenger/src/features/booking/presentation/widgets/finding_driv
 import 'package:passenger/src/features/booking/presentation/widgets/finding_driver_no_driver_panel.dart';
 import 'package:passenger/src/features/booking/presentation/widgets/finding_driver_searching_panel.dart';
 import 'package:passenger/src/features/driver_profile/domain/repositories/driver_profile_repository.dart';
+import 'package:passenger/src/features/driver_profile/presentation/widgets/driver_profile_details_sheet.dart';
 import 'package:passenger/src/features/home/home_routes.dart';
 
 bool shouldRebuildDriverDiscoveryOverlay(
@@ -297,6 +298,23 @@ class _FindingDriverPageContentState() extends State<FindingDriverPageContent> {
     });
   }
 
+  void _openDriverProfile(Driver? driver, BookingOffer? offer) {
+    final driverId = driver?.id ?? offer?.driverId ?? '';
+    if (driverId.trim().isEmpty) return;
+    unawaited(
+      showDriverProfileSheet(
+        context,
+        driverId: driverId,
+        driverName: offer?.displayDriverName ?? driver?.displayName ?? 'Driver',
+        vehicleType: offer?.vehicleType ?? driver?.vehicleType ?? '',
+        plateNumber: offer?.plateNumber ?? driver?.plateNumber ?? '',
+        rating: offer?.ratingLabel ?? driver?.rating.toStringAsFixed(1) ?? '',
+        onboardPassengerCount: driver?.onboardPassengerCount,
+        repository: widget.profileRepository,
+      ),
+    );
+  }
+
   void _hideDriverProfile() {
     if (!mounted) return;
     setState(() => _isViewingDriverProfile = false);
@@ -460,6 +478,7 @@ class _FindingDriverPageContentState() extends State<FindingDriverPageContent> {
         isChoosingDriver: isChoosingDriver,
         notice: notice,
         onSelectDriver: _startDirectBooking,
+        onViewProfile: _openDriverProfile,
         isSendingRequest: isSendingRequest,
         refreshError: refreshError,
         requestedDriver: requestedDriver,

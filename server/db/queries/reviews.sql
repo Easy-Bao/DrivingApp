@@ -113,3 +113,26 @@ VALUES (
 )
 ON CONFLICT (ride_id) DO NOTHING
 RETURNING id, ride_id, driver_id, passenger_id, rating, comment, created_at;
+
+-- name: GetPublicDriverSummary :one
+SELECT
+    account.is_verified,
+    profile.created_at AS driving_since,
+    COALESCE(rating.average, 0)::double precision AS average_rating,
+    rating.total AS rating_count,
+    (
+        SELECT COUNT(*)
+        FROM rides AS ride
+        WHERE ride.driver_id = profile.user_id
+          AND ride.status = 'completed'
+    ) AS completed_rides
+FROM driver_profiles AS profile
+JOIN users AS account ON account.id = profile.user_id
+CROSS JOIN LATERAL (
+    SELECT AVG(review.rating) AS average, COUNT(*) AS total
+    FROM reviews AS review
+    WHERE review.driver_id = profile.user_id
+) AS rating
+WHERE profile.user_id = sqlc.arg('driver_id')
+  AND account.role = 'driver'
+  AND account.account_status = 'active';

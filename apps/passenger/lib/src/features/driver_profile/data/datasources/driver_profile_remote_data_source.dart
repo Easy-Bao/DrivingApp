@@ -28,7 +28,7 @@ class DriverProfileRemoteDataSourceImpl(this._dio)
   @override
   Future<Map<String, dynamic>> fetchStats(String driverId) async {
     final response = await _dio.get<Map<String, dynamic>>(
-      '/api/v1/drivers/${Uri.encodeComponent(driverId)}/stats',
+      '/api/v1/drivers/${Uri.encodeComponent(driverId)}/summary',
     );
     return response.data ?? const <String, dynamic>{};
   }

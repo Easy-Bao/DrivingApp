@@ -333,4 +333,57 @@ void main() {
       expect(pageTwoAttempts, 2);
     },
   );
+
+  testWidgets('opens as a sheet with the standing of the driver', (
+    tester,
+  ) async {
+    final repository = _MockDriverProfileRepository();
+    when(() => repository.fetchStats('9')).thenAnswer(
+      (_) async => Ok(
+        DriverProfileStats(
+          completedTrips: 42,
+          averageRating: 4.6,
+          ratingCount: 12,
+          isVerified: true,
+          drivingSince: DateTime(2026, 3, 4),
+        ),
+      ),
+    );
+    when(() => repository.fetchReviews('9', page: 1, limit: 15, cursor: ''))
+        .thenAnswer(
+          (_) async =>
+              const Ok(OffsetPage(items: [], nextOffset: null, hasMore: false)),
+        );
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.main,
+        home: Builder(
+          builder: (context) => TextButton(
+            onPressed: () => showDriverProfileSheet(
+              context,
+              driverId: '9',
+              driverName: 'Jordan Reyes',
+              vehicleType: 'Tricycle',
+              plateNumber: 'ABC 123',
+              rating: '5.0',
+              repository: repository,
+            ),
+            child: const Text('Open'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Open'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Jordan Reyes'), findsOneWidget);
+    expect(find.text('Tricycle · ABC 123'), findsOneWidget);
+    expect(find.text('Verified driver · Since 2026'), findsOneWidget);
+    expect(find.text('4.6'), findsOneWidget);
+    expect(find.text('12'), findsOneWidget);
+    expect(find.text('42'), findsOneWidget);
+    expect(find.text('Rides done'), findsOneWidget);
+    expect(find.text('Onboard'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
 }

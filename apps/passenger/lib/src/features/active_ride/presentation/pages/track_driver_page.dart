@@ -20,6 +20,8 @@ import 'package:passenger/src/features/active_ride/presentation/widgets/track_dr
 import 'package:passenger/src/features/active_ride/presentation/widgets/track_driver_panel.dart';
 import 'package:passenger/src/features/active_ride/presentation/widgets/trip_cancellation_dialog.dart';
 import 'package:passenger/src/features/chat/chat_routes.dart';
+import 'package:passenger/src/features/driver_profile/domain/repositories/driver_profile_repository.dart';
+import 'package:passenger/src/features/driver_profile/presentation/widgets/driver_profile_details_sheet.dart';
 import 'package:passenger/src/features/home/home_routes.dart';
 import 'package:passenger/src/features/ride_history/ride_history_routes.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -28,6 +30,7 @@ class const TrackDriverPage({
   super.key,
   required this.ride,
   required this.trackRepository,
+  required this.driverProfileRepository,
   required this.chatRepositoryFactory,
   required this.sessionService,
   required this.lifecycleCoordinator,
@@ -36,6 +39,7 @@ class const TrackDriverPage({
 }) extends StatefulWidget {
   final RideSnapshot ride;
   final TrackRepository trackRepository;
+  final DriverProfileRepository driverProfileRepository;
   final ChatRepositoryFactory chatRepositoryFactory;
   final SessionStore sessionService;
   final AppLifecycleCoordinator lifecycleCoordinator;
@@ -444,6 +448,29 @@ class _TrackDriverPageState extends State<TrackDriverPage> {
     }
   }
 
+  void _openDriverProfile() {
+    final driverId = widget.ride.driverId?.trim() ?? '';
+    if (driverId.isEmpty) return;
+    final state = _trackDriverCubit.state;
+    unawaited(
+      showDriverProfileSheet(
+        context,
+        driverId: driverId,
+        driverName: state.activeDriverName.isNotEmpty
+            ? state.activeDriverName
+            : widget.ride.displayDriverName,
+        vehicleType: state.activeVehicleType.isNotEmpty
+            ? state.activeVehicleType
+            : widget.ride.vehicleType ?? '',
+        plateNumber: state.activeVehiclePlate.isNotEmpty
+            ? state.activeVehiclePlate
+            : widget.ride.plateNumber ?? '',
+        rating: widget.ride.displayDriverRating ?? '',
+        repository: widget.driverProfileRepository,
+      ),
+    );
+  }
+
   Future<void> _handleReportDriverPressed() async {
     final state = _trackDriverCubit.state;
     await showSafetyReportSheet(
@@ -582,6 +609,12 @@ class _TrackDriverPageState extends State<TrackDriverPage> {
                                           _driverCallUri == null
                                           ? null
                                           : () => unawaited(_callDriver()),
+                                      onDriverProfilePressed:
+                                          (widget.ride.driverId ?? '')
+                                              .trim()
+                                              .isEmpty
+                                          ? null
+                                          : _openDriverProfile,
                                       onReportDriverPressed: () => unawaited(
                                         _handleReportDriverPressed(),
                                       ),

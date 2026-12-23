@@ -408,4 +408,38 @@ void main() {
       expect(calls, 1);
     });
   }
+
+  testWidgets('opens the driver profile from the driver icon', (tester) async {
+    var opened = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.main,
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: TrackDriverPanel(
+              ride: const RideSnapshot(
+                id: 'ride-profile',
+                pickupName: 'Mountain View',
+                dropoffName: 'Charleston Park',
+                status: 'accepted',
+              ),
+              statusTitle: 'Driver is on the way',
+              statusSubtitle: 'Mountain View',
+              etaText: '6 min',
+              driverName: 'Jordan Reyes',
+              vehicleSummary: 'Tricycle · ABC 123',
+              unreadChatMessagesCount: 0,
+              onChatDriverPressed: () {},
+              onReportDriverPressed: () {},
+              onCancelTripPressed: () {},
+              onDriverProfilePressed: () => opened++,
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.bySemanticsLabel('View profile of Jordan Reyes'));
+    expect(opened, 1);
+  });
 }

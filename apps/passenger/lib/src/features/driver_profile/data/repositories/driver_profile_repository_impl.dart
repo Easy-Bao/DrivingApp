@@ -14,23 +14,28 @@ final class DriverProfileRepositoryImpl({required this._dataSource})
     String driverId,
   ) async {
     try {
-      final response = await _dataSource.fetchStats(driverId);
-      final nested = response['data'];
-      final stats = nested is Map
-          ? Map<String, dynamic>.from(nested)
-          : response;
+      final summary = await _dataSource.fetchStats(driverId);
       final completedTrips = SafeParse.toNullableDouble(
-        stats['completed_trips'] ??
-            stats['completedTrips'] ??
-            stats['total_trips'] ??
-            stats['totalTrips'],
+        summary['completed_rides'],
       );
       if (completedTrips == null || completedTrips < 0) {
         return const Err(
           ValidationFailure('Unable to load driver details. Try again.'),
         );
       }
-      return Ok(DriverProfileStats(completedTrips: completedTrips.toInt()));
+      return Ok(
+        DriverProfileStats(
+          completedTrips: completedTrips.toInt(),
+          averageRating:
+              SafeParse.toNullableDouble(summary['average_rating']) ?? 0,
+          ratingCount:
+              SafeParse.toNullableDouble(summary['rating_count'])?.toInt() ?? 0,
+          isVerified: summary['is_verified'] == true,
+          drivingSince: DateTime.tryParse(
+            SafeParse.toStringValue(summary['driving_since']),
+          ),
+        ),
+      );
     } catch (error) {
       return Err(_mapFailure(error));
     }

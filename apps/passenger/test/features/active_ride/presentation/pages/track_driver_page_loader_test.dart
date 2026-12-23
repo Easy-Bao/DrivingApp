@@ -8,6 +8,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:passenger/src/core/session/session_store.dart';
 import 'package:passenger/src/features/active_ride/domain/repositories/track_repository.dart';
 import 'package:passenger/src/features/active_ride/presentation/pages/track_driver_page_loader.dart';
+import 'package:passenger/src/features/driver_profile/domain/repositories/driver_profile_repository.dart';
 import 'package:passenger/src/features/home/home_routes.dart';
 import 'package:passenger/src/features/ride_history/ride_history_routes.dart';
 
@@ -54,6 +55,7 @@ Future<GoRouter> _pumpLoader(
       GoRoute(
         path: '/track',
         builder: (_, _) => TrackDriverPageLoader(
+          driverProfileRepository: _DriverProfiles(),
           trackRepository: repository,
           chatRepositoryFactory: _ChatFactory(),
           sessionService: session,
@@ -68,6 +70,8 @@ Future<GoRouter> _pumpLoader(
   await tester.pumpAndSettle();
   return router;
 }
+
+class _DriverProfiles extends Mock implements DriverProfileRepository {}
 
 void main() {
   testWidgets('opens the receipt for a trip that finished while away', (

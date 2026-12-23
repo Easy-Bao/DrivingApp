@@ -72,6 +72,24 @@ func (handler *Handler) DriverReviews(writer http.ResponseWriter, request *http.
 	response.CompressibleJSON(writer, request, NewPublicReviewResponses(items))
 }
 
+func (handler *Handler) DriverSummary(writer http.ResponseWriter, request *http.Request) {
+	driverID, ok := sharedrequest.PositiveIntParam(writer, request, "id", "invalid driver id")
+	if !ok {
+		return
+	}
+	summary, err := handler.service.DriverSummary(request.Context(), driverID)
+	switch {
+	case errors.Is(err, domain.ErrDriverNotFound):
+		response.Error(writer, http.StatusNotFound, "driver not found")
+	case errors.Is(err, application.ErrPersistenceUnavailable):
+		response.Error(writer, http.StatusServiceUnavailable, "Driver details are temporarily unavailable.")
+	case err != nil:
+		response.Error(writer, http.StatusInternalServerError, "Driver details are temporarily unavailable.")
+	default:
+		response.JSON(writer, http.StatusOK, NewDriverSummaryResponse(summary))
+	}
+}
+
 func (handler *Handler) PassengerDriverReviewForRide(writer http.ResponseWriter, request *http.Request) {
 	passengerID, ok := middleware.AuthenticatedUserID(request, handler.verifier)
 	if !ok {

@@ -181,6 +181,51 @@ func (q *Queries) GetPassengerReviewByRide(ctx context.Context, rideID int32) (P
 	return i, err
 }
 
+const getPublicDriverSummary = `-- name: GetPublicDriverSummary :one
+SELECT
+    account.is_verified,
+    profile.created_at AS driving_since,
+    COALESCE(rating.average, 0)::double precision AS average_rating,
+    rating.total AS rating_count,
+    (
+        SELECT COUNT(*)
+        FROM rides AS ride
+        WHERE ride.driver_id = profile.user_id
+          AND ride.status = 'completed'
+    ) AS completed_rides
+FROM driver_profiles AS profile
+JOIN users AS account ON account.id = profile.user_id
+CROSS JOIN LATERAL (
+    SELECT AVG(review.rating) AS average, COUNT(*) AS total
+    FROM reviews AS review
+    WHERE review.driver_id = profile.user_id
+) AS rating
+WHERE profile.user_id = $1
+  AND account.role = 'driver'
+  AND account.account_status = 'active'
+`
+
+type GetPublicDriverSummaryRow struct {
+	IsVerified     bool               `db:"is_verified"`
+	DrivingSince   pgtype.Timestamptz `db:"driving_since"`
+	AverageRating  float64            `db:"average_rating"`
+	RatingCount    int64              `db:"rating_count"`
+	CompletedRides int64              `db:"completed_rides"`
+}
+
+func (q *Queries) GetPublicDriverSummary(ctx context.Context, driverID int32) (GetPublicDriverSummaryRow, error) {
+	row := q.db.QueryRow(ctx, getPublicDriverSummary, driverID)
+	var i GetPublicDriverSummaryRow
+	err := row.Scan(
+		&i.IsVerified,
+		&i.DrivingSince,
+		&i.AverageRating,
+		&i.RatingCount,
+		&i.CompletedRides,
+	)
+	return i, err
+}
+
 const getReviewByRide = `-- name: GetReviewByRide :one
 SELECT id, ride_id, driver_id, passenger_id, passenger_name, rating, comment, created_at
 FROM reviews

@@ -35,6 +35,17 @@ func (service *Service) DriverReviews(
 	return slices.Clone(reviews), nil
 }
 
+func (service *Service) DriverSummary(ctx context.Context, driverID int) (domain.DriverSummary, error) {
+	if service == nil || service.repository == nil {
+		return domain.DriverSummary{}, ErrPersistenceUnavailable
+	}
+	summary, err := service.repository.DriverSummary(ctx, driverID)
+	if err != nil {
+		return domain.DriverSummary{}, fmt.Errorf("load driver summary: %w", err)
+	}
+	return summary, nil
+}
+
 func (service *Service) PassengerDriverReviewForRide(
 	ctx context.Context,
 	rideID, passengerID int,

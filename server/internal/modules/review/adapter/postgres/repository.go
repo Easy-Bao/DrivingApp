@@ -115,6 +115,31 @@ func (repository *ReviewRepository) DriverReviews(
 	return result, nil
 }
 
+func (repository *ReviewRepository) DriverSummary(ctx context.Context, driverID int) (domain.DriverSummary, error) {
+	if err := repository.validate(); err != nil {
+		return domain.DriverSummary{}, err
+	}
+	dbDriverID, err := pgutil.ToPositiveInt32(driverID, "driver id")
+	if err != nil {
+		return domain.DriverSummary{}, domain.ErrDriverNotFound
+	}
+	row, err := repository.queries.GetPublicDriverSummary(ctx, dbDriverID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return domain.DriverSummary{}, domain.ErrDriverNotFound
+	}
+	if err != nil {
+		return domain.DriverSummary{}, fmt.Errorf("read driver summary: %w", err)
+	}
+	return domain.DriverSummary{
+		DriverID:       driverID,
+		IsVerified:     row.IsVerified,
+		AverageRating:  row.AverageRating,
+		RatingCount:    int(row.RatingCount),
+		CompletedRides: int(row.CompletedRides),
+		DrivingSince:   row.DrivingSince.Time,
+	}, nil
+}
+
 func (repository *ReviewRepository) DriverReviewForRide(
 	ctx context.Context,
 	rideID, passengerID int,

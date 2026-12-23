@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:passenger/src/core/session/session_store.dart';
 import 'package:passenger/src/features/active_ride/domain/repositories/track_repository.dart';
 import 'package:passenger/src/features/active_ride/presentation/pages/track_driver_page.dart';
+import 'package:passenger/src/features/driver_profile/domain/repositories/driver_profile_repository.dart';
 import 'package:passenger/src/features/home/home_routes.dart';
 import 'package:passenger/src/features/ride_history/ride_history_routes.dart';
 
@@ -16,6 +17,7 @@ class TrackDriverPageLoader extends StatefulWidget {
   const TrackDriverPageLoader({
     super.key,
     required this.trackRepository,
+    required this.driverProfileRepository,
     required this.chatRepositoryFactory,
     required this.sessionService,
     required this.lifecycleCoordinator,
@@ -25,6 +27,7 @@ class TrackDriverPageLoader extends StatefulWidget {
   });
 
   final TrackRepository trackRepository;
+  final DriverProfileRepository driverProfileRepository;
   final ChatRepositoryFactory chatRepositoryFactory;
   final SessionStore sessionService;
   final AppLifecycleCoordinator lifecycleCoordinator;
@@ -196,6 +199,7 @@ class _TrackDriverPageLoaderState extends State<TrackDriverPageLoader> {
     return TrackDriverPage(
       ride: ride,
       trackRepository: widget.trackRepository,
+      driverProfileRepository: widget.driverProfileRepository,
       chatRepositoryFactory: widget.chatRepositoryFactory,
       sessionService: widget.sessionService,
       lifecycleCoordinator: widget.lifecycleCoordinator,
