@@ -64,11 +64,16 @@ final class DocumentRemoteDataSourceImpl implements DocumentRemoteDataSource {
       _path(const <String>['status']),
     );
     final items = response.data?['documents'];
-    return DriverDocumentSummary.fromDocuments(<DriverDocument>[
-      if (items is List)
-        for (final item in items)
-          if (item is Map<String, dynamic>) ?DriverDocument.tryFromJson(item),
-    ], verified: response.data?['verified'] == true);
+    final verified = response.data?['verified'] == true;
+    return DriverDocumentSummary.fromDocuments(
+      <DriverDocument>[
+        if (items is List)
+          for (final item in items)
+            if (item is Map<String, dynamic>) ?DriverDocument.tryFromJson(item),
+      ],
+      verified: verified,
+      canGoOnline: response.data?['can_go_online'] as bool?,
+    );
   }
 
   @override

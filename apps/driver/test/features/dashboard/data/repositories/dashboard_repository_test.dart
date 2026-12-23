@@ -9,7 +9,7 @@ import 'package:driver/src/features/dashboard/data/repositories/dashboard_reposi
 import 'package:driver/src/features/dashboard/domain/entities/dashboard_stats.dart';
 import 'package:driver/src/features/performance/domain/entities/performance_stats.dart';
 import 'package:driver/src/features/performance/domain/repositories/performance_repository.dart';
-import 'package:driver/src/features/profile/domain/failures/profile_photo_required_failure.dart';
+import 'package:driver/src/features/profile/domain/failures/driver_documents_failure.dart';
 import 'package:driver/src/features/ride_history/domain/repositories/ride_history_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:foundation/foundation.dart';
@@ -739,7 +739,7 @@ void main() {
       ).thenThrow(
         _httpFailure(
           statusCode: 422,
-          data: <String, dynamic>{'code': ProfilePhotoRequiredFailure.code},
+          data: <String, dynamic>{'code': 'profile_photo_required'},
         ),
       );
       when(
@@ -764,9 +764,12 @@ void main() {
         lng: 123.434,
       );
 
-      expect(result, const Err<void, Failure>(ProfilePhotoRequiredFailure()));
       expect(
-        ErrorHandler.getErrorMessage(const ProfilePhotoRequiredFailure()),
+        result,
+        const Err<void, Failure>(DriverDocumentsFailure.photoRequired),
+      );
+      expect(
+        ErrorHandler.getErrorMessage(DriverDocumentsFailure.photoRequired),
         'Add your profile photo to go online.',
       );
       verify(() => sessionService.saveDriverOnlineStatus(false)).called(1);

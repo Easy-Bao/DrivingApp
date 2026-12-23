@@ -302,6 +302,7 @@ class __$DriverDocumentCopyWithImpl<$Res>
 mixin _$DriverDocumentSummary {
   Map<DriverDocumentType, DriverDocument> get latest;
   bool get verified;
+  bool get canGoOnline;
 
   /// Create a copy of DriverDocumentSummary
   /// with the given fields replaced by the non-null parameter values.
@@ -321,7 +322,9 @@ mixin _$DriverDocumentSummary {
             other is DriverDocumentSummary &&
             const DeepCollectionEquality().equals(other.latest, _this.latest) &&
             (identical(other.verified, _this.verified) ||
-                other.verified == _this.verified));
+                other.verified == _this.verified) &&
+            (identical(other.canGoOnline, _this.canGoOnline) ||
+                other.canGoOnline == _this.canGoOnline));
   }
 
   @override
@@ -331,13 +334,14 @@ mixin _$DriverDocumentSummary {
       runtimeType,
       const DeepCollectionEquality().hash(_this.latest),
       _this.verified,
+      _this.canGoOnline,
     );
   }
 
   @override
   String toString() {
     final _this = this as DriverDocumentSummary;
-    return 'DriverDocumentSummary(latest: ${_this.latest}, verified: ${_this.verified})';
+    return 'DriverDocumentSummary(latest: ${_this.latest}, verified: ${_this.verified}, canGoOnline: ${_this.canGoOnline})';
   }
 }
 
@@ -348,7 +352,11 @@ abstract mixin class $DriverDocumentSummaryCopyWith<$Res> {
     $Res Function(DriverDocumentSummary) _then,
   ) = _$DriverDocumentSummaryCopyWithImpl;
   @useResult
-  $Res call({Map<DriverDocumentType, DriverDocument> latest, bool verified});
+  $Res call({
+    Map<DriverDocumentType, DriverDocument> latest,
+    bool verified,
+    bool canGoOnline,
+  });
 }
 
 /// @nodoc
@@ -363,7 +371,11 @@ class _$DriverDocumentSummaryCopyWithImpl<$Res>
   /// with the given fields replaced by the non-null parameter values.
   @pragma('vm:prefer-inline')
   @override
-  $Res call({Object? latest = null, Object? verified = null}) {
+  $Res call({
+    Object? latest = null,
+    Object? verified = null,
+    Object? canGoOnline = null,
+  }) {
     return _then(
       DriverDocumentSummary(
         null == latest
@@ -373,6 +385,10 @@ class _$DriverDocumentSummaryCopyWithImpl<$Res>
         verified: null == verified
             ? _self.verified
             : verified // ignore: cast_nullable_to_non_nullable
+                  as bool,
+        canGoOnline: null == canGoOnline
+            ? _self.canGoOnline
+            : canGoOnline // ignore: cast_nullable_to_non_nullable
                   as bool,
       ),
     );
@@ -385,6 +401,7 @@ class _DriverDocumentSummary extends DriverDocumentSummary {
   const _DriverDocumentSummary(
     Map<DriverDocumentType, DriverDocument> latest, {
     this.verified = false,
+    this.canGoOnline = false,
   }) : _latest = latest,
        super._();
 
@@ -399,6 +416,9 @@ class _DriverDocumentSummary extends DriverDocumentSummary {
   @override
   @JsonKey()
   final bool verified;
+  @override
+  @JsonKey()
+  final bool canGoOnline;
 
   /// Create a copy of DriverDocumentSummary
   /// with the given fields replaced by the non-null parameter values.
@@ -418,7 +438,9 @@ class _DriverDocumentSummary extends DriverDocumentSummary {
             other is _DriverDocumentSummary &&
             const DeepCollectionEquality().equals(other.latest, _latest) &&
             (identical(other.verified, verified) ||
-                other.verified == verified));
+                other.verified == verified) &&
+            (identical(other.canGoOnline, canGoOnline) ||
+                other.canGoOnline == canGoOnline));
   }
 
   @override
@@ -427,12 +449,13 @@ class _DriverDocumentSummary extends DriverDocumentSummary {
       runtimeType,
       const DeepCollectionEquality().hash(_latest),
       verified,
+      canGoOnline,
     );
   }
 
   @override
   String toString() {
-    return 'DriverDocumentSummary(latest: $latest, verified: $verified)';
+    return 'DriverDocumentSummary(latest: $latest, verified: $verified, canGoOnline: $canGoOnline)';
   }
 }
 
@@ -445,7 +468,11 @@ abstract mixin class _$DriverDocumentSummaryCopyWith<$Res>
   ) = __$DriverDocumentSummaryCopyWithImpl;
   @override
   @useResult
-  $Res call({Map<DriverDocumentType, DriverDocument> latest, bool verified});
+  $Res call({
+    Map<DriverDocumentType, DriverDocument> latest,
+    bool verified,
+    bool canGoOnline,
+  });
 }
 
 /// @nodoc
@@ -460,7 +487,11 @@ class __$DriverDocumentSummaryCopyWithImpl<$Res>
   /// with the given fields replaced by the non-null parameter values.
   @override
   @pragma('vm:prefer-inline')
-  $Res call({Object? latest = null, Object? verified = null}) {
+  $Res call({
+    Object? latest = null,
+    Object? verified = null,
+    Object? canGoOnline = null,
+  }) {
     return _then(
       _DriverDocumentSummary(
         null == latest
@@ -470,6 +501,10 @@ class __$DriverDocumentSummaryCopyWithImpl<$Res>
         verified: null == verified
             ? _self.verified
             : verified // ignore: cast_nullable_to_non_nullable
+                  as bool,
+        canGoOnline: null == canGoOnline
+            ? _self.canGoOnline
+            : canGoOnline // ignore: cast_nullable_to_non_nullable
                   as bool,
       ),
     );

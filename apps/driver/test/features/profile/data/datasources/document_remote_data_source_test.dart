@@ -91,6 +91,7 @@ void main() {
         statusCode: 200,
         data: const <String, dynamic>{
           'verified': true,
+          'can_go_online': false,
           'documents': <Map<String, dynamic>>[
             {'id': 1, 'document_type': 'face_photo', 'status': 'pending'},
             {
@@ -106,6 +107,7 @@ void main() {
     final summary = await dataSource.fetchStatus();
 
     expect(summary.verified, isTrue);
+    expect(summary.canGoOnline, isFalse);
     expect(
       summary.statusOf(DriverDocumentType.facePhoto),
       DriverDocumentStatus.pending,

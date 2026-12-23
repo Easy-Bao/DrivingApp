@@ -167,6 +167,7 @@ abstract class DriverDocumentSummary with _$DriverDocumentSummary {
   const factory DriverDocumentSummary(
     Map<DriverDocumentType, DriverDocument> latest, {
     @Default(false) bool verified,
+    @Default(false) bool canGoOnline,
   }) = _DriverDocumentSummary;
 
   const DriverDocumentSummary._();
@@ -174,12 +175,17 @@ abstract class DriverDocumentSummary with _$DriverDocumentSummary {
   factory DriverDocumentSummary.fromDocuments(
     Iterable<DriverDocument> items, {
     bool verified = false,
+    bool? canGoOnline,
   }) {
     final latest = <DriverDocumentType, DriverDocument>{};
     for (final document in items) {
       latest.putIfAbsent(document.type, () => document);
     }
-    return DriverDocumentSummary(Map.unmodifiable(latest), verified: verified);
+    return DriverDocumentSummary(
+      Map.unmodifiable(latest),
+      verified: verified,
+      canGoOnline: canGoOnline ?? verified,
+    );
   }
 
   DriverDocumentStatus statusOf(DriverDocumentType type) =>
@@ -196,11 +202,11 @@ abstract class DriverDocumentSummary with _$DriverDocumentSummary {
       statusOf(type) != DriverDocumentStatus.approved ||
       latest[type]!.isRenewable;
 
-  int get sentCount => DriverDocumentType.values.length - _waiting.length;
+  int get sentCount => DriverDocumentType.values.length - needed.length;
 
-  DriverDocumentType? get nextNeeded => _waiting.firstOrNull;
+  DriverDocumentType? get nextNeeded => needed.firstOrNull;
 
-  List<DriverDocumentType> get _waiting =>
+  List<DriverDocumentType> get needed =>
       DriverDocumentType.values.where(needsPhoto).toList(growable: false);
 
   int get approvedCount => DriverDocumentType.values
@@ -235,5 +241,6 @@ abstract class DriverDocumentSummary with _$DriverDocumentSummary {
           document.type: document,
         }),
         verified: verified,
+        canGoOnline: canGoOnline,
       );
 }

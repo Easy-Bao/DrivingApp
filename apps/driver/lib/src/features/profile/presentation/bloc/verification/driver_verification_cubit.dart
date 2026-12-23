@@ -6,10 +6,15 @@ enum DriverVerification {
   unknown,
   needsDocuments,
   needsFacePhoto,
+  needsRenewal,
+  renewalInReview,
   underReview,
   verified;
 
-  bool get isAccountVerified => this == verified || this == needsFacePhoto;
+  bool get isAccountVerified => switch (this) {
+    verified || needsFacePhoto || needsRenewal || renewalInReview => true,
+    unknown || needsDocuments || underReview => false,
+  };
 
   bool get allowsDetailChanges => this == needsDocuments || this == underReview;
 }
@@ -35,9 +40,12 @@ class DriverVerificationCubit extends Cubit<DriverVerification> {
   }
 
   void documentsSubmitted() {
-    if (!isClosed && state != DriverVerification.verified) {
-      emit(DriverVerification.underReview);
-    }
+    if (isClosed || state == DriverVerification.verified) return;
+    emit(
+      state.isAccountVerified
+          ? DriverVerification.renewalInReview
+          : DriverVerification.underReview,
+    );
   }
 
   void syncSummary(DriverDocumentSummary summary) {
@@ -51,10 +59,13 @@ class DriverVerificationCubit extends Cubit<DriverVerification> {
   }
 
   static DriverVerification _verificationOf(DriverDocumentSummary summary) {
+    if (summary.canGoOnline) return DriverVerification.verified;
     if (summary.verified) {
-      return summary.needsFacePhoto
-          ? DriverVerification.needsFacePhoto
-          : DriverVerification.verified;
+      return switch (summary.needed) {
+        [DriverDocumentType.facePhoto] => DriverVerification.needsFacePhoto,
+        [] => DriverVerification.renewalInReview,
+        _ => DriverVerification.needsRenewal,
+      };
     }
     if (summary.needsUpload) return DriverVerification.needsDocuments;
     return DriverVerification.underReview;

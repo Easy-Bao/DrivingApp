@@ -22,7 +22,7 @@ import 'package:driver/src/features/dashboard/presentation/widgets/dashboard_sta
 import 'package:driver/src/features/dashboard/presentation/widgets/trip_ended_dialog.dart';
 import 'package:driver/src/features/dashboard/presentation/widgets/trip_recovery_review_dialog.dart';
 import 'package:driver/src/features/profile/domain/entities/driver_document.dart';
-import 'package:driver/src/features/profile/domain/failures/profile_photo_required_failure.dart';
+import 'package:driver/src/features/profile/domain/failures/driver_documents_failure.dart';
 import 'package:driver/src/features/profile/presentation/bloc/verification/driver_verification_cubit.dart';
 import 'package:driver/src/features/profile/profile_routes.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -221,7 +221,7 @@ class _DashboardPageState extends State<DashboardPage>
       if (mounted) {
         AppSnackBar.show(
           context,
-          'You are offline after a period of inactivity.',
+          'You went offline while you were away.',
           tone: AppSnackBarTone.warning,
         );
       }
@@ -672,9 +672,7 @@ class _DashboardPageState extends State<DashboardPage>
         final err = dashboardCubit.state.errorMessage;
         if (err != null && err.isNotEmpty) {
           dashboardCubit.dismissError();
-          if (err == const ProfilePhotoRequiredFailure().message) {
-            unawaited(BlocProvider.of<DriverVerificationCubit>(context).load());
-          }
+          unawaited(BlocProvider.of<DriverVerificationCubit>(context).load());
           final needsTopUp = err == const InsufficientCreditsFailure().message;
           AppSnackBar.show(
             context,
@@ -1037,6 +1035,9 @@ class _DashboardPageState extends State<DashboardPage>
               }
             } else {
               _stopPolling();
+              unawaited(
+                BlocProvider.of<DriverVerificationCubit>(context).load(),
+              );
             }
           },
         ),
@@ -1189,8 +1190,9 @@ class _DashboardPageState extends State<DashboardPage>
       DriverVerification.needsDocuments =>
         'Upload your missing documents to go online.',
       DriverVerification.needsFacePhoto =>
-        const ProfilePhotoRequiredFailure().message,
-      DriverVerification.underReview =>
+        DriverDocumentsFailure.photoRequired.message,
+      DriverVerification.needsRenewal => 'Update your documents to go online.',
+      DriverVerification.underReview || DriverVerification.renewalInReview =>
         'Your documents are under review. ${DriverDocument.reviewTime} You can go online once they are approved.',
       DriverVerification.unknown || DriverVerification.verified => null,
     };
@@ -1205,12 +1207,12 @@ class _DashboardPageState extends State<DashboardPage>
       offlineActionLabel: switch (verification) {
         DriverVerification.needsDocuments => 'Upload documents',
         DriverVerification.needsFacePhoto => 'Add photo',
+        DriverVerification.needsRenewal => 'Update documents',
         _ => null,
       },
       onOfflineAction: switch (verification) {
-        DriverVerification.needsDocuments => () => unawaited(
-          const DriverDocumentsRoute().push<void>(context),
-        ),
+        DriverVerification.needsDocuments || DriverVerification.needsRenewal =>
+          () => unawaited(const DriverDocumentsRoute().push<void>(context)),
         DriverVerification.needsFacePhoto => _openFacePhoto,
         _ => null,
       },

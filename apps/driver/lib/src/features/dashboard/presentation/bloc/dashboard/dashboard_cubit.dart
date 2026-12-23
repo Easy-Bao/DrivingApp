@@ -5,6 +5,7 @@ import 'package:driver/src/features/credits/domain/failures/insufficient_credits
 import 'package:driver/src/features/dashboard/domain/repositories/dashboard_repository.dart';
 import 'package:driver/src/features/dashboard/presentation/bloc/dashboard/dashboard_offer_store.dart';
 import 'package:driver/src/features/dashboard/presentation/bloc/dashboard/dashboard_state.dart';
+import 'package:driver/src/features/profile/domain/failures/driver_documents_failure.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:foundation/foundation.dart';
 
@@ -675,7 +676,9 @@ class DashboardCubit({
           emit(
             state.copyWith(
               isOnline: false,
-              errorMessage: ErrorHandler.getErrorMessage(failure),
+              errorMessage: failure is DriverDocumentsFailure
+                  ? null
+                  : ErrorHandler.getErrorMessage(failure),
             ),
           );
           return false;
@@ -724,6 +727,7 @@ class DashboardCubit({
 
   bool _isAuthoritativeAvailabilityRejection(Failure failure) {
     return failure is InsufficientCreditsFailure ||
+        failure is DriverDocumentsFailure ||
         (failure is ServerFailure &&
             (failure.statusCode == 402 ||
                 failure.statusCode == 403 ||

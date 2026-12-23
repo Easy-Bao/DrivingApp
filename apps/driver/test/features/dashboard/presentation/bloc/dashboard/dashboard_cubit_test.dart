@@ -7,6 +7,7 @@ import 'package:driver/src/features/dashboard/domain/entities/dispatch_snapshot.
 import 'package:driver/src/features/dashboard/domain/repositories/dashboard_repository.dart';
 import 'package:driver/src/features/dashboard/presentation/bloc/dashboard/dashboard_cubit.dart';
 import 'package:driver/src/features/dashboard/presentation/bloc/dashboard/dashboard_state.dart';
+import 'package:driver/src/features/profile/domain/failures/driver_documents_failure.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:foundation/foundation.dart';
 import 'package:mocktail/mocktail.dart';
@@ -1055,6 +1056,28 @@ void main() {
           ),
         ).called(1);
       },
+    );
+
+    blocTest<DashboardCubit, DashboardState>(
+      'goes offline when the documents are no longer complete',
+      build: () {
+        when(() => repo.updateOnlineStatus(isOnline: true, lat: lat, lng: lng))
+            .thenAnswer(
+              (_) async => const Err(DriverDocumentsFailure.documentsRequired),
+            );
+        when(
+          () => repo.updateOnlineStatus(
+            isOnline: false,
+            lat: lat,
+            lng: lng,
+            forceLocalOffline: true,
+          ),
+        ).thenAnswer((_) async => const Ok(null));
+        return _makeCubit(repo);
+      },
+      seed: () => const DashboardState(isOnline: true),
+      act: (cubit) => cubit.refreshOnlinePresence(lat: lat, lng: lng),
+      expect: () => [const DashboardState()],
     );
 
     blocTest<DashboardCubit, DashboardState>(

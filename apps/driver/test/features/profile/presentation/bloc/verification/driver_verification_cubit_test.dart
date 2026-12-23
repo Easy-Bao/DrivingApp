@@ -37,11 +37,16 @@ DriverDocument _document(
 DriverDocumentSummary _summary(
   DriverDocumentStatus Function(DriverDocumentType type) statusOf, {
   bool verified = false,
-}) => DriverDocumentSummary.fromDocuments(<DriverDocument>[
-  for (final type in DriverDocumentType.values)
-    if (statusOf(type) != DriverDocumentStatus.missing)
-      _document(type, statusOf(type)),
-], verified: verified);
+  bool? canGoOnline,
+}) => DriverDocumentSummary.fromDocuments(
+  <DriverDocument>[
+    for (final type in DriverDocumentType.values)
+      if (statusOf(type) != DriverDocumentStatus.missing)
+        _document(type, statusOf(type)),
+  ],
+  verified: verified,
+  canGoOnline: canGoOnline,
+);
 
 void main() {
   test('requires the license, vehicle papers and both photos', () {
@@ -76,18 +81,33 @@ void main() {
     expect(summary.isUnderReview, isTrue);
   });
 
-  for (final (photo, expected) in [
-    (DriverDocumentStatus.missing, DriverVerification.needsFacePhoto),
-    (DriverDocumentStatus.rejected, DriverVerification.needsFacePhoto),
-    (DriverDocumentStatus.pending, DriverVerification.verified),
-    (DriverDocumentStatus.approved, DriverVerification.verified),
+  for (final (type, status, expected) in [
+    (
+      DriverDocumentType.facePhoto,
+      DriverDocumentStatus.missing,
+      DriverVerification.needsFacePhoto,
+    ),
+    (
+      DriverDocumentType.facePhoto,
+      DriverDocumentStatus.rejected,
+      DriverVerification.needsFacePhoto,
+    ),
+    (
+      DriverDocumentType.driverLicense,
+      DriverDocumentStatus.rejected,
+      DriverVerification.needsRenewal,
+    ),
+    (
+      DriverDocumentType.driverLicense,
+      DriverDocumentStatus.pending,
+      DriverVerification.renewalInReview,
+    ),
   ]) {
-    test('a verified driver with a ${photo.name} face photo', () {
+    test('a verified driver with a ${status.name} ${type.name}', () {
       final summary = _summary(
-        (type) => type == DriverDocumentType.facePhoto
-            ? photo
-            : DriverDocumentStatus.approved,
+        (item) => item == type ? status : DriverDocumentStatus.approved,
         verified: true,
+        canGoOnline: false,
       );
       final cubit = DriverVerificationCubit(_Documents(Ok(summary)));
       addTearDown(cubit.close);
@@ -95,10 +115,26 @@ void main() {
       cubit.syncSummary(summary);
 
       expect(cubit.state, expected);
-      expect(summary.needsUpload, isFalse);
-      expect(summary.isComplete, photo == DriverDocumentStatus.approved);
+      expect(cubit.state.isAccountVerified, isTrue);
+      expect(cubit.state.allowsDetailChanges, isFalse);
+      expect(summary.isComplete, isFalse);
     });
   }
+
+  test('a renewal in review does not stop a driver who can go online', () {
+    final summary = _summary(
+      (type) => type == DriverDocumentType.driverLicense
+          ? DriverDocumentStatus.pending
+          : DriverDocumentStatus.approved,
+      verified: true,
+    );
+    final cubit = DriverVerificationCubit(_Documents(Ok(summary)));
+    addTearDown(cubit.close);
+
+    cubit.syncSummary(summary);
+
+    expect(cubit.state, DriverVerification.verified);
+  });
 
   test('the cubit follows the document status', () async {
     final documents = _Documents(

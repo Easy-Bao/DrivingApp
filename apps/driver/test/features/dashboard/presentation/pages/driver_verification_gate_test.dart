@@ -133,6 +133,20 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('asks a verified driver to update documents that ran out', (
+    tester,
+  ) async {
+    final states = StreamController<DriverVerification>();
+    addTearDown(states.close);
+    await showDashboard(tester, DriverVerification.needsRenewal, states.stream);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Update your documents to go online.'), findsOneWidget);
+    expect(find.text('Update documents'), findsOneWidget);
+    expect(tester.widget<Switch>(find.byType(Switch)).onChanged, isNull);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets(
     'keeps a signed in driver on the Dashboard when papers are needed later',
     (tester) async {
