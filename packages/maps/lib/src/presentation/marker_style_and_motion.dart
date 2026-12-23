@@ -6,7 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 class TripMapMarkerStyle._() {
   static const double pinIconSize = 1.22;
-  static const double vehicleWidth = 48;
+  static const double vehicleSize = 64;
   static const Color ownLocation = AppPalette.obsidian;
   static const Color tripLocation = AppStatusColors.success;
   static const Color markerSurface = AppPalette.white;

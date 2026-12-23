@@ -44,45 +44,21 @@ class MarkerBitmapRenderer._() {
   }
 
   static Future<Uint8List?> _renderVehicleImage(String? vehicleType) async {
-    final vehicle = await AppVehiclePicture.load(vehicleType);
+    final vehicle = await AppVehiclePicture.loadMapMarker(vehicleType);
     if (vehicle == null) return null;
     try {
       final pixelRatio =
           ui.PlatformDispatcher.instance.views.firstOrNull?.devicePixelRatio ??
           1;
-      final outline = 1.5 * pixelRatio;
-      final width = TripMapMarkerStyle.vehicleWidth * pixelRatio;
-      final scale = (width - outline * 2) / vehicle.size.width;
-      final height = vehicle.size.height * scale + outline * 2;
+      final size = TripMapMarkerStyle.vehicleSize * pixelRatio;
       final recorder = ui.PictureRecorder();
-      final canvas = Canvas(recorder);
-
-      void drawVehicle() => canvas
-        ..save()
-        ..translate(outline, outline)
-        ..scale(scale)
-        ..drawPicture(vehicle.picture)
-        ..restore();
-
-      canvas.saveLayer(
-        null,
-        Paint()
-          ..imageFilter = ui.ImageFilter.dilate(
-            radiusX: outline,
-            radiusY: outline,
-          )
-          ..colorFilter = const ColorFilter.mode(
-            TripMapMarkerStyle.markerSurface,
-            BlendMode.srcIn,
-          ),
-      );
-      drawVehicle();
-      canvas.restore();
-      drawVehicle();
+      Canvas(recorder)
+        ..scale(size / vehicle.size.longestSide)
+        ..drawPicture(vehicle.picture);
       return await _encodePictureAsPng(
         recorder.endRecording(),
-        width: width.ceil(),
-        height: height.ceil(),
+        width: size.ceil(),
+        height: size.ceil(),
       );
     } finally {
       vehicle.picture.dispose();

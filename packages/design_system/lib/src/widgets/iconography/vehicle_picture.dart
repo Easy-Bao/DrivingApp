@@ -18,13 +18,15 @@ class const AppVehiclePicture._(this._asset, this.width)
   static String? assetName(String? vehicleType) =>
       _assets[vehicleType?.toLowerCase().replaceAll(_notLetters, '')];
 
+  /// The vehicle seen from above, facing north.
+  ///
   /// The caller must dispose the returned picture.
-  static Future<PictureInfo?> load(String? vehicleType) async {
+  static Future<PictureInfo?> loadMapMarker(String? vehicleType) async {
     final asset = assetName(vehicleType);
     if (asset == null) return null;
     return vg.loadPicture(
       SvgAssetLoader(
-        'assets/vehicles/$asset.svg',
+        'assets/vehicles/${asset}_marker.svg',
         packageName: 'design_system',
       ),
       null,

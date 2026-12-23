@@ -25,6 +25,17 @@ void main() {
     }
   });
 
+  testWidgets('has a square map marker for each vehicle type', (tester) async {
+    for (final type in ['Bao Bao', 'Tricycle']) {
+      final marker = await tester.runAsync(
+        () => AppVehiclePicture.loadMapMarker(type),
+      );
+      addTearDown(marker!.picture.dispose);
+      expect(marker.size, const Size.square(120));
+    }
+    expect(await AppVehiclePicture.loadMapMarker('Sedan'), isNull);
+  });
+
   test('has no picture for an unknown vehicle', () {
     for (final type in [null, '', 'Sedan']) {
       expect(AppVehiclePicture.of(type), isNull);
