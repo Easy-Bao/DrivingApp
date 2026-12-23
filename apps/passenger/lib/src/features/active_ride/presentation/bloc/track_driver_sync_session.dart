@@ -62,8 +62,26 @@ class TrackDriverSyncSession {
   DateTime? _destinationRouteLastAttempt;
   bool _trackingCompleted = false;
   bool _isSyncing = false;
+  bool _syncAgain = false;
 
   bool get isCompleted => _trackingCompleted;
+
+  /// Like [sync], but runs again after the work in progress instead of being
+  /// dropped, because that work may hold an older trip status.
+  Future<void> resync() async {
+    if (_isSyncing) {
+      _syncAgain = true;
+      return;
+    }
+    await sync();
+  }
+
+  Future<void> _finishSyncing() async {
+    _isSyncing = false;
+    if (!_syncAgain) return;
+    _syncAgain = false;
+    await sync();
+  }
 
   Future<void> sync() async {
     if (!isCurrentOperation(generation) ||
@@ -122,7 +140,7 @@ class TrackDriverSyncSession {
         stackTrace: stackTrace,
       );
     } finally {
-      _isSyncing = false;
+      await _finishSyncing();
     }
   }
 
@@ -131,7 +149,7 @@ class TrackDriverSyncSession {
     required String logMessage,
   }) async {
     _trackingCompleted = true;
-    onClearTrackingState(sync);
+    onClearTrackingState(resync);
     try {
       await sessionService.saveActiveRideId('');
     } catch (error, stackTrace) {
@@ -161,7 +179,7 @@ class TrackDriverSyncSession {
     try {
       await _syncActiveState(rideUpdate, locationResult: Ok(location));
     } finally {
-      _isSyncing = false;
+      await _finishSyncing();
     }
   }
 

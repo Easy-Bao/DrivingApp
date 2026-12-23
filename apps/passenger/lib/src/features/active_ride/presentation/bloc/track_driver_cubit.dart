@@ -105,7 +105,7 @@ class TrackDriverCubit extends Cubit<TrackDriverState> {
       onStopBackgroundTelemetry: _stopBackgroundTelemetry,
     );
 
-    _activeTripResync = syncSession.sync;
+    _activeTripResync = syncSession.resync;
     _syncSession = syncSession;
 
     if (lifecycleCoordinator.isForeground &&
@@ -334,8 +334,7 @@ class TrackDriverCubit extends Cubit<TrackDriverState> {
   void _disposeTrackingTask({Future<void> Function()? expectedResync}) {
     unawaited(_trackingTask?.dispose());
     _trackingTask = null;
-    if (expectedResync == null ||
-        identical(_activeTripResync, expectedResync)) {
+    if (expectedResync == null || _activeTripResync == expectedResync) {
       _activeTripResync = null;
       _syncSession = null;
     }

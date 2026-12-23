@@ -337,6 +337,40 @@ void main() {
       verify(() => repo.fetchDriverLocation('ride-1')).called(1);
     });
 
+    test('a status change during a route lookup is applied after it', () async {
+      stubRide();
+      when(() => repo.fetchDriverLocation('ride-1')).thenAnswer(
+        (_) async =>
+            const Ok(DriverLocation(latitude: 7.828, longitude: 123.434)),
+      );
+      final cubit = _makeCubit(repo, session);
+      addTearDown(cubit.close);
+
+      final location = Completer<Result<DriverLocation, Failure>>();
+      when(() => repo.fetchDriverLocation('ride-1'))
+          .thenAnswer((_) => location.future);
+      final starting = start(cubit);
+      await pumpEventQueue();
+
+      when(() => repo.getRideStatusUpdate('ride-1')).thenAnswer(
+        (_) async => const Ok(
+          RideUpdate(
+            status: RideStatus.arrived,
+            driverName: 'Driver',
+            vehiclePlate: 'ABC-123',
+            vehicleType: 'Sedan',
+          ),
+        ),
+      );
+      await cubit.onRealtimeRideStatusChanged('ride-1');
+      location.complete(
+        const Ok(DriverLocation(latitude: 7.828, longitude: 123.434)),
+      );
+      await starting;
+
+      expect((cubit.state as TrackDriverInProgress).status, RideStatus.arrived);
+    });
+
     test('reads a pushed driver position', () {
       final location = driverLocationFromRealtimePayload({
         'location': {
