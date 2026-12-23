@@ -1,16 +1,20 @@
 package vehicle
 
 import (
+	"regexp"
 	"strings"
-	"unicode/utf8"
 )
 
 const (
 	BaoBao   = "Bao Bao"
 	Tricycle = "Tricycle"
+)
 
-	_minPlateCharacters = 3
-	_maxPlateLength     = 32
+const PlateFormatMessage = "Enter the plate number as ABC 123 or ABCD 1234."
+
+var (
+	_platePattern    = regexp.MustCompile(`^([A-Z]{3,4})([0-9]{3,4})$`)
+	_plateSeparators = strings.NewReplacer(" ", "", "-", "")
 )
 
 func NormalizeType(raw string) (string, bool) {
@@ -24,27 +28,12 @@ func NormalizeType(raw string) (string, bool) {
 }
 
 func NormalizePlate(raw string) (string, bool) {
-	plate := strings.ToUpper(strings.Join(strings.Fields(raw), " "))
-	if utf8.RuneCountInString(plate) > _maxPlateLength {
+	compact := strings.ToUpper(_plateSeparators.Replace(strings.TrimSpace(raw)))
+	parts := _platePattern.FindStringSubmatch(compact)
+	if parts == nil || len(parts[1]) != len(parts[2]) {
 		return "", false
 	}
-	characters, digits := 0, 0
-	for _, character := range plate {
-		switch {
-		case character >= '0' && character <= '9':
-			characters++
-			digits++
-		case character >= 'A' && character <= 'Z':
-			characters++
-		case character == ' ' || character == '-':
-		default:
-			return "", false
-		}
-	}
-	if characters < _minPlateCharacters || digits == 0 {
-		return "", false
-	}
-	return plate, true
+	return parts[1] + " " + parts[2], true
 }
 
 func lettersOnly(value string) string {

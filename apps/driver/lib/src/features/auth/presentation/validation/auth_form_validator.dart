@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:driver/src/core/vehicle/plate_number.dart';
 import 'package:driver/src/core/vehicle/vehicle_types.dart';
 import 'package:driver/src/features/auth/domain/validators/phone_number_validator.dart';
 import 'package:foundation/foundation.dart';
@@ -9,7 +10,6 @@ final class const AuthFormValidator() {
   static const maximumPasswordBytes = 72;
   static const maximumNameLength = 100;
   static const maximumEmailLength = 254;
-  static const maximumPlateNumberLength = 32;
 
   static final RegExp _emailPattern = RegExp(
     r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$',
@@ -79,13 +79,7 @@ final class const AuthFormValidator() {
   String? plateNumber(String value) {
     final normalized = value.trim();
     if (normalized.isEmpty) return 'Enter your plate number.';
-    if (normalized.runes.length > maximumPlateNumberLength) {
-      return 'Keep your plate number to $maximumPlateNumberLength characters or fewer.';
-    }
-    if (!isValidPlateNumber(normalized)) {
-      return 'Enter the plate number as shown on your vehicle.';
-    }
-    return null;
+    return isValidPlateNumber(normalized) ? null : plateNumberFormatMessage;
   }
 
   String? verificationCode(String value) =>

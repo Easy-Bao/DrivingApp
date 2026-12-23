@@ -101,7 +101,7 @@ func (handler *Handler) Update(w http.ResponseWriter, r *http.Request) {
 	if input.PlateNumber != nil {
 		plateNumber, valid := vehicle.NormalizePlate(*input.PlateNumber)
 		if !valid {
-			response.Error(w, http.StatusUnprocessableEntity, "Please enter a valid plate number.")
+			response.Error(w, http.StatusUnprocessableEntity, vehicle.PlateFormatMessage)
 			return
 		}
 		input.PlateNumber = &plateNumber

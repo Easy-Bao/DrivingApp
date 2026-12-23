@@ -1,10 +1,12 @@
 import 'dart:async';
 
 import 'package:design_system/design_system.dart';
+import 'package:driver/src/core/vehicle/plate_number.dart';
 import 'package:driver/src/core/vehicle/vehicle_types.dart';
 import 'package:driver/src/features/profile/domain/entities/account_snapshot.dart';
 import 'package:driver/src/features/profile/presentation/bloc/account/account_cubit.dart';
 import 'package:driver/src/features/profile/presentation/bloc/account/account_state.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -77,10 +79,7 @@ class _VehicleInformationPageState extends State<VehicleInformationPage> {
       return;
     }
     if (!isValidPlateNumber(plateNumber)) {
-      setState(
-        () => _validationError =
-            'Enter the plate number as shown on your vehicle.',
-      );
+      setState(() => _validationError = plateNumberFormatMessage);
       return;
     }
     if (!_hasChanges) return;
@@ -186,7 +185,8 @@ class _VehicleInformationPageState extends State<VehicleInformationPage> {
                         _VehicleField(
                           icon: AppIcons.hash,
                           label: 'Plate number',
-                          hintText: 'e.g. ABC-1234',
+                          hintText: 'ABC 123',
+                          inputFormatters: const [PlateNumberInputFormatter()],
                           controller: _plateNumberController,
                           readOnly: state.isSaving,
                           textInputAction: TextInputAction.done,
@@ -379,6 +379,7 @@ class const _VehicleField({
   required this.label,
   required this.controller,
   this.hintText,
+  this.inputFormatters,
   this.readOnly = false,
   this.textInputAction,
   this.textCapitalization = TextCapitalization.words,
@@ -388,6 +389,7 @@ class const _VehicleField({
   final IconData icon;
   final String label;
   final String? hintText;
+  final List<TextInputFormatter>? inputFormatters;
   final TextEditingController controller;
   final bool readOnly;
   final TextInputAction? textInputAction;
@@ -485,6 +487,7 @@ class _VehicleFieldState extends State<_VehicleField> {
                     ),
                     focusNode: _focusNode,
                     controller: widget.controller,
+                    inputFormatters: widget.inputFormatters,
                     readOnly: widget.readOnly,
                     showCursor: !widget.readOnly,
                     textInputAction: widget.textInputAction,

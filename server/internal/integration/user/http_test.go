@@ -401,7 +401,7 @@ func TestDriverProfileUpdatePersistsAccountAndVehicleFields(t *testing.T) {
 		strings.NewReader(`{
             "name":"After",
             "vehicle_type":"Tricycle",
-            "plate_number":"ABC-1234"
+            "plate_number":"ABC 123"
         }`),
 	)
 	request.Header.Set("Authorization", "Bearer "+token)
@@ -418,7 +418,7 @@ func TestDriverProfileUpdatePersistsAccountAndVehicleFields(t *testing.T) {
 		repository.saved.Phone != "+639000000000" ||
 		repository.saved.Email != "before@example.test" ||
 		repository.saved.VehicleType != "Tricycle" ||
-		repository.saved.PlateNumber != "ABC-1234" {
+		repository.saved.PlateNumber != "ABC 123" {
 		t.Fatalf("driver profile values were not persisted = %#v", repository.saved)
 	}
 }

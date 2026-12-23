@@ -51,11 +51,19 @@ void main() {
     expect(authFormValidator.vehicleType('Bao Bao'), isNull);
     expect(authFormValidator.vehicleType('tricycle'), isNull);
     expect(authFormValidator.plateNumber(''), 'Enter your plate number.');
-    expect(authFormValidator.plateNumber('ABC 1234'), isNull);
-    for (final plate in ['NOPLATE', '1-', 'ABC 1234!']) {
+    for (final plate in ['ABC 123', 'ABCD 1234', 'abc 123']) {
+      expect(authFormValidator.plateNumber(plate), isNull, reason: plate);
+    }
+    for (final plate in [
+      'NOPLATE',
+      'ABC 1234',
+      'ABCD 123',
+      '123 ABC',
+      'ABC123',
+    ]) {
       expect(
         authFormValidator.plateNumber(plate),
-        'Enter the plate number as shown on your vehicle.',
+        'Use the format ABC 123 or ABCD 1234.',
         reason: plate,
       );
     }

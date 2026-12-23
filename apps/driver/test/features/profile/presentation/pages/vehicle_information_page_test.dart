@@ -71,7 +71,7 @@ void main() {
         phone: '+639170000001',
         email: 'bao@example.com',
         vehicleType: 'Sedan',
-        plateNumber: 'ABC-1234',
+        plateNumber: 'ABC 123',
       ),
     );
     final cubit = AccountCubit(repository: repository)
@@ -132,7 +132,7 @@ void main() {
       phone: '+639170000001',
       email: 'bao@example.com',
       vehicleType: 'Sedan',
-      plateNumber: 'ABC-1234',
+      plateNumber: 'ABC 123',
     );
     final cubit = AccountCubit(repository: _FakeProfileRepository(saved))
       ..emit(const AccountState(account: saved));
@@ -156,7 +156,7 @@ void main() {
           phone: '+639170000001',
           email: 'bao@example.com',
           vehicleType: 'Sedan',
-          plateNumber: 'XYZ-9876',
+          plateNumber: 'XYZ 987',
         ),
       ),
     );
@@ -176,7 +176,7 @@ void main() {
       phone: '+639170000001',
       email: 'bao@example.com',
       vehicleType: 'tricycle',
-      plateNumber: 'ABC-1234',
+      plateNumber: 'ABC 123',
     );
     final cubit = AccountCubit(repository: _FakeProfileRepository(saved))
       ..emit(const AccountState(account: saved));
@@ -199,7 +199,7 @@ void main() {
       phone: '+639170000001',
       email: 'bao@example.com',
       vehicleType: 'Tricycle',
-      plateNumber: 'ABC-1234',
+      plateNumber: 'ABC 123',
     );
     final repository = _FakeProfileRepository(saved);
     final cubit = AccountCubit(repository: repository)

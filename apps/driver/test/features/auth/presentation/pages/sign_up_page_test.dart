@@ -47,7 +47,7 @@ Future<void> _fillSignIn(WidgetTester tester) async {
 
 Future<void> _fillVehicle(WidgetTester tester) async {
   await _chooseVehicle(tester, 'Bao Bao');
-  await tester.enterText(_field('plateNumber'), 'abc 1234');
+  await tester.enterText(_field('plateNumber'), 'abc 123');
   await _submit(tester);
 }
 
@@ -70,7 +70,7 @@ void main() {
       phone: '+639171234567',
       password: 'secret-password',
       vehicleType: 'Bao Bao',
-      plateNumber: 'ABC 1234',
+      plateNumber: 'ABC 123',
     ),
   ).thenAnswer((_) async => Err(BusinessRuleFailure(message)));
 
@@ -120,7 +120,7 @@ void main() {
     await _fillVehicle(tester);
     expect(find.text('Already registered.'), findsOneWidget);
 
-    await tester.enterText(_field('plateNumber'), 'ABC 12345');
+    await tester.enterText(_field('plateNumber'), 'ABC 1235');
     await tester.pumpAndSettle();
 
     expect(find.text('Already registered.'), findsNothing);
@@ -250,7 +250,7 @@ void main() {
         name: 'Juan Driver',
         phone: '+639171234567',
         vehicleType: 'Bao Bao',
-        plateNumber: 'ABC 1234',
+        plateNumber: 'ABC 123',
       ),
     ).thenAnswer(
       (_) async => const Err(
