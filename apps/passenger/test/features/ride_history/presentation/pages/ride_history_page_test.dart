@@ -95,7 +95,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(
-        find.text('Service unavailable. Try again shortly.'),
+        find.text('Something went wrong. Try again in a moment.'),
         findsOneWidget,
       );
       expect(find.text('Unable to load activity'), findsOneWidget);
@@ -108,7 +108,7 @@ void main() {
       expect(repository.overviewCalls, 2);
       expect(find.text('No rides yet'), findsOneWidget);
       expect(
-        find.text('Service unavailable. Try again shortly.'),
+        find.text('Something went wrong. Try again in a moment.'),
         findsNothing,
       );
     },

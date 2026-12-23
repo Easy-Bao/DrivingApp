@@ -115,7 +115,7 @@ void main() {
       expect(cubit.state.allNearbyPlaces, isEmpty);
       expect(
         cubit.state.nearbyError,
-        'Service unavailable. Try again shortly.',
+        'Something went wrong. Try again in a moment.',
       );
 
       repository.nearbyError = null;
@@ -237,11 +237,11 @@ void main() {
     );
 
     expect(cubit.state.isSearching, isFalse);
-    expect(cubit.state.searchError, 'Service unavailable. Try again shortly.');
+    expect(cubit.state.searchError, 'Something went wrong. Try again in a moment.');
 
     cubit.clearSearch();
     expect(cubit.state.searchError, isNull);
-    expect(cubit.state.nearbyError, 'Service unavailable. Try again shortly.');
+    expect(cubit.state.nearbyError, 'Something went wrong. Try again in a moment.');
   });
 
   test('performSearch keeps destinations farther than 10 km', () async {

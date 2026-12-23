@@ -1072,7 +1072,7 @@ void main() {
       act: (cubit) => cubit.refreshOnlinePresence(lat: lat, lng: lng),
       expect: () => [
         const DashboardState(
-          errorMessage: "You don't have permission to do that.",
+          errorMessage: 'This is not available for your account.',
         ),
       ],
       verify: (_) {
@@ -1134,7 +1134,7 @@ void main() {
       act: (cubit) => cubit.refreshOnlinePresence(lat: lat, lng: lng),
       expect: () => [
         const DashboardState(
-          errorMessage: "You don't have permission to do that.",
+          errorMessage: 'This is not available for your account.',
         ),
       ],
       verify: (_) {

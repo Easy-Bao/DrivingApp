@@ -63,8 +63,8 @@ class AppFailure {
 
     if (error is ConfigurationException) {
       return createFailure(
-        title: 'App configuration error',
-        userMessage: error.message,
+        title: 'Unable to open the app',
+        userMessage: 'Update the app or try again later.',
         type: ErrorType.configuration,
       );
     }
@@ -97,7 +97,7 @@ class AppFailure {
 
     if (error is ValidationFailure) {
       return createFailure(
-        title: 'Invalid input',
+        title: 'Check your details',
         userMessage: error.message,
         actionText: 'Review',
         type: ErrorType.validation,
@@ -106,7 +106,7 @@ class AppFailure {
 
     if (error is CacheFailure || error is CacheException) {
       return createFailure(
-        title: 'Saved data unavailable',
+        title: 'Something went wrong',
         userMessage: 'Saved information is unavailable. Try again.',
         actionText: 'Retry',
         type: ErrorType.unknown,
@@ -179,7 +179,7 @@ class AppFailure {
     }
     if (category == NetworkErrorCategory.requestCancelled) {
       return createFailure(
-        title: 'Request cancelled',
+        title: 'Something went wrong',
         userMessage: mapped.message,
         actionText: 'Retry',
         type: ErrorType.unknown,
@@ -218,8 +218,8 @@ class AppFailure {
         type: ErrorType.network,
       ),
       NetworkFailureReason.tlsHandshake => createFailure(
-        title: 'Secure connection failed',
-        userMessage: 'Secure connection failed. Check your network.',
+        title: 'Unable to connect',
+        userMessage: 'Unable to connect. Check your connection.',
         actionText: 'Retry',
         type: ErrorType.network,
       ),
@@ -321,7 +321,7 @@ class NetworkFailure extends Failure {
   ]) : reason = NetworkFailureReason.dnsLookup;
 
   const NetworkFailure.tlsHandshake([
-    super.message = 'Secure connection failed. Check your network.',
+    super.message = 'Unable to connect. Check your connection.',
   ]) : reason = NetworkFailureReason.tlsHandshake;
 
   const NetworkFailure.connectionInterrupted([
@@ -387,13 +387,13 @@ describeHttpStatusFailure(int statusCode) => switch (statusCode) {
     type: ErrorType.unauthorized,
   ),
   403 => (
-    title: 'Access restricted',
-    userMessage: "You don't have permission to do that.",
+    title: 'Not available',
+    userMessage: 'This is not available for your account.',
     actionText: 'Go back',
     type: ErrorType.unauthorized,
   ),
   400 || 422 => (
-    title: 'Invalid request',
+    title: 'Check your details',
     userMessage: 'Check your details and try again.',
     actionText: 'Review',
     type: ErrorType.validation,
@@ -405,8 +405,8 @@ describeHttpStatusFailure(int statusCode) => switch (statusCode) {
     type: ErrorType.server,
   ),
   408 => (
-    title: 'Request timed out',
-    userMessage: 'The request took too long. Try again.',
+    title: 'Taking too long',
+    userMessage: 'This is taking too long. Try again.',
     actionText: 'Retry',
     type: ErrorType.server,
   ),
@@ -417,26 +417,26 @@ describeHttpStatusFailure(int statusCode) => switch (statusCode) {
     type: ErrorType.validation,
   ),
   429 => (
-    title: 'Too many requests',
-    userMessage: 'Too many requests. Wait a moment and try again.',
+    title: 'Too many attempts',
+    userMessage: 'Too many attempts. Wait a moment and try again.',
     actionText: null,
     type: ErrorType.server,
   ),
   502 => (
-    title: 'Service unavailable',
-    userMessage: 'Service unavailable. Try again shortly.',
+    title: 'Something went wrong',
+    userMessage: 'Something went wrong. Try again in a moment.',
     actionText: 'Retry',
     type: ErrorType.server,
   ),
   503 => (
-    title: 'Service unavailable',
-    userMessage: 'Service unavailable. Try again shortly.',
+    title: 'Something went wrong',
+    userMessage: 'Something went wrong. Try again in a moment.',
     actionText: 'Retry',
     type: ErrorType.server,
   ),
   504 => (
-    title: 'Request timed out',
-    userMessage: 'The request took too long. Try again.',
+    title: 'Taking too long',
+    userMessage: 'This is taking too long. Try again.',
     actionText: 'Retry',
     type: ErrorType.server,
   ),
@@ -447,7 +447,7 @@ describeHttpStatusFailure(int statusCode) => switch (statusCode) {
     type: ErrorType.server,
   ),
   _ => (
-    title: 'Request failed',
+    title: 'Something went wrong',
     userMessage: 'Unable to complete that. Try again.',
     actionText: 'Retry',
     type: ErrorType.unknown,
@@ -457,7 +457,7 @@ describeHttpStatusFailure(int statusCode) => switch (statusCode) {
 Failure? mapDiagnosticCategoryToFailure(
   NetworkErrorCategory category, {
   String? offlineMessage,
-  String timeoutMessage = 'The request took too long. Try again.',
+  String timeoutMessage = 'This is taking too long. Try again.',
 }) {
   return switch (category) {
     NetworkErrorCategory.connectionRefused ||
@@ -478,7 +478,7 @@ Failure? mapDiagnosticCategoryToFailure(
       504,
     ),
     NetworkErrorCategory.requestCancelled => const UnexpectedFailure(
-      'Request cancelled. Try again.',
+      'Something went wrong. Try again.',
     ),
     NetworkErrorCategory.invalidJson => const ServerFailure(
       'Something went wrong. Try again.',

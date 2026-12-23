@@ -15,18 +15,15 @@ void main() {
     expect(message, isNot(contains('database')));
   });
 
-  test(
-    'surfaces the missing configuration key instead of a generic message',
-    () {
-      final failure = ErrorHandler.getAppFailure(
-        const ConfigurationException('API_BASE_URL is required.'),
-      );
+  test('keeps the missing configuration key out of the message', () {
+    const error = ConfigurationException('API_BASE_URL is required.');
+    final failure = ErrorHandler.getAppFailure(error);
 
-      expect(failure.title, 'App configuration error');
-      expect(failure.userMessage, 'API_BASE_URL is required.');
-      expect(failure.type, ErrorType.configuration);
-    },
-  );
+    expect(failure.title, 'Unable to open the app');
+    expect(failure.userMessage, 'Update the app or try again later.');
+    expect(failure.technicalLog, same(error));
+    expect(failure.type, ErrorType.configuration);
+  });
 
   test('maps response parsing errors to an explicit format message', () {
     final failure = ErrorHandler.getAppFailure(
@@ -83,16 +80,16 @@ void main() {
   test('maps HTTP statuses to the official safe message dictionary', () {
     final expectedMessages = <int, String>{
       401: 'Your session has expired. Sign in again.',
-      403: "You don't have permission to do that.",
+      403: 'This is not available for your account.',
       400: 'Check your details and try again.',
       422: 'Check your details and try again.',
       404: 'This is no longer available.',
-      408: 'The request took too long. Try again.',
+      408: 'This is taking too long. Try again.',
       409: 'This was updated. Refresh and try again.',
-      429: 'Too many requests. Wait a moment and try again.',
-      502: 'Service unavailable. Try again shortly.',
-      503: 'Service unavailable. Try again shortly.',
-      504: 'The request took too long. Try again.',
+      429: 'Too many attempts. Wait a moment and try again.',
+      502: 'Something went wrong. Try again in a moment.',
+      503: 'Something went wrong. Try again in a moment.',
+      504: 'This is taking too long. Try again.',
       500: 'Something went wrong. Try again.',
     };
 
@@ -107,6 +104,22 @@ void main() {
     }
   });
 
+  test('never uses technical words for any HTTP status', () {
+    final technicalWords = RegExp(
+      r'server|service|request|backend|invalid|time[d ]*out|\d',
+      caseSensitive: false,
+    );
+
+    for (var status = 400; status < 600; status++) {
+      final failure = ErrorHandler.getAppFailure(
+        _dioExceptionWithStatus(status, 'pq: relation does not exist'),
+      );
+
+      expect(failure.title, isNot(matches(technicalWords)));
+      expect(failure.userMessage, isNot(matches(technicalWords)));
+    }
+  });
+
   test('keeps title, CTA, type, and technical details separate', () {
     final technicalError = const ServerException(
       statusCode: 503,
@@ -115,8 +128,8 @@ void main() {
 
     final failure = ErrorHandler.getAppFailure(technicalError);
 
-    expect(failure.title, 'Service unavailable');
-    expect(failure.userMessage, 'Service unavailable. Try again shortly.');
+    expect(failure.title, 'Something went wrong');
+    expect(failure.userMessage, 'Something went wrong. Try again in a moment.');
     expect(failure.actionText, 'Retry');
     expect(failure.type, ErrorType.server);
     expect(failure.technicalLog, same(technicalError));
@@ -154,7 +167,7 @@ void main() {
       );
       expect(
         ErrorHandler.getErrorMessage(const HandshakeException('tls failed')),
-        'Secure connection failed. Check your network.',
+        'Unable to connect. Check your connection.',
       );
       expect(
         ErrorHandler.getErrorMessage(
@@ -163,11 +176,11 @@ void main() {
             type: DioExceptionType.cancel,
           ),
         ),
-        'Request cancelled. Try again.',
+        'Something went wrong. Try again.',
       );
       expect(
         ErrorHandler.getErrorMessage(TimeoutException('internal timeout')),
-        'The request took too long. Try again.',
+        'This is taking too long. Try again.',
       );
       expect(
         ErrorHandler.getErrorMessage(

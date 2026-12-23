@@ -223,7 +223,7 @@ void main() {
           (_) async => accessDenied
               ? const Err(
                   ServerFailure.withStatusCode(
-                    "You don't have permission to do that.",
+                    'This is not available for your account.',
                     403,
                   ),
                 )
@@ -246,7 +246,7 @@ void main() {
         );
         await tester.pumpAndSettle();
         expect(
-          find.text("You don't have permission to do that."),
+          find.text('This is not available for your account.'),
           findsNothing,
         );
         expect(
