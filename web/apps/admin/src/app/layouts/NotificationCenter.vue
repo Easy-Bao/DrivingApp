@@ -373,7 +373,7 @@ watch(hasMixedPriority, (mixed) => {
                 :to="item.path"
                 :aria-label="`Open ${item.label}`"
                 :title="`Open ${item.shortLabel}`"
-                class="size-7 mr-1.5 shrink-0 flex items-center justify-center rounded-md text-neutral-400 hover:text-neutral-900 hover:bg-neutral-100 transition-colors"
+                class="size-7 me-1.5 shrink-0 flex items-center justify-center rounded-md text-neutral-400 hover:text-neutral-900 hover:bg-neutral-100 transition-colors"
                 @click="closePanel()"
               >
                 <Icon icon="lucide:arrow-up-right" class="text-xs" aria-hidden="true" />
@@ -385,7 +385,7 @@ watch(hasMixedPriority, (mixed) => {
                 v-if="isCategoryOpen(item.navId)"
                 :id="categoryPanelId(item.navId)"
                 data-test="notification-category-panel"
-                class="ml-5 pl-2.5 pr-1 pt-1 pb-1.5 border-l-2 space-y-1"
+                class="ms-5 ps-2.5 pe-1 pt-1 pb-1.5 border-s-2 space-y-1"
                 :class="toneRailClasses[item.tone]"
               >
                 <div
@@ -450,7 +450,7 @@ watch(hasMixedPriority, (mixed) => {
                       v-if="isEntryOpen(item.navId, entry.id)"
                       :id="entryPanelId(item.navId, entry.id)"
                       data-test="notification-entry-panel"
-                      class="ml-3 pl-2.5 pt-1 pb-1 border-l border-neutral-200"
+                      class="ms-3 ps-2.5 pt-1 pb-1 border-s border-neutral-200"
                     >
                       <div
                         class="rounded-lg bg-neutral-50 border border-neutral-200/80 p-2.5 space-y-2"
@@ -510,7 +510,7 @@ watch(hasMixedPriority, (mixed) => {
                   <RouterLink
                     :to="item.path"
                     data-test="notification-category-view-all"
-                    class="inline-flex items-center gap-1 text-[11px] font-semibold text-neutral-600 hover:text-neutral-950 transition-colors"
+                    class="inline-flex min-h-6 items-center gap-1 text-[11px] font-semibold text-neutral-600 hover:text-neutral-950 transition-colors"
                     @click="closePanel()"
                   >
                     <span>

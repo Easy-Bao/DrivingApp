@@ -16,6 +16,10 @@
   overflow-x: auto;
 }
 
+.data-table td button {
+  white-space: nowrap;
+}
+
 .data-table table,
 .data-table tbody {
   @variant folded {

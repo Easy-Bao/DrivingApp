@@ -17,7 +17,7 @@ const { copied, toastMessage, copy } = useClipboardCopy(`Copied ${props.label}`)
 
 <template>
   <div class="inline-flex items-center gap-1.5 font-mono">
-    <span class="font-semibold text-neutral-900 tabular-nums" :title="bookingId">
+    <span class="font-semibold text-neutral-900 tabular-nums whitespace-nowrap" :title="bookingId">
       {{ formatBookingReference(bookingId) }}
     </span>
     <button

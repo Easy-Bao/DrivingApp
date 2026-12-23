@@ -72,7 +72,7 @@ const iconName = computed(() => {
         v-if="message"
         :role="tone === 'error' ? 'alert' : 'status'"
         :aria-live="tone === 'error' ? 'assertive' : 'polite'"
-        class="fixed bottom-4 right-4 left-4 sm:left-auto z-[60] sm:w-96 bg-neutral-900 text-white rounded-xl ring-1 ring-white/10 shadow-overlay pl-3.5 pr-2 py-2.5 text-xs font-medium flex items-center justify-between gap-3"
+        class="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] inset-x-4 sm:start-auto z-[60] sm:w-96 bg-neutral-900 text-white rounded-xl ring-1 ring-white/10 shadow-overlay ps-3.5 pe-2 py-2.5 text-xs font-medium flex items-center justify-between gap-3"
       >
         <div class="flex items-center gap-2.5 min-w-0">
           <Icon

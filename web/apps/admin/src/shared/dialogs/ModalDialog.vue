@@ -165,7 +165,7 @@ useEscapeKey(() => props.open && props.dismissible, closeDialog)
         role="dialog"
         aria-modal="true"
         :aria-labelledby="headingId"
-        class="dialog-backdrop fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-neutral-950/60 p-3 sm:p-4"
+        class="dialog-backdrop fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-neutral-950/60 p-3 sm:p-4 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
         @click.self="handleBackdropClick"
       >
         <div
@@ -180,15 +180,12 @@ useEscapeKey(() => props.open && props.dismissible, closeDialog)
               <div class="flex-1 min-w-0">
                 <h2
                   :id="headingId"
-                  class="text-[15px] font-semibold tracking-tight text-neutral-900 text-balance"
+                  class="text-[15px] font-semibold tracking-tight text-neutral-900 text-balance wrap-anywhere"
                 >
                   {{ title }}
                 </h2>
-                <p v-if="subtitle && !$slots.subtitle" class="text-xs text-neutral-500 mt-1">
-                  {{ subtitle }}
-                </p>
               </div>
-              <div class="flex items-center gap-2 shrink-0 -mt-1 -mr-1.5">
+              <div class="flex items-center gap-2 shrink-0 -mt-1 -me-1.5">
                 <slot name="header-meta" />
                 <button
                   type="button"
@@ -204,6 +201,9 @@ useEscapeKey(() => props.open && props.dismissible, closeDialog)
             <div v-if="$slots.subtitle" class="mt-1.5">
               <slot name="subtitle" />
             </div>
+            <p v-else-if="subtitle" class="mt-1 text-xs text-neutral-500 wrap-anywhere">
+              {{ subtitle }}
+            </p>
           </div>
 
           <div class="px-5 pb-5 overflow-y-auto flex-1 min-h-0">
