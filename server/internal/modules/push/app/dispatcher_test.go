@@ -2,6 +2,8 @@ package app
 
 import (
 	"context"
+	"errors"
+	"fmt"
 	"slices"
 	"sync"
 	"testing"
@@ -83,6 +85,26 @@ func TestNotifyForgetsUnregisteredTokens(t *testing.T) {
 	closeDispatcher(t, dispatcher)
 
 	if !slices.Equal(directory.forgotten, []string{"dead"}) {
+		t.Fatalf("forgotten = %v", directory.forgotten)
+	}
+}
+
+func TestNotifyRetriesOnlyTemporaryFailures(t *testing.T) {
+	sender := &senderStub{failed: map[string]error{
+		"busy":     fmt.Errorf("send: %w", domain.ErrTemporarilyUnavailable),
+		"rejected": errors.New("rejected"),
+	}}
+	directory := &directoryStub{devices: map[int][]string{1: {"busy", "rejected", "live"}}}
+	dispatcher := NewDispatcher(sender, directory, nil)
+	dispatcher.retryDelays = []time.Duration{time.Millisecond, time.Millisecond}
+	dispatcher.Notify(domain.Message{Title: "Hi"}, 1)
+	closeDispatcher(t, dispatcher)
+
+	slices.Sort(sender.sent)
+	if !slices.Equal(sender.sent, []string{"busy", "busy", "busy", "live", "rejected"}) {
+		t.Fatalf("sent = %v", sender.sent)
+	}
+	if len(directory.forgotten) != 0 {
 		t.Fatalf("forgotten = %v", directory.forgotten)
 	}
 }

@@ -19,6 +19,8 @@ const (
 	_sendConcurrency        = 8
 )
 
+var _defaultRetryDelays = []time.Duration{time.Second, 3 * time.Second}
+
 var ErrDispatcherClosed = errors.New("push dispatcher is closed")
 
 type Sender interface {
@@ -39,10 +41,11 @@ type delivery struct {
 }
 
 type Dispatcher struct {
-	sender    Sender
-	directory DeviceDirectory
-	logger    *slog.Logger
-	timeout   time.Duration
+	sender      Sender
+	directory   DeviceDirectory
+	logger      *slog.Logger
+	timeout     time.Duration
+	retryDelays []time.Duration
 
 	mu     sync.RWMutex
 	closed bool
@@ -55,11 +58,12 @@ func NewDispatcher(sender Sender, directory DeviceDirectory, logger *slog.Logger
 		logger = slog.Default()
 	}
 	dispatcher := &Dispatcher{
-		sender:    sender,
-		directory: directory,
-		logger:    logger,
-		timeout:   _defaultDeliveryTimeout,
-		queue:     make(chan delivery, _defaultQueueSize),
+		sender:      sender,
+		directory:   directory,
+		logger:      logger,
+		timeout:     _defaultDeliveryTimeout,
+		retryDelays: _defaultRetryDelays,
+		queue:       make(chan delivery, _defaultQueueSize),
 	}
 	if !dispatcher.Enabled() {
 		return dispatcher
@@ -173,7 +177,7 @@ func (dispatcher *Dispatcher) deliver(ctx context.Context, item delivery) {
 }
 
 func (dispatcher *Dispatcher) send(ctx context.Context, token string, message domain.Message) {
-	err := dispatcher.sender.Send(ctx, token, message)
+	err := dispatcher.sendWithRetry(ctx, token, message)
 	if err == nil {
 		return
 	}
@@ -184,6 +188,22 @@ func (dispatcher *Dispatcher) send(ctx context.Context, token string, message do
 		return
 	}
 	dispatcher.logger.WarnContext(ctx, "send push notification failed", "error", err, "channel", message.Channel)
+}
+
+func (dispatcher *Dispatcher) sendWithRetry(ctx context.Context, token string, message domain.Message) error {
+	err := dispatcher.sender.Send(ctx, token, message)
+	for _, delay := range dispatcher.retryDelays {
+		if !errors.Is(err, domain.ErrTemporarilyUnavailable) {
+			return err
+		}
+		select {
+		case <-ctx.Done():
+			return err
+		case <-time.After(delay):
+		}
+		err = dispatcher.sender.Send(ctx, token, message)
+	}
+	return err
 }
 
 func positiveUnique(values []int) []int {

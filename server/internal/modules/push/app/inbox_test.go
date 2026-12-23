@@ -57,6 +57,14 @@ func TestDeliverPendingPushesFreshInboxNotifications(t *testing.T) {
 	}
 }
 
+func TestTimedOutRequestIsPushedAsATripUpdate(t *testing.T) {
+	message := InboxMessage(domain.InboxNotification{ID: 9, UserID: 5, Type: "ride", Title: "Ride request timed out"})
+	if message.Title != "Ride request timed out" || message.Channel != domain.ChannelRides ||
+		message.TTL != _rideUpdateTTL || message.Data["type"] != "no_driver" {
+		t.Fatalf("message = %+v", message)
+	}
+}
+
 func TestDeliverPendingReportsClaimErrors(t *testing.T) {
 	wantErr := errors.New("database down")
 	_, err := NewInboxDelivery(&outboxStub{err: wantErr}, &notifierStub{}).DeliverPending(context.Background())

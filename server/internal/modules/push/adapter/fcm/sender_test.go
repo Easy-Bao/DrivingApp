@@ -84,7 +84,7 @@ func TestSendKeepsTokenOnServerErrors(t *testing.T) {
 	defer server.Close()
 	sender, _ := NewSender(server.Client(), "demo", WithEndpoint(server.URL))
 	err := sender.Send(context.Background(), "token", domain.Message{})
-	if err == nil || errors.Is(err, domain.ErrTokenUnregistered) {
+	if !errors.Is(err, domain.ErrTemporarilyUnavailable) || errors.Is(err, domain.ErrTokenUnregistered) {
 		t.Fatalf("Send() error = %v", err)
 	}
 }

@@ -14,6 +14,8 @@ const (
 	_inboxBatchSize = 100
 	_inboxMaxAge    = 15 * time.Minute
 	_inboxTTL       = 24 * time.Hour
+
+	_rideNotification = "ride"
 )
 
 type InboxOutbox interface {
@@ -57,6 +59,16 @@ func (delivery *InboxDelivery) DeliverPending(ctx context.Context) (int64, error
 }
 
 func InboxMessage(notification domain.InboxNotification) domain.Message {
+	if notification.Type == _rideNotification {
+		return domain.Message{
+			Title:   notification.Title,
+			Body:    notification.Body,
+			Channel: domain.ChannelRides,
+			Tag:     "inbox-" + strconv.Itoa(notification.ID),
+			TTL:     _rideUpdateTTL,
+			Data:    map[string]string{"type": "no_driver"},
+		}
+	}
 	return domain.Message{
 		Title:   notification.Title,
 		Body:    notification.Body,

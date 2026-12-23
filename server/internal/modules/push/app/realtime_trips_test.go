@@ -52,16 +52,16 @@ func TestWithdrawnOrDriverOnlyOfferUpdatesAreQuiet(t *testing.T) {
 	}
 }
 
-func TestExpiredAndDeclinedRequestsTellThePassenger(t *testing.T) {
-	for status, title := range map[string]string{"expired": "No drivers available", "declined": "Driver unavailable"} {
-		notifications, notifier, _ := newRealtimeTest()
+func TestDeclinedRequestTellsThePassenger(t *testing.T) {
+	notifications, notifier, _ := newRealtimeTest()
+	for _, status := range []string{"expired", "accepted", "declined"} {
 		notifications.Handle(mustEnvelope(t, event.RideOfferUpdated, event.Scope{PassengerID: "3"}, map[string]any{
 			"session": map[string]any{"id": 41, "status": status},
 		}))
-		if len(notifier.sent) != 1 || notifier.sent[0].userIDs[0] != 3 || notifier.sent[0].message.Title != title ||
-			notifier.sent[0].message.Data["type"] != "no_driver" {
-			t.Fatalf("%s sent = %+v", status, notifier.sent)
-		}
+	}
+	if len(notifier.sent) != 1 || notifier.sent[0].userIDs[0] != 3 ||
+		notifier.sent[0].message.Title != "Driver unavailable" || notifier.sent[0].message.Data["type"] != "no_driver" {
+		t.Fatalf("sent = %+v", notifier.sent)
 	}
 }
 

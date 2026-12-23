@@ -143,7 +143,7 @@ func (sender *Sender) Send(ctx context.Context, token string, push domain.Messag
 	request.Header.Set("Content-Type", "application/json")
 	response, err := sender.client.Do(request)
 	if err != nil {
-		return fmt.Errorf("send firebase message: %w", err)
+		return fmt.Errorf("send firebase message: %w: %w", domain.ErrTemporarilyUnavailable, err)
 	}
 	defer response.Body.Close()
 	responseBody, _ := io.ReadAll(io.LimitReader(response.Body, _maxResponseBytes))
@@ -171,6 +171,9 @@ func classifyError(statusCode int, body []byte) error {
 	}
 	if code == "" {
 		code = http.StatusText(statusCode)
+	}
+	if statusCode == http.StatusTooManyRequests || statusCode >= http.StatusInternalServerError {
+		return fmt.Errorf("firebase messaging: %w: %d %s", domain.ErrTemporarilyUnavailable, statusCode, code)
 	}
 	return fmt.Errorf("firebase messaging rejected the message: %d %s", statusCode, code)
 }

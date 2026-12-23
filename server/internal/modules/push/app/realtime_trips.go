@@ -78,18 +78,6 @@ func (notifications *RealtimeNotifications) offerUpdate(envelope event.Envelope)
 				"session_id": strconv.Itoa(offer.SessionID),
 			},
 		}, passengerID)
-	case payload.Session != nil && payload.Session.Status == "expired":
-		notifications.notifier.Notify(domain.Message{
-			Title:   "No drivers available",
-			Body:    "Try again or raise your fare.",
-			Channel: domain.ChannelRides,
-			Tag:     "ride-offer-" + strconv.Itoa(payload.Session.ID),
-			TTL:     _rideUpdateTTL,
-			Data: map[string]string{
-				"type":       "no_driver",
-				"session_id": strconv.Itoa(payload.Session.ID),
-			},
-		}, passengerID)
 	case payload.Session != nil && payload.Session.Status == "declined":
 		notifications.notifier.Notify(domain.Message{
 			Title:   "Driver unavailable",
