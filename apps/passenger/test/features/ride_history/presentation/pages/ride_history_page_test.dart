@@ -48,7 +48,16 @@ void main() {
       findsOneWidget,
     );
     expect(repository.overviewCalls, 0);
-    await tester.drag(find.byType(CustomScrollView), const Offset(0, 350));
+    final title = find.text('Your trips, in one place');
+    final position = tester.getTopLeft(title);
+    final drag = await tester.startGesture(tester.getCenter(title));
+    await drag.moveBy(const Offset(0, 120));
+    await tester.pump();
+    expect(tester.getTopLeft(title), position);
+    await drag.moveBy(const Offset(0, -300));
+    await tester.pump();
+    expect(tester.getTopLeft(title), position);
+    await drag.up();
     await tester.pumpAndSettle();
     expect(repository.overviewCalls, 0);
   });

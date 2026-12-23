@@ -9,9 +9,13 @@ class const RecentRideHistoryEmptyState({required this.isGuest, super.key})
   Widget build(BuildContext context) {
     return SingleChildScrollView(
       padding: const EdgeInsets.only(
-        bottom: AppFloatingTabBar.height + AppSpacing.xxxl,
+        bottom: AppFloatingTabBar.height + AppSpacing.lg,
       ),
       child: AppEmptyView(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.lg,
+          vertical: AppSpacing.sm,
+        ),
         illustration: AppIllustration.mapRoute,
         title: isGuest ? 'Your trips, in one place' : 'No recent trips yet',
         message: isGuest

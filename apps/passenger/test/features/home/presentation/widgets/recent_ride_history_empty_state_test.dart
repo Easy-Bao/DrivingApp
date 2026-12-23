@@ -1,8 +1,52 @@
+import 'dart:io';
+
+import 'package:design_system/design_system.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:passenger/src/features/home/presentation/widgets/recent_ride_history_empty_state.dart';
 
 void main() {
+  setUpAll(() async {
+    final loader = FontLoader('packages/design_system/ProductSans');
+    for (final name in ['Regular', 'Bold']) {
+      loader.addFont(
+        File('../../packages/design_system/assets/fonts/Product_Sans_$name.ttf')
+            .readAsBytes()
+            .then(ByteData.sublistView),
+      );
+    }
+    await loader.load();
+  });
+
+  testWidgets('fits the space Home has on a small phone', (tester) async {
+    tester.view.physicalSize = const Size(360, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    for (final isGuest in [true, false]) {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.main,
+          home: Scaffold(
+            body: Align(
+              child: SizedBox(
+                width: 312,
+                height: 268,
+                child: RecentRideHistoryEmptyState(isGuest: isGuest),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      for (final scroll in tester.stateList<ScrollableState>(
+        find.byType(Scrollable),
+      )) {
+        expect(scroll.position.maxScrollExtent, 0);
+      }
+    }
+  });
+
   testWidgets('explains that activity is unavailable in guest mode', (
     tester,
   ) async {

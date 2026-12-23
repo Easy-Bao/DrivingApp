@@ -20,6 +20,7 @@ class RideHistoryMessageView extends StatelessWidget {
     this.picture,
     this.actionLabel,
     this.onAction,
+    this.isRefreshable = true,
   });
 
   final String subtitle;
@@ -32,6 +33,7 @@ class RideHistoryMessageView extends StatelessWidget {
   final Widget? picture;
   final String? actionLabel;
   final VoidCallback? onAction;
+  final bool isRefreshable;
 
   @override
   Widget build(BuildContext context) {
@@ -40,7 +42,9 @@ class RideHistoryMessageView extends StatelessWidget {
         : AppLayout.pagePaddingWide;
 
     return CustomScrollView(
-      physics: const AlwaysScrollableScrollPhysics(),
+      physics: isRefreshable
+          ? const AlwaysScrollableScrollPhysics()
+          : const ClampingScrollPhysics(),
       slivers: [
         SliverPadding(
           padding: EdgeInsets.fromLTRB(

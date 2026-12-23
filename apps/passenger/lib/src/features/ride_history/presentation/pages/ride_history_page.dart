@@ -110,6 +110,7 @@ class _RideHistoryPageState extends State<RideHistoryPage> {
                   title: 'Your trips, in one place',
                   message: 'Sign in or create an account to view your trips and receipts.',
                   picture: const AppRideScene(),
+                  isRefreshable: false,
                   showBackButton: widget.showBackButton,
                   showSubtitle: widget.showHeaderSubtitle,
                 ),

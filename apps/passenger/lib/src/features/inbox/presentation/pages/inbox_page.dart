@@ -250,7 +250,9 @@ class _InboxPageState extends State<InboxPage>
         (loadedState.hasMore || loadedState.loadMoreError != null);
 
     return CustomScrollView(
-      physics: const AlwaysScrollableScrollPhysics(),
+      physics: isGuest
+          ? const ClampingScrollPhysics()
+          : const AlwaysScrollableScrollPhysics(),
       slivers: [
         SliverPadding(
           padding: EdgeInsets.fromLTRB(
