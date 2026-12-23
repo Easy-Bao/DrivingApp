@@ -43,6 +43,7 @@ func NewRouter(dependencies RouterDependencies) *Router {
 func (router *Router) RegisterRoutes(mux chi.Router) {
 	authenticate := middleware.RequireAuth(router.verifier)
 	driverOnly := middleware.RequireRole(security.RoleDriver)
+	passengerOnly := middleware.RequireRole(security.RolePassenger)
 	adminOnly := middleware.RequireAdmin(router.authorizer)
 	withPolicy := router.routeSecurity.AuthenticatedRouter(mux, authenticate)
 
@@ -70,6 +71,7 @@ func (router *Router) RegisterRoutes(mux chi.Router) {
 	audited := func(action, targetType string, handler http.HandlerFunc) http.Handler {
 		return middleware.Audit(router.audit, router.logger, action, targetType)(handler)
 	}
+	withPolicy(middleware.RouteRead, passengerOnly).Get(api.V1Prefix+"/drivers/{id}/photo", router.handler.DriverPhoto)
 	withPolicy(middleware.RouteRead, adminOnly).Get(api.V1Prefix+"/admin/documents", router.handler.ReviewQueue)
 	withPolicy(middleware.RouteRead, adminOnly).Method(
 		http.MethodGet,

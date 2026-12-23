@@ -105,6 +105,10 @@ func (repository *documentRepositoryFake) ListByDriver(
 	return items, nil
 }
 
+func (*documentRepositoryFake) DriverPhotoForPassenger(context.Context, int, int) (domain.Document, error) {
+	return domain.Document{}, domain.ErrDocumentNotFound
+}
+
 func (repository *documentRepositoryFake) DriverStanding(context.Context, int) (domain.Standing, error) {
 	return domain.Standing{Verified: repository.verified, CanGoOnline: repository.verified}, nil
 }

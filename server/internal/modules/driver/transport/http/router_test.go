@@ -35,6 +35,17 @@ func (store *stubDocumentStore) ListByDriver(context.Context, int, int) ([]domai
 	return nil, nil
 }
 
+func (store *stubDocumentStore) DriverPhotoForPassenger(
+	_ context.Context,
+	driverID int,
+	passengerID int,
+) (domain.Document, error) {
+	if driverID != 11 || passengerID != 21 {
+		return domain.Document{}, domain.ErrDocumentNotFound
+	}
+	return domain.Document{ID: 8, DriverID: driverID, Type: domain.FacePhoto, ContentType: "image/png"}, nil
+}
+
 func (store *stubDocumentStore) DriverStanding(context.Context, int) (domain.Standing, error) {
 	return domain.Standing{Verified: false, CanGoOnline: false}, nil
 }
@@ -210,5 +221,47 @@ func TestOldUploadAddressSharesTheAccountLimit(t *testing.T) {
 	}
 	if second := send("/driver/documents", "198.51.100.2:1000"); second.Code != http.StatusTooManyRequests {
 		t.Fatalf("upload through the old address = %d, want 429", second.Code)
+	}
+}
+
+func TestDriverPhotoIsOnlyForPassengersOfThatDriver(t *testing.T) {
+	t.Parallel()
+
+	verifier := security.NewTokenManager("driver-router-photo-test-secret")
+	mux := chi.NewRouter()
+	NewRouter(RouterDependencies{
+		Service: app.NewDocumentService(
+			app.DocumentServiceDependencies{Repository: &stubDocumentStore{}, Storage: stubObjectStore{}},
+			app.WithContentTypeDetector(http.DetectContentType),
+		),
+		Verifier:   verifier,
+		Authorizer: security.NewAdminAuthorizer(""),
+		RouteSecurity: middleware.NewRouteSecurity(middleware.RouteSecurityDependencies{
+			Config: middleware.DefaultSecurityConfig(),
+		}),
+	}).RegisterRoutes(mux)
+
+	for _, test := range []struct {
+		name, userID, role string
+		want               int
+	}{
+		{"passenger with a trip", "21", security.RolePassenger, http.StatusOK},
+		{"passenger without a trip", "22", security.RolePassenger, http.StatusNotFound},
+		{"another driver", "21", security.RoleDriver, http.StatusForbidden},
+	} {
+		token, err := verifier.IssueWithRole(test.userID, test.role)
+		if err != nil {
+			t.Fatal(err)
+		}
+		request := httptest.NewRequest(http.MethodGet, api.V1Prefix+"/drivers/11/photo", nil)
+		request.Header.Set("Authorization", "Bearer "+token)
+		recorder := httptest.NewRecorder()
+		mux.ServeHTTP(recorder, request)
+		if recorder.Code != test.want {
+			t.Errorf("%s: status = %d, want %d", test.name, recorder.Code, test.want)
+		}
+		if test.want == http.StatusOK && recorder.Header().Get("Cache-Control") != "private, no-store" {
+			t.Errorf("%s: cache control = %q", test.name, recorder.Header().Get("Cache-Control"))
+		}
 	}
 }

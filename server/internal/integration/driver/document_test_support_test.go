@@ -36,6 +36,10 @@ func (repository *documentRepositoryFake) Get(_ context.Context, id int) (domain
 	return document, nil
 }
 
+func (*documentRepositoryFake) DriverPhotoForPassenger(context.Context, int, int) (domain.Document, error) {
+	return domain.Document{}, domain.ErrDocumentNotFound
+}
+
 func (repository *documentRepositoryFake) DriverStanding(context.Context, int) (domain.Standing, error) {
 	return domain.Standing{Verified: false, CanGoOnline: false}, nil
 }

@@ -155,6 +155,65 @@ func (q *Queries) GetDriverDocumentByID(ctx context.Context, id int32) (DriverDo
 	return i, err
 }
 
+const getDriverPhotoForPassenger = `-- name: GetDriverPhotoForPassenger :one
+SELECT document.id, document.driver_id, document.document_type, document.storage_key, document.status,
+    document.content_type, document.size_bytes, document.checksum_sha256, document.created_at,
+    document.reviewed_at, document.reviewed_by, document.rejection_reason, document.expires_on,
+    document.expiry_reminder_sent_at
+FROM driver_documents AS document
+WHERE document.driver_id = $1
+  AND document.document_type = $2
+  AND document.status = 'approved'
+  AND (
+      EXISTS (
+          SELECT 1
+          FROM rides AS ride
+          WHERE ride.passenger_id = $3
+            AND ride.driver_id = document.driver_id
+      )
+      OR EXISTS (
+          SELECT 1
+          FROM bid_sessions AS session
+          JOIN bid_offers AS offer ON offer.session_id = session.id
+          WHERE session.passenger_id = $3
+            AND session.status = 'open'
+            AND session.expires_at > CURRENT_TIMESTAMP
+            AND offer.driver_id = document.driver_id
+            AND offer.status = 'pending'
+      )
+  )
+ORDER BY document.created_at DESC, document.id DESC
+LIMIT 1
+`
+
+type GetDriverPhotoForPassengerParams struct {
+	DriverID    int32  `db:"driver_id"`
+	PhotoType   string `db:"photo_type"`
+	PassengerID int32  `db:"passenger_id"`
+}
+
+func (q *Queries) GetDriverPhotoForPassenger(ctx context.Context, arg GetDriverPhotoForPassengerParams) (DriverDocument, error) {
+	row := q.db.QueryRow(ctx, getDriverPhotoForPassenger, arg.DriverID, arg.PhotoType, arg.PassengerID)
+	var i DriverDocument
+	err := row.Scan(
+		&i.ID,
+		&i.DriverID,
+		&i.DocumentType,
+		&i.StorageKey,
+		&i.Status,
+		&i.ContentType,
+		&i.SizeBytes,
+		&i.ChecksumSha256,
+		&i.CreatedAt,
+		&i.ReviewedAt,
+		&i.ReviewedBy,
+		&i.RejectionReason,
+		&i.ExpiresOn,
+		&i.ExpiryReminderSentAt,
+	)
+	return i, err
+}
+
 const isDriverDocumentLocked = `-- name: IsDriverDocumentLocked :one
 SELECT COALESCE((
     SELECT account.is_verified

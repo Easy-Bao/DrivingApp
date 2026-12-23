@@ -136,6 +136,36 @@ func (repository *DocumentRepository) Get(ctx context.Context, id int) (domain.D
 	return document, nil
 }
 
+func (repository *DocumentRepository) DriverPhotoForPassenger(
+	ctx context.Context,
+	driverID int,
+	passengerID int,
+) (domain.Document, error) {
+	if err := repository.validate(); err != nil {
+		return domain.Document{}, err
+	}
+	dbDriverID, err := pgutil.ToPositiveInt32(driverID, "driver id")
+	if err != nil {
+		return domain.Document{}, err
+	}
+	dbPassengerID, err := pgutil.ToPositiveInt32(passengerID, "passenger id")
+	if err != nil {
+		return domain.Document{}, err
+	}
+	item, err := repository.queries.GetDriverPhotoForPassenger(ctx, databasepostgres.GetDriverPhotoForPassengerParams{
+		DriverID:    dbDriverID,
+		PhotoType:   string(domain.FacePhoto),
+		PassengerID: dbPassengerID,
+	})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return domain.Document{}, domain.ErrDocumentNotFound
+	}
+	if err != nil {
+		return domain.Document{}, fmt.Errorf("find driver photo: %w", err)
+	}
+	return fromPostgresDocument(item)
+}
+
 func (repository *DocumentRepository) DriverStanding(ctx context.Context, driverID int) (domain.Standing, error) {
 	if err := repository.validate(); err != nil {
 		return domain.Standing{}, err

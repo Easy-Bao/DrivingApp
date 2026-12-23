@@ -10,6 +10,7 @@ import (
 type DocumentStore interface {
 	Create(ctx context.Context, document domain.Document) (created domain.Document, replacedKeys []string, err error)
 	Get(ctx context.Context, id int) (domain.Document, error)
+	DriverPhotoForPassenger(ctx context.Context, driverID, passengerID int) (domain.Document, error)
 	ListByDriver(ctx context.Context, driverID, limit int) ([]domain.Document, error)
 	DriverStanding(ctx context.Context, driverID int) (domain.Standing, error)
 	ListForReview(ctx context.Context, status domain.Status, limit, offset int) ([]domain.Document, error)

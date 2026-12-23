@@ -208,6 +208,29 @@ func (handler *Handler) DriverContent(writer http.ResponseWriter, request *http.
 	}
 }
 
+func (handler *Handler) DriverPhoto(writer http.ResponseWriter, request *http.Request) {
+	passengerID, ok := middleware.PrincipalUserID(request)
+	if !ok {
+		response.Error(writer, http.StatusUnauthorized, "unauthorized")
+		return
+	}
+	driverID, ok := sharedrequest.PositiveIntParam(writer, request, "id", "invalid driver id")
+	if !ok {
+		return
+	}
+	if !handler.ensureService(writer) {
+		return
+	}
+	content, err := handler.service.DriverPhoto(request.Context(), driverID, passengerID)
+	if err != nil {
+		writeServiceError(writer, err)
+		return
+	}
+	if err := writeDocumentContent(writer, content); err != nil {
+		slog.DebugContext(request.Context(), "write driver photo response failed", "error", err)
+	}
+}
+
 func (handler *Handler) ReviewQueue(writer http.ResponseWriter, request *http.Request) {
 	status := domain.Status(request.URL.Query().Get("status"))
 	if status == "" {

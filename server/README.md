@@ -259,6 +259,7 @@ Configured administrators can page the review queue, download a private object,
 and make one final approve-or-reject decision:
 
 - `GET /api/v1/drivers/me/documents/status`
+- `GET /api/v1/drivers/{id}/photo` (passengers with a trip or live offer from that driver)
 - `GET /api/v1/drivers/me/documents/{id}/content`
 - `GET /api/v1/admin/documents?status=pending&limit=25&offset=0`
 - `GET /api/v1/admin/documents/{id}/content`

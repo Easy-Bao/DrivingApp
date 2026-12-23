@@ -78,6 +78,36 @@ SELECT COALESCE((
     LIMIT 1
 ), false)::boolean;
 
+-- name: GetDriverPhotoForPassenger :one
+SELECT document.id, document.driver_id, document.document_type, document.storage_key, document.status,
+    document.content_type, document.size_bytes, document.checksum_sha256, document.created_at,
+    document.reviewed_at, document.reviewed_by, document.rejection_reason, document.expires_on,
+    document.expiry_reminder_sent_at
+FROM driver_documents AS document
+WHERE document.driver_id = sqlc.arg(driver_id)
+  AND document.document_type = sqlc.arg(photo_type)
+  AND document.status = 'approved'
+  AND (
+      EXISTS (
+          SELECT 1
+          FROM rides AS ride
+          WHERE ride.passenger_id = sqlc.arg(passenger_id)
+            AND ride.driver_id = document.driver_id
+      )
+      OR EXISTS (
+          SELECT 1
+          FROM bid_sessions AS session
+          JOIN bid_offers AS offer ON offer.session_id = session.id
+          WHERE session.passenger_id = sqlc.arg(passenger_id)
+            AND session.status = 'open'
+            AND session.expires_at > CURRENT_TIMESTAMP
+            AND offer.driver_id = document.driver_id
+            AND offer.status = 'pending'
+      )
+  )
+ORDER BY document.created_at DESC, document.id DESC
+LIMIT 1;
+
 -- name: ListUnmetDriverDocuments :many
 SELECT
     required.document_type::text AS document_type,

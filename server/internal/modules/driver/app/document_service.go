@@ -343,6 +343,20 @@ func (service *DocumentService) DriverContent(ctx context.Context, driverID, doc
 	return service.readContent(ctx, document)
 }
 
+func (service *DocumentService) DriverPhoto(ctx context.Context, driverID, passengerID int) (domain.Content, error) {
+	if service == nil || service.repository == nil || service.storage == nil {
+		return domain.Content{}, ErrServiceUnavailable
+	}
+	if driverID <= 0 || passengerID <= 0 {
+		return domain.Content{}, domain.ErrDocumentNotFound
+	}
+	photo, err := service.repository.DriverPhotoForPassenger(ctx, driverID, passengerID)
+	if err != nil {
+		return domain.Content{}, fmt.Errorf("load driver photo: %w", err)
+	}
+	return service.readContent(ctx, photo)
+}
+
 func (service *DocumentService) AdminContent(ctx context.Context, documentID int) (domain.Content, error) {
 	if service == nil || service.repository == nil || service.storage == nil {
 		return domain.Content{}, ErrServiceUnavailable
