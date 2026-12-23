@@ -120,7 +120,7 @@ function exportRows() {
               v-if="rows.length === 0"
               :colspan="6"
               :loading="loading && !loaded"
-              icon="lucide:ban"
+              illustration="emptyList"
               :title="loading && !loaded ? 'Loading report…' : 'No cancellations in this period'"
               :description="
                 loading && !loaded

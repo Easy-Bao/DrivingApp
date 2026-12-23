@@ -158,7 +158,7 @@ function exportCsv() {
               v-if="paginatedItems.length === 0"
               :colspan="5"
               :loading="loading && !loaded"
-              :icon="searchQuery ? 'lucide:search-x' : 'lucide:wallet'"
+              :illustration="searchQuery ? 'search' : 'emptyList'"
               :title="
                 loading && !loaded
                   ? 'Loading wallets…'

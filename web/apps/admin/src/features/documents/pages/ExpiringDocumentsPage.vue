@@ -279,7 +279,7 @@ async function handleRemindAll() {
               v-if="paginatedItems.length === 0"
               :colspan="7"
               :loading="!loaded"
-              :icon="hasActiveFilters ? 'lucide:search-x' : 'lucide:calendar-clock'"
+              :illustration="hasActiveFilters ? 'search' : 'emptyList'"
               :title="
                 loaded
                   ? hasActiveFilters

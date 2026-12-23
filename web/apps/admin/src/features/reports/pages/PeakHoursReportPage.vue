@@ -107,7 +107,7 @@ function exportRows() {
               v-if="rows.length === 0"
               :colspan="5"
               :loading="loading && !loaded"
-              icon="lucide:clock"
+              illustration="emptyList"
               :title="loading && !loaded ? 'Loading report…' : 'No requests in this period'"
               :description="
                 loading && !loaded

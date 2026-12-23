@@ -165,7 +165,7 @@ const {
               v-if="paginatedReports.length === 0 && (loaded || !error)"
               :colspan="5"
               :loading="loading && !loaded"
-              :icon="hasActiveFilters ? 'lucide:search-x' : 'lucide:package-search'"
+              :illustration="hasActiveFilters ? 'search' : 'emptyList'"
               :title="
                 !loaded
                   ? 'Loading lost item reports…'

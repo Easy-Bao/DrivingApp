@@ -216,7 +216,7 @@ function exportCsv() {
               v-if="paginatedItems.length === 0"
               :colspan="7"
               :loading="loading && !loaded"
-              :icon="hasActiveFilters ? 'lucide:search-x' : 'lucide:banknote'"
+              :illustration="hasActiveFilters ? 'search' : 'emptyList'"
               :title="
                 loading && !loaded
                   ? 'Loading driver earnings…'

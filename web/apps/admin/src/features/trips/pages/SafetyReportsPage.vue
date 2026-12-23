@@ -300,7 +300,7 @@ const exportReports = () => {
               v-if="paginatedReports.length === 0"
               :colspan="6"
               :loading="!loaded"
-              :icon="hasActiveFilters ? 'lucide:search-x' : 'lucide:shield-check'"
+              :illustration="hasActiveFilters ? 'search' : 'caughtUp'"
               :title="
                 !loaded
                   ? 'Loading safety reports…'

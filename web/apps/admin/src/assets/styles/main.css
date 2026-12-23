@@ -98,6 +98,13 @@
   }
 }
 
+@utility surface-hero {
+  border-radius: var(--radius-xl);
+  background-color: var(--color-obsidian);
+  color: #ffffff;
+  box-shadow: var(--shadow-raised);
+}
+
 @utility surface-card {
   border: 1px solid var(--color-neutral-200);
   border-radius: var(--radius-xl);

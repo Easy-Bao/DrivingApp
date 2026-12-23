@@ -133,7 +133,7 @@ function exportEntries() {
               v-if="paginatedItems.length === 0"
               :colspan="4"
               :loading="searching || (loading && !loaded)"
-              :icon="searchQuery.trim() ? 'lucide:search-x' : 'lucide:history'"
+              :illustration="searchQuery.trim() ? 'search' : 'emptyList'"
               :title="
                 loaded && !searching
                   ? searchQuery.trim()

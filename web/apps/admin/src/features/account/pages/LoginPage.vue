@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { Icon } from '@iconify/vue'
+import AppIllustration from '@web/ui/atoms/AppIllustration.vue'
 import { sanitizeRedirectPath, signInWithPassword } from '@/core'
 
 const route = useRoute()
@@ -40,8 +41,9 @@ async function submitSignIn() {
 <template>
   <div class="min-h-screen min-h-dvh bg-neutral-100 flex items-center justify-center p-4 sm:p-6">
     <div class="w-full max-w-md bg-white border border-neutral-200 shadow-card rounded-xl">
-      <div class="px-5 sm:px-6 py-4 sm:py-5 border-b border-neutral-100">
-        <h1 class="text-base font-bold text-neutral-900 tracking-tight">RideCo Admin</h1>
+      <div class="px-5 sm:px-6 pt-8 text-center">
+        <AppIllustration name="secureSignIn" class="h-28 mx-auto" />
+        <h1 class="mt-5 text-xl font-bold text-neutral-900 tracking-tight">RideCo Admin</h1>
       </div>
 
       <form class="p-5 sm:p-6 space-y-4 text-xs" @submit.prevent="submitSignIn">

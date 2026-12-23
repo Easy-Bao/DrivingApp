@@ -175,7 +175,7 @@ async function confirmStatusChange() {
               v-if="paginatedOperators.length === 0"
               :colspan="6"
               :loading="!loaded"
-              :icon="searchQuery.trim() ? 'lucide:search-x' : 'lucide:shield'"
+              :illustration="searchQuery.trim() ? 'search' : 'emptyList'"
               :title="
                 !loaded
                   ? 'Loading operators…'

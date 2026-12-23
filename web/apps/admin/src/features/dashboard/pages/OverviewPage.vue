@@ -98,13 +98,31 @@ const {
         class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4"
         :aria-busy="loading && !hasData"
       >
-        <div v-for="kpi in kpis" :key="kpi.key" class="surface-card p-5 flex flex-col gap-3">
+        <div
+          v-for="(kpi, index) in kpis"
+          :key="kpi.key"
+          class="p-5 flex flex-col gap-3"
+          :class="index === 0 ? 'surface-hero' : 'surface-card'"
+        >
           <div class="flex items-center justify-between gap-2">
-            <span class="text-[13px] font-medium text-neutral-500">{{ kpi.label }}</span>
+            <span
+              class="text-[13px] font-medium"
+              :class="index === 0 ? 'text-neutral-400' : 'text-neutral-500'"
+            >
+              {{ kpi.label }}
+            </span>
             <span
               v-if="hasData && kpi.change"
               class="text-xs font-semibold tabular-nums"
-              :class="kpi.change.startsWith('-') ? 'text-rose-700' : 'text-emerald-700'"
+              :class="
+                kpi.change.startsWith('-')
+                  ? index === 0
+                    ? 'text-rose-100'
+                    : 'text-rose-700'
+                  : index === 0
+                    ? 'text-emerald-100'
+                    : 'text-emerald-700'
+              "
             >
               {{ kpi.change }}
             </span>
@@ -116,11 +134,17 @@ const {
             :transition="{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }"
           >
             <div
-              class="text-[26px] sm:text-[28px] font-semibold tracking-tight leading-none text-neutral-950 tabular-nums"
+              class="text-[26px] sm:text-[28px] font-semibold tracking-tight leading-none tabular-nums"
+              :class="index === 0 ? 'text-white' : 'text-neutral-950'"
             >
               {{ hasData ? kpi.value : '—' }}
             </div>
-            <div class="text-xs text-neutral-500 mt-2">{{ kpi.comparisonLabel }}</div>
+            <div
+              class="text-xs mt-2"
+              :class="index === 0 ? 'text-neutral-400' : 'text-neutral-500'"
+            >
+              {{ kpi.comparisonLabel }}
+            </div>
           </motion.div>
         </div>
       </div>
@@ -228,7 +252,7 @@ const {
                 v-if="paginatedTrips.length === 0"
                 :colspan="7"
                 :loading="tripsLoading && !tripsLoaded"
-                :icon="statusFilter === 'all' ? 'lucide:navigation' : 'lucide:search-x'"
+                :illustration="statusFilter === 'all' ? 'emptyList' : 'search'"
                 :title="
                   tripsLoading && !tripsLoaded
                     ? 'Loading recent dispatches…'

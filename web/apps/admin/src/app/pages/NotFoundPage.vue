@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AppIllustration from '@web/ui/atoms/AppIllustration.vue'
 import { useSafeBack } from '@/shared'
 
 const goBack = useSafeBack('/dashboard/overview')
@@ -9,6 +10,7 @@ const goBack = useSafeBack('/dashboard/overview')
     <div
       class="w-full max-w-md bg-white border border-neutral-200 p-6 sm:p-8 text-center space-y-5 rounded-xl shadow-card"
     >
+      <AppIllustration name="mapRoute" class="h-28 mx-auto" />
       <div class="space-y-1.5">
         <p class="text-[11px] font-mono font-bold uppercase tracking-wider text-neutral-500">
           Error 404

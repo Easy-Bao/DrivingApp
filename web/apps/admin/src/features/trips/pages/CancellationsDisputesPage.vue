@@ -328,10 +328,8 @@ async function applyResolution() {
               v-if="paginatedCases.length === 0"
               :colspan="6"
               :loading="searching || (loading && !loaded)"
-              :icon="
-                statusFilter === 'NEEDS_REVIEW' && !searchQuery.trim()
-                  ? 'lucide:check-circle-2'
-                  : 'lucide:search-x'
+              :illustration="
+                statusFilter === 'NEEDS_REVIEW' && !searchQuery.trim() ? 'caughtUp' : 'search'
               "
               :title="
                 searching || (loading && !loaded)

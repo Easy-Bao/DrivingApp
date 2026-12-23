@@ -128,7 +128,7 @@ function exportRows() {
               v-if="rows.length === 0"
               :colspan="6"
               :loading="loading && !loaded"
-              icon="lucide:trending-up"
+              illustration="emptyList"
               :title="loading && !loaded ? 'Loading report…' : 'No completed trips in this period'"
               :description="
                 loading && !loaded

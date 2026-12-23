@@ -256,7 +256,7 @@ function stars(rating: number): string {
               v-if="paginatedItems.length === 0"
               :colspan="5"
               :loading="searching || (loading && !loaded)"
-              :icon="hasActiveFilters ? 'lucide:search-x' : 'lucide:star'"
+              :illustration="hasActiveFilters ? 'search' : 'emptyList'"
               :title="
                 searching || (loading && !loaded)
                   ? 'Loading reviews…'

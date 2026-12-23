@@ -3,6 +3,7 @@ import { computed, ref, useId, watch } from 'vue'
 import { onClickOutside } from '@vueuse/core'
 import { useRoute } from 'vue-router'
 import { Icon } from '@iconify/vue'
+import AppIllustration from '@web/ui/atoms/AppIllustration.vue'
 import {
   useAttentionQueue,
   type AttentionItem,
@@ -528,11 +529,7 @@ watch(hasMixedPriority, (mixed) => {
         </ul>
 
         <div v-else class="px-4 pb-6 pt-5 flex flex-col items-center text-center gap-2">
-          <span
-            class="size-10 flex items-center justify-center rounded-full bg-emerald-50 text-emerald-600 ring-4 ring-emerald-50/50"
-          >
-            <Icon icon="lucide:check" class="text-base" aria-hidden="true" />
-          </span>
+          <AppIllustration name="caughtUp" class="h-24" />
           <p class="text-[13px] font-medium text-neutral-800">All caught up</p>
           <p class="text-xs text-neutral-500">No queues need attention right now.</p>
         </div>

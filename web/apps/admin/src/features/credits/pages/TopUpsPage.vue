@@ -357,10 +357,8 @@ async function rejectReviewed() {
               v-if="paginatedItems.length === 0"
               :colspan="showDecisionColumn ? 7 : 6"
               :loading="searching || (loading && !loaded)"
-              :icon="
-                statusFilter === 'pending' && !searchQuery.trim()
-                  ? 'lucide:check-circle-2'
-                  : 'lucide:search-x'
+              :illustration="
+                statusFilter === 'pending' && !searchQuery.trim() ? 'caughtUp' : 'search'
               "
               :title="
                 searching || (loading && !loaded)

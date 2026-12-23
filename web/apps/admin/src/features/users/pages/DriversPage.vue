@@ -250,7 +250,7 @@ async function confirmStatusUpdate() {
               v-if="paginatedItems.length === 0"
               :colspan="9"
               :loading="!loaded || searching"
-              :icon="hasActiveFilters ? 'lucide:search-x' : 'lucide:car'"
+              :illustration="hasActiveFilters ? 'search' : 'emptyList'"
               :title="
                 !loaded || searching
                   ? 'Loading drivers…'

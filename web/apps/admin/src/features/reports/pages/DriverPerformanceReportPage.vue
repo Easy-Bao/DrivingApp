@@ -103,7 +103,7 @@ function exportRows() {
               v-if="rows.length === 0"
               :colspan="6"
               :loading="loading && !loaded"
-              icon="lucide:car"
+              illustration="emptyList"
               :title="loading && !loaded ? 'Loading report…' : 'No driver activity in this period'"
               :description="
                 loading && !loaded

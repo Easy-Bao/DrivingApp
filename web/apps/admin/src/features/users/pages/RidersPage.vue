@@ -229,7 +229,7 @@ async function confirmStandingUpdate() {
               v-if="paginatedItems.length === 0"
               :colspan="9"
               :loading="!loaded || searching"
-              :icon="hasActiveFilters ? 'lucide:search-x' : 'lucide:users'"
+              :illustration="hasActiveFilters ? 'search' : 'emptyList'"
               :title="
                 !loaded || searching
                   ? 'Loading riders…'

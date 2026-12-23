@@ -224,7 +224,7 @@ function navigateToDetails(id: string) {
               v-if="paginatedApplications.length === 0"
               :colspan="7"
               :loading="!loaded"
-              :icon="hasActiveFilters ? 'lucide:search-x' : 'lucide:file-check-2'"
+              :illustration="hasActiveFilters ? 'search' : 'emptyList'"
               :title="
                 loaded
                   ? hasActiveFilters

@@ -208,7 +208,7 @@ async function handleReopen(doc: DriverDocumentRecord) {
               v-if="paginatedItems.length === 0"
               :colspan="7"
               :loading="!loaded"
-              :icon="hasActiveFilters ? 'lucide:search-x' : 'lucide:file-x-2'"
+              :illustration="hasActiveFilters ? 'search' : 'emptyList'"
               :title="
                 loaded
                   ? hasActiveFilters

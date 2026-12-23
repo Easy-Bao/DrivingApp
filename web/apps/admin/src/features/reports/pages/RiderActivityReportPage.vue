@@ -117,7 +117,7 @@ function exportRows() {
               v-if="rows.length === 0"
               :colspan="6"
               :loading="loading && !loaded"
-              icon="lucide:users"
+              illustration="emptyList"
               :title="loading && !loaded ? 'Loading report…' : 'No riders yet'"
               :description="loading && !loaded ? undefined : 'Cohorts appear once riders sign up.'"
             />

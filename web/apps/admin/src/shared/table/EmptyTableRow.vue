@@ -1,13 +1,15 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { Icon } from '@iconify/vue'
+import AppIllustration from '@web/ui/atoms/AppIllustration.vue'
+import type { IllustrationName } from '@web/ui/atoms/AppIllustration.vue'
 
 const props = withDefaults(
   defineProps<{
     colspan: number
     title?: string
     description?: string
-    icon?: string
+    illustration?: IllustrationName
     loading?: boolean
     showReset?: boolean
     resetLabel?: string
@@ -15,7 +17,7 @@ const props = withDefaults(
   {
     title: 'No matching records',
     description: undefined,
-    icon: 'lucide:search-x',
+    illustration: 'search',
     loading: false,
     showReset: false,
     resetLabel: 'Reset filters',
@@ -40,16 +42,14 @@ const resolvedDescription = computed(() => {
         :role="loading ? 'status' : undefined"
         :aria-live="loading ? 'polite' : undefined"
       >
-        <span
-          class="size-10 mb-1 flex items-center justify-center rounded-full bg-neutral-100 ring-4 ring-neutral-50"
-        >
+        <span v-if="loading" class="h-24 flex items-center justify-center">
           <Icon
-            :icon="loading ? 'lucide:loader-2' : icon"
-            class="text-base text-neutral-500"
-            :class="loading ? 'animate-spin' : ''"
+            icon="lucide:loader-2"
+            class="text-xl text-neutral-500 animate-spin"
             aria-hidden="true"
           />
         </span>
+        <AppIllustration v-else :name="illustration" class="h-24 mb-1" />
         <p class="text-[13px] font-semibold text-neutral-800">{{ title }}</p>
         <p v-if="resolvedDescription" class="text-[11px] text-neutral-500">
           {{ resolvedDescription }}

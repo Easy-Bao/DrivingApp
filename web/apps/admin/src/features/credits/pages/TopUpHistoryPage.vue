@@ -411,7 +411,7 @@ function exportHistoryCsv() {
               v-if="paginatedItems.length === 0"
               :colspan="7"
               :loading="searching || (loading && !loaded)"
-              :icon="searchQuery.trim() ? 'lucide:search-x' : 'lucide:history'"
+              :illustration="searchQuery.trim() ? 'search' : 'emptyList'"
               :title="emptyTitle"
               :description="searching || (loading && !loaded) ? undefined : emptyDescription"
               :show-reset="hasActiveFilters"

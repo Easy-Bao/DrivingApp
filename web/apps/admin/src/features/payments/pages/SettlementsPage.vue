@@ -278,10 +278,10 @@ function exportCsv() {
               v-if="paginatedItems.length === 0"
               :colspan="8"
               :loading="searching || (loading && !loaded)"
-              :icon="
+              :illustration="
                 stateFilter === 'needs_review' && !searchQuery && outcomeFilter === 'all'
-                  ? 'lucide:check-circle-2'
-                  : 'lucide:search-x'
+                  ? 'caughtUp'
+                  : 'search'
               "
               :title="
                 searching || (loading && !loaded)
