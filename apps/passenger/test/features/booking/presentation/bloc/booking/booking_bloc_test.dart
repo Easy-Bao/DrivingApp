@@ -74,6 +74,13 @@ void main() {
 
   setUp(() {
     driverRepo = MockDriverRepo();
+    when(
+      () => driverRepo.continueSearchInBackground(
+        lat: any(named: 'lat'),
+        lng: any(named: 'lng'),
+      ),
+    ).thenAnswer((_) async {});
+    when(() => driverRepo.stopBackgroundSearch()).thenAnswer((_) async {});
     bookingRepository = MockBookingRepository();
     driverProfileRepository = MockDriverProfileRepository();
     secureSessionService = MockSecureSessionService();
@@ -2080,10 +2087,15 @@ void main() {
         lifecycle.update(isForeground: false);
         await tester.pump(const Duration(seconds: 30));
         expect(bloc.state, isA<BookingFindingNearbyDrivers>());
+        verify(
+          () => driverRepo.continueSearchInBackground(lat: 7.82, lng: 123.43),
+        ).called(1);
+        verifyNever(() => driverRepo.stopBackgroundSearch());
 
         currentTime = currentTime.add(const Duration(seconds: 30));
         lifecycle.update(isForeground: true);
         await tester.pump();
+        verify(() => driverRepo.stopBackgroundSearch()).called(1);
         await tester.pump(const Duration(seconds: 9));
         expect(bloc.state, isA<BookingFindingNearbyDrivers>());
 

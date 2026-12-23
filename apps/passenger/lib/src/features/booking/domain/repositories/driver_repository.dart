@@ -6,6 +6,13 @@ abstract interface class DriverRepository() {
     required double lat,
     required double lng,
   });
+
+  Future<void> continueSearchInBackground({
+    required double lat,
+    required double lng,
+  });
+
+  Future<void> stopBackgroundSearch();
 }
 
 extension DriverRepositoryResultApi on DriverRepository {

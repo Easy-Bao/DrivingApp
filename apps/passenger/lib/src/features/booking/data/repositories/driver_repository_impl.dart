@@ -1,3 +1,5 @@
+import 'dart:developer' as developer;
+
 import 'package:foundation/foundation.dart';
 import 'package:maps/maps.dart';
 import 'package:passenger/src/features/booking/booking.dart';
@@ -14,6 +16,7 @@ final class DriverRepositoryImpl({
 
   Future<Result<List<Driver>, Failure>>? _activeNearbyLookup;
   ({double lat, double lng})? _activeNearbyCoordinates;
+  Future<void> _backgroundSearchUpdate = Future.value();
 
   Failure _mapExceptionToFailure(Object error) => mapBookingFailure(
     error,
@@ -60,6 +63,28 @@ final class DriverRepositoryImpl({
         _activeNearbyCoordinates = null;
       }
     }
+  }
+
+  @override
+  Future<void> continueSearchInBackground({
+    required double lat,
+    required double lng,
+  }) => _updateBackgroundSearch(
+    () => _discoveryDataSource.continueSearch(latitude: lat, longitude: lng),
+  );
+
+  @override
+  Future<void> stopBackgroundSearch() =>
+      _updateBackgroundSearch(_discoveryDataSource.stopSearch);
+
+  Future<void> _updateBackgroundSearch(Future<void> Function() update) {
+    return _backgroundSearchUpdate = _backgroundSearchUpdate.then((_) async {
+      try {
+        await update();
+      } catch (error) {
+        developer.log('Background driver search update failed: $error');
+      }
+    });
   }
 
   Future<Result<List<Driver>, Failure>> _loadNearbyDrivers({

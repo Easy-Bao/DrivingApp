@@ -8,10 +8,19 @@ abstract class DriverDiscoveryRemoteDataSource() {
     required double longitude,
     double radiusKm,
   });
+
+  Future<void> continueSearch({
+    required double latitude,
+    required double longitude,
+  });
+
+  Future<void> stopSearch();
 }
 
 class DriverDiscoveryRemoteDataSourceImpl(this._dio)
     implements DriverDiscoveryRemoteDataSource {
+  static const _currentSearchPath = '/api/v1/driver-searches/current';
+
   final Dio _dio;
 
   @override
@@ -45,6 +54,18 @@ class DriverDiscoveryRemoteDataSourceImpl(this._dio)
     final drivers = response.data?['drivers'];
     return drivers is List ? _normalizeObjects(drivers) : const [];
   }
+
+  @override
+  Future<void> continueSearch({
+    required double latitude,
+    required double longitude,
+  }) => _dio.put<void>(
+    _currentSearchPath,
+    data: {'pickup_latitude': latitude, 'pickup_longitude': longitude},
+  );
+
+  @override
+  Future<void> stopSearch() => _dio.delete<void>(_currentSearchPath);
 
   List<Map<String, dynamic>> _normalizeObjects(Iterable<dynamic>? values) {
     return [

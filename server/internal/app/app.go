@@ -36,6 +36,7 @@ import (
 const (
 	_defaultPruneRefreshInterval = 15 * time.Minute
 	_defaultSweepBidInterval     = 10 * time.Second
+	_driverSearchInterval        = 5 * time.Second
 	_defaultSweepDriverInterval  = 5 * time.Second
 	_defaultSweepObjectInterval  = time.Hour
 	_defaultPricingRefresh       = 30 * time.Second
@@ -57,6 +58,7 @@ type Application struct {
 	pruneRefreshInterval time.Duration
 	expireBidSessions    func(context.Context) (int64, error)
 	expireBidInterval    time.Duration
+	finishDriverSearches func(context.Context) (int64, error)
 	sweepDriverLocations func(context.Context) (int64, error)
 	sweepDriverInterval  time.Duration
 	sweepPrivateObjects  func(context.Context) (int64, error)
@@ -281,6 +283,7 @@ func New(ctx context.Context, config Config) (*Application, error) {
 		pruneRefreshInterval: _defaultPruneRefreshInterval,
 		expireBidSessions:    modules.dispatchService.ExpireElapsedSessions,
 		expireBidInterval:    _defaultSweepBidInterval,
+		finishDriverSearches: modules.finishDriverSearches,
 		sweepDriverLocations: modules.sweepDriverLocations,
 		sweepDriverInterval:  _defaultSweepDriverInterval,
 		sweepPrivateObjects:  privateObjectStore.SweepOrphans,
@@ -372,6 +375,15 @@ func (application *Application) Run(ctx context.Context) error {
 		_defaultBackgroundTimeout,
 		application.expireBidSessions,
 	)
+	driverSearchesDone := startPeriodicTask(
+		monitorContext,
+		applicationLogger,
+		"finish driver searches",
+		_driverSearchInterval,
+		_driverSearchInterval,
+		_defaultBackgroundTimeout,
+		application.finishDriverSearches,
+	)
 	sweepDriversDone := startPeriodicTask(
 		monitorContext,
 		applicationLogger,
@@ -415,6 +427,7 @@ func (application *Application) Run(ctx context.Context) error {
 		<-migrationDone
 		<-pruneDone
 		<-sweepBidsDone
+		<-driverSearchesDone
 		<-sweepDriversDone
 		<-sweepObjectsDone
 		<-refreshPricingDone

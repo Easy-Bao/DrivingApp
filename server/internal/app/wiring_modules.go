@@ -19,6 +19,7 @@ import (
 	creditapplication "github.com/Easy-Bao/DrivingApp/server/internal/modules/credit/app"
 	creditdomain "github.com/Easy-Bao/DrivingApp/server/internal/modules/credit/domain"
 	credithttp "github.com/Easy-Bao/DrivingApp/server/internal/modules/credit/transport/http"
+	dispatchredis "github.com/Easy-Bao/DrivingApp/server/internal/modules/dispatch/adapter/redis"
 	dispatchapplication "github.com/Easy-Bao/DrivingApp/server/internal/modules/dispatch/app"
 	dispatchhttp "github.com/Easy-Bao/DrivingApp/server/internal/modules/dispatch/transport/http"
 	dispatchwebsocket "github.com/Easy-Bao/DrivingApp/server/internal/modules/dispatch/transport/ws"
@@ -56,6 +57,7 @@ type applicationModules struct {
 	ridesRouter               *ridehttp.Router
 	dispatchRouter            *dispatchhttp.Router
 	dispatchService           *dispatchapplication.Service
+	finishDriverSearches      func(context.Context) (int64, error)
 	sweepDriverLocations      func(context.Context) (int64, error)
 	reviewRouter              *reviewhttp.Router
 	pushRouter                *pushhttp.Router
@@ -239,15 +241,13 @@ func buildApplicationModules(dependencies httpRouterDependencies) applicationMod
 	)
 	eventSubscriber.WithLogger(applicationLogger)
 	eventHub.SetTopicListener(eventSubscriber)
-	notifyingPublisher := newPushingEventPublisher(
-		eventPublisher,
-		pushapplication.NewRealtimeNotifications(
-			dependencies.pushDispatcher,
-			dependencies.pushStore,
-			pushapplication.RealtimeConfig{MinDriverCredits: creditdomain.BookingFee},
-			applicationLogger,
-		),
+	realtimeNotifications := pushapplication.NewRealtimeNotifications(
+		dependencies.pushDispatcher,
+		dependencies.pushStore,
+		pushapplication.RealtimeConfig{MinDriverCredits: creditdomain.BookingFee},
+		applicationLogger,
 	)
+	notifyingPublisher := newPushingEventPublisher(eventPublisher, realtimeNotifications)
 	rideEventPublisher := ridewebsocket.NewEventPublisher(notifyingPublisher)
 	dispatchEventPublisher := dispatchwebsocket.NewEventPublisher(notifyingPublisher)
 	rideAssignments := dispatchapplication.NewResolver(
@@ -354,6 +354,12 @@ func buildApplicationModules(dependencies httpRouterDependencies) applicationMod
 		Config:         config.Bidding,
 	}).WithLogger(applicationLogger)
 	dispatchAvailability := dispatchapplication.NewAvailabilityService(dependencies.dispatchStore)
+	driverSearches := dispatchapplication.NewDriverSearchService(dispatchapplication.DriverSearchDependencies{
+		Store:           dispatchredis.NewDriverSearchStore(redisClient),
+		HasDriverNearby: nearbyDriverLookup(trackingService, dispatchAvailability),
+		NotifyNoDriver:  realtimeNotifications.NoDriversNearby,
+		Logger:          applicationLogger,
+	})
 
 	ridesRouter := ridehttp.NewRouter(ridehttp.Dependencies{
 		Service:       ridesService,
@@ -361,10 +367,11 @@ func buildApplicationModules(dependencies httpRouterDependencies) applicationMod
 		RouteSecurity: routeSecurity,
 	})
 	dispatchRouter := dispatchhttp.NewRouter(dispatchhttp.Dependencies{
-		Service:       dispatchService,
-		Availability:  dispatchAvailability,
-		Verifier:      verifier,
-		RouteSecurity: routeSecurity,
+		Service:        dispatchService,
+		Availability:   dispatchAvailability,
+		DriverSearches: driverSearches,
+		Verifier:       verifier,
+		RouteSecurity:  routeSecurity,
 	})
 	reviewRouter := reviewhttp.NewRouter(reviewhttp.Dependencies{
 		Service:       reviewapplication.NewService(dependencies.reviewStore),
@@ -451,6 +458,7 @@ func buildApplicationModules(dependencies httpRouterDependencies) applicationMod
 		ridesRouter:               ridesRouter,
 		dispatchRouter:            dispatchRouter,
 		dispatchService:           dispatchService,
+		finishDriverSearches:      driverSearches.FinishEnded,
 		sweepDriverLocations:      driverLocationStore.SweepExpired,
 		reviewRouter:              reviewRouter,
 		pushRouter:                pushRouter,
@@ -462,6 +470,31 @@ func buildApplicationModules(dependencies httpRouterDependencies) applicationMod
 		eventHub:                  eventHub,
 		eventSubscriber:           eventSubscriber,
 		otpDelivery:               otpDelivery,
+	}
+}
+
+const _nearbyDriverRadiusKm = 5
+
+func nearbyDriverLookup(
+	tracking *trackingapplication.TrackingService,
+	availability *dispatchapplication.AvailabilityService,
+) func(ctx context.Context, latitude, longitude float64) (bool, error) {
+	return func(ctx context.Context, latitude, longitude float64) (bool, error) {
+		points, err := tracking.Nearby(ctx, latitude, longitude, _nearbyDriverRadiusKm)
+		if err != nil {
+			return false, err
+		}
+		driverIDs := make([]int, 0, len(points))
+		for _, point := range points {
+			if driverID, parseErr := strconv.Atoi(point.DriverID); parseErr == nil && driverID > 0 {
+				driverIDs = append(driverIDs, driverID)
+			}
+		}
+		if len(driverIDs) == 0 {
+			return false, nil
+		}
+		drivers, err := availability.OnlineDrivers(ctx, driverIDs)
+		return len(drivers) > 0, err
 	}
 }
 

@@ -20,23 +20,26 @@ import (
 )
 
 type Handler struct {
-	service      *dispatchapp.Service
-	availability *dispatchapp.AvailabilityService
-	verifier     *security.TokenManager
+	service        *dispatchapp.Service
+	availability   *dispatchapp.AvailabilityService
+	driverSearches *dispatchapp.DriverSearchService
+	verifier       *security.TokenManager
 }
 
 type Dependencies struct {
-	Service       *dispatchapp.Service
-	Availability  *dispatchapp.AvailabilityService
-	Verifier      *security.TokenManager
-	RouteSecurity *middleware.RouteSecurity
+	Service        *dispatchapp.Service
+	Availability   *dispatchapp.AvailabilityService
+	DriverSearches *dispatchapp.DriverSearchService
+	Verifier       *security.TokenManager
+	RouteSecurity  *middleware.RouteSecurity
 }
 
 func NewHandler(dependencies Dependencies) *Handler {
 	return &Handler{
-		service:      dependencies.Service,
-		availability: dependencies.Availability,
-		verifier:     dependencies.Verifier,
+		service:        dependencies.Service,
+		availability:   dependencies.Availability,
+		driverSearches: dependencies.DriverSearches,
+		verifier:       dependencies.Verifier,
 	}
 }
 

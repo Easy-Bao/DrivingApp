@@ -76,4 +76,25 @@ void main() {
       <String, dynamic>{'driver_id': 7},
     ]);
   });
+
+  test('continues and stops the current driver search', () async {
+    const path = '/api/v1/driver-searches/current';
+    final dio = MockDio();
+    final dataSource = DriverDiscoveryRemoteDataSourceImpl(dio);
+    final done = Response<void>(requestOptions: RequestOptions(path: path));
+    when(() => dio.put<void>(any(), data: any<Object?>(named: 'data')))
+        .thenAnswer((_) async => done);
+    when(() => dio.delete<void>(any())).thenAnswer((_) async => done);
+
+    await dataSource.continueSearch(latitude: 7.828, longitude: 123.434);
+    await dataSource.stopSearch();
+
+    verify(
+      () => dio.put<void>(
+        path,
+        data: {'pickup_latitude': 7.828, 'pickup_longitude': 123.434},
+      ),
+    ).called(1);
+    verify(() => dio.delete<void>(path)).called(1);
+  });
 }

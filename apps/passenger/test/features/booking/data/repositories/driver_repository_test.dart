@@ -252,4 +252,27 @@ void main() {
       expect(drivers.map((driver) => driver.id), containsAll(['1', '2']));
     },
   );
+
+  test('stops a background search only after it has started', () async {
+    final dataSource = MockDriverDiscoveryRemoteDataSource();
+    final started = Completer<void>();
+    when(() => dataSource.continueSearch(latitude: 7.8, longitude: 123.4))
+        .thenAnswer((_) => started.future);
+    when(() => dataSource.stopSearch()).thenAnswer((_) async {});
+    final repository = DriverRepositoryImpl(
+      discoveryDataSource: dataSource,
+      locationRepository: MockLocationRepository(),
+    );
+
+    unawaited(repository.continueSearchInBackground(lat: 7.8, lng: 123.4));
+    final stopped = repository.stopBackgroundSearch();
+    await pumpEventQueue();
+    verify(() => dataSource.continueSearch(latitude: 7.8, longitude: 123.4))
+        .called(1);
+    verifyNever(() => dataSource.stopSearch());
+
+    started.completeError(Exception('offline'));
+    await stopped;
+    verify(() => dataSource.stopSearch()).called(1);
+  });
 }

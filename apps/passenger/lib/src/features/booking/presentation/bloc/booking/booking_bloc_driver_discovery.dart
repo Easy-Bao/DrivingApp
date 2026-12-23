@@ -48,14 +48,23 @@ extension _BookingBlocDriverDiscovery on BookingBloc {
         state is! BookingFindingNearbyDrivers) {
       return;
     }
+    final current = state as BookingFindingNearbyDrivers;
     if (status == AppLifecycleStatus.background) {
       _nearbyDriverPollTimer?.cancel();
       _nearbyDriverPollTimer = null;
       _pauseNearbySearchTimeoutTimer();
+      if (current.drivers.isEmpty) {
+        unawaited(
+          _driverRepository.continueSearchInBackground(
+            lat: current.pickupLat,
+            lng: current.pickupLng,
+          ),
+        );
+      }
       return;
     }
 
-    final current = state as BookingFindingNearbyDrivers;
+    unawaited(_driverRepository.stopBackgroundSearch());
     if (current.drivers.isEmpty && current.errorMessage == null) {
       if (_nearbySearchRemainingTimeout > Duration.zero) {
         _startNearbySearchTimeoutTimer(generation);

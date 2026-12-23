@@ -65,6 +65,17 @@ func TestExpiredAndDeclinedRequestsTellThePassenger(t *testing.T) {
 	}
 }
 
+func TestEndedDriverSearchTellsThePassenger(t *testing.T) {
+	notifications, notifier, _ := newRealtimeTest()
+	notifications.NoDriversNearby(3)
+	notifications.NoDriversNearby(0)
+	got := notifiedTo(notifier)
+	if len(got) != 1 || got[3] != "No drivers nearby|Try again in a moment." ||
+		notifier.sent[0].message.Data["type"] != "no_driver" {
+		t.Fatalf("sent = %+v", notifier.sent)
+	}
+}
+
 func TestAcceptedOfferNotifiesBothSides(t *testing.T) {
 	notifications, notifier, _ := newRealtimeTest()
 	notifications.Handle(mustEnvelope(t, event.RideMatched, rideScope(), map[string]any{
