@@ -190,121 +190,128 @@ class _DestinationMapPageState() extends State<DestinationMapPage> {
     final origin = _originCoordinate;
     return Scaffold(
       backgroundColor: context.colorScheme.surface,
-      body: Stack(
-        children: [
-          Positioned.fill(child: _buildMapView()),
-          Positioned(
-            top: MediaQuery.paddingOf(context).top + 8,
-            left: 16,
-            child: AppMapBackButton(onPressed: () => context.pop()),
-          ),
-          Align(
-            alignment: Alignment.bottomCenter,
-            child: AppBottomSheetContainer(
-              showShadow: true,
-              backgroundColor: context.colorScheme.surface,
-              padding: const EdgeInsets.fromLTRB(
-                AppLayout.pagePaddingWide,
-                AppSpacing.md,
-                AppLayout.pagePaddingWide,
-                AppSpacing.xxl,
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    widget.placeName,
-                    style: context.textStyles.titleLarge?.copyWith(
-                      fontWeight: AppFontWeight.strong,
-                      color: context.colorScheme.onSurface,
-                    ),
+      body: MapStage(
+        child: Stack(
+          children: [
+            Positioned.fill(child: _buildMapView()),
+            Positioned(
+              top: MediaQuery.paddingOf(context).top + 8,
+              left: 16,
+              child: AppMapBackButton(onPressed: () => context.pop()),
+            ),
+            Align(
+              alignment: Alignment.bottomCenter,
+              child: MapStageSheet(
+                child: AppBottomSheetContainer(
+                  showShadow: true,
+                  backgroundColor: context.colorScheme.surface,
+                  padding: const EdgeInsets.fromLTRB(
+                    AppLayout.pagePaddingWide,
+                    AppSpacing.md,
+                    AppLayout.pagePaddingWide,
+                    AppSpacing.xxl,
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    _isLoading ? 'Fetching address…' : _fullAddress,
-                    style: context.textStyles.bodySmall?.copyWith(
-                      color: context.colorScheme.onSurfaceVariant,
-                      fontWeight: AppFontWeight.regular,
-                    ),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  if (_loadError case final loadError?) ...[
-                    const SizedBox(height: AppSpacing.md),
-                    AppErrorBanner(
-                      message: loadError,
-                      onRetry: _retryLoadRouteData,
-                      onDismiss: () => setState(() => _loadError = null),
-                    ),
-                  ],
-                  const SizedBox(height: 20),
-                  CompactRouteTimeline(
-                    pickup: 'Current Location',
-                    dropoff: widget.placeName,
-                    pickupLabel: 'From',
-                    dropoffLabel: 'Destination',
-                  ),
-                  const SizedBox(height: 20),
-                  SizedBox(
-                    width: double.infinity,
-                    child: FilledButton(
-                      onPressed: () async {
-                        if (_isOpeningRideSelection) return;
-                        final resolvedAddress = _fullAddress.trim().isNotEmpty
-                            ? _fullAddress.trim()
-                            : widget.placeSubtitle;
-                        final place = Place(
-                          id: 'destination_place_${widget.placeName.replaceAll(' ', '_')}',
-                          name: widget.placeName,
-                          fullAddress: resolvedAddress,
-                          latitude: widget.destinationLat,
-                          longitude: widget.destinationLng,
-                        );
-                        _isOpeningRideSelection = true;
-                        try {
-                          await RideSelectionRoute(
-                            pickupLat: origin?.lat,
-                            pickupLng: origin?.lng,
-                            $extra: RideSelectionRouteExtra(destination: place),
-                          ).push<void>(context);
-                        } finally {
-                          _isOpeningRideSelection = false;
-                        }
-                      },
-                      style: FilledButton.styleFrom(
-                        minimumSize: const Size.fromHeight(
-                          AppSize.controlHeight,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        widget.placeName,
+                        style: context.textStyles.titleLarge?.copyWith(
+                          fontWeight: AppFontWeight.strong,
+                          color: context.colorScheme.onSurface,
                         ),
-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: AppSpacing.lg,
-                          vertical: AppSpacing.sm,
-                        ),
-                        backgroundColor: context.colorScheme.primary,
-                        foregroundColor: context.colorScheme.onPrimary,
-                        enableFeedback: false,
-                        splashFactory: NoSplash.splashFactory,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(AppRadius.lg),
-                        ),
-                        elevation: 0,
                       ),
-                      child: Text(
-                        'Book ride',
-                        textAlign: TextAlign.center,
-                        style: context.textStyles.titleSmall?.copyWith(
-                          color: context.colorScheme.onPrimary,
+                      const SizedBox(height: 4),
+                      Text(
+                        _isLoading ? 'Fetching address…' : _fullAddress,
+                        style: context.textStyles.bodySmall?.copyWith(
+                          color: context.colorScheme.onSurfaceVariant,
                           fontWeight: AppFontWeight.regular,
                         ),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
                       ),
-                    ),
+                      if (_loadError case final loadError?) ...[
+                        const SizedBox(height: AppSpacing.md),
+                        AppErrorBanner(
+                          message: loadError,
+                          onRetry: _retryLoadRouteData,
+                          onDismiss: () => setState(() => _loadError = null),
+                        ),
+                      ],
+                      const SizedBox(height: 20),
+                      CompactRouteTimeline(
+                        pickup: 'Current Location',
+                        dropoff: widget.placeName,
+                        pickupLabel: 'From',
+                        dropoffLabel: 'Destination',
+                      ),
+                      const SizedBox(height: 20),
+                      SizedBox(
+                        width: double.infinity,
+                        child: FilledButton(
+                          onPressed: () async {
+                            if (_isOpeningRideSelection) return;
+                            final resolvedAddress =
+                                _fullAddress.trim().isNotEmpty
+                                ? _fullAddress.trim()
+                                : widget.placeSubtitle;
+                            final place = Place(
+                              id: 'destination_place_${widget.placeName.replaceAll(' ', '_')}',
+                              name: widget.placeName,
+                              fullAddress: resolvedAddress,
+                              latitude: widget.destinationLat,
+                              longitude: widget.destinationLng,
+                            );
+                            _isOpeningRideSelection = true;
+                            try {
+                              await RideSelectionRoute(
+                                pickupLat: origin?.lat,
+                                pickupLng: origin?.lng,
+                                $extra: RideSelectionRouteExtra(
+                                  destination: place,
+                                ),
+                              ).push<void>(context);
+                            } finally {
+                              _isOpeningRideSelection = false;
+                            }
+                          },
+                          style: FilledButton.styleFrom(
+                            minimumSize: const Size.fromHeight(
+                              AppSize.controlHeight,
+                            ),
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: AppSpacing.lg,
+                              vertical: AppSpacing.sm,
+                            ),
+                            backgroundColor: context.colorScheme.primary,
+                            foregroundColor: context.colorScheme.onPrimary,
+                            enableFeedback: false,
+                            splashFactory: NoSplash.splashFactory,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(AppRadius.lg),
+                            ),
+                            elevation: 0,
+                          ),
+                          child: Text(
+                            'Book ride',
+                            textAlign: TextAlign.center,
+                            style: context.textStyles.titleSmall?.copyWith(
+                              color: context.colorScheme.onPrimary,
+                              fontWeight: AppFontWeight.regular,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                ],
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

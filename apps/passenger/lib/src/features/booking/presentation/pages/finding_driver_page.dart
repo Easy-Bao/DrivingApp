@@ -950,57 +950,61 @@ class _FindingDriverPageContentState() extends State<FindingDriverPageContent> {
           child: LayoutBuilder(
             builder: (context, constraints) {
               final isWideScreen = constraints.maxWidth > 600.0;
-              return Stack(
-                children: [
-                  Positioned.fill(
-                    child: Container(
-                      color: context.colorScheme.surfaceContainerHighest,
-                      child: _cachedMap ??= MapProvider.buildMapView(
-                        latitude: pickup.latitude,
-                        longitude: pickup.longitude,
-                        zoom: 14.5,
-                        interactive: true,
-                        onMapCreated: _onMapCreated,
-                        onMapLoaded: _onMapLoaded,
-                      ),
-                    ),
-                  ),
-                  FindingDriverDiscoveryOverlay(
-                    isWideScreen: isWideScreen,
-                    buildWhen: shouldRebuildDriverDiscoveryOverlay,
-                    nearbyDrivers: _nearbyDrivers,
-                    selectedDriver: _selectedDriver,
-                    isViewingDriverProfile: _isViewingDriverProfile,
-                    profileRepository: widget.profileRepository,
-                    onBackPressed: _returnHome,
-                    onSelectNearbyChip: _previewDriver,
-                    onViewFullProfile: _showDriverProfile,
-                    onHideDriverProfile: _hideDriverProfile,
-                    onStartDirectBooking: _startDirectBooking,
-                    onCloseDropdown: () => _previewDriver(null),
-                  ),
-                  Align(
-                    alignment: Alignment.bottomCenter,
-                    child: ConstrainedBox(
-                      key: _sheetKey,
-                      constraints: BoxConstraints(
-                        maxWidth: isWideScreen ? 600.0 : double.infinity,
-                      ),
-                      child: AnimatedSize(
-                        duration: AppMotion.resolveDuration(
-                          context,
-                          AppMotion.medium,
-                        ),
-                        curve: AppMotion.easeOut,
-                        alignment: Alignment.bottomCenter,
-                        onEnd: _schedulePickupFocus,
-                        child: BlocBuilder<BookingBloc, BookingState>(
-                          builder: _buildBottomSheet,
+              return MapStage(
+                child: Stack(
+                  children: [
+                    Positioned.fill(
+                      child: Container(
+                        color: context.colorScheme.surfaceContainerHighest,
+                        child: _cachedMap ??= MapProvider.buildMapView(
+                          latitude: pickup.latitude,
+                          longitude: pickup.longitude,
+                          zoom: 14.5,
+                          interactive: true,
+                          onMapCreated: _onMapCreated,
+                          onMapLoaded: _onMapLoaded,
                         ),
                       ),
                     ),
-                  ),
-                ],
+                    FindingDriverDiscoveryOverlay(
+                      isWideScreen: isWideScreen,
+                      buildWhen: shouldRebuildDriverDiscoveryOverlay,
+                      nearbyDrivers: _nearbyDrivers,
+                      selectedDriver: _selectedDriver,
+                      isViewingDriverProfile: _isViewingDriverProfile,
+                      profileRepository: widget.profileRepository,
+                      onBackPressed: _returnHome,
+                      onSelectNearbyChip: _previewDriver,
+                      onViewFullProfile: _showDriverProfile,
+                      onHideDriverProfile: _hideDriverProfile,
+                      onStartDirectBooking: _startDirectBooking,
+                      onCloseDropdown: () => _previewDriver(null),
+                    ),
+                    Align(
+                      alignment: Alignment.bottomCenter,
+                      child: MapStageSheet(
+                        child: ConstrainedBox(
+                          key: _sheetKey,
+                          constraints: BoxConstraints(
+                            maxWidth: isWideScreen ? 600.0 : double.infinity,
+                          ),
+                          child: AnimatedSize(
+                            duration: AppMotion.resolveDuration(
+                              context,
+                              AppMotion.medium,
+                            ),
+                            curve: AppMotion.easeOut,
+                            alignment: Alignment.bottomCenter,
+                            onEnd: _schedulePickupFocus,
+                            child: BlocBuilder<BookingBloc, BookingState>(
+                              builder: _buildBottomSheet,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               );
             },
           ),

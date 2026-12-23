@@ -742,68 +742,72 @@ class _RideSelectionPageState extends State<RideSelectionPage> {
       ],
       child: Scaffold(
         backgroundColor: context.colorScheme.surface,
-        body: Stack(
-          children: [
-            Positioned.fill(
-              child: Container(
-                color: context.colorScheme.surfaceContainerHighest,
-                child: SizedBox.expand(
-                  child: _buildMapView(defaultLat, defaultLng),
+        body: MapStage(
+          child: Stack(
+            children: [
+              Positioned.fill(
+                child: Container(
+                  color: context.colorScheme.surfaceContainerHighest,
+                  child: SizedBox.expand(
+                    child: _buildMapView(defaultLat, defaultLng),
+                  ),
                 ),
               ),
-            ),
 
-            SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppLayout.pagePadding,
-                  vertical: 8,
-                ),
-                child: AppMapBackButton(
-                  onPressed: () => context.popOrGoRoute(const HomeRoute()),
+              SafeArea(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppLayout.pagePadding,
+                    vertical: 8,
+                  ),
+                  child: AppMapBackButton(
+                    onPressed: () => context.popOrGoRoute(const HomeRoute()),
+                  ),
                 ),
               ),
-            ),
 
-            Align(
-              alignment: Alignment.bottomCenter,
-              child: LayoutBuilder(
-                builder: (ctx, constraints) {
-                  final isWide = constraints.maxWidth > 600.0;
-                  return SizedBox(
-                    width: isWide ? 600.0 : constraints.maxWidth,
-                    child: RideOptionsPanel(
-                      passengerName: passengerName,
-                      requiresSignIn: requiresSignIn,
-                      isRefreshingFare: _isRefreshingFare,
-                      pickupLabel: _pickupLabel,
-                      destinationName: widget.destination.name,
-                      destinationAddress: widget.destination.fullAddress,
-                      fareResult: _fareResult,
-                      customFareController: _customFareController,
-                      customFareError: _customFareError,
-                      isLoadingFare: _isLoadingFare,
-                      fareError: _fareError,
-                      onRetryFare: _fareError == destinationAtPickupMessage
-                          ? null
-                          : _retryFareCalculation,
-                      onCustomFareChanged: _onCustomFareChanged,
-                      notesController: _notesController,
-                      onNotesChanged: _onNotesChanged,
-                      selectedTipAmount: _selectedTipAmount,
-                      onTipSelected: _onTipSelected,
-                      selectedDiscount: _fareDiscount,
-                      onDiscountSelected: _onDiscountSelected,
-                      totalFare: _totalFare,
-                      onPageBackPressed: () =>
-                          context.popOrGoRoute(const HomeRoute()),
-                      onBookPressed: () => unawaited(_handleBookPressed()),
-                    ),
-                  );
-                },
+              Align(
+                alignment: Alignment.bottomCenter,
+                child: MapStageSheet(
+                  child: LayoutBuilder(
+                    builder: (ctx, constraints) {
+                      final isWide = constraints.maxWidth > 600.0;
+                      return SizedBox(
+                        width: isWide ? 600.0 : constraints.maxWidth,
+                        child: RideOptionsPanel(
+                          passengerName: passengerName,
+                          requiresSignIn: requiresSignIn,
+                          isRefreshingFare: _isRefreshingFare,
+                          pickupLabel: _pickupLabel,
+                          destinationName: widget.destination.name,
+                          destinationAddress: widget.destination.fullAddress,
+                          fareResult: _fareResult,
+                          customFareController: _customFareController,
+                          customFareError: _customFareError,
+                          isLoadingFare: _isLoadingFare,
+                          fareError: _fareError,
+                          onRetryFare: _fareError == destinationAtPickupMessage
+                              ? null
+                              : _retryFareCalculation,
+                          onCustomFareChanged: _onCustomFareChanged,
+                          notesController: _notesController,
+                          onNotesChanged: _onNotesChanged,
+                          selectedTipAmount: _selectedTipAmount,
+                          onTipSelected: _onTipSelected,
+                          selectedDiscount: _fareDiscount,
+                          onDiscountSelected: _onDiscountSelected,
+                          totalFare: _totalFare,
+                          onPageBackPressed: () =>
+                              context.popOrGoRoute(const HomeRoute()),
+                          onBookPressed: () => unawaited(_handleBookPressed()),
+                        ),
+                      );
+                    },
+                  ),
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

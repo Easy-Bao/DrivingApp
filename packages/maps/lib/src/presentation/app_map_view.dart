@@ -5,6 +5,8 @@ import 'package:mapbox_maps_flutter/mapbox_maps_flutter.dart' as mapbox;
 import 'package:maps/src/domain/entities/place.dart';
 import 'package:maps/src/presentation/camera_service.dart';
 import 'package:maps/src/presentation/map_poi.dart';
+import 'package:maps/src/presentation/map_stage.dart';
+import 'package:maps/src/presentation/map_status_views.dart';
 import 'package:material_ui/material_ui.dart' hide Route;
 
 class AppMapView extends StatefulWidget {
@@ -50,6 +52,7 @@ class _AppMapViewState extends State<AppMapView> {
   bool _mapLoaded = false;
   bool _mapLoadFailed = false;
   bool _chromeHidden = false;
+  bool _isOffline = false;
   Future<void>? _hidingChrome;
   (String, int)? _preparingMap;
   int _mapGeneration = 0;
@@ -83,6 +86,22 @@ class _AppMapViewState extends State<AppMapView> {
         events.listen((_) => widget.onUserGesture?.call()),
       );
     }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final wasOffline = _isOffline;
+    _isOffline = AppNetworkStatusScope.isUnavailableOf(context);
+    if (wasOffline && !_isOffline && _mapLoadFailed) _resetMap();
+  }
+
+  void _updateStage() {
+    final stage = MapStage.maybeOf(context);
+    if (stage == null || stage.isMapMissing.value == _mapLoadFailed) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && stage.mounted) stage.isMapMissing.value = _mapLoadFailed;
+    });
   }
 
   @override
@@ -250,6 +269,7 @@ class _AppMapViewState extends State<AppMapView> {
 
   @override
   Widget build(BuildContext context) {
+    _updateStage();
     final mapIdentity = (widget.styleUri, _mapGeneration);
     final map = mapbox.MapWidget(
       key: ValueKey(mapIdentity),
@@ -328,60 +348,15 @@ class _AppMapViewState extends State<AppMapView> {
         if (!_mapVisible)
           ColoredBox(
             color: context.colorScheme.surfaceContainerHighest,
-            child: Center(
-              child: Semantics(
-                liveRegion: true,
-                child: Padding(
-                  padding: const EdgeInsets.all(AppSpacing.xxl),
-                  child: AnimatedSwitcher(
-                    duration: AppMotion.resolveDuration(
-                      context,
-                      AppMotion.fast,
-                    ),
-                    switchInCurve: AppMotion.easeOut,
-                    switchOutCurve: AppMotion.easeOutReverse,
-                    child: _mapLoadFailed
-                        ? Column(
-                            key: const ValueKey<bool>(true),
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(
-                                'The map couldn’t load. Please try again.',
-                                textAlign: TextAlign.center,
-                                style: context.textStyles.bodyMedium?.copyWith(
-                                  color: context.colorScheme.onSurfaceVariant,
-                                ),
-                              ),
-                              const SizedBox(height: AppSpacing.md),
-                              FilledButton(
-                                onPressed: () => setState(_resetMap),
-                                child: const Text('Retry'),
-                              ),
-                            ],
-                          )
-                        : Column(
-                            key: const ValueKey<bool>(false),
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const ExcludeSemantics(
-                                child: SizedBox.square(
-                                  dimension: 24,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(height: AppSpacing.md),
-                              Text(
-                                'Loading map…',
-                                style: context.textStyles.bodyMedium?.copyWith(
-                                  color: context.colorScheme.onSurfaceVariant,
-                                ),
-                              ),
-                            ],
-                          ),
-                  ),
-                ),
+            child: Semantics(
+              liveRegion: true,
+              child: AnimatedSwitcher(
+                duration: AppMotion.resolveDuration(context, AppMotion.fast),
+                switchInCurve: AppMotion.easeOut,
+                switchOutCurve: AppMotion.easeOutReverse,
+                child: _mapLoadFailed
+                    ? MapUnavailableView(onRetry: () => setState(_resetMap))
+                    : const MapLoadingView(),
               ),
             ),
           ),

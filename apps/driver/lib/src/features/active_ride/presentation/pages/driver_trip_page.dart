@@ -809,188 +809,201 @@ class _DriverTripPageState extends State<DriverTripPage> {
           return PopScope(
             canPop: !_isActing,
             child: Scaffold(
-              body: Stack(
-                children: [
-                  Positioned.fill(
-                    child:
-                        _map ??
-                        Center(
-                          child: Text(
-                            'Map location is unavailable.',
-                            style: context.textStyles.bodyMedium?.copyWith(
-                              color: context.colorScheme.onSurfaceVariant,
+              body: MapStage(
+                child: Stack(
+                  children: [
+                    Positioned.fill(
+                      child:
+                          _map ??
+                          ColoredBox(
+                            color: context.colorScheme.surfaceContainerHighest,
+                            child: const MapUnavailableView(
+                              message: 'We could not find the trip location.',
                             ),
                           ),
-                        ),
-                  ),
-                  SafeArea(
-                    child: Padding(
-                      padding: const EdgeInsets.all(AppSpacing.lg),
-                      child: Material(
-                        color: context.colorScheme.surfaceContainerLowest,
-                        shape: const CircleBorder(),
-                        elevation: 2,
-                        shadowColor: context.colorScheme.shadow,
-                        child: IconButton(
-                          key: const ValueKey<String>('driver-trip-back'),
-                          tooltip: 'Back to dashboard',
-                          onPressed: _isActing ? null : () => context.pop(),
-                          style: AppQuietInteraction.iconButtonStyle(
-                            context.colorScheme,
-                            shape: const CircleBorder(),
+                    ),
+                    SafeArea(
+                      child: Padding(
+                        padding: const EdgeInsets.all(AppSpacing.lg),
+                        child: Material(
+                          color: context.colorScheme.surfaceContainerLowest,
+                          shape: const CircleBorder(),
+                          elevation: 2,
+                          shadowColor: context.colorScheme.shadow,
+                          child: IconButton(
+                            key: const ValueKey<String>('driver-trip-back'),
+                            tooltip: 'Back to dashboard',
+                            onPressed: _isActing ? null : () => context.pop(),
+                            style: AppQuietInteraction.iconButtonStyle(
+                              context.colorScheme,
+                              shape: const CircleBorder(),
+                            ),
+                            icon: const AppIcon(AppIcons.arrowLeft, size: 20),
                           ),
-                          icon: const AppIcon(AppIcons.arrowLeft, size: 20),
                         ),
                       ),
                     ),
-                  ),
-                  ValueListenableBuilder<bool>(
-                    valueListenable: _isFollowingRoute,
-                    builder: (context, following, _) => Align(
-                      alignment: Alignment.topRight,
-                      child: SafeArea(
-                        child: Padding(
-                          padding: const EdgeInsets.all(AppSpacing.lg),
-                          child: AnimatedSwitcher(
-                            duration: AppMotion.resolveDuration(
-                              context,
-                              AppMotion.fast,
-                            ),
-                            switchInCurve: AppMotion.easeOut,
-                            switchOutCurve: AppMotion.easeOutReverse,
-                            transitionBuilder: (child, animation) =>
-                                FadeTransition(
-                                  opacity: animation,
-                                  child: ScaleTransition(
-                                    scale: Tween<double>(
-                                      begin: AppMotion.subtleScale,
-                                      end: 1.0,
-                                    ).animate(animation),
-                                    child: child,
-                                  ),
-                                ),
-                            child: following
-                                ? const SizedBox.shrink(
-                                    key: ValueKey<bool>(true),
-                                  )
-                                : Material(
-                                    key: const ValueKey<bool>(false),
-                                    color: context
-                                        .colorScheme
-                                        .surfaceContainerLowest,
-                                    shape: const CircleBorder(),
-                                    elevation: 2,
-                                    shadowColor: context.colorScheme.shadow,
-                                    child: IconButton(
-                                      key: const ValueKey<String>(
-                                        'driver-trip-recenter',
-                                      ),
-                                      tooltip: 'Recenter map',
-                                      onPressed: _recenter,
-                                      style:
-                                          AppQuietInteraction.iconButtonStyle(
-                                            context.colorScheme,
-                                            shape: const CircleBorder(),
-                                          ),
-                                      icon: const AppIcon(
-                                        AppIcons.locate,
-                                        size: 20,
-                                      ),
+                    ValueListenableBuilder<bool>(
+                      valueListenable: _isFollowingRoute,
+                      builder: (context, following, _) => Align(
+                        alignment: Alignment.topRight,
+                        child: SafeArea(
+                          child: Padding(
+                            padding: const EdgeInsets.all(AppSpacing.lg),
+                            child: AnimatedSwitcher(
+                              duration: AppMotion.resolveDuration(
+                                context,
+                                AppMotion.fast,
+                              ),
+                              switchInCurve: AppMotion.easeOut,
+                              switchOutCurve: AppMotion.easeOutReverse,
+                              transitionBuilder: (child, animation) =>
+                                  FadeTransition(
+                                    opacity: animation,
+                                    child: ScaleTransition(
+                                      scale: Tween<double>(
+                                        begin: AppMotion.subtleScale,
+                                        end: 1.0,
+                                      ).animate(animation),
+                                      child: child,
                                     ),
                                   ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                  Align(
-                    alignment: Alignment.bottomCenter,
-                    child: SafeArea(
-                      top: false,
-                      child: LayoutBuilder(
-                        builder: (context, constraints) => ConstrainedBox(
-                          constraints: BoxConstraints(
-                            maxWidth: 600,
-                            maxHeight: constraints.maxHeight * 0.72,
-                          ),
-                          child: SingleChildScrollView(
-                            key: _panelKey,
-                            child: BlocBuilder<RideFlowCubit, RideState>(
-                              buildWhen: (_, current) =>
-                                  current is DriverEnRoute ||
-                                  current is TripInProgress,
-                              builder: (context, state) {
-                                return BlocSelector<
-                                  LiveMapBloc,
-                                  LiveMapState,
-                                  String?
-                                >(
-                                  selector: (mapState) => switch (mapState) {
-                                    LiveMapRouteUpdated(
-                                      :final distanceKm,
-                                      :final durationSeconds,
-                                    ) =>
-                                      formatDriverRouteSummary(
-                                        distanceKm: distanceKm,
-                                        durationSeconds: durationSeconds,
-                                      ),
-                                    _ => null,
-                                  },
-                                  builder: (context, routeSummary) =>
-                                      ValueListenableBuilder<int>(
-                                        valueListenable:
-                                            _chatTracker.unreadCount,
-                                        builder: (context, unreadCount, _) =>
-                                            DriverTripPanel(
-                                              routeSummary: routeSummary,
-                                              state: state,
-                                              pickup: widget.pickup,
-                                              dropoff: widget.dropoff,
-                                              fare: widget.fare,
-                                              progress: _progressNotifier.value,
-                                              progressListenable:
-                                                  _progressNotifier,
-                                              isBusy: _isActing,
-                                              busyAction: _busyAction,
-                                              unreadCount: unreadCount,
-                                              notice: _notice,
-                                              onDismissNotice: () => setState(
-                                                () => _notice = null,
-                                              ),
-                                              onProgressChanged: (value) {
-                                                _progressNotifier.value = value;
-                                                if (value > 0 &&
-                                                    _notice != null) {
-                                                  setState(
-                                                    () => _notice = null,
-                                                  );
-                                                }
-                                              },
-                                              onAdvance: _advance,
-                                              onChat: _openChat,
-                                              onCall: _passengerCallUri == null
-                                                  ? null
-                                                  : _callPassenger,
-                                              onCancel: _cancelRide,
-                                              onEmergencyStop: _emergencyStop,
-                                              noShowRemaining: _rideCubit
-                                                  .passengerNoShowTimeRemaining,
-                                              onNoShow:
-                                                  _rideCubit
-                                                      .canMarkPassengerNoShow
-                                                  ? _markNoShow
-                                                  : null,
+                              child: following
+                                  ? const SizedBox.shrink(
+                                      key: ValueKey<bool>(true),
+                                    )
+                                  : Material(
+                                      key: const ValueKey<bool>(false),
+                                      color: context
+                                          .colorScheme
+                                          .surfaceContainerLowest,
+                                      shape: const CircleBorder(),
+                                      elevation: 2,
+                                      shadowColor: context.colorScheme.shadow,
+                                      child: IconButton(
+                                        key: const ValueKey<String>(
+                                          'driver-trip-recenter',
+                                        ),
+                                        tooltip: 'Recenter map',
+                                        onPressed: _recenter,
+                                        style:
+                                            AppQuietInteraction.iconButtonStyle(
+                                              context.colorScheme,
+                                              shape: const CircleBorder(),
                                             ),
+                                        icon: const AppIcon(
+                                          AppIcons.locate,
+                                          size: 20,
+                                        ),
                                       ),
-                                );
-                              },
+                                    ),
                             ),
                           ),
                         ),
                       ),
                     ),
-                  ),
-                ],
+                    Align(
+                      alignment: Alignment.bottomCenter,
+                      child: MapStageSheet(
+                        child: SafeArea(
+                          top: false,
+                          child: LayoutBuilder(
+                            builder: (context, constraints) => ConstrainedBox(
+                              constraints: BoxConstraints(
+                                maxWidth: 600,
+                                maxHeight: constraints.maxHeight * 0.72,
+                              ),
+                              child: SingleChildScrollView(
+                                key: _panelKey,
+                                child: BlocBuilder<RideFlowCubit, RideState>(
+                                  buildWhen: (_, current) =>
+                                      current is DriverEnRoute ||
+                                      current is TripInProgress,
+                                  builder: (context, state) {
+                                    return BlocSelector<
+                                      LiveMapBloc,
+                                      LiveMapState,
+                                      String?
+                                    >(
+                                      selector: (mapState) =>
+                                          switch (mapState) {
+                                            LiveMapRouteUpdated(
+                                              :final distanceKm,
+                                              :final durationSeconds,
+                                            ) =>
+                                              formatDriverRouteSummary(
+                                                distanceKm: distanceKm,
+                                                durationSeconds:
+                                                    durationSeconds,
+                                              ),
+                                            _ => null,
+                                          },
+                                      builder: (context, routeSummary) =>
+                                          ValueListenableBuilder<int>(
+                                            valueListenable:
+                                                _chatTracker.unreadCount,
+                                            builder:
+                                                (
+                                                  context,
+                                                  unreadCount,
+                                                  _,
+                                                ) => DriverTripPanel(
+                                                  routeSummary: routeSummary,
+                                                  state: state,
+                                                  pickup: widget.pickup,
+                                                  dropoff: widget.dropoff,
+                                                  fare: widget.fare,
+                                                  progress:
+                                                      _progressNotifier.value,
+                                                  progressListenable:
+                                                      _progressNotifier,
+                                                  isBusy: _isActing,
+                                                  busyAction: _busyAction,
+                                                  unreadCount: unreadCount,
+                                                  notice: _notice,
+                                                  onDismissNotice: () =>
+                                                      setState(
+                                                        () => _notice = null,
+                                                      ),
+                                                  onProgressChanged: (value) {
+                                                    _progressNotifier.value =
+                                                        value;
+                                                    if (value > 0 &&
+                                                        _notice != null) {
+                                                      setState(
+                                                        () => _notice = null,
+                                                      );
+                                                    }
+                                                  },
+                                                  onAdvance: _advance,
+                                                  onChat: _openChat,
+                                                  onCall:
+                                                      _passengerCallUri == null
+                                                      ? null
+                                                      : _callPassenger,
+                                                  onCancel: _cancelRide,
+                                                  onEmergencyStop:
+                                                      _emergencyStop,
+                                                  noShowRemaining: _rideCubit
+                                                      .passengerNoShowTimeRemaining,
+                                                  onNoShow:
+                                                      _rideCubit
+                                                          .canMarkPassengerNoShow
+                                                      ? _markNoShow
+                                                      : null,
+                                                ),
+                                          ),
+                                    );
+                                  },
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           );

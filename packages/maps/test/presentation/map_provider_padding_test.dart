@@ -1,10 +1,12 @@
 import 'dart:async';
 
+import 'package:design_system/design_system.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mapbox_maps_flutter/mapbox_maps_flutter.dart' show MapWidget;
-import 'package:mapbox_maps_flutter_platform_interface/mapbox_maps_flutter_platform_interface_internal.dart';
+import 'package:mapbox_maps_flutter_platform_interface/mapbox_maps_flutter_platform_interface_internal.dart'
+    hide Size;
 import 'package:maps/maps.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -109,11 +111,13 @@ void main() {
     );
     await tester.pump();
     expect(find.text('Retry'), findsOneWidget);
+    expect(find.text('Map unavailable'), findsOneWidget);
     expect(
-      find.text('The map couldn’t load. Please try again.'),
-      findsOneWidget,
+      tester
+          .widget<AppIllustrationPicture>(find.byType(AppIllustrationPicture))
+          .illustration,
+      AppIllustration.mapUnavailable,
     );
-    expect(find.widgetWithText(FilledButton, 'Retry'), findsOneWidget);
     await tester.tap(find.text('Retry'));
     await tester.pump();
     expect(tester.widget<MapWidget>(find.byType(MapWidget)).key, isNot(oldKey));
@@ -125,6 +129,136 @@ void main() {
     platform.onMapEvent!(_loadedEvent());
     await tester.pump();
     expect(find.text('Loading map…'), findsNothing);
+  });
+
+  testWidgets('keeps the message above the sheet and hides the pin', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final platform = _TestMapPlatform();
+    MapboxMapsFlutterPlatform.instance = platform;
+    final sheetHeight = ValueNotifier<double>(280);
+    addTearDown(sheetHeight.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: MapStage(
+            child: Stack(
+              children: [
+                Positioned.fill(
+                  child: MapProvider.buildMapView(
+                    latitude: 14.5,
+                    longitude: 120.9,
+                  ),
+                ),
+                const Center(child: MapStagePin(child: Text('Pin'))),
+                Align(
+                  alignment: Alignment.bottomCenter,
+                  child: MapStageSheet(
+                    child: ValueListenableBuilder(
+                      valueListenable: sheetHeight,
+                      builder: (context, height, _) =>
+                          SizedBox(height: height, width: 360),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    double pinOpacity() => tester
+        .widget<AnimatedOpacity>(
+          find.ancestor(
+            of: find.text('Pin'),
+            matching: find.byType(AnimatedOpacity),
+          ),
+        )
+        .opacity;
+    expect(pinOpacity(), 1);
+
+    platform.onMapEvent!(_failedEvent());
+    await tester.pumpAndSettle();
+    expect(pinOpacity(), 0);
+    expect(find.text('Map unavailable'), findsOneWidget);
+    expect(
+      tester.getRect(find.byType(TextButton)).bottom,
+      lessThanOrEqualTo(640 - 280),
+    );
+    expect(
+      tester.getRect(find.byType(AppIllustrationPicture)).top,
+      greaterThan(56),
+    );
+
+    sheetHeight.value = 400;
+    await tester.pumpAndSettle();
+    expect(
+      tester.getRect(find.byType(TextButton)).bottom,
+      lessThanOrEqualTo(640 - 400),
+    );
+
+    await tester.tap(find.text('Retry'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(pinOpacity(), 1);
+  });
+
+  testWidgets('fits a small map preview', (tester) async {
+    final platform = _TestMapPlatform();
+    MapboxMapsFlutterPlatform.instance = platform;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SizedBox(
+            height: 180,
+            child: MapProvider.buildMapView(latitude: 14.5, longitude: 120.9),
+          ),
+        ),
+      ),
+    );
+    platform.onMapEvent!(_failedEvent());
+    await tester.pumpAndSettle();
+    expect(find.text('Map unavailable'), findsOneWidget);
+    expect(
+      tester.getRect(find.byType(AppIllustrationPicture)).top,
+      greaterThan(0),
+    );
+    expect(tester.getRect(find.byType(TextButton)).bottom, lessThan(180));
+  });
+
+  testWidgets('loads the map again when the connection is back', (
+    tester,
+  ) async {
+    final platform = _TestMapPlatform();
+    MapboxMapsFlutterPlatform.instance = platform;
+    final map = MapProvider.buildMapView(latitude: 14.5, longitude: 120.9);
+    Widget app({required bool isOffline}) => MaterialApp(
+      home: AppNetworkStatusScope(
+        isUnavailable: isOffline,
+        child: Scaffold(body: map),
+      ),
+    );
+    await tester.pumpWidget(app(isOffline: true));
+    platform.onMapEvent!(_failedEvent());
+    await tester.pumpAndSettle();
+    expect(find.text('No internet connection'), findsOneWidget);
+    expect(
+      find.text('The map will load when you are back online.'),
+      findsOneWidget,
+    );
+    final failedMap = tester.widget<MapWidget>(find.byType(MapWidget)).key;
+
+    await tester.pumpWidget(app(isOffline: false));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(
+      tester.widget<MapWidget>(find.byType(MapWidget)).key,
+      isNot(failedMap),
+    );
+    expect(find.text('Loading map…'), findsOneWidget);
+    expect(find.text('No internet connection'), findsNothing);
   });
 
   testWidgets('shows the first styled frame before all tiles finish loading', (
@@ -296,6 +430,12 @@ void main() {
     },
   );
 }
+
+MapLoadingErrorEventData _failedEvent() => MapLoadingErrorEventData(
+  type: MapLoadErrorType.STYLE,
+  message: 'Network unavailable',
+  timestamp: 0,
+);
 
 final class _TestMapPlatform extends MapboxMapsFlutterPlatform {
   ViewportState? viewport;

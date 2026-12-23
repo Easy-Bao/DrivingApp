@@ -645,91 +645,100 @@ class _MapPinPageState()
     return Scaffold(
       backgroundColor: context.colorScheme.surface,
       resizeToAvoidBottomInset: false,
-      body: Stack(
-        children: [
-          Listener(
-            onPointerDown: (_) => _closeSearch(),
-            child: _buildMap(lat, lng),
-          ),
-          Center(
-            child: AnimatedBuilder(
-              animation: _pinLiftAnimation,
-              builder: (context, child) {
-                final lift = _pinLiftAnimation.value;
-                return Transform.translate(
-                  offset: Offset(
-                    0,
-                    -(MapSelectionMarker.height / 2) - (5 * lift),
-                  ),
-                  child: child,
-                );
-              },
-              child: widget.flow == MapPinFlow.savedPlace
-                  ? const MapSelectionMarker()
-                  : HeroMode(
-                      enabled: !AppMotion.reduceMotion(context),
-                      child: const Hero(
-                        tag: BookingRoutes.mapPinHeroTag,
-                        child: MapSelectionMarker(),
+      body: MapStage(
+        child: Stack(
+          children: [
+            Listener(
+              onPointerDown: (_) => _closeSearch(),
+              child: _buildMap(lat, lng),
+            ),
+            Center(
+              child: MapStagePin(
+                child: AnimatedBuilder(
+                  animation: _pinLiftAnimation,
+                  builder: (context, child) {
+                    final lift = _pinLiftAnimation.value;
+                    return Transform.translate(
+                      offset: Offset(
+                        0,
+                        -(MapSelectionMarker.height / 2) - (5 * lift),
                       ),
+                      child: child,
+                    );
+                  },
+                  child: widget.flow == MapPinFlow.savedPlace
+                      ? const MapSelectionMarker()
+                      : HeroMode(
+                          enabled: !AppMotion.reduceMotion(context),
+                          child: const Hero(
+                            tag: BookingRoutes.mapPinHeroTag,
+                            child: MapSelectionMarker(),
+                          ),
+                        ),
+                ),
+              ),
+            ),
+            SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 10,
+                ),
+                child: switch (widget.flow) {
+                  MapPinFlow.savedPlace ||
+                  MapPinFlow.destination => MapPinSearchBar(
+                    controller: _searchController,
+                    focusNode: _searchFocusNode,
+                    hasQuery: _searchController.text.isNotEmpty,
+                    isSearching: _isSearching,
+                    showResults: _showSearchResults,
+                    results: _searchResults,
+                    errorMessage: _searchError,
+                    onBack: _popOnce,
+                    onClear: _clearSearch,
+                    onSelectPlace: (place) =>
+                        unawaited(_selectSearchResult(place)),
+                  ),
+                  MapPinFlow.pickup => SizedBox(
+                    height: 52,
+                    child: Stack(
+                      children: [
+                        Positioned.fill(
+                          left: AppSize.minimumTouchTarget + 8,
+                          right: 0,
+                          child: _buildDestinationSearchField(context),
+                        ),
+                        Positioned(
+                          left: 0,
+                          top: 2,
+                          child: AppMapBackButton(onPressed: _popOnce),
+                        ),
+                      ],
                     ),
-            ),
-          ),
-          SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-              child: switch (widget.flow) {
-                MapPinFlow.savedPlace ||
-                MapPinFlow.destination => MapPinSearchBar(
-                  controller: _searchController,
-                  focusNode: _searchFocusNode,
-                  hasQuery: _searchController.text.isNotEmpty,
-                  isSearching: _isSearching,
-                  showResults: _showSearchResults,
-                  results: _searchResults,
-                  errorMessage: _searchError,
-                  onBack: _popOnce,
-                  onClear: _clearSearch,
-                  onSelectPlace: (place) =>
-                      unawaited(_selectSearchResult(place)),
-                ),
-                MapPinFlow.pickup => SizedBox(
-                  height: 52,
-                  child: Stack(
-                    children: [
-                      Positioned.fill(
-                        left: AppSize.minimumTouchTarget + 8,
-                        right: 0,
-                        child: _buildDestinationSearchField(context),
-                      ),
-                      Positioned(
-                        left: 0,
-                        top: 2,
-                        child: AppMapBackButton(onPressed: _popOnce),
-                      ),
-                    ],
                   ),
+                },
+              ),
+            ),
+            Align(
+              alignment: Alignment.bottomCenter,
+              child: MapStageSheet(
+                child: MapPinBottomSheet(
+                  locationLabel: widget.flow.locationLabel,
+                  confirmationLabel: widget.flow.confirmationLabel,
+                  helperText: widget.flow == MapPinFlow.savedPlace
+                      ? 'Drag map to adjust pin'
+                      : null,
+                  address: _address,
+                  subAddress: _subAddress,
+                  isGeocoding: _isGeocoding,
+                  isLocatingCurrent: _isLocatingCurrent,
+                  onUseCurrentLocation: () => unawaited(_useCurrentLocation()),
+                  onConfirm: _confirmLocation,
                 ),
-              },
+              ),
             ),
-          ),
-          Align(
-            alignment: Alignment.bottomCenter,
-            child: MapPinBottomSheet(
-              locationLabel: widget.flow.locationLabel,
-              confirmationLabel: widget.flow.confirmationLabel,
-              helperText: widget.flow == MapPinFlow.savedPlace
-                  ? 'Drag map to adjust pin'
-                  : null,
-              address: _address,
-              subAddress: _subAddress,
-              isGeocoding: _isGeocoding,
-              isLocatingCurrent: _isLocatingCurrent,
-              onUseCurrentLocation: () => unawaited(_useCurrentLocation()),
-              onConfirm: _confirmLocation,
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

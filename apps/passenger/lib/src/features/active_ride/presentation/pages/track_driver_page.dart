@@ -514,133 +514,142 @@ class _TrackDriverPageState extends State<TrackDriverPage> {
         },
         child: Scaffold(
           backgroundColor: context.colorScheme.surface,
-          body: Stack(
-            children: [
-              Positioned.fill(
-                child: Container(
-                  color: context.colorScheme.surfaceContainerHighest,
-                  child: SizedBox.expand(
-                    child: _cachedMapView ??= MapProvider.buildMapView(
-                      latitude: passengerLat,
-                      longitude: passengerLng,
-                      zoom: 14.5,
-                      interactive: true,
-                      onMapCreated: _onMapCreated,
-                      onMapLoaded: _mapController.onMapReady,
-                    ),
-                  ),
-                ),
-              ),
-              Positioned(
-                top: 0,
-                left: 0,
-                right: 0,
-                child: SafeArea(
-                  top: true,
-                  bottom: false,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.lg,
-                      vertical: AppSpacing.sm,
-                    ),
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: AppMapBackButton(
-                        onPressed: () => unawaited(_handleBackNavigation()),
+          body: MapStage(
+            child: Stack(
+              children: [
+                Positioned.fill(
+                  child: Container(
+                    color: context.colorScheme.surfaceContainerHighest,
+                    child: SizedBox.expand(
+                      child: _cachedMapView ??= MapProvider.buildMapView(
+                        latitude: passengerLat,
+                        longitude: passengerLng,
+                        zoom: 14.5,
+                        interactive: true,
+                        onMapCreated: _onMapCreated,
+                        onMapLoaded: _mapController.onMapReady,
                       ),
                     ),
                   ),
                 ),
-              ),
-              Align(
-                alignment: Alignment.bottomCenter,
-                child: SafeArea(
-                  top: false,
-                  child: BlocBuilder<TrackDriverCubit, TrackDriverState>(
-                    buildWhen: _shouldRebuildPanel,
-                    builder: (context, state) {
-                      final isInTransit = state.isInTransit;
-                      final hasArrived = state.hasArrived;
-                      final statusTitle = !state.isTracking
-                          ? 'Updating trip status…'
-                          : isInTransit
-                          ? 'On your trip'
-                          : hasArrived
-                          ? 'Meet your driver'
-                          : 'Driver is on the way';
-                      final statusSubtitle = isInTransit
-                          ? widget.ride.dropoffName
-                          : widget.ride.pickupName;
-                      final etaText = switch (state) {
-                        DriverEnRoute(:final eta) when !hasArrived => eta,
-                        TripInProgress(:final eta) => eta,
-                        _ => '',
-                      };
-                      final driverName = state.isTracking
-                          ? state.activeDriverName
-                          : null;
-                      final vehicleSummary = state.isTracking
-                          ? [_vehicleTypeOf(state), state.activeVehiclePlate]
-                                .where((value) => value.trim().isNotEmpty)
-                                .join(' · ')
-                          : null;
-
-                      return LayoutBuilder(
-                        builder: (context, constraints) {
-                          final isWide = constraints.maxWidth > 600.0;
-                          return ConstrainedBox(
-                            constraints: BoxConstraints(
-                              maxWidth: isWide ? 600.0 : double.infinity,
-                              maxHeight: constraints.maxHeight * 0.65,
-                            ),
-                            child: SingleChildScrollView(
-                              key: _panelKey,
-                              child: ValueListenableBuilder<int>(
-                                valueListenable: _chatTracker.unreadCount,
-                                builder: (_, unreadCount, _) =>
-                                    TrackDriverPanel(
-                                      ride: widget.ride,
-                                      statusTitle: statusTitle,
-                                      statusSubtitle: statusSubtitle,
-                                      etaText: etaText,
-                                      driverName: driverName,
-                                      vehicleSummary: vehicleSummary,
-                                      driverRating:
-                                          widget.ride.displayDriverRating,
-                                      unreadChatMessagesCount: unreadCount,
-                                      showContactActions: true,
-                                      isCancellingTrip: _isCancellingTrip,
-                                      hasArrived: hasArrived,
-                                      isInTransit: isInTransit,
-                                      onChatDriverPressed: () =>
-                                          _openChat(state),
-                                      onCallDriverPressed:
-                                          _driverCallUri == null
-                                          ? null
-                                          : () => unawaited(_callDriver()),
-                                      onDriverProfilePressed:
-                                          (widget.ride.driverId ?? '')
-                                              .trim()
-                                              .isEmpty
-                                          ? null
-                                          : _openDriverProfile,
-                                      onReportDriverPressed: () => unawaited(
-                                        _handleReportDriverPressed(),
-                                      ),
-                                      onCancelTripPressed: _handleCancelTrip,
-                                      onEmergencyStopPressed: () =>
-                                          unawaited(_handleEmergencyStop()),
-                                    ),
-                              ),
-                            ),
-                          );
-                        },
-                      );
-                    },
+                Positioned(
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  child: SafeArea(
+                    top: true,
+                    bottom: false,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.lg,
+                        vertical: AppSpacing.sm,
+                      ),
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: AppMapBackButton(
+                          onPressed: () => unawaited(_handleBackNavigation()),
+                        ),
+                      ),
+                    ),
                   ),
                 ),
-              ),
-            ],
+                Align(
+                  alignment: Alignment.bottomCenter,
+                  child: MapStageSheet(
+                    child: SafeArea(
+                      top: false,
+                      child: BlocBuilder<TrackDriverCubit, TrackDriverState>(
+                        buildWhen: _shouldRebuildPanel,
+                        builder: (context, state) {
+                          final isInTransit = state.isInTransit;
+                          final hasArrived = state.hasArrived;
+                          final statusTitle = !state.isTracking
+                              ? 'Updating trip status…'
+                              : isInTransit
+                              ? 'On your trip'
+                              : hasArrived
+                              ? 'Meet your driver'
+                              : 'Driver is on the way';
+                          final statusSubtitle = isInTransit
+                              ? widget.ride.dropoffName
+                              : widget.ride.pickupName;
+                          final etaText = switch (state) {
+                            DriverEnRoute(:final eta) when !hasArrived => eta,
+                            TripInProgress(:final eta) => eta,
+                            _ => '',
+                          };
+                          final driverName = state.isTracking
+                              ? state.activeDriverName
+                              : null;
+                          final vehicleSummary = state.isTracking
+                              ? [
+                                      _vehicleTypeOf(state),
+                                      state.activeVehiclePlate,
+                                    ]
+                                    .where((value) => value.trim().isNotEmpty)
+                                    .join(' · ')
+                              : null;
+
+                          return LayoutBuilder(
+                            builder: (context, constraints) {
+                              final isWide = constraints.maxWidth > 600.0;
+                              return ConstrainedBox(
+                                constraints: BoxConstraints(
+                                  maxWidth: isWide ? 600.0 : double.infinity,
+                                  maxHeight: constraints.maxHeight * 0.65,
+                                ),
+                                child: SingleChildScrollView(
+                                  key: _panelKey,
+                                  child: ValueListenableBuilder<int>(
+                                    valueListenable: _chatTracker.unreadCount,
+                                    builder: (_, unreadCount, _) =>
+                                        TrackDriverPanel(
+                                          ride: widget.ride,
+                                          statusTitle: statusTitle,
+                                          statusSubtitle: statusSubtitle,
+                                          etaText: etaText,
+                                          driverName: driverName,
+                                          vehicleSummary: vehicleSummary,
+                                          driverRating:
+                                              widget.ride.displayDriverRating,
+                                          unreadChatMessagesCount: unreadCount,
+                                          showContactActions: true,
+                                          isCancellingTrip: _isCancellingTrip,
+                                          hasArrived: hasArrived,
+                                          isInTransit: isInTransit,
+                                          onChatDriverPressed: () =>
+                                              _openChat(state),
+                                          onCallDriverPressed:
+                                              _driverCallUri == null
+                                              ? null
+                                              : () => unawaited(_callDriver()),
+                                          onDriverProfilePressed:
+                                              (widget.ride.driverId ?? '')
+                                                  .trim()
+                                                  .isEmpty
+                                              ? null
+                                              : _openDriverProfile,
+                                          onReportDriverPressed: () =>
+                                              unawaited(
+                                                _handleReportDriverPressed(),
+                                              ),
+                                          onCancelTripPressed:
+                                              _handleCancelTrip,
+                                          onEmergencyStopPressed: () =>
+                                              unawaited(_handleEmergencyStop()),
+                                        ),
+                                  ),
+                                ),
+                              );
+                            },
+                          );
+                        },
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),

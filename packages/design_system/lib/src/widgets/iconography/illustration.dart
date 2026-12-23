@@ -8,6 +8,7 @@ enum AppIllustration {
   driverNoResponse('driver_no_response'),
   driverNotFound('driver_not_found'),
   mapRoute('map_route'),
+  mapUnavailable('map_unavailable'),
   messages('messages'),
   notifications('notifications'),
   offline('offline'),
