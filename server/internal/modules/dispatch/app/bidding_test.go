@@ -3,6 +3,7 @@ package app_test
 import (
 	"context"
 	"errors"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -32,6 +33,8 @@ type biddingStoreStub struct {
 	offers           []dispatchdomain.BidOffer
 	acceptance       dispatchapplication.OfferAcceptance
 	placeErr         error
+	acceptErr        error
+	acceptedOfferID  int
 	cancelSessionErr error
 	cancelOfferErr   error
 	declineErr       error
@@ -56,11 +59,15 @@ func (stub *biddingStoreStub) PlaceOffer(_ context.Context, offer dispatchdomain
 	return offer, nil
 }
 func (stub *biddingStoreStub) AcceptOffer(
-	context.Context,
-	int,
-	int,
-	int,
+	_ context.Context,
+	_ int,
+	offerID int,
+	_ int,
 ) (dispatchapplication.OfferAcceptance, error) {
+	if stub.acceptErr != nil {
+		return dispatchapplication.OfferAcceptance{}, stub.acceptErr
+	}
+	stub.acceptedOfferID = offerID
 	return stub.acceptance, nil
 }
 func (stub *biddingStoreStub) CancelSession(context.Context, int, int) (dispatchdomain.BidSession, error) {
@@ -419,6 +426,58 @@ func TestPlaceOfferReadsTheSessionOnceAndNotifiesItsPassenger(t *testing.T) {
 	if len(publisher.events) != 1 || publisher.events[0].Scope.PassengerID != "101" ||
 		publisher.events[0].Scope.DriverID != "303" {
 		t.Fatalf("published events = %+v, want one event for passenger 101 and driver 303", publisher.events)
+	}
+}
+
+func TestRequestedDriverIsMatchedWithoutThePassengersApp(t *testing.T) {
+	const driverID = 303
+	target := driverID
+	session := dispatchdomain.BidSession{
+		ID: 10, PassengerID: 101, OfferedFareAmount: 5000, Status: "open", TargetDriverID: &target,
+	}
+	matchedDriver := driverID
+	acceptance := dispatchapplication.OfferAcceptance{
+		Session: session,
+		Offer:   dispatchdomain.BidOffer{ID: 7, SessionID: 10, DriverID: driverID, ProposedFareAmount: 5000, Status: "accepted"},
+		Ride:    ridedomain.Ride{ID: 70, PassengerID: 101, DriverID: &matchedDriver, Status: "accepted"},
+	}
+	openSession := session
+	openSession.TargetDriverID = nil
+
+	for name, test := range map[string]struct {
+		session   dispatchdomain.BidSession
+		fare      int64
+		acceptErr error
+		status    string
+		events    []event.Type
+	}{
+		"requested fare":  {session: session, fare: 5000, status: "accepted", events: []event.Type{event.RideMatched, event.RideOfferUpdated}},
+		"higher fare":     {session: session, fare: 6000, status: "pending", events: []event.Type{event.RideOfferUpdated}},
+		"open request":    {session: openSession, fare: 5000, status: "pending", events: []event.Type{event.RideOfferUpdated}},
+		"match not saved": {session: session, fare: 5000, acceptErr: ridedomain.ErrActiveBooking, status: "pending", events: []event.Type{event.RideOfferUpdated}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			store := &biddingStoreStub{session: test.session, acceptance: acceptance, acceptErr: test.acceptErr}
+			publisher := &eventPublisherStub{}
+			service := dispatchapplication.NewService(dispatchapplication.Dependencies{Store: store, EventPublisher: publisher})
+
+			offer, err := service.PlaceOffer(t.Context(), dispatchdomain.BidOffer{
+				ID: 7, SessionID: 10, DriverID: driverID, ProposedFareAmount: test.fare,
+			})
+			if err != nil || offer.Status != test.status {
+				t.Fatalf("PlaceOffer() = %+v, %v; want status %q", offer, err, test.status)
+			}
+			published := []event.Type{}
+			for _, item := range publisher.events {
+				published = append(published, item.Type)
+			}
+			if !slices.Equal(published, test.events) {
+				t.Fatalf("events = %v, want %v", published, test.events)
+			}
+			if matched := store.acceptedOfferID == 7; matched != (test.status == "accepted") {
+				t.Fatalf("accepted offer = %d", store.acceptedOfferID)
+			}
+		})
 	}
 }
 

@@ -62,8 +62,42 @@ func (service *Service) PlaceOffer(ctx context.Context, offer dispatchdomain.Bid
 		}
 		return dispatchdomain.BidOffer{}, fmt.Errorf("place bid offer: %w", err)
 	}
+	if acceptsRequestedDriver(session, created) {
+		accepted, acceptErr := service.acceptRequestedDriver(ctx, session, created)
+		if acceptErr == nil {
+			return accepted, nil
+		}
+		service.log().WarnContext(ctx, "match requested driver failed; passenger must accept", "error", acceptErr, "session_id", session.ID)
+	}
 	service.publishOfferEvent(ctx, session, created, map[string]any{"offer": created})
 	return created, nil
+}
+
+func acceptsRequestedDriver(session dispatchdomain.BidSession, offer dispatchdomain.BidOffer) bool {
+	return session.TargetDriverID != nil &&
+		*session.TargetDriverID == offer.DriverID &&
+		session.OfferedFareAmount > 0 &&
+		offer.ProposedFareAmount <= session.OfferedFareAmount
+}
+
+// acceptRequestedDriver matches a passenger who asked for this driver at this
+// fare, so the match does not depend on the passenger's app being open.
+func (service *Service) acceptRequestedDriver(
+	ctx context.Context,
+	session dispatchdomain.BidSession,
+	offer dispatchdomain.BidOffer,
+) (dispatchdomain.BidOffer, error) {
+	_, accepted, _, err := service.AcceptOffer(ctx, session.ID, int(offer.ID), session.PassengerID)
+	if err != nil {
+		return dispatchdomain.BidOffer{}, err
+	}
+	service.publish(
+		ctx,
+		event.RideOfferUpdated,
+		event.Scope{PassengerID: positiveIdentifier(session.PassengerID)},
+		map[string]any{"session": map[string]any{"id": session.ID, "status": "accepted"}},
+	)
+	return accepted, nil
 }
 
 func (service *Service) AcceptOffer(

@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	dispatchapplication "github.com/Easy-Bao/DrivingApp/server/internal/modules/dispatch/app"
 	dispatchdomain "github.com/Easy-Bao/DrivingApp/server/internal/modules/dispatch/domain"
 )
 
@@ -89,4 +90,30 @@ func TestStoredRequestTextIsLimited(t *testing.T) {
 	if err == nil || !strings.Contains(err.Error(), "bid_sessions_text_lengths_check") {
 		t.Fatalf("over-long note error = %v, want the length check", err)
 	}
+}
+
+func TestRequestedDriverAcceptingStartsTheTrip(t *testing.T) {
+	fixture := newPostgresRideFixture(t)
+	fixture.seedPassenger(t, t.Context(), 101)
+	fixture.seedDriver(t, t.Context(), 301)
+	session, err := fixture.dispatchStore.CreateSession(t.Context(), targetedSession(101, 301))
+	if err != nil {
+		t.Fatal(err)
+	}
+	service := dispatchapplication.NewService(dispatchapplication.Dependencies{Store: fixture.dispatchStore})
+
+	offer, err := service.PlaceOffer(t.Context(), dispatchdomain.BidOffer{
+		SessionID: session.ID, DriverID: 301, ProposedFareAmount: session.OfferedFareAmount,
+	})
+	if err != nil || offer.Status != "accepted" {
+		t.Fatalf("PlaceOffer() = %+v, %v; want an accepted offer", offer, err)
+	}
+	assertRowCount(t, t.Context(), fixture.pool, `
+SELECT count(*) FROM rides WHERE passenger_id = 101 AND driver_id = $1 AND status = 'accepted'`, 301, 1)
+
+	_, _, ride, err := service.AcceptOffer(t.Context(), session.ID, int(offer.ID), 101)
+	if err != nil || ride.PassengerID != 101 {
+		t.Fatalf("AcceptOffer() after the match = %+v, %v; want the same trip", ride, err)
+	}
+	assertRowCount(t, t.Context(), fixture.pool, `SELECT count(*) FROM rides WHERE passenger_id = $1`, 101, 1)
 }
