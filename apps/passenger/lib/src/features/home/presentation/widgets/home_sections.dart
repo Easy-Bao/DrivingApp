@@ -329,19 +329,14 @@ class HomeRecentActivitySection extends StatelessWidget {
   }
 
   Widget _buildError(BuildContext context, RideHistoryError state) {
-    if (AppNetworkStatusScope.isUnavailableOf(context)) {
-      return const SizedBox.shrink();
-    }
-    final title = switch (state.failureKind) {
-      RideHistoryFailureKind.connection => 'No internet connection',
-      RideHistoryFailureKind.server ||
-      RideHistoryFailureKind.other => 'Unable to load activity',
-    };
+    final isOffline =
+        state.failureKind == RideHistoryFailureKind.connection ||
+        AppNetworkStatusScope.isUnavailableOf(context);
     return AppEmptyView(
       illustration: AppIllustration.offline,
-      title: title,
+      title: isOffline ? 'No internet connection' : 'Unable to load activity',
       message: state.message,
-      actionLabel: 'Retry activity',
+      actionLabel: 'Retry',
       onAction: onRetry,
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.xxl,
