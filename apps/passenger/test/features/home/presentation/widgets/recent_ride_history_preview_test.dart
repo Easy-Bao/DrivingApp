@@ -1,3 +1,4 @@
+import 'package:design_system/design_system.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:passenger/src/features/home/presentation/widgets/recent_ride_history_preview.dart';
@@ -153,6 +154,9 @@ void main() {
 
     expect(find.text('Tricycle'), findsOneWidget);
     expect(find.text('Bao Bao'), findsOneWidget);
+    final pictures = find.byType(AppVehiclePicture);
+    expect(pictures, findsNWidgets(2));
+    expect(tester.getSize(pictures.first), const Size.square(40));
     expect(find.text('Driver Three'), findsOneWidget);
     expect(find.text('Mountain View'), findsNothing);
     expect(find.text(''), findsNothing);

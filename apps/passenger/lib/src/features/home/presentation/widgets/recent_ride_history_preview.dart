@@ -55,7 +55,7 @@ class const RecentRideHistoryPreview({
                         RideStatus.fromString(ride.status) ==
                             RideStatus.cancelled
                         ? AppVehiclePicture.cancelled(ride.vehicleType)
-                        : AppVehiclePicture.of(ride.vehicleType),
+                        : AppVehiclePicture.completed(ride.vehicleType),
                   ),
                   const SizedBox(width: AppSpacing.lg),
                   Expanded(
