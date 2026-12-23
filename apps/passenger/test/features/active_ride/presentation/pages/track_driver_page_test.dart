@@ -334,6 +334,7 @@ void main() {
                   dropoffName: 'Dropoff',
                   pickupLatitude: 14.6,
                   pickupLongitude: 120.9,
+                  vehicleType: 'tricycle',
                 ),
                 trackRepository: _Repository(),
                 chatRepositoryFactory: _ChatFactory(),
@@ -358,6 +359,13 @@ void main() {
       await tester.pump(const Duration(milliseconds: 400));
 
       expect(find.text(title), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(AppConfirmDialog),
+          matching: find.byType(AppVehiclePicture),
+        ),
+        title == 'Trip cancelled' ? findsOneWidget : findsNothing,
+      );
       expect(find.byType(SnackBar), findsNothing);
       expect(find.text('Home screen'), findsNothing);
       expect(terminated, 1);

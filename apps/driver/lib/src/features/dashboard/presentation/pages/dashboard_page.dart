@@ -559,11 +559,19 @@ class _DashboardPageState extends State<DashboardPage>
           'This trip was cancelled. Your other trips and requests are still here.',
         ),
       };
+      final vehicleType = BlocProvider.of<DashboardCubit>(context)
+          .state
+          .vehicleType;
       await showDialog<void>(
         context: context,
         barrierDismissible: false,
-        builder: (dialogContext) =>
-            TripEndedDialog(title: title, message: message),
+        builder: (dialogContext) => TripEndedDialog(
+          title: title,
+          message: message,
+          picture: terminal.status == 'not_found'
+              ? null
+              : AppVehiclePicture.cancelled(vehicleType, size: 80),
+        ),
       );
       if (mounted) {
         if (_isActiveTripRouteOpen) {

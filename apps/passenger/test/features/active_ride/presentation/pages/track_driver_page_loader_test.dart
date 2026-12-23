@@ -1,5 +1,6 @@
 import 'package:chat/chat.dart';
 import 'package:core_domain/core_domain.dart';
+import 'package:design_system/design_system.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:foundation/foundation.dart';
 import 'package:go_router/go_router.dart';
@@ -36,6 +37,7 @@ Future<GoRouter> _pumpLoader(
         status: status,
         pickupName: 'Pickup',
         dropoffName: 'Dropoff',
+        vehicleType: 'Bao Bao',
       ),
     ),
   );
@@ -95,6 +97,10 @@ void main() {
     await _pumpLoader(tester, status: 'cancelled', onRideTerminated: () {});
 
     expect(find.text('Trip cancelled'), findsOneWidget);
+    final picture = tester.getRect(find.byType(AppVehiclePicture));
+    final title = tester.getRect(find.text('Trip cancelled'));
+    expect(picture.left, greaterThan(title.left));
+    expect(picture.top, title.top);
     expect(find.text('home'), findsNothing);
     expect(find.byType(SnackBar), findsNothing);
 

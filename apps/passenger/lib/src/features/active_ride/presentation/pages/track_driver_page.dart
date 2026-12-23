@@ -316,6 +316,10 @@ class _TrackDriverPageState extends State<TrackDriverPage> {
         unawaited(
           _returnHomeAfterNotice(
             title: 'Trip cancelled',
+            picture: AppVehiclePicture.cancelled(
+              _vehicleTypeOf(state),
+              size: 80,
+            ),
             message: '$notice You can book another ride from home.',
           ),
         );
@@ -345,11 +349,13 @@ class _TrackDriverPageState extends State<TrackDriverPage> {
   Future<void> _returnHomeAfterNotice({
     required String title,
     required String message,
+    Widget? picture,
   }) async {
     await showAppConfirmDialog(
       context,
       title: title,
       message: message,
+      picture: picture,
       confirmLabel: 'Back to home',
       confirmButtonKey: const ValueKey<String>('passenger-trip-ended-home'),
       tone: AppConfirmDialogTone.warning,

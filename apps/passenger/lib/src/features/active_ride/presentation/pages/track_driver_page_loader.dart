@@ -107,16 +107,17 @@ class _TrackDriverPageLoaderState extends State<TrackDriverPageLoader> {
       return;
     }
     setState(() => _hasEnded = true);
-    unawaited(_returnHomeAfterCancel());
+    unawaited(_returnHomeAfterCancel(snapshot.vehicleType));
   }
 
-  Future<void> _returnHomeAfterCancel() async {
+  Future<void> _returnHomeAfterCancel(String? vehicleType) async {
     await showAppConfirmDialog(
       context,
       title: 'Trip cancelled',
       message: 'This trip was cancelled. You can book another ride from home.',
       confirmLabel: 'Back to home',
       confirmButtonKey: const ValueKey<String>('passenger-trip-ended-home'),
+      picture: AppVehiclePicture.cancelled(vehicleType, size: 80),
       tone: AppConfirmDialogTone.warning,
       barrierDismissible: false,
     );

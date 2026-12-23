@@ -19,6 +19,7 @@ Future<bool> showAppConfirmDialog(
   Key? confirmButtonKey,
   Key? cancelButtonKey,
   IconData? icon,
+  Widget? picture,
   AppConfirmDialogTone tone = AppConfirmDialogTone.neutral,
   bool isDestructive = false,
   bool barrierDismissible = true,
@@ -46,6 +47,7 @@ Future<bool> showAppConfirmDialog(
           confirmButtonKey: confirmButtonKey,
           cancelButtonKey: cancelButtonKey,
           icon: icon,
+          picture: picture,
           tone: tone,
           isDestructive: isDestructive,
           canPop: barrierDismissible,
@@ -85,6 +87,7 @@ class const AppConfirmDialog({
   this.confirmButtonKey,
   this.cancelButtonKey,
   this.icon,
+  this.picture,
   this.tone = AppConfirmDialogTone.neutral,
   this.isDestructive = false,
   this.canPop = true,
@@ -98,6 +101,7 @@ class const AppConfirmDialog({
   final Key? confirmButtonKey;
   final Key? cancelButtonKey;
   final IconData? icon;
+  final Widget? picture;
   final AppConfirmDialogTone tone;
   final bool isDestructive;
   final bool canPop;
@@ -184,6 +188,30 @@ class const AppConfirmDialog({
             child: Text(cancelLabel!, textAlign: TextAlign.center),
           );
 
+    final heading = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Semantics(
+          header: true,
+          child: Text(
+            title,
+            style: textStyles.titleLarge?.copyWith(
+              fontSize: 18,
+              color: colors.onSurface,
+            ),
+          ),
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        Text(
+          message,
+          style: textStyles.bodyMedium?.copyWith(
+            color: colors.onSurfaceVariant,
+            height: 1.45,
+          ),
+        ),
+      ],
+    );
+
     return PopScope(
       canPop: canPop,
       child: Dialog(
@@ -205,7 +233,7 @@ class const AppConfirmDialog({
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                if (icon != null) ...[
+                if (picture == null && icon != null) ...[
                   Align(
                     alignment: Alignment.centerLeft,
                     child: ExcludeSemantics(
@@ -223,24 +251,17 @@ class const AppConfirmDialog({
                   ),
                   const SizedBox(height: AppSpacing.lg),
                 ],
-                Semantics(
-                  header: true,
-                  child: Text(
-                    title,
-                    style: textStyles.titleLarge?.copyWith(
-                      fontSize: 18,
-                      color: colors.onSurface,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                Text(
-                  message,
-                  style: textStyles.bodyMedium?.copyWith(
-                    color: colors.onSurfaceVariant,
-                    height: 1.45,
-                  ),
-                ),
+                if (picture case final picture?)
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(child: heading),
+                      const SizedBox(width: AppSpacing.md),
+                      ExcludeSemantics(child: picture),
+                    ],
+                  )
+                else
+                  heading,
                 const SizedBox(height: AppSpacing.xl),
                 if (cancelButton == null)
                   confirmButton
