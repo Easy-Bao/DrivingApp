@@ -5,6 +5,8 @@ import 'package:design_system/src/tokens/radius.dart';
 import 'package:design_system/src/tokens/size.dart';
 import 'package:design_system/src/tokens/spacing.dart';
 import 'package:design_system/src/widgets/iconography/app_icon.dart';
+import 'package:design_system/src/widgets/iconography/icon_tile.dart';
+import 'package:design_system/src/widgets/layout/responsive_layout.dart';
 import 'package:design_system/src/widgets/layout/section_header.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -13,6 +15,8 @@ class const AppSettingsSection({
   required this.label,
   required this.children,
 }) extends StatelessWidget {
+  static const _dividerIndent = 68.0;
+
   final String label;
   final List<Widget> children;
 
@@ -22,8 +26,26 @@ class const AppSettingsSection({
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         AppSectionHeader(label),
-        const SizedBox(height: AppSpacing.xs),
-        ...children,
+        const SizedBox(height: AppSpacing.sm),
+        AppSurfaceCard(
+          color: context.colorScheme.surfaceContainerHighest,
+          showBorder: false,
+          padding: EdgeInsets.zero,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final (index, child) in children.indexed) ...[
+                if (index > 0)
+                  const Divider(
+                    height: 1,
+                    indent: _dividerIndent,
+                    endIndent: AppSpacing.lg,
+                  ),
+                child,
+              ],
+            ],
+          ),
+        ),
       ],
     );
   }
@@ -46,6 +68,8 @@ class const AppSettingsNavigationTile({
     final colorScheme = context.colorScheme;
     final textTheme = Theme.of(context).textTheme;
     final subtitle = this.subtitle;
+    final isGrouped =
+        context.findAncestorWidgetOfExactType<AppSettingsSection>() != null;
 
     return Semantics(
       button: true,
@@ -59,19 +83,28 @@ class const AppSettingsNavigationTile({
         highlightColor: Colors.transparent,
         hoverColor: Colors.transparent,
         overlayColor: AppQuietInteraction.focusOverlay(colorScheme.primary),
-        borderRadius: BorderRadius.circular(AppRadius.md),
+        borderRadius: BorderRadius.circular(
+          isGrouped ? AppRadius.lg : AppRadius.md,
+        ),
         child: ConstrainedBox(
           constraints: const BoxConstraints(
             minHeight: AppSize.minimumTouchTarget + AppSpacing.sm,
           ),
           child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+            padding: EdgeInsets.symmetric(
+              horizontal: isGrouped ? AppSpacing.lg : 0,
+              vertical: AppSpacing.md,
+            ),
             child: Row(
               children: [
-                ExcludeSemantics(
-                  child: AppIcon(icon, size: 24, color: colorScheme.onSurface),
+                AppIconTile(
+                  icon,
+                  size: 40,
+                  backgroundColor: isGrouped
+                      ? colorScheme.surfaceContainerLowest
+                      : null,
                 ),
-                const SizedBox(width: AppSpacing.lg),
+                const SizedBox(width: AppSpacing.md),
                 Expanded(
                   child: ExcludeSemantics(
                     child: Column(

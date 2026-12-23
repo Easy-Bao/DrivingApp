@@ -26,9 +26,7 @@ class const AccountProfileHeader({
       onTap: onTap,
       excludeSemantics: true,
       child: AppPressable(
-        child: AppSurfaceCard(
-          color: colorScheme.surfaceContainerHighest,
-          showBorder: false,
+        child: AppHeroCard(
           padding: EdgeInsets.zero,
           child: InkWell(
             key: const ValueKey<String>('driver-profile-summary'),
@@ -37,10 +35,12 @@ class const AccountProfileHeader({
             splashColor: Colors.transparent,
             highlightColor: Colors.transparent,
             hoverColor: Colors.transparent,
-            overlayColor: AppQuietInteraction.focusOverlay(colorScheme.primary),
+            overlayColor: AppQuietInteraction.focusOverlay(
+              colorScheme.onPrimary,
+            ),
             onTap: onTap,
             child: Padding(
-              padding: const EdgeInsets.all(AppSpacing.lg),
+              padding: const EdgeInsets.all(AppSpacing.xl),
               child: Row(
                 children: [
                   ExcludeSemantics(
@@ -49,7 +49,7 @@ class const AccountProfileHeader({
                       size: 56,
                       child: Container(
                         decoration: BoxDecoration(
-                          color: context.colorScheme.primary,
+                          color: colorScheme.onPrimary,
                           shape: BoxShape.circle,
                         ),
                         alignment: Alignment.center,
@@ -59,7 +59,7 @@ class const AccountProfileHeader({
                           child: Text(
                             account.initials.isEmpty ? 'D' : account.initials,
                             style: textStyles.titleLarge?.copyWith(
-                              color: context.colorScheme.onPrimary,
+                              color: colorScheme.primary,
                               letterSpacing: -0.3,
                             ),
                           ),
@@ -78,7 +78,7 @@ class const AccountProfileHeader({
                           overflow: TextOverflow.ellipsis,
                           style: textStyles.titleLarge?.copyWith(
                             letterSpacing: -0.3,
-                            color: colorScheme.onSurface,
+                            color: colorScheme.onPrimary,
                           ),
                         ),
                         if (contact.isNotEmpty) ...[
@@ -88,7 +88,7 @@ class const AccountProfileHeader({
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: textStyles.bodyMedium?.tabular.copyWith(
-                              color: colorScheme.onSurfaceVariant,
+                              color: colorScheme.inversePrimary,
                             ),
                           ),
                         ],
@@ -100,7 +100,7 @@ class const AccountProfileHeader({
                     child: AppIcon(
                       AppIcons.chevronRight,
                       size: 18,
-                      color: colorScheme.onSurfaceVariant,
+                      color: colorScheme.inversePrimary,
                     ),
                   ),
                 ],

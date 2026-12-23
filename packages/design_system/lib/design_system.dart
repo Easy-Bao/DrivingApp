@@ -45,6 +45,7 @@ export 'package:design_system/src/widgets/inputs/select_field.dart';
 export 'package:design_system/src/widgets/inputs/verification_code_field.dart';
 export 'package:design_system/src/widgets/layout/auth_layout.dart';
 export 'package:design_system/src/widgets/layout/bottom_sheet_container.dart';
+export 'package:design_system/src/widgets/layout/hero_card.dart';
 export 'package:design_system/src/widgets/layout/labeled_divider.dart';
 export 'package:design_system/src/widgets/layout/responsive_action_row.dart';
 export 'package:design_system/src/widgets/layout/responsive_layout.dart';

@@ -103,14 +103,19 @@ class AccountPage extends StatelessWidget {
                           );
                         },
                       ),
-                      const SizedBox(height: AppSpacing.lg),
-                      AppSettingsNavigationTile(
-                        icon: AppIcons.pin,
-                        title: 'Saved places',
-                        subtitle: 'Home, work, and favorite destinations',
-                        onTap: () => unawaited(
-                          const SavedPlacesRoute().push<void>(context),
-                        ),
+                      const SizedBox(height: AppSpacing.xxl),
+                      AppSettingsSection(
+                        label: 'Your places',
+                        children: [
+                          AppSettingsNavigationTile(
+                            icon: AppIcons.pin,
+                            title: 'Saved places',
+                            subtitle: 'Home, work, and favorite destinations',
+                            onTap: () => unawaited(
+                              const SavedPlacesRoute().push<void>(context),
+                            ),
+                          ),
+                        ],
                       ),
                       if (isAuthenticated) ...[
                         const SizedBox(height: AppSpacing.xxl),
@@ -258,7 +263,7 @@ class _AccountProfileCard extends StatelessWidget {
     final onTap = this.onTap;
 
     final content = Padding(
-      padding: const EdgeInsets.all(AppSpacing.lg),
+      padding: const EdgeInsets.all(AppSpacing.xl),
       child: Row(
         children: [
           ProfileAvatar(
@@ -278,7 +283,7 @@ class _AccountProfileCard extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: textStyles.titleLarge?.copyWith(
                     letterSpacing: -0.3,
-                    color: colorScheme.onSurface,
+                    color: colorScheme.onPrimary,
                   ),
                 ),
                 if (contact.isNotEmpty) ...[
@@ -288,7 +293,7 @@ class _AccountProfileCard extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: textStyles.bodyMedium?.tabular.copyWith(
-                      color: colorScheme.onSurfaceVariant,
+                      color: colorScheme.inversePrimary,
                     ),
                   ),
                 ],
@@ -300,7 +305,7 @@ class _AccountProfileCard extends StatelessWidget {
             AppIcon(
               AppIcons.chevronRight,
               size: 18,
-              color: colorScheme.onSurfaceVariant,
+              color: colorScheme.inversePrimary,
             ),
           ],
         ],
@@ -318,9 +323,7 @@ class _AccountProfileCard extends StatelessWidget {
       excludeSemantics: true,
       child: AppPressable(
         enabled: onTap != null,
-        child: AppSurfaceCard(
-          color: colorScheme.surfaceContainerHighest,
-          showBorder: false,
+        child: AppHeroCard(
           padding: EdgeInsets.zero,
           child: onTap == null
               ? content
@@ -330,7 +333,7 @@ class _AccountProfileCard extends StatelessWidget {
                   enableFeedback: false,
                   splashFactory: NoSplash.splashFactory,
                   overlayColor: AppQuietInteraction.focusOverlay(
-                    colorScheme.primary,
+                    colorScheme.onPrimary,
                   ),
                   child: content,
                 ),
