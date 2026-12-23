@@ -2,6 +2,7 @@ import 'package:design_system/src/theme/quiet_button_style.dart';
 import 'package:design_system/src/theme/theme_context.dart';
 import 'package:design_system/src/tokens/spacing.dart';
 import 'package:design_system/src/widgets/iconography/icon_tile.dart';
+import 'package:design_system/src/widgets/iconography/illustration.dart';
 import 'package:material_ui/material_ui.dart';
 
 class const AppEmptyView({
@@ -9,6 +10,8 @@ class const AppEmptyView({
   required this.title,
   required this.message,
   this.icon,
+  this.illustration,
+  this.picture,
   this.actionLabel,
   this.actionKey,
   this.onAction,
@@ -19,10 +22,19 @@ class const AppEmptyView({
   final String title;
   final String message;
   final IconData? icon;
+  final AppIllustration? illustration;
+  final Widget? picture;
   final String? actionLabel;
   final Key? actionKey;
   final VoidCallback? onAction;
   final EdgeInsetsGeometry padding;
+
+  Widget? get _visual => switch ((picture, illustration, icon)) {
+    (final picture?, _, _) => picture,
+    (_, final illustration?, _) => AppIllustrationPicture(illustration),
+    (_, _, final icon?) => AppIconTile(icon, size: 56),
+    _ => null,
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -39,8 +51,8 @@ class const AppEmptyView({
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (icon case final icon?) ...[
-                AppIconTile(icon, size: 56),
+              if (_visual case final visual?) ...[
+                visual,
                 const SizedBox(height: AppSpacing.xl),
               ],
               Semantics(
