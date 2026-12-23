@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import {
   BaseSelect,
+  DataTable,
   EmptyTableRow,
   LoadErrorBanner,
   PageHeader,
@@ -104,9 +105,7 @@ function navigateToDetails(id: string) {
     <LoadErrorBanner :message="error" :retrying="loading" @retry="refresh()" />
 
     <div class="bg-white border border-neutral-200 overflow-hidden rounded-xl shadow-card">
-      <div
-        class="p-4 border-b border-neutral-100 flex flex-col lg:flex-row lg:items-center justify-between gap-3"
-      >
+      <div class="table-toolbar">
         <div class="flex flex-wrap items-center gap-2">
           <div class="w-full sm:w-64">
             <SearchField
@@ -144,107 +143,98 @@ function navigateToDetails(id: string) {
         loaded entries.
       </p>
 
-      <div class="overflow-x-auto">
-        <table class="w-full min-w-[840px] text-left text-xs" :aria-busy="loading && !loaded">
-          <thead class="bg-neutral-50 text-neutral-500 uppercase border-b border-neutral-100">
-            <tr>
-              <th class="py-3 px-4">Driver ID</th>
-              <th class="py-3 px-4">Applicant</th>
-              <th class="py-3 px-4">Signed Up</th>
-              <th class="py-3 px-4">Vehicle</th>
-              <th class="py-3 px-4">Documents</th>
-              <th class="py-3 px-4">Status</th>
-              <th class="py-3 px-4 text-right">Action</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-neutral-100 text-neutral-700">
-            <tr
-              v-for="application in paginatedApplications"
-              :key="application.id"
-              class="hover:bg-neutral-50/50 transition-colors"
-            >
-              <td class="py-3 px-4 font-mono font-bold text-neutral-900 whitespace-nowrap">
-                {{ application.ref }}
-              </td>
-              <td class="py-3 px-4">
-                <span class="font-semibold text-neutral-900 block">{{
-                  application.applicant
-                }}</span>
-                <span class="text-[11px] text-neutral-500 font-mono block">{{
-                  application.phone
-                }}</span>
-                <span
-                  v-if="application.email && application.email !== application.applicant"
-                  class="text-[11px] text-neutral-500 block break-all"
-                >
-                  {{ application.email }}
-                </span>
-              </td>
-              <td class="py-3 px-4 whitespace-nowrap text-neutral-600">
-                {{ formatTimestamp(application.appliedAt) }}
-              </td>
-              <td class="py-3 px-4">
-                <div class="font-semibold text-neutral-900">
-                  {{ application.vehicleType || '—' }}
-                </div>
-                <div class="text-[11px] text-neutral-500 font-mono">{{ application.plate }}</div>
-              </td>
-              <td class="py-3 px-4 tabular-nums text-neutral-700">
-                <div>
-                  {{ application.approvedCount }} of {{ application.slots.length }} approved
-                </div>
-                <div class="text-[11px] text-neutral-500">
-                  {{ documentProgressDetail(application) }}
-                </div>
-              </td>
-              <td class="py-3 px-4 whitespace-nowrap">
-                <StatusBadge
-                  :label="application.status"
-                  :tone="getStatusTone(application.status)"
-                />
-              </td>
-              <td class="py-3 px-4 text-right whitespace-nowrap">
-                <button
-                  type="button"
-                  class="px-3 py-1.5 rounded-lg font-semibold text-xs transition-colors cursor-pointer press"
-                  :class="
-                    application.status === 'Pending Review'
-                      ? 'bg-neutral-900 hover:bg-neutral-800 text-white'
-                      : 'bg-white border border-neutral-300 text-neutral-800 hover:bg-neutral-100'
-                  "
-                  @click="navigateToDetails(application.id)"
-                >
-                  {{
-                    application.status === 'Pending Review' ? 'Review Application' : 'View Details'
-                  }}
-                </button>
-              </td>
-            </tr>
-            <EmptyTableRow
-              v-if="paginatedApplications.length === 0"
-              :colspan="7"
-              :loading="!loaded"
-              :illustration="hasActiveFilters ? 'search' : 'emptyList'"
-              :title="
-                loaded
-                  ? hasActiveFilters
-                    ? 'No matching driver applications'
-                    : 'No driver applications yet'
-                  : 'Loading applications…'
-              "
-              :description="
-                loaded
-                  ? hasActiveFilters
-                    ? 'Try adjusting your search query or filters.'
-                    : 'New driver sign-ups will appear here automatically.'
-                  : undefined
-              "
-              :show-reset="hasActiveFilters"
-              @reset="resetFilters"
-            />
-          </tbody>
-        </table>
-      </div>
+      <DataTable :aria-busy="loading && !loaded">
+        <thead class="bg-neutral-50 text-neutral-500 uppercase border-b border-neutral-100">
+          <tr>
+            <th class="py-3 px-4">Driver ID</th>
+            <th class="py-3 px-4">Applicant</th>
+            <th class="py-3 px-4">Signed Up</th>
+            <th class="py-3 px-4">Vehicle</th>
+            <th class="py-3 px-4">Documents</th>
+            <th class="py-3 px-4">Status</th>
+            <th class="py-3 px-4 text-end">Action</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-neutral-100 text-neutral-700">
+          <tr
+            v-for="application in paginatedApplications"
+            :key="application.id"
+            class="hover:bg-neutral-50/50 transition-colors"
+          >
+            <td class="py-3 px-4 font-mono font-bold text-neutral-900 whitespace-nowrap">
+              {{ application.ref }}
+            </td>
+            <td data-label="Applicant" class="py-3 px-4">
+              <span class="font-semibold text-neutral-900 block">{{ application.applicant }}</span>
+              <span class="text-[11px] text-neutral-500 font-mono block">{{
+                application.phone
+              }}</span>
+              <span
+                v-if="application.email && application.email !== application.applicant"
+                class="text-[11px] text-neutral-500 block break-all"
+              >
+                {{ application.email }}
+              </span>
+            </td>
+            <td data-label="Signed Up" class="py-3 px-4 whitespace-nowrap text-neutral-600">
+              {{ formatTimestamp(application.appliedAt) }}
+            </td>
+            <td data-label="Vehicle" class="py-3 px-4">
+              <div class="font-semibold text-neutral-900">
+                {{ application.vehicleType || '—' }}
+              </div>
+              <div class="text-[11px] text-neutral-500 font-mono">{{ application.plate }}</div>
+            </td>
+            <td data-label="Documents" class="py-3 px-4 tabular-nums text-neutral-700">
+              <div>{{ application.approvedCount }} of {{ application.slots.length }} approved</div>
+              <div class="text-[11px] text-neutral-500">
+                {{ documentProgressDetail(application) }}
+              </div>
+            </td>
+            <td data-label="Status" class="py-3 px-4 whitespace-nowrap">
+              <StatusBadge :label="application.status" :tone="getStatusTone(application.status)" />
+            </td>
+            <td class="py-3 px-4 text-end whitespace-nowrap">
+              <button
+                type="button"
+                class="px-3 py-1.5 rounded-lg font-semibold text-xs transition-colors cursor-pointer press"
+                :class="
+                  application.status === 'Pending Review'
+                    ? 'bg-neutral-900 hover:bg-neutral-800 text-white'
+                    : 'bg-white border border-neutral-300 text-neutral-800 hover:bg-neutral-100'
+                "
+                @click="navigateToDetails(application.id)"
+              >
+                {{
+                  application.status === 'Pending Review' ? 'Review Application' : 'View Details'
+                }}
+              </button>
+            </td>
+          </tr>
+          <EmptyTableRow
+            v-if="paginatedApplications.length === 0"
+            :colspan="7"
+            :loading="!loaded"
+            :illustration="hasActiveFilters ? 'search' : 'emptyList'"
+            :title="
+              loaded
+                ? hasActiveFilters
+                  ? 'No matching driver applications'
+                  : 'No driver applications yet'
+                : 'Loading applications…'
+            "
+            :description="
+              loaded
+                ? hasActiveFilters
+                  ? 'Try adjusting your search query or filters.'
+                  : 'New driver sign-ups will appear here automatically.'
+                : undefined
+            "
+            :show-reset="hasActiveFilters"
+            @reset="resetFilters"
+          />
+        </tbody>
+      </DataTable>
 
       <TablePagination
         v-model:current-page="currentPage"

@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import {
   BaseSelect,
   ConfirmDialog,
+  DataTable,
   EmptyTableRow,
   LoadErrorBanner,
   LoadMoreFooter,
@@ -116,9 +117,7 @@ async function confirmStandingUpdate() {
     <LoadErrorBanner :message="error" :retrying="loading" @retry="refresh()" />
 
     <div class="bg-white border border-neutral-200 overflow-hidden rounded-xl shadow-card">
-      <div
-        class="p-4 border-b border-neutral-100 flex flex-col md:flex-row md:items-center md:justify-between gap-3"
-      >
+      <div class="table-toolbar">
         <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
           <div class="w-full sm:w-64">
             <SearchField
@@ -152,104 +151,100 @@ async function confirmStandingUpdate() {
         </span>
       </div>
 
-      <div class="overflow-x-auto">
-        <table
-          class="w-full min-w-[820px] text-left text-xs"
-          :aria-busy="searching || (loading && !loaded)"
-        >
-          <thead class="bg-neutral-50 text-neutral-500 uppercase border-b border-neutral-100">
-            <tr>
-              <th class="py-3 px-4">ID</th>
-              <SortableHeader
-                label="Name"
-                :direction="getSortDirection('name')"
-                @sort="toggleSort('name')"
-              />
-              <th class="py-3 px-4">Phone</th>
-              <th class="py-3 px-4">Cancelled</th>
-              <SortableHeader
-                label="Trips"
-                :direction="getSortDirection('trips')"
-                @sort="toggleSort('trips')"
-              />
-              <SortableHeader
-                label="Spend"
-                :direction="getSortDirection('spend')"
-                @sort="toggleSort('spend')"
-              />
-              <SortableHeader
-                label="Rating"
-                :direction="getSortDirection('rating')"
-                @sort="toggleSort('rating')"
-              />
-              <th class="py-3 px-4">Standing</th>
-              <th class="py-3 px-4 text-right">Action</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-neutral-100 text-neutral-700">
-            <tr v-for="rider in paginatedItems" :key="rider.id" class="hover:bg-neutral-50/50">
-              <td class="py-3 px-4 font-mono font-bold whitespace-nowrap">{{ rider.id }}</td>
-              <td class="py-3 px-4 font-semibold text-neutral-900">{{ rider.name }}</td>
-              <td class="py-3 px-4 font-mono">{{ rider.phone }}</td>
-              <td class="py-3 px-4 font-mono tabular-nums">{{ rider.cancelledTrips }}</td>
-              <td class="py-3 px-4 font-mono tabular-nums">{{ rider.totalTrips }}</td>
-              <td class="py-3 px-4 font-mono font-semibold text-neutral-900 tabular-nums">
-                {{ formatCentavos(rider.lifetimeSpendCentavos) }}
-              </td>
-              <td class="py-3 px-4 font-bold text-neutral-900 tabular-nums">
-                <template v-if="rider.ratingCount > 0">★ {{ rider.rating.toFixed(2) }}</template>
-                <span v-else class="font-normal text-neutral-500">No ratings</span>
-              </td>
-              <td class="py-3 px-4">
-                <StatusBadge :label="rider.standing" :tone="standingTone(rider.standing)" />
-              </td>
-              <td class="py-3 px-4 text-right space-x-2 whitespace-nowrap">
-                <button
-                  type="button"
-                  class="text-xs text-neutral-700 hover:text-neutral-900 font-semibold cursor-pointer"
-                  @click="inspectedRider = rider"
-                >
-                  Inspect
-                </button>
-                <button
-                  type="button"
-                  class="text-xs font-medium cursor-pointer"
-                  :class="
-                    rider.standing === 'Suspended'
-                      ? 'text-emerald-700 hover:text-emerald-900'
-                      : 'text-rose-700 hover:text-rose-900'
-                  "
-                  @click="openStandingDialog(rider)"
-                >
-                  {{ rider.standing === 'Suspended' ? 'Reinstate' : 'Suspend' }}
-                </button>
-              </td>
-            </tr>
-            <EmptyTableRow
-              v-if="paginatedItems.length === 0"
-              :colspan="9"
-              :loading="!loaded || searching"
-              :illustration="hasActiveFilters ? 'search' : 'emptyList'"
-              :title="
-                !loaded || searching
-                  ? 'Loading riders…'
-                  : hasActiveFilters
-                    ? 'No matching riders'
-                    : 'No riders yet'
-              "
-              :description="
-                !loaded || searching
-                  ? undefined
-                  : hasActiveFilters
-                    ? 'Try adjusting your search query or filters.'
-                    : 'Registered passenger accounts will appear here automatically.'
-              "
-              :show-reset="hasActiveFilters"
-              @reset="resetFilters"
+      <DataTable :aria-busy="searching || (loading && !loaded)">
+        <thead class="bg-neutral-50 text-neutral-500 uppercase border-b border-neutral-100">
+          <tr>
+            <th class="py-3 px-4">ID</th>
+            <SortableHeader
+              label="Name"
+              :direction="getSortDirection('name')"
+              @sort="toggleSort('name')"
             />
-          </tbody>
-        </table>
-      </div>
+            <th class="py-3 px-4">Phone</th>
+            <th class="py-3 px-4">Cancelled</th>
+            <SortableHeader
+              label="Trips"
+              :direction="getSortDirection('trips')"
+              @sort="toggleSort('trips')"
+            />
+            <SortableHeader
+              label="Spend"
+              :direction="getSortDirection('spend')"
+              @sort="toggleSort('spend')"
+            />
+            <SortableHeader
+              label="Rating"
+              :direction="getSortDirection('rating')"
+              @sort="toggleSort('rating')"
+            />
+            <th class="py-3 px-4">Standing</th>
+            <th class="py-3 px-4 text-end">Action</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-neutral-100 text-neutral-700">
+          <tr v-for="rider in paginatedItems" :key="rider.id" class="hover:bg-neutral-50/50">
+            <td class="py-3 px-4 font-mono font-bold whitespace-nowrap">{{ rider.id }}</td>
+            <td data-label="Name" class="py-3 px-4 font-semibold text-neutral-900">
+              {{ rider.name }}
+            </td>
+            <td data-label="Phone" class="py-3 px-4 font-mono">{{ rider.phone }}</td>
+            <td data-label="Cancelled" class="py-3 px-4 font-mono tabular-nums">
+              {{ rider.cancelledTrips }}
+            </td>
+            <td data-label="Trips" class="py-3 px-4 font-mono tabular-nums">
+              {{ rider.totalTrips }}
+            </td>
+            <td
+              data-label="Spend"
+              class="py-3 px-4 font-mono font-semibold text-neutral-900 tabular-nums"
+            >
+              {{ formatCentavos(rider.lifetimeSpendCentavos) }}
+            </td>
+            <td data-label="Rating" class="py-3 px-4 font-bold text-neutral-900 tabular-nums">
+              <template v-if="rider.ratingCount > 0">★ {{ rider.rating.toFixed(2) }}</template>
+              <span v-else class="font-normal text-neutral-500">No ratings</span>
+            </td>
+            <td data-label="Standing" class="py-3 px-4">
+              <StatusBadge :label="rider.standing" :tone="standingTone(rider.standing)" />
+            </td>
+            <td class="py-3 px-4 text-end space-x-2 whitespace-nowrap">
+              <button type="button" class="row-action press" @click="inspectedRider = rider">
+                Inspect
+              </button>
+              <button
+                type="button"
+                class="row-action press"
+                :class="rider.standing === 'Suspended' ? 'text-emerald-700!' : 'text-rose-700!'"
+                @click="openStandingDialog(rider)"
+              >
+                {{ rider.standing === 'Suspended' ? 'Reinstate' : 'Suspend' }}
+              </button>
+            </td>
+          </tr>
+          <EmptyTableRow
+            v-if="paginatedItems.length === 0"
+            :colspan="9"
+            :loading="!loaded || searching"
+            :illustration="hasActiveFilters ? 'search' : 'emptyList'"
+            :title="
+              !loaded || searching
+                ? 'Loading riders…'
+                : hasActiveFilters
+                  ? 'No matching riders'
+                  : 'No riders yet'
+            "
+            :description="
+              !loaded || searching
+                ? undefined
+                : hasActiveFilters
+                  ? 'Try adjusting your search query or filters.'
+                  : 'Registered passenger accounts will appear here automatically.'
+            "
+            :show-reset="hasActiveFilters"
+            @reset="resetFilters"
+          />
+        </tbody>
+      </DataTable>
 
       <TablePagination
         v-model:current-page="currentPage"

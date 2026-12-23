@@ -207,7 +207,7 @@ async function handleReject() {
   <div class="space-y-6">
     <button
       type="button"
-      class="inline-flex items-center space-x-1.5 text-xs font-semibold text-neutral-700 hover:text-neutral-900 cursor-pointer"
+      class="inline-flex min-h-8 items-center gap-1.5 text-xs font-semibold text-neutral-700 hover:text-neutral-900 cursor-pointer"
       @click="goBack"
     >
       <Icon icon="lucide:arrow-left" class="text-sm" aria-hidden="true" />

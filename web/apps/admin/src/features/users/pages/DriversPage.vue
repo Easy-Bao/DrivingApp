@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import {
   BaseSelect,
   ConfirmDialog,
+  DataTable,
   EmptyTableRow,
   LoadErrorBanner,
   LoadMoreFooter,
@@ -122,9 +123,7 @@ async function confirmStatusUpdate() {
     <LoadErrorBanner :message="error" :retrying="loading" @retry="refresh()" />
 
     <div class="bg-white border border-neutral-200 overflow-hidden rounded-xl shadow-card">
-      <div
-        class="p-4 border-b border-neutral-100 flex flex-col md:flex-row md:items-center md:justify-between gap-3"
-      >
+      <div class="table-toolbar">
         <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
           <div class="w-full sm:w-64">
             <SearchField
@@ -160,117 +159,107 @@ async function confirmStatusUpdate() {
         </span>
       </div>
 
-      <div class="overflow-x-auto">
-        <table
-          class="w-full min-w-[880px] text-left text-xs"
-          :aria-busy="searching || (loading && !loaded)"
-        >
-          <thead class="bg-neutral-50 text-neutral-500 uppercase border-b border-neutral-100">
-            <tr>
-              <th class="py-3 px-4">ID</th>
-              <SortableHeader
-                label="Driver"
-                :direction="getSortDirection('name')"
-                @sort="toggleSort('name')"
-              />
-              <th class="py-3 px-4">Vehicle &amp; Plate</th>
-              <th class="py-3 px-4">Online</th>
-              <SortableHeader
-                label="Trips"
-                :direction="getSortDirection('trips')"
-                @sort="toggleSort('trips')"
-              />
-              <SortableHeader
-                label="Rating"
-                :direction="getSortDirection('rating')"
-                @sort="toggleSort('rating')"
-              />
-              <SortableHeader
-                label="Wallet"
-                :direction="getSortDirection('wallet')"
-                @sort="toggleSort('wallet')"
-              />
-              <th class="py-3 px-4">Status</th>
-              <th class="py-3 px-4 text-right">Action</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-neutral-100 text-neutral-700">
-            <tr v-for="driver in paginatedItems" :key="driver.id" class="hover:bg-neutral-50/50">
-              <td class="py-3 px-4 font-mono font-bold text-neutral-900 whitespace-nowrap">
-                {{ driver.id }}
-              </td>
-              <td class="py-3 px-4">
-                <div class="font-semibold text-neutral-900">{{ driver.name }}</div>
-                <div class="text-[11px] font-mono text-neutral-500">{{ driver.phone }}</div>
-              </td>
-              <td class="py-3 px-4 font-medium text-neutral-800">
-                {{ driver.vehicle || '—' }}
-                <span v-if="driver.plate" class="font-mono text-neutral-500"
-                  >· {{ driver.plate }}</span
-                >
-              </td>
-              <td class="py-3 px-4 text-neutral-600">{{ driver.online ? 'Online' : 'Offline' }}</td>
-              <td class="py-3 px-4 font-mono tabular-nums">{{ driver.trips }}</td>
-              <td class="py-3 px-4 font-bold text-neutral-900 tabular-nums">
-                <template v-if="driver.ratingCount > 0">★ {{ driver.rating.toFixed(2) }}</template>
-                <span v-else class="font-normal text-neutral-500">No ratings</span>
-              </td>
-              <td
-                class="py-3 px-4 font-mono font-semibold tabular-nums"
-                :class="driver.walletBalanceCentavos < 0 ? 'text-rose-700' : 'text-neutral-900'"
-              >
-                {{ formatCentavos(driver.walletBalanceCentavos) }}
-              </td>
-              <td class="py-3 px-4">
-                <StatusBadge :label="driver.status" :tone="statusTone(driver.status)" />
-              </td>
-              <td class="py-3 px-4 text-right space-x-2 whitespace-nowrap">
-                <button
-                  type="button"
-                  class="text-xs text-neutral-700 hover:text-neutral-900 font-semibold cursor-pointer"
-                  @click="inspectedDriver = driver"
-                >
-                  Inspect
-                </button>
-                <button
-                  type="button"
-                  class="text-xs font-medium cursor-pointer"
-                  :class="
-                    driver.status === 'Suspended'
-                      ? 'text-emerald-700 hover:text-emerald-900'
-                      : 'text-rose-700 hover:text-rose-900'
-                  "
-                  @click="openStatusDialog(driver)"
-                >
-                  {{ driver.status === 'Suspended' ? 'Reactivate' : 'Suspend' }}
-                </button>
-              </td>
-            </tr>
-            <EmptyTableRow
-              v-if="paginatedItems.length === 0"
-              :colspan="9"
-              :loading="!loaded || searching"
-              :illustration="hasActiveFilters ? 'search' : 'emptyList'"
-              :title="
-                !loaded || searching
-                  ? 'Loading drivers…'
-                  : hasActiveFilters
-                    ? 'No matching drivers'
-                    : 'No drivers yet'
-              "
-              :description="
-                !loaded || searching
-                  ? undefined
-                  : hasActiveFilters
-                    ? 'Try adjusting your search query or filters.'
-                    : 'Registered driver accounts will appear here automatically.'
-              "
-              :show-reset="hasActiveFilters"
-              @reset="resetFilters"
+      <DataTable :aria-busy="searching || (loading && !loaded)">
+        <thead class="bg-neutral-50 text-neutral-500 uppercase border-b border-neutral-100">
+          <tr>
+            <th class="py-3 px-4">ID</th>
+            <SortableHeader
+              label="Driver"
+              :direction="getSortDirection('name')"
+              @sort="toggleSort('name')"
             />
-          </tbody>
-        </table>
-      </div>
+            <th class="py-3 px-4">Vehicle &amp; Plate</th>
+            <th class="py-3 px-4">Online</th>
+            <SortableHeader
+              label="Trips"
+              :direction="getSortDirection('trips')"
+              @sort="toggleSort('trips')"
+            />
+            <SortableHeader
+              label="Rating"
+              :direction="getSortDirection('rating')"
+              @sort="toggleSort('rating')"
+            />
+            <SortableHeader
+              label="Wallet"
+              :direction="getSortDirection('wallet')"
+              @sort="toggleSort('wallet')"
+            />
+            <th class="py-3 px-4">Status</th>
+            <th class="py-3 px-4 text-end">Action</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-neutral-100 text-neutral-700">
+          <tr v-for="driver in paginatedItems" :key="driver.id" class="hover:bg-neutral-50/50">
+            <td class="py-3 px-4 font-mono font-bold text-neutral-900 whitespace-nowrap">
+              {{ driver.id }}
+            </td>
+            <td data-label="Driver" class="py-3 px-4">
+              <div class="font-semibold text-neutral-900">{{ driver.name }}</div>
+              <div class="text-[11px] font-mono text-neutral-500">{{ driver.phone }}</div>
+            </td>
+            <td data-label="Vehicle &amp; Plate" class="py-3 px-4 font-medium text-neutral-800">
+              {{ driver.vehicle || '—' }}
+              <span v-if="driver.plate" class="font-mono text-neutral-500"
+                >· {{ driver.plate }}</span
+              >
+            </td>
+            <td data-label="Online" class="py-3 px-4 text-neutral-600">
+              {{ driver.online ? 'Online' : 'Offline' }}
+            </td>
+            <td data-label="Trips" class="py-3 px-4 font-mono tabular-nums">{{ driver.trips }}</td>
+            <td data-label="Rating" class="py-3 px-4 font-bold text-neutral-900 tabular-nums">
+              <template v-if="driver.ratingCount > 0">★ {{ driver.rating.toFixed(2) }}</template>
+              <span v-else class="font-normal text-neutral-500">No ratings</span>
+            </td>
+            <td
+              data-label="Wallet"
+              class="py-3 px-4 font-mono font-semibold tabular-nums"
+              :class="driver.walletBalanceCentavos < 0 ? 'text-rose-700' : 'text-neutral-900'"
+            >
+              {{ formatCentavos(driver.walletBalanceCentavos) }}
+            </td>
+            <td data-label="Status" class="py-3 px-4">
+              <StatusBadge :label="driver.status" :tone="statusTone(driver.status)" />
+            </td>
+            <td class="py-3 px-4 text-end space-x-2 whitespace-nowrap">
+              <button type="button" class="row-action press" @click="inspectedDriver = driver">
+                Inspect
+              </button>
+              <button
+                type="button"
+                class="row-action press"
+                :class="driver.status === 'Suspended' ? 'text-emerald-700!' : 'text-rose-700!'"
+                @click="openStatusDialog(driver)"
+              >
+                {{ driver.status === 'Suspended' ? 'Reactivate' : 'Suspend' }}
+              </button>
+            </td>
+          </tr>
+          <EmptyTableRow
+            v-if="paginatedItems.length === 0"
+            :colspan="9"
+            :loading="!loaded || searching"
+            :illustration="hasActiveFilters ? 'search' : 'emptyList'"
+            :title="
+              !loaded || searching
+                ? 'Loading drivers…'
+                : hasActiveFilters
+                  ? 'No matching drivers'
+                  : 'No drivers yet'
+            "
+            :description="
+              !loaded || searching
+                ? undefined
+                : hasActiveFilters
+                  ? 'Try adjusting your search query or filters.'
+                  : 'Registered driver accounts will appear here automatically.'
+            "
+            :show-reset="hasActiveFilters"
+            @reset="resetFilters"
+          />
+        </tbody>
+      </DataTable>
 
       <TablePagination
         v-model:current-page="currentPage"

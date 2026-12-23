@@ -2,6 +2,7 @@
 import { computed, reactive, ref } from 'vue'
 import {
   BaseSelect,
+  DataTable,
   EmptyTableRow,
   LoadErrorBanner,
   ModalDialog,
@@ -187,9 +188,7 @@ async function rejectReviewedDocument() {
     <LoadErrorBanner :message="error" :retrying="loading" @retry="refresh()" />
 
     <div class="bg-white border border-neutral-200 overflow-hidden rounded-xl shadow-card">
-      <div
-        class="p-4 border-b border-neutral-100 flex flex-col md:flex-row md:items-center md:justify-between gap-3"
-      >
+      <div class="table-toolbar">
         <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
           <div class="w-full sm:w-64">
             <SearchField
@@ -234,74 +233,76 @@ async function rejectReviewedDocument() {
         apply to the loaded queue.
       </p>
 
-      <div class="overflow-x-auto">
-        <table class="w-full min-w-[820px] text-left text-xs" :aria-busy="loading && !loaded">
-          <thead class="bg-neutral-50 text-neutral-500 uppercase border-b border-neutral-100">
-            <tr>
-              <th class="py-3 px-4">ID</th>
-              <th class="py-3 px-4">Driver</th>
-              <th class="py-3 px-4">Document</th>
-              <th class="py-3 px-4">Vehicle</th>
-              <th class="py-3 px-4">Submitted</th>
-              <th class="py-3 px-4">Status</th>
-              <th class="py-3 px-4 text-right">Action</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-neutral-100 text-neutral-700">
-            <tr v-for="doc in paginatedItems" :key="doc.id" class="hover:bg-neutral-50/50">
-              <td class="py-3 px-4 font-mono font-bold text-neutral-900">{{ doc.ref }}</td>
-              <td class="py-3 px-4">
-                <RouterLink
-                  :to="`/users/driver-applications/${doc.driverId}`"
-                  class="font-semibold text-neutral-900 hover:underline"
-                >
-                  {{ doc.driver }}
-                </RouterLink>
-                <div class="text-[11px] font-mono text-neutral-500">{{ doc.driverPhone }}</div>
-              </td>
-              <td class="py-3 px-4 font-medium text-neutral-900">{{ doc.docType }}</td>
-              <td class="py-3 px-4 text-neutral-600">{{ doc.vehicle || '—' }}</td>
-              <td class="py-3 px-4 whitespace-nowrap text-neutral-600">
-                {{ formatTimestamp(doc.submittedAt) }}
-              </td>
-              <td class="py-3 px-4">
-                <StatusBadge label="Pending Review" tone="warning" />
-              </td>
-              <td class="py-3 px-4 text-right">
-                <button
-                  type="button"
-                  class="px-3 py-1.5 rounded-lg bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-semibold cursor-pointer press"
-                  @click="openReview(doc)"
-                >
-                  Review Document
-                </button>
-              </td>
-            </tr>
-            <EmptyTableRow
-              v-if="paginatedItems.length === 0"
-              :colspan="7"
-              :loading="!loaded"
-              :illustration="hasActiveFilters ? 'search' : 'emptyList'"
-              :title="
-                loaded
-                  ? hasActiveFilters
-                    ? 'No matching documents'
-                    : 'No documents awaiting verification'
-                  : 'Loading documents…'
-              "
-              :description="
-                loaded
-                  ? hasActiveFilters
-                    ? 'Try adjusting your search query or filters.'
-                    : 'New uploads will appear here automatically.'
-                  : undefined
-              "
-              :show-reset="hasActiveFilters"
-              @reset="resetFilters"
-            />
-          </tbody>
-        </table>
-      </div>
+      <DataTable :aria-busy="loading && !loaded">
+        <thead class="bg-neutral-50 text-neutral-500 uppercase border-b border-neutral-100">
+          <tr>
+            <th class="py-3 px-4">ID</th>
+            <th class="py-3 px-4">Driver</th>
+            <th class="py-3 px-4">Document</th>
+            <th class="py-3 px-4">Vehicle</th>
+            <th class="py-3 px-4">Submitted</th>
+            <th class="py-3 px-4">Status</th>
+            <th class="py-3 px-4 text-end">Action</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-neutral-100 text-neutral-700">
+          <tr v-for="doc in paginatedItems" :key="doc.id" class="hover:bg-neutral-50/50">
+            <td class="py-3 px-4 font-mono font-bold text-neutral-900">{{ doc.ref }}</td>
+            <td data-label="Driver" class="py-3 px-4">
+              <RouterLink
+                :to="`/users/driver-applications/${doc.driverId}`"
+                class="inline-flex min-h-6 items-center font-semibold text-neutral-900 hover:underline"
+              >
+                {{ doc.driver }}
+              </RouterLink>
+              <div class="text-[11px] font-mono text-neutral-500">{{ doc.driverPhone }}</div>
+            </td>
+            <td data-label="Document" class="py-3 px-4 font-medium text-neutral-900">
+              {{ doc.docType }}
+            </td>
+            <td data-label="Vehicle" class="py-3 px-4 text-neutral-600">
+              {{ doc.vehicle || '—' }}
+            </td>
+            <td data-label="Submitted" class="py-3 px-4 whitespace-nowrap text-neutral-600">
+              {{ formatTimestamp(doc.submittedAt) }}
+            </td>
+            <td data-label="Status" class="py-3 px-4">
+              <StatusBadge label="Pending Review" tone="warning" />
+            </td>
+            <td class="py-3 px-4 text-end">
+              <button
+                type="button"
+                class="px-3 py-1.5 rounded-lg bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-semibold cursor-pointer press"
+                @click="openReview(doc)"
+              >
+                Review Document
+              </button>
+            </td>
+          </tr>
+          <EmptyTableRow
+            v-if="paginatedItems.length === 0"
+            :colspan="7"
+            :loading="!loaded"
+            :illustration="hasActiveFilters ? 'search' : 'emptyList'"
+            :title="
+              loaded
+                ? hasActiveFilters
+                  ? 'No matching documents'
+                  : 'No documents awaiting verification'
+                : 'Loading documents…'
+            "
+            :description="
+              loaded
+                ? hasActiveFilters
+                  ? 'Try adjusting your search query or filters.'
+                  : 'New uploads will appear here automatically.'
+                : undefined
+            "
+            :show-reset="hasActiveFilters"
+            @reset="resetFilters"
+          />
+        </tbody>
+      </DataTable>
 
       <TablePagination
         v-model:current-page="currentPage"

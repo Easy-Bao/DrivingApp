@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import {
   BaseSelect,
   ConfirmDialog,
+  DataTable,
   EmptyTableRow,
   LoadErrorBanner,
   ModalDialog,
@@ -156,9 +157,7 @@ async function handleRemindAll() {
     <LoadErrorBanner :message="error" :retrying="loading" @retry="refresh()" />
 
     <div class="bg-white border border-neutral-200 overflow-hidden rounded-xl shadow-card">
-      <div
-        class="p-4 border-b border-neutral-100 flex flex-col md:flex-row md:items-center md:justify-between gap-3"
-      >
+      <div class="table-toolbar">
         <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
           <div class="w-full sm:w-64">
             <SearchField
@@ -202,104 +201,104 @@ async function handleRemindAll() {
         every eligible driver due within 14 days.
       </p>
 
-      <div class="overflow-x-auto">
-        <table class="w-full min-w-[780px] text-left text-xs" :aria-busy="loading && !loaded">
-          <thead class="bg-neutral-50 text-neutral-500 uppercase border-b border-neutral-100">
-            <tr>
-              <th class="py-3 px-4">ID</th>
-              <th class="py-3 px-4">Driver</th>
-              <th class="py-3 px-4">Document</th>
-              <th class="py-3 px-4">Vehicle</th>
-              <th class="py-3 px-4">Expiry Date</th>
-              <th class="py-3 px-4">Status</th>
-              <th class="py-3 px-4 text-right">Action</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-neutral-100 text-neutral-700">
-            <tr v-for="doc in paginatedItems" :key="doc.id" class="hover:bg-neutral-50/50">
-              <td class="py-3 px-4 font-mono font-bold text-neutral-900">{{ doc.ref }}</td>
-              <td class="py-3 px-4">
-                <RouterLink
-                  :to="`/users/driver-applications/${doc.driverId}`"
-                  class="font-semibold text-neutral-900 hover:underline"
+      <DataTable :aria-busy="loading && !loaded">
+        <thead class="bg-neutral-50 text-neutral-500 uppercase border-b border-neutral-100">
+          <tr>
+            <th class="py-3 px-4">ID</th>
+            <th class="py-3 px-4">Driver</th>
+            <th class="py-3 px-4">Document</th>
+            <th class="py-3 px-4">Vehicle</th>
+            <th class="py-3 px-4">Expiry Date</th>
+            <th class="py-3 px-4">Status</th>
+            <th class="py-3 px-4 text-end">Action</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-neutral-100 text-neutral-700">
+          <tr v-for="doc in paginatedItems" :key="doc.id" class="hover:bg-neutral-50/50">
+            <td class="py-3 px-4 font-mono font-bold text-neutral-900">{{ doc.ref }}</td>
+            <td data-label="Driver" class="py-3 px-4">
+              <RouterLink
+                :to="`/users/driver-applications/${doc.driverId}`"
+                class="inline-flex min-h-6 items-center font-semibold text-neutral-900 hover:underline"
+              >
+                {{ doc.driver }}
+              </RouterLink>
+              <div class="text-[11px] font-mono text-neutral-500">{{ doc.driverPhone }}</div>
+            </td>
+            <td data-label="Document" class="py-3 px-4 font-medium text-neutral-900">
+              {{ doc.docType }}
+            </td>
+            <td data-label="Vehicle" class="py-3 px-4 text-neutral-600">
+              {{ doc.vehicle || '—' }}
+            </td>
+            <td data-label="Expiry Date" class="py-3 px-4 font-mono whitespace-nowrap">
+              <span :class="doc.daysLeft <= 14 ? 'text-rose-700 font-bold' : 'text-neutral-800'">
+                {{ doc.expiresOn }}
+              </span>
+              <span class="text-[11px] text-neutral-500 ml-1">({{ daysLabel(doc.daysLeft) }})</span>
+            </td>
+            <td data-label="Status" class="py-3 px-4">
+              <StatusBadge :label="doc.status" :tone="getStatusTone(doc.status)" />
+              <div v-if="doc.remindedAt" class="text-[11px] text-neutral-500 mt-1">
+                Reminded {{ formatTimestamp(doc.remindedAt) }}
+              </div>
+            </td>
+            <td class="py-3 px-4 text-end">
+              <div class="inline-flex items-center gap-2">
+                <button
+                  type="button"
+                  class="px-2.5 py-1.5 rounded-lg border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-800 text-xs font-semibold cursor-pointer press"
+                  @click="openDocument(doc)"
                 >
-                  {{ doc.driver }}
-                </RouterLink>
-                <div class="text-[11px] font-mono text-neutral-500">{{ doc.driverPhone }}</div>
-              </td>
-              <td class="py-3 px-4 font-medium text-neutral-900">{{ doc.docType }}</td>
-              <td class="py-3 px-4 text-neutral-600">{{ doc.vehicle || '—' }}</td>
-              <td class="py-3 px-4 font-mono whitespace-nowrap">
-                <span :class="doc.daysLeft <= 14 ? 'text-rose-700 font-bold' : 'text-neutral-800'">
-                  {{ doc.expiresOn }}
-                </span>
-                <span class="text-[11px] text-neutral-500 ml-1"
-                  >({{ daysLabel(doc.daysLeft) }})</span
+                  View
+                </button>
+                <button
+                  type="button"
+                  :disabled="!doc.canRemind || busyId === doc.id"
+                  :title="
+                    doc.canRemind
+                      ? 'Send renewal reminder'
+                      : 'Already reminded within the last 7 days'
+                  "
+                  :aria-label="
+                    doc.canRemind
+                      ? `Send reminder to ${doc.driver}`
+                      : `${doc.driver} was reminded within the last 7 days`
+                  "
+                  class="px-3 py-1.5 rounded-lg border border-neutral-300 bg-white hover:bg-neutral-50 disabled:opacity-40 disabled:cursor-not-allowed text-neutral-900 text-xs font-semibold cursor-pointer press"
+                  @click="handleSendReminder(doc)"
                 >
-              </td>
-              <td class="py-3 px-4">
-                <StatusBadge :label="doc.status" :tone="getStatusTone(doc.status)" />
-                <div v-if="doc.remindedAt" class="text-[11px] text-neutral-500 mt-1">
-                  Reminded {{ formatTimestamp(doc.remindedAt) }}
-                </div>
-              </td>
-              <td class="py-3 px-4 text-right">
-                <div class="inline-flex items-center gap-2">
-                  <button
-                    type="button"
-                    class="px-2.5 py-1.5 rounded-lg border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-800 text-xs font-semibold cursor-pointer press"
-                    @click="openDocument(doc)"
-                  >
-                    View
-                  </button>
-                  <button
-                    type="button"
-                    :disabled="!doc.canRemind || busyId === doc.id"
-                    :title="
-                      doc.canRemind
-                        ? 'Send renewal reminder'
-                        : 'Already reminded within the last 7 days'
-                    "
-                    :aria-label="
-                      doc.canRemind
-                        ? `Send reminder to ${doc.driver}`
-                        : `${doc.driver} was reminded within the last 7 days`
-                    "
-                    class="px-3 py-1.5 rounded-lg border border-neutral-300 bg-white hover:bg-neutral-50 disabled:opacity-40 disabled:cursor-not-allowed text-neutral-900 text-xs font-semibold cursor-pointer press"
-                    @click="handleSendReminder(doc)"
-                  >
-                    {{
-                      busyId === doc.id ? 'Sending…' : doc.canRemind ? 'Send Reminder' : 'Reminded'
-                    }}
-                  </button>
-                </div>
-              </td>
-            </tr>
-            <EmptyTableRow
-              v-if="paginatedItems.length === 0"
-              :colspan="7"
-              :loading="!loaded"
-              :illustration="hasActiveFilters ? 'search' : 'emptyList'"
-              :title="
-                loaded
-                  ? hasActiveFilters
-                    ? 'No matching expiring documents'
-                    : 'No documents expiring in the next 60 days'
-                  : 'Loading documents…'
-              "
-              :description="
-                loaded
-                  ? hasActiveFilters
-                    ? 'Try adjusting your search query or filters.'
-                    : 'Documents nearing expiry will appear here automatically.'
-                  : undefined
-              "
-              :show-reset="hasActiveFilters"
-              @reset="resetFilters"
-            />
-          </tbody>
-        </table>
-      </div>
+                  {{
+                    busyId === doc.id ? 'Sending…' : doc.canRemind ? 'Send Reminder' : 'Reminded'
+                  }}
+                </button>
+              </div>
+            </td>
+          </tr>
+          <EmptyTableRow
+            v-if="paginatedItems.length === 0"
+            :colspan="7"
+            :loading="!loaded"
+            :illustration="hasActiveFilters ? 'search' : 'emptyList'"
+            :title="
+              loaded
+                ? hasActiveFilters
+                  ? 'No matching expiring documents'
+                  : 'No documents expiring in the next 60 days'
+                : 'Loading documents…'
+            "
+            :description="
+              loaded
+                ? hasActiveFilters
+                  ? 'Try adjusting your search query or filters.'
+                  : 'Documents nearing expiry will appear here automatically.'
+                : undefined
+            "
+            :show-reset="hasActiveFilters"
+            @reset="resetFilters"
+          />
+        </tbody>
+      </DataTable>
 
       <TablePagination
         v-model:current-page="currentPage"

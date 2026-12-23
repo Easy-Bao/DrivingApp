@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import {
   ConfirmDialog,
+  DataTable,
   EmptyTableRow,
   LoadErrorBanner,
   PageHeader,
@@ -86,9 +87,7 @@ async function confirmStatusChange() {
     <LoadErrorBanner :message="error" :retrying="loading" @retry="refresh()" />
 
     <div class="bg-white border border-neutral-200 overflow-hidden rounded-xl shadow-card">
-      <div
-        class="p-4 border-b border-neutral-100 flex flex-col md:flex-row md:items-center md:justify-between gap-3"
-      >
+      <div class="table-toolbar">
         <div class="w-full sm:w-64">
           <SearchField
             v-model="searchQuery"
@@ -110,92 +109,90 @@ async function confirmStatusChange() {
         Showing the latest {{ operators.length }} operators. Search applies to the loaded entries.
       </p>
 
-      <div class="overflow-x-auto">
-        <table class="w-full min-w-[760px] text-left text-xs" :aria-busy="loading && !loaded">
-          <thead class="bg-neutral-50 text-neutral-500 uppercase border-b border-neutral-100">
-            <tr>
-              <th class="py-3 px-4">Operator</th>
-              <th class="py-3 px-4">Phone</th>
-              <th class="py-3 px-4">Last Active</th>
-              <th class="py-3 px-4">Changes Made</th>
-              <th class="py-3 px-4">Status</th>
-              <th class="py-3 px-4 text-right">Action</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-neutral-100 text-neutral-700">
-            <tr
-              v-for="operator in paginatedOperators"
-              :key="operator.id"
-              class="hover:bg-neutral-50/50 align-top"
-            >
-              <td class="py-3 px-4">
-                <div class="font-semibold text-neutral-900">
-                  {{ operator.name }}
-                  <span v-if="operator.isYou" class="ml-1 text-[11px] font-medium text-neutral-500"
-                    >(you)</span
-                  >
-                </div>
-                <div class="text-neutral-500">{{ operator.email }}</div>
-                <div
-                  v-if="operator.standing === 'Suspended' && operator.suspensionReason"
-                  class="mt-1 text-[11px] text-rose-700"
+      <DataTable :aria-busy="loading && !loaded">
+        <thead class="bg-neutral-50 text-neutral-500 uppercase border-b border-neutral-100">
+          <tr>
+            <th class="py-3 px-4">Operator</th>
+            <th class="py-3 px-4">Phone</th>
+            <th class="py-3 px-4">Last Active</th>
+            <th class="py-3 px-4">Changes Made</th>
+            <th class="py-3 px-4">Status</th>
+            <th class="py-3 px-4 text-end">Action</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-neutral-100 text-neutral-700">
+          <tr
+            v-for="operator in paginatedOperators"
+            :key="operator.id"
+            class="hover:bg-neutral-50/50 align-top"
+          >
+            <td class="py-3 px-4">
+              <div class="font-semibold text-neutral-900">
+                {{ operator.name }}
+                <span v-if="operator.isYou" class="ml-1 text-[11px] font-medium text-neutral-500"
+                  >(you)</span
                 >
-                  Suspended {{ formatTimestamp(operator.suspendedAt) }}:
-                  {{ operator.suspensionReason }}
-                </div>
-              </td>
-              <td class="py-3 px-4 font-mono whitespace-nowrap">{{ operator.phone || '—' }}</td>
-              <td class="py-3 px-4 whitespace-nowrap">
-                {{ operator.lastActiveAt ? formatTimestamp(operator.lastActiveAt) : '—' }}
-              </td>
-              <td class="py-3 px-4 font-mono tabular-nums">{{ operator.actionCount }}</td>
-              <td class="py-3 px-4">
-                <StatusBadge
-                  :label="operator.standing"
-                  :tone="operator.standing === 'Active' ? 'success' : 'danger'"
-                />
-              </td>
-              <td class="py-3 px-4 text-right whitespace-nowrap">
-                <button
-                  v-if="!operator.isYou"
-                  type="button"
-                  class="text-xs font-medium cursor-pointer"
-                  :class="
-                    operator.standing === 'Suspended'
-                      ? 'text-emerald-700 hover:text-emerald-900'
-                      : 'text-rose-700 hover:text-rose-900'
-                  "
-                  @click="openStatusDialog(operator)"
-                >
-                  {{ operator.standing === 'Suspended' ? 'Reactivate' : 'Suspend' }}
-                </button>
-              </td>
-            </tr>
-            <EmptyTableRow
-              v-if="paginatedOperators.length === 0"
-              :colspan="6"
-              :loading="!loaded"
-              :illustration="searchQuery.trim() ? 'search' : 'emptyList'"
-              :title="
-                !loaded
-                  ? 'Loading operators…'
-                  : searchQuery.trim()
-                    ? 'No matching operators'
-                    : 'No operators yet'
-              "
-              :description="
-                !loaded
-                  ? undefined
-                  : searchQuery.trim()
-                    ? 'Try adjusting your search query.'
-                    : 'Operator accounts appear here once provisioned.'
-              "
-              :show-reset="Boolean(searchQuery.trim())"
-              @reset="searchQuery = ''"
-            />
-          </tbody>
-        </table>
-      </div>
+              </div>
+              <div class="text-neutral-500">{{ operator.email }}</div>
+              <div
+                v-if="operator.standing === 'Suspended' && operator.suspensionReason"
+                class="mt-1 text-[11px] text-rose-700"
+              >
+                Suspended {{ formatTimestamp(operator.suspendedAt) }}:
+                {{ operator.suspensionReason }}
+              </div>
+            </td>
+            <td data-label="Phone" class="py-3 px-4 font-mono whitespace-nowrap">
+              {{ operator.phone || '—' }}
+            </td>
+            <td data-label="Last Active" class="py-3 px-4 whitespace-nowrap">
+              {{ operator.lastActiveAt ? formatTimestamp(operator.lastActiveAt) : '—' }}
+            </td>
+            <td data-label="Changes Made" class="py-3 px-4 font-mono tabular-nums">
+              {{ operator.actionCount }}
+            </td>
+            <td data-label="Status" class="py-3 px-4">
+              <StatusBadge
+                :label="operator.standing"
+                :tone="operator.standing === 'Active' ? 'success' : 'danger'"
+              />
+            </td>
+            <td class="py-3 px-4 text-end whitespace-nowrap">
+              <button
+                v-if="!operator.isYou"
+                type="button"
+                class="row-action press"
+                :class="operator.standing === 'Suspended' ? 'text-emerald-700!' : 'text-rose-700!'"
+                @click="openStatusDialog(operator)"
+              >
+                {{ operator.standing === 'Suspended' ? 'Reactivate' : 'Suspend' }}
+              </button>
+            </td>
+          </tr>
+          <EmptyTableRow
+            v-if="paginatedOperators.length === 0"
+            :colspan="6"
+            :loading="!loaded"
+            :illustration="searchQuery.trim() ? 'search' : 'emptyList'"
+            :title="
+              !loaded
+                ? 'Loading operators…'
+                : searchQuery.trim()
+                  ? 'No matching operators'
+                  : 'No operators yet'
+            "
+            :description="
+              !loaded
+                ? undefined
+                : searchQuery.trim()
+                  ? 'Try adjusting your search query.'
+                  : 'Operator accounts appear here once provisioned.'
+            "
+            :show-reset="Boolean(searchQuery.trim())"
+            @reset="searchQuery = ''"
+          />
+        </tbody>
+      </DataTable>
 
       <TablePagination
         v-model:current-page="currentPage"
