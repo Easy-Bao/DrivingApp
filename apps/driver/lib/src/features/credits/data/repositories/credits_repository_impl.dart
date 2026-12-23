@@ -8,6 +8,12 @@ import 'package:driver/src/features/credits/domain/entities/credit_top_up.dart';
 import 'package:driver/src/features/credits/domain/repositories/credits_repository.dart';
 import 'package:foundation/foundation.dart';
 
+const _topUpProblems = {
+  'Choose an amount from 50 to 5,000 credits.',
+  'Check the reference number and try again.',
+  'Add a screenshot of your payment.',
+};
+
 final class CreditsRepositoryImpl({required this._dataSource})
     implements CreditsRepository {
   static const _loadMessage = 'Unable to load your credits. Try again.';
@@ -83,8 +89,7 @@ final class CreditsRepositoryImpl({required this._dataSource})
         ),
         415 => const ValidationFailure('Choose a JPEG or PNG screenshot.'),
         400 || 422 => ValidationFailure(
-          _extractServerMessage(error.response?.data) ??
-              'Check the amount and screenshot, then try again.',
+          _knownTopUpProblem(error.response?.data) ?? 'Check the amount, reference number and screenshot, then try again.',
         ),
         _ => null,
       };
@@ -124,18 +129,13 @@ final class CreditsRepositoryImpl({required this._dataSource})
   bool _isStillSending(Object? data) =>
       data is Map && data['code'] == 'request_in_progress';
 
-  String? _extractServerMessage(Object? data) {
+  String? _knownTopUpProblem(Object? data) {
     if (data is! Map) return null;
-    for (final key in const ['message', 'detail', 'error']) {
-      final value = data[key];
-      if (value is String) {
-        final trimmed = value.trim();
-        if (trimmed.isNotEmpty && trimmed.length <= 200) {
-          return trimmed;
-        }
-      }
-    }
-    return null;
+    return [data['message'], data['detail'], data['error']]
+        .whereType<String>()
+        .map((text) => text.trim())
+        .where(_topUpProblems.contains)
+        .firstOrNull;
   }
 }
 

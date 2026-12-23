@@ -143,13 +143,14 @@ void main() {
     );
   });
 
-  DioException httpFailure(int statusCode) => DioException(
+  DioException httpFailure(int statusCode, {Object? data}) => DioException(
     requestOptions: RequestOptions(path: '/api/v1/drivers/me/credits/top-ups'),
     response: Response<Object?>(
       requestOptions: RequestOptions(
         path: '/api/v1/drivers/me/credits/top-ups',
       ),
       statusCode: statusCode,
+      data: data,
     ),
   );
 
@@ -192,6 +193,8 @@ void main() {
     (409, 'Wait for your pending top ups to be reviewed.'),
     (404, 'Top ups are not available yet. Try again later.'),
     (415, 'Choose a JPEG or PNG screenshot.'),
+    (400, 'Check the amount, reference number and screenshot, then try again.'),
+    (422, 'Check the amount, reference number and screenshot, then try again.'),
   ]) {
     test('explains a refused top up with status $status', () async {
       when(
@@ -202,7 +205,12 @@ void main() {
           proofContentType: 'image/png',
           idempotencyKey: 'top-up-draft-1',
         ),
-      ).thenThrow(httpFailure(status));
+      ).thenThrow(
+        httpFailure(
+          status,
+          data: const {'message': 'multipart: NextPart: EOF'},
+        ),
+      );
 
       final result = await repository.requestTopUp(
         amount: 200,
@@ -251,7 +259,7 @@ void main() {
     );
   });
 
-  test('preserves server validation detail on 422 top up errors', () async {
+  test('keeps a known top up problem from the reply', () async {
     when(
       () => dataSource.requestTopUp(
         amount: 200,
