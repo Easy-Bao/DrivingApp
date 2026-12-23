@@ -220,7 +220,61 @@ void main() {
     expect(find.byType(CircularProgressIndicator), findsNothing);
   });
 
-  testWidgets('renders AppErrorBanner when inbox cubit emits InboxErrorState', (
+  testWidgets('shows the offline picture and reloads when back online', (
+    tester,
+  ) async {
+    final sessionBloc = MockSessionBloc();
+    final repository = MockInboxRepository();
+    final inboxCubit = InboxCubit(inboxRepository: repository);
+    addTearDown(inboxCubit.close);
+    when(() => sessionBloc.state)
+        .thenReturn(const AuthenticatedSession(passengerId: 'user-1'));
+    when(() => repository.fetchPassengerNotifications(any())).thenAnswer(
+      (_) async => const Err(
+        NetworkFailure.offline('Check your internet and try again.'),
+      ),
+    );
+    final isOffline = ValueNotifier(true);
+    addTearDown(isOffline.dispose);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.main,
+        home: ValueListenableBuilder<bool>(
+          valueListenable: isOffline,
+          child: BlocProvider<SessionBloc>.value(
+            value: sessionBloc,
+            child: InboxPage(inboxCubit: inboxCubit),
+          ),
+          builder: (_, isUnavailable, child) => AppNetworkStatusScope(
+            isUnavailable: isUnavailable,
+            child: child!,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      tester
+          .widget<AppIllustrationPicture>(find.byType(AppIllustrationPicture))
+          .illustration,
+      AppIllustration.offline,
+    );
+    expect(find.text('No internet connection'), findsOneWidget);
+    expect(find.text('Check your internet and try again.'), findsOneWidget);
+    expect(find.text('Retry'), findsOneWidget);
+
+    when(() => repository.fetchPassengerNotifications(any()))
+        .thenAnswer((_) async => const Ok([]));
+    isOffline.value = false;
+    await tester.pumpAndSettle();
+
+    expect(find.text('No internet connection'), findsNothing);
+    expect(find.text('No notifications yet'), findsOneWidget);
+  });
+
+  testWidgets('shows why the inbox could not load with a retry', (
     tester,
   ) async {
     final sessionBloc = MockSessionBloc();
@@ -245,7 +299,7 @@ void main() {
       ),
     );
 
-    expect(find.byType(AppErrorBanner), findsOneWidget);
+    expect(find.text('Unable to load notifications'), findsOneWidget);
     expect(find.text('Failed to load notifications.'), findsOneWidget);
     expect(find.text('Retry'), findsOneWidget);
   });

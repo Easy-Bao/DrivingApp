@@ -82,7 +82,12 @@ class InboxCubit({required this.inboxRepository}) extends Cubit<InboxState> {
             loaded.copyWith(isLoadingMore: false, refreshError: message),
           );
         } else {
-          emit(InboxErrorState(message));
+          emit(
+            InboxErrorState(
+              message,
+              isConnectionError: failure is NetworkFailure,
+            ),
+          );
         }
       case Ok(value: final page):
         _emitLoaded(

@@ -34,6 +34,7 @@ class _InboxPageState extends State<InboxPage>
   InboxFilter _selectedFilter = InboxFilter.all;
   double _filterSlideDirection = 0;
   String? _expandedNotificationId;
+  bool _isOffline = false;
   final Set<String> _keptVisibleInUnreadFilter = <String>{};
   int _keptVisibleRevision = 0;
 
@@ -60,6 +61,16 @@ class _InboxPageState extends State<InboxPage>
       curve: AppMotion.easeOut,
     );
     unawaited(_initializeInbox());
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final wasOffline = _isOffline;
+    _isOffline = AppNetworkStatusScope.isUnavailableOf(context);
+    if (wasOffline && !_isOffline && _inboxCubit.state is InboxErrorState) {
+      unawaited(_initializeInbox());
+    }
   }
 
   @override
@@ -314,12 +325,21 @@ class _InboxPageState extends State<InboxPage>
             ),
           ),
         if (state is InboxErrorState)
-          SliverPadding(
-            padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
-            sliver: SliverToBoxAdapter(
-              child: AppErrorBanner(
-                message: state.message,
-                onRetry: () => unawaited(_initializeInbox()),
+          SliverFillRemaining(
+            hasScrollBody: false,
+            child: AppEmptyView(
+              illustration: AppIllustration.offline,
+              title: state.isConnectionError || _isOffline
+                  ? 'No internet connection'
+                  : 'Unable to load notifications',
+              message: state.message,
+              actionLabel: 'Retry',
+              onAction: () => unawaited(_initializeInbox()),
+              padding: EdgeInsets.fromLTRB(
+                AppSpacing.xxl,
+                AppSpacing.xxl,
+                AppSpacing.xxl,
+                AppSpacing.xxl + bottomClearance,
               ),
             ),
           )

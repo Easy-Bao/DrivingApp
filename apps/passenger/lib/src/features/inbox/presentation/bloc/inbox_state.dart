@@ -21,5 +21,8 @@ sealed class InboxState with _$InboxState {
     String? refreshError,
   }) = InboxLoadedState;
 
-  const factory InboxState.error(String message) = InboxErrorState;
+  const factory InboxState.error(
+    String message, {
+    @Default(false) bool isConnectionError,
+  }) = InboxErrorState;
 }

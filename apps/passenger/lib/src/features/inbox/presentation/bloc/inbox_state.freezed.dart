@@ -252,9 +252,11 @@ class _$InboxLoadedStateCopyWithImpl<$Res>
 /// @nodoc
 
 class InboxErrorState implements InboxState {
-  const InboxErrorState(this.message);
+  const InboxErrorState(this.message, {this.isConnectionError = false});
 
   final String message;
+  @JsonKey()
+  final bool isConnectionError;
 
   /// Create a copy of InboxState
   /// with the given fields replaced by the non-null parameter values.
@@ -268,17 +270,19 @@ class InboxErrorState implements InboxState {
     return identical(this, other) ||
         (other.runtimeType == runtimeType &&
             other is InboxErrorState &&
-            (identical(other.message, message) || other.message == message));
+            (identical(other.message, message) || other.message == message) &&
+            (identical(other.isConnectionError, isConnectionError) ||
+                other.isConnectionError == isConnectionError));
   }
 
   @override
   int get hashCode {
-    return Object.hash(runtimeType, message);
+    return Object.hash(runtimeType, message, isConnectionError);
   }
 
   @override
   String toString() {
-    return 'InboxState.error(message: $message)';
+    return 'InboxState.error(message: $message, isConnectionError: $isConnectionError)';
   }
 }
 
@@ -290,7 +294,7 @@ abstract mixin class $InboxErrorStateCopyWith<$Res>
     $Res Function(InboxErrorState) _then,
   ) = _$InboxErrorStateCopyWithImpl;
   @useResult
-  $Res call({String message});
+  $Res call({String message, bool isConnectionError});
 }
 
 /// @nodoc
@@ -304,13 +308,17 @@ class _$InboxErrorStateCopyWithImpl<$Res>
   /// Create a copy of InboxState
   /// with the given fields replaced by the non-null parameter values.
   @pragma('vm:prefer-inline')
-  $Res call({Object? message = null}) {
+  $Res call({Object? message = null, Object? isConnectionError = null}) {
     return _then(
       InboxErrorState(
         null == message
             ? _self.message
             : message // ignore: cast_nullable_to_non_nullable
                   as String,
+        isConnectionError: null == isConnectionError
+            ? _self.isConnectionError
+            : isConnectionError // ignore: cast_nullable_to_non_nullable
+                  as bool,
       ),
     );
   }
