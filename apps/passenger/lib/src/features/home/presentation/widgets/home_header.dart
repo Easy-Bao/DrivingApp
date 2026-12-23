@@ -22,9 +22,9 @@ class const HomeHeader({
         statusBarColor: Colors.transparent,
       ),
       child: DecoratedBox(
-        decoration: const BoxDecoration(
-          color: AppPalette.amber,
-          borderRadius: BorderRadius.vertical(
+        decoration: BoxDecoration(
+          color: colors.surfaceContainerHighest,
+          borderRadius: const BorderRadius.vertical(
             bottom: Radius.circular(AppRadius.sheet),
           ),
         ),

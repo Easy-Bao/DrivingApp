@@ -171,7 +171,7 @@ class ProfileAvatar extends StatelessWidget {
 
   Widget _buildInitials(BuildContext context) {
     return ColoredBox(
-      color: AppPalette.amber,
+      color: context.colorScheme.primary,
       child: Container(
         alignment: Alignment.center,
         padding: EdgeInsets.all(size * 0.16),
@@ -180,7 +180,7 @@ class ProfileAvatar extends StatelessWidget {
           child: Text(
             initials,
             style: context.textStyles.titleLarge?.copyWith(
-              color: AppPalette.obsidian,
+              color: context.colorScheme.onPrimary,
               fontSize: size * 0.28,
               letterSpacing: -0.2,
             ),

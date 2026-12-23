@@ -416,7 +416,7 @@ class _DriverDropdownCardState()
                                                       vertical: 2.0,
                                                     ),
                                                 decoration: BoxDecoration(
-                                                  color: AppPalette.amber,
+                                                  color: colors.primary,
                                                   borderRadius:
                                                       BorderRadius.circular(
                                                         AppRadius.sm,
@@ -428,8 +428,7 @@ class _DriverDropdownCardState()
                                                       .textStyles
                                                       .labelSmall
                                                       ?.copyWith(
-                                                        color:
-                                                            AppPalette.obsidian,
+                                                        color: colors.onPrimary,
                                                       ),
                                                 ),
                                               ),

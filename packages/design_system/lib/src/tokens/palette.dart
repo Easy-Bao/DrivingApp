@@ -7,7 +7,6 @@ abstract final class AppPalette {
   static const blue100 = Color(0xFFE8F1FC);
   static const blue800 = Color(0xFF1E4475);
 
-  static const amber = Color(0xFFF59E0B);
   static const amber100 = Color(0xFFFEF3C7);
   static const amber800 = Color(0xFF92400E);
 

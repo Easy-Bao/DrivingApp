@@ -52,10 +52,10 @@ class ActiveRideCard extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      const AppIconTile(
+                      AppIconTile(
                         AppIcons.navigation,
-                        color: AppPalette.obsidian,
-                        backgroundColor: AppPalette.amber,
+                        color: colors.primary,
+                        backgroundColor: colors.onPrimary,
                       ),
                       const SizedBox(width: AppSpacing.md),
                       Expanded(

@@ -335,13 +335,13 @@ class const TopUpAmountCard({
                   vertical: AppSpacing.xs,
                 ),
                 decoration: BoxDecoration(
-                  color: AppPalette.amber,
+                  color: colorScheme.primary,
                   borderRadius: BorderRadius.circular(AppRadius.sm),
                 ),
                 child: Text(
                   hasValidAmount ? '$amount credits' : '₱1 = 1 credit',
                   style: textStyles.labelMedium?.tabular.copyWith(
-                    color: AppPalette.obsidian,
+                    color: colorScheme.onPrimary,
                     fontWeight: AppFontWeight.strong,
                   ),
                 ),

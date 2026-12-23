@@ -284,24 +284,24 @@ class _RideConfirmationSliderState extends State<RideConfirmationSlider>
                             width: visualThumbSize,
                             height: visualThumbSize,
                             decoration: BoxDecoration(
-                              color: AppPalette.amber,
+                              color: context.colorScheme.onPrimary,
                               borderRadius: BorderRadius.circular(
                                 AppRadius.md - 2,
                               ),
                             ),
                             child: Center(
                               child: widget.isProcessing
-                                  ? const SizedBox(
+                                  ? SizedBox(
                                       width: 18,
                                       height: 18,
                                       child: CircularProgressIndicator(
                                         strokeWidth: 2,
-                                        color: AppPalette.obsidian,
+                                        color: context.colorScheme.primary,
                                       ),
                                     )
-                                  : const AppIcon(
+                                  : AppIcon(
                                       AppIcons.chevronRight,
-                                      color: AppPalette.obsidian,
+                                      color: context.colorScheme.primary,
                                       size: 24,
                                     ),
                             ),

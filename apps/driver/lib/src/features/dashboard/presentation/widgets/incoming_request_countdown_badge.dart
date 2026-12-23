@@ -113,7 +113,7 @@ class const IncomingRequestTimeBar({
               backgroundColor: colorScheme.outlineVariant.withValues(
                 alpha: 0.5,
               ),
-              color: isUrgent ? colorScheme.error : AppPalette.amber,
+              color: isUrgent ? colorScheme.error : colorScheme.primary,
             ),
           );
         },

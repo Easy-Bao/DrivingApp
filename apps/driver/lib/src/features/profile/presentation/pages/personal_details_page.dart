@@ -189,8 +189,8 @@ class _PersonalDetailsHeaderState extends State<_PersonalDetailsHeader> {
         size: 72,
         photoSize: _photoSize,
         child: Container(
-          decoration: const BoxDecoration(
-            color: AppPalette.amber,
+          decoration: BoxDecoration(
+            color: context.colorScheme.primary,
             shape: BoxShape.circle,
           ),
           alignment: Alignment.center,
@@ -200,7 +200,7 @@ class _PersonalDetailsHeaderState extends State<_PersonalDetailsHeader> {
             child: Text(
               initials.isEmpty ? 'D' : initials,
               style: context.textStyles.headlineSmall?.copyWith(
-                color: AppPalette.obsidian,
+                color: context.colorScheme.onPrimary,
                 letterSpacing: -0.3,
               ),
             ),

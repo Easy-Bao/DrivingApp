@@ -320,7 +320,7 @@ class const _RouteSummaryBadge(this.label) extends StatelessWidget {
       alignment: Alignment.centerLeft,
       child: DecoratedBox(
         decoration: BoxDecoration(
-          color: AppPalette.amber,
+          color: context.colorScheme.primary,
           borderRadius: BorderRadius.circular(AppRadius.md),
         ),
         child: Padding(
@@ -332,7 +332,7 @@ class const _RouteSummaryBadge(this.label) extends StatelessWidget {
             label,
             key: const ValueKey<String>('driver-route-summary'),
             style: context.textStyles.titleLarge?.tabular.copyWith(
-              color: AppPalette.obsidian,
+              color: context.colorScheme.onPrimary,
             ),
           ),
         ),
