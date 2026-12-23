@@ -16,11 +16,26 @@ class const AppVehiclePicture._(this._asset, this.width, this._aspectRatio)
   }
 
   /// The greyed out vehicle of a trip that was cancelled.
-  static AppVehiclePicture? cancelled(String? vehicleType, {double size = 40}) {
+  static AppVehiclePicture? cancelled(
+    String? vehicleType, {
+    double size = 40,
+  }) => _withBadge(vehicleType, 'cancelled', size);
+
+  /// The vehicle of a finished trip, with a check mark.
+  static AppVehiclePicture? completed(
+    String? vehicleType, {
+    double size = 40,
+  }) => _withBadge(vehicleType, 'completed', size);
+
+  static AppVehiclePicture? _withBadge(
+    String? vehicleType,
+    String badge,
+    double size,
+  ) {
     final asset = assetName(vehicleType);
     return asset == null
         ? null
-        : AppVehiclePicture._('${asset}_cancelled', size, 1);
+        : AppVehiclePicture._('${asset}_$badge', size, 1);
   }
 
   static String? assetName(String? vehicleType) =>

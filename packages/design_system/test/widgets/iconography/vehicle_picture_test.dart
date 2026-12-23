@@ -25,14 +25,16 @@ void main() {
     }
   });
 
-  testWidgets('greys out the vehicle of a cancelled trip', (tester) async {
-    for (final (type, asset) in const [
-      ('Bao Bao', 'bao_bao_cancelled'),
-      ('Tricycle', 'tricycle_cancelled'),
+  testWidgets('badges the vehicle of a cancelled or completed trip', (
+    tester,
+  ) async {
+    for (final (picture, asset) in [
+      (AppVehiclePicture.cancelled('Bao Bao'), 'bao_bao_cancelled'),
+      (AppVehiclePicture.cancelled('Tricycle'), 'tricycle_cancelled'),
+      (AppVehiclePicture.completed('Bao Bao'), 'bao_bao_completed'),
+      (AppVehiclePicture.completed('Tricycle'), 'tricycle_completed'),
     ]) {
-      await tester.pumpWidget(
-        MaterialApp(home: Center(child: AppVehiclePicture.cancelled(type))),
-      );
+      await tester.pumpWidget(MaterialApp(home: Center(child: picture)));
       await tester.pumpAndSettle();
       final loader = tester
           .widget<SvgPicture>(find.byType(SvgPicture))
@@ -45,6 +47,7 @@ void main() {
       expect(tester.takeException(), isNull);
     }
     expect(AppVehiclePicture.cancelled('Sedan'), isNull);
+    expect(AppVehiclePicture.completed('Sedan'), isNull);
   });
 
   testWidgets('has a square map marker for each vehicle type', (tester) async {

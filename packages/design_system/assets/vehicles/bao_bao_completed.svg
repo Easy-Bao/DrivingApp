@@ -1,0 +1,220 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180" width="180" height="180" fill="none">
+  <defs>
+    <!-- Soft 3D ground contact shadow -->
+    <radialGradient id="groundShadow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#0B0C0F" stop-opacity="0.28"/>
+      <stop offset="58%" stop-color="#0B0C0F" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#0B0C0F" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Vibrant coral-red front body -->
+    <linearGradient id="frontBody" x1="22" y1="68" x2="96" y2="118" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F24B3B"/>
+      <stop offset="55%" stop-color="#DF3728"/>
+      <stop offset="100%" stop-color="#C62A1C"/>
+    </linearGradient>
+
+    <!-- Receding side body gradient -->
+    <linearGradient id="sideBody" x1="90" y1="70" x2="162" y2="118" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#D43223"/>
+      <stop offset="60%" stop-color="#B92619"/>
+      <stop offset="100%" stop-color="#961C12"/>
+    </linearGradient>
+
+    <!-- Sculpted central nose ridge -->
+    <linearGradient id="noseRidge" x1="36" y1="78" x2="62" y2="104" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F65646"/>
+      <stop offset="60%" stop-color="#D93425"/>
+      <stop offset="100%" stop-color="#A62015"/>
+    </linearGradient>
+
+    <!-- Protruding front mudguard -->
+    <linearGradient id="fenderGrad" x1="26" y1="98" x2="68" y2="122" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F34E3E"/>
+      <stop offset="55%" stop-color="#D73324"/>
+      <stop offset="100%" stop-color="#9C1D13"/>
+    </linearGradient>
+
+    <!-- Matte charcoal soft-top canopy roof -->
+    <linearGradient id="roofGrad" x1="40" y1="26" x2="156" y2="76" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#5E6166"/>
+      <stop offset="44%" stop-color="#35373B"/>
+      <stop offset="100%" stop-color="#1C1E20"/>
+    </linearGradient>
+
+    <!-- Wide 3/4 tinted windshield glass -->
+    <linearGradient id="windshieldGrad" x1="28" y1="40" x2="90" y2="76" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#6B6E75"/>
+      <stop offset="48%" stop-color="#3B3D41"/>
+      <stop offset="100%" stop-color="#1F2124"/>
+    </linearGradient>
+
+    <!-- Interior rear passenger seat -->
+    <linearGradient id="seatGrad" x1="114" y1="62" x2="146" y2="100" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#3E4146"/>
+      <stop offset="100%" stop-color="#212326"/>
+    </linearGradient>
+
+    <!-- Metallic dark grey wheel hubcap -->
+    <linearGradient id="hubGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#686B70"/>
+      <stop offset="100%" stop-color="#434549"/>
+    </linearGradient>
+
+    <!-- Crisp white headlamp lens -->
+    <linearGradient id="headlightLens" x1="36" y1="84" x2="54" y2="100" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#DCE3EA"/>
+    </linearGradient>
+
+    <!-- Crisp emerald-green success checkmark badge -->
+    <linearGradient id="successBadge" x1="118" y1="22" x2="162" y2="66" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#22C55E"/>
+      <stop offset="100%" stop-color="#15803D"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Grounded soft 3D contact shadow -->
+  <ellipse cx="90" cy="126" rx="68" ry="13" fill="url(#groundShadow)"/>
+  <ellipse cx="90" cy="125" rx="54" ry="8" fill="#0B0C0F" fill-opacity="0.16"/>
+
+  <!-- Full-color 3/4 bao-bao (no left mirror, matches idle & canceled footprint) -->
+  <g transform="translate(8, 22) scale(0.76) translate(-16, -2)">
+    <!-- Far rear-right wheel -->
+    <ellipse cx="132" cy="122" rx="11.5" ry="10.5" fill="#09090A"/>
+
+    <!-- Underbody chassis bar -->
+    <path d="M88 117 L186 116 L186 122 L88 123 Z" fill="#151618"/>
+
+    <!-- Far-side upper roof inner shadow -->
+    <path d="M114 33 L184 33 L184 50 L114 51 Z" fill="#1A1C1E"/>
+
+    <!-- Interior rear passenger seat -->
+    <path d="M150 66 C152 60 158 58 166 58 L180 58 L185 100 L146 102 Z" fill="url(#seatGrad)"/>
+
+    <!-- Slim center B-pillar -->
+    <path d="M144 35 L150 35 L149 106 L143 106 Z" fill="#232528"/>
+
+    <!-- Receding left side body panel -->
+    <path d="
+      M116 76
+      C124 76 129 82 132 91
+      C135 98 142 99 150 98
+      C158 97 163 92 167 83
+      C171 75 179 70 189 69
+      L204 68
+      C208 82 208 97 204 109
+      C202 115 197 118 190 118
+      L112 120 Z"
+      fill="url(#sideBody)"/>
+
+    <!-- Lower side contour shading -->
+    <path d="
+      M114 99
+      L164 97
+      C178 96 193 93 206 90
+      C206 97 205 104 204 109
+      C202 115 197 118 190 118
+      L112 120 Z"
+      fill="#8C1910" opacity="0.45"/>
+
+    <!-- Tapered 3/4 front body cowl -->
+    <path d="
+      M66 38
+      L122 36
+      L119 120
+      L92 120
+      C88 104 78 100 66 102
+      C58 103 55 110 55 116
+      C48 112 44 104 44 93
+      C44 83 47 77 50 72
+      C54 58 60 46 66 38 Z"
+      fill="url(#frontBody)"/>
+
+    <!-- Lower-front shading curve -->
+    <path d="
+      M45 96
+      C46 106 50 113 56 116
+      L92 120
+      L119 120
+      L119 104
+      C106 107 95 107 86 104
+      C74 100 58 100 45 96 Z"
+      fill="#A52116" opacity="0.45"/>
+
+    <!-- Wide 3/4 front windshield glass -->
+    <path d="
+      M70 40
+      C85 38 102 38 117 39
+      L113 74
+      C93 75 72 75 54 74
+      C58 60 64 48 70 40 Z"
+      fill="url(#windshieldGrad)"/>
+
+    <!-- Subtle diagonal glass reflection -->
+    <path d="M74 42 L88 41 L78 73 L64 73 C67 60 70 50 74 42 Z" fill="#FFFFFF" opacity="0.1"/>
+
+    <!-- Matte charcoal canopy roof -->
+    <path d="
+      M65 40
+      C71 26 87 21 114 21
+      L166 21
+      C186 21 198 31 201 47
+      L204 71
+      L183 73
+      L179 45
+      C178 39 172 36 163 36
+      L118 36
+      C98 36 80 37 65 40 Z"
+      fill="url(#roofGrad)"/>
+
+    <!-- Soft top roof highlight -->
+    <path d="M76 30 C86 24 102 23 120 23 L164 23 C178 23 188 27 194 34 C184 31 174 30 162 30 L114 30 C96 30 84 30 76 30 Z" fill="#FFFFFF" opacity="0.14"/>
+
+    <!-- Near-left side mirror -->
+    <path d="M116 61 L126 59 C129 59 130 61 130 63.5 C130 66 128 67 124 67 L116 66 Z" fill="#DE3828"/>
+
+    <!-- Sleek side indicator lights -->
+    <rect x="96" y="84" width="16" height="7.5" rx="3.2" fill="#FFFFFF"/>
+    <path d="M107 84 H109 C110.8 84 112 85.2 112 87 V88.5 C112 90.3 110.8 91.5 109 91.5 H107 V84 Z" fill="#FFAE38"/>
+    <path d="M44.5 84.5 L49.5 84.5 C50.5 84.5 51 85.5 51 87.5 C51 89.5 50.5 91 49.5 91 L44.5 90.5 C43.8 89 43.8 86 44.5 84.5 Z" fill="#FFFFFF"/>
+
+    <!-- Rear-left wheel well & wheel -->
+    <path d="M167 118 C167 103 175 97 184 97 C193 97 200 103 200 118 Z" fill="#09090A"/>
+    <ellipse cx="184" cy="119" rx="12.5" ry="15.5" fill="#09090A"/>
+    <ellipse cx="185.5" cy="119" rx="7" ry="9.8" fill="url(#hubGrad)"/>
+
+    <!-- Sculpted central nose ridge -->
+    <path d="M63 86 C65 81 71 79 77 79 C82 79 86 83 88 91 L91 105 L61 103 Z" fill="url(#noseRidge)"/>
+    <path d="M78 80 C82 81 86 84 88 91 L91 105 L81 104 L80 88 Z" fill="#9E1E14" opacity="0.65"/>
+
+    <!-- Centered single round headlight -->
+    <ellipse cx="70" cy="93.5" rx="9.5" ry="9.8" fill="#1D1F22"/>
+    <ellipse cx="69" cy="93.5" rx="7.2" ry="7.6" fill="url(#headlightLens)"/>
+
+    <!-- Wheel-well shadow tucked tightly under front mudguard -->
+    <path d="M55 117 C57 104 64 100 73 100 C82 100 89 106 91 122 L56 119 Z" fill="#09090A"/>
+
+    <!-- Single centered front wheel -->
+    <ellipse cx="73" cy="122.5" rx="13" ry="16.5" fill="#09090A"/>
+    <ellipse cx="75" cy="122.5" rx="7.2" ry="10.2" fill="url(#hubGrad)"/>
+
+    <!-- Sharp protruding arched front mudguard -->
+    <path d="
+      M50 115
+      C51 103 61 98 73 98
+      C85 98 94 105 95 119
+      L95 123
+      L88 123
+      C87 111 81 106 72 106
+      C64 106 58 110 56 117
+      C52 117 50 116.5 50 115 Z"
+      fill="url(#fenderGrad)"/>
+    <path d="M53 111 C56 103 64 100 73 100 C81 100 87 103 91 109 C86 105 80 103 73 103 C64 103 57 106 53 111 Z" fill="#FF7363" opacity="0.45"/>
+  </g>
+
+  <!-- Crisp white-bordered emerald-green success checkmark badge -->
+  <circle cx="138" cy="46" r="24" fill="#FFFFFF"/>
+  <circle cx="138" cy="46" r="20" fill="url(#successBadge)"/>
+  <path d="M128.5 46.5 L135 53 L148 39.5" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

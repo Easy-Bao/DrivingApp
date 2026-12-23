@@ -96,7 +96,10 @@ void main() {
 
       expect(find.text('Grand Terrace Homes'), findsNothing);
       expect(find.text('Aikido of Mountain View'), findsOneWidget);
-      expect(find.byType(AppVehiclePicture), findsWidgets);
+      expect(
+        tester.getSize(find.byType(AppVehiclePicture).first),
+        const Size.square(40),
+      );
       expect(find.byIcon(AppIcons.check), findsNothing);
     },
   );
