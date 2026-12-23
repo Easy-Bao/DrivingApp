@@ -104,6 +104,15 @@ WHERE document.driver_id = sqlc.arg(driver_id)
             AND offer.driver_id = document.driver_id
             AND offer.status = 'pending'
       )
+      OR EXISTS (
+          SELECT 1
+          FROM driver_profiles AS profile
+          JOIN users AS account ON account.id = profile.user_id
+          WHERE profile.user_id = document.driver_id
+            AND account.account_status = 'active'
+            AND profile.is_online = true
+            AND profile.online_last_seen_at >= sqlc.arg(online_since)::timestamptz
+      )
   )
 ORDER BY document.created_at DESC, document.id DESC
 LIMIT 1;

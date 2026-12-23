@@ -451,7 +451,7 @@ class const _DriverRow({
                   ? null
                   : () => onViewProfile?.call(driver, offer),
               child: DriverPhoto(
-                driverId: offer?.driverId,
+                driverId: offer?.driverId ?? driver?.id,
                 size: 48,
                 fallback: AppNetworkImage(
                   imageUrl: resolvedDriver?.avatarUrl,

@@ -17,6 +17,8 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
+const _photoOnlineWindow = 5 * time.Minute
+
 type DocumentRepository struct {
 	pool    *pgxpool.Pool
 	queries *databasepostgres.Queries
@@ -156,6 +158,7 @@ func (repository *DocumentRepository) DriverPhotoForPassenger(
 		DriverID:    dbDriverID,
 		PhotoType:   string(domain.FacePhoto),
 		PassengerID: dbPassengerID,
+		OnlineSince: pgutil.ToTimestamptz(time.Now().UTC().Add(-_photoOnlineWindow)),
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return domain.Document{}, domain.ErrDocumentNotFound

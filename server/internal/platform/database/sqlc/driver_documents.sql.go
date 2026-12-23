@@ -181,19 +181,34 @@ WHERE document.driver_id = $1
             AND offer.driver_id = document.driver_id
             AND offer.status = 'pending'
       )
+      OR EXISTS (
+          SELECT 1
+          FROM driver_profiles AS profile
+          JOIN users AS account ON account.id = profile.user_id
+          WHERE profile.user_id = document.driver_id
+            AND account.account_status = 'active'
+            AND profile.is_online = true
+            AND profile.online_last_seen_at >= $4::timestamptz
+      )
   )
 ORDER BY document.created_at DESC, document.id DESC
 LIMIT 1
 `
 
 type GetDriverPhotoForPassengerParams struct {
-	DriverID    int32  `db:"driver_id"`
-	PhotoType   string `db:"photo_type"`
-	PassengerID int32  `db:"passenger_id"`
+	DriverID    int32              `db:"driver_id"`
+	PhotoType   string             `db:"photo_type"`
+	PassengerID int32              `db:"passenger_id"`
+	OnlineSince pgtype.Timestamptz `db:"online_since"`
 }
 
 func (q *Queries) GetDriverPhotoForPassenger(ctx context.Context, arg GetDriverPhotoForPassengerParams) (DriverDocument, error) {
-	row := q.db.QueryRow(ctx, getDriverPhotoForPassenger, arg.DriverID, arg.PhotoType, arg.PassengerID)
+	row := q.db.QueryRow(ctx, getDriverPhotoForPassenger,
+		arg.DriverID,
+		arg.PhotoType,
+		arg.PassengerID,
+		arg.OnlineSince,
+	)
 	var i DriverDocument
 	err := row.Scan(
 		&i.ID,

@@ -13,7 +13,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-func TestDriverPhotoIsSharedOnlyThroughATripOrLiveOffer(t *testing.T) {
+func TestDriverPhotoIsSharedWhileOnlineOrThroughATripOrLiveOffer(t *testing.T) {
 	ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
 	defer cancel()
 	pool, err := pgxpool.New(ctx, requireIntegrationDatabaseURL(t))
@@ -81,6 +81,20 @@ VALUES ($1, $2, $3, $4::text, CASE WHEN $4::text = 'pending' THEN NULL ELSE cloc
 	photo("face", "face_photo", "approved")
 	photo("license", "driver_license", "approved")
 	shared("no trip and no offer", "")
+
+	exec(`
+INSERT INTO driver_profiles (user_id, name, vehicle_type, plate_number, is_online, online_last_seen_at)
+VALUES ($1, 'Shared Photo', 'Tricycle', 'PHOTO951', true, CURRENT_TIMESTAMP)`, driverID)
+	shared("online now", "face")
+	exec("UPDATE driver_profiles SET online_last_seen_at = CURRENT_TIMESTAMP - interval '10 minutes' WHERE user_id = $1", driverID)
+	shared("not seen for a while", "")
+	exec("UPDATE driver_profiles SET is_online = false, online_last_seen_at = CURRENT_TIMESTAMP WHERE user_id = $1", driverID)
+	shared("offline", "")
+	exec("UPDATE driver_profiles SET is_online = true WHERE user_id = $1", driverID)
+	exec("UPDATE users SET account_status = 'suspended' WHERE id = $1", driverID)
+	shared("online but suspended", "")
+	exec("UPDATE users SET account_status = 'active' WHERE id = $1", driverID)
+	exec("UPDATE driver_profiles SET is_online = false WHERE user_id = $1", driverID)
 
 	var sessionID int
 	if err := pool.QueryRow(ctx, `

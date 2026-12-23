@@ -3,6 +3,7 @@ import 'package:foundation/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:passenger/src/features/booking/presentation/bloc/booking/booking_bloc.dart';
 import 'package:passenger/src/features/driver_profile/presentation/widgets/driver_avatar_button.dart';
+import 'package:passenger/src/features/driver_profile/presentation/widgets/driver_photo.dart';
 
 class const FindingDriverNearestPanel({
   super.key,
@@ -55,12 +56,16 @@ class const FindingDriverNearestPanel({
                   DriverAvatarButton(
                     driverName: driver.displayName,
                     onPressed: onViewFullProfilePressed,
-                    child: AppNetworkImage(
-                      imageUrl: driver.avatarUrl,
-                      width: 48,
-                      height: 48,
-                      borderRadius: BorderRadius.circular(24),
-                      fallbackIcon: AppIcons.account,
+                    child: DriverPhoto(
+                      driverId: driver.id,
+                      size: 48,
+                      fallback: AppNetworkImage(
+                        imageUrl: driver.avatarUrl,
+                        width: 48,
+                        height: 48,
+                        borderRadius: BorderRadius.circular(24),
+                        fallbackIcon: AppIcons.account,
+                      ),
                     ),
                   ),
                   const SizedBox(width: AppSpacing.md),
