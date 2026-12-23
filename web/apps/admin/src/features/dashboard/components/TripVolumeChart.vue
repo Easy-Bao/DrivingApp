@@ -226,7 +226,7 @@ const trendStrokeColor = computed(() => (activeMetric.value === 'trips' ? '#1f7a
               :width="slot.barWidth"
               :height="plotHeight"
               rx="4"
-              :style="{ transformOrigin: '50% 100%', transformBox: 'fill-box' }"
+              :style="{ originY: 1 }"
               :initial="{ scaleY: 0, opacity: 0.2 }"
               :animate="{ scaleY: slot.scaleY, opacity: 1, fill: slot.barFill }"
               :transition="{
