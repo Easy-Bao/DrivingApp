@@ -4,6 +4,7 @@ import 'package:design_system/src/tokens/app_icons.dart';
 import 'package:design_system/src/tokens/layout.dart';
 import 'package:design_system/src/tokens/motion.dart';
 import 'package:design_system/src/tokens/radius.dart';
+import 'package:design_system/src/tokens/size.dart';
 import 'package:design_system/src/tokens/spacing.dart';
 import 'package:design_system/src/widgets/iconography/app_icon.dart';
 import 'package:material_ui/material_ui.dart';
@@ -32,10 +33,16 @@ class AppAuthLayout extends StatelessWidget {
   final Widget? progress;
   final Widget? picture;
 
+  static const _shortScreenHeight = 660.0;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isKeyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
+    final screenHeight =
+        MediaQuery.sizeOf(context).height -
+        MediaQuery.viewPaddingOf(context).vertical;
+    final isShort = screenHeight < _shortScreenHeight;
     OutlineInputBorder border(Color color, {double width = 1}) =>
         OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppRadius.md),
@@ -57,6 +64,7 @@ class AppAuthLayout extends StatelessWidget {
         appBar: onBack == null
             ? null
             : AppBar(
+                toolbarHeight: AppSize.minimumTouchTarget,
                 leading: IconButton(
                   tooltip: MaterialLocalizations.of(context).backButtonTooltip,
                   onPressed: onBack,
@@ -79,7 +87,11 @@ class AppAuthLayout extends StatelessWidget {
                   SliverPadding(
                     padding: EdgeInsets.fromLTRB(
                       gutter,
-                      AppSpacing.xxl,
+                      onBack == null
+                          ? AppSpacing.xxl
+                          : isShort
+                          ? 0
+                          : AppSpacing.sm,
                       gutter,
                       0,
                     ),
@@ -94,6 +106,7 @@ class AppAuthLayout extends StatelessWidget {
                           if (picture case final picture?)
                             _AuthPicture(
                               isKeyboardOpen: isKeyboardOpen,
+                              screenHeight: screenHeight,
                               child: picture,
                             ),
                           Semantics(
@@ -105,7 +118,9 @@ class AppAuthLayout extends StatelessWidget {
                           ),
                           const SizedBox(height: AppSpacing.sm),
                           _buildDescription(context),
-                          const SizedBox(height: AppSpacing.xxxl),
+                          SizedBox(
+                            height: isShort ? AppSpacing.md : AppSpacing.xl,
+                          ),
                           ...children,
                         ],
                       ),
@@ -116,9 +131,9 @@ class AppAuthLayout extends StatelessWidget {
                     child: Padding(
                       padding: EdgeInsets.fromLTRB(
                         gutter,
-                        footer == null ? 0 : AppSpacing.xxl,
+                        footer == null ? 0 : AppSpacing.sm,
                         gutter,
-                        AppSpacing.lg,
+                        AppSpacing.sm,
                       ),
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.end,
@@ -167,17 +182,24 @@ class AppAuthLayout extends StatelessWidget {
   }
 }
 
-class const _AuthPicture({required this.isKeyboardOpen, required this.child})
-    extends StatelessWidget {
-  static const _shortestScreenWithPicture = 700.0;
+class const _AuthPicture({
+  required this.isKeyboardOpen,
+  required this.screenHeight,
+  required this.child,
+}) extends StatelessWidget {
+  static const _shortestScreenWithPicture = 715.0;
+  static const _shortestScreenWithFullPicture = 780.0;
+  static const _smallHeight = 72.0;
+  static const _fullHeight = 104.0;
 
   final bool isKeyboardOpen;
+  final double screenHeight;
   final Widget child;
 
   @override
   Widget build(BuildContext context) {
     final hasRoom =
-        MediaQuery.sizeOf(context).height >= _shortestScreenWithPicture &&
+        screenHeight >= _shortestScreenWithPicture &&
         !isKeyboardOpen &&
         MediaQuery.textScalerOf(context).scale(1) <= 1.4;
     return AnimatedSize(
@@ -186,8 +208,18 @@ class const _AuthPicture({required this.isKeyboardOpen, required this.child})
       alignment: Alignment.topLeft,
       child: hasRoom
           ? Padding(
-              padding: const EdgeInsets.only(bottom: AppSpacing.xxl),
-              child: Align(alignment: Alignment.centerLeft, child: child),
+              padding: const EdgeInsets.only(bottom: AppSpacing.md),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxHeight: screenHeight >= _shortestScreenWithFullPicture
+                        ? _fullHeight
+                        : _smallHeight,
+                  ),
+                  child: FittedBox(fit: BoxFit.scaleDown, child: child),
+                ),
+              ),
             )
           : const SizedBox(width: double.infinity),
     );

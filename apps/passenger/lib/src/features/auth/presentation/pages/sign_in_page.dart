@@ -120,7 +120,7 @@ class _SigninPageContentState extends State<_SigninPageContent> {
         final isGoogleLoading = state is SignInLoading && state.viaGoogle;
         return AppAuthLayout(
           onBack: () => const HomeRoute().go(context),
-          picture: const AppRideScene(height: 120),
+          picture: const AppRideScene(),
           title: 'Sign in to RideCo',
           description: 'Sign in to book and manage your rides.',
           footer: TextButton(
@@ -192,7 +192,7 @@ class _SigninPageContentState extends State<_SigninPageContent> {
                       errorText: _emailError,
                     ),
                   ),
-                  const SizedBox(height: AppSpacing.lg),
+                  const SizedBox(height: AppSpacing.md),
                   Text('Password', style: context.textStyles.labelMedium),
                   const SizedBox(height: AppSpacing.sm),
                   TextField(
@@ -233,9 +233,8 @@ class _SigninPageContentState extends State<_SigninPageContent> {
                 ],
               ),
             ),
-            const SizedBox(height: AppSpacing.xs),
             _buildSignInOptions(context, isLoading),
-            const SizedBox(height: AppSpacing.lg),
+            const SizedBox(height: AppSpacing.sm),
             FilledButton(
               onPressed: isLoading ? null : () => _submitSignIn(context),
               child: isLoading && !isGoogleLoading
@@ -250,15 +249,14 @@ class _SigninPageContentState extends State<_SigninPageContent> {
                     )
                   : const Text('Sign in'),
             ),
-            const SizedBox(height: AppSpacing.lg),
+            const SizedBox(height: AppSpacing.md),
             const AppLabeledDivider(label: 'or'),
-            const SizedBox(height: AppSpacing.lg),
+            const SizedBox(height: AppSpacing.md),
             GoogleSignInButton(
               key: const ValueKey<String>('passenger-signin-google'),
               isLoading: isGoogleLoading,
               onPressed: isLoading ? null : () => _signInWithGoogle(context),
             ),
-            const SizedBox(height: AppSpacing.lg),
             Wrap(
               alignment: WrapAlignment.center,
               crossAxisAlignment: WrapCrossAlignment.center,
