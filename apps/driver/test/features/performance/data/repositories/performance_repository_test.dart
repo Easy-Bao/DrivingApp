@@ -1,3 +1,4 @@
+import 'package:core_domain/core_domain.dart';
 import 'package:dio/dio.dart';
 import 'package:driver/src/features/performance/data/datasources/performance_remote_data_source.dart';
 import 'package:driver/src/features/performance/data/repositories/performance_repository_impl.dart';
@@ -125,6 +126,40 @@ void main() {
         expect(stats.todayEarningsAmount, -450);
         expect(stats.totalEarningsAmount, -200);
       },
+    );
+  });
+
+  test('reads ratings page by page and drops invalid ones', () async {
+    when(() => dataSource.fetchRatings('42', cursor: '', limit: 20)).thenAnswer(
+      (_) async => const OffsetPage(
+        items: [
+          {'passenger_name': 'Bea S.', 'rating': 5, 'comment': 'On time.'},
+          {'passenger_name': 'Carl', 'rating': 0},
+        ],
+        hasMore: true,
+        nextOffset: null,
+        nextCursor: 'older',
+      ),
+    );
+
+    final page = (await repository.fetchRatings('42'))
+        .fold((_) => null, (page) => page);
+
+    expect(page?.nextCursor, 'older');
+    expect(page?.items, const [
+      DriverReview(passengerName: 'Bea S.', rating: 5, comment: 'On time.'),
+    ]);
+  });
+
+  test('explains malformed ratings', () async {
+    when(() => dataSource.fetchRatings('42', cursor: 'older', limit: 20))
+        .thenThrow(const FormatException('bad page'));
+
+    final result = await repository.fetchRatings('42', cursor: 'older');
+
+    expect(
+      result.fold((failure) => failure, (_) => null),
+      isA<ValidationFailure>(),
     );
   });
 }
