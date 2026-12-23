@@ -49,7 +49,7 @@ const EASE = [0.22, 1, 0.36, 1] as const
             :while-in-view="{ opacity: 1, x: 0 }"
             :viewport="{ once: true, amount: 0.4 }"
             :transition="{ duration: 0.8, delay: 0.15, ease: EASE }"
-            class="hidden w-44 shrink-0 md:block lg:w-56"
+            class="hidden w-48 shrink-0 rounded-3xl bg-neutral-100 px-6 py-5 md:block lg:w-64"
           >
             <AppIllustration name="tricycle" class="w-full" />
           </motion.div>
