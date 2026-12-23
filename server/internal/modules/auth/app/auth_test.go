@@ -127,7 +127,7 @@ func TestPassengerAndDriverRegistrationUseCases(t *testing.T) {
 		authapp.RegisterInput{
 			Email:       "driver@example.test",
 			Phone:       "+639171234502",
-			Name:        "Driver",
+			Name:        "Juan D. Driver",
 			Password:    "secret-8",
 			VehicleType: "Tricycle",
 			PlateNumber: "ABC 123",

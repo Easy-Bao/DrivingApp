@@ -69,14 +69,28 @@ void main() {
     }
   });
 
-  test('names hold letters and ordinary name punctuation', () {
-    for (final name in ['Juan Dela Cruz Jr.', 'Ma. Niña O’Brien-Reyes']) {
+  test('names need a first name, a middle initial and a last name', () {
+    for (final name in [
+      'Xyel D. Tenefrancia',
+      'Juan  D.  Dela Cruz Jr.',
+      'Ma. Niña S. O’Brien-Reyes',
+    ]) {
       expect(authFormValidator.name(name), isNull, reason: name);
     }
-    for (final name in ['J', 'Juan 2', '<b>Juan</b>', '--']) {
+    expect(authFormValidator.name('  '), 'Enter your full name.');
+    for (final name in [
+      'Juan',
+      'Juan Cruz',
+      'Juan D.',
+      'Juan D Cruz',
+      'Juan Dela Cruz',
+      'J. D. Cruz',
+      'Juan 2 D. Cruz',
+      '<b>Juan</b> D. Cruz',
+    ]) {
       expect(
         authFormValidator.name(name),
-        'Enter your name as shown on your license.',
+        'Use your first name, middle initial and last name, like Juan D. Cruz.',
         reason: name,
       );
     }

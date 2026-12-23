@@ -8,6 +8,13 @@ void main() {
     '+639171234567',
   ];
 
+  test('refuses a name typed without its middle initial', () {
+    expect(
+      isGuessablePassword('juancruz1', personal: ['Juan D. Cruz']),
+      isTrue,
+    );
+  });
+
   test('refuses common, patterned and personal passwords', () {
     for (final password in const [
       'password', 'Password123', 'P@ssw0rd!', '12345678', '87654321', //

@@ -3,17 +3,14 @@ package app
 import (
 	"regexp"
 	"strings"
-	"unicode"
 	"unicode/utf8"
 
 	"github.com/Easy-Bao/DrivingApp/server/internal/modules/auth/domain"
+	"github.com/Easy-Bao/DrivingApp/server/internal/platform/legalname"
 	"github.com/Easy-Bao/DrivingApp/server/internal/platform/vehicle"
 )
 
-const (
-	_maxNameLength   = 100
-	_nameSymbolRunes = " .,'’-"
-)
+const _maxNameLength = 100
 
 var (
 	_e164Phone      = regexp.MustCompile(`^\+[1-9][0-9]{7,14}$`)
@@ -41,26 +38,14 @@ func normalizeAccountDetails(details accountDetails, role domain.Role) (accountD
 	if role != domain.Driver {
 		return normalized, true
 	}
+	name, validName := legalname.Normalize(normalized.Name)
 	vehicleType, validType := vehicle.NormalizeType(normalized.VehicleType)
 	plateNumber, validPlate := vehicle.NormalizePlate(normalized.PlateNumber)
-	if !validType || !validPlate || !isLegalName(normalized.Name) || !_philippineCell.MatchString(normalized.Phone) {
+	if !validName || !validType || !validPlate || !_philippineCell.MatchString(normalized.Phone) {
 		return accountDetails{}, false
 	}
+	normalized.Name = name
 	normalized.VehicleType = vehicleType
 	normalized.PlateNumber = plateNumber
 	return normalized, true
-}
-
-func isLegalName(name string) bool {
-	letters := 0
-	for _, character := range name {
-		switch {
-		case unicode.IsLetter(character):
-			letters++
-		case unicode.IsMark(character), strings.ContainsRune(_nameSymbolRunes, character):
-		default:
-			return false
-		}
-	}
-	return letters >= 2
 }
