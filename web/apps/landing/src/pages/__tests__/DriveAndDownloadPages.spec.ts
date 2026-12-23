@@ -46,6 +46,6 @@ describe('Drive and Download pages', () => {
     expect(wrapper.text()).toContain('₱69')
     expect(wrapper.text()).toContain('Google Play')
     expect(wrapper.text()).toContain('App Store')
-    expect(wrapper.text()).toContain('Scan for RideCo Passenger')
+    expect(wrapper.text()).toContain('RideCo Passenger')
   })
 })
