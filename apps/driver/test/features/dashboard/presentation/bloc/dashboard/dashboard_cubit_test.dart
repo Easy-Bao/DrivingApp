@@ -24,6 +24,24 @@ void main() {
     repo = MockDashboardRepo();
   });
 
+  test('keeps the vehicle type of the signed-in driver', () async {
+    when(() => repo.getDashboardStats()).thenAnswer(
+      (_) async => const Err(ServerFailure('Unable to load your stats.')),
+    );
+    final cubit = DashboardCubit(
+      repository: repo,
+      readVehicleType: () async => 'baobao',
+    );
+    addTearDown(cubit.close);
+
+    await cubit.loadStats();
+    await pumpEventQueue();
+    expect(cubit.state.vehicleType, 'baobao');
+
+    cubit.resetForSignOut();
+    expect(cubit.state.vehicleType, isNull);
+  });
+
   group('DashboardCubit — decline selected request', () {
     const request = <String, dynamic>{
       'id': 'selected-request',

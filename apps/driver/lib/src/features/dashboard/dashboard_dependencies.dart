@@ -45,8 +45,10 @@ final class DashboardDependencies {
 
   DashboardCubit? _dashboardCubit;
 
-  DashboardCubit get dashboardCubit =>
-      _dashboardCubit ??= DashboardCubit(repository: repository);
+  DashboardCubit get dashboardCubit => _dashboardCubit ??= DashboardCubit(
+    repository: repository,
+    readVehicleType: _sessionStore.readVehicleType,
+  );
 
   void resetForSignOut() {
     _dashboardCubit?.resetForSignOut();

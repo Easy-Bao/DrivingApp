@@ -54,9 +54,11 @@ class const DashboardStatusIndicator({
   super.key,
   required this.isOnline,
   required this.statusPulse,
+  this.vehicleType,
 }) extends StatelessWidget {
   final bool isOnline;
   final Animation<double> statusPulse;
+  final String? vehicleType;
 
   @override
   Widget build(BuildContext context) {
@@ -105,13 +107,20 @@ class const DashboardStatusIndicator({
                     duration: motion,
                     switchInCurve: AppMotion.easeOut,
                     switchOutCurve: AppMotion.easeOutReverse,
-                    child: AppIcon(
-                      isOnline ? AppIcons.radio : AppIcons.carFront,
+                    child: KeyedSubtree(
                       key: ValueKey<bool>(isOnline),
-                      size: 32,
-                      color: isOnline
-                          ? onlineColor
-                          : colorScheme.onSurfaceVariant,
+                      child: isOnline
+                          ? AppIcon(
+                              AppIcons.radio,
+                              size: 32,
+                              color: onlineColor,
+                            )
+                          : AppVehiclePicture.of(vehicleType, width: 44) ??
+                                AppIcon(
+                                  AppIcons.tuktuk,
+                                  size: 32,
+                                  color: colorScheme.onSurfaceVariant,
+                                ),
                     ),
                   ),
                 ),

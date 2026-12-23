@@ -13,6 +13,7 @@ abstract class DashboardState with _$DashboardState {
     @Default(0) int completedTrips,
     String? errorMessage,
     String? statsErrorMessage,
+    String? vehicleType,
     @Default(<RideSnapshot>[]) List<RideSnapshot> activeRides,
     @Default(<Map<String, dynamic>>[]) List<Map<String, dynamic>> activeBids,
     @Default(<Map<String, dynamic>>[])

@@ -1155,6 +1155,7 @@ class _DashboardPageState extends State<DashboardPage>
                                       child: Center(
                                         child: DashboardStatusIndicator(
                                           isOnline: state.isOnline,
+                                          vehicleType: state.vehicleType,
                                           statusPulse:
                                               _pulseAnimationController,
                                         ),

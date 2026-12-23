@@ -14,10 +14,12 @@ class DashboardCubit({
   required this._repository,
   DateTime Function()? now,
   this._silentDispatchFailureCooldown = const Duration(seconds: 15),
+  this._readVehicleType,
 }) extends Cubit<DashboardState> {
   final DashboardRepository _repository;
   final DateTime Function() _now;
   final Duration _silentDispatchFailureCooldown;
+  final Future<String?> Function()? _readVehicleType;
   late final DashboardOfferStore _offerStore = DashboardOfferStore(now: _now);
   bool _isDispatchRequestInFlight = false;
   bool _loadDispatchAgain = false;
@@ -103,8 +105,22 @@ class DashboardCubit({
     return request;
   }
 
+  Future<void> _loadVehicleType() async {
+    final readVehicleType = _readVehicleType;
+    if (readVehicleType == null) return;
+    final sessionGeneration = _sessionGeneration;
+    try {
+      final vehicleType = await readVehicleType();
+      if (isClosed || sessionGeneration != _sessionGeneration) return;
+      emit(state.copyWith(vehicleType: vehicleType));
+    } catch (error) {
+      dev.log('Unable to read the driver vehicle type.', error: error);
+    }
+  }
+
   Future<void> _loadStats() async {
     if (isClosed) return;
+    unawaited(_loadVehicleType());
     final sessionGeneration = _sessionGeneration;
     emit(state.copyWith(isLoadingStats: true, statsErrorMessage: null));
     try {

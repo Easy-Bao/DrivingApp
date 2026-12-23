@@ -21,6 +21,7 @@ mixin _$DashboardState {
   int get completedTrips;
   String? get errorMessage;
   String? get statsErrorMessage;
+  String? get vehicleType;
   List<RideSnapshot> get activeRides;
   List<Map<String, dynamic>> get activeBids;
   List<Map<String, dynamic>> get submittedOffers;
@@ -56,6 +57,8 @@ mixin _$DashboardState {
                 other.errorMessage == _this.errorMessage) &&
             (identical(other.statsErrorMessage, _this.statsErrorMessage) ||
                 other.statsErrorMessage == _this.statsErrorMessage) &&
+            (identical(other.vehicleType, _this.vehicleType) ||
+                other.vehicleType == _this.vehicleType) &&
             const DeepCollectionEquality().equals(
               other.activeRides,
               _this.activeRides,
@@ -84,6 +87,7 @@ mixin _$DashboardState {
       _this.completedTrips,
       _this.errorMessage,
       _this.statsErrorMessage,
+      _this.vehicleType,
       const DeepCollectionEquality().hash(_this.activeRides),
       const DeepCollectionEquality().hash(_this.activeBids),
       const DeepCollectionEquality().hash(_this.submittedOffers),
@@ -94,7 +98,7 @@ mixin _$DashboardState {
   @override
   String toString() {
     final _this = this as DashboardState;
-    return 'DashboardState(isOnline: ${_this.isOnline}, isLoadingStats: ${_this.isLoadingStats}, hasLoadedStats: ${_this.hasLoadedStats}, earnings: ${_this.earnings}, completedTrips: ${_this.completedTrips}, errorMessage: ${_this.errorMessage}, statsErrorMessage: ${_this.statsErrorMessage}, activeRides: ${_this.activeRides}, activeBids: ${_this.activeBids}, submittedOffers: ${_this.submittedOffers}, isLoadingDispatch: ${_this.isLoadingDispatch})';
+    return 'DashboardState(isOnline: ${_this.isOnline}, isLoadingStats: ${_this.isLoadingStats}, hasLoadedStats: ${_this.hasLoadedStats}, earnings: ${_this.earnings}, completedTrips: ${_this.completedTrips}, errorMessage: ${_this.errorMessage}, statsErrorMessage: ${_this.statsErrorMessage}, vehicleType: ${_this.vehicleType}, activeRides: ${_this.activeRides}, activeBids: ${_this.activeBids}, submittedOffers: ${_this.submittedOffers}, isLoadingDispatch: ${_this.isLoadingDispatch})';
   }
 }
 
@@ -113,6 +117,7 @@ abstract mixin class $DashboardStateCopyWith<$Res> {
     int completedTrips,
     String? errorMessage,
     String? statsErrorMessage,
+    String? vehicleType,
     List<RideSnapshot> activeRides,
     List<Map<String, dynamic>> activeBids,
     List<Map<String, dynamic>> submittedOffers,
@@ -140,6 +145,7 @@ class _$DashboardStateCopyWithImpl<$Res>
     Object? completedTrips = null,
     Object? errorMessage = freezed,
     Object? statsErrorMessage = freezed,
+    Object? vehicleType = freezed,
     Object? activeRides = null,
     Object? activeBids = null,
     Object? submittedOffers = null,
@@ -175,6 +181,10 @@ class _$DashboardStateCopyWithImpl<$Res>
             ? _self.statsErrorMessage
             : statsErrorMessage // ignore: cast_nullable_to_non_nullable
                   as String?,
+        vehicleType: freezed == vehicleType
+            ? _self.vehicleType
+            : vehicleType // ignore: cast_nullable_to_non_nullable
+                  as String?,
         activeRides: null == activeRides
             ? _self.activeRides
             : activeRides // ignore: cast_nullable_to_non_nullable
@@ -207,6 +217,7 @@ class _DashboardState extends DashboardState {
     this.completedTrips = 0,
     this.errorMessage,
     this.statsErrorMessage,
+    this.vehicleType,
     List<RideSnapshot> activeRides = const <RideSnapshot>[],
     List<Map<String, dynamic>> activeBids = const <Map<String, dynamic>>[],
     List<Map<String, dynamic>> submittedOffers = const <Map<String, dynamic>>[],
@@ -235,6 +246,8 @@ class _DashboardState extends DashboardState {
   final String? errorMessage;
   @override
   final String? statsErrorMessage;
+  @override
+  final String? vehicleType;
   final List<RideSnapshot> _activeRides;
   @override
   @JsonKey()
@@ -293,6 +306,8 @@ class _DashboardState extends DashboardState {
                 other.errorMessage == errorMessage) &&
             (identical(other.statsErrorMessage, statsErrorMessage) ||
                 other.statsErrorMessage == statsErrorMessage) &&
+            (identical(other.vehicleType, vehicleType) ||
+                other.vehicleType == vehicleType) &&
             const DeepCollectionEquality().equals(
               other.activeRides,
               _activeRides,
@@ -320,6 +335,7 @@ class _DashboardState extends DashboardState {
       completedTrips,
       errorMessage,
       statsErrorMessage,
+      vehicleType,
       const DeepCollectionEquality().hash(_activeRides),
       const DeepCollectionEquality().hash(_activeBids),
       const DeepCollectionEquality().hash(_submittedOffers),
@@ -329,7 +345,7 @@ class _DashboardState extends DashboardState {
 
   @override
   String toString() {
-    return 'DashboardState(isOnline: $isOnline, isLoadingStats: $isLoadingStats, hasLoadedStats: $hasLoadedStats, earnings: $earnings, completedTrips: $completedTrips, errorMessage: $errorMessage, statsErrorMessage: $statsErrorMessage, activeRides: $activeRides, activeBids: $activeBids, submittedOffers: $submittedOffers, isLoadingDispatch: $isLoadingDispatch)';
+    return 'DashboardState(isOnline: $isOnline, isLoadingStats: $isLoadingStats, hasLoadedStats: $hasLoadedStats, earnings: $earnings, completedTrips: $completedTrips, errorMessage: $errorMessage, statsErrorMessage: $statsErrorMessage, vehicleType: $vehicleType, activeRides: $activeRides, activeBids: $activeBids, submittedOffers: $submittedOffers, isLoadingDispatch: $isLoadingDispatch)';
   }
 }
 
@@ -350,6 +366,7 @@ abstract mixin class _$DashboardStateCopyWith<$Res>
     int completedTrips,
     String? errorMessage,
     String? statsErrorMessage,
+    String? vehicleType,
     List<RideSnapshot> activeRides,
     List<Map<String, dynamic>> activeBids,
     List<Map<String, dynamic>> submittedOffers,
@@ -377,6 +394,7 @@ class __$DashboardStateCopyWithImpl<$Res>
     Object? completedTrips = null,
     Object? errorMessage = freezed,
     Object? statsErrorMessage = freezed,
+    Object? vehicleType = freezed,
     Object? activeRides = null,
     Object? activeBids = null,
     Object? submittedOffers = null,
@@ -411,6 +429,10 @@ class __$DashboardStateCopyWithImpl<$Res>
         statsErrorMessage: freezed == statsErrorMessage
             ? _self.statsErrorMessage
             : statsErrorMessage // ignore: cast_nullable_to_non_nullable
+                  as String?,
+        vehicleType: freezed == vehicleType
+            ? _self.vehicleType
+            : vehicleType // ignore: cast_nullable_to_non_nullable
                   as String?,
         activeRides: null == activeRides
             ? _self._activeRides
