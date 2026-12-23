@@ -33,10 +33,12 @@ const breadcrumbs = computed(() =>
 </script>
 
 <template>
-  <div class="h-dvh bg-neutral-50 flex overflow-hidden font-sans text-neutral-900">
+  <div
+    class="h-dvh bg-neutral-50 flex overflow-hidden pe-[env(safe-area-inset-right)] font-sans text-neutral-900"
+  >
     <a
       href="#main-content"
-      class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[100] focus:px-3 focus:py-2 focus:rounded-lg focus:bg-neutral-900 focus:text-white focus:text-xs focus:font-semibold"
+      class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:start-2 focus:z-[100] focus:px-3 focus:py-2 focus:rounded-lg focus:bg-neutral-900 focus:text-white focus:text-xs focus:font-semibold"
     >
       Skip to main content
     </a>
@@ -56,7 +58,7 @@ const breadcrumbs = computed(() =>
 
     <div class="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
       <header
-        class="relative z-20 h-14 border-b border-neutral-200/80 bg-white/85 backdrop-blur-md px-3 sm:px-6 flex items-center gap-2.5 sm:gap-3 shrink-0"
+        class="relative z-20 min-h-14 pt-[env(safe-area-inset-top)] border-b border-neutral-200/80 bg-white/85 backdrop-blur-md page-gutter flex items-center gap-2.5 sm:gap-3 shrink-0"
       >
         <button
           type="button"
@@ -83,13 +85,14 @@ const breadcrumbs = computed(() =>
           <template v-for="(crumb, index) in breadcrumbs" :key="crumb.label + index">
             <Icon
               icon="lucide:chevron-right"
-              class="text-xs text-neutral-300 shrink-0"
+              class="text-xs text-neutral-300 shrink-0 rtl:-scale-x-100"
+              :class="index < breadcrumbs.length - 1 ? 'hidden sm:block' : ''"
               aria-hidden="true"
             />
             <RouterLink
               v-if="crumb.to && index < breadcrumbs.length - 1"
               :to="crumb.to"
-              class="px-1 rounded-md font-medium text-neutral-500 hover:text-neutral-900 transition-colors truncate"
+              class="hidden sm:inline px-1 rounded-md font-medium text-neutral-500 hover:text-neutral-900 transition-colors truncate"
             >
               {{ crumb.label }}
             </RouterLink>
@@ -102,13 +105,13 @@ const breadcrumbs = computed(() =>
         <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
           <button
             type="button"
-            class="hidden md:flex h-8 w-60 items-center gap-2 pl-2.5 pr-1.5 rounded-lg border border-neutral-200 bg-white text-xs text-neutral-400 shadow-xs hover:border-neutral-300 hover:text-neutral-600 transition-colors cursor-pointer"
+            class="hidden md:flex h-8 w-60 items-center gap-2 ps-2.5 pe-1.5 rounded-lg border border-neutral-200 bg-white text-xs text-neutral-400 shadow-xs hover:border-neutral-300 hover:text-neutral-600 transition-colors cursor-pointer"
             aria-haspopup="dialog"
             aria-keyshortcuts="Meta+K Control+K"
             @click="commandPaletteOpen = true"
           >
             <Icon icon="lucide:search" class="text-sm shrink-0" aria-hidden="true" />
-            <span class="flex-1 text-left">Search pages</span>
+            <span class="flex-1 text-start">Search pages</span>
             <kbd
               class="rounded-md border border-neutral-200 bg-neutral-50 px-1.5 py-0.5 font-sans text-[10px] font-medium text-neutral-500"
             >
@@ -133,9 +136,11 @@ const breadcrumbs = computed(() =>
       <main
         id="main-content"
         tabindex="-1"
-        class="flex-1 min-w-0 overflow-y-auto overflow-x-hidden p-3 sm:p-4 bg-neutral-50 focus:outline-none"
+        class="flex-1 min-w-0 overflow-y-auto overflow-x-hidden page-gutter pt-4 sm:pt-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] scroll-py-4 bg-neutral-50 focus:outline-none"
       >
-        <slot />
+        <div class="mx-auto w-full max-w-[96rem]">
+          <slot />
+        </div>
       </main>
     </div>
   </div>

@@ -219,7 +219,7 @@ watch(hasMixedPriority, (mixed) => {
       <span
         v-if="totalPending > 0"
         data-test="notification-count"
-        class="absolute top-1 right-1 min-w-4 h-4 px-1 flex items-center justify-center rounded-full text-[9px] font-semibold leading-none tabular-nums text-white ring-2 ring-white"
+        class="absolute top-0.5 start-1/2 min-w-4 h-4 px-1 flex items-center justify-center rounded-full text-[9px] font-semibold leading-none tabular-nums text-white ring-2 ring-white"
         :class="hasUrgent ? 'bg-rose-600' : 'bg-neutral-900'"
       >
         {{ badgeLabel }}
@@ -232,7 +232,7 @@ watch(hasMixedPriority, (mixed) => {
         :id="panelId"
         role="dialog"
         :aria-labelledby="headingId"
-        class="absolute right-0 top-full mt-2 z-50 w-[min(27rem,calc(100vw-1.5rem))] origin-top-right rounded-xl bg-white shadow-raised ring-1 ring-neutral-950/8 overflow-hidden"
+        class="absolute end-0 top-full mt-2 z-50 w-[min(27rem,calc(100vw-2rem))] origin-top-right rtl:origin-top-left rounded-xl bg-white shadow-raised ring-1 ring-neutral-950/8 overflow-hidden"
       >
         <div class="px-4 pt-3.5 pb-2.5 border-b border-neutral-100 space-y-2.5">
           <div class="flex items-center justify-between gap-2">
@@ -335,7 +335,7 @@ watch(hasMixedPriority, (mixed) => {
                 data-test="notification-category-trigger"
                 :aria-expanded="isCategoryOpen(item.navId)"
                 :aria-controls="categoryPanelId(item.navId)"
-                class="flex-1 min-w-0 flex items-center gap-2.5 px-2.5 py-2 text-left rounded-lg cursor-pointer"
+                class="flex-1 min-w-0 flex items-center gap-2.5 px-2.5 py-2 text-start rounded-lg cursor-pointer"
                 @click="toggleCategory(item.navId)"
               >
                 <span
@@ -399,7 +399,7 @@ watch(hasMixedPriority, (mixed) => {
                     data-test="notification-entry-trigger"
                     :aria-expanded="isEntryOpen(item.navId, entry.id)"
                     :aria-controls="entryPanelId(item.navId, entry.id)"
-                    class="w-full flex items-start gap-2 rounded-lg px-2 py-1.5 text-left transition-colors cursor-pointer"
+                    class="w-full flex items-start gap-2 rounded-lg px-2 py-1.5 text-start transition-colors cursor-pointer"
                     :class="
                       isEntryOpen(item.navId, entry.id)
                         ? 'bg-neutral-100/80'

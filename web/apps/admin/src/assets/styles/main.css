@@ -119,6 +119,14 @@
   box-shadow: var(--shadow-card);
 }
 
+@utility page-gutter {
+  padding-inline: 1rem;
+
+  @media (width >= 40rem) {
+    padding-inline: 1.5rem;
+  }
+}
+
 @utility stat-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));

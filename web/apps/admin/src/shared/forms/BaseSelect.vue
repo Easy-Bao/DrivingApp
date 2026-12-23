@@ -232,7 +232,7 @@ const onTriggerKeydown = (event: KeyboardEvent) => {
     @click="toggleMenu"
     @keydown="onTriggerKeydown"
   >
-    <span class="truncate text-left">{{ selectedLabel }}</span>
+    <span class="truncate text-start">{{ selectedLabel }}</span>
     <Icon
       icon="lucide:chevron-down"
       class="h-3.5 w-3.5 shrink-0 text-neutral-500 transition-transform duration-200 ease-out"
@@ -261,7 +261,7 @@ const onTriggerKeydown = (event: KeyboardEvent) => {
           role="option"
           :aria-selected="option.value === modelValue"
           :disabled="option.disabled"
-          class="w-full text-left px-2.5 py-1.5 rounded-md text-xs flex items-center justify-between gap-2"
+          class="w-full text-start px-2.5 py-1.5 rounded-md text-xs flex items-center justify-between gap-2"
           :class="
             option.disabled
               ? 'text-neutral-400 cursor-not-allowed'

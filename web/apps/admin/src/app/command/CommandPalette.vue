@@ -224,7 +224,7 @@ useEventListener(document, 'keydown', onGlobalKeydown)
               role="option"
               tabindex="-1"
               :aria-selected="item.index === activeIndex"
-              class="flex h-10 w-full cursor-pointer items-center gap-3 rounded-lg px-2.5 text-left text-[13px]"
+              class="flex h-10 w-full cursor-pointer items-center gap-3 rounded-lg px-2.5 text-start text-[13px]"
               :class="
                 item.index === activeIndex ? 'bg-neutral-100 text-neutral-950' : 'text-neutral-600'
               "

@@ -71,7 +71,7 @@ const emit = defineEmits<{
           type="button"
           role="menuitem"
           :aria-current="item.isActive ? 'page' : undefined"
-          class="w-full h-8 px-2.5 rounded-md text-left text-xs font-medium flex items-center justify-between gap-2 transition-colors cursor-pointer"
+          class="w-full h-8 px-2.5 rounded-md text-start text-xs font-medium flex items-center justify-between gap-2 transition-colors cursor-pointer"
           :class="
             item.isActive
               ? 'bg-neutral-900 text-white font-semibold'

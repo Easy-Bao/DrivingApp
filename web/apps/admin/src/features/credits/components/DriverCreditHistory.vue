@@ -59,7 +59,7 @@ const {
             <span v-if="entry.reference" class="font-mono"> · {{ entry.reference }}</span>
           </div>
         </div>
-        <div class="text-right tabular-nums font-mono">
+        <div class="text-end tabular-nums font-mono">
           <div
             class="font-semibold"
             :class="entry.amount < 0 ? 'text-rose-700' : 'text-emerald-700'"

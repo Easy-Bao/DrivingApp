@@ -332,19 +332,19 @@ const hasNoSearchMatches = computed(
   <motion.aside
     :animate="{ width: effectivelyCollapsed ? '4.5rem' : '17rem' }"
     :transition="{ duration: 0.25, ease: [0.23, 1, 0.32, 1] }"
-    class="bg-white border-r border-neutral-200/80 flex flex-col shrink-0 select-none h-dvh fixed inset-y-0 left-0 lg:sticky lg:top-0 z-40 overflow-hidden transition-transform duration-300 ease-drawer"
+    class="bg-white border-e border-neutral-200/80 flex flex-col shrink-0 select-none h-dvh fixed inset-y-0 start-0 lg:sticky lg:top-0 z-40 overflow-hidden pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] transition-[transform,visibility] duration-300 ease-drawer"
     :class="[
       effectivelyCollapsed ? 'w-18' : 'w-68',
       mobileOpen
-        ? 'translate-x-0 shadow-overlay lg:shadow-none'
-        : '-translate-x-full lg:translate-x-0',
+        ? 'visible translate-x-0 shadow-overlay lg:shadow-none'
+        : 'invisible -translate-x-full rtl:translate-x-full lg:visible lg:translate-x-0 lg:rtl:translate-x-0',
     ]"
     aria-label="Navigation Sidebar"
   >
     <div class="shrink-0">
       <div
         class="h-14 flex items-center"
-        :class="effectivelyCollapsed ? 'justify-center px-2' : 'justify-between pl-4 pr-2.5'"
+        :class="effectivelyCollapsed ? 'justify-center px-2' : 'justify-between ps-4 pe-2.5'"
       >
         <div v-if="!effectivelyCollapsed" class="flex items-center gap-2.5 min-w-0">
           <span
@@ -437,7 +437,7 @@ const hasNoSearchMatches = computed(
           <div class="relative flex-1 min-w-0">
             <Icon
               icon="lucide:search"
-              class="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-neutral-400 text-sm"
+              class="pointer-events-none absolute start-2.5 top-1/2 -translate-y-1/2 text-neutral-400 text-sm"
               aria-hidden="true"
             />
             <input
@@ -445,14 +445,14 @@ const hasNoSearchMatches = computed(
               type="text"
               aria-label="Filter navigation sections"
               placeholder="Filter menu"
-              class="w-full h-8 pl-8 pr-7 bg-neutral-50 border border-neutral-200/80 text-xs placeholder:text-neutral-400 hover:border-neutral-300 focus:outline-none focus:border-neutral-900 focus:ring-1 focus:ring-neutral-900 focus:bg-white transition-colors"
+              class="w-full h-8 ps-8 pe-7 bg-neutral-50 border border-neutral-200/80 text-xs placeholder:text-neutral-400 hover:border-neutral-300 focus:outline-none focus:border-neutral-900 focus:ring-1 focus:ring-neutral-900 focus:bg-white transition-colors"
               @keydown.escape="searchQuery = ''"
             />
             <button
               v-if="searchQuery"
               type="button"
               aria-label="Clear navigation filter"
-              class="absolute right-1.5 top-1/2 -translate-y-1/2 p-1 rounded-md text-neutral-500 hover:text-neutral-900 hover:bg-neutral-100 cursor-pointer"
+              class="absolute end-1.5 top-1/2 -translate-y-1/2 p-1 rounded-md text-neutral-500 hover:text-neutral-900 hover:bg-neutral-100 cursor-pointer"
               @click="searchQuery = ''"
             >
               <Icon icon="lucide:x" class="text-xs" aria-hidden="true" />
@@ -595,7 +595,7 @@ const hasNoSearchMatches = computed(
               <Icon
                 icon="lucide:chevron-right"
                 class="text-xs text-neutral-400 transition-transform duration-200 ease-out"
-                :class="expandedGroups[group.id] || searchQuery ? 'rotate-90' : ''"
+                :class="expandedGroups[group.id] || searchQuery ? 'rotate-90' : 'rtl:-scale-x-100'"
                 aria-hidden="true"
               />
             </span>
@@ -625,7 +625,7 @@ const hasNoSearchMatches = computed(
               <span
                 v-if="getGroupNotificationCount(group) > 0"
                 data-test="collapsed-notif-count"
-                class="absolute -top-0.5 -right-0.5 min-w-4 h-4 px-1 flex items-center justify-center rounded-full text-[9px] font-semibold leading-none tabular-nums bg-neutral-900 text-white ring-2 ring-white"
+                class="absolute -top-0.5 -end-0.5 min-w-4 h-4 px-1 flex items-center justify-center rounded-full text-[9px] font-semibold leading-none tabular-nums bg-neutral-900 text-white ring-2 ring-white"
               >
                 {{ getGroupNotificationCount(group) }}
               </span>
@@ -641,7 +641,7 @@ const hasNoSearchMatches = computed(
               :transition="{ duration: 0.22, ease: [0.77, 0, 0.175, 1] }"
               class="overflow-hidden"
             >
-              <div class="ml-[18px] pl-2.5 py-0.5 border-l border-neutral-200/80 space-y-0.5">
+              <div class="ms-[18px] ps-2.5 py-0.5 border-s border-neutral-200/80 space-y-0.5">
                 <button
                   v-for="item in group.items"
                   :key="item.id"
@@ -690,7 +690,7 @@ const hasNoSearchMatches = computed(
       >
         <button
           type="button"
-          class="flex items-center gap-2.5 overflow-hidden text-left cursor-pointer"
+          class="flex items-center gap-2.5 overflow-hidden text-start cursor-pointer"
           :aria-label="effectivelyCollapsed ? 'Profile' : undefined"
           :aria-expanded="effectivelyCollapsed ? activeFlyout?.id === 'profile' : undefined"
           :aria-haspopup="effectivelyCollapsed ? 'menu' : undefined"
