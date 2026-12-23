@@ -81,13 +81,13 @@ func (repository *documentRepositoryFake) Review(
 	id int,
 	reviewerID int,
 	decision domain.ReviewDecision,
-) (domain.Document, error) {
+) (domain.Document, *domain.ApprovedDriver, error) {
 	document, ok := repository.documents[id]
 	if !ok {
-		return domain.Document{}, domain.ErrDocumentNotFound
+		return domain.Document{}, nil, domain.ErrDocumentNotFound
 	}
 	if document.Status != domain.Pending {
-		return domain.Document{}, domain.ErrDocumentFinalized
+		return domain.Document{}, nil, domain.ErrDocumentFinalized
 	}
 	now := time.Now().UTC()
 	document.Status = decision.Status
@@ -96,7 +96,7 @@ func (repository *documentRepositoryFake) Review(
 	document.Reason = decision.Reason
 	document.ExpiresOn = decision.ExpiresOn
 	repository.documents[id] = document
-	return document, nil
+	return document, nil, nil
 }
 
 func (repository *documentRepositoryFake) Reopen(_ context.Context, id int) (domain.Document, error) {

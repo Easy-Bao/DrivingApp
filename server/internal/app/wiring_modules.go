@@ -175,6 +175,7 @@ func buildApplicationModules(dependencies httpRouterDependencies) applicationMod
 			documentapplication.DocumentServiceDependencies{
 				Repository: documentStore,
 				Storage:    privateObjectStore,
+				Approvals:  otpDelivery,
 			},
 			documentapplication.WithContentTypeDetector(http.DetectContentType),
 			documentapplication.WithMaxDocumentBytes(config.Security.UploadBodyLimit),

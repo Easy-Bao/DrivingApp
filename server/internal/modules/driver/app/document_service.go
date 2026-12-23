@@ -19,6 +19,7 @@ import (
 type DocumentService struct {
 	repository        DocumentStore
 	storage           ObjectStore
+	approvals         ApprovalNotifier
 	detectContentType ContentTypeDetector
 	maxDocumentBytes  int64
 	now               func() time.Time
@@ -44,6 +45,7 @@ type ContentTypeDetector func([]byte) string
 type DocumentServiceDependencies struct {
 	Repository DocumentStore
 	Storage    ObjectStore
+	Approvals  ApprovalNotifier
 }
 
 func WithContentTypeDetector(detector ContentTypeDetector) DocumentServiceOption {
@@ -77,6 +79,7 @@ func NewDocumentService(
 	service := &DocumentService{
 		repository:       dependencies.Repository,
 		storage:          dependencies.Storage,
+		approvals:        dependencies.Approvals,
 		maxDocumentBytes: _defaultMaxDocumentBytes,
 		now:              time.Now,
 	}
@@ -269,9 +272,14 @@ func (service *DocumentService) Review(
 	if service.repository == nil {
 		return domain.Document{}, ErrServiceUnavailable
 	}
-	document, err := service.repository.Review(ctx, id, reviewerID, decision)
+	document, approved, err := service.repository.Review(ctx, id, reviewerID, decision)
 	if err != nil {
 		return domain.Document{}, fmt.Errorf("review driver document: %w", err)
+	}
+	if approved != nil && service.approvals != nil {
+		if err := service.approvals.NotifyDriverApproved(ctx, approved.Email, approved.Name); err != nil {
+			slog.WarnContext(ctx, "notify driver of registration approval failed", "driver_id", document.DriverID, "error", err)
+		}
 	}
 	return document, nil
 }

@@ -11,8 +11,8 @@ import (
 )
 
 var (
-	ErrDeliveryQueueFull = errors.New("code delivery queue is full")
-	ErrDeliveryClosed    = errors.New("code delivery is closed")
+	ErrDeliveryQueueFull = errors.New("mail delivery queue is full")
+	ErrDeliveryClosed    = errors.New("mail delivery is closed")
 )
 
 const (
@@ -25,9 +25,13 @@ type readinessChecker interface {
 	Ready() error
 }
 
-type queuedCode struct {
-	recipient string
-	code      string
+type approvalSender interface {
+	NotifyDriverApproved(ctx context.Context, recipient, name string) error
+}
+
+type queuedMail struct {
+	kind    string
+	deliver func(context.Context) error
 }
 
 type AsyncSender struct {
@@ -37,7 +41,7 @@ type AsyncSender struct {
 
 	mu     sync.RWMutex
 	closed bool
-	queue  chan queuedCode
+	queue  chan queuedMail
 	done   sync.WaitGroup
 }
 
@@ -64,7 +68,7 @@ func WithAsyncLogger(logger *slog.Logger) AsyncSenderOption {
 func WithAsyncQueueSize(size int) AsyncSenderOption {
 	return func(sender *AsyncSender) {
 		if size > 0 {
-			sender.queue = make(chan queuedCode, size)
+			sender.queue = make(chan queuedMail, size)
 		}
 	}
 }
@@ -74,7 +78,7 @@ func NewAsyncSender(sender authports.OTPSender, options ...AsyncSenderOption) *A
 		sender:  sender,
 		timeout: _defaultAsyncTimeout,
 		logger:  slog.Default(),
-		queue:   make(chan queuedCode, _defaultAsyncQueueSize),
+		queue:   make(chan queuedMail, _defaultAsyncQueueSize),
 	}
 	for _, option := range options {
 		if option != nil {
@@ -92,6 +96,26 @@ func (async *AsyncSender) Send(ctx context.Context, recipient, code string) erro
 	if async == nil || async.sender == nil {
 		return ErrInvalidConfig
 	}
+	return async.enqueue(ctx, queuedMail{kind: "verification code", deliver: func(ctx context.Context) error {
+		return async.sender.Send(ctx, recipient, code)
+	}})
+}
+
+// NotifyDriverApproved queues the approval notice. Success does not mean the mail was sent.
+func (async *AsyncSender) NotifyDriverApproved(ctx context.Context, recipient, name string) error {
+	if async == nil {
+		return ErrInvalidConfig
+	}
+	sender, ok := async.sender.(approvalSender)
+	if !ok {
+		return ErrInvalidConfig
+	}
+	return async.enqueue(ctx, queuedMail{kind: "driver approval", deliver: func(ctx context.Context) error {
+		return sender.NotifyDriverApproved(ctx, recipient, name)
+	}})
+}
+
+func (async *AsyncSender) enqueue(ctx context.Context, mail queuedMail) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
@@ -106,7 +130,7 @@ func (async *AsyncSender) Send(ctx context.Context, recipient, code string) erro
 		return ErrDeliveryClosed
 	}
 	select {
-	case async.queue <- queuedCode{recipient: recipient, code: code}:
+	case async.queue <- mail:
 		return nil
 	default:
 		return ErrDeliveryQueueFull
@@ -140,11 +164,11 @@ func (async *AsyncSender) Close(ctx context.Context) error {
 func (async *AsyncSender) work() {
 	for queued := range async.queue {
 		ctx, cancel := context.WithTimeout(context.Background(), async.timeout)
-		err := async.sender.Send(ctx, queued.recipient, queued.code)
+		err := queued.deliver(ctx)
 		cancel()
 		if err != nil {
 			// Do not add recipient addresses or codes to delivery logs.
-			async.logger.Warn("send verification code failed", "error", err)
+			async.logger.Warn("send mail failed", "kind", queued.kind, "error", err)
 		}
 	}
 }

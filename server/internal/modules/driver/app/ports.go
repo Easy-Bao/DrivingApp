@@ -13,10 +13,19 @@ type DocumentStore interface {
 	ListByDriver(ctx context.Context, driverID, limit int) ([]domain.Document, error)
 	IsDriverVerified(ctx context.Context, driverID int) (bool, error)
 	ListForReview(ctx context.Context, status domain.Status, limit, offset int) ([]domain.Document, error)
-	Review(ctx context.Context, id, reviewerID int, decision domain.ReviewDecision) (domain.Document, error)
+	// Review also returns the driver when this decision completed their registration.
+	Review(
+		ctx context.Context,
+		id, reviewerID int,
+		decision domain.ReviewDecision,
+	) (domain.Document, *domain.ApprovedDriver, error)
 	Reopen(ctx context.Context, id int) (domain.Document, error)
 	RemindExpiry(ctx context.Context, id int, sentAt time.Time) (domain.Document, error)
 	RemindDueExpiries(ctx context.Context, dueBy, remindBefore, sentAt time.Time) (int, error)
+}
+
+type ApprovalNotifier interface {
+	NotifyDriverApproved(ctx context.Context, email, name string) error
 }
 
 type ObjectStore interface {

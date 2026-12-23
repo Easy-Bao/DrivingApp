@@ -128,3 +128,35 @@ func TestAsyncSenderCloseStopsWaitingWhenTheContextEnds(t *testing.T) {
 	}
 	close(sender.release)
 }
+
+type approvingSender struct {
+	blockingSender
+	approved []string
+}
+
+func (sender *approvingSender) NotifyDriverApproved(_ context.Context, recipient, name string) error {
+	sender.approved = append(sender.approved, recipient+" "+name)
+	return nil
+}
+
+func TestAsyncSenderDeliversDriverApprovals(t *testing.T) {
+	sender := &approvingSender{}
+	async := NewAsyncSender(sender)
+	if err := async.NotifyDriverApproved(t.Context(), "juan@example.test", "Juan D. Cruz"); err != nil {
+		t.Fatalf("NotifyDriverApproved() error = %v", err)
+	}
+	if err := async.Close(t.Context()); err != nil {
+		t.Fatalf("Close() error = %v", err)
+	}
+	if len(sender.approved) != 1 || sender.approved[0] != "juan@example.test Juan D. Cruz" {
+		t.Fatalf("approved = %v", sender.approved)
+	}
+
+	codesOnly := NewAsyncSender(&blockingSender{})
+	if err := codesOnly.NotifyDriverApproved(t.Context(), "juan@example.test", ""); !errors.Is(err, ErrInvalidConfig) {
+		t.Fatalf("sender without approvals error = %v, want ErrInvalidConfig", err)
+	}
+	if err := codesOnly.Close(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+}
