@@ -1,17 +1,17 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120" fill="none">
   <defs>
-    <!-- Coral-red body gradient (matches baobao & tricycle set) -->
-    <linearGradient id="triRed" x1="22" y1="20" x2="96" y2="96" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#F24B3B"/>
-      <stop offset="52%" stop-color="#DC3627"/>
-      <stop offset="100%" stop-color="#A82116"/>
+    <!-- Slate body gradient (matches baobao & tricycle set) -->
+    <linearGradient id="triSlate" x1="22" y1="20" x2="96" y2="96" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#566377"/>
+      <stop offset="52%" stop-color="#3B485C"/>
+      <stop offset="100%" stop-color="#1E293B"/>
     </linearGradient>
 
-    <!-- Matte charcoal canopy roof -->
+    <!-- Dark slate canopy roof -->
     <linearGradient id="triRoof" x1="48" y1="28" x2="96" y2="94" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#585B61"/>
-      <stop offset="48%" stop-color="#34363A"/>
-      <stop offset="100%" stop-color="#1C1E20"/>
+      <stop offset="0%" stop-color="#364458"/>
+      <stop offset="48%" stop-color="#212C3E"/>
+      <stop offset="100%" stop-color="#111A2D"/>
     </linearGradient>
 
     <!-- Subtle top canopy sheen -->
@@ -23,15 +23,15 @@
 
     <!-- Tinted front windshield glass -->
     <linearGradient id="triGlass" x1="50" y1="24" x2="90" y2="38" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#747880"/>
-      <stop offset="55%" stop-color="#3A3D42"/>
-      <stop offset="100%" stop-color="#1E2023"/>
+      <stop offset="0%" stop-color="#E2E8F0"/>
+      <stop offset="55%" stop-color="#B4C0CF"/>
+      <stop offset="100%" stop-color="#94A3B8"/>
     </linearGradient>
 
-    <!-- Motorcycle fuel tank bright coral-red -->
-    <linearGradient id="tankRed" x1="28" y1="34" x2="48" y2="62" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#F65646"/>
-      <stop offset="100%" stop-color="#C92C1E"/>
+    <!-- Motorcycle fuel tank slate -->
+    <linearGradient id="tankSlate" x1="28" y1="34" x2="48" y2="62" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#69778B"/>
+      <stop offset="100%" stop-color="#2D394C"/>
     </linearGradient>
 
     <!-- Smooth linear fade for forward headlight glow (indicates North/0° heading) -->
@@ -42,8 +42,8 @@
 
     <!-- Subtle exhaust metallic gradient -->
     <linearGradient id="metalGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="#8E9299"/>
-      <stop offset="100%" stop-color="#52555A"/>
+      <stop offset="0%" stop-color="#94A3B8"/>
+      <stop offset="100%" stop-color="#313F52"/>
     </linearGradient>
   </defs>
 
@@ -54,22 +54,33 @@
   <!-- Subtle forward headlight cone in front of motorcycle (North/0° heading) -->
   <path d="M31 23 L23 7 Q38 4 53 7 L45 23 Z" fill="url(#lightGlow)"/>
 
+  <!-- White edge that lifts the vehicle off dark route lines -->
+  <g fill="#FFFFFF" stroke="#FFFFFF" stroke-width="6" stroke-linejoin="round">
+    <rect x="33.5" y="14" width="9" height="17" rx="4.2"/>
+    <rect x="86.5" y="70" width="9" height="19" rx="4.2"/>
+    <rect x="27.5" y="70" width="4.2" height="22" rx="2.1"/>
+    <rect x="32" y="20" width="12" height="78" rx="3"/>
+    <path d="M22 36 C26 32.5 50 32.5 54 36 C54.5 37.5 53 39 51 39 C46 36.5 30 36.5 25 39 C23 39 21.5 37.5 22 36 Z"/>
+    <path d="M30 42 C30 36 46 36 46 42 L47 56 C47 61 29 61 29 56 Z"/>
+    <path d="M54 27 C54 21 86 21 88 27 L91 40 L91 88 C91 95 86 99 79 99 L61 99 C54 99 50 95 50 88 L50 40 Z"/>
+  </g>
+
   <!-- === CONNECTING CHASSIS BAR (Links motorcycle to sidecar) === -->
-  <rect x="38" y="48" width="22" height="5" rx="2" fill="#18191B"/>
-  <rect x="38" y="76" width="22" height="5" rx="2" fill="#18191B"/>
+  <rect x="38" y="48" width="22" height="5" rx="2" fill="#0F1629"/>
+  <rect x="38" y="76" width="22" height="5" rx="2" fill="#0F1629"/>
 
   <!-- === WHEELS (Asymmetric Philippine tricycle 3-wheel top-down layout) === -->
 
   <!-- Motorcycle front wheel (left-front) -->
-  <rect x="33.5" y="14" width="9" height="17" rx="4.2" fill="#141517"/>
+  <rect x="33.5" y="14" width="9" height="17" rx="4.2" fill="#0D1425"/>
   <!-- Motorcycle rear wheel (left-rear) -->
-  <rect x="33.5" y="74" width="9" height="19" rx="4.2" fill="#141517"/>
+  <rect x="33.5" y="74" width="9" height="19" rx="4.2" fill="#0D1425"/>
   <!-- Sidecar wheel (far right-rear) -->
-  <rect x="86.5" y="70" width="9" height="19" rx="4.2" fill="#141517"/>
+  <rect x="86.5" y="70" width="9" height="19" rx="4.2" fill="#0D1425"/>
 
   <!-- === RIGHT SIDE: PAGADIAN SIDECAR CAB === -->
 
-  <!-- Main coral-red sidecar shell -->
+  <!-- Main slate sidecar shell -->
   <path d="
     M54 27
     C54 21 86 21 88 27
@@ -79,7 +90,7 @@
     L61 99
     C54 99 50 95 50 88
     L50 40 Z"
-    fill="url(#triRed)"/>
+    fill="url(#triSlate)"/>
 
   <!-- Sidecar front plate/badge nod on leading lip -->
   <rect x="64" y="21.5" width="14" height="3.8" rx="1.6" fill="#FFFFFF"/>
@@ -92,7 +103,7 @@
     C77 35 64 35 55 38 Z"
     fill="url(#triGlass)"/>
 
-  <!-- Matte charcoal sloped canopy roof covering sidecar & extending slightly toward driver -->
+  <!-- Dark slate sloped canopy roof covering sidecar & extending slightly toward driver -->
   <path d="
     M48 39
     C54 35 84 35 89 39
@@ -117,47 +128,47 @@
     fill="url(#triRoofSheen)"/>
 
   <!-- Transverse soft-top roof seam ribs (iconic Pagadian canopy look) -->
-  <path d="M51 54 C60 52.8 78 52.8 87 54" stroke="#18191B" stroke-width="1.3" stroke-opacity="0.58" stroke-linecap="round"/>
-  <path d="M51 73 C60 71.8 78 71.8 87 73" stroke="#18191B" stroke-width="1.3" stroke-opacity="0.58" stroke-linecap="round"/>
+  <path d="M51 54 C60 52.8 78 52.8 87 54" stroke="#0F1629" stroke-width="1.3" stroke-opacity="0.58" stroke-linecap="round"/>
+  <path d="M51 73 C60 71.8 78 71.8 87 73" stroke="#0F1629" stroke-width="1.3" stroke-opacity="0.58" stroke-linecap="round"/>
 
   <!-- Subtle rear brake light bar on sidecar -->
-  <rect x="57" y="96" width="26" height="3" rx="1.5" fill="#FF6B57"/>
+  <rect x="57" y="96" width="26" height="3" rx="1.5" fill="#94A3B8"/>
 
   <!-- === LEFT SIDE: EXPOSED MOTORCYCLE (Signature Philippine tricycle!) === -->
 
   <!-- Slim exhaust muffler peeking beside motorcycle rear wheel -->
   <rect x="27.5" y="70" width="4.2" height="22" rx="2.1" fill="url(#metalGrad)"/>
 
-  <!-- Motorcycle front red mudguard -->
-  <path d="M32 23 C32 18 44 18 44 23 L44 33 L32 33 Z" fill="#E84030"/>
+  <!-- Motorcycle front mudguard -->
+  <path d="M32 23 C32 18 44 18 44 23 L44 33 L32 33 Z" fill="#4A576B"/>
 
-  <!-- Motorcycle rear red fender -->
-  <path d="M32 82 L44 82 L44 96 C44 99 32 99 32 96 Z" fill="#C72C1F"/>
+  <!-- Motorcycle rear fender -->
+  <path d="M32 82 L44 82 L44 96 C44 99 32 99 32 96 Z" fill="#2C384A"/>
 
-  <!-- Matte charcoal handlebars with grips -->
-  <path d="M22 36 C26 32.5 50 32.5 54 36 C54.5 37.5 53 39 51 39 C46 36.5 30 36.5 25 39 C23 39 21.5 37.5 22 36 Z" fill="#232528"/>
+  <!-- Dark slate handlebars with grips -->
+  <path d="M22 36 C26 32.5 50 32.5 54 36 C54.5 37.5 53 39 51 39 C46 36.5 30 36.5 25 39 C23 39 21.5 37.5 22 36 Z" fill="#162032"/>
 
   <!-- Motorcycle square/rectangular headlight lens facing UP (0° bearing) -->
   <rect x="33" y="21.5" width="10" height="4.5" rx="2" fill="#FFFFFF"/>
 
-  <!-- Sculpted coral-red motorcycle fuel tank -->
+  <!-- Sculpted slate motorcycle fuel tank -->
   <path d="
     M30 42
     C30 36 46 36 46 42
     L47 56
     C47 61 29 61 29 56 Z"
-    fill="url(#tankRed)"/>
+    fill="url(#tankSlate)"/>
   <!-- Soft highlight on top of fuel tank -->
   <path d="M33 41 C36 39 40 39 43 41 L43 52 C40 53 36 53 33 52 Z" fill="#FFFFFF" opacity="0.16"/>
 
-  <!-- Long matte-charcoal motorcycle driver seat -->
+  <!-- Long dark slate motorcycle driver seat -->
   <path d="
     M31 58
     C31 56 45 56 45 58
     L44.5 85
     C44.5 89 31.5 89 31.5 85 Z"
-    fill="#232528"/>
+    fill="#162032"/>
 
-  <!-- Tiny red motorcycle tail light -->
-  <rect x="34.5" y="95.5" width="7" height="2.4" rx="1.2" fill="#FF6B57"/>
+  <!-- Tiny motorcycle tail light -->
+  <rect x="34.5" y="95.5" width="7" height="2.4" rx="1.2" fill="#94A3B8"/>
 </svg>

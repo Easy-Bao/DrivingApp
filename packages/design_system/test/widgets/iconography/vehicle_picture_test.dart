@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:design_system/design_system.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -59,6 +61,27 @@ void main() {
       expect(marker.size, const Size.square(120));
     }
     expect(await AppVehiclePicture.loadMapMarker('Sedan'), isNull);
+  });
+
+  test('vehicles share the slate of the app icon and are never red', () {
+    final hexColor = RegExp('#([0-9A-Fa-f]{6})');
+    final pictures = [
+      ...Directory('assets/vehicles').listSync(),
+      ...Directory('assets/refresh').listSync(),
+    ].where((file) => !file.path.endsWith('_cancelled.svg'));
+    expect(pictures, isNotEmpty);
+    for (final picture in pictures) {
+      for (final match in hexColor.allMatches(
+        (picture as File).readAsStringSync(),
+      )) {
+        final color = HSLColor.fromColor(
+          Color(0xFF000000 | int.parse(match[1]!, radix: 16)),
+        );
+        final isRed =
+            color.saturation > 0.4 && (color.hue < 20 || color.hue > 340);
+        expect(isRed, isFalse, reason: '${match[0]} in ${picture.path}');
+      }
+    }
   });
 
   test('has no picture for an unknown vehicle', () {

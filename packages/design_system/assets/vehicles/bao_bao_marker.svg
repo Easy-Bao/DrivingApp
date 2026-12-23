@@ -7,24 +7,24 @@
       <stop offset="100%" stop-color="#0B0C0F" stop-opacity="0"/>
     </radialGradient>
 
-    <!-- Coral-red body gradient (matches the tuktuk & tricycle icon set) -->
-    <linearGradient id="bodyRed" x1="32" y1="22" x2="88" y2="96" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#F24B3B"/>
-      <stop offset="50%" stop-color="#DC3627"/>
-      <stop offset="100%" stop-color="#A82116"/>
+    <!-- Slate body gradient (matches the tuktuk & tricycle icon set) -->
+    <linearGradient id="bodySlate" x1="32" y1="22" x2="88" y2="96" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#566377"/>
+      <stop offset="50%" stop-color="#3B485C"/>
+      <stop offset="100%" stop-color="#1E293B"/>
     </linearGradient>
 
     <!-- Front tapered nose highlight -->
     <linearGradient id="noseGrad" x1="60" y1="16" x2="60" y2="44" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#F75B4B"/>
-      <stop offset="100%" stop-color="#D73324"/>
+      <stop offset="0%" stop-color="#6E7C90"/>
+      <stop offset="100%" stop-color="#374458"/>
     </linearGradient>
 
-    <!-- Matte charcoal canopy roof (matches the tuktuk & tricycle icon set) -->
+    <!-- Dark slate canopy roof (matches the tuktuk & tricycle icon set) -->
     <linearGradient id="roofGrad" x1="34" y1="36" x2="86" y2="92" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#55585E"/>
-      <stop offset="45%" stop-color="#34363A"/>
-      <stop offset="100%" stop-color="#1D1F21"/>
+      <stop offset="0%" stop-color="#334155"/>
+      <stop offset="45%" stop-color="#212C3E"/>
+      <stop offset="100%" stop-color="#121B2D"/>
     </linearGradient>
 
     <!-- Subtle top canopy sheen for soft 3D depth -->
@@ -36,9 +36,9 @@
 
     <!-- Tinted front windshield glass -->
     <linearGradient id="glassGrad" x1="40" y1="28" x2="80" y2="46" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#747880"/>
-      <stop offset="55%" stop-color="#3A3D42"/>
-      <stop offset="100%" stop-color="#1E2023"/>
+      <stop offset="0%" stop-color="#E2E8F0"/>
+      <stop offset="55%" stop-color="#B4C0CF"/>
+      <stop offset="100%" stop-color="#94A3B8"/>
     </linearGradient>
 
     <!-- Smooth linear fade for forward headlight glow (indicates North/0° heading) -->
@@ -55,21 +55,29 @@
   <!-- Subtle forward headlight cone (reinforces North/0° direction along polyline) -->
   <path d="M53 20 L46 6 Q60 3 74 6 L67 20 Z" fill="url(#lightGlow)"/>
 
+  <!-- White edge that lifts the vehicle off dark route lines -->
+  <g fill="#FFFFFF" stroke="#FFFFFF" stroke-width="6" stroke-linejoin="round">
+    <rect x="55" y="13.5" width="10" height="15.5" rx="4.5"/>
+    <rect x="29" y="70" width="9" height="19" rx="4"/>
+    <rect x="82" y="70" width="9" height="19" rx="4"/>
+    <path d="M47 26 C51 20 69 20 73 26 L82 40 C86 47 87 58 87 72 L87 86 C87 95 81 100 72 100 L48 100 C39 100 33 95 33 86 L33 72 C33 58 34 47 38 40 Z"/>
+  </g>
+
   <!-- === WHEELS (Top-down baobao 3-wheel layout: 1 front center, 2 rear) === -->
 
   <!-- Single centered front wheel peeking slightly ahead of the nose -->
-  <rect x="55" y="13.5" width="10" height="15.5" rx="4.5" fill="#141517"/>
+  <rect x="55" y="13.5" width="10" height="15.5" rx="4.5" fill="#0D1425"/>
 
   <!-- Two rear wheels tucked cleanly beside the rear fenders -->
-  <rect x="29" y="70" width="9" height="19" rx="4" fill="#141517"/>
-  <rect x="82" y="70" width="9" height="19" rx="4" fill="#141517"/>
+  <rect x="29" y="70" width="9" height="19" rx="4" fill="#0D1425"/>
+  <rect x="82" y="70" width="9" height="19" rx="4" fill="#0D1425"/>
 
   <!-- === MAIN BAO-BAO BODY (Tapered front nose -> wider rear passenger cab) === -->
 
   <!-- Sharp rounded front mudguard hood -->
   <path d="M52 24 C52 17.5 68 17.5 68 24 L70 30 L50 30 Z" fill="url(#noseGrad)"/>
 
-  <!-- Main coral-red lower body shell -->
+  <!-- Main slate lower body shell -->
   <path d="
     M47 26
     C51 20 69 20 73 26
@@ -81,11 +89,11 @@
     C39 100 33 95 33 86
     L33 72
     C33 58 34 47 38 40 Z"
-    fill="url(#bodyRed)"/>
+    fill="url(#bodySlate)"/>
 
   <!-- Subtle side body contour highlights (left & right fenders) -->
   <path d="M35 66 C35 58 36 50 38 44 L41 46 C39 54 38 64 38 74 L35 74 Z" fill="#FFFFFF" opacity="0.14"/>
-  <path d="M85 66 C85 58 84 50 82 44 L79 46 C81 54 82 64 82 74 L85 74 Z" fill="#000000" opacity="0.12"/>
+  <path d="M85 66 C85 58 84 50 82 44 L79 46 C81 54 82 64 82 74 L85 74 Z" fill="#05080F" opacity="0.12"/>
 
   <!-- Front headlamp & side indicators facing UP (0° bearing) -->
   <rect x="54.5" y="19.5" width="11" height="4.5" rx="2.2" fill="#FFFFFF"/>
@@ -134,12 +142,12 @@
     fill="url(#roofSheen)"/>
 
   <!-- Subtle transverse roof seam ribs (iconic Bajaj RE / baobao soft-top detail) -->
-  <path d="M40 58 C48 56.5 72 56.5 80 58" stroke="#18191B" stroke-width="1.4" stroke-opacity="0.55" stroke-linecap="round"/>
-  <path d="M39 76 C48 74.8 72 74.8 81 76" stroke="#18191B" stroke-width="1.4" stroke-opacity="0.55" stroke-linecap="round"/>
+  <path d="M40 58 C48 56.5 72 56.5 80 58" stroke="#0F1629" stroke-width="1.4" stroke-opacity="0.55" stroke-linecap="round"/>
+  <path d="M39 76 C48 74.8 72 74.8 81 76" stroke="#0F1629" stroke-width="1.4" stroke-opacity="0.55" stroke-linecap="round"/>
 
   <!-- Subtle rear brake light bar on the back edge (facing South/180°) -->
-  <rect x="47" y="96.8" width="26" height="3.2" rx="1.6" fill="#FF6B57"/>
+  <rect x="47" y="96.8" width="26" height="3.2" rx="1.6" fill="#94A3B8"/>
 
   <!-- Small clean rear window cutout hint on the back slope -->
-  <path d="M48 89 C54 88 66 88 72 89 L71 93.5 C65 93 55 93 49 93.5 Z" fill="#17181B" opacity="0.72"/>
+  <path d="M48 89 C54 88 66 88 72 89 L71 93.5 C65 93 55 93 49 93.5 Z" fill="#0F1629" opacity="0.72"/>
 </svg>

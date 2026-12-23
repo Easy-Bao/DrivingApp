@@ -1,68 +1,68 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="40 14 170 128" width="170" height="128" fill="none">
   <defs>
-    <!-- Inclined Pagadian sidecar cab gradient (slightly deeper coral-red so foreground motorcycle pops) -->
-    <linearGradient id="cabRed" x1="48" y1="36" x2="178" y2="116" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#E83E2E"/>
-      <stop offset="55%" stop-color="#CC2E20"/>
-      <stop offset="100%" stop-color="#9A1D13"/>
+    <!-- Inclined Pagadian sidecar cab gradient (slightly deeper slate so foreground motorcycle pops) -->
+    <linearGradient id="cabSlate" x1="48" y1="36" x2="178" y2="116" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#4A576B"/>
+      <stop offset="55%" stop-color="#2F3B4E"/>
+      <stop offset="100%" stop-color="#192235"/>
     </linearGradient>
 
-    <!-- Foreground motorcycle vibrant coral-red gradient -->
-    <linearGradient id="motoRed" x1="80" y1="70" x2="196" y2="112" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#F65141"/>
-      <stop offset="55%" stop-color="#E13829"/>
-      <stop offset="100%" stop-color="#B22317"/>
+    <!-- Foreground motorcycle slate gradient -->
+    <linearGradient id="motoSlate" x1="80" y1="70" x2="196" y2="112" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#69778B"/>
+      <stop offset="55%" stop-color="#414E62"/>
+      <stop offset="100%" stop-color="#222E40"/>
     </linearGradient>
 
-    <!-- Steeply inclined matte-charcoal Pagadian roof -->
+    <!-- Steeply inclined dark slate Pagadian roof -->
     <linearGradient id="roofGrad" x1="56" y1="14" x2="196" y2="62" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#5E6064"/>
-      <stop offset="45%" stop-color="#35373A"/>
-      <stop offset="100%" stop-color="#1C1E20"/>
+      <stop offset="0%" stop-color="#38465A"/>
+      <stop offset="45%" stop-color="#212C3E"/>
+      <stop offset="100%" stop-color="#111A2D"/>
     </linearGradient>
 
     <!-- Forward-leaning raked windshield glass -->
     <linearGradient id="windshieldGrad" x1="54" y1="28" x2="108" y2="68" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#686B70"/>
-      <stop offset="50%" stop-color="#3A3C40"/>
-      <stop offset="100%" stop-color="#1F2124"/>
+      <stop offset="0%" stop-color="#E2E8F0"/>
+      <stop offset="50%" stop-color="#B4C0CF"/>
+      <stop offset="100%" stop-color="#94A3B8"/>
     </linearGradient>
 
     <!-- Interior inclined bench & motorcycle seat -->
     <linearGradient id="seatGrad" x1="116" y1="64" x2="196" y2="100" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#44474C"/>
-      <stop offset="100%" stop-color="#202225"/>
+      <stop offset="0%" stop-color="#2A364A"/>
+      <stop offset="100%" stop-color="#141D30"/>
     </linearGradient>
 
     <!-- Metallic dark grey wheel hubcap (matches car & tuktuk set) -->
     <linearGradient id="hubGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#686B70"/>
-      <stop offset="100%" stop-color="#45474A"/>
+      <stop offset="0%" stop-color="#425064"/>
+      <stop offset="100%" stop-color="#293548"/>
     </linearGradient>
 
     <!-- Metallic fork, engine trim & exhaust -->
     <linearGradient id="metalGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#969AA2"/>
-      <stop offset="100%" stop-color="#54575D"/>
+      <stop offset="0%" stop-color="#94A3B8"/>
+      <stop offset="100%" stop-color="#324054"/>
     </linearGradient>
   </defs>
 
   <!-- === FAR / PAGADIAN INCLINED SIDECAR CAB (Steep ~30-degree upward front tilt!) === -->
 
   <!-- Far sidecar wheel peeking cleanly beneath center-rear chassis -->
-  <ellipse cx="136" cy="122" rx="11.5" ry="10.8" fill="#09090A"/>
+  <ellipse cx="136" cy="122" rx="11.5" ry="10.8" fill="#090E17"/>
 
   <!-- Slim far-side rear roof support post (tilted slightly to follow the Pagadian incline) -->
-  <path d="M174 52 L179 53 L176 96 L171 96 Z" fill="#232528"/>
+  <path d="M174 52 L179 53 L176 96 L171 96 Z" fill="#162032"/>
 
   <!-- Inclined interior passenger bench seat (tilted upward toward the front like real Pagadian tricycles!) -->
   <path d="M114 64 C117 58 124 57 134 59 L160 64 L162 98 L112 96 Z" fill="url(#seatGrad)"/>
 
-  <!-- Slim angled rear-side coral-red cab pillar (signature Pagadian side strut) -->
-  <path d="M148 44 L156 46 L163 94 L155 94 Z" fill="#C72B1E"/>
+  <!-- Slim angled rear-side slate cab pillar (signature Pagadian side strut) -->
+  <path d="M148 44 L156 46 L163 94 L155 94 Z" fill="#2C384A"/>
 
   <!-- Inclined lower cab side deck (slopes steeply upward from rear wheel toward front shield!) -->
-  <path d="M104 82 L176 90 L176 110 L102 108 Z" fill="#A52015"/>
+  <path d="M104 82 L176 90 L176 110 L102 108 Z" fill="#1D283A"/>
 
   <!-- Iconic forward-leaning Pagadian front shield & windshield frame (top leans forward-up!) -->
   <path d="
@@ -74,10 +74,10 @@
     C58 111 54 105 53 96
     L51 64
     Z"
-    fill="url(#cabRed)"/>
+    fill="url(#cabSlate)"/>
 
   <!-- Lower front shield shading (follows the steep backward-tapered underside!) -->
-  <path d="M53 91 L115 91 L118 109 L66 112 C58 111 54 104 53 91 Z" fill="#8E1A11" opacity="0.52"/>
+  <path d="M53 91 L115 91 L118 109 L66 112 C58 111 54 104 53 91 Z" fill="#151D2E" opacity="0.52"/>
 
   <!-- Wide forward-raked dark tinted front windshield -->
   <path d="
@@ -92,18 +92,18 @@
 
   <!-- Clean minimal front number plate badge mounted on the inclined front shield -->
   <rect x="57" y="72" width="18" height="14" rx="2.2" fill="#F3F5F8"/>
-  <rect x="60" y="75" width="12" height="2.6" rx="1" fill="#D93526"/>
-  <rect x="60" y="79.5" width="12" height="2.6" rx="1" fill="#32353A"/>
+  <rect x="60" y="75" width="12" height="2.6" rx="1" fill="#394659"/>
+  <rect x="60" y="79.5" width="12" height="2.6" rx="1" fill="#212C3E"/>
 
   <!-- === SIGNATURE STEEPLY INCLINED PAGADIAN CANOPY ROOF (High front -> low back!) === -->
 
   <!-- Extended forward driver rain-canopy wing over handlebars -->
-  <path d="M96 26 L130 40 L124 48 L94 38 Z" fill="#232528"/>
+  <path d="M96 26 L130 40 L124 48 L94 38 Z" fill="#162032"/>
 
   <!-- Roof underside depth shadow (solidly connected, zero white gaps) -->
-  <path d="M54 22 L192 52 L188 61 L52 36 Z" fill="#232526"/>
+  <path d="M54 22 L192 52 L188 61 L52 36 Z" fill="#151E31"/>
 
-  <!-- Main steeply sloping matte-charcoal canopy roof (dramatic Pagadian ~25-30 deg incline!) -->
+  <!-- Main steeply sloping dark slate canopy roof (dramatic Pagadian ~25-30 deg incline!) -->
   <path d="
     M47 30
     C52 17 65 14 82 17
@@ -113,34 +113,34 @@
     L80 28
     C66 25 55 26 47 30 Z"
     fill="url(#roofGrad)"/>
-  <!-- Sculpted coral-red top front visor/spoiler brow (signature Pagadian peak!) -->
-  <path d="M44 30 C49 18 62 14 78 17 L88 21 C75 20 63 22 57 29 Z" fill="#EC4232"/>
+  <!-- Sculpted slate top front visor/spoiler brow (signature Pagadian peak!) -->
+  <path d="M44 30 C49 18 62 14 78 17 L88 21 C75 20 63 22 57 29 Z" fill="#4F5C70"/>
 
   <!-- Slim rear canopy strut connecting low rear roof down to motorcycle tail -->
-  <path d="M182 54 L187 55 L186 94 L181 94 Z" fill="#282A2E"/>
+  <path d="M182 54 L187 55 L186 94 L181 94 Z" fill="#1A2436"/>
 
   <!-- === FOREGROUND: FULL MOTORCYCLE CLEARLY VISIBLE IN FRONT (Exact 3/4 front-left position!) === -->
 
   <!-- Dark underbody frame -->
-  <path d="M94 106 L176 106 L176 116 L94 116 Z" fill="#161719"/>
+  <path d="M94 106 L176 106 L176 116 L94 116 Z" fill="#0E1527"/>
 
   <!-- Exposed motorcycle engine block with subtle metallic cooling fins -->
-  <rect x="115" y="94" width="32" height="22" rx="4.5" fill="#2A2C30"/>
-  <rect x="120" y="97" width="21" height="3.2" rx="1.2" fill="#54585F"/>
-  <rect x="120" y="102" width="21" height="3.2" rx="1.2" fill="#54585F"/>
-  <rect x="120" y="107" width="17" height="3.2" rx="1.2" fill="#46494E"/>
+  <rect x="115" y="94" width="32" height="22" rx="4.5" fill="#1B2538"/>
+  <rect x="120" y="97" width="21" height="3.2" rx="1.2" fill="#344256"/>
+  <rect x="120" y="102" width="21" height="3.2" rx="1.2" fill="#344256"/>
+  <rect x="120" y="107" width="17" height="3.2" rx="1.2" fill="#2B384B"/>
 
   <!-- Curved metallic exhaust pipe & muffler -->
   <path d="M122 115 C128 119 138 119 152 117 L180 113" stroke="url(#metalGrad)" stroke-width="4.5" stroke-linecap="round"/>
 
   <!-- Subtle rear mudflap behind motorcycle rear wheel -->
-  <path d="M192 118 L202 134 L194 135 L187 120 Z" fill="#1B1D20"/>
+  <path d="M192 118 L202 134 L194 135 L187 120 Z" fill="#111A2D"/>
 
   <!-- Motorcycle REAR wheel (matches tuktuk & car rear wheel baseline) -->
-  <ellipse cx="182" cy="121" rx="13" ry="16" fill="#09090A"/>
+  <ellipse cx="182" cy="121" rx="13" ry="16" fill="#090E17"/>
   <ellipse cx="183.5" cy="121" rx="7.2" ry="10" fill="url(#hubGrad)"/>
 
-  <!-- Motorcycle rear fender & coral-red tail cowl -->
+  <!-- Motorcycle rear fender & slate tail cowl -->
   <path d="
     M162 106
     C165 97 173 94 183 94
@@ -148,12 +148,12 @@
     L194 107
     C191 102 187 100 182 100
     C175 100 170 103 168 108 Z"
-    fill="#C72C1F"/>
+    fill="#2C384A"/>
 
-  <!-- Motorcycle side fairing / battery cover (coral-red) -->
-  <path d="M126 88 L164 89 L160 106 L130 105 Z" fill="#D43223"/>
+  <!-- Motorcycle side fairing / battery cover (slate) -->
+  <path d="M126 88 L164 89 L160 106 L130 105 Z" fill="#354255"/>
 
-  <!-- Motorcycle long matte-charcoal driver seat -->
+  <!-- Motorcycle long dark slate driver seat -->
   <path d="
     M134 85
     C148 84 168 83 190 84
@@ -163,25 +163,25 @@
     C133 95 131 90 134 85 Z"
     fill="url(#seatGrad)"/>
 
-  <!-- Iconic sculpted coral-red motorcycle fuel tank (prominently visible in foreground!) -->
+  <!-- Iconic sculpted slate motorcycle fuel tank (prominently visible in foreground!) -->
   <path d="
     M98 81
     C105 73 121 72 135 77
     C141 79.5 143 85 140 91
     C136 96 126 97 113 96
     C103 95 96 89 98 81 Z"
-    fill="url(#motoRed)"/>
+    fill="url(#motoSlate)"/>
   <!-- Soft top highlight on fuel tank -->
-  <path d="M104 79 C110 75 122 74.5 132 78 C125 78 115 78 104 79 Z" fill="#FF7E6E" opacity="0.45"/>
+  <path d="M104 79 C110 75 122 74.5 132 78 C125 78 115 78 104 79 Z" fill="#94A3B8" opacity="0.45"/>
 
   <!-- Motorcycle FRONT wheel (prominently in front-left, matching tuktuk front wheel position!) -->
-  <ellipse cx="86" cy="123" rx="13" ry="16.5" fill="#09090A"/>
+  <ellipse cx="86" cy="123" rx="13" ry="16.5" fill="#090E17"/>
   <ellipse cx="87.5" cy="123" rx="7.2" ry="10.2" fill="url(#hubGrad)"/>
 
   <!-- Angled front telescopic fork (passes cleanly behind mudguard into wheel hub) -->
   <path d="M96 68 L102 70 L90 123 C89.5 125 87 125.5 85.5 124.5 C84.5 123.8 84 122.5 84.5 121 Z" fill="url(#metalGrad)"/>
 
-  <!-- Coral-red front motorcycle mudguard hugging cleanly OVER the front wheel and fork -->
+  <!-- Slate front motorcycle mudguard hugging cleanly OVER the front wheel and fork -->
   <path d="
     M69 114
     C72 103 80 99 89 100
@@ -189,13 +189,13 @@
     L98 115
     C96 109 92 105 86 105
     C80 105 76 108 74 115 Z"
-    fill="#EB4232"/>
+    fill="#4D5A6E"/>
 
-  <!-- Motorcycle handlebars & instrument pod (matte charcoal) -->
-  <path d="M94 69 L112 65 C115 64.5 117 66 117 68 C117 70 115 71 112 71.5 L96 74 Z" fill="#232528"/>
-  <rect x="86" y="63" width="12" height="6" rx="2" fill="#2C2E32"/>
+  <!-- Motorcycle handlebars & instrument pod (dark slate) -->
+  <path d="M94 69 L112 65 C115 64.5 117 66 117 68 C117 70 115 71 112 71.5 L96 74 Z" fill="#162032"/>
+  <rect x="86" y="63" width="12" height="6" rx="2" fill="#1C2739"/>
 
   <!-- Rectangular/square motorcycle headlight out front (crisp white lens) -->
-  <rect x="80" y="68" width="16" height="12" rx="3" fill="#1D1F22"/>
+  <rect x="80" y="68" width="16" height="12" rx="3" fill="#131B2E"/>
   <rect x="81.5" y="69.8" width="8.5" height="8.4" rx="1.8" fill="#FFFFFF"/>
 </svg>
