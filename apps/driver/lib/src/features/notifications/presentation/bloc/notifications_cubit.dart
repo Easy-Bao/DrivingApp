@@ -38,6 +38,7 @@ class NotificationsCubit extends Cubit<NotificationsState> {
           state.copyWith(
             lostItems: lostItems,
             isLoading: false,
+            isLoadingMore: false,
             errorMessage: ErrorHandler.getErrorMessage(failure),
           ),
         );

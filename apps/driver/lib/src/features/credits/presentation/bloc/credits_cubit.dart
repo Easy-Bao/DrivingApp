@@ -59,6 +59,7 @@ class CreditsCubit({required this._repository}) extends Cubit<CreditsState> {
         emit(
           state.copyWith(
             isLoading: false,
+            isLoadingMore: false,
             errorMessage: ErrorHandler.getErrorMessage(failure),
           ),
         );

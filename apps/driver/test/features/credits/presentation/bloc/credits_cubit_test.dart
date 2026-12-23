@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:driver/src/features/credits/domain/entities/credit_entry.dart';
 import 'package:driver/src/features/credits/domain/entities/credit_summary.dart';
 import 'package:driver/src/features/credits/domain/entities/credit_top_up.dart';
@@ -66,6 +68,29 @@ void main() {
     expect(cubit.state.entries.map((entry) => entry.id), [3, 1]);
     expect(cubit.state.hasMore, isFalse);
     verify(() => repository.fetchEntries(before: 3)).called(1);
+  });
+
+  test('older history can load after a refresh fails midway', () async {
+    final olderPage = Completer<Result<CreditEntryPage, Failure>>();
+    var refreshes = 0;
+    when(repository.fetchEntries).thenAnswer(
+      (_) async => ++refreshes == 1
+          ? Ok(CreditEntryPage(entries: [_entry(3)], nextBefore: 3))
+          : const Err(NetworkFailure('No connection')),
+    );
+    when(() => repository.fetchEntries(before: 3))
+        .thenAnswer((_) => olderPage.future);
+    final cubit = CreditsCubit(repository: repository);
+    addTearDown(cubit.close);
+    await cubit.load();
+
+    final loadingMore = cubit.loadMore();
+    await cubit.load();
+    olderPage.complete(const Ok(CreditEntryPage(entries: [])));
+    await loadingMore;
+
+    expect(cubit.state.isLoadingMore, isFalse);
+    expect(cubit.state.hasMore, isTrue);
   });
 
   test('shows the failure when credits cannot load', () async {
