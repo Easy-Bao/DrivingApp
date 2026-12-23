@@ -76,7 +76,14 @@ class InboxCubit({required this.inboxRepository}) extends Cubit<InboxState> {
 
     switch (result) {
       case Err(:final failure):
-        emit(InboxErrorState(ErrorHandler.getErrorMessage(failure)));
+        final message = ErrorHandler.getErrorMessage(failure);
+        if (state case final InboxLoadedState loaded) {
+          _emitLoaded(
+            loaded.copyWith(isLoadingMore: false, refreshError: message),
+          );
+        } else {
+          emit(InboxErrorState(message));
+        }
       case Ok(value: final page):
         _emitLoaded(
           InboxLoadedState(
@@ -223,6 +230,7 @@ class InboxCubit({required this.inboxRepository}) extends Cubit<InboxState> {
       loadMoreError,
       markAllReadError,
       dismissError,
+      refreshError,
     ) = switch (current) {
       InboxLoadedState(
         :final notifications,
@@ -232,6 +240,7 @@ class InboxCubit({required this.inboxRepository}) extends Cubit<InboxState> {
         :final loadMoreError,
         :final markAllReadError,
         :final dismissError,
+        :final refreshError,
       ) =>
         (
           notifications,
@@ -241,8 +250,18 @@ class InboxCubit({required this.inboxRepository}) extends Cubit<InboxState> {
           loadMoreError,
           markAllReadError,
           dismissError,
+          refreshError,
         ),
-      _ => (const <InboxNotification>[], false, null, false, null, null, null),
+      _ => (
+        const <InboxNotification>[],
+        false,
+        null,
+        false,
+        null,
+        null,
+        null,
+        null,
+      ),
     };
     _emitLoaded(
       InboxLoadedState(
@@ -253,6 +272,7 @@ class InboxCubit({required this.inboxRepository}) extends Cubit<InboxState> {
         loadMoreError: loadMoreError,
         markAllReadError: markAllReadError,
         dismissError: dismissError,
+        refreshError: refreshError,
       ),
     );
   }

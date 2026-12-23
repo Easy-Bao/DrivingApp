@@ -250,6 +250,47 @@ void main() {
     expect(find.text('Retry'), findsOneWidget);
   });
 
+  testWidgets('keeps the notifications under the reason a refresh failed', (
+    tester,
+  ) async {
+    final sessionBloc = MockSessionBloc();
+    final inboxCubit = MockInboxCubit();
+    when(() => sessionBloc.state)
+        .thenReturn(const AuthenticatedSession(passengerId: 'user-1'));
+    when(() => inboxCubit.loadNotifications(any())).thenAnswer((_) async {});
+    when(() => inboxCubit.state).thenReturn(
+      InboxLoadedState([
+        InboxNotification(
+          id: '1',
+          title: 'Driver assigned',
+          message: 'Your driver is on the way.',
+          timestamp: DateTime.now(),
+          type: 'ride',
+          isRead: false,
+        ),
+      ], refreshError: 'Failed to load notifications.'),
+    );
+    when(() => inboxCubit.stream).thenAnswer((_) => const Stream.empty());
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.main,
+        home: MultiBlocProvider(
+          providers: [
+            BlocProvider<SessionBloc>.value(value: sessionBloc),
+            BlocProvider<InboxCubit>.value(value: inboxCubit),
+          ],
+          child: InboxPage(inboxCubit: inboxCubit),
+        ),
+      ),
+    );
+
+    expect(find.byType(AppErrorBanner), findsOneWidget);
+    expect(find.text('Failed to load notifications.'), findsOneWidget);
+    expect(find.text('Driver assigned'), findsOneWidget);
+    expect(find.text('Retry'), findsOneWidget);
+  });
+
   testWidgets(
     'groups by date, filters categories, expands details, and deletes by id',
     (tester) async {

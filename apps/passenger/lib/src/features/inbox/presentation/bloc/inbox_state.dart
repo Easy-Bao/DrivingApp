@@ -18,6 +18,7 @@ sealed class InboxState with _$InboxState {
     @Default(false) bool isMarkingAllRead,
     String? markAllReadError,
     String? dismissError,
+    String? refreshError,
   }) = InboxLoadedState;
 
   const factory InboxState.error(String message) = InboxErrorState;

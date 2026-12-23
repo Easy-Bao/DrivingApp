@@ -86,6 +86,7 @@ class InboxLoadedState implements InboxState {
     this.isMarkingAllRead = false,
     this.markAllReadError,
     this.dismissError,
+    this.refreshError,
   }) : _notifications = notifications;
 
   final List<InboxNotification> _notifications;
@@ -105,6 +106,7 @@ class InboxLoadedState implements InboxState {
   final bool isMarkingAllRead;
   final String? markAllReadError;
   final String? dismissError;
+  final String? refreshError;
 
   /// Create a copy of InboxState
   /// with the given fields replaced by the non-null parameter values.
@@ -134,7 +136,9 @@ class InboxLoadedState implements InboxState {
             (identical(other.markAllReadError, markAllReadError) ||
                 other.markAllReadError == markAllReadError) &&
             (identical(other.dismissError, dismissError) ||
-                other.dismissError == dismissError));
+                other.dismissError == dismissError) &&
+            (identical(other.refreshError, refreshError) ||
+                other.refreshError == refreshError));
   }
 
   @override
@@ -149,12 +153,13 @@ class InboxLoadedState implements InboxState {
       isMarkingAllRead,
       markAllReadError,
       dismissError,
+      refreshError,
     );
   }
 
   @override
   String toString() {
-    return 'InboxState.loaded(notifications: $notifications, hasMore: $hasMore, nextOffset: $nextOffset, isLoadingMore: $isLoadingMore, loadMoreError: $loadMoreError, isMarkingAllRead: $isMarkingAllRead, markAllReadError: $markAllReadError, dismissError: $dismissError)';
+    return 'InboxState.loaded(notifications: $notifications, hasMore: $hasMore, nextOffset: $nextOffset, isLoadingMore: $isLoadingMore, loadMoreError: $loadMoreError, isMarkingAllRead: $isMarkingAllRead, markAllReadError: $markAllReadError, dismissError: $dismissError, refreshError: $refreshError)';
   }
 }
 
@@ -175,6 +180,7 @@ abstract mixin class $InboxLoadedStateCopyWith<$Res>
     bool isMarkingAllRead,
     String? markAllReadError,
     String? dismissError,
+    String? refreshError,
   });
 }
 
@@ -198,6 +204,7 @@ class _$InboxLoadedStateCopyWithImpl<$Res>
     Object? isMarkingAllRead = null,
     Object? markAllReadError = freezed,
     Object? dismissError = freezed,
+    Object? refreshError = freezed,
   }) {
     return _then(
       InboxLoadedState(
@@ -232,6 +239,10 @@ class _$InboxLoadedStateCopyWithImpl<$Res>
         dismissError: freezed == dismissError
             ? _self.dismissError
             : dismissError // ignore: cast_nullable_to_non_nullable
+                  as String?,
+        refreshError: freezed == refreshError
+            ? _self.refreshError
+            : refreshError // ignore: cast_nullable_to_non_nullable
                   as String?,
       ),
     );

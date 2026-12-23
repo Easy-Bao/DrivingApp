@@ -35,6 +35,29 @@ void main() {
     isRead: false,
   );
 
+  test('a failed refresh keeps the list and shows the reason', () async {
+    final repository = MockInboxRepository();
+    var isOffline = false;
+    when(() => repository.fetchPassengerNotifications('p')).thenAnswer(
+      (_) async => isOffline
+          ? const Err(NetworkFailure('No connection'))
+          : Ok([notification]),
+    );
+    final cubit = InboxCubit(inboxRepository: repository);
+    addTearDown(cubit.close);
+    await cubit.loadNotifications('p');
+
+    isOffline = true;
+    await cubit.loadNotifications('p');
+    final failed = cubit.state as InboxLoadedState;
+    expect(failed.notifications, [notification]);
+    expect(failed.refreshError, isNotEmpty);
+
+    isOffline = false;
+    await cubit.loadNotifications('p');
+    expect((cubit.state as InboxLoadedState).refreshError, isNull);
+  });
+
   test(
     'bulk read preserves arrivals and prevents duplicate requests',
     () async {

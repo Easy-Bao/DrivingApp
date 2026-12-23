@@ -298,6 +298,21 @@ class _InboxPageState extends State<InboxPage>
               ),
             ),
           ),
+        if (loadedState?.refreshError case final message?)
+          SliverPadding(
+            padding: EdgeInsets.fromLTRB(
+              horizontalPadding,
+              0,
+              horizontalPadding,
+              AppSpacing.md,
+            ),
+            sliver: SliverToBoxAdapter(
+              child: AppErrorBanner(
+                message: message,
+                onRetry: () => unawaited(_initializeInbox()),
+              ),
+            ),
+          ),
         if (state is InboxErrorState)
           SliverPadding(
             padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
