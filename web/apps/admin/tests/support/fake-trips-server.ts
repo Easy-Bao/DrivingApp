@@ -188,8 +188,26 @@ export function installFakeTripsServer(
       }
       return json({ message: 'Offline in tests.' }, 503)
     }
-    if (path === '/v1/admin/safety-reports') return json({ items: reports, has_more: false })
-    if (path === '/v1/admin/emergencies') return json({ items: emergencies, has_more: false })
+    if (path === '/v1/admin/safety-reports') {
+      return json(
+        fakeListPage(
+          reports,
+          url.searchParams,
+          (item) => [item.reference, item.reporter.name, item.reported.name, item.description],
+          initial.pageSize,
+        ),
+      )
+    }
+    if (path === '/v1/admin/emergencies') {
+      return json(
+        fakeListPage(
+          emergencies,
+          url.searchParams,
+          (item) => [item.reference, item.passenger.name, item.driver.name, item.plate_number],
+          initial.pageSize,
+        ),
+      )
+    }
     if (path === '/v1/admin/trips') {
       const search = (url.searchParams.get('q') ?? '').toLowerCase()
       const items = trips.filter((trip) => {

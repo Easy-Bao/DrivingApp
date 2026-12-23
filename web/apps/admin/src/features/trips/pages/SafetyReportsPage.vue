@@ -13,6 +13,7 @@ import {
   DataTable,
   EmptyTableRow,
   LoadErrorBanner,
+  LoadMoreFooter,
   ModalDialog,
   PageHeader,
   SearchField,
@@ -25,9 +26,14 @@ import {
   useToast,
 } from '@/shared'
 
+const searchQuery = ref('')
+
 const {
   reports,
-  hasMore,
+  canLoadMore,
+  loadingMore,
+  loadMoreError,
+  loadMore,
   loaded,
   loading,
   error,
@@ -37,9 +43,8 @@ const {
   safetyStatusTone,
   formatSafetyStatusLabel,
   moderateReport,
-} = useSafetyReports()
+} = useSafetyReports({ search: searchQuery })
 
-const searchQuery = ref('')
 const severityFilter = ref<'all' | ReportSeverity>('all')
 const statusFilter = ref<'all' | ReportStatus>('all')
 
@@ -50,21 +55,13 @@ const moderationNote = ref('')
 const modalError = ref<string | null>(null)
 const { message: toastMessage, tone: toastTone, showToast, dismissToast } = useToast('success')
 
-const filteredReports = computed(() => {
-  const query = searchQuery.value.trim().toLowerCase()
-  return reports.value.filter((item) => {
-    const matchesSeverity = severityFilter.value === 'all' || item.severity === severityFilter.value
-    const matchesStatus = statusFilter.value === 'all' || item.status === statusFilter.value
-    const matchesSearch =
-      !query ||
-      item.id.toLowerCase().includes(query) ||
-      item.tripId.toLowerCase().includes(query) ||
-      item.reporterName.toLowerCase().includes(query) ||
-      item.reportedParty.toLowerCase().includes(query) ||
-      SAFETY_CATEGORY_LABELS[item.category].toLowerCase().includes(query)
-    return matchesSeverity && matchesStatus && matchesSearch
-  })
-})
+const filteredReports = computed(() =>
+  reports.value.filter(
+    (item) =>
+      (severityFilter.value === 'all' || item.severity === severityFilter.value) &&
+      (statusFilter.value === 'all' || item.status === statusFilter.value),
+  ),
+)
 
 const hasActiveFilters = computed(
   () => searchQuery.value !== '' || severityFilter.value !== 'all' || statusFilter.value !== 'all',
@@ -321,9 +318,14 @@ const exportReports = () => {
         :total-items="filteredReports.length"
         :items-per-page="itemsPerPage"
       />
-      <p v-if="hasMore" class="px-4 pb-3 text-[11px] text-neutral-500">
-        Showing the newest 200 reports.
-      </p>
+      <LoadMoreFooter
+        :can-load-more="canLoadMore"
+        :loading="loadingMore"
+        :error="loadMoreError"
+        :shown-count="reports.length"
+        noun="reports"
+        @load-more="loadMore()"
+      />
     </div>
 
     <ModalDialog

@@ -1,4 +1,5 @@
 import { httpClient } from '@/core/http/http-client'
+import { withListQuery, type ListPagePayload, type ListPageRequest } from '@/core/http/list-query'
 import type { TripPartyPayload, TripPointPayload } from '@/features/trips/data/trips-api'
 
 export interface SafetyReportPayload {
@@ -42,13 +43,12 @@ export interface EmergencyStopPayload {
   resolver_name: string
 }
 
-export interface SafetyListPayload<T> {
-  items: T[]
-  has_more: boolean
-}
-
-export function fetchSafetyReports(): Promise<SafetyListPayload<SafetyReportPayload>> {
-  return httpClient<SafetyListPayload<SafetyReportPayload>>('/v1/admin/safety-reports')
+export function fetchSafetyReports(
+  request: ListPageRequest = {},
+): Promise<ListPagePayload<SafetyReportPayload>> {
+  return httpClient<ListPagePayload<SafetyReportPayload>>(
+    withListQuery('/v1/admin/safety-reports', request),
+  )
 }
 
 export function submitSafetyReview(reportId: number, status: string, note: string): Promise<void> {
@@ -58,8 +58,12 @@ export function submitSafetyReview(reportId: number, status: string, note: strin
   })
 }
 
-export function fetchEmergencyStops(): Promise<SafetyListPayload<EmergencyStopPayload>> {
-  return httpClient<SafetyListPayload<EmergencyStopPayload>>('/v1/admin/emergencies')
+export function fetchEmergencyStops(
+  request: ListPageRequest = {},
+): Promise<ListPagePayload<EmergencyStopPayload>> {
+  return httpClient<ListPagePayload<EmergencyStopPayload>>(
+    withListQuery('/v1/admin/emergencies', request),
+  )
 }
 
 export function resolveEmergencyStop(eventId: number, summary: string): Promise<void> {

@@ -49,11 +49,30 @@ JOIN users AS reporter ON reporter.id = report.reporter_id
 JOIN users AS reported ON reported.id = report.reported_user_id
 LEFT JOIN ride_report_reviews AS review ON review.report_id = report.id
 LEFT JOIN users AS reviewer ON reviewer.id = review.reviewed_by
-ORDER BY
-    (report.status IN ('submitted', 'under_review')) DESC,
-    CASE report.severity WHEN 'critical' THEN 0 WHEN 'high' THEN 1 ELSE 2 END,
-    report.created_at DESC,
-    report.id DESC
+CROSS JOIN LATERAL (
+    SELECT (
+        (report.status IN ('submitted', 'under_review'))::int * 3
+        + CASE report.severity WHEN 'critical' THEN 2 WHEN 'high' THEN 1 ELSE 0 END
+    ) AS list_rank
+) AS priority
+WHERE (
+      sqlc.narg(cursor_at)::timestamptz IS NULL
+      OR (priority.list_rank, report.created_at, report.id)
+          < (sqlc.arg(cursor_rank)::int, sqlc.narg(cursor_at)::timestamptz, sqlc.narg(cursor_id)::bigint)
+  )
+  AND (
+      sqlc.arg(search)::text = ''
+      OR ride.booking_reference ILIKE sqlc.arg(search)::text
+      OR replace(report.category, '_', ' ') ILIKE sqlc.arg(search)::text
+      OR report.description ILIKE sqlc.arg(search)::text
+      OR COALESCE(reporter.name, '') ILIKE sqlc.arg(search)::text
+      OR reporter.phone ILIKE sqlc.arg(search)::text
+      OR COALESCE(reported.name, '') ILIKE sqlc.arg(search)::text
+      OR reported.phone ILIKE sqlc.arg(search)::text
+      OR report.id = sqlc.arg(search_id)::bigint
+      OR report.ride_id = sqlc.arg(search_id)::bigint
+  )
+ORDER BY priority.list_rank DESC, report.created_at DESC, report.id DESC
 LIMIT sqlc.arg(row_limit)::int;
 
 -- name: UpdateRideReportStatus :one
@@ -104,7 +123,23 @@ LEFT JOIN users AS driver ON driver.id = ride.driver_id
 LEFT JOIN ride_emergency_reviews AS review ON review.event_id = event.id
 LEFT JOIN users AS resolver ON resolver.id = review.resolved_by
 WHERE event.event_type = 'ride.emergency_stopped'
-ORDER BY (review.event_id IS NULL) DESC, event.created_at DESC, event.id DESC
+  AND (
+      sqlc.narg(cursor_at)::timestamptz IS NULL
+      OR ((review.event_id IS NULL)::int, event.created_at, event.id)
+          < (sqlc.arg(cursor_rank)::int, sqlc.narg(cursor_at)::timestamptz, sqlc.narg(cursor_id)::bigint)
+  )
+  AND (
+      sqlc.arg(search)::text = ''
+      OR ride.booking_reference ILIKE sqlc.arg(search)::text
+      OR COALESCE(passenger.name, '') ILIKE sqlc.arg(search)::text
+      OR passenger.phone ILIKE sqlc.arg(search)::text
+      OR COALESCE(NULLIF(ride.driver_name, ''), driver.name, '') ILIKE sqlc.arg(search)::text
+      OR COALESCE(driver.phone, '') ILIKE sqlc.arg(search)::text
+      OR COALESCE(ride.plate_number, '') ILIKE sqlc.arg(search)::text
+      OR event.id = sqlc.arg(search_id)::bigint
+      OR event.ride_id = sqlc.arg(search_id)::bigint
+  )
+ORDER BY (review.event_id IS NULL)::int DESC, event.created_at DESC, event.id DESC
 LIMIT sqlc.arg(row_limit)::int;
 
 -- name: ResolveEmergencyStop :one

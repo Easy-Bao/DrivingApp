@@ -36,7 +36,7 @@ func (stub *stubSafetyStore) ReviewCancellation(_ context.Context, rideID, admin
 	return stub.err
 }
 
-func (stub *stubSafetyStore) SafetyReports(_ context.Context, limit int) ([]domain.SafetyReport, error) {
+func (stub *stubSafetyStore) SafetyReports(_ context.Context, _ domain.ListQuery, limit int) ([]domain.SafetyReport, error) {
 	stub.calls++
 	stub.gotLimit = limit
 	if stub.err != nil {
@@ -55,7 +55,7 @@ func (stub *stubSafetyStore) ReviewSafetyReport(_ context.Context, reportID, adm
 	return stub.err
 }
 
-func (stub *stubSafetyStore) EmergencyStops(_ context.Context, limit int) ([]domain.EmergencyStop, error) {
+func (stub *stubSafetyStore) EmergencyStops(_ context.Context, _ domain.ListQuery, limit int) ([]domain.EmergencyStop, error) {
 	stub.calls++
 	stub.gotLimit = limit
 	if stub.err != nil {
@@ -81,13 +81,13 @@ func TestSafetyServiceNilGuards(t *testing.T) {
 		if err := service.ReviewCancellation(t.Context(), 1, 2, "no_fault", "checked"); err == nil {
 			t.Fatalf("case %d: ReviewCancellation() error = nil, want error", i)
 		}
-		if _, _, err := service.SafetyReports(t.Context()); err == nil {
+		if _, err := service.SafetyReports(t.Context(), domain.ListQuery{}); err == nil {
 			t.Fatalf("case %d: SafetyReports() error = nil, want error", i)
 		}
 		if err := service.ReviewSafetyReport(t.Context(), 1, 2, "resolved", "checked"); err == nil {
 			t.Fatalf("case %d: ReviewSafetyReport() error = nil, want error", i)
 		}
-		if _, _, err := service.EmergencyStops(t.Context()); err == nil {
+		if _, err := service.EmergencyStops(t.Context(), domain.ListQuery{}); err == nil {
 			t.Fatalf("case %d: EmergencyStops() error = nil, want error", i)
 		}
 		if err := service.ResolveEmergencyStop(t.Context(), 1, 2, "resolved"); err == nil {
@@ -186,12 +186,12 @@ func TestSafetyServiceListsTrimPages(t *testing.T) {
 	store := &stubSafetyStore{reports: reports, stops: stops}
 	service := adminapp.NewSafetyService(store)
 
-	gotReports, moreReports, err := service.SafetyReports(t.Context())
-	if err != nil || len(gotReports) != adminapp.SafetyListLimit || !moreReports {
-		t.Fatalf("SafetyReports() = (%d, more=%v, err=%v)", len(gotReports), moreReports, err)
+	gotReports, err := service.SafetyReports(t.Context(), domain.ListQuery{})
+	if err != nil || len(gotReports.Items) != adminapp.SafetyListLimit || !gotReports.HasMore() {
+		t.Fatalf("SafetyReports() = (%d, more=%v, err=%v)", len(gotReports.Items), gotReports.HasMore(), err)
 	}
-	gotStops, moreStops, err := service.EmergencyStops(t.Context())
-	if err != nil || len(gotStops) != adminapp.SafetyListLimit || !moreStops {
-		t.Fatalf("EmergencyStops() = (%d, more=%v, err=%v)", len(gotStops), moreStops, err)
+	gotStops, err := service.EmergencyStops(t.Context(), domain.ListQuery{})
+	if err != nil || len(gotStops.Items) != adminapp.SafetyListLimit || !gotStops.HasMore() {
+		t.Fatalf("EmergencyStops() = (%d, more=%v, err=%v)", len(gotStops.Items), gotStops.HasMore(), err)
 	}
 }

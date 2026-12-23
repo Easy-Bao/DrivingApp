@@ -102,11 +102,23 @@ func (reader *StatsReader) ReviewCancellation(
 	return nil
 }
 
-func (reader *StatsReader) SafetyReports(ctx context.Context, limit int) ([]domain.SafetyReport, error) {
+func (reader *StatsReader) SafetyReports(
+	ctx context.Context,
+	query domain.ListQuery,
+	limit int,
+) ([]domain.SafetyReport, error) {
 	if err := reader.validate(); err != nil {
 		return nil, err
 	}
-	rows, err := reader.queries.ListAdminSafetyReports(ctx, clampRowLimit(limit, adminapp.SafetyListLimit+1))
+	cursorAt, cursorID := listCursorParams(query)
+	rows, err := reader.queries.ListAdminSafetyReports(ctx, databasepostgres.ListAdminSafetyReportsParams{
+		CursorAt:   cursorAt,
+		CursorRank: listCursorRank(query),
+		CursorID:   cursorID,
+		Search:     query.SearchPattern(),
+		SearchID:   query.SearchRecordID(),
+		RowLimit:   clampRowLimit(limit, adminapp.SafetyListLimit+1),
+	})
 	if err != nil {
 		return nil, fmt.Errorf("read safety reports: %w", err)
 	}
@@ -182,11 +194,23 @@ func (reader *StatsReader) ReviewSafetyReport(
 	return nil
 }
 
-func (reader *StatsReader) EmergencyStops(ctx context.Context, limit int) ([]domain.EmergencyStop, error) {
+func (reader *StatsReader) EmergencyStops(
+	ctx context.Context,
+	query domain.ListQuery,
+	limit int,
+) ([]domain.EmergencyStop, error) {
 	if err := reader.validate(); err != nil {
 		return nil, err
 	}
-	rows, err := reader.queries.ListAdminEmergencyStops(ctx, clampRowLimit(limit, adminapp.SafetyListLimit+1))
+	cursorAt, cursorID := listCursorParams(query)
+	rows, err := reader.queries.ListAdminEmergencyStops(ctx, databasepostgres.ListAdminEmergencyStopsParams{
+		CursorAt:   cursorAt,
+		CursorRank: listCursorRank(query),
+		CursorID:   cursorID,
+		Search:     query.SearchPattern(),
+		SearchID:   query.SearchRecordID(),
+		RowLimit:   clampRowLimit(limit, adminapp.SafetyListLimit+1),
+	})
 	if err != nil {
 		return nil, fmt.Errorf("read emergency stops: %w", err)
 	}

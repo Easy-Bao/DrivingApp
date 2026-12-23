@@ -126,14 +126,17 @@ func (handler *Handler) SafetyReports(w http.ResponseWriter, r *http.Request) {
 	if !handler.safetyReady(w) {
 		return
 	}
-	reports, hasMore, err := handler.safety.SafetyReports(r.Context())
+	query, ok := listQueryFromRequest(w, r)
+	if !ok {
+		return
+	}
+	page, err := handler.safety.SafetyReports(r.Context(), query)
 	if err != nil {
 		writeSafetyError(w, err)
 		return
 	}
-	items := make([]safetyReportResponse, 0, len(reports))
-	for _, report := range reports {
-		items = append(items, safetyReportResponse{
+	writeListPage(w, page, func(report domain.SafetyReport) safetyReportResponse {
+		return safetyReportResponse{
 			ID:           report.ID,
 			RideID:       report.RideID,
 			Reference:    report.Reference,
@@ -150,9 +153,8 @@ func (handler *Handler) SafetyReports(w http.ResponseWriter, r *http.Request) {
 			ReviewNote:   report.ReviewNote,
 			ReviewedAt:   report.ReviewedAt,
 			ReviewerName: report.ReviewerName,
-		})
-	}
-	response.JSON(w, http.StatusOK, map[string]any{"items": items, "has_more": hasMore})
+		}
+	})
 }
 
 func (handler *Handler) ReviewSafetyReport(w http.ResponseWriter, r *http.Request) {
@@ -183,14 +185,17 @@ func (handler *Handler) EmergencyStops(w http.ResponseWriter, r *http.Request) {
 	if !handler.safetyReady(w) {
 		return
 	}
-	stops, hasMore, err := handler.safety.EmergencyStops(r.Context())
+	query, ok := listQueryFromRequest(w, r)
+	if !ok {
+		return
+	}
+	page, err := handler.safety.EmergencyStops(r.Context(), query)
 	if err != nil {
 		writeSafetyError(w, err)
 		return
 	}
-	items := make([]emergencyStopResponse, 0, len(stops))
-	for _, stop := range stops {
-		items = append(items, emergencyStopResponse{
+	writeListPage(w, page, func(stop domain.EmergencyStop) emergencyStopResponse {
+		return emergencyStopResponse{
 			ID:                stop.ID,
 			RideID:            stop.RideID,
 			Reference:         stop.Reference,
@@ -210,9 +215,8 @@ func (handler *Handler) EmergencyStops(w http.ResponseWriter, r *http.Request) {
 			ResolutionSummary: stop.ResolutionSummary,
 			ResolvedAt:        stop.ResolvedAt,
 			ResolverName:      stop.ResolverName,
-		})
-	}
-	response.JSON(w, http.StatusOK, map[string]any{"items": items, "has_more": hasMore})
+		}
+	})
 }
 
 func (handler *Handler) ResolveEmergencyStop(w http.ResponseWriter, r *http.Request) {

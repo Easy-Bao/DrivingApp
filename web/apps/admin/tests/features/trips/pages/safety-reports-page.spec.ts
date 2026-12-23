@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import SafetyReportsPage from '@/features/trips/pages/SafetyReportsPage.vue'
 import { installFakeTripsServer, safetyReportPayload } from '../../../support/fake-trips-server'
@@ -52,5 +52,29 @@ describe('SafetyReportsPage', () => {
       review_note: 'Warned the driver by phone.',
     })
     expect(wrapper.text()).toContain('RPT-3 updated to Resolved.')
+  })
+
+  it('searches every report and loads older ones', async () => {
+    installFakeTripsServer({
+      pageSize: 1,
+      reports: [
+        safetyReportPayload(),
+        safetyReportPayload({ id: 4, description: 'Different person drove.' }),
+      ],
+    })
+    const wrapper = mount(SafetyReportsPage)
+    await flushPromises()
+    expect(wrapper.text()).not.toContain('RPT-4')
+
+    await wrapper
+      .findAll('button')
+      .find((button) => button.text() === 'Load more')!
+      .trigger('click')
+    await flushPromises()
+    expect(wrapper.text()).toContain('RPT-4')
+
+    await wrapper.get('input[type="search"], input[aria-label^="Search"]').setValue('person drove')
+    await vi.waitFor(() => expect(wrapper.text()).not.toContain('RPT-3'))
+    expect(wrapper.text()).toContain('RPT-4')
   })
 })

@@ -5,6 +5,7 @@ import {
   BookingIdCell,
   ConfirmDialog,
   LoadErrorBanner,
+  LoadMoreFooter,
   PageHeader,
   SegmentedToggle,
   StatusBadge,
@@ -15,6 +16,10 @@ import {
 
 const {
   alerts,
+  canLoadMore,
+  loadingMore,
+  loadMoreError,
+  loadMore,
   loaded,
   loading,
   error,
@@ -219,6 +224,14 @@ const confirmResolution = async () => {
           {{ alert.resolutionSummary }}
         </div>
       </div>
+      <LoadMoreFooter
+        :can-load-more="canLoadMore"
+        :loading="loadingMore"
+        :error="loadMoreError"
+        :shown-count="alerts.length"
+        noun="alerts"
+        @load-more="loadMore()"
+      />
     </div>
 
     <ConfirmDialog

@@ -29,7 +29,6 @@ import {
   pagedListState,
   refreshSharedLiveResources,
   usePagedList,
-  useSharedLiveResource,
   type ActionResult,
   type BadgeTone,
 } from '@/shared'
@@ -129,14 +128,19 @@ export interface ModerateReportInput {
   moderationNote: string
 }
 
-export function useSafetyReports() {
-  const resource = useSharedLiveResource('safety-reports', fetchSafetyReports, {
+export interface SafetyReportOptions {
+  search?: Ref<string>
+}
+
+export function useSafetyReports(options: SafetyReportOptions = {}) {
+  const list = usePagedList(fetchSafetyReports, {
+    sharedKey: 'safety-reports',
+    idOf: (report) => report.id,
+    search: options.search,
     intervalMs: SAFETY_REFRESH_MS,
     fallbackError: 'Unable to load safety reports. Check your connection and try again.',
   })
-  const reports = computed<SafetyReportRecord[]>(() =>
-    (resource.data.value?.items ?? []).map(toSafetyReport),
-  )
+  const reports = computed<SafetyReportRecord[]>(() => list.items.value.map(toSafetyReport))
   const openReportCount = computed(
     () =>
       reports.value.filter((item) => item.status === 'submitted' || item.status === 'under_review')
@@ -161,17 +165,15 @@ export function useSafetyReports() {
       () => submitSafetyReview(target.reportId, input.status, note),
       'Unable to save the review. Try again.',
     )
-    if (attempt.ok) await resource.refresh()
+    if (attempt.ok) {
+      await Promise.all([list.refresh(), refreshSharedLiveResources(['safety-reports'])])
+    }
     return attempt
   }
 
   return {
     reports,
-    hasMore: computed(() => resource.data.value?.has_more ?? false),
-    loaded: computed(() => resource.data.value !== null),
-    loading: resource.loading,
-    error: resource.error,
-    refresh: resource.refresh,
+    ...pagedListState(list),
     openReportCount,
     criticalOpenCount,
     safetySeverityTone,
@@ -182,13 +184,13 @@ export function useSafetyReports() {
 }
 
 export function useSosAlerts() {
-  const resource = useSharedLiveResource('emergencies', fetchEmergencyStops, {
+  const list = usePagedList(fetchEmergencyStops, {
+    sharedKey: 'emergencies',
+    idOf: (stop) => stop.id,
     intervalMs: SAFETY_REFRESH_MS,
     fallbackError: 'Unable to load SOS alerts. Check your connection and try again.',
   })
-  const alerts = computed<SosIncident[]>(() =>
-    (resource.data.value?.items ?? []).map(toSosIncident),
-  )
+  const alerts = computed<SosIncident[]>(() => list.items.value.map(toSosIncident))
   const activeAlertsCount = computed(
     () => alerts.value.filter((alert) => alert.status === 'Active').length,
   )
@@ -203,17 +205,13 @@ export function useSosAlerts() {
       () => resolveEmergencyStop(target.eventId, note),
       'Unable to resolve this alert. Try again.',
     )
-    if (attempt.ok) await resource.refresh()
+    if (attempt.ok) await list.refresh()
     return attempt
   }
 
   return {
     alerts,
-    hasMore: computed(() => resource.data.value?.has_more ?? false),
-    loaded: computed(() => resource.data.value !== null),
-    loading: resource.loading,
-    error: resource.error,
-    refresh: resource.refresh,
+    ...pagedListState(list),
     activeAlertsCount,
     resolvedAlertsCount,
     resolveAlert,

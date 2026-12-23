@@ -55,6 +55,27 @@ describe('SosAlertsPage', () => {
     expect(wrapper.text()).toContain('Driver rerouted safely')
   })
 
+  it('loads older alerts', async () => {
+    installFakeTripsServer({
+      pageSize: 1,
+      emergencies: [
+        emergencyPayload(),
+        emergencyPayload({ id: 3, details: 'Tricycle tipped over' }),
+      ],
+    })
+    const wrapper = mount(SosAlertsPage)
+    await flushPromises()
+    expect(wrapper.text()).not.toContain('Tricycle tipped over')
+
+    await wrapper
+      .findAll('button')
+      .find((button) => button.text() === 'Load more')!
+      .trigger('click')
+    await flushPromises()
+    expect(wrapper.text()).toContain('Tricycle tipped over')
+    expect(wrapper.text()).toContain('Active (2)')
+  })
+
   it('opens the trip pickup location and copies its coordinates', async () => {
     serveAlerts()
     const wrapper = mount(SosAlertsPage)

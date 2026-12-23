@@ -109,9 +109,34 @@ LEFT JOIN users AS driver ON driver.id = ride.driver_id
 LEFT JOIN ride_emergency_reviews AS review ON review.event_id = event.id
 LEFT JOIN users AS resolver ON resolver.id = review.resolved_by
 WHERE event.event_type = 'ride.emergency_stopped'
-ORDER BY (review.event_id IS NULL) DESC, event.created_at DESC, event.id DESC
-LIMIT $1::int
+  AND (
+      $1::timestamptz IS NULL
+      OR ((review.event_id IS NULL)::int, event.created_at, event.id)
+          < ($2::int, $1::timestamptz, $3::bigint)
+  )
+  AND (
+      $4::text = ''
+      OR ride.booking_reference ILIKE $4::text
+      OR COALESCE(passenger.name, '') ILIKE $4::text
+      OR passenger.phone ILIKE $4::text
+      OR COALESCE(NULLIF(ride.driver_name, ''), driver.name, '') ILIKE $4::text
+      OR COALESCE(driver.phone, '') ILIKE $4::text
+      OR COALESCE(ride.plate_number, '') ILIKE $4::text
+      OR event.id = $5::bigint
+      OR event.ride_id = $5::bigint
+  )
+ORDER BY (review.event_id IS NULL)::int DESC, event.created_at DESC, event.id DESC
+LIMIT $6::int
 `
+
+type ListAdminEmergencyStopsParams struct {
+	CursorAt   pgtype.Timestamptz `db:"cursor_at"`
+	CursorRank int32              `db:"cursor_rank"`
+	CursorID   pgtype.Int8        `db:"cursor_id"`
+	Search     string             `db:"search"`
+	SearchID   int64              `db:"search_id"`
+	RowLimit   int32              `db:"row_limit"`
+}
 
 type ListAdminEmergencyStopsRow struct {
 	ID                int64              `db:"id"`
@@ -140,8 +165,15 @@ type ListAdminEmergencyStopsRow struct {
 	ResolverName      string             `db:"resolver_name"`
 }
 
-func (q *Queries) ListAdminEmergencyStops(ctx context.Context, rowLimit int32) ([]ListAdminEmergencyStopsRow, error) {
-	rows, err := q.db.Query(ctx, listAdminEmergencyStops, rowLimit)
+func (q *Queries) ListAdminEmergencyStops(ctx context.Context, arg ListAdminEmergencyStopsParams) ([]ListAdminEmergencyStopsRow, error) {
+	rows, err := q.db.Query(ctx, listAdminEmergencyStops,
+		arg.CursorAt,
+		arg.CursorRank,
+		arg.CursorID,
+		arg.Search,
+		arg.SearchID,
+		arg.RowLimit,
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -213,13 +245,41 @@ JOIN users AS reporter ON reporter.id = report.reporter_id
 JOIN users AS reported ON reported.id = report.reported_user_id
 LEFT JOIN ride_report_reviews AS review ON review.report_id = report.id
 LEFT JOIN users AS reviewer ON reviewer.id = review.reviewed_by
-ORDER BY
-    (report.status IN ('submitted', 'under_review')) DESC,
-    CASE report.severity WHEN 'critical' THEN 0 WHEN 'high' THEN 1 ELSE 2 END,
-    report.created_at DESC,
-    report.id DESC
-LIMIT $1::int
+CROSS JOIN LATERAL (
+    SELECT (
+        (report.status IN ('submitted', 'under_review'))::int * 3
+        + CASE report.severity WHEN 'critical' THEN 2 WHEN 'high' THEN 1 ELSE 0 END
+    ) AS list_rank
+) AS priority
+WHERE (
+      $1::timestamptz IS NULL
+      OR (priority.list_rank, report.created_at, report.id)
+          < ($2::int, $1::timestamptz, $3::bigint)
+  )
+  AND (
+      $4::text = ''
+      OR ride.booking_reference ILIKE $4::text
+      OR replace(report.category, '_', ' ') ILIKE $4::text
+      OR report.description ILIKE $4::text
+      OR COALESCE(reporter.name, '') ILIKE $4::text
+      OR reporter.phone ILIKE $4::text
+      OR COALESCE(reported.name, '') ILIKE $4::text
+      OR reported.phone ILIKE $4::text
+      OR report.id = $5::bigint
+      OR report.ride_id = $5::bigint
+  )
+ORDER BY priority.list_rank DESC, report.created_at DESC, report.id DESC
+LIMIT $6::int
 `
+
+type ListAdminSafetyReportsParams struct {
+	CursorAt   pgtype.Timestamptz `db:"cursor_at"`
+	CursorRank int32              `db:"cursor_rank"`
+	CursorID   pgtype.Int8        `db:"cursor_id"`
+	Search     string             `db:"search"`
+	SearchID   int64              `db:"search_id"`
+	RowLimit   int32              `db:"row_limit"`
+}
 
 type ListAdminSafetyReportsRow struct {
 	ID               int32              `db:"id"`
@@ -244,8 +304,15 @@ type ListAdminSafetyReportsRow struct {
 	ReviewerName     string             `db:"reviewer_name"`
 }
 
-func (q *Queries) ListAdminSafetyReports(ctx context.Context, rowLimit int32) ([]ListAdminSafetyReportsRow, error) {
-	rows, err := q.db.Query(ctx, listAdminSafetyReports, rowLimit)
+func (q *Queries) ListAdminSafetyReports(ctx context.Context, arg ListAdminSafetyReportsParams) ([]ListAdminSafetyReportsRow, error) {
+	rows, err := q.db.Query(ctx, listAdminSafetyReports,
+		arg.CursorAt,
+		arg.CursorRank,
+		arg.CursorID,
+		arg.Search,
+		arg.SearchID,
+		arg.RowLimit,
+	)
 	if err != nil {
 		return nil, err
 	}

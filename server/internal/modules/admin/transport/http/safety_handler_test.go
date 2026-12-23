@@ -34,7 +34,7 @@ func (stub *safetyStoreStub) ReviewCancellation(_ context.Context, rideID, admin
 	return nil
 }
 
-func (stub *safetyStoreStub) SafetyReports(context.Context, int) ([]domain.SafetyReport, error) {
+func (stub *safetyStoreStub) SafetyReports(context.Context, domain.ListQuery, int) ([]domain.SafetyReport, error) {
 	return []domain.SafetyReport{{ID: 1, Category: "unsafe_driving", Severity: "high", Status: "submitted"}}, nil
 }
 
@@ -46,7 +46,7 @@ func (stub *safetyStoreStub) ReviewSafetyReport(_ context.Context, reportID, _ i
 	return nil
 }
 
-func (stub *safetyStoreStub) EmergencyStops(context.Context, int) ([]domain.EmergencyStop, error) {
+func (stub *safetyStoreStub) EmergencyStops(context.Context, domain.ListQuery, int) ([]domain.EmergencyStop, error) {
 	return []domain.EmergencyStop{
 		{ID: 5, Reason: "medical_emergency", Pickup: domain.TripPlace{Name: "Market"}},
 		{ID: 6, Reason: "road_hazard"},

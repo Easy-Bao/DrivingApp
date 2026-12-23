@@ -12,9 +12,9 @@ const SafetyListLimit = 200
 
 type SafetyStore interface {
 	ReviewCancellation(ctx context.Context, rideID, adminID int, responsibility, note string) error
-	SafetyReports(ctx context.Context, limit int) ([]domain.SafetyReport, error)
+	SafetyReports(ctx context.Context, query domain.ListQuery, limit int) ([]domain.SafetyReport, error)
 	ReviewSafetyReport(ctx context.Context, reportID, adminID int, status, note string, at time.Time) error
-	EmergencyStops(ctx context.Context, limit int) ([]domain.EmergencyStop, error)
+	EmergencyStops(ctx context.Context, query domain.ListQuery, limit int) ([]domain.EmergencyStop, error)
 	ResolveEmergencyStop(ctx context.Context, eventID int64, adminID int, summary string, at time.Time) error
 }
 
@@ -55,16 +55,18 @@ func (service *SafetyService) ReviewCancellation(
 	return nil
 }
 
-func (service *SafetyService) SafetyReports(ctx context.Context) ([]domain.SafetyReport, bool, error) {
+func (service *SafetyService) SafetyReports(
+	ctx context.Context,
+	query domain.ListQuery,
+) (domain.ListPage[domain.SafetyReport], error) {
 	if service == nil || service.store == nil {
-		return nil, false, fmt.Errorf("list safety reports: %w", errStoreNotConfigured)
+		return domain.ListPage[domain.SafetyReport]{}, fmt.Errorf("list safety reports: %w", errStoreNotConfigured)
 	}
-	reports, err := service.store.SafetyReports(ctx, SafetyListLimit+1)
+	rows, err := service.store.SafetyReports(ctx, query, SafetyListLimit+1)
 	if err != nil {
-		return nil, false, fmt.Errorf("list safety reports: %w", err)
+		return domain.ListPage[domain.SafetyReport]{}, fmt.Errorf("list safety reports: %w", err)
 	}
-	items, more := trimPage(reports, SafetyListLimit)
-	return items, more, nil
+	return domain.NewListPage(rows, SafetyListLimit, domain.SafetyReport.ListCursor), nil
 }
 
 func (service *SafetyService) ReviewSafetyReport(
@@ -90,16 +92,18 @@ func (service *SafetyService) ReviewSafetyReport(
 	return nil
 }
 
-func (service *SafetyService) EmergencyStops(ctx context.Context) ([]domain.EmergencyStop, bool, error) {
+func (service *SafetyService) EmergencyStops(
+	ctx context.Context,
+	query domain.ListQuery,
+) (domain.ListPage[domain.EmergencyStop], error) {
 	if service == nil || service.store == nil {
-		return nil, false, fmt.Errorf("list emergency stops: %w", errStoreNotConfigured)
+		return domain.ListPage[domain.EmergencyStop]{}, fmt.Errorf("list emergency stops: %w", errStoreNotConfigured)
 	}
-	stops, err := service.store.EmergencyStops(ctx, SafetyListLimit+1)
+	rows, err := service.store.EmergencyStops(ctx, query, SafetyListLimit+1)
 	if err != nil {
-		return nil, false, fmt.Errorf("list emergency stops: %w", err)
+		return domain.ListPage[domain.EmergencyStop]{}, fmt.Errorf("list emergency stops: %w", err)
 	}
-	items, more := trimPage(stops, SafetyListLimit)
-	return items, more, nil
+	return domain.NewListPage(rows, SafetyListLimit, domain.EmergencyStop.ListCursor), nil
 }
 
 func (service *SafetyService) ResolveEmergencyStop(

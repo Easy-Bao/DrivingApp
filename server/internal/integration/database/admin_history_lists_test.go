@@ -143,3 +143,49 @@ INSERT INTO lost_item_reports(id,ride_id,passenger_id,driver_id,description,stat
 	expectAdminOrder(t, "all", walk(""), 4, 2, 3, 1, 5)
 	expectAdminOrder(t, "by item", walk("umbrella"), 4, 2, 5)
 }
+
+func TestAdminSafetyListsPageAndSearch(t *testing.T) {
+	ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
+	defer cancel()
+	pool := openIsolatedSchemaPool(t, ctx, "admin_safety_pages", "users", "booking_references", "bid_sessions", "rides", "ride_events", "ride_reports", "ride_safety_reviews")
+	if _, err := pool.Exec(ctx, `
+INSERT INTO users(id,name,phone,email,password_hash,role) VALUES
+(1,'Rider A','+639170000001','a@example.test','x','passenger'),(2,'Driver A','+639170000002','b@example.test','x','driver');
+INSERT INTO rides(id,passenger_id,driver_id,status,fare_amount,created_at,plate_number)
+SELECT id,1,2,'completed',1000,'2026-12-20 10:00:00+00','PLT-'||id FROM generate_series(1,6) id;
+INSERT INTO ride_reports(id,ride_id,reporter_id,reported_user_id,reporter_role,category,severity,description,status,created_at) VALUES
+(1,1,1,2,'passenger','unsafe_driving','critical','Speeding','resolved','2026-12-21 09:00:00+00'),
+(2,2,1,2,'passenger','unsafe_driving','standard','Phone in hand','submitted','2026-12-21 08:00:00+00'),
+(3,3,1,2,'passenger','harassment','critical','Shouting','under_review','2026-12-20 09:00:00+00'),
+(4,4,1,2,'passenger','route_issue','high','Long way','submitted','2026-12-21 10:00:00+00'),
+(5,5,1,2,'passenger','route_issue','critical','Wrong way','submitted','2026-12-20 09:00:00+00'),
+(6,6,1,2,'passenger','other','standard','Loud music','dismissed','2026-12-21 11:00:00+00');
+INSERT INTO ride_events(id,ride_id,actor_id,event_type,from_status,to_status,reason,request_id,created_at) VALUES
+(1,1,1,'ride.emergency_stopped','in_transit','cancelled','accident','r1','2026-12-21 09:00:00+00'),
+(2,2,1,'ride.emergency_stopped','in_transit','cancelled','accident','r2','2026-12-20 09:00:00+00'),
+(3,3,1,'ride.emergency_stopped','in_transit','cancelled','accident','r3','2026-12-20 09:00:00+00'),
+(4,4,1,'ride.cancelled','in_transit','cancelled','','r4','2026-12-21 09:00:00+00');
+INSERT INTO ride_emergency_reviews(event_id,summary,resolved_at) VALUES (1,'Safe','2026-12-21 10:00:00+00');`); err != nil {
+		t.Fatal(err)
+	}
+	reader, err := adminpostgres.NewStatsReader(pool)
+	if err != nil {
+		t.Fatal(err)
+	}
+	reports := func(search string) []int64 {
+		return walkAdminList(t, search, func(query domain.ListQuery) ([]domain.SafetyReport, error) {
+			return reader.SafetyReports(ctx, query, 2)
+		}, domain.SafetyReport.ListCursor)
+	}
+	stops := func(search string) []int64 {
+		return walkAdminList(t, search, func(query domain.ListQuery) ([]domain.EmergencyStop, error) {
+			return reader.EmergencyStops(ctx, query, 2)
+		}, domain.EmergencyStop.ListCursor)
+	}
+
+	expectAdminOrder(t, "reports", reports(""), 5, 3, 4, 2, 1, 6)
+	expectAdminOrder(t, "reports by category", reports("unsafe driving"), 2, 1)
+	expectAdminOrder(t, "reports by number", reports("RPT-4"), 4)
+	expectAdminOrder(t, "stops", stops(""), 3, 2, 1)
+	expectAdminOrder(t, "stops by plate", stops("plt-2"), 2)
+}

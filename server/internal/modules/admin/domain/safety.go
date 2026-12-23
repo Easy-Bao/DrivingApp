@@ -95,6 +95,21 @@ type SafetyReport struct {
 	ReviewerName string
 }
 
+// The rank must match the order of the safety report query: open reports first, then by severity.
+func (report SafetyReport) ListCursor() ListCursor {
+	rank := 0
+	switch report.Severity {
+	case "critical":
+		rank = 2
+	case "high":
+		rank = 1
+	}
+	if report.Status == "submitted" || report.Status == "under_review" {
+		rank += 3
+	}
+	return newRankedCursor(rank, report.SubmittedAt, int64(report.ID))
+}
+
 type EmergencyStop struct {
 	ID                int64
 	RideID            int
@@ -114,6 +129,15 @@ type EmergencyStop struct {
 	ResolutionSummary string
 	ResolvedAt        *time.Time
 	ResolverName      string
+}
+
+// The rank must match the order of the emergency query: unresolved stops come first.
+func (stop EmergencyStop) ListCursor() ListCursor {
+	rank := 0
+	if stop.ResolvedAt == nil {
+		rank = 1
+	}
+	return newRankedCursor(rank, stop.TriggeredAt, stop.ID)
 }
 
 func (stop EmergencyStop) Critical() bool {
