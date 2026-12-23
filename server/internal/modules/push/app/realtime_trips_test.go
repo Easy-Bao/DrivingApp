@@ -197,10 +197,12 @@ func TestStatusEventsWithoutTransitionAreQuiet(t *testing.T) {
 func TestCancellationNotifiesTheOtherSide(t *testing.T) {
 	cases := map[string]struct {
 		cancelledBy any
+		reason      string
 		want        map[int]string
 	}{
-		"by passenger": {cancelledBy: 3, want: map[int]string{12: "Trip cancelled|The passenger cancelled."}},
-		"by driver":    {cancelledBy: 12, want: map[int]string{3: "Trip cancelled|Your driver cancelled. Book another ride."}},
+		"passenger no-show": {cancelledBy: 12, reason: "passenger_no_show", want: map[int]string{3: "Trip cancelled|You were not at the pickup."}},
+		"by passenger":      {cancelledBy: 3, want: map[int]string{12: "Trip cancelled|The passenger cancelled."}},
+		"by driver":         {cancelledBy: 12, want: map[int]string{3: "Trip cancelled|Your driver cancelled. Book another ride."}},
 		"by system": {cancelledBy: nil, want: map[int]string{
 			3:  "Trip cancelled|Your trip was cancelled.",
 			12: "Trip cancelled|This trip was cancelled.",
@@ -211,6 +213,7 @@ func TestCancellationNotifiesTheOtherSide(t *testing.T) {
 			notifications, notifier, _ := newRealtimeTest()
 			ride := baseRide("cancelled")
 			ride["cancelled_by"] = input.cancelledBy
+			ride["cancellation_reason"] = input.reason
 			notifications.Handle(mustEnvelope(t, event.RideStatusChanged, rideScope(), map[string]any{
 				"ride": ride, "previous_status": "accepted",
 			}))

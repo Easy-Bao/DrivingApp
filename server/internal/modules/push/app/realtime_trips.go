@@ -14,6 +14,8 @@ const (
 	_offerTTL      = time.Minute
 	_rideUpdateTTL = 10 * time.Minute
 	_rideResultTTL = time.Hour
+
+	_passengerNoShow = "passenger_no_show"
 )
 
 type offerPayload struct {
@@ -40,6 +42,8 @@ type ridePayload struct {
 	VehicleType string `json:"vehicle_type"`
 	PlateNumber string `json:"plate_number"`
 	CancelledBy *int   `json:"cancelled_by"`
+
+	CancellationReason string `json:"cancellation_reason"`
 }
 
 type rideEnvelope struct {
@@ -162,6 +166,9 @@ func (notifications *RealtimeNotifications) rideCancelled(ride *ridePayload) {
 		body := "Your trip was cancelled."
 		if cancelledBy == driverID && driverID > 0 {
 			body = "Your driver cancelled. Book another ride."
+			if ride.CancellationReason == _passengerNoShow {
+				body = "You were not at the pickup."
+			}
 		}
 		notifications.notifier.Notify(rideMessage(ride, "Trip cancelled", body, _rideResultTTL), ride.PassengerID)
 	}

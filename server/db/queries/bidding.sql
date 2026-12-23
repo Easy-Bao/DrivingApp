@@ -11,7 +11,13 @@ WITH expired AS (
     WHERE passenger_id = $1
       AND status = 'open'
       AND expires_at <= $2
-    RETURNING id, passenger_id, booking_reference, target_driver_id
+    RETURNING id, passenger_id, target_driver_id,
+        EXISTS (
+            SELECT 1
+            FROM bid_offers
+            WHERE bid_offers.session_id = bid_sessions.id
+              AND bid_offers.status = 'pending'
+        ) AS had_offers
 ), rejected_offers AS (
     UPDATE bid_offers
     SET status = 'rejected'
@@ -23,12 +29,13 @@ SELECT
     passenger_id,
     'ride',
     CASE
-        WHEN target_driver_id IS NOT NULL THEN 'Driver timed out'
+        WHEN target_driver_id IS NOT NULL AND NOT had_offers THEN 'Driver timed out'
         ELSE 'Ride request timed out'
     END,
     CASE
-        WHEN target_driver_id IS NOT NULL THEN 'The driver did not respond to booking ' || booking_reference || '.'
-        ELSE 'No driver accepted booking ' || booking_reference || '.'
+        WHEN had_offers THEN 'You did not accept an offer in time.'
+        WHEN target_driver_id IS NOT NULL THEN 'The driver did not respond.'
+        ELSE 'No driver accepted your request.'
     END
 FROM expired;
 
@@ -45,8 +52,13 @@ WITH targets AS (
     UPDATE bid_sessions
     SET status = 'expired'
     WHERE bid_sessions.id IN (SELECT targets.id FROM targets)
-    RETURNING bid_sessions.id, bid_sessions.passenger_id,
-        bid_sessions.booking_reference, bid_sessions.target_driver_id
+    RETURNING bid_sessions.id, bid_sessions.passenger_id, bid_sessions.target_driver_id,
+        EXISTS (
+            SELECT 1
+            FROM bid_offers AS pending
+            WHERE pending.session_id = bid_sessions.id
+              AND pending.status = 'pending'
+        ) AS had_offers
 ), rejected_offers AS (
     UPDATE bid_offers
     SET status = 'rejected'
@@ -59,12 +71,13 @@ WITH targets AS (
         expired.passenger_id,
         'ride',
         CASE
-            WHEN expired.target_driver_id IS NOT NULL THEN 'Driver timed out'
+            WHEN expired.target_driver_id IS NOT NULL AND NOT expired.had_offers THEN 'Driver timed out'
             ELSE 'Ride request timed out'
         END,
         CASE
-            WHEN expired.target_driver_id IS NOT NULL THEN 'The driver did not respond to booking ' || expired.booking_reference || '.'
-            ELSE 'No driver accepted booking ' || expired.booking_reference || '.'
+            WHEN expired.had_offers THEN 'You did not accept an offer in time.'
+            WHEN expired.target_driver_id IS NOT NULL THEN 'The driver did not respond.'
+            ELSE 'No driver accepted your request.'
         END
     FROM expired
 )

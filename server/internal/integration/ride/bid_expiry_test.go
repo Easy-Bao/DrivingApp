@@ -47,7 +47,7 @@ SET expires_at = CASE WHEN id = $1 THEN $2::timestamptz ELSE $3::timestamptz END
 		t.Fatalf("first expiry batch returned %v: %v", rows, err)
 	}
 	assertRowCount(t, ctx, fixture.pool, "SELECT count(*) FROM bid_offers WHERE status = 'rejected' AND id = $1", offerID, 1)
-	assertRowCount(t, ctx, fixture.pool, "SELECT count(*) FROM notifications WHERE user_id = $1", 102, 1)
+	assertRowCount(t, ctx, fixture.pool, "SELECT count(*) FROM notifications WHERE body = 'You did not accept an offer in time.' AND user_id = $1", 102, 1)
 	if err := locked.Rollback(ctx); err != nil {
 		t.Fatal(err)
 	}
@@ -59,4 +59,5 @@ SET expires_at = CASE WHEN id = $1 THEN $2::timestamptz ELSE $3::timestamptz END
 	}
 	assertRowCount(t, ctx, fixture.pool, "SELECT count(DISTINCT user_id) FROM notifications WHERE user_id = ANY($1::int[])", []int32{101, 102, 103}, 3)
 	assertRowCount(t, ctx, fixture.pool, "SELECT count(*) FROM notifications WHERE user_id = ANY($1::int[])", []int32{101, 102, 103, 104, 105}, 3)
+	assertRowCount(t, ctx, fixture.pool, "SELECT count(*) FROM notifications WHERE body = 'No driver accepted your request.' AND user_id = ANY($1::int[])", []int32{101, 103}, 2)
 }
