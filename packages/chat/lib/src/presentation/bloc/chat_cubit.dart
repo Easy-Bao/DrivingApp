@@ -617,6 +617,7 @@ class ChatCubit({
           : message;
       final seen =
           !message.isFromPeer &&
+          !_isLocal(message) &&
           ((previous?.deliveryStatus == ChatMessageDeliveryStatus.seen) ||
               (peerReadThrough != null &&
                   !message.createdAt.isAfter(peerReadThrough)));

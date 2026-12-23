@@ -164,6 +164,7 @@ void main() {
 
   test('retries a failed outgoing message in place', () async {
     final repository = MockChatRepository();
+    final events = StreamController<Result<ChatEvent, DomainFailure>>();
     var attempts = 0;
     when(() => repository.connectionStateStream)
         .thenAnswer((_) => const Stream<ChatConnectionState>.empty());
@@ -174,8 +175,7 @@ void main() {
         token: any(named: 'token'),
       ),
     ).thenAnswer((_) async => const Ok(null));
-    when(() => repository.chatEventsStream)
-        .thenAnswer((_) => const Stream.empty());
+    when(() => repository.chatEventsStream).thenAnswer((_) => events.stream);
     when(() => repository.fetchMessagePage('ride-1')).thenAnswer(
       (_) async => const Ok(ChatMessagePage(messages: <ChatMessage>[])),
     );
@@ -208,6 +208,15 @@ void main() {
     );
     expect(cubit.state.errorMessage, isNull);
 
+    events.add(
+      Ok(ChatMessagesRead(senderId: '8', through: DateTime.utc(2100))),
+    );
+    await Future<void>.delayed(Duration.zero);
+    expect(
+      cubit.state.messages.single.deliveryStatus,
+      ChatMessageDeliveryStatus.failed,
+    );
+
     expect(await cubit.retryMessage(cubit.state.messages.single), isTrue);
     expect(
       cubit.state.messages.single.deliveryStatus,
@@ -217,6 +226,7 @@ void main() {
     expect(attempts, 2);
 
     await cubit.close();
+    await events.close();
   });
 
   test('loads previous messages when conversation has ended', () async {
