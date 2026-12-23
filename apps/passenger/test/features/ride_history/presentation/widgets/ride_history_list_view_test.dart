@@ -82,7 +82,11 @@ void main() {
       expect(find.text('Grand Terrace Homes'), findsOneWidget);
       expect(find.text('Aikido of Mountain View'), findsNothing);
       expect(find.text('Vista Slope'), findsNothing);
-      expect(find.byType(AppVehiclePicture), findsNothing);
+      expect(
+        tester.getSize(find.byType(AppVehiclePicture)),
+        const Size.square(40),
+      );
+      expect(find.byIcon(AppIcons.close), findsNothing);
       expect(find.text('₱107.36'), findsOneWidget);
 
       await tester.tap(

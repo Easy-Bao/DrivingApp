@@ -167,7 +167,7 @@ class PastRideCard extends StatelessWidget {
                       isCancelled ? AppIcons.close : AppIcons.check,
                       color: statusColor,
                       picture: isCancelled
-                          ? null
+                          ? AppVehiclePicture.cancelled(ride.vehicleType)
                           : AppVehiclePicture.of(ride.vehicleType),
                     ),
                     const SizedBox(width: AppSpacing.lg),

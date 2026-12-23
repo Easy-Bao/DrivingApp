@@ -1,5 +1,6 @@
 import 'package:design_system/design_system.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:passenger/src/features/active_ride/active_ride.dart';
 import 'package:passenger/src/features/ride_history/ride_history.dart';
 
 class const RecentRideHistoryPreview({
@@ -50,7 +51,11 @@ class const RecentRideHistoryPreview({
                 children: [
                   AppIconTile(
                     AppIcons.pin,
-                    picture: AppVehiclePicture.of(ride.vehicleType),
+                    picture:
+                        RideStatus.fromString(ride.status) ==
+                            RideStatus.cancelled
+                        ? AppVehiclePicture.cancelled(ride.vehicleType)
+                        : AppVehiclePicture.of(ride.vehicleType),
                   ),
                   const SizedBox(width: AppSpacing.lg),
                   Expanded(
