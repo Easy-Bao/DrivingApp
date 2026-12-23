@@ -239,6 +239,21 @@ void main() {
       );
     });
 
+    test('keeps a pin upright when it moves to another place', () async {
+      final annotations = _TestAnnotations();
+      final controller = AppMapController(
+        mapbox.MapboxMap(_TestMap(annotations)),
+      );
+      final manager = await MapAnnotationService.addMarker(
+        controller,
+        7.8,
+        123.4,
+        isOrigin: true,
+      );
+      await MapAnnotationService.replaceMarker(manager, 7.8, 123.3);
+      expect(annotations.point.updatedAnnotations.single.iconRotate, 0);
+    });
+
     test('draws each vehicle differently', () async {
       final [tricycle, baoBao] = await Future.wait([
         for (final type in ['Tricycle', 'Bao Bao'])

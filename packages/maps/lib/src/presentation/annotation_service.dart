@@ -187,16 +187,7 @@ class MapAnnotationService._() {
             reported: bearing,
             current: startBearing,
           )
-        : bearing ??
-              ((startLatitude - latitude).abs() < 0.000001 &&
-                      (startLongitude - longitude).abs() < 0.000001
-                  ? annotation.iconRotate ?? 0
-                  : MapMarkerMotion.bearingBetween(
-                      startLatitude: startLatitude,
-                      startLongitude: startLongitude,
-                      targetLatitude: latitude,
-                      targetLongitude: longitude,
-                    ));
+        : bearing ?? 0;
     final imageChanged =
         _markerImageKeyByManager[annotationManager] != imageKey;
     final iconSize = _iconSize(isVehicle: isVehicle);
