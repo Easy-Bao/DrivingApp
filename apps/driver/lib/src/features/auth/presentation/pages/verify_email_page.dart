@@ -130,6 +130,10 @@ class _VerifyEmailContentState extends State<_VerifyEmailContent> {
             onBack: () {
               if (!busy) _navigateBack();
             },
+            picture: const AppIllustrationPicture(
+              AppIllustration.caughtUp,
+              height: 112,
+            ),
             title: 'Check your email',
             description: hasEmail ? 'We sent a 6-digit code to $email.' : 'Go back and enter your email to request a verification code.',
             descriptionHighlight: hasEmail ? email : null,

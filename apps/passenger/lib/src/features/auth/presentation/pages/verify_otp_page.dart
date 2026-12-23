@@ -118,6 +118,10 @@ class _VerifyOtpPageContentState extends State<_VerifyOtpPageContent> {
         final canResend = state.canResend;
         return AppAuthLayout(
           onBack: () => context.popOrGoRoute(const SignInRoute()),
+          picture: const AppIllustrationPicture(
+            AppIllustration.caughtUp,
+            height: 112,
+          ),
           title: 'Check your email',
           description:
               'We sent a 6-digit verification code to ${widget.email.trim()}.',

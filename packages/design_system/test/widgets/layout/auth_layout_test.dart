@@ -85,4 +85,37 @@ void main() {
     expect(cornersOf(OutlinedButton), cornersOf(FilledButton));
     expect(cornersOf(OutlinedButton), BorderRadius.circular(AppRadius.md));
   });
+
+  testWidgets('shows the picture only when the screen has room', (
+    tester,
+  ) async {
+    const picture = ValueKey<String>('picture');
+    Future<void> show({required double height, double keyboard = 0}) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.main,
+          home: MediaQuery(
+            data: MediaQueryData(
+              size: Size(390, height),
+              viewInsets: EdgeInsets.only(bottom: keyboard),
+            ),
+            child: const AppAuthLayout(
+              title: 'Sign in',
+              description: 'Sign in to ride.',
+              picture: SizedBox(key: picture, width: 120, height: 112),
+              children: [],
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    await show(height: 844);
+    expect(find.byKey(picture), findsOneWidget);
+    await show(height: 844, keyboard: 300);
+    expect(find.byKey(picture), findsNothing);
+    await show(height: 640);
+    expect(find.byKey(picture), findsNothing);
+  });
 }

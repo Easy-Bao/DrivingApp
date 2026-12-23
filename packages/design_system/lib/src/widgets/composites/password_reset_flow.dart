@@ -7,6 +7,7 @@ import 'package:design_system/src/tokens/motion.dart';
 import 'package:design_system/src/tokens/spacing.dart';
 import 'package:design_system/src/widgets/feedback/completion_view.dart';
 import 'package:design_system/src/widgets/iconography/app_icon.dart';
+import 'package:design_system/src/widgets/iconography/illustration.dart';
 import 'package:design_system/src/widgets/inputs/verification_code_field.dart';
 import 'package:design_system/src/widgets/layout/auth_layout.dart';
 import 'package:flutter/services.dart';
@@ -299,6 +300,13 @@ class _AppPasswordResetFlowState extends State<AppPasswordResetFlow> {
       },
       child: AppAuthLayout(
         onBack: _back,
+        picture: AppIllustrationPicture(
+          _passwordStep
+              ? AppIllustration.secureSignIn
+              : AppIllustration.caughtUp,
+          key: ValueKey(_passwordStep),
+          height: 112,
+        ),
         title: _passwordStep ? 'Create new password' : 'Check your email',
         description: _passwordStep
             ? 'Choose a strong password for your account.'

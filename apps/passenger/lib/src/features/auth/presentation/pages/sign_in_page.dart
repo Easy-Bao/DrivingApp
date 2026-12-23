@@ -120,6 +120,7 @@ class _SigninPageContentState extends State<_SigninPageContent> {
         final isGoogleLoading = state is SignInLoading && state.viaGoogle;
         return AppAuthLayout(
           onBack: () => const HomeRoute().go(context),
+          picture: const AppRideScene(height: 120),
           title: 'Sign in to RideCo',
           description: 'Sign in to book and manage your rides.',
           footer: TextButton(

@@ -84,6 +84,10 @@ class _ForgotPasswordPageContentState
         final isLoading = state is ForgotPasswordLoading;
         return AppAuthLayout(
           onBack: () => context.popOrGoRoute(const SignInRoute()),
+          picture: const AppIllustrationPicture(
+            AppIllustration.secureSignIn,
+            height: 112,
+          ),
           title: 'Forgot password?',
           description: 'We’ll email you a verification code. Enter the email address linked to your account.',
           footer: FilledButton(
