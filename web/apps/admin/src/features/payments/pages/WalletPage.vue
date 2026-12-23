@@ -5,6 +5,7 @@ import {
   DataTable,
   EmptyTableRow,
   LoadErrorBanner,
+  LoadMoreFooter,
   PageHeader,
   SearchField,
   StatTile,
@@ -17,31 +18,33 @@ import {
 } from '@/shared'
 import { useDriverEarnings } from '@/features/payments'
 
-const { earnings, hasMore, loaded, loading, error, refresh } = useDriverEarnings()
-
 const searchQuery = ref('')
+
+const {
+  earnings,
+  canLoadMore,
+  loadingMore,
+  loadMoreError,
+  loadMore,
+  loaded,
+  loading,
+  error,
+  refresh,
+} = useDriverEarnings({ search: searchQuery })
 
 const wallets = computed(() =>
   [...earnings.value].sort((left, right) => right.balanceCentavos - left.balanceCentavos),
 )
 
-const filteredWallets = computed(() => {
-  const query = searchQuery.value.trim().toLowerCase()
-  if (!query) return wallets.value
-  return wallets.value.filter(
-    (wallet) =>
-      wallet.name.toLowerCase().includes(query) ||
-      wallet.id.toLowerCase().includes(query) ||
-      wallet.phone.toLowerCase().includes(query) ||
-      wallet.plateNumber.toLowerCase().includes(query),
-  )
-})
-
-const { currentPage, itemsPerPage, paginatedItems } = useDataTable(filteredWallets, {
+const { currentPage, itemsPerPage, paginatedItems } = useDataTable(wallets, {
   initialPageSize: 10,
   resetDeps: [searchQuery],
 })
 
+const balanceLabel = computed(() => {
+  if (searchQuery.value.trim()) return 'Balance in Results'
+  return canLoadMore.value ? 'Balance Shown' : 'Total Balance'
+})
 const totalBalanceCentavos = computed(() =>
   wallets.value.reduce((sum, wallet) => sum + wallet.balanceCentavos, 0),
 )
@@ -53,7 +56,7 @@ function exportCsv() {
   exportToCsv(
     'easyride-driver-wallets',
     ['Driver ID', 'Driver', 'Phone', 'Plate', 'Balance PHP', 'Last Credit'],
-    filteredWallets.value.map((wallet) => [
+    wallets.value.map((wallet) => [
       wallet.id,
       wallet.name,
       wallet.phone,
@@ -76,7 +79,7 @@ function exportCsv() {
 
     <div class="stat-grid" :aria-busy="loading && !loaded">
       <StatTile
-        label="Total Balance"
+        :label="balanceLabel"
         :value="loaded ? formatCentavos(totalBalanceCentavos) : '—'"
       />
       <StatTile
@@ -102,7 +105,7 @@ function exportCsv() {
           </RouterLink>
           <button
             type="button"
-            :disabled="filteredWallets.length === 0"
+            :disabled="wallets.length === 0"
             class="px-3 py-1.5 rounded-lg border border-neutral-300 bg-white text-neutral-700 text-xs font-medium hover:bg-neutral-50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer press"
             @click="exportCsv"
           >
@@ -181,12 +184,17 @@ function exportCsv() {
 
       <TablePagination
         v-model:current-page="currentPage"
-        :total-items="filteredWallets.length"
+        :total-items="wallets.length"
         :items-per-page="itemsPerPage"
       />
-      <p v-if="hasMore" class="px-4 pb-3 text-[11px] text-neutral-500">
-        Showing the 200 most recently active drivers.
-      </p>
+      <LoadMoreFooter
+        :can-load-more="canLoadMore"
+        :loading="loadingMore"
+        :error="loadMoreError"
+        :shown-count="earnings.length"
+        noun="drivers"
+        @load-more="loadMore()"
+      />
     </div>
   </div>
 </template>

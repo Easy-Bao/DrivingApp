@@ -48,9 +48,29 @@ LEFT JOIN LATERAL (
 ) AS totals ON true
 WHERE driver.role = 'driver'
   AND driver.account_status <> 'deleted'
-ORDER BY totals.last_trip_at DESC NULLS LAST, driver.id DESC
-LIMIT $1::int
+  AND (
+      $1::timestamptz IS NULL
+      OR (COALESCE(totals.last_trip_at, to_timestamp(1)), driver.id)
+          < ($1::timestamptz, $2::bigint)
+  )
+  AND (
+      $3::text = ''
+      OR COALESCE(NULLIF(profile.name, ''), driver.name, '') ILIKE $3::text
+      OR driver.phone ILIKE $3::text
+      OR COALESCE(profile.plate_number, '') ILIKE $3::text
+      OR driver.id = $4::bigint
+  )
+ORDER BY COALESCE(totals.last_trip_at, to_timestamp(1)) DESC, driver.id DESC
+LIMIT $5::int
 `
+
+type ListAdminDriverEarningsParams struct {
+	CursorAt pgtype.Timestamptz `db:"cursor_at"`
+	CursorID pgtype.Int8        `db:"cursor_id"`
+	Search   string             `db:"search"`
+	SearchID int64              `db:"search_id"`
+	RowLimit int32              `db:"row_limit"`
+}
 
 type ListAdminDriverEarningsRow struct {
 	ID                int32              `db:"id"`
@@ -70,8 +90,14 @@ type ListAdminDriverEarningsRow struct {
 	LastTripAt        pgtype.Timestamptz `db:"last_trip_at"`
 }
 
-func (q *Queries) ListAdminDriverEarnings(ctx context.Context, rowLimit int32) ([]ListAdminDriverEarningsRow, error) {
-	rows, err := q.db.Query(ctx, listAdminDriverEarnings, rowLimit)
+func (q *Queries) ListAdminDriverEarnings(ctx context.Context, arg ListAdminDriverEarningsParams) ([]ListAdminDriverEarningsRow, error) {
+	rows, err := q.db.Query(ctx, listAdminDriverEarnings,
+		arg.CursorAt,
+		arg.CursorID,
+		arg.Search,
+		arg.SearchID,
+		arg.RowLimit,
+	)
 	if err != nil {
 		return nil, err
 	}

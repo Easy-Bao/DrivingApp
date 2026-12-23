@@ -71,7 +71,7 @@ func (stub *stubPaymentStore) WalletLedger(_ context.Context, _ domain.ListQuery
 	return stub.ledger, nil
 }
 
-func (stub *stubPaymentStore) DriverEarnings(_ context.Context, limit int) ([]domain.DriverEarnings, error) {
+func (stub *stubPaymentStore) DriverEarnings(_ context.Context, _ domain.ListQuery, limit int) ([]domain.DriverEarnings, error) {
 	stub.gotLimit = limit
 	if stub.err != nil {
 		return nil, stub.err
@@ -96,7 +96,7 @@ func TestPaymentServiceNilGuards(t *testing.T) {
 		if _, err := service.WalletLedger(t.Context(), domain.ListQuery{}); err == nil {
 			t.Fatalf("case %d: WalletLedger() error = nil, want error", i)
 		}
-		if _, _, err := service.DriverEarnings(t.Context()); err == nil {
+		if _, err := service.DriverEarnings(t.Context(), domain.ListQuery{}); err == nil {
 			t.Fatalf("case %d: DriverEarnings() error = nil, want error", i)
 		}
 	}
@@ -225,11 +225,11 @@ func TestPaymentServiceLedgerAndEarnings(t *testing.T) {
 		t.Fatalf("WalletLedger() = (%d items, next=%q)", len(page.Items), page.NextCursor)
 	}
 
-	items, more, err := service.DriverEarnings(t.Context())
+	earningsPage, err := service.DriverEarnings(t.Context(), domain.ListQuery{})
 	if err != nil {
 		t.Fatalf("DriverEarnings() error = %v", err)
 	}
-	if len(items) != adminapp.PaymentListLimit || !more {
-		t.Fatalf("DriverEarnings() = (%d items, more=%v)", len(items), more)
+	if len(earningsPage.Items) != adminapp.PaymentListLimit || !earningsPage.HasMore() {
+		t.Fatalf("DriverEarnings() = (%d items, next=%q)", len(earningsPage.Items), earningsPage.NextCursor)
 	}
 }

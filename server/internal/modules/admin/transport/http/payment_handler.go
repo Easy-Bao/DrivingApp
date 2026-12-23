@@ -221,14 +221,17 @@ func (handler *Handler) DriverEarnings(w http.ResponseWriter, r *http.Request) {
 	if !handler.paymentsReady(w) {
 		return
 	}
-	earnings, hasMore, err := handler.payments.DriverEarnings(r.Context())
+	query, ok := listQueryFromRequest(w, r)
+	if !ok {
+		return
+	}
+	page, err := handler.payments.DriverEarnings(r.Context(), query)
 	if err != nil {
 		writePaymentError(w, err)
 		return
 	}
-	items := make([]driverEarningsResponse, 0, len(earnings))
-	for _, row := range earnings {
-		items = append(items, driverEarningsResponse{
+	writeListPage(w, page, func(row domain.DriverEarnings) driverEarningsResponse {
+		return driverEarningsResponse{
 			DriverID:          row.DriverID,
 			Name:              row.Name,
 			Phone:             row.Phone,
@@ -244,7 +247,6 @@ func (handler *Handler) DriverEarnings(w http.ResponseWriter, r *http.Request) {
 			UnconfirmedTrips:  row.UnconfirmedTrips,
 			UnconfirmedAmount: row.UnconfirmedAmount,
 			LastTripAt:        row.LastTripAt,
-		})
-	}
-	response.JSON(w, http.StatusOK, map[string]any{"items": items, "has_more": hasMore})
+		}
+	})
 }

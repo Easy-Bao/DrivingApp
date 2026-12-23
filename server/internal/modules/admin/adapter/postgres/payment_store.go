@@ -156,11 +156,22 @@ func (reader *StatsReader) WalletLedger(
 	return entries, nil
 }
 
-func (reader *StatsReader) DriverEarnings(ctx context.Context, limit int) ([]domain.DriverEarnings, error) {
+func (reader *StatsReader) DriverEarnings(
+	ctx context.Context,
+	query domain.ListQuery,
+	limit int,
+) ([]domain.DriverEarnings, error) {
 	if err := reader.validate(); err != nil {
 		return nil, err
 	}
-	rows, err := reader.queries.ListAdminDriverEarnings(ctx, clampRowLimit(limit, adminapp.PaymentListLimit+1))
+	cursorAt, cursorID := listCursorParams(query)
+	rows, err := reader.queries.ListAdminDriverEarnings(ctx, databasepostgres.ListAdminDriverEarningsParams{
+		CursorAt: cursorAt,
+		CursorID: cursorID,
+		Search:   query.SearchPattern(),
+		SearchID: query.SearchRecordID(),
+		RowLimit: clampRowLimit(limit, adminapp.PaymentListLimit+1),
+	})
 	if err != nil {
 		return nil, fmt.Errorf("read driver earnings: %w", err)
 	}

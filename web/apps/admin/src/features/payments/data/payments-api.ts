@@ -64,11 +64,6 @@ export interface DriverEarningsPayload {
   last_trip_at: string | null
 }
 
-export interface PaymentListPayload<T> {
-  items: T[]
-  has_more: boolean
-}
-
 export function fetchSettlements(
   request: ListPageRequest = {},
 ): Promise<ListPagePayload<SettlementPayload>> {
@@ -100,6 +95,10 @@ export function fetchWalletLedger(
   )
 }
 
-export function fetchDriverEarnings(): Promise<PaymentListPayload<DriverEarningsPayload>> {
-  return httpClient<PaymentListPayload<DriverEarningsPayload>>('/v1/admin/driver-earnings')
+export function fetchDriverEarnings(
+  request: ListPageRequest = {},
+): Promise<ListPagePayload<DriverEarningsPayload>> {
+  return httpClient<ListPagePayload<DriverEarningsPayload>>(
+    withListQuery('/v1/admin/driver-earnings', request),
+  )
 }

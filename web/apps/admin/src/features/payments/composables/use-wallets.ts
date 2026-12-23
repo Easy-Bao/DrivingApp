@@ -6,7 +6,7 @@ import {
 } from '@/features/payments/domain/payment-records'
 import { PAYMENTS_REFRESH_MS } from '@/features/payments/composables/use-settlements'
 import type { DriverEarningsRecord, WalletLedgerEntry } from '@/features/payments/types'
-import { pagedListState, usePagedList, useSharedLiveResource } from '@/shared'
+import { pagedListState, usePagedList } from '@/shared'
 
 export interface WalletLedgerOptions {
   search?: Ref<string>
@@ -24,20 +24,20 @@ export function useWalletLedger(options: WalletLedgerOptions = {}) {
   return { entries, ...pagedListState(list) }
 }
 
-export function useDriverEarnings() {
-  const resource = useSharedLiveResource('driver-earnings', fetchDriverEarnings, {
+export interface DriverEarningsOptions {
+  search?: Ref<string>
+}
+
+export function useDriverEarnings(options: DriverEarningsOptions = {}) {
+  const list = usePagedList(fetchDriverEarnings, {
+    sharedKey: 'driver-earnings',
+    idOf: (row) => row.driver_id,
+    search: options.search,
     intervalMs: PAYMENTS_REFRESH_MS,
     fallbackError: 'Unable to load driver earnings. Check your connection and try again.',
   })
   const earnings = computed<DriverEarningsRecord[]>(() =>
-    (resource.data.value?.items ?? []).map(toDriverEarningsRecord),
+    list.items.value.map(toDriverEarningsRecord),
   )
-  return {
-    earnings,
-    hasMore: computed(() => resource.data.value?.has_more ?? false),
-    loaded: computed(() => resource.data.value !== null),
-    loading: resource.loading,
-    error: resource.error,
-    refresh: resource.refresh,
-  }
+  return { earnings, ...pagedListState(list) }
 }

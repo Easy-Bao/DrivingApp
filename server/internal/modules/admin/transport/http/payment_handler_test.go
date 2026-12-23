@@ -45,7 +45,8 @@ func (stub *paymentStoreStub) WalletLedger(_ context.Context, query domain.ListQ
 	return []domain.WalletLedgerEntry{{ID: 1, Amount: 7200, CommissionAmount: 800, Kind: "cash_trip"}}, nil
 }
 
-func (stub *paymentStoreStub) DriverEarnings(context.Context, int) ([]domain.DriverEarnings, error) {
+func (stub *paymentStoreStub) DriverEarnings(_ context.Context, query domain.ListQuery, _ int) ([]domain.DriverEarnings, error) {
+	stub.query = query
 	return []domain.DriverEarnings{{DriverID: 3, Balance: 14596, GrossPaid: 17168, UnconfirmedTrips: 2}}, nil
 }
 

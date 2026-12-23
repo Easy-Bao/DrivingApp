@@ -84,3 +84,31 @@ INSERT INTO bid_sessions(id,passenger_id,pickup_latitude,pickup_longitude,pickup
 	expectAdminOrder(t, "by number", walk(domain.BidSessionViewAll, "BID-2"), 2)
 	expectAdminOrder(t, "percent sign", walk(domain.BidSessionViewAll, "0% m"), 4)
 }
+
+func TestAdminDriverEarningsPageAndSearch(t *testing.T) {
+	ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
+	defer cancel()
+	pool := openIsolatedSchemaPool(t, ctx, "admin_earnings", "users", "booking_references", "bid_sessions", "rides", "profiles", "ride_settlements", "driver_wallet_accounts")
+	if _, err := pool.Exec(ctx, `
+INSERT INTO users(id,name,phone,email,password_hash,role)
+SELECT id,'Driver '||id,'+63917000000'||id,'d'||id||'@example.test','x',CASE WHEN id = 9 THEN 'passenger' ELSE 'driver' END FROM generate_series(1,9) id WHERE id <= 4 OR id = 9;
+INSERT INTO rides(id,passenger_id,driver_id,status,fare_amount,created_at,completed_at) VALUES
+(1,9,1,'completed',1000,'2026-12-20 10:00:00+00','2026-12-20 10:30:00.654321+00'),
+(2,9,3,'completed',1000,'2026-12-21 10:00:00+00','2026-12-21 10:30:00+00');
+INSERT INTO ride_settlements(ride_id,gross_fare) VALUES (1,1000),(2,1000);`); err != nil {
+		t.Fatal(err)
+	}
+	reader, err := adminpostgres.NewStatsReader(pool)
+	if err != nil {
+		t.Fatal(err)
+	}
+	walk := func(search string) []int64 {
+		return walkAdminList(t, search, func(query domain.ListQuery) ([]domain.DriverEarnings, error) {
+			return reader.DriverEarnings(ctx, query, 2)
+		}, domain.DriverEarnings.ListCursor)
+	}
+
+	expectAdminOrder(t, "all", walk(""), 3, 1, 4, 2)
+	expectAdminOrder(t, "by phone", walk("0000004"), 4)
+	expectAdminOrder(t, "by number", walk("DRV-1"), 1)
+}

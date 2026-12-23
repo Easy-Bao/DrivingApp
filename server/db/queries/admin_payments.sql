@@ -144,5 +144,17 @@ LEFT JOIN LATERAL (
 ) AS totals ON true
 WHERE driver.role = 'driver'
   AND driver.account_status <> 'deleted'
-ORDER BY totals.last_trip_at DESC NULLS LAST, driver.id DESC
+  AND (
+      sqlc.narg(cursor_at)::timestamptz IS NULL
+      OR (COALESCE(totals.last_trip_at, to_timestamp(1)), driver.id)
+          < (sqlc.narg(cursor_at)::timestamptz, sqlc.narg(cursor_id)::bigint)
+  )
+  AND (
+      sqlc.arg(search)::text = ''
+      OR COALESCE(NULLIF(profile.name, ''), driver.name, '') ILIKE sqlc.arg(search)::text
+      OR driver.phone ILIKE sqlc.arg(search)::text
+      OR COALESCE(profile.plate_number, '') ILIKE sqlc.arg(search)::text
+      OR driver.id = sqlc.arg(search_id)::bigint
+  )
+ORDER BY COALESCE(totals.last_trip_at, to_timestamp(1)) DESC, driver.id DESC
 LIMIT sqlc.arg(row_limit)::int;

@@ -4,6 +4,7 @@ import type {
   SettlementPayload,
   WalletLedgerPayload,
 } from '@/features/payments'
+import { fakeListPage } from './fake-list-page'
 
 export function settlementPayload(overrides: Partial<SettlementPayload> = {}): SettlementPayload {
   return {
@@ -80,6 +81,7 @@ export function installFakePaymentsServer(
     settlements?: SettlementPayload[]
     ledger?: WalletLedgerPayload[]
     earnings?: DriverEarningsPayload[]
+    pageSize?: number
   } = {},
 ) {
   const settlements = structuredClone(initial.settlements ?? [])
@@ -128,7 +130,14 @@ export function installFakePaymentsServer(
       return json({ items, has_more: false })
     }
     if (method === 'GET' && path === '/v1/admin/driver-earnings') {
-      return json({ items: initial.earnings ?? [], has_more: false })
+      return json(
+        fakeListPage(
+          initial.earnings ?? [],
+          url.searchParams,
+          (item) => [item.name, item.phone, item.plate_number],
+          initial.pageSize,
+        ),
+      )
     }
     return json({ message: 'Offline in tests.' }, 503)
   })

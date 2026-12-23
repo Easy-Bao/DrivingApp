@@ -5,6 +5,7 @@ import {
   DataTable,
   EmptyTableRow,
   LoadErrorBanner,
+  LoadMoreFooter,
   PageHeader,
   SearchField,
   StatTile,
@@ -17,27 +18,30 @@ import {
 } from '@/shared'
 import { useDriverEarnings } from '@/features/payments'
 
-const { earnings, hasMore, loaded, loading, error, refresh } = useDriverEarnings()
-
 const searchQuery = ref('')
+
+const {
+  earnings,
+  canLoadMore,
+  loadingMore,
+  loadMoreError,
+  loadMore,
+  loaded,
+  loading,
+  error,
+  refresh,
+} = useDriverEarnings({ search: searchQuery })
+
 const activityFilter = ref<'all' | 'active' | 'unconfirmed'>('active')
 
-const filteredEarnings = computed(() => {
-  const query = searchQuery.value.trim().toLowerCase()
-  return earnings.value.filter((row) => {
-    const matchesQuery =
-      !query ||
-      row.name.toLowerCase().includes(query) ||
-      row.id.toLowerCase().includes(query) ||
-      row.phone.toLowerCase().includes(query) ||
-      row.plateNumber.toLowerCase().includes(query)
-    const matchesActivity =
+const filteredEarnings = computed(() =>
+  earnings.value.filter(
+    (row) =>
       activityFilter.value === 'all' ||
       (activityFilter.value === 'active' && row.completedTrips > 0) ||
-      (activityFilter.value === 'unconfirmed' && row.unconfirmedTrips > 0)
-    return matchesQuery && matchesActivity
-  })
-})
+      (activityFilter.value === 'unconfirmed' && row.unconfirmedTrips > 0),
+  ),
+)
 
 const hasActiveFilters = computed(
   () => searchQuery.value.trim().length > 0 || activityFilter.value !== 'all',
@@ -244,9 +248,14 @@ function exportCsv() {
         :total-items="filteredEarnings.length"
         :items-per-page="itemsPerPage"
       />
-      <p v-if="hasMore" class="px-4 pb-3 text-[11px] text-neutral-500">
-        Showing the 200 most recently active drivers.
-      </p>
+      <LoadMoreFooter
+        :can-load-more="canLoadMore"
+        :loading="loadingMore"
+        :error="loadMoreError"
+        :shown-count="earnings.length"
+        noun="drivers"
+        @load-more="loadMore()"
+      />
     </div>
   </div>
 </template>

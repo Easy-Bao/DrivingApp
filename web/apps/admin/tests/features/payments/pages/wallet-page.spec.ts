@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import WalletPage from '@/features/payments/pages/WalletPage.vue'
 import {
@@ -30,6 +30,29 @@ describe('payments/wallet page', () => {
     expect(wrapper.text()).toContain('1 / 2')
 
     await wrapper.find('input[aria-label="Search driver wallets"]').setValue('nora')
-    expect(wrapper.findAll('tbody tr')).toHaveLength(1)
+    await vi.waitFor(() => expect(wrapper.findAll('tbody tr')).toHaveLength(1))
+    expect(wrapper.text()).toContain('Balance in Results')
+  })
+
+  it('only calls the balance a total once every driver is loaded', async () => {
+    installFakePaymentsServer({
+      pageSize: 1,
+      earnings: [
+        driverEarningsPayload(),
+        driverEarningsPayload({ driver_id: 32, name: 'Nora Santos', balance: 10000 }),
+      ],
+    })
+    const wrapper = mount(WalletPage, { global: { stubs: { RouterLink: true } } })
+    await flushPromises()
+    expect(wrapper.text()).toContain('Balance Shown')
+    expect(wrapper.text()).not.toContain('Total Balance')
+
+    await wrapper
+      .findAll('button')
+      .find((button) => button.text() === 'Load more')!
+      .trigger('click')
+    await flushPromises()
+    expect(wrapper.text()).toContain('Total Balance')
+    expect(wrapper.text()).toContain('₱245.96')
   })
 })
