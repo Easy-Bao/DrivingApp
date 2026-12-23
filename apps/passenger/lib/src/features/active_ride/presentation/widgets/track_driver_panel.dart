@@ -2,6 +2,7 @@ import 'package:core_domain/core_domain.dart';
 import 'package:design_system/design_system.dart';
 import 'package:foundation/foundation.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:passenger/src/features/driver_profile/presentation/widgets/driver_avatar_button.dart';
 
 class const TrackDriverPanel({
   super.key,
@@ -20,6 +21,7 @@ class const TrackDriverPanel({
   required this.onChatDriverPressed,
   this.onCallDriverPressed,
   required this.onReportDriverPressed,
+  this.onDriverProfilePressed,
   required this.onCancelTripPressed,
   this.onEmergencyStopPressed,
 }) extends StatelessWidget {
@@ -39,6 +41,7 @@ class const TrackDriverPanel({
 
   final VoidCallback? onCallDriverPressed;
   final VoidCallback onReportDriverPressed;
+  final VoidCallback? onDriverProfilePressed;
   final VoidCallback onCancelTripPressed;
   final VoidCallback? onEmergencyStopPressed;
 
@@ -176,7 +179,9 @@ class const TrackDriverPanel({
               const SizedBox(height: AppSpacing.lg),
               Row(
                 children: [
-                  ExcludeSemantics(
+                  DriverAvatarButton(
+                    driverName: name,
+                    onPressed: onDriverProfilePressed,
                     child: CircleAvatar(
                       radius: 24,
                       backgroundColor: colors.surfaceContainerHighest,

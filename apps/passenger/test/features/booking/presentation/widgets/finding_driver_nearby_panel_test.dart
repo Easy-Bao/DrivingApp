@@ -44,6 +44,7 @@ Future<void> _pump(
   VoidCallback? onCancelPressed,
   String? acceptingOfferId,
   Driver? requestedDriver,
+  void Function(Driver? driver, BookingOffer? offer)? onViewProfile,
 }) async {
   await tester.pumpWidget(
     MaterialApp(
@@ -59,6 +60,7 @@ Future<void> _pump(
           child: FindingDriverNearbyPanel(
             availability: availability,
             requestedDriver: requestedDriver,
+            onViewProfile: onViewProfile,
             offers: offers,
             fare: 27.88,
             onRetry: () {},
@@ -347,4 +349,27 @@ void main() {
       expect(cancelTaps, 2);
     },
   );
+
+  testWidgets('the driver icon opens the profile without choosing the driver', (
+    tester,
+  ) async {
+    final viewed = <String?>[];
+    final selected = <Driver>[];
+    await _pump(
+      tester,
+      isChoosingDriver: true,
+      onSelectDriver: selected.add,
+      onViewProfile: (driver, _) => viewed.add(driver?.id),
+    );
+
+    await tester.tap(find.bySemanticsLabel('View profile of Nearby driver'));
+    await tester.pumpAndSettle();
+
+    expect(viewed, ['1']);
+    expect(selected, isEmpty);
+    expect(
+      tester.widgetList<AppIcon>(find.byType(AppIcon)).map((icon) => icon.icon),
+      isNot(contains(AppIcons.checkCircle)),
+    );
+  });
 }

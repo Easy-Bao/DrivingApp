@@ -3,8 +3,43 @@ import 'dart:async';
 import 'package:core_domain/core_domain.dart';
 import 'package:design_system/design_system.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:passenger/src/features/driver_profile/domain/entities/driver_profile_stats.dart';
 import 'package:passenger/src/features/driver_profile/domain/repositories/driver_profile_repository.dart';
 import 'package:skeletonizer/skeletonizer.dart';
+
+Future<void> showDriverProfileSheet(
+  BuildContext context, {
+  required String driverId,
+  required String driverName,
+  required String vehicleType,
+  required String plateNumber,
+  required String rating,
+  int? onboardPassengerCount,
+  required DriverProfileRepository repository,
+}) => showModalBottomSheet<void>(
+  context: context,
+  useRootNavigator: true,
+  useSafeArea: true,
+  isScrollControlled: true,
+  showDragHandle: false,
+  backgroundColor: Colors.transparent,
+  elevation: 0,
+  sheetAnimationStyle: AnimationStyle(
+    duration: AppMotion.resolveDuration(context, AppMotion.sheet),
+    reverseDuration: AppMotion.resolveDuration(context, AppMotion.routeReverse),
+    curve: AppMotion.drawer,
+    reverseCurve: AppMotion.drawerReverse,
+  ),
+  builder: (_) => DriverProfileDetailsSheet(
+    driverId: driverId,
+    driverName: driverName,
+    vehicleType: vehicleType,
+    plateNumber: plateNumber,
+    rating: rating,
+    onboardPassengerCount: onboardPassengerCount,
+    repository: repository,
+  ),
+);
 
 class DriverProfileDetailsSheet extends StatefulWidget {
   const DriverProfileDetailsSheet({
@@ -42,7 +77,7 @@ class _DriverProfileDetailsSheetState extends State<DriverProfileDetailsSheet> {
   bool _hasMore = true;
   int _currentPage = 1;
   String? _nextCursor;
-  int? _completedTripsCount;
+  DriverProfileStats? _stats;
   String? _reviewsErrorMessage;
   String? _loadMoreErrorMessage;
   List<DriverReview> _driverReviewsList = <DriverReview>[];
@@ -89,13 +124,10 @@ class _DriverProfileDetailsSheetState extends State<DriverProfileDetailsSheet> {
       page: _currentPage,
       limit: _reviewPageSize,
     );
-    int? completedTrips;
+    DriverProfileStats? stats;
     var reviews = <DriverReview>[];
     String? reviewsErrorMessage;
-    (await statsFuture).fold(
-      (_) {},
-      (stats) => completedTrips = stats.completedTrips,
-    );
+    (await statsFuture).fold((_) {}, (value) => stats = value);
     (await reviewsFuture).fold(
       (failure) {
         _hasMore = false;
@@ -110,7 +142,7 @@ class _DriverProfileDetailsSheetState extends State<DriverProfileDetailsSheet> {
 
     if (mounted) {
       setState(() {
-        _completedTripsCount = completedTrips;
+        _stats = stats;
         _driverReviewsList = reviews;
         _reviewsErrorMessage = reviewsErrorMessage;
         _loadMoreErrorMessage = null;
@@ -195,6 +227,23 @@ class _DriverProfileDetailsSheetState extends State<DriverProfileDetailsSheet> {
       widget.vehicleType.trim(),
       widget.plateNumber.trim(),
     ].where((value) => value.isNotEmpty).join(' · ');
+    final stats = _stats;
+    final standing = [
+      if (stats != null && stats.isVerified) 'Verified driver',
+      if (stats?.drivingSince case final since?) 'Since ${since.year}',
+    ].join(' · ');
+    final rating = stats != null && stats.ratingCount > 0
+        ? stats.averageRating.toStringAsFixed(1)
+        : widget.rating.trim();
+    final onboardPassengerCount = widget.onboardPassengerCount;
+    final pending = _isLoadingStats ? '…' : '—';
+    final metrics = [
+      (rating.isEmpty ? '—' : rating, 'Rating'),
+      (stats?.ratingCount.toString() ?? pending, 'Reviews'),
+      (stats?.completedTrips.toString() ?? pending, 'Rides done'),
+      if (onboardPassengerCount != null)
+        ('$onboardPassengerCount/5', 'Onboard'),
+    ];
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -259,6 +308,15 @@ class _DriverProfileDetailsSheetState extends State<DriverProfileDetailsSheet> {
                       ),
                     ),
                   ],
+                  if (standing.isNotEmpty) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      standing,
+                      style: context.textStyles.bodySmall?.tabular.copyWith(
+                        color: colors.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -270,21 +328,12 @@ class _DriverProfileDetailsSheetState extends State<DriverProfileDetailsSheet> {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceEvenly,
           children: [
-            _buildMetric(value: widget.rating, label: 'Rating'),
-            Container(width: 1, height: 36, color: hairline),
-            _buildMetric(
-              value: _isLoadingStats
-                  ? '…'
-                  : _completedTripsCount?.toString() ?? '—',
-              label: 'Trips',
-            ),
-            Container(width: 1, height: 36, color: hairline),
-            _buildMetric(
-              value: widget.onboardPassengerCount == null
-                  ? '—'
-                  : '${widget.onboardPassengerCount}/5',
-              label: 'Onboard',
-            ),
+            for (final (index, (value, label)) in metrics.indexed) ...[
+              if (index > 0) Container(width: 1, height: 36, color: hairline),
+              Flexible(
+                child: _buildMetric(value: value, label: label),
+              ),
+            ],
           ],
         ),
         const SizedBox(height: AppSpacing.md),

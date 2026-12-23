@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:passenger/src/features/booking/booking.dart';
 import 'package:passenger/src/features/booking/presentation/bloc/booking/booking_bloc.dart';
 import 'package:passenger/src/features/driver_profile/domain/repositories/driver_profile_repository.dart';
+import 'package:passenger/src/features/driver_profile/presentation/widgets/driver_avatar_button.dart';
 import 'package:passenger/src/features/driver_profile/presentation/widgets/driver_profile_details_sheet.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
@@ -368,18 +369,22 @@ class _DriverDropdownCardState()
                               Row(
                                 crossAxisAlignment: CrossAxisAlignment.center,
                                 children: [
-                                  Container(
-                                    width: 48.0,
-                                    height: 48.0,
-                                    decoration: BoxDecoration(
-                                      color: colors.surfaceContainerHighest,
-                                      shape: BoxShape.circle,
-                                    ),
-                                    alignment: Alignment.center,
-                                    child: AppIcon(
-                                      AppIcons.account,
-                                      color: colors.onSurface,
-                                      size: 24.0,
+                                  DriverAvatarButton(
+                                    driverName: widget.driver.displayName,
+                                    onPressed: widget.onViewFullProfilePressed,
+                                    child: Container(
+                                      width: 48.0,
+                                      height: 48.0,
+                                      decoration: BoxDecoration(
+                                        color: colors.surfaceContainerHighest,
+                                        shape: BoxShape.circle,
+                                      ),
+                                      alignment: Alignment.center,
+                                      child: AppIcon(
+                                        AppIcons.account,
+                                        color: colors.onSurface,
+                                        size: 24.0,
+                                      ),
                                     ),
                                   ),
                                   const SizedBox(width: AppSpacing.md),

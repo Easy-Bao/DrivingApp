@@ -5,6 +5,7 @@ import 'package:passenger/src/features/booking/domain/entities/booking_offer.dar
 import 'package:passenger/src/features/booking/domain/entities/driver.dart';
 import 'package:passenger/src/features/booking/presentation/bloc/nearby_drivers/nearby_drivers_cubit.dart';
 import 'package:passenger/src/features/booking/presentation/widgets/finding_driver_sheet.dart';
+import 'package:passenger/src/features/driver_profile/presentation/widgets/driver_avatar_button.dart';
 
 class FindingDriverNearbyPanel extends StatefulWidget {
   const FindingDriverNearbyPanel({
@@ -24,6 +25,7 @@ class FindingDriverNearbyPanel extends StatefulWidget {
     this.refreshError,
     this.notice,
     this.requestedDriver,
+    this.onViewProfile,
   });
 
   final NearbyDriversState availability;
@@ -41,6 +43,7 @@ class FindingDriverNearbyPanel extends StatefulWidget {
   final String? refreshError;
   final String? notice;
   final Driver? requestedDriver;
+  final void Function(Driver? driver, BookingOffer? offer)? onViewProfile;
 
   @override
   State<FindingDriverNearbyPanel> createState() =>
@@ -252,6 +255,7 @@ class _FindingDriverNearbyPanelState extends State<FindingDriverNearbyPanel> {
               itemBuilder: (context, index) {
                 final id = driverIds[index];
                 return _DriverRow(
+                  onViewProfile: widget.onViewProfile,
                   key: ValueKey('nearby-driver-$id'),
                   driver: drivers[id],
                   offer: readyOffers[id],
@@ -396,6 +400,7 @@ class const _DriverRow({
   required this.onChoose,
   this.onSelectDriver,
   this.isSelected = false,
+  this.onViewProfile,
 }) extends StatelessWidget {
   final Driver? driver;
   final BookingOffer? offer;
@@ -404,6 +409,7 @@ class const _DriverRow({
   final ValueChanged<BookingOffer> onChoose;
   final ValueChanged<Driver>? onSelectDriver;
   final bool isSelected;
+  final void Function(Driver? driver, BookingOffer? offer)? onViewProfile;
 
   @override
   Widget build(BuildContext context) {
@@ -435,12 +441,18 @@ class const _DriverRow({
       children: [
         Row(
           children: [
-            AppNetworkImage(
-              imageUrl: resolvedDriver?.avatarUrl,
-              width: 48,
-              height: 48,
-              borderRadius: BorderRadius.circular(24),
-              fallbackIcon: AppIcons.account,
+            DriverAvatarButton(
+              driverName: driverDisplayName,
+              onPressed: onViewProfile == null
+                  ? null
+                  : () => onViewProfile?.call(driver, offer),
+              child: AppNetworkImage(
+                imageUrl: resolvedDriver?.avatarUrl,
+                width: 48,
+                height: 48,
+                borderRadius: BorderRadius.circular(24),
+                fallbackIcon: AppIcons.account,
+              ),
             ),
             const SizedBox(width: AppSpacing.md),
             Expanded(

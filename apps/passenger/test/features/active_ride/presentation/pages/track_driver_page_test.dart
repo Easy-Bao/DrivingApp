@@ -18,6 +18,7 @@ import 'package:passenger/src/features/active_ride/presentation/bloc/track_drive
 import 'package:passenger/src/features/active_ride/presentation/bloc/track_driver_state.dart';
 import 'package:passenger/src/features/active_ride/presentation/pages/track_driver_page.dart';
 import 'package:passenger/src/features/chat/chat_routes.dart';
+import 'package:passenger/src/features/driver_profile/domain/repositories/driver_profile_repository.dart';
 import 'package:passenger/src/features/home/home_routes.dart';
 
 class _Session extends Mock implements SessionStore {}
@@ -56,6 +57,8 @@ void _holdTracking(_Session session) {
       .thenAnswer((_) => Completer<void>().future);
 }
 
+class _DriverProfiles extends Mock implements DriverProfileRepository {}
+
 void main() {
   testWidgets('starts trip tracking without waiting for the map', (
     tester,
@@ -80,6 +83,7 @@ void main() {
         home: BlocProvider.value(
           value: cubit,
           child: TrackDriverPage(
+            driverProfileRepository: _DriverProfiles(),
             ride: const RideSnapshot(
               id: 'ride-1',
               status: 'accepted',
@@ -127,6 +131,7 @@ void main() {
           home: BlocProvider.value(
             value: cubit,
             child: TrackDriverPage(
+              driverProfileRepository: _DriverProfiles(),
               ride: const RideSnapshot(
                 id: 'ride-1',
                 status: 'accepted',
@@ -208,6 +213,7 @@ void main() {
             builder: (_, _) => BlocProvider.value(
               value: cubit,
               child: TrackDriverPage(
+                driverProfileRepository: _DriverProfiles(),
                 ride: const RideSnapshot(
                   id: 'ride-1',
                   status: 'accepted',
@@ -320,6 +326,7 @@ void main() {
             builder: (_, _) => BlocProvider.value(
               value: cubit,
               child: TrackDriverPage(
+                driverProfileRepository: _DriverProfiles(),
                 ride: const RideSnapshot(
                   id: 'ride-1',
                   status: 'accepted',
