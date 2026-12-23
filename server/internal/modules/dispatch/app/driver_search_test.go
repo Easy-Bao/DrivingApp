@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"errors"
+	"maps"
 	"math"
 	"slices"
 	"testing"
@@ -14,7 +15,9 @@ import (
 type driverSearchStoreStub struct {
 	saved   []domain.DriverSearch
 	removed []int
-	ended   []domain.DriverSearch
+	running []domain.DriverSearch
+	claimed []int
+	gone    int
 }
 
 func (stub *driverSearchStoreStub) Save(_ context.Context, search domain.DriverSearch) error {
@@ -27,21 +30,27 @@ func (stub *driverSearchStoreStub) Remove(_ context.Context, passengerID int) er
 	return nil
 }
 
-func (stub *driverSearchStoreStub) TakeEnded(context.Context, time.Time, int) ([]domain.DriverSearch, error) {
-	return stub.ended, nil
+func (stub *driverSearchStoreStub) Running(context.Context, int) ([]domain.DriverSearch, error) {
+	return stub.running, nil
 }
 
-func newDriverSearchTest(store *driverSearchStoreStub, now time.Time, hasDriver func(latitude float64) (bool, error)) (*DriverSearchService, *[]int) {
-	notified := []int{}
+func (stub *driverSearchStoreStub) Claim(_ context.Context, search domain.DriverSearch) (bool, error) {
+	stub.claimed = append(stub.claimed, search.PassengerID)
+	return search.PassengerID != stub.gone, nil
+}
+
+func newDriverSearchTest(store *driverSearchStoreStub, now time.Time, hasDriver func(latitude float64) (bool, error)) (*DriverSearchService, map[int]string) {
+	notified := map[int]string{}
 	service := NewDriverSearchService(DriverSearchDependencies{
 		Store: store,
 		HasDriverNearby: func(_ context.Context, latitude, _ float64) (bool, error) {
 			return hasDriver(latitude)
 		},
-		NotifyNoDriver: func(passengerID int) { notified = append(notified, passengerID) },
+		NotifyDriverFound: func(passengerID int) { notified[passengerID] = "found" },
+		NotifyNoDriver:    func(passengerID int) { notified[passengerID] = "none" },
 	})
 	service.now = func() time.Time { return now }
-	return service, &notified
+	return service, notified
 }
 
 func TestContinuedDriverSearchEndsAfterTheSearchTime(t *testing.T) {
@@ -66,25 +75,35 @@ func TestContinuedDriverSearchEndsAfterTheSearchTime(t *testing.T) {
 	}
 }
 
-func TestEndedDriverSearchOnlyTellsPassengersWithoutADriver(t *testing.T) {
+func TestRunningDriverSearchesTellPassengersTheirResult(t *testing.T) {
+	const noDriver, driver, lookupFails = 1.0, 2.0, 3.0
 	now := time.Date(2026, 12, 23, 10, 0, 0, 0, time.UTC)
+	later := now.Add(10 * time.Second)
 	lookupErr := errors.New("lookup failed")
-	store := &driverSearchStoreStub{ended: []domain.DriverSearch{
-		{PassengerID: 1, PickupLatitude: 1, EndsAt: now},
-		{PassengerID: 2, PickupLatitude: 2, EndsAt: now},
-		{PassengerID: 3, PickupLatitude: 3, EndsAt: now},
-		{PassengerID: 4, PickupLatitude: 1, EndsAt: now.Add(-2 * time.Minute)},
-		{PassengerID: 5, PickupLatitude: 1, EndsAt: now},
+	store := &driverSearchStoreStub{gone: 7, running: []domain.DriverSearch{
+		{PassengerID: 1, PickupLatitude: noDriver, EndsAt: now},
+		{PassengerID: 2, PickupLatitude: driver, EndsAt: now},
+		{PassengerID: 3, PickupLatitude: driver, EndsAt: later},
+		{PassengerID: 4, PickupLatitude: noDriver, EndsAt: later},
+		{PassengerID: 5, PickupLatitude: lookupFails, EndsAt: now},
+		{PassengerID: 6, PickupLatitude: driver, EndsAt: now.Add(-2 * time.Minute)},
+		{PassengerID: 7, PickupLatitude: driver, EndsAt: later},
 	}}
 	service, notified := newDriverSearchTest(store, now, func(latitude float64) (bool, error) {
-		if latitude == 3 {
+		if latitude == lookupFails {
 			return false, lookupErr
 		}
-		return latitude == 2, nil
+		return latitude == driver, nil
 	})
 
-	count, err := service.FinishEnded(t.Context())
-	if !errors.Is(err, lookupErr) || count != 2 || !slices.Equal(*notified, []int{1, 5}) {
-		t.Fatalf("FinishEnded() = %d, %v; notified = %v", count, err, *notified)
+	count, err := service.CheckRunning(t.Context())
+	if !errors.Is(err, lookupErr) || count != 3 {
+		t.Fatalf("CheckRunning() = %d, %v", count, err)
+	}
+	if want := map[int]string{1: "none", 2: "found", 3: "found"}; !maps.Equal(notified, want) {
+		t.Fatalf("notified = %v, want %v", notified, want)
+	}
+	if want := []int{1, 2, 3, 6, 7}; !slices.Equal(store.claimed, want) {
+		t.Fatalf("claimed = %v, want %v", store.claimed, want)
 	}
 }

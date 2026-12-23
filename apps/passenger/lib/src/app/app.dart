@@ -14,6 +14,7 @@ import 'package:passenger/src/app/passenger_realtime_lifecycle.dart';
 import 'package:passenger/src/features/active_ride/presentation/bloc/track_driver_cubit.dart';
 import 'package:passenger/src/features/auth/auth_routes.dart';
 import 'package:passenger/src/features/auth/presentation/bloc/session/session_bloc.dart';
+import 'package:passenger/src/features/booking/booking_routes.dart';
 import 'package:passenger/src/features/booking/presentation/bloc/booking_draft/booking_draft_cubit.dart';
 import 'package:passenger/src/features/chat/chat_routes.dart';
 import 'package:passenger/src/features/home/home_routes.dart';
@@ -238,6 +239,10 @@ class _AppState extends State<App> with WidgetsBindingObserver {
     }
   }
 
+  bool get _isFindingDriverOpen =>
+      _router.routerDelegate.currentConfiguration.lastOrNull?.matchedLocation ==
+      BookingRoutes.fullFindingDriverPath;
+
   void _openPush(Map<String, String> data) {
     final state = _sessionBloc.state;
     if (!mounted || state is! AuthenticatedSession) return;
@@ -253,6 +258,8 @@ class _AppState extends State<App> with WidgetsBindingObserver {
         unawaited(_router.push<void>(route.location, extra: route.$extra));
       case 'inbox':
         _router.go(const InboxRoute().location);
+      case 'driver_found' || 'no_driver' when _isFindingDriverOpen:
+        return;
       default:
         _router.go(const HomeRoute().location);
     }

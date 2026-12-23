@@ -58,7 +58,7 @@ type Application struct {
 	pruneRefreshInterval time.Duration
 	expireBidSessions    func(context.Context) (int64, error)
 	expireBidInterval    time.Duration
-	finishDriverSearches func(context.Context) (int64, error)
+	checkDriverSearches  func(context.Context) (int64, error)
 	sweepDriverLocations func(context.Context) (int64, error)
 	sweepDriverInterval  time.Duration
 	sweepPrivateObjects  func(context.Context) (int64, error)
@@ -283,7 +283,7 @@ func New(ctx context.Context, config Config) (*Application, error) {
 		pruneRefreshInterval: _defaultPruneRefreshInterval,
 		expireBidSessions:    modules.dispatchService.ExpireElapsedSessions,
 		expireBidInterval:    _defaultSweepBidInterval,
-		finishDriverSearches: modules.finishDriverSearches,
+		checkDriverSearches:  modules.checkDriverSearches,
 		sweepDriverLocations: modules.sweepDriverLocations,
 		sweepDriverInterval:  _defaultSweepDriverInterval,
 		sweepPrivateObjects:  privateObjectStore.SweepOrphans,
@@ -378,11 +378,11 @@ func (application *Application) Run(ctx context.Context) error {
 	driverSearchesDone := startPeriodicTask(
 		monitorContext,
 		applicationLogger,
-		"finish driver searches",
+		"check driver searches",
 		_driverSearchInterval,
 		_driverSearchInterval,
 		_defaultBackgroundTimeout,
-		application.finishDriverSearches,
+		application.checkDriverSearches,
 	)
 	sweepDriversDone := startPeriodicTask(
 		monitorContext,

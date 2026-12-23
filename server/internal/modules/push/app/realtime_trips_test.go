@@ -76,6 +76,17 @@ func TestEndedDriverSearchTellsThePassenger(t *testing.T) {
 	}
 }
 
+func TestDriverSearchWithADriverNearbyTellsThePassenger(t *testing.T) {
+	notifications, notifier, _ := newRealtimeTest()
+	notifications.DriverNearby(3)
+	notifications.DriverNearby(0)
+	got := notifiedTo(notifier)
+	if len(got) != 1 || got[3] != "Driver found|Tap to book your ride." ||
+		notifier.sent[0].message.Data["type"] != "driver_found" {
+		t.Fatalf("sent = %+v", notifier.sent)
+	}
+}
+
 func TestAcceptedOfferNotifiesBothSides(t *testing.T) {
 	notifications, notifier, _ := newRealtimeTest()
 	notifications.Handle(mustEnvelope(t, event.RideMatched, rideScope(), map[string]any{

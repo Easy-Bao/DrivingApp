@@ -57,7 +57,7 @@ type applicationModules struct {
 	ridesRouter               *ridehttp.Router
 	dispatchRouter            *dispatchhttp.Router
 	dispatchService           *dispatchapplication.Service
-	finishDriverSearches      func(context.Context) (int64, error)
+	checkDriverSearches       func(context.Context) (int64, error)
 	sweepDriverLocations      func(context.Context) (int64, error)
 	reviewRouter              *reviewhttp.Router
 	pushRouter                *pushhttp.Router
@@ -355,10 +355,11 @@ func buildApplicationModules(dependencies httpRouterDependencies) applicationMod
 	}).WithLogger(applicationLogger)
 	dispatchAvailability := dispatchapplication.NewAvailabilityService(dependencies.dispatchStore)
 	driverSearches := dispatchapplication.NewDriverSearchService(dispatchapplication.DriverSearchDependencies{
-		Store:           dispatchredis.NewDriverSearchStore(redisClient),
-		HasDriverNearby: nearbyDriverLookup(trackingService, dispatchAvailability),
-		NotifyNoDriver:  realtimeNotifications.NoDriversNearby,
-		Logger:          applicationLogger,
+		Store:             dispatchredis.NewDriverSearchStore(redisClient),
+		HasDriverNearby:   nearbyDriverLookup(trackingService, dispatchAvailability),
+		NotifyDriverFound: realtimeNotifications.DriverNearby,
+		NotifyNoDriver:    realtimeNotifications.NoDriversNearby,
+		Logger:            applicationLogger,
 	})
 
 	ridesRouter := ridehttp.NewRouter(ridehttp.Dependencies{
@@ -458,7 +459,7 @@ func buildApplicationModules(dependencies httpRouterDependencies) applicationMod
 		ridesRouter:               ridesRouter,
 		dispatchRouter:            dispatchRouter,
 		dispatchService:           dispatchService,
-		finishDriverSearches:      driverSearches.FinishEnded,
+		checkDriverSearches:       driverSearches.CheckRunning,
 		sweepDriverLocations:      driverLocationStore.SweepExpired,
 		reviewRouter:              reviewRouter,
 		pushRouter:                pushRouter,

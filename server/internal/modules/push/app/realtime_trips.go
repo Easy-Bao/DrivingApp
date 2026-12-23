@@ -93,17 +93,25 @@ func (notifications *RealtimeNotifications) offerUpdate(envelope event.Envelope)
 	}
 }
 
+func (notifications *RealtimeNotifications) DriverNearby(passengerID int) {
+	notifications.driverSearchResult(passengerID, "Driver found", "Tap to book your ride.", "driver_found", _offerTTL)
+}
+
 func (notifications *RealtimeNotifications) NoDriversNearby(passengerID int) {
+	notifications.driverSearchResult(passengerID, "No drivers nearby", "Try again in a moment.", "no_driver", _rideUpdateTTL)
+}
+
+func (notifications *RealtimeNotifications) driverSearchResult(passengerID int, title, body, messageType string, ttl time.Duration) {
 	if notifications == nil || notifications.notifier == nil || passengerID <= 0 {
 		return
 	}
 	notifications.notifier.Notify(domain.Message{
-		Title:   "No drivers nearby",
-		Body:    "Try again in a moment.",
+		Title:   title,
+		Body:    body,
 		Channel: domain.ChannelRides,
 		Tag:     "driver-search",
-		TTL:     _rideUpdateTTL,
-		Data:    map[string]string{"type": "no_driver"},
+		TTL:     ttl,
+		Data:    map[string]string{"type": messageType},
 	}, passengerID)
 }
 

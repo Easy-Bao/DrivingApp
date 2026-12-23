@@ -18,21 +18,14 @@ const (
 	_driverSearchDetailsKey = "dispatch:driver_searches:details"
 )
 
-var _takeEndedDriverSearchesScript = redisclient.NewScript(`
-local members = redis.call('ZRANGEBYSCORE', KEYS[1], '-inf', ARGV[1], 'LIMIT', 0, ARGV[2])
-if #members == 0 then
-	return {}
+var _claimDriverSearchScript = redisclient.NewScript(`
+local endsAt = redis.call('ZSCORE', KEYS[1], ARGV[1])
+if not endsAt or tonumber(endsAt) ~= tonumber(ARGV[2]) then
+	return 0
 end
-local details = redis.call('HMGET', KEYS[2], unpack(members))
-redis.call('ZREM', KEYS[1], unpack(members))
-redis.call('HDEL', KEYS[2], unpack(members))
-local found = {}
-for _, detail in ipairs(details) do
-	if detail then
-		table.insert(found, detail)
-	end
-end
-return found
+redis.call('ZREM', KEYS[1], ARGV[1])
+redis.call('HDEL', KEYS[2], ARGV[1])
+return 1
 `)
 
 var _ app.DriverSearchStore = (*DriverSearchStore)(nil)
@@ -93,27 +86,30 @@ func (store *DriverSearchStore) Remove(ctx context.Context, passengerID int) err
 	return nil
 }
 
-// TakeEnded removes the searches it returns, so each one is finished by a
-// single server.
-func (store *DriverSearchStore) TakeEnded(ctx context.Context, now time.Time, limit int) ([]domain.DriverSearch, error) {
+func (store *DriverSearchStore) Running(ctx context.Context, limit int) ([]domain.DriverSearch, error) {
 	if err := store.validate(); err != nil {
 		return nil, err
 	}
 	if limit <= 0 {
 		return nil, errors.New("driver search limit is invalid")
 	}
-	details, err := _takeEndedDriverSearchesScript.Run(
-		ctx,
-		store.client,
-		[]string{_driverSearchEndsKey, _driverSearchDetailsKey},
-		now.UnixMilli(),
-		limit,
-	).StringSlice()
+	members, err := store.client.ZRange(ctx, _driverSearchEndsKey, 0, int64(limit-1)).Result()
 	if err != nil {
-		return nil, fmt.Errorf("take ended driver searches: %w", err)
+		return nil, fmt.Errorf("list running driver searches: %w", err)
+	}
+	if len(members) == 0 {
+		return nil, nil
+	}
+	details, err := store.client.HMGet(ctx, _driverSearchDetailsKey, members...).Result()
+	if err != nil {
+		return nil, fmt.Errorf("read running driver searches: %w", err)
 	}
 	searches := make([]domain.DriverSearch, 0, len(details))
-	for _, detail := range details {
+	for _, value := range details {
+		detail, ok := value.(string)
+		if !ok {
+			continue
+		}
 		var record driverSearchRecord
 		if json.Unmarshal([]byte(detail), &record) != nil || record.PassengerID <= 0 {
 			continue
@@ -121,4 +117,21 @@ func (store *DriverSearchStore) TakeEnded(ctx context.Context, now time.Time, li
 		searches = append(searches, domain.DriverSearch(record))
 	}
 	return searches, nil
+}
+
+func (store *DriverSearchStore) Claim(ctx context.Context, search domain.DriverSearch) (bool, error) {
+	if err := store.validate(); err != nil {
+		return false, err
+	}
+	claimed, err := _claimDriverSearchScript.Run(
+		ctx,
+		store.client,
+		[]string{_driverSearchEndsKey, _driverSearchDetailsKey},
+		strconv.Itoa(search.PassengerID),
+		search.EndsAt.UnixMilli(),
+	).Bool()
+	if err != nil {
+		return false, fmt.Errorf("claim driver search: %w", err)
+	}
+	return claimed, nil
 }

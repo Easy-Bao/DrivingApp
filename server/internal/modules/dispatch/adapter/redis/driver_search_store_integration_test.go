@@ -6,6 +6,7 @@ import (
 	"context"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"testing"
 	"time"
 
@@ -13,7 +14,7 @@ import (
 	redisclient "github.com/redis/go-redis/v9"
 )
 
-func TestDriverSearchIsTakenOnceWhenItEnds(t *testing.T) {
+func TestRunningDriverSearchIsClaimedOnce(t *testing.T) {
 	binary, err := exec.LookPath("redis-server")
 	if err != nil {
 		t.Skip("redis-server is required")
@@ -37,13 +38,11 @@ func TestDriverSearchIsTakenOnceWhenItEnds(t *testing.T) {
 
 	store := NewDriverSearchStore(client)
 	now := time.Date(2026, 12, 23, 10, 0, 0, 0, time.UTC)
-	ended := domain.DriverSearch{PassengerID: 3, PickupLatitude: 7.8, PickupLongitude: 123.4, EndsAt: now}
-	for _, search := range []domain.DriverSearch{
-		{PassengerID: 3, PickupLatitude: 1, PickupLongitude: 1, EndsAt: now.Add(-time.Second)},
-		ended,
-		{PassengerID: 4, EndsAt: now.Add(time.Second)},
-		{PassengerID: 5, EndsAt: now},
-	} {
+	replaced := domain.DriverSearch{PassengerID: 3, PickupLatitude: 1, PickupLongitude: 1, EndsAt: now.Add(-time.Second)}
+	first := domain.DriverSearch{PassengerID: 3, PickupLatitude: 7.8, PickupLongitude: 123.4, EndsAt: now}
+	second := domain.DriverSearch{PassengerID: 4, EndsAt: now.Add(time.Second)}
+	stopped := domain.DriverSearch{PassengerID: 5, EndsAt: now}
+	for _, search := range []domain.DriverSearch{replaced, second, first, stopped} {
 		if err := store.Save(ctx, search); err != nil {
 			t.Fatal(err)
 		}
@@ -52,12 +51,20 @@ func TestDriverSearchIsTakenOnceWhenItEnds(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	taken, err := store.TakeEnded(ctx, now, 10)
-	if err != nil || len(taken) != 1 || taken[0] != ended {
-		t.Fatalf("TakeEnded() = %+v, %v; want the latest search of passenger 3", taken, err)
+	running, err := store.Running(ctx, 10)
+	if err != nil || !slices.Equal(running, []domain.DriverSearch{first, second}) {
+		t.Fatalf("Running() = %+v, %v; want the latest search of each passenger", running, err)
 	}
-	if again, err := store.TakeEnded(ctx, now, 10); err != nil || len(again) != 0 {
-		t.Fatalf("second TakeEnded() = %+v, %v", again, err)
+	for _, claim := range []struct {
+		search domain.DriverSearch
+		want   bool
+	}{{replaced, false}, {stopped, false}, {first, true}, {first, false}} {
+		if claimed, err := store.Claim(ctx, claim.search); err != nil || claimed != claim.want {
+			t.Fatalf("Claim(%+v) = %v, %v; want %v", claim.search, claimed, err, claim.want)
+		}
+	}
+	if left, err := store.Running(ctx, 10); err != nil || !slices.Equal(left, []domain.DriverSearch{second}) {
+		t.Fatalf("Running() after claims = %+v, %v", left, err)
 	}
 	if left := client.HLen(ctx, _driverSearchDetailsKey).Val(); left != 1 {
 		t.Fatalf("details left = %d, want only the running search", left)

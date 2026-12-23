@@ -6,7 +6,6 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
-	"time"
 
 	dispatchapp "github.com/Easy-Bao/DrivingApp/server/internal/modules/dispatch/app"
 	"github.com/Easy-Bao/DrivingApp/server/internal/modules/dispatch/domain"
@@ -29,8 +28,12 @@ func (stub *driverSearchStoreStub) Remove(_ context.Context, passengerID int) er
 	return nil
 }
 
-func (stub *driverSearchStoreStub) TakeEnded(context.Context, time.Time, int) ([]domain.DriverSearch, error) {
+func (stub *driverSearchStoreStub) Running(context.Context, int) ([]domain.DriverSearch, error) {
 	return nil, nil
+}
+
+func (stub *driverSearchStoreStub) Claim(context.Context, domain.DriverSearch) (bool, error) {
+	return false, nil
 }
 
 func TestDriverSearchBelongsToTheSignedInPassenger(t *testing.T) {
@@ -39,9 +42,10 @@ func TestDriverSearchBelongsToTheSignedInPassenger(t *testing.T) {
 	mux := chi.NewRouter()
 	NewRouter(Dependencies{
 		DriverSearches: dispatchapp.NewDriverSearchService(dispatchapp.DriverSearchDependencies{
-			Store:           store,
-			HasDriverNearby: func(context.Context, float64, float64) (bool, error) { return false, nil },
-			NotifyNoDriver:  func(int) {},
+			Store:             store,
+			HasDriverNearby:   func(context.Context, float64, float64) (bool, error) { return false, nil },
+			NotifyDriverFound: func(int) {},
+			NotifyNoDriver:    func(int) {},
 		}),
 		Verifier: verifier,
 	}).RegisterRoutes(mux)
