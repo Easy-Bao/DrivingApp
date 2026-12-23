@@ -19,7 +19,7 @@ class EarningsCubit extends Cubit<EarningsState> {
     try {
       final driverId = await sessionService.readDriverId() ?? '';
       if (driverId.trim().isEmpty) {
-        _emitFailure('Your driver session is unavailable.');
+        _emitFailure('Sign in again to continue.');
         return;
       }
 

@@ -267,7 +267,7 @@ void main() {
       expect(
         result,
         const Err<DashboardStats, Failure>(
-          AuthFailure('Driver session is unavailable. Please sign in again.'),
+          AuthFailure('Your session has expired. Sign in again.'),
         ),
       );
       verifyNever(() => _performanceRepository.fetchStats(any()));
@@ -668,7 +668,7 @@ void main() {
         expect(failure, isA<ValidationFailure>());
         expect(
           failure.message,
-          'The online status request was invalid. Please try again.',
+          'Unable to change your online status. Try again.',
         );
       }, (_) => fail('Expected availability update to fail.'));
       verify(() => _rideRepository.clearDriverLocation()).called(1);

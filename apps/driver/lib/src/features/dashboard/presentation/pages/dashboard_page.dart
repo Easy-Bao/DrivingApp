@@ -552,11 +552,11 @@ class _DashboardPageState extends State<DashboardPage>
       final (title, message) = switch (terminal.status) {
         'not_found' => (
           'Trip unavailable',
-          'This trip is no longer available. You have been returned to the dispatch queue.',
+          'This trip is no longer available.',
         ),
         _ => (
           'Trip cancelled',
-          'This trip was cancelled. Return to dispatch to view your other bookings and ride requests.',
+          'This trip was cancelled. Your other trips and requests are still here.',
         ),
       };
       await showDialog<void>(

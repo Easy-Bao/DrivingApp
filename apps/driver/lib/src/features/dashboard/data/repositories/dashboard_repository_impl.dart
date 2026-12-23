@@ -59,15 +59,12 @@ final class DashboardRepositoryImpl implements DashboardRepository {
     final ServerException exception => _mapServerFailure(exception),
     final DataParsingException exception => FailureMapper.fromException(
       exception,
-      validationMessage:
-          'Driver availability data is invalid. Please try again.',
+      validationMessage: 'Unable to change your online status. Try again.',
     ),
     CacheException() => const AuthFailure(
-      'Driver session is unavailable. Please sign in again.',
+      'Your session has expired. Sign in again.',
     ),
-    _ => const ServerFailure(
-      'Unable to update your driver availability. Please try again.',
-    ),
+    _ => const ServerFailure('Unable to change your online status. Try again.'),
   };
 
   Failure _mapDioFailure(DioException error) {
@@ -78,38 +75,36 @@ final class DashboardRepositoryImpl implements DashboardRepository {
     }
     if (statusCode == null && _isTimeout(error.type)) {
       return const ServerFailure.withStatusCode(
-        'Driver availability request timed out.',
+        'This is taking too long. Try again.',
         504,
       );
     }
 
     return switch (statusCode) {
-      401 => const AuthFailure(
-        'Session expired or unauthorized. Please sign in again.',
-      ),
+      401 => const AuthFailure('Your session has expired. Sign in again.'),
       402 => const InsufficientCreditsFailure(),
       403 => const ServerFailure.withStatusCode(
-        'Driver availability access is restricted.',
+        'This is not available for your account.',
         403,
       ),
       409 => const BusinessRuleFailure(
         'Finish your active ride before going offline.',
       ),
       400 || 422 => ValidationFailure(
-        _safeAvailabilityMessage(error.response?.data) ??
-            'The online status request was invalid. Please try again.',
+        _needsDriverProfile(error.response?.data)
+            ? 'Your account is not set up as a driver.'
+            : 'Unable to change your online status. Try again.',
       ),
       404 => const ServerFailure.withStatusCode(
-        'Driver availability endpoint was not found. Check that the API services are running.',
+        'Unable to change your online status. Try again.',
         404,
       ),
       null => FailureMapper.fromException(
         error,
-        serverMessage:
-            'Unable to update your driver availability. Please try again.',
+        serverMessage: 'Unable to change your online status. Try again.',
       ),
       final statusCode => ServerFailure.withStatusCode(
-        'Unable to update your driver availability. Please try again.',
+        'Unable to change your online status. Try again.',
         statusCode,
       ),
     };
@@ -117,21 +112,18 @@ final class DashboardRepositoryImpl implements DashboardRepository {
 
   Failure _mapServerFailure(ServerException error) =>
       switch (error.statusCode) {
-        401 => const AuthFailure(
-          'Session expired or unauthorized. Please sign in again.',
-        ),
+        401 => const AuthFailure('Your session has expired. Sign in again.'),
         402 => const InsufficientCreditsFailure(),
         403 => const ServerFailure.withStatusCode(
-          'Driver availability access is restricted.',
+          'This is not available for your account.',
           403,
         ),
         400 || 422 => const ValidationFailure(
-          'Unable to update your driver availability. Please try again.',
+          'Unable to change your online status. Try again.',
         ),
         _ => FailureMapper.fromException(
           error,
-          serverMessage:
-              'Unable to update your driver availability. Please try again.',
+          serverMessage: 'Unable to change your online status. Try again.',
         ),
       };
 
@@ -147,18 +139,11 @@ final class DashboardRepositoryImpl implements DashboardRepository {
     _ => null,
   };
 
-  String? _safeAvailabilityMessage(Object? responseData) {
-    if (responseData is! Map) return null;
-    final rawMessage = responseData['error'] ?? responseData['message'];
-    if (rawMessage is! String) return null;
-
-    return switch (rawMessage.trim().toLowerCase()) {
-      'is_online is required' || 'invalid online status' =>
-        'The online status request was invalid. Please try again.',
-      'driver profile required' =>
-        'Your account is not configured as a driver.',
-      _ => null,
-    };
+  bool _needsDriverProfile(Object? responseData) {
+    if (responseData is! Map) return false;
+    final reason = responseData['error'] ?? responseData['message'];
+    return reason is String &&
+        reason.trim().toLowerCase() == 'driver profile required';
   }
 
   Future<String> _getDriverId() async {
@@ -320,9 +305,7 @@ final class DashboardRepositoryImpl implements DashboardRepository {
       return Err(_mapExceptionToFailure(error));
     }
     if (driverId.isEmpty) {
-      return const Err(
-        AuthFailure('Driver session is unavailable. Please sign in again.'),
-      );
+      return const Err(AuthFailure('Your session has expired. Sign in again.'));
     }
 
     if (!isOnline) {
@@ -375,7 +358,7 @@ final class DashboardRepositoryImpl implements DashboardRepository {
       final driverId = await _getDriverId();
       if (driverId.isEmpty) {
         return const Err(
-          AuthFailure('Driver session is unavailable. Please sign in again.'),
+          AuthFailure('Your session has expired. Sign in again.'),
         );
       }
       return (await _performanceRepository.fetchStats(driverId)).map(
@@ -400,7 +383,7 @@ final class DashboardRepositoryImpl implements DashboardRepository {
       final driverId = await _getDriverId();
       if (driverId.isEmpty) {
         return const Err(
-          AuthFailure('Driver session is unavailable. Please sign in again.'),
+          AuthFailure('Your session has expired. Sign in again.'),
         );
       }
       final (tripResult, offers) = await (
@@ -490,7 +473,7 @@ final class DashboardRepositoryImpl implements DashboardRepository {
         ),
         _ => FailureMapper.fromException(
           error,
-          serverMessage: 'Unable to submit your ride offer. Please try again.',
+          serverMessage: 'Unable to send your offer. Try again.',
           validationMessage: 'Check the ride offer and try again.',
         ),
       });
@@ -511,7 +494,7 @@ final class DashboardRepositoryImpl implements DashboardRepository {
       return Err(
         FailureMapper.fromException(
           error,
-          serverMessage: 'Unable to withdraw your offer. Please try again.',
+          serverMessage: 'Unable to withdraw your offer. Try again.',
         ),
       );
     }
@@ -531,8 +514,7 @@ final class DashboardRepositoryImpl implements DashboardRepository {
       return Err(
         FailureMapper.fromException(
           error,
-          serverMessage:
-              'Unable to decline this ride request. Please try again.',
+          serverMessage: 'Unable to decline this request. Try again.',
         ),
       );
     }

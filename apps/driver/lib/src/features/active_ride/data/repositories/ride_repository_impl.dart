@@ -321,7 +321,9 @@ final class RideRepositoryImpl({
         );
         return sent
             ? const Ok(null)
-            : const Err(NetworkFailure('Your location was not accepted.'));
+            : const Err(
+                NetworkFailure('Unable to share your location. Try again.'),
+              );
       }
       await spool.enqueue(
         LocationPoint(
@@ -372,7 +374,9 @@ final class RideRepositoryImpl({
       final removed = await _telemetryDataSource.removeLocation();
       return removed
           ? const Ok(null)
-          : const Err(ServerFailure('Your location was not removed.'));
+          : const Err(
+              ServerFailure('Unable to stop sharing your location. Try again.'),
+            );
     } catch (error) {
       return Err(_mapFailure(error, operation: _RideOperation.removeLocation));
     }
@@ -429,7 +433,7 @@ Failure _mapFailure(Object error, {required _RideOperation operation}) {
       return const RideNotFoundFailure();
     }
     if (statusCode == 401) {
-      return const AuthFailure('Your driver session has ended. Sign in again.');
+      return const AuthFailure('Your session has expired. Sign in again.');
     }
     if (operation == _RideOperation.acceptRide && statusCode == 402) {
       return const InsufficientCreditsFailure();
@@ -440,7 +444,7 @@ Failure _mapFailure(Object error, {required _RideOperation operation}) {
       );
     }
     if (statusCode == 403) {
-      return const AuthFailure('Your driver session has ended. Sign in again.');
+      return const AuthFailure('Your session has expired. Sign in again.');
     }
     if (operation == _RideOperation.completeTrip && statusCode == 409) {
       return const TripEndedFailure();
@@ -478,7 +482,7 @@ Failure _mapFailure(Object error, {required _RideOperation operation}) {
           error.type == DioExceptionType.sendTimeout ||
           error.type == DioExceptionType.receiveTimeout) {
         return const ServerFailure.withStatusCode(
-          'The ride request timed out.',
+          'This is taking too long. Try again.',
           504,
         );
       }

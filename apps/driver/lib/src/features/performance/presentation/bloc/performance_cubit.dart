@@ -20,7 +20,7 @@ class PerformanceCubit({
     try {
       final driverId = await _sessionService.readDriverId() ?? '';
       if (driverId.trim().isEmpty) {
-        _emitFailure('Your driver session is unavailable.');
+        _emitFailure('Sign in again to continue.');
         return;
       }
 

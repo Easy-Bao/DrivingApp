@@ -119,7 +119,7 @@ class const PerformancePage({super.key, this.onBack, this.onRefresh})
                   else
                     const AppEmptyView(
                       illustration: AppIllustration.ratings,
-                      title: 'No performance data yet',
+                      title: 'No performance to show yet',
                       message: 'Finish trips to see your rating and completion here.',
                     ),
                 ],

@@ -72,7 +72,7 @@ class TripHistoryCubit({
       final driverId = await _sessionService.readDriverId() ?? '';
       if (isClosed || generation != _generation) return;
       if (driverId.trim().isEmpty) {
-        _emitInitialFailure('Your driver session is unavailable.');
+        _emitInitialFailure('Sign in again to continue.');
         return;
       }
 

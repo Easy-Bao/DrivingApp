@@ -87,7 +87,7 @@ final class ProfileRepositoryImpl({
     if ((nameChanged && normalizedName.isEmpty) ||
         (vehicleChanged &&
             (normalizedVehicleType.isEmpty || normalizedPlateNumber.isEmpty))) {
-      return const Err(ValidationFailure('Please verify your driver details.'));
+      return const Err(ValidationFailure('Check your details and try again.'));
     }
     if (!nameChanged && !vehicleChanged) return Ok(currentAccount);
 
@@ -153,10 +153,10 @@ Failure _mapFailure(Object error) {
   }
   return FailureMapper.fromException(
     error,
-    serverMessage: 'Your driver account is temporarily unavailable.',
-    validationMessage: 'Please verify your driver details.',
+    serverMessage: 'Unable to update your account. Try again.',
+    validationMessage: 'Check your details and try again.',
     networkMessage: 'Unable to refresh your account. Check your connection.',
-    timeoutMessage: 'Driver account request timed out.',
-    cacheMessage: 'Saved driver information is unavailable. Please try again.',
+    timeoutMessage: 'This is taking too long. Try again.',
+    cacheMessage: 'Your saved details are unavailable. Try again.',
   );
 }

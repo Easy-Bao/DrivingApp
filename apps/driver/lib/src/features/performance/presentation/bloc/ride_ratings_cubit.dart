@@ -29,7 +29,7 @@ class RideRatingsCubit({
     try {
       final driverId = (await _sessionService.readDriverId() ?? '').trim();
       if (driverId.isEmpty) {
-        return _fail('Your driver session is unavailable.');
+        return _fail('Sign in again to continue.');
       }
       final result = await _repository.fetchRatings(driverId, cursor: cursor);
       if (isClosed) return;

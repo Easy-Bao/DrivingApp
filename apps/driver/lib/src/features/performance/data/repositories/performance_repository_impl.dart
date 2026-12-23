@@ -72,9 +72,8 @@ final class PerformanceRepositoryImpl({required this._dataSource})
     }
     return FailureMapper.fromException(
       error,
-      serverMessage:
-          'Driver performance is temporarily unavailable. Please try again.',
-      validationMessage: 'Invalid driver performance request.',
+      serverMessage: 'Unable to load your performance. Try again.',
+      validationMessage: 'Unable to load your performance. Try again.',
     );
   }
 }

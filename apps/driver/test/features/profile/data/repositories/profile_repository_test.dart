@@ -165,7 +165,7 @@ void main() {
 
     expect(
       result.fold((failure) => failure.message, (_) => ''),
-      'Please verify your driver details.',
+      'Check your details and try again.',
     );
     verifyNever(
       () => profileDataSource.updateProfile(

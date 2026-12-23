@@ -25,9 +25,8 @@ final class EarningsRepositoryImpl({required this._dataSource})
   Failure _mapExceptionToFailure(Object error) {
     return FailureMapper.fromException(
       error,
-      serverMessage:
-          'Driver earnings are temporarily unavailable. Please try again.',
-      validationMessage: 'Invalid driver earnings request.',
+      serverMessage: 'Unable to load your earnings. Try again.',
+      validationMessage: 'Unable to load your earnings. Try again.',
     );
   }
 }

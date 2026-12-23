@@ -43,7 +43,7 @@ extension DashboardRepositoryResultApi on DashboardRepository {
   Future<Result<bool, DomainFailure>> getPersistedOnlineStatusResult() {
     return captureResult(
       getPersistedOnlineStatus,
-      message: 'Unable to restore driver availability right now.',
+      message: 'Unable to change your online status. Try again.',
     );
   }
 
@@ -60,7 +60,7 @@ extension DashboardRepositoryResultApi on DashboardRepository {
         lng: lng,
         forceLocalOffline: forceLocalOffline,
       ),
-      message: 'Unable to update driver availability right now.',
+      message: 'Unable to change your online status. Try again.',
     );
   }
 
@@ -77,14 +77,14 @@ extension DashboardRepositoryResultApi on DashboardRepository {
   }) {
     return captureResult(
       () => publishDriverLocation(lat: lat, lng: lng),
-      message: 'Unable to publish driver location right now.',
+      message: 'Unable to share your location. Try again.',
     );
   }
 
   Future<Result<DashboardStats, DomainFailure>> getDashboardStatsResult() {
     return captureResult(
       getDashboardStats,
-      message: 'Unable to load driver dashboard statistics right now.',
+      message: 'Unable to load your stats. Try again.',
     );
   }
 
@@ -94,7 +94,7 @@ extension DashboardRepositoryResultApi on DashboardRepository {
   }) {
     return captureResult(
       () => getDispatchSnapshot(includeOffers: includeOffers, limit: limit),
-      message: 'Unable to load driver dispatch data right now.',
+      message: 'Unable to load your requests. Try again.',
     );
   }
 
@@ -104,7 +104,7 @@ extension DashboardRepositoryResultApi on DashboardRepository {
   }) {
     return captureResult(
       () => submitRideOffer(sessionId: sessionId, farePesos: farePesos),
-      message: 'Unable to submit this ride offer right now.',
+      message: 'Unable to send your offer. Try again.',
     );
   }
 
@@ -112,14 +112,14 @@ extension DashboardRepositoryResultApi on DashboardRepository {
     String sessionId,
   ) => captureResult(
     () => declineRideRequest(sessionId),
-    message: 'Unable to decline this ride request. Please try again.',
+    message: 'Unable to decline this request. Try again.',
   );
 
   Future<Result<void, DomainFailure>> withdrawRideOfferResult(
     String sessionId,
   ) => captureResult(
     () => withdrawRideOffer(sessionId),
-    message: 'Unable to withdraw your offer. Please try again.',
+    message: 'Unable to withdraw your offer. Try again.',
   );
 
   Future<Result<RideSnapshot, DomainFailure>> fetchRideResult(String rideId) {

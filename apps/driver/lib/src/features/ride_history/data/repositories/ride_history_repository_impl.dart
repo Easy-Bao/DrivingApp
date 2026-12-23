@@ -50,9 +50,8 @@ final class RideHistoryRepositoryImpl({required this._dataSource})
     }
     return FailureMapper.fromException(
       error,
-      serverMessage:
-          'Driver trip history is temporarily unavailable. Please try again.',
-      validationMessage: 'Invalid driver trip history request.',
+      serverMessage: 'Unable to load your trips. Try again.',
+      validationMessage: 'Unable to load your trips. Try again.',
     );
   }
 }
