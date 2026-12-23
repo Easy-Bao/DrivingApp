@@ -7,11 +7,13 @@ class const ChatHeader({
   this.vehicle = '',
   this.isPeerTyping = false,
   this.isReconnecting = false,
+  this.avatarBuilder,
 }) extends StatelessWidget {
   final String name;
   final String vehicle;
   final bool isPeerTyping;
   final bool isReconnecting;
+  final Widget Function(Widget initials)? avatarBuilder;
 
   @override
   Widget build(BuildContext context) {
@@ -25,21 +27,21 @@ class const ChatHeader({
         : (vehicle, colors.onSurfaceVariant);
     final motion = AppMotion.resolveDuration(context, AppMotion.fast);
 
+    final initials = CircleAvatar(
+      radius: 19,
+      backgroundColor: colors.primaryContainer,
+      foregroundColor: colors.onPrimaryContainer,
+      child: Text(
+        initial.toUpperCase(),
+        style: context.textStyles.titleMedium?.copyWith(
+          color: colors.onPrimaryContainer,
+        ),
+      ),
+    );
+
     return Row(
       children: [
-        ExcludeSemantics(
-          child: CircleAvatar(
-            radius: 19,
-            backgroundColor: colors.primaryContainer,
-            foregroundColor: colors.onPrimaryContainer,
-            child: Text(
-              initial.toUpperCase(),
-              style: context.textStyles.titleMedium?.copyWith(
-                color: colors.onPrimaryContainer,
-              ),
-            ),
-          ),
-        ),
+        ExcludeSemantics(child: avatarBuilder?.call(initials) ?? initials),
         const SizedBox(width: AppSpacing.md),
         Expanded(
           child: Column(

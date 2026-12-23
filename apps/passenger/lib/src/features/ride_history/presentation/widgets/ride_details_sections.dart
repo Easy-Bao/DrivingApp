@@ -2,11 +2,13 @@ import 'package:design_system/design_system.dart';
 import 'package:foundation/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:passenger/src/features/active_ride/active_ride.dart';
+import 'package:passenger/src/features/driver_profile/presentation/widgets/driver_photo.dart';
 import 'package:passenger/src/features/ride_history/presentation/widgets/ride_details_map.dart';
 
 class RideDetailsDriverSection extends StatelessWidget {
   const RideDetailsDriverSection({
     super.key,
+    required this.driverId,
     required this.driverName,
     required this.vehicleSummary,
     required this.showLostFoundChat,
@@ -18,6 +20,7 @@ class RideDetailsDriverSection extends StatelessWidget {
     required this.onViewChatHistory,
   });
 
+  final String? driverId;
   final String driverName;
   final String vehicleSummary;
   final bool showLostFoundChat;
@@ -39,18 +42,22 @@ class RideDetailsDriverSection extends StatelessWidget {
         Row(
           children: [
             ExcludeSemantics(
-              child: Container(
-                width: 48,
-                height: 48,
-                decoration: BoxDecoration(
-                  color: colors.surfaceContainerHighest,
-                  shape: BoxShape.circle,
-                ),
-                alignment: Alignment.center,
-                child: Text(
-                  _driverInitials(driverName),
-                  style: context.textStyles.titleSmall?.copyWith(
-                    color: colors.onSurface,
+              child: DriverPhoto(
+                driverId: driverId,
+                size: 48,
+                fallback: Container(
+                  width: 48,
+                  height: 48,
+                  decoration: BoxDecoration(
+                    color: colors.surfaceContainerHighest,
+                    shape: BoxShape.circle,
+                  ),
+                  alignment: Alignment.center,
+                  child: Text(
+                    _driverInitials(driverName),
+                    style: context.textStyles.titleSmall?.copyWith(
+                      color: colors.onSurface,
+                    ),
                   ),
                 ),
               ),

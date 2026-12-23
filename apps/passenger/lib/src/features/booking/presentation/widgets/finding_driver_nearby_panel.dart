@@ -6,6 +6,7 @@ import 'package:passenger/src/features/booking/domain/entities/driver.dart';
 import 'package:passenger/src/features/booking/presentation/bloc/nearby_drivers/nearby_drivers_cubit.dart';
 import 'package:passenger/src/features/booking/presentation/widgets/finding_driver_sheet.dart';
 import 'package:passenger/src/features/driver_profile/presentation/widgets/driver_avatar_button.dart';
+import 'package:passenger/src/features/driver_profile/presentation/widgets/driver_photo.dart';
 
 class FindingDriverNearbyPanel extends StatefulWidget {
   const FindingDriverNearbyPanel({
@@ -449,12 +450,16 @@ class const _DriverRow({
               onPressed: onViewProfile == null
                   ? null
                   : () => onViewProfile?.call(driver, offer),
-              child: AppNetworkImage(
-                imageUrl: resolvedDriver?.avatarUrl,
-                width: 48,
-                height: 48,
-                borderRadius: BorderRadius.circular(24),
-                fallbackIcon: AppIcons.account,
+              child: DriverPhoto(
+                driverId: offer?.driverId,
+                size: 48,
+                fallback: AppNetworkImage(
+                  imageUrl: resolvedDriver?.avatarUrl,
+                  width: 48,
+                  height: 48,
+                  borderRadius: BorderRadius.circular(24),
+                  fallbackIcon: AppIcons.account,
+                ),
               ),
             ),
             const SizedBox(width: AppSpacing.md),

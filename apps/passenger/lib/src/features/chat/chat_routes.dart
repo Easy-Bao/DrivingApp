@@ -6,6 +6,7 @@ import 'package:passenger/src/app/dependencies.dart';
 import 'package:passenger/src/app/navigation/app_routes.dart';
 import 'package:passenger/src/app/navigation/safe_navigation.dart';
 import 'package:passenger/src/core/config/env_config.dart';
+import 'package:passenger/src/features/driver_profile/presentation/widgets/driver_photo.dart';
 import 'package:passenger/src/features/home/home_routes.dart';
 import 'package:passenger/src/features/settings/settings_routes.dart';
 
@@ -76,6 +77,8 @@ class DriverChatRoute extends GoRouteData with $DriverChatRoute {
               queryParameters: {'roomId': id},
             ),
             config: ChatPageConfig.passenger,
+            peerAvatarBuilder: (peerId, initials) =>
+                DriverPhoto(driverId: peerId, size: 38, fallback: initials),
             onBack: () => context.popOrGoRoute(const HomeRoute()),
             onContactSupport: () =>
                 const HelpAndSupportRoute().push<void>(context),

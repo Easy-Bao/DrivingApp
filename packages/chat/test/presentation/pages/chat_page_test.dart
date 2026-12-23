@@ -292,7 +292,12 @@ void main() {
         .thenAnswer((_) async => const Err(ChatRoomLockedFailure()));
     when(() => repository.fetchPeer('ride-1')).thenAnswer(
       (_) async => const Ok(
-        ChatPeer(name: 'Alex Driver', plate: 'ABC 123', vehicle: 'Motorcycle'),
+        ChatPeer(
+          id: '8',
+          name: 'Alex Driver',
+          plate: 'ABC 123',
+          vehicle: 'Motorcycle',
+        ),
       ),
     );
     when(() => repository.fetchMessagePage('ride-1')).thenAnswer(
@@ -329,6 +334,8 @@ void main() {
       MaterialApp(
         theme: AppTheme.main,
         home: ChatPage(
+          peerAvatarBuilder: (peerId, initials) =>
+              Tooltip(message: 'photo of $peerId', child: initials),
           roomId: 'ride-1',
           userId: '7',
           chatRepositoryFactory: factory,
@@ -339,6 +346,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('Previous conversation'), findsOneWidget);
+    expect(find.byTooltip('photo of 8'), findsOneWidget);
     expect(find.text('No messages yet'), findsNothing);
     expect(find.text('This conversation has ended'), findsOneWidget);
     expect(find.text('Chat is closed for this trip.'), findsOneWidget);

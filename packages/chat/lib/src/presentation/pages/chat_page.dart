@@ -21,6 +21,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 typedef ChatWebSocketUriBuilder = Uri Function(String roomId);
+typedef ChatPeerAvatarBuilder = Widget Function(String peerId, Widget initials);
 
 class const ChatPage({
   super.key,
@@ -32,6 +33,7 @@ class const ChatPage({
   this.peerId,
   this.peerName,
   this.token,
+  this.peerAvatarBuilder,
   this.onBack,
   this.onContactSupport,
 }) extends StatefulWidget {
@@ -40,6 +42,7 @@ class const ChatPage({
   final String? peerId;
   final String? peerName;
   final String? token;
+  final ChatPeerAvatarBuilder? peerAvatarBuilder;
   final ChatRepositoryFactory chatRepositoryFactory;
   final ChatWebSocketUriBuilder chatUriBuilder;
   final ChatPageConfig config;
@@ -418,6 +421,11 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
               ? state.peer!.name
               : widget.peerName ?? widget.config.defaultPeerName;
 
+          final peerId = state.peer?.id.isNotEmpty == true
+              ? state.peer!.id
+              : widget.peerId?.trim() ?? '';
+          final avatarBuilder = widget.peerAvatarBuilder;
+
           return Scaffold(
             backgroundColor: context.canvasColor,
             appBar: AppBar(
@@ -475,6 +483,9 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
               title: ChatHeader(
                 name: peerName,
                 vehicle: state.peer?.vehicleLabel ?? '',
+                avatarBuilder: avatarBuilder == null || peerId.isEmpty
+                    ? null
+                    : (initials) => avatarBuilder(peerId, initials),
                 isPeerTyping: state.isPeerTyping,
                 isReconnecting:
                     !state.isConnected &&

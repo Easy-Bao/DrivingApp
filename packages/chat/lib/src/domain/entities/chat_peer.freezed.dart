@@ -15,6 +15,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$ChatPeer {
   String get name;
+  String get id;
   String get plate;
   String get vehicle;
   String get phone;
@@ -34,6 +35,7 @@ mixin _$ChatPeer {
         (other.runtimeType == runtimeType &&
             other is ChatPeer &&
             (identical(other.name, _this.name) || other.name == _this.name) &&
+            (identical(other.id, _this.id) || other.id == _this.id) &&
             (identical(other.plate, _this.plate) ||
                 other.plate == _this.plate) &&
             (identical(other.vehicle, _this.vehicle) ||
@@ -50,6 +52,7 @@ mixin _$ChatPeer {
     return Object.hash(
       runtimeType,
       _this.name,
+      _this.id,
       _this.plate,
       _this.vehicle,
       _this.phone,
@@ -60,7 +63,7 @@ mixin _$ChatPeer {
   @override
   String toString() {
     final _this = this as ChatPeer;
-    return 'ChatPeer(name: ${_this.name}, plate: ${_this.plate}, vehicle: ${_this.vehicle}, phone: ${_this.phone}, contactAllowed: ${_this.contactAllowed})';
+    return 'ChatPeer(name: ${_this.name}, id: ${_this.id}, plate: ${_this.plate}, vehicle: ${_this.vehicle}, phone: ${_this.phone}, contactAllowed: ${_this.contactAllowed})';
   }
 }
 
@@ -71,6 +74,7 @@ abstract mixin class $ChatPeerCopyWith<$Res> {
   @useResult
   $Res call({
     String name,
+    String id,
     String plate,
     String vehicle,
     String phone,
@@ -91,6 +95,7 @@ class _$ChatPeerCopyWithImpl<$Res> implements $ChatPeerCopyWith<$Res> {
   @override
   $Res call({
     Object? name = null,
+    Object? id = null,
     Object? plate = null,
     Object? vehicle = null,
     Object? phone = null,
@@ -101,6 +106,10 @@ class _$ChatPeerCopyWithImpl<$Res> implements $ChatPeerCopyWith<$Res> {
         name: null == name
             ? _self.name
             : name // ignore: cast_nullable_to_non_nullable
+                  as String,
+        id: null == id
+            ? _self.id
+            : id // ignore: cast_nullable_to_non_nullable
                   as String,
         plate: null == plate
             ? _self.plate
@@ -128,6 +137,7 @@ class _$ChatPeerCopyWithImpl<$Res> implements $ChatPeerCopyWith<$Res> {
 class _ChatPeer extends ChatPeer {
   const _ChatPeer({
     required this.name,
+    this.id = '',
     this.plate = '',
     this.vehicle = '',
     this.phone = '',
@@ -136,6 +146,9 @@ class _ChatPeer extends ChatPeer {
 
   @override
   final String name;
+  @override
+  @JsonKey()
+  final String id;
   @override
   @JsonKey()
   final String plate;
@@ -163,6 +176,7 @@ class _ChatPeer extends ChatPeer {
         (other.runtimeType == runtimeType &&
             other is _ChatPeer &&
             (identical(other.name, name) || other.name == name) &&
+            (identical(other.id, id) || other.id == id) &&
             (identical(other.plate, plate) || other.plate == plate) &&
             (identical(other.vehicle, vehicle) || other.vehicle == vehicle) &&
             (identical(other.phone, phone) || other.phone == phone) &&
@@ -175,6 +189,7 @@ class _ChatPeer extends ChatPeer {
     return Object.hash(
       runtimeType,
       name,
+      id,
       plate,
       vehicle,
       phone,
@@ -184,7 +199,7 @@ class _ChatPeer extends ChatPeer {
 
   @override
   String toString() {
-    return 'ChatPeer(name: $name, plate: $plate, vehicle: $vehicle, phone: $phone, contactAllowed: $contactAllowed)';
+    return 'ChatPeer(name: $name, id: $id, plate: $plate, vehicle: $vehicle, phone: $phone, contactAllowed: $contactAllowed)';
   }
 }
 
@@ -197,6 +212,7 @@ abstract mixin class _$ChatPeerCopyWith<$Res>
   @useResult
   $Res call({
     String name,
+    String id,
     String plate,
     String vehicle,
     String phone,
@@ -217,6 +233,7 @@ class __$ChatPeerCopyWithImpl<$Res> implements _$ChatPeerCopyWith<$Res> {
   @pragma('vm:prefer-inline')
   $Res call({
     Object? name = null,
+    Object? id = null,
     Object? plate = null,
     Object? vehicle = null,
     Object? phone = null,
@@ -227,6 +244,10 @@ class __$ChatPeerCopyWithImpl<$Res> implements _$ChatPeerCopyWith<$Res> {
         name: null == name
             ? _self.name
             : name // ignore: cast_nullable_to_non_nullable
+                  as String,
+        id: null == id
+            ? _self.id
+            : id // ignore: cast_nullable_to_non_nullable
                   as String,
         plate: null == plate
             ? _self.plate

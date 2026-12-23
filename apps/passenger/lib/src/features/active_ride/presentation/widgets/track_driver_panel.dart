@@ -3,6 +3,7 @@ import 'package:design_system/design_system.dart';
 import 'package:foundation/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:passenger/src/features/driver_profile/presentation/widgets/driver_avatar_button.dart';
+import 'package:passenger/src/features/driver_profile/presentation/widgets/driver_photo.dart';
 
 class const TrackDriverPanel({
   super.key,
@@ -182,11 +183,15 @@ class const TrackDriverPanel({
                   DriverAvatarButton(
                     driverName: name,
                     onPressed: onDriverProfilePressed,
-                    child: CircleAvatar(
-                      radius: 24,
-                      backgroundColor: colors.surfaceContainerHighest,
-                      foregroundColor: colors.onSurface,
-                      child: const AppIcon(AppIcons.account, size: 22),
+                    child: DriverPhoto(
+                      driverId: ride.driverId,
+                      size: 48,
+                      fallback: CircleAvatar(
+                        radius: 24,
+                        backgroundColor: colors.surfaceContainerHighest,
+                        foregroundColor: colors.onSurface,
+                        child: const AppIcon(AppIcons.account, size: 22),
+                      ),
                     ),
                   ),
                   const SizedBox(width: AppSpacing.md),

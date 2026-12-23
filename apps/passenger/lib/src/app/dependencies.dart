@@ -214,6 +214,7 @@ final class AppDependencies {
   void clearUserStateForSignOut() {
     _runCleanupStep(booking.clearForSignOut);
     _runCleanupStep(profile.clearForSignOut);
+    _runCleanupStep(driverProfile.photos.clear);
     final telemetry = _backgroundTelemetry ?? _backgroundTelemetryOverride;
     if (telemetry != null) {
       _runCleanupStep(() {

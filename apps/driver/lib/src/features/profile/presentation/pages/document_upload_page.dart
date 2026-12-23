@@ -332,7 +332,7 @@ class _DocumentUploadPageState extends State<DocumentUploadPage> {
           ),
           const SizedBox(height: AppSpacing.md),
           Text(
-            'Only our review team can see your photos.',
+            'Passengers you drive can see your face photo. Only our review team can see the rest.',
             style: context.textStyles.bodySmall?.copyWith(
               color: context.colorScheme.onSurfaceVariant,
             ),

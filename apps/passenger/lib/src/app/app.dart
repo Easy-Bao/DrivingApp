@@ -17,6 +17,7 @@ import 'package:passenger/src/features/auth/presentation/bloc/session/session_bl
 import 'package:passenger/src/features/booking/booking_routes.dart';
 import 'package:passenger/src/features/booking/presentation/bloc/booking_draft/booking_draft_cubit.dart';
 import 'package:passenger/src/features/chat/chat_routes.dart';
+import 'package:passenger/src/features/driver_profile/domain/repositories/driver_photo_repository.dart';
 import 'package:passenger/src/features/home/home_routes.dart';
 import 'package:passenger/src/features/inbox/inbox_routes.dart';
 import 'package:passenger/src/features/welcome/presentation/bloc/welcome_cubit.dart';
@@ -60,6 +61,9 @@ class _AppState extends State<App> with WidgetsBindingObserver {
       dependencies: dependencies,
       child: MultiBlocProvider(
         providers: [
+          RepositoryProvider<DriverPhotoRepository>(
+            create: (_) => dependencies.driverProfile.photos,
+          ),
           BlocProvider<SessionBloc>.value(value: _sessionBloc),
           BlocProvider<LocationAccessCubit>.value(value: _locationAccessCubit),
           BlocProvider<BookingDraftCubit>.value(

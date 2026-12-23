@@ -283,6 +283,7 @@ final class ChatRepositoryImpl({
       final data = decodeObjectMap(response.data);
       return Ok(
         ChatPeer(
+          id: SafeParse.toStringValue(data['user_id']),
           name: SafeParse.toStringValue(data['name']),
           phone: SafeParse.toStringValue(data['phone']),
           contactAllowed: data['contact_allowed'] == true,

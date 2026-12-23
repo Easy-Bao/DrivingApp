@@ -6,6 +6,7 @@ part 'chat_peer.freezed.dart';
 abstract class ChatPeer with _$ChatPeer {
   const factory ChatPeer({
     required String name,
+    @Default('') String id,
     @Default('') String plate,
     @Default('') String vehicle,
     @Default('') String phone,

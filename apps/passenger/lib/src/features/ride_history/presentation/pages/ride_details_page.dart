@@ -377,6 +377,7 @@ class _RideDetailsPageState extends State<RideDetailsPage> {
                       const SizedBox(height: AppSpacing.lg),
                     ],
                     RideDetailsDriverSection(
+                      driverId: ride?.driverId ?? snapshot?.driverId,
                       driverName: driverName,
                       vehicleSummary:
                           ride?.displayVehicleSummary ??

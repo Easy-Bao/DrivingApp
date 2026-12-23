@@ -5,6 +5,7 @@ import 'package:design_system/design_system.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:passenger/src/features/driver_profile/domain/entities/driver_profile_stats.dart';
 import 'package:passenger/src/features/driver_profile/domain/repositories/driver_profile_repository.dart';
+import 'package:passenger/src/features/driver_profile/presentation/widgets/driver_photo.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
 Future<void> showDriverProfileSheet(
@@ -274,11 +275,15 @@ class _DriverProfileDetailsSheetState extends State<DriverProfileDetailsSheet> {
         Row(
           children: [
             ExcludeSemantics(
-              child: CircleAvatar(
-                radius: 26,
-                backgroundColor: colors.surfaceContainerHigh,
-                foregroundColor: colors.onSurfaceVariant,
-                child: const AppIcon(AppIcons.account, size: 22),
+              child: DriverPhoto(
+                driverId: widget.driverId,
+                size: 64,
+                fallback: CircleAvatar(
+                  radius: 32,
+                  backgroundColor: colors.surfaceContainerHigh,
+                  foregroundColor: colors.onSurfaceVariant,
+                  child: const AppIcon(AppIcons.account, size: 26),
+                ),
               ),
             ),
             const SizedBox(width: AppSpacing.lg),

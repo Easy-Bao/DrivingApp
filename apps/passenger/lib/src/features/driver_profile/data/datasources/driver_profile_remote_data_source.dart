@@ -4,6 +4,8 @@ import 'package:foundation/foundation.dart';
 abstract class DriverProfileRemoteDataSource {
   Future<Map<String, dynamic>> fetchStats(String driverId);
 
+  Future<List<int>> fetchPhoto(String driverId);
+
   Future<OffsetPage<Map<String, dynamic>>> fetchReviews(
     String driverId, {
     int page = 1,
@@ -31,6 +33,15 @@ class DriverProfileRemoteDataSourceImpl(this._dio)
       '/api/v1/drivers/${Uri.encodeComponent(driverId)}/summary',
     );
     return response.data ?? const <String, dynamic>{};
+  }
+
+  @override
+  Future<List<int>> fetchPhoto(String driverId) async {
+    final response = await _dio.get<List<int>>(
+      '/api/v1/drivers/${Uri.encodeComponent(driverId)}/photo',
+      options: Options(responseType: ResponseType.bytes),
+    );
+    return response.data ?? const <int>[];
   }
 
   @override
