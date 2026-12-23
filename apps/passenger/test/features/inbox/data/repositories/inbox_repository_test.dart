@@ -107,6 +107,30 @@ void main() {
     },
   );
 
+  test('announcements are shown in the inbox', () async {
+    final source = MockInboxRemoteDataSource();
+    final repository = InboxRepositoryImpl(remoteDataSource: source);
+    when(() => source.fetchNotifications('p', limit: 50, offset: 0)).thenAnswer(
+      (_) async => const OffsetPage<Map<String, dynamic>>(
+        items: [
+          {
+            'id': 1,
+            'type': 'announcement',
+            'title': 'Holiday hours',
+            'timestamp': '2026-01-02T00:00:00Z',
+          },
+        ],
+        hasMore: false,
+        nextOffset: null,
+      ),
+    );
+
+    final result = await repository.fetchPassengerNotificationsPage('p');
+
+    final page = result.fold((_) => fail('expected a page'), (page) => page);
+    expect(page.items.single.title, 'Holiday hours');
+  });
+
   test('reads past pages that hold only hidden kinds', () async {
     final source = MockInboxRemoteDataSource();
     final repository = InboxRepositoryImpl(remoteDataSource: source);
