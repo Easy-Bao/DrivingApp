@@ -22,7 +22,7 @@ var _commonPasswordWords = map[string]struct{}{
 	"dragon": {}, "monkey": {}, "master": {}, "shadow": {}, "michael": {}, "jordan": {}, "charlie": {},
 	"computer": {}, "internet": {}, "samsung": {}, "google": {}, "facebook": {}, "trustno": {},
 	"philippines": {}, "pilipinas": {}, "pinoy": {}, "qwerty": {}, "qwertyuiop": {}, "qwe": {}, "abc": {},
-	"asd": {}, "zxc": {}, "easyride": {}, "driver": {}, "passenger": {}, "tricycle": {}, "baobao": {},
+	"asd": {}, "zxc": {}, "easyride": {}, "rideco": {}, "driver": {}, "passenger": {}, "tricycle": {}, "baobao": {},
 }
 
 func validNewPassword(password string) bool {

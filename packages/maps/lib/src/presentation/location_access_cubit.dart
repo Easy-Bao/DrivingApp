@@ -105,7 +105,7 @@ class LocationAccessCubit extends Cubit<LocationAccessViewState> {
   String? _settingsMessage(LocationAccessState accessState) {
     return switch (accessState) {
       LocationAccessState.deniedForever =>
-        'Allow location in app Settings, then return to EasyRide.',
+        'Allow location in app Settings, then return to RideCo.',
       LocationAccessState.serviceDisabled ||
       LocationAccessState.denied ||
       LocationAccessState.ready => null,

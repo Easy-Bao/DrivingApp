@@ -63,7 +63,7 @@ func TestMailConfigRejectsInvalidFromAndHELO(t *testing.T) {
 		},
 		{
 			name:   "newline in from name",
-			mutate: func(cfg *email.Config) { cfg.FromName = "DriveApp\nSpoof" },
+			mutate: func(cfg *email.Config) { cfg.FromName = "RideCo\nSpoof" },
 		},
 	}
 
@@ -120,8 +120,8 @@ func TestMailGatewaySendsRFCCompliantVerificationOverSMTP(t *testing.T) {
 		Username: "noreply@example.test",
 		Password: "secret",
 		From:     "noreply@example.test",
-		FromName: "DriveApp",
-		Subject:  "DriveApp verification code",
+		FromName: "RideCo",
+		Subject:  "RideCo verification code",
 		Security: "none",
 		Timeout:  5 * time.Second,
 	}
@@ -165,7 +165,7 @@ func TestMailGatewaySendsRFCCompliantVerificationOverSMTP(t *testing.T) {
 	if _, err := parsedFirst.Header.Date(); err != nil {
 		t.Errorf("Date header invalid: %v (raw=%q)", err, parsedFirst.Header.Get("Date"))
 	}
-	if got := parsedFirst.Header.Get("From"); got != `"DriveApp" <noreply@example.test>` {
+	if got := parsedFirst.Header.Get("From"); got != `"RideCo" <noreply@example.test>` {
 		t.Errorf("From = %q", got)
 	}
 	if got := parsedFirst.Header.Get("To"); got != "<passenger@recipient.test>" {
@@ -207,8 +207,8 @@ func TestMailGatewayUsesConfiguredHELOAndEscapesEmailChangeHTML(t *testing.T) {
 		Username: "noreply@example.test",
 		Password: "secret",
 		From:     "noreply@example.test",
-		FromName: `DriveApp "Support"`,
-		Subject:  "DriveApp verification code",
+		FromName: `RideCo "Support"`,
+		Subject:  "RideCo verification code",
 		HELO:     "mail.driveapp.test",
 		Security: "none",
 		Timeout:  5 * time.Second,
@@ -236,7 +236,7 @@ func TestMailGatewayUsesConfiguredHELOAndEscapesEmailChangeHTML(t *testing.T) {
 	if !strings.Contains(parts["text/plain"], "new+tag@recipient.test") {
 		t.Errorf("text/plain missing new email: %q", parts["text/plain"])
 	}
-	if !strings.Contains(parts["text/html"], `DriveApp &#34;Support&#34;`) {
+	if !strings.Contains(parts["text/html"], `RideCo &#34;Support&#34;`) {
 		t.Errorf("text/html did not escape FromName quotes: %q", parts["text/html"])
 	}
 	if !strings.Contains(parts["text/html"], "new+tag@recipient.test") {
@@ -369,7 +369,7 @@ func TestMailGatewayDoesNotOpenCircuitOnPermanentRecipientErrors(t *testing.T) {
 func validMailConfig() email.Config {
 	return email.Config{
 		Host: "mail.example.test", Port: 587, Username: "mailer", Password: "secret",
-		From: "noreply@example.test", FromName: "DriveApp", Subject: "Verification code",
+		From: "noreply@example.test", FromName: "RideCo", Subject: "Verification code",
 		Security: "starttls", Timeout: 10 * time.Second,
 	}
 }

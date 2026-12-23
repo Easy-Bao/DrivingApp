@@ -183,7 +183,7 @@ class _SignupPageContentState extends State<_SignupPageContent> {
                 unawaited(const TermsOfServiceRoute().push<void>(context)),
             child: Text.rich(
               TextSpan(
-                text: 'By creating an account, you agree to the EasyRide ',
+                text: 'By creating an account, you agree to the RideCo ',
                 children: [
                   TextSpan(
                     text: 'Terms of Service.',

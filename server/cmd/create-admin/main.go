@@ -190,7 +190,7 @@ func askForSetup(
 	terminal console,
 	opts options,
 ) (admindomain.AdminSetup, error) {
-	fmt.Fprintln(stdout, "DriveApp admin setup")
+	fmt.Fprintln(stdout, "RideCo admin setup")
 	fmt.Fprintf(stdout, "This creates the first admin console account through the API at %s.\n\n", opts.url)
 
 	email, err := askUntilValid(reader, stdout, "Email", opts.email, admindomain.NewAdminEmail)

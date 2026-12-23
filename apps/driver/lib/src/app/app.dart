@@ -201,7 +201,7 @@ class _AppState extends State<App> with WidgetsBindingObserver {
           routerConfig: _router,
           theme: AppTheme.main,
           debugShowCheckedModeBanner: false,
-          title: 'EasyRide Driver',
+          title: 'RideCo Driver',
           builder: (context, child) {
             final content = LocationAccessOverlayScope(
               enabled: _showLocationOverlay,

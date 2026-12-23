@@ -26,7 +26,7 @@ describe('Drive and Download pages', () => {
       global: { plugins: [router] },
     })
 
-    expect(wrapper.find('h1').text()).toBe('Drive EasyRide')
+    expect(wrapper.find('h1').text()).toBe('Drive RideCo')
     expect(wrapper.text()).toContain('Earnings Estimate')
   })
 
@@ -39,13 +39,13 @@ describe('Drive and Download pages', () => {
       global: { plugins: [router] },
     })
 
-    expect(wrapper.find('h1').text()).toBe('Get EasyRide')
+    expect(wrapper.find('h1').text()).toBe('Get RideCo')
     expect(wrapper.text()).toContain('Agora Market')
     expect(wrapper.text()).toContain('Dao Capitol')
     expect(wrapper.text()).toContain('Uphill')
     expect(wrapper.text()).toContain('₱69')
     expect(wrapper.text()).toContain('Google Play')
     expect(wrapper.text()).toContain('App Store')
-    expect(wrapper.text()).toContain('Scan for EasyRide Passenger')
+    expect(wrapper.text()).toContain('Scan for RideCo Passenger')
   })
 })

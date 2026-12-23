@@ -6,7 +6,7 @@ import (
 	"strings"
 )
 
-const _defaultSenderName = "DriveApp"
+const _defaultSenderName = "RideCo"
 
 func senderBrand(fromName string) string {
 	if name := strings.TrimSpace(fromName); name != "" {

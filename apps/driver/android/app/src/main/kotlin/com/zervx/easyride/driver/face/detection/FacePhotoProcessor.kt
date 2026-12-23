@@ -48,7 +48,7 @@ class FacePhotoProcessor(private val directory: File) {
     }
 
     private companion object {
-        const val LOG_TAG = "EasyRideFacePhoto"
+        const val LOG_TAG = "RideCoFacePhoto"
         const val PHOTO_PREFIX = "face_photo_"
         const val JPEG_QUALITY = 92
         const val MIN_PHOTO_WIDTH = 480

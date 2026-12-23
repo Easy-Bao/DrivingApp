@@ -12,7 +12,7 @@
         android:allowBackup="false"
         android:fullBackupContent="false"
         android:dataExtractionRules="@xml/backup_rules"
-        android:label="EasyRide"
+        android:label="RideCo"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <service

@@ -91,7 +91,7 @@ const prefilledRoute = computed(() => {
           <h1
             class="mt-3 text-4xl leading-tight font-bold tracking-[-0.035em] text-neutral-950 sm:text-5xl"
           >
-            Get EasyRide
+            Get RideCo
           </h1>
           <p class="mx-auto mt-3.5 max-w-xl text-base leading-relaxed text-neutral-500">
             Choose the Passenger app to book Pagadian Taxicles, or install the Driver app to bid on
@@ -168,7 +168,7 @@ const prefilledRoute = computed(() => {
               </div>
 
               <h2 class="mt-5 text-2xl font-bold tracking-[-0.02em] text-neutral-950">
-                EasyRide Passenger
+                RideCo Passenger
               </h2>
               <p class="mt-2.5 text-sm leading-relaxed text-neutral-500">
                 Check upfront fare floors across Poblacion, Dao Capitol, and Bulatok Terminal and
@@ -258,7 +258,7 @@ const prefilledRoute = computed(() => {
               </div>
 
               <h2 class="mt-5 text-2xl font-bold tracking-[-0.02em] text-neutral-950">
-                EasyRide Driver
+                RideCo Driver
               </h2>
               <p class="mt-2.5 text-sm leading-relaxed text-neutral-500">
                 Receive nearby Pagadian passenger requests, send transparent bids, and track your

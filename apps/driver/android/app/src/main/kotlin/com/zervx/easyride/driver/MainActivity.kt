@@ -31,7 +31,7 @@ private const val REQUEST_NOTIFICATION_PERMISSION = "requestNotificationPermissi
 private const val SET_SCREEN_PROTECTED = "setScreenProtected"
 private const val NOTIFICATION_PERMISSION_REQUEST_CODE = 4107
 private const val INCOMING_RIDE_TONE_MS = 800
-private const val LOG_TAG = "EasyRideDriver"
+private const val LOG_TAG = "RideCoDriver"
 
 class MainActivity : FlutterActivity() {
     private var incomingRideTone: ToneGenerator? = null

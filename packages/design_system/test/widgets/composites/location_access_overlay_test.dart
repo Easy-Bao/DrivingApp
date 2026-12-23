@@ -24,7 +24,7 @@ void main() {
             ),
             LocationAccessOverlay(
               state: LocationAccessOverlayState.serviceDisabled,
-              appName: 'EasyRide',
+              appName: 'RideCo',
               onTurnOnLocation: () => turnOnRequested = true,
               onTryAgain: () => retried = true,
             ),
@@ -60,7 +60,7 @@ void main() {
         theme: ThemeData(useMaterial3: true),
         home: LocationAccessOverlay(
           state: LocationAccessOverlayState.permissionDenied,
-          appName: 'EasyRide',
+          appName: 'RideCo',
           onTryAgain: () => retried = true,
         ),
       ),
@@ -82,7 +82,7 @@ void main() {
         theme: ThemeData(useMaterial3: true),
         home: const LocationAccessOverlay(
           state: LocationAccessOverlayState.permissionDeniedForever,
-          appName: 'EasyRide',
+          appName: 'RideCo',
           onOpenAppSettings: _noop,
           onTryAgain: _noop,
         ),
@@ -122,7 +122,7 @@ void main() {
           ),
           child: LocationAccessOverlay(
             state: LocationAccessOverlayState.serviceDisabled,
-            appName: 'EasyRide',
+            appName: 'RideCo',
             onTurnOnLocation: _noop,
             onTryAgain: _noop,
           ),

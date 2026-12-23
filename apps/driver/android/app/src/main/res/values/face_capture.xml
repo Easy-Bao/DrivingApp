@@ -30,7 +30,7 @@
     <string name="face_close">Close</string>
     <string name="face_permission_title">Allow the camera</string>
     <string name="face_permission_note">We need it to take your profile photo.</string>
-    <string name="face_blocked_note">Turn on the camera for EasyRide Driver in your phone settings.</string>
+    <string name="face_blocked_note">Turn on the camera for RideCo Driver in your phone settings.</string>
     <string name="face_allow">Allow camera</string>
     <string name="face_open_settings">Open settings</string>
     <string name="face_unavailable_title">The front camera is not working</string>

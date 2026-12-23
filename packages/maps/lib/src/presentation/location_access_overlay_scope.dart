@@ -12,7 +12,7 @@ class LocationAccessOverlayScope extends StatelessWidget {
     super.key,
     required this.enabled,
     required this.child,
-    this.appName = 'EasyRide',
+    this.appName = 'RideCo',
   });
 
   final bool enabled;

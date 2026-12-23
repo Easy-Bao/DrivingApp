@@ -77,7 +77,7 @@ class _AppState extends State<App> with WidgetsBindingObserver {
           routerConfig: _router,
           theme: AppTheme.main,
           debugShowCheckedModeBanner: false,
-          title: 'EasyRide Passenger',
+          title: 'RideCo Passenger',
           builder: (context, child) {
             final content = MultiBlocListener(
               listeners: [

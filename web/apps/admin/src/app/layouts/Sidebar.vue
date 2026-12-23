@@ -368,7 +368,7 @@ const hasNoSearchMatches = computed(
             </svg>
           </span>
           <div class="flex flex-col min-w-0 whitespace-nowrap">
-            <span class="font-semibold text-sm text-neutral-950 leading-tight">EasyRide</span>
+            <span class="font-semibold text-sm text-neutral-950 leading-tight">RideCo</span>
             <span class="text-[11px] text-neutral-500 leading-tight">Admin Console</span>
           </div>
         </div>

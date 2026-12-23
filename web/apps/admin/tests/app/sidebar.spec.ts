@@ -27,7 +27,7 @@ describe('Sidebar', () => {
 
   it('renders branding, pinned Overview, and separated Operations, Configuration, and Administration sections', () => {
     const wrapper = mount(Sidebar)
-    expect(wrapper.text()).toContain('EasyRide')
+    expect(wrapper.text()).toContain('RideCo')
     expect(wrapper.text()).toContain('Overview')
     expect(wrapper.text()).toContain('Operations')
     expect(wrapper.text()).toContain('Configuration')

@@ -1,13 +1,13 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { handleHotUpdate, routes } from 'vue-router/auto-routes'
 
-const DEFAULT_TITLE = 'EasyRide'
+const DEFAULT_TITLE = 'RideCo'
 
 const ROUTE_TITLES: Record<string, string> = {
-  '/': 'EasyRide — Pagadian Rides',
-  '/drive': 'EasyRide — Drive',
-  '/download': 'EasyRide — Download',
-  '/architecture': 'EasyRide — Architecture',
+  '/': 'RideCo — Pagadian Rides',
+  '/drive': 'RideCo — Drive',
+  '/download': 'RideCo — Download',
+  '/architecture': 'RideCo — Architecture',
 }
 
 const applicationRouter = createRouter({

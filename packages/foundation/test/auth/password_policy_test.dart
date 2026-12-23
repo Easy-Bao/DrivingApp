@@ -19,7 +19,12 @@ void main() {
     for (final password in const [
       'password', 'Password123', 'P@ssw0rd!', '12345678', '87654321', //
       'aaaaaaaa', 'abababab', 'qwertyuiop', 'qwerty123', 'iloveyou2026',
-      'mahalkita1', '1q2w3e4r', 'abcdefgh', 'easyride1', '123driver123',
+      'mahalkita1',
+      '1q2w3e4r',
+      'abcdefgh',
+      'easyride1',
+      'rideco2026',
+      '123driver123',
       'juan.cruz', 'JuanCruz1', 'juandelacruz', '09171234567', '9171234567',
       '+639171234567',
     ]) {

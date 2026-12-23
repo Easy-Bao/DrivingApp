@@ -26,7 +26,7 @@ describe('LoginPage', () => {
     installFakeAuthServer({ loginStatus: 401 })
     const wrapper = mount(LoginPage)
 
-    expect(wrapper.text()).toContain('EasyRide Admin')
+    expect(wrapper.text()).toContain('RideCo Admin')
     await wrapper.find('#operator-email').setValue('ops@example.test')
     await wrapper.find('#operator-password').setValue('wrong')
     await wrapper.find('form').trigger('submit')

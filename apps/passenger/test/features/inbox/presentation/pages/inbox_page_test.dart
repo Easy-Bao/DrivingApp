@@ -289,7 +289,7 @@ void main() {
           InboxNotification(
             id: 'ride-2',
             title: 'Previous trip receipt',
-            message: 'Thank you for riding with EasyRide.',
+            message: 'Thank you for riding with RideCo.',
             timestamp: earlierTimestamp,
             type: 'ride',
             isRead: true,

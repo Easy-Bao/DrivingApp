@@ -47,7 +47,7 @@ class BackgroundTelemetry {
         autoStart: false,
         autoStartOnBoot: false,
         isForegroundMode: true,
-        initialNotificationTitle: 'EasyRide Passenger',
+        initialNotificationTitle: 'RideCo Passenger',
         initialNotificationContent: 'Sharing location during your active ride.',
         notificationChannelId: _notificationChannelId,
         foregroundServiceNotificationId: _notificationId,

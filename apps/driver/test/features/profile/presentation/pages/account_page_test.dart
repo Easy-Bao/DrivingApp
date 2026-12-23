@@ -79,7 +79,7 @@ void main() {
     expect(find.text('Battery use', skipOffstage: false), findsNothing);
     expect(find.text('Settings'), findsNothing);
     expect(find.text('Location, support, and app details'), findsNothing);
-    expect(find.text('About EasyRide'), findsNothing);
+    expect(find.text('About RideCo'), findsNothing);
     expect(
       find.text('Alerts and security', skipOffstage: false),
       findsOneWidget,

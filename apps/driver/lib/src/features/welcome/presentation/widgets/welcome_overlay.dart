@@ -124,7 +124,7 @@ class _WelcomeOverlayState extends State<WelcomeOverlay>
         scopesRoute: true,
         namesRoute: true,
         explicitChildNodes: true,
-        label: 'Drive with EasyRide',
+        label: 'Drive with RideCo',
         child: _WelcomeSheet(
           mark: widget.mark,
           markProgress: _markProgress,
@@ -198,7 +198,7 @@ class const _WelcomeSheet({
                   Semantics(
                     header: true,
                     child: Text(
-                      'Drive with EasyRide',
+                      'Drive with RideCo',
                       textAlign: TextAlign.center,
                       style: textStyles.titleLarge?.copyWith(
                         letterSpacing: -0.3,

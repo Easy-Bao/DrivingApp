@@ -19,7 +19,7 @@ class DashboardAppBar extends StatelessWidget implements PreferredSizeWidget {
         children: [
           Flexible(
             child: Text(
-              'EasyRide',
+              'RideCo',
               style: context.textStyles.displaySmall?.copyWith(
                 color: context.colorScheme.onSurface,
               ),

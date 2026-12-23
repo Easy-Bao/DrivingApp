@@ -97,13 +97,13 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Welcome to EasyRide'), findsOneWidget);
+    expect(find.text('Welcome to RideCo'), findsOneWidget);
     verifyNever(harness.repository.startMonitoring);
 
     await tester.tap(find.text('Get started'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Welcome to EasyRide'), findsNothing);
+    expect(find.text('Welcome to RideCo'), findsNothing);
     verify(harness.repository.startMonitoring).called(1);
     expect(
       harness.dependencies.preferences.getBool(StorageKeys.welcomeSeen),
@@ -122,7 +122,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Sign in page'), findsOneWidget);
-    expect(find.text('Welcome to EasyRide'), findsNothing);
+    expect(find.text('Welcome to RideCo'), findsNothing);
   });
 
   testWidgets('back button closes the welcome', (tester) async {
@@ -135,7 +135,7 @@ void main() {
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
 
-    expect(find.text('Welcome to EasyRide'), findsNothing);
+    expect(find.text('Welcome to RideCo'), findsNothing);
     expect(find.text('Home'), findsOneWidget);
   });
 
@@ -149,7 +149,7 @@ void main() {
       App(dependencies: seen.dependencies, router: seen.router),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Welcome to EasyRide'), findsNothing);
+    expect(find.text('Welcome to RideCo'), findsNothing);
     verify(seen.repository.startMonitoring).called(1);
   });
 
@@ -165,7 +165,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Welcome to EasyRide'), findsNothing);
+    expect(find.text('Welcome to RideCo'), findsNothing);
     verify(harness.repository.startMonitoring).called(1);
   });
 
@@ -185,11 +185,11 @@ void main() {
     );
 
     expect(find.byType(LaunchSplashOverlay), findsOneWidget);
-    expect(find.text('Welcome to EasyRide'), findsNothing);
+    expect(find.text('Welcome to RideCo'), findsNothing);
 
     await tester.pumpAndSettle();
 
     expect(find.byType(LaunchSplashOverlay), findsNothing);
-    expect(find.text('Welcome to EasyRide'), findsOneWidget);
+    expect(find.text('Welcome to RideCo'), findsOneWidget);
   });
 }

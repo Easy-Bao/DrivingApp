@@ -18,7 +18,15 @@ const _commonWords = <String>{
   'pokemon', 'dragon', 'monkey', 'master', 'shadow', 'michael', 'jordan',
   'charlie', 'computer', 'internet', 'samsung', 'google', 'facebook',
   'trustno', 'philippines', 'pilipinas', 'pinoy', 'qwerty', 'qwertyuiop',
-  'qwe', 'abc', 'asd', 'zxc', 'easyride', 'driver', 'passenger', 'tricycle',
+  'qwe',
+  'abc',
+  'asd',
+  'zxc',
+  'easyride',
+  'rideco',
+  'driver',
+  'passenger',
+  'tricycle',
   'baobao',
 };
 

@@ -16,7 +16,7 @@
         android:allowBackup="false"
         android:fullBackupContent="false"
         android:dataExtractionRules="@xml/backup_rules"
-        android:label="EasyRide Driver"
+        android:label="RideCo Driver"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
 

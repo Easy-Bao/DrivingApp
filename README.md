@@ -1,6 +1,6 @@
-# EasyRide Monorepo
+# RideCo Monorepo
 
-This is the Melos-based monorepo for the EasyRide booking application. It houses both passenger and driver applications, along with shared Dart and Flutter packages.
+This is the Melos-based monorepo for the RideCo booking application. It houses both passenger and driver applications, along with shared Dart and Flutter packages.
 
 ---
 

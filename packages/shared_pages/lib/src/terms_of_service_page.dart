@@ -21,7 +21,8 @@ class const AppTermsOfServicePage({
     (
       title: 'How rides work',
       body:
-          'EasyRide connects passengers with independent drivers. A passenger '
+          'RideCo is a service of FourLoop that connects passengers with '
+          'independent drivers. A passenger '
           'requests a trip and proposes a fare; drivers can accept it or offer '
           'another. A ride is confirmed only when both sides agree in the app. '
           'Drivers are responsible for the rides they provide.',
@@ -39,7 +40,7 @@ class const AppTermsOfServicePage({
       body:
           'Cancel from the trip screen as early as you can. Repeated late '
           'cancellations, no-shows or unpaid fares may limit or end your access '
-          'to EasyRide.',
+          'to RideCo.',
     ),
     (
       title: 'Conduct and safety',
@@ -47,7 +48,7 @@ class const AppTermsOfServicePage({
           'Treat everyone with respect and follow traffic and local laws. No '
           'harassment, discrimination, violence, or travel with prohibited '
           'items. Drivers must hold a valid licence, vehicle registration and '
-          'insurance and keep their documents current. EasyRide is not an '
+          'insurance and keep their documents current. RideCo is not an '
           'emergency service: in an emergency, call your local emergency number.',
     ),
     (
@@ -77,7 +78,7 @@ class const AppTermsOfServicePage({
       body:
           'Availability depends on location, network coverage and drivers '
           'nearby, and the service may change or be interrupted. To the extent '
-          'the law allows, EasyRide is not liable for indirect or consequential '
+          'the law allows, RideCo is not liable for indirect or consequential '
           'losses from using the service. Nothing in these terms limits rights '
           'that the law does not allow to be limited.',
     ),
@@ -85,7 +86,7 @@ class const AppTermsOfServicePage({
       title: 'Changes to these terms',
       body:
           'Updated terms are shown in the app before they take effect, with a '
-          'new effective date. Using EasyRide after that date means you accept '
+          'new effective date. Using RideCo after that date means you accept '
           'the updated terms.',
     ),
   ];
@@ -94,7 +95,7 @@ class const AppTermsOfServicePage({
   Widget build(BuildContext context) {
     return LegalDocumentPage(
       pageTitle: 'Terms of Service',
-      heading: 'EasyRide Terms of Service',
+      heading: 'RideCo Terms of Service',
       sections: sections,
       onBack: onBack,
       supportEmail: supportEmail,
