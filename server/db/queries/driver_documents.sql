@@ -262,10 +262,10 @@ FROM latest
 WHERE document.id = latest.id
   AND latest.status = 'approved'
   AND latest.expires_on IS NOT NULL
-  AND latest.expires_on <= sqlc.arg(due_by)::date
+  AND latest.expires_on BETWEEN sqlc.arg(expires_from)::date AND sqlc.arg(due_by)::date
   AND (
-      latest.expiry_reminder_sent_at IS NULL
-      OR latest.expiry_reminder_sent_at < sqlc.arg(remind_before)::timestamptz
+      document.expiry_reminder_sent_at IS NULL
+      OR document.expiry_reminder_sent_at < sqlc.arg(remind_before)::timestamptz
   )
 RETURNING document.id, document.driver_id, document.document_type, document.storage_key,
     document.status, document.content_type, document.size_bytes, document.checksum_sha256,

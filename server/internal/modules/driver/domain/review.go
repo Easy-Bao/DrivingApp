@@ -68,6 +68,13 @@ func (documentType Type) pastBe() string {
 	return "was"
 }
 
+type ExpiryWindow struct {
+	ExpiresFrom  time.Time
+	DueBy        time.Time
+	RemindBefore time.Time
+	SentAt       time.Time
+}
+
 func ExpiryNotice(documentType Type, expiresOn time.Time, today time.Time) (title, body string) {
 	label := documentType.Label()
 	date := expiresOn.Format("Jan 2, 2006")

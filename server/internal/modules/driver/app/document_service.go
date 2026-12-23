@@ -316,13 +316,25 @@ func (service *DocumentService) RemindDueExpiries(ctx context.Context) (int, err
 	if service == nil || service.repository == nil {
 		return 0, ErrServiceUnavailable
 	}
+	return service.remindExpiries(ctx, time.Time{})
+}
+
+func (service *DocumentService) RemindUpcomingExpiries(ctx context.Context) (int64, error) {
+	if service == nil || service.repository == nil {
+		return 0, ErrServiceUnavailable
+	}
+	count, err := service.remindExpiries(ctx, service.Today().UTC())
+	return int64(count), err
+}
+
+func (service *DocumentService) remindExpiries(ctx context.Context, expiresFrom time.Time) (int, error) {
 	now := service.Today().UTC()
-	count, err := service.repository.RemindDueExpiries(
-		ctx,
-		now.Add(ExpiryReminderWindow),
-		now.Add(-ExpiryReminderCooldown),
-		now,
-	)
+	count, err := service.repository.RemindDueExpiries(ctx, domain.ExpiryWindow{
+		ExpiresFrom:  expiresFrom,
+		DueBy:        now.Add(ExpiryReminderWindow),
+		RemindBefore: now.Add(-ExpiryReminderCooldown),
+		SentAt:       now,
+	})
 	if err != nil {
 		return 0, fmt.Errorf("remind drivers of document expiry: %w", err)
 	}

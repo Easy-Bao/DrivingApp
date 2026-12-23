@@ -515,10 +515,10 @@ FROM latest
 WHERE document.id = latest.id
   AND latest.status = 'approved'
   AND latest.expires_on IS NOT NULL
-  AND latest.expires_on <= $2::date
+  AND latest.expires_on BETWEEN $2::date AND $3::date
   AND (
-      latest.expiry_reminder_sent_at IS NULL
-      OR latest.expiry_reminder_sent_at < $3::timestamptz
+      document.expiry_reminder_sent_at IS NULL
+      OR document.expiry_reminder_sent_at < $4::timestamptz
   )
 RETURNING document.id, document.driver_id, document.document_type, document.storage_key,
     document.status, document.content_type, document.size_bytes, document.checksum_sha256,
@@ -528,12 +528,18 @@ RETURNING document.id, document.driver_id, document.document_type, document.stor
 
 type MarkDueDriverDocumentExpiryRemindersParams struct {
 	SentAt       pgtype.Timestamptz `db:"sent_at"`
+	ExpiresFrom  pgtype.Date        `db:"expires_from"`
 	DueBy        pgtype.Date        `db:"due_by"`
 	RemindBefore pgtype.Timestamptz `db:"remind_before"`
 }
 
 func (q *Queries) MarkDueDriverDocumentExpiryReminders(ctx context.Context, arg MarkDueDriverDocumentExpiryRemindersParams) ([]DriverDocument, error) {
-	rows, err := q.db.Query(ctx, markDueDriverDocumentExpiryReminders, arg.SentAt, arg.DueBy, arg.RemindBefore)
+	rows, err := q.db.Query(ctx, markDueDriverDocumentExpiryReminders,
+		arg.SentAt,
+		arg.ExpiresFrom,
+		arg.DueBy,
+		arg.RemindBefore,
+	)
 	if err != nil {
 		return nil, err
 	}

@@ -132,7 +132,7 @@ func (repository *documentRepositoryFake) RemindExpiry(_ context.Context, id int
 	return document, nil
 }
 
-func (repository *documentRepositoryFake) RemindDueExpiries(context.Context, time.Time, time.Time, time.Time) (int, error) {
+func (repository *documentRepositoryFake) RemindDueExpiries(context.Context, domain.ExpiryWindow) (int, error) {
 	return 0, nil
 }
 

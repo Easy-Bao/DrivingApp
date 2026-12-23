@@ -493,9 +493,7 @@ func (repository *DocumentRepository) RemindExpiry(
 
 func (repository *DocumentRepository) RemindDueExpiries(
 	ctx context.Context,
-	dueBy time.Time,
-	remindBefore time.Time,
-	sentAt time.Time,
+	window domain.ExpiryWindow,
 ) (int, error) {
 	if err := repository.validate(); err != nil {
 		return 0, err
@@ -509,16 +507,17 @@ func (repository *DocumentRepository) RemindDueExpiries(
 	reminded, err := txQueries.MarkDueDriverDocumentExpiryReminders(
 		ctx,
 		databasepostgres.MarkDueDriverDocumentExpiryRemindersParams{
-			SentAt:       pgutil.ToTimestamptz(sentAt),
-			DueBy:        pgtype.Date{Time: dueBy, Valid: true},
-			RemindBefore: pgutil.ToTimestamptz(remindBefore),
+			SentAt:       pgutil.ToTimestamptz(window.SentAt),
+			ExpiresFrom:  pgtype.Date{Time: window.ExpiresFrom, Valid: true},
+			DueBy:        pgtype.Date{Time: window.DueBy, Valid: true},
+			RemindBefore: pgutil.ToTimestamptz(window.RemindBefore),
 		},
 	)
 	if err != nil {
 		return 0, fmt.Errorf("mark due expiry reminders: %w", err)
 	}
 	for _, document := range reminded {
-		if err := notifyExpiry(ctx, txQueries, document, sentAt); err != nil {
+		if err := notifyExpiry(ctx, txQueries, document, window.SentAt); err != nil {
 			return 0, err
 		}
 	}

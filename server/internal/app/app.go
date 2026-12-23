@@ -39,6 +39,7 @@ const (
 	_driverSearchInterval        = 5 * time.Second
 	_defaultSweepDriverInterval  = 5 * time.Second
 	_driverDocumentInterval      = time.Minute
+	_documentReminderInterval    = time.Hour
 	_defaultSweepObjectInterval  = time.Hour
 	_defaultPricingRefresh       = 30 * time.Second
 	_objectSweepTimeout          = 2 * time.Minute
@@ -47,27 +48,28 @@ const (
 )
 
 type Application struct {
-	server               *http.Server
-	postgresPool         *pgxpool.Pool
-	redisClient          redisClient
-	eventHub             *websockethub.Hub
-	eventSubscriber      eventSubscriber
-	otpDelivery          *email.AsyncSender
-	pushDispatcher       *pushapplication.Dispatcher
-	migrateChatHistory   func(context.Context) error
-	pruneRefreshSessions func(context.Context) (int64, error)
-	pruneRefreshInterval time.Duration
-	expireBidSessions    func(context.Context) (int64, error)
-	expireBidInterval    time.Duration
-	checkDriverSearches  func(context.Context) (int64, error)
-	sweepDriverLocations func(context.Context) (int64, error)
-	sweepDriverInterval  time.Duration
-	checkDriverDocuments func(context.Context) (int64, error)
-	sweepPrivateObjects  func(context.Context) (int64, error)
-	sweepObjectInterval  time.Duration
-	refreshPricing       func(context.Context) (int64, error)
-	deliverInboxPushes   func(context.Context) (int64, error)
-	logger               *slog.Logger
+	server                 *http.Server
+	postgresPool           *pgxpool.Pool
+	redisClient            redisClient
+	eventHub               *websockethub.Hub
+	eventSubscriber        eventSubscriber
+	otpDelivery            *email.AsyncSender
+	pushDispatcher         *pushapplication.Dispatcher
+	migrateChatHistory     func(context.Context) error
+	pruneRefreshSessions   func(context.Context) (int64, error)
+	pruneRefreshInterval   time.Duration
+	expireBidSessions      func(context.Context) (int64, error)
+	expireBidInterval      time.Duration
+	checkDriverSearches    func(context.Context) (int64, error)
+	sweepDriverLocations   func(context.Context) (int64, error)
+	sweepDriverInterval    time.Duration
+	checkDriverDocuments   func(context.Context) (int64, error)
+	remindDocumentExpiries func(context.Context) (int64, error)
+	sweepPrivateObjects    func(context.Context) (int64, error)
+	sweepObjectInterval    time.Duration
+	refreshPricing         func(context.Context) (int64, error)
+	deliverInboxPushes     func(context.Context) (int64, error)
+	logger                 *slog.Logger
 }
 
 type eventSubscriber interface {
@@ -282,15 +284,16 @@ func New(ctx context.Context, config Config) (*Application, error) {
 			now := time.Now().UTC()
 			return sessionStore.PruneExpired(taskCtx, now, now.Add(-24*time.Hour), 500)
 		},
-		pruneRefreshInterval: _defaultPruneRefreshInterval,
-		expireBidSessions:    modules.dispatchService.ExpireElapsedSessions,
-		expireBidInterval:    _defaultSweepBidInterval,
-		checkDriverSearches:  modules.checkDriverSearches,
-		sweepDriverLocations: modules.sweepDriverLocations,
-		sweepDriverInterval:  _defaultSweepDriverInterval,
-		checkDriverDocuments: modules.checkDriverDocuments,
-		sweepPrivateObjects:  privateObjectStore.SweepOrphans,
-		sweepObjectInterval:  _defaultSweepObjectInterval,
+		pruneRefreshInterval:   _defaultPruneRefreshInterval,
+		expireBidSessions:      modules.dispatchService.ExpireElapsedSessions,
+		expireBidInterval:      _defaultSweepBidInterval,
+		checkDriverSearches:    modules.checkDriverSearches,
+		sweepDriverLocations:   modules.sweepDriverLocations,
+		sweepDriverInterval:    _defaultSweepDriverInterval,
+		checkDriverDocuments:   modules.checkDriverDocuments,
+		remindDocumentExpiries: modules.remindDocumentExpiries,
+		sweepPrivateObjects:    privateObjectStore.SweepOrphans,
+		sweepObjectInterval:    _defaultSweepObjectInterval,
 		refreshPricing: func(taskCtx context.Context) (int64, error) {
 			return 0, pricingSource.Refresh(taskCtx)
 		},
@@ -405,6 +408,15 @@ func (application *Application) Run(ctx context.Context) error {
 		_defaultBackgroundTimeout,
 		application.checkDriverDocuments,
 	)
+	documentRemindersDone := startPeriodicTask(
+		monitorContext,
+		applicationLogger,
+		"remind drivers of document expiry",
+		_documentReminderInterval,
+		_documentReminderInterval,
+		_defaultBackgroundTimeout,
+		application.remindDocumentExpiries,
+	)
 	sweepObjectsDone := startPeriodicTask(
 		monitorContext,
 		applicationLogger,
@@ -442,6 +454,7 @@ func (application *Application) Run(ctx context.Context) error {
 		<-driverSearchesDone
 		<-sweepDriversDone
 		<-driverDocumentsDone
+		<-documentRemindersDone
 		<-sweepObjectsDone
 		<-refreshPricingDone
 	}()

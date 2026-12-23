@@ -60,6 +60,7 @@ type applicationModules struct {
 	checkDriverSearches       func(context.Context) (int64, error)
 	sweepDriverLocations      func(context.Context) (int64, error)
 	checkDriverDocuments      func(context.Context) (int64, error)
+	remindDocumentExpiries    func(context.Context) (int64, error)
 	reviewRouter              *reviewhttp.Router
 	pushRouter                *pushhttp.Router
 	adminRouter               *adminhttp.Router
@@ -174,16 +175,17 @@ func buildApplicationModules(dependencies httpRouterDependencies) applicationMod
 	)
 	operatorService := adminapp.NewOperatorService(statsReader)
 	adminAudit := adminhttp.NewAuditRecorder(operatorService)
+	documentService := documentapplication.NewDocumentService(
+		documentapplication.DocumentServiceDependencies{
+			Repository: documentStore,
+			Storage:    privateObjectStore,
+			Approvals:  otpDelivery,
+		},
+		documentapplication.WithContentTypeDetector(http.DetectContentType),
+		documentapplication.WithMaxDocumentBytes(config.Security.UploadBodyLimit),
+	)
 	documentRouter := documenthttp.NewRouter(documenthttp.RouterDependencies{
-		Service: documentapplication.NewDocumentService(
-			documentapplication.DocumentServiceDependencies{
-				Repository: documentStore,
-				Storage:    privateObjectStore,
-				Approvals:  otpDelivery,
-			},
-			documentapplication.WithContentTypeDetector(http.DetectContentType),
-			documentapplication.WithMaxDocumentBytes(config.Security.UploadBodyLimit),
-		),
+		Service:       documentService,
 		Audit:         adminAudit,
 		Logger:        applicationLogger,
 		Verifier:      verifier,
@@ -467,6 +469,7 @@ func buildApplicationModules(dependencies httpRouterDependencies) applicationMod
 		checkDriverSearches:       driverSearches.CheckRunning,
 		sweepDriverLocations:      driverLocationStore.SweepExpired,
 		checkDriverDocuments:      profileService.TakeDriversWithoutDocumentsOffline,
+		remindDocumentExpiries:    documentService.RemindUpcomingExpiries,
 		reviewRouter:              reviewRouter,
 		pushRouter:                pushRouter,
 		adminRouter:               adminRouter,

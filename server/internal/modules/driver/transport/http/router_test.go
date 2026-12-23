@@ -74,7 +74,7 @@ func (store *stubDocumentStore) RemindExpiry(context.Context, int, time.Time) (d
 	return domain.Document{}, nil
 }
 
-func (store *stubDocumentStore) RemindDueExpiries(context.Context, time.Time, time.Time, time.Time) (int, error) {
+func (store *stubDocumentStore) RemindDueExpiries(context.Context, domain.ExpiryWindow) (int, error) {
 	return 0, nil
 }
 

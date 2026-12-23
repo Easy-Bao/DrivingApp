@@ -22,7 +22,7 @@ type DocumentStore interface {
 	) (domain.Document, *domain.ApprovedDriver, error)
 	Reopen(ctx context.Context, id int) (domain.Document, error)
 	RemindExpiry(ctx context.Context, id int, sentAt time.Time) (domain.Document, error)
-	RemindDueExpiries(ctx context.Context, dueBy, remindBefore, sentAt time.Time) (int, error)
+	RemindDueExpiries(ctx context.Context, window domain.ExpiryWindow) (int, error)
 }
 
 type ApprovalNotifier interface {

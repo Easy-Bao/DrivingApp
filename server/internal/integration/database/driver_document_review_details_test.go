@@ -62,8 +62,25 @@ VALUES
 	}
 
 	now := time.Date(2026, 12, 15, 4, 0, 0, 0, time.UTC)
+	upcoming, err := connection.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	soon, err := queries.WithTx(upcoming).MarkDueDriverDocumentExpiryReminders(ctx, databasepostgres.MarkDueDriverDocumentExpiryRemindersParams{
+		SentAt:       pgtype.Timestamptz{Time: now, Valid: true},
+		ExpiresFrom:  pgtype.Date{Time: now, Valid: true},
+		DueBy:        pgtype.Date{Time: now.Add(14 * 24 * time.Hour), Valid: true},
+		RemindBefore: pgtype.Timestamptz{Time: now.Add(-7 * 24 * time.Hour), Valid: true},
+	})
+	if err != nil || len(soon) != 1 || soon[0].ID != 4 {
+		t.Fatalf("upcoming reminders = %+v, %v, want document 4 only", soon, err)
+	}
+	if err := upcoming.Rollback(ctx); err != nil {
+		t.Fatal(err)
+	}
 	reminded, err := queries.MarkDueDriverDocumentExpiryReminders(ctx, databasepostgres.MarkDueDriverDocumentExpiryRemindersParams{
 		SentAt:       pgtype.Timestamptz{Time: now, Valid: true},
+		ExpiresFrom:  pgtype.Date{Time: time.Time{}, Valid: true},
 		DueBy:        pgtype.Date{Time: now.Add(14 * 24 * time.Hour), Valid: true},
 		RemindBefore: pgtype.Timestamptz{Time: now.Add(-7 * 24 * time.Hour), Valid: true},
 	})

@@ -187,14 +187,15 @@ func (repository *documentRepositoryFake) RemindExpiry(_ context.Context, id int
 	return document, nil
 }
 
-func (repository *documentRepositoryFake) RemindDueExpiries(_ context.Context, dueBy, remindBefore, sentAt time.Time) (int, error) {
-	repository.dueBy, repository.remindBefore = dueBy, remindBefore
+func (repository *documentRepositoryFake) RemindDueExpiries(_ context.Context, window domain.ExpiryWindow) (int, error) {
+	repository.dueBy, repository.remindBefore = window.DueBy, window.RemindBefore
 	count := 0
 	for id, document := range repository.documents {
-		due := document.Status == domain.Approved && document.ExpiresOn != nil && !document.ExpiresOn.After(dueBy)
-		recentlyReminded := document.RemindedAt != nil && !document.RemindedAt.Before(remindBefore)
+		due := document.Status == domain.Approved && document.ExpiresOn != nil &&
+			!document.ExpiresOn.Before(window.ExpiresFrom) && !document.ExpiresOn.After(window.DueBy)
+		recentlyReminded := document.RemindedAt != nil && !document.RemindedAt.Before(window.RemindBefore)
 		if due && !recentlyReminded {
-			document.RemindedAt = &sentAt
+			document.RemindedAt = &window.SentAt
 			repository.documents[id] = document
 			count++
 		}
@@ -583,6 +584,18 @@ func TestRejectingNeedsAReasonAndReopenAndRemindersFollowTheDocumentState(t *tes
 	}
 	if count, _ := service.RemindDueExpiries(context.Background()); count != 0 {
 		t.Fatalf("second run reminded %d again", count)
+	}
+	expired := now.AddDate(0, 0, -2)
+	stored := repository.documents[document.ID]
+	stored.ExpiresOn, stored.RemindedAt = &expired, nil
+	repository.documents[document.ID] = stored
+	if count, err := service.RemindUpcomingExpiries(context.Background()); err != nil || count != 0 {
+		t.Fatalf("automatic reminders for an expired document = %d, %v", count, err)
+	}
+	stored.ExpiresOn = &expiresOn
+	repository.documents[document.ID] = stored
+	if count, err := service.RemindUpcomingExpiries(context.Background()); err != nil || count != 1 {
+		t.Fatalf("automatic reminders for an upcoming expiry = %d, %v", count, err)
 	}
 	reminded, err := service.RemindExpiry(context.Background(), document.ID)
 	if err != nil || reminded.RemindedAt == nil || !reminded.RemindedAt.Equal(now) {
