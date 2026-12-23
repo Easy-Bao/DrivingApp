@@ -10,9 +10,9 @@
   --radius-sheet: 1.125rem;
   --radius-pill: 9999px;
 
-  --shadow-card: 0 1px 2px 0 rgb(23 23 23 / 0.05), 0 1px 3px -1px rgb(23 23 23 / 0.06);
-  --shadow-raised: 0 6px 16px -6px rgb(23 23 23 / 0.14), 0 2px 4px -2px rgb(23 23 23 / 0.06);
-  --shadow-overlay: 0 24px 48px -16px rgb(10 10 10 / 0.32), 0 8px 16px -8px rgb(10 10 10 / 0.12);
+  --shadow-card: 0 1px 2px 0 rgb(9 13 22 / 0.05), 0 1px 3px -1px rgb(9 13 22 / 0.06);
+  --shadow-raised: 0 6px 16px -6px rgb(9 13 22 / 0.14), 0 2px 4px -2px rgb(9 13 22 / 0.06);
+  --shadow-overlay: 0 24px 48px -16px rgb(9 13 22 / 0.32), 0 8px 16px -8px rgb(9 13 22 / 0.12);
 
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
@@ -27,7 +27,7 @@
   --border-subtle: #e2e8f0;
   --border-strong: #cbd5e1;
   --text-primary: #0f172a;
-  --text-secondary: #64748b;
+  --text-secondary: #5a697d;
   --text-muted: #78889b;
 
   --duration-press: 160ms;
@@ -46,7 +46,7 @@
     --border-subtle: #e2e8f0;
     --border-strong: #cbd5e1;
     --text-primary: #0f172a;
-    --text-secondary: #64748b;
+    --text-secondary: #5a697d;
     --text-muted: #78889b;
   }
 }
@@ -79,7 +79,7 @@
   }
 
   :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
-    outline: 2px solid #171717;
+    outline: 2px solid #0f172a;
     outline-offset: 2px;
   }
 

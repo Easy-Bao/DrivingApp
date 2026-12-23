@@ -147,7 +147,7 @@ const netWeeklyPhp = computed(() => netDailyPhp.value * workingDaysPerWeek.value
         class="relative flex flex-col justify-between overflow-hidden rounded-2xl bg-[#090d16] p-6 text-white ring-1 ring-inset ring-white/10 sm:p-7 lg:col-span-6"
       >
         <div
-          class="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_70%_70%_at_90%_0%,rgba(5,150,105,0.18),transparent_60%)]"
+          class="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_70%_70%_at_90%_0%,rgba(31,122,83,0.18),transparent_60%)]"
           aria-hidden="true"
         />
 

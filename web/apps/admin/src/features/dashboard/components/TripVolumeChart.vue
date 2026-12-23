@@ -91,24 +91,18 @@ const styledBarSlots = computed(() => {
     ...slot,
     barFill: slot.isHighlighted
       ? isTrips
-        ? '#171717'
-        : '#059669'
+        ? '#0f172a'
+        : '#1f7a53'
       : isTrips
-        ? '#d4d4d4'
-        : '#a7f3d0',
-    dotFill: slot.isHighlighted
-      ? isTrips
-        ? '#059669'
-        : '#171717'
-      : isTrips
-        ? '#10b981'
-        : '#059669',
+        ? '#cbd5e1'
+        : '#c7ded4',
+    dotFill: slot.isHighlighted && !isTrips ? '#0f172a' : '#1f7a53',
   }))
 })
 
 const trendPathD = computed(() => buildTrendPath(styledBarSlots.value))
 const flatBaselinePathD = computed(() => buildFlatBaselinePath(styledBarSlots.value, baselineY))
-const trendStrokeColor = computed(() => (activeMetric.value === 'trips' ? '#10b981' : '#171717'))
+const trendStrokeColor = computed(() => (activeMetric.value === 'trips' ? '#1f7a53' : '#0f172a'))
 </script>
 
 <template>
@@ -183,7 +177,7 @@ const trendStrokeColor = computed(() => (activeMetric.value === 'trips' ? '#10b9
               :x="padLeft - 8"
               :y="tick.y + 3"
               text-anchor="end"
-              fill="#737373"
+              fill="#5a697d"
               font-size="10"
               font-family="inherit"
               :initial="{ opacity: 0.25 }"
@@ -257,7 +251,7 @@ const trendStrokeColor = computed(() => (activeMetric.value === 'trips' ? '#10b9
               :x="slot.centerX"
               :y="chartHeight - 6"
               text-anchor="middle"
-              :fill="slot.isHighlighted ? '#171717' : '#737373'"
+              :fill="slot.isHighlighted ? '#0f172a' : '#5a697d'"
               :font-weight="slot.isHighlighted ? '700' : '500'"
               font-size="10"
             >

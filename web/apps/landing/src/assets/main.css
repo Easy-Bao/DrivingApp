@@ -2,15 +2,15 @@
   color-scheme: light;
   --surface-background: #ffffff;
   --surface-card: #ffffff;
-  --surface-muted: #f5f5f5;
-  --border-subtle: #e5e5e5;
-  --border-strong: #d4d4d4;
+  --surface-muted: #f1f5f9;
+  --border-subtle: #e2e8f0;
+  --border-strong: #cbd5e1;
   --text-primary: #090d16;
-  --text-secondary: #52525b;
-  --text-muted: #71717a;
+  --text-secondary: #5a697d;
+  --text-muted: #5a697d;
   --brand-primary: #090d16;
   --brand-primary-hover: #1e293b;
-  --brand-primary-soft: #f4f4f5;
+  --brand-primary-soft: #f1f5f9;
 
   /* Crisp geometric radius scale for landing */
   --radius-xs: 0.125rem;
@@ -27,15 +27,15 @@
     color-scheme: light;
     --surface-background: #ffffff;
     --surface-card: #ffffff;
-    --surface-muted: #f5f5f5;
-    --border-subtle: #e5e5e5;
-    --border-strong: #d4d4d4;
+    --surface-muted: #f1f5f9;
+    --border-subtle: #e2e8f0;
+    --border-strong: #cbd5e1;
     --text-primary: #090d16;
-    --text-secondary: #52525b;
-    --text-muted: #71717a;
+    --text-secondary: #5a697d;
+    --text-muted: #5a697d;
     --brand-primary: #090d16;
     --brand-primary-hover: #1e293b;
-    --brand-primary-soft: #f4f4f5;
+    --brand-primary-soft: #f1f5f9;
   }
 }
 
@@ -101,7 +101,7 @@ select optgroup {
   appearance: none;
   height: 5px;
   border-radius: 9999px;
-  background: #e5e5e5;
+  background: #e2e8f0;
   cursor: pointer;
 }
 

@@ -16,8 +16,8 @@ const props = defineProps<{
 }>()
 
 const BOOKING_STYLES: Record<BookingSliceKey, { colorHex: string; barClass: string }> = {
-  broadcast: { colorHex: '#171717', barClass: 'bg-neutral-900' },
-  targeted: { colorHex: '#059669', barClass: 'bg-emerald-600' },
+  broadcast: { colorHex: '#0f172a', barClass: 'bg-neutral-900' },
+  targeted: { colorHex: '#1f7a53', barClass: 'bg-emerald-600' },
 }
 
 const STATUS_BAR_CLASSES: Record<StatusOutcomeKey, string> = {
@@ -47,7 +47,7 @@ const ringSegments = computed(() => buildDonutSegments(props.bookingMix, circumf
         <div class="mt-4 flex flex-col sm:flex-row items-center gap-4">
           <div class="relative w-24 h-24 shrink-0">
             <svg viewBox="0 0 96 96" class="w-full h-full -rotate-90" aria-hidden="true">
-              <circle cx="48" cy="48" r="36" fill="none" stroke="#f5f5f5" stroke-width="10" />
+              <circle cx="48" cy="48" r="36" fill="none" stroke="#f1f5f9" stroke-width="10" />
               <motion.circle
                 v-for="segment in ringSegments"
                 :key="segment.label"
