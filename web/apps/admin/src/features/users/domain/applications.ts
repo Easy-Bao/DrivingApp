@@ -13,6 +13,7 @@ import type {
 export const REQUIRED_APPLICATION_DOCUMENTS = [
   'driver_license',
   'vehicle_registration',
+  'vehicle_photo',
   'face_photo',
 ] as const
 

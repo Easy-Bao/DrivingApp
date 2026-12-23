@@ -150,7 +150,10 @@ export function useAttentionQueue() {
             label: 'Vehicle',
             value: [application.vehicleType, application.plate].filter(Boolean).join(' · ') || '—',
           },
-          { label: 'Progress', value: `${application.approvedCount} of 3 approved` },
+          {
+            label: 'Progress',
+            value: `${application.approvedCount} of ${application.slots.length} approved`,
+          },
         ],
         primaryAction: {
           label: 'Review application',

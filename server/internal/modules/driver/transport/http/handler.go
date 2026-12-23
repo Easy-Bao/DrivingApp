@@ -107,8 +107,9 @@ func (handler *Handler) upload(
 		content,
 	)
 	if err != nil {
-		if errors.Is(err, domain.ErrUnsupportedContentType) && rawType == string(domain.FacePhoto) {
-			response.Error(writer, http.StatusUnsupportedMediaType, "Only JPEG and PNG images are supported for face photos.")
+		documentType, _ := domain.ParseType(rawType)
+		if errors.Is(err, domain.ErrUnsupportedContentType) && !documentType.Accepts("application/pdf") {
+			response.Error(writer, http.StatusUnsupportedMediaType, "Only JPEG and PNG images are supported for a "+documentType.Label()+".")
 			return
 		}
 		writeServiceError(writer, err)

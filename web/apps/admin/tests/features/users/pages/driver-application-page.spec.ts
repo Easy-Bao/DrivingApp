@@ -48,7 +48,7 @@ describe('DriverApplicationDetailsPage', () => {
     await button(wrapper, 'Approve and Verify')!.trigger('click')
     await flushPromises()
 
-    expect(server.reviews).toHaveLength(3)
+    expect(server.reviews).toHaveLength(4)
     expect(wrapper.text()).toContain('Brandon Lee is verified and can go online.')
     expect(wrapper.text()).toContain('Verified. This driver can go online.')
     expect(button(wrapper, 'Approve Application')).toBeUndefined()

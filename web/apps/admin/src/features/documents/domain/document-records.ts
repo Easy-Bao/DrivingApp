@@ -15,6 +15,7 @@ export const REJECTION_GROUNDS = [
   'Wrong document uploaded',
   'Plate number does not match the vehicle',
   'Face is not clearly visible',
+  'Vehicle is not fully visible',
 ]
 
 const GROUNDS_BY_TYPE: Record<string, readonly string[]> = {
@@ -28,6 +29,12 @@ const GROUNDS_BY_TYPE: Record<string, readonly string[]> = {
     'Photo is blurry or hard to read',
     'Plate number does not match the vehicle',
     'Document has expired',
+    'Wrong document uploaded',
+  ],
+  vehicle_photo: [
+    'Vehicle is not fully visible',
+    'Plate number does not match the vehicle',
+    'Photo is blurry or hard to read',
     'Wrong document uploaded',
   ],
   face_photo: [
@@ -44,6 +51,7 @@ export function rejectionGroundsFor(type: string): readonly string[] {
 const DOCUMENT_LABELS: Record<string, string> = {
   driver_license: 'Driver license',
   vehicle_registration: 'Vehicle papers (OR/CR)',
+  vehicle_photo: 'Vehicle photo',
   face_photo: 'Face photo',
 }
 

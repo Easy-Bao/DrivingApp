@@ -179,7 +179,7 @@ async function rejectReviewedDocument() {
   <div class="space-y-6">
     <PageHeader
       title="Verification"
-      description="Review driver licenses, vehicle papers and face photos before drivers go online."
+      description="Review driver licenses, vehicle papers, vehicle photos and face photos before drivers go online."
     />
 
     <ToastBanner :message="toastMessage" :tone="toastTone" @dismiss="dismissToast" />
@@ -205,6 +205,7 @@ async function rejectReviewedDocument() {
               { label: 'All Documents', value: 'ALL' },
               { label: 'Driver License', value: 'driver_license' },
               { label: 'Vehicle Papers', value: 'vehicle_registration' },
+              { label: 'Vehicle Photo', value: 'vehicle_photo' },
               { label: 'Face Photo', value: 'face_photo' },
             ]"
           />

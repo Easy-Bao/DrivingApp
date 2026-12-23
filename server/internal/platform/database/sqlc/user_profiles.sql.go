@@ -328,7 +328,7 @@ SET status = 'rejected',
     reviewed_by = NULL,
     rejection_reason = 'Vehicle details changed.'
 WHERE driver_id = $1
-  AND document_type = 'vehicle_registration'
+  AND document_type IN ('vehicle_registration', 'vehicle_photo')
   AND status IN ('pending', 'approved')
 `
 

@@ -30,8 +30,8 @@ describe('DriverApplicationsPage', () => {
     expect(wrapper.text()).toContain('DRV-32')
     expect(wrapper.text()).toContain('Brandon Lee')
     expect(wrapper.text()).toContain('brandon@example.test')
-    expect(wrapper.text()).toContain('0 of 3 approved')
-    expect(wrapper.text()).toContain('3 of 3 uploaded · 3 pending')
+    expect(wrapper.text()).toContain('0 of 4 approved')
+    expect(wrapper.text()).toContain('4 of 4 uploaded · 4 pending')
     expect(wrapper.text()).toContain('Needs Re-upload')
     expect(wrapper.text()).toContain('Pending: 1')
 

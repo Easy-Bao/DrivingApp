@@ -10,7 +10,7 @@ import (
 	databasepostgres "github.com/Easy-Bao/DrivingApp/server/internal/platform/database/sqlc"
 )
 
-func TestRequireDriverVehicleReviewUnverifiesAndRetiresVehiclePapers(t *testing.T) {
+func TestRequireDriverVehicleReviewUnverifiesAndRetiresVehicleDocuments(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
@@ -37,7 +37,9 @@ INSERT INTO driver_documents (id, driver_id, document_type, status, reviewed_at,
     (2, 1, 'vehicle_registration', 'pending', NULL, NULL),
     (3, 1, 'driver_license', 'approved', now(), 9),
     (4, 1, 'face_photo', 'approved', now(), 9),
-    (5, 2, 'vehicle_registration', 'approved', now(), 9);`); err != nil {
+    (5, 2, 'vehicle_registration', 'approved', now(), 9),
+    (6, 1, 'vehicle_photo', 'approved', now(), 9),
+    (7, 2, 'vehicle_photo', 'approved', now(), 9);`); err != nil {
 		t.Fatalf("create driver review schema: %v", err)
 	}
 
@@ -59,7 +61,7 @@ FROM driver_documents ORDER BY id`)
 		t.Fatal(err)
 	}
 	defer rows.Close()
-	want := map[int]string{1: "rejected", 2: "rejected", 3: "approved", 4: "approved", 5: "approved"}
+	want := map[int]string{1: "rejected", 2: "rejected", 3: "approved", 4: "approved", 5: "approved", 6: "rejected", 7: "approved"}
 	for rows.Next() {
 		var id int
 		var status string
@@ -70,7 +72,7 @@ FROM driver_documents ORDER BY id`)
 		if status != want[id] {
 			t.Fatalf("document %d status = %s, want %s", id, status, want[id])
 		}
-		if (id == 1 || id == 2) && (!reviewed || !noReviewer) {
+		if (id == 1 || id == 2 || id == 6) && (!reviewed || !noReviewer) {
 			t.Fatalf("retired document %d must carry a review time and no reviewer", id)
 		}
 	}

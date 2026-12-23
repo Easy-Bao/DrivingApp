@@ -16,7 +16,7 @@ const (
 	ApplicationApproved      ApplicationStatus = "approved"
 )
 
-var RequiredDriverDocuments = []string{"driver_license", "vehicle_registration", "face_photo"}
+var RequiredDriverDocuments = []string{"driver_license", "vehicle_registration", "vehicle_photo", "face_photo"}
 
 type ApplicationDocument struct {
 	ID          int

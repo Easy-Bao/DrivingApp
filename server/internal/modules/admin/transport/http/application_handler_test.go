@@ -32,7 +32,8 @@ func (stub *applicationReaderStub) DriverApplications(_ context.Context, driverI
 		Documents: []domain.ApplicationDocument{
 			{ID: 1, Type: "driver_license", Status: "approved", ExpiresOn: &expires},
 			{ID: 2, Type: "vehicle_registration", Status: "pending"},
-			{ID: 3, Type: "face_photo", Status: "pending"},
+			{ID: 3, Type: "vehicle_photo", Status: "pending"},
+			{ID: 4, Type: "face_photo", Status: "pending"},
 		},
 	}}, nil
 }
