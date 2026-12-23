@@ -27,11 +27,8 @@ class RideHistorySummary extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colorScheme;
-    return Container(
-      decoration: BoxDecoration(
-        color: colors.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-      ),
+    return AppHeroCard(
+      padding: EdgeInsets.zero,
       child: IntrinsicHeight(
         child: Row(
           children: [
@@ -47,7 +44,7 @@ class RideHistorySummary extends StatelessWidget {
               thickness: 1,
               indent: AppSpacing.md,
               endIndent: AppSpacing.md,
-              color: colors.outlineVariant,
+              color: colors.secondary,
             ),
             Expanded(
               child: _SummaryMetric(
@@ -173,8 +170,8 @@ class _SummaryMetric extends StatelessWidget {
 
     return Padding(
       padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.lg,
-        vertical: 14,
+        horizontal: AppSpacing.xl,
+        vertical: AppSpacing.xl,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -185,7 +182,7 @@ class _SummaryMetric extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: context.textStyles.bodySmall?.copyWith(
-              color: colors.onSurfaceVariant,
+              color: colors.inversePrimary,
             ),
           ),
           const SizedBox(height: AppSpacing.xs),
@@ -195,7 +192,7 @@ class _SummaryMetric extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: context.textStyles.titleLarge?.tabular.copyWith(
-              color: colors.onSurface,
+              color: colors.onPrimary,
             ),
           ),
         ],

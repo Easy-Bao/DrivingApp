@@ -174,12 +174,8 @@ class _ActivitySkeletonSummary extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colorScheme;
-    return Container(
-      decoration: BoxDecoration(
-        color: colors.surfaceContainerLowest,
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: colors.outlineVariant),
-      ),
+    return AppHeroCard(
+      padding: EdgeInsets.zero,
       child: IntrinsicHeight(
         child: Row(
           children: [
@@ -189,7 +185,7 @@ class _ActivitySkeletonSummary extends StatelessWidget {
               thickness: 1,
               indent: AppSpacing.md,
               endIndent: AppSpacing.md,
-              color: colors.outlineVariant.withValues(alpha: 0.7),
+              color: colors.secondary,
             ),
             const Expanded(child: _ActivitySkeletonMetric(valueWidth: 30)),
           ],
@@ -208,8 +204,8 @@ class _ActivitySkeletonMetric extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.lg,
-        vertical: 14,
+        horizontal: AppSpacing.xl,
+        vertical: AppSpacing.xl,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
