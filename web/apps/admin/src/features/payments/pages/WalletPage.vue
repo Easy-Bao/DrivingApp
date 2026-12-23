@@ -2,15 +2,17 @@
 import { computed, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import {
+  DataTable,
   EmptyTableRow,
-  exportToCsv,
-  formatCentavos,
-  formatTimestamp,
   LoadErrorBanner,
   PageHeader,
   SearchField,
+  StatTile,
   StatusBadge,
   TablePagination,
+  exportToCsv,
+  formatCentavos,
+  formatTimestamp,
   useDataTable,
 } from '@/shared'
 import { useDriverEarnings } from '@/features/payments'
@@ -72,25 +74,19 @@ function exportCsv() {
 
     <LoadErrorBanner :message="error" :retrying="loading" @retry="refresh()" />
 
-    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4" :aria-busy="loading && !loaded">
-      <div class="bg-white border border-neutral-200 p-4 rounded-xl shadow-card">
-        <span class="text-xs font-medium text-neutral-500">Total Balance</span>
-        <div class="text-xl font-bold font-mono tabular-nums text-neutral-900 mt-1">
-          {{ loaded ? formatCentavos(totalBalanceCentavos) : '—' }}
-        </div>
-      </div>
-      <div class="bg-white border border-neutral-200 p-4 rounded-xl shadow-card">
-        <span class="text-xs font-medium text-neutral-500">Drivers With a Balance</span>
-        <div class="text-xl font-bold font-mono tabular-nums text-neutral-900 mt-1">
-          {{ loaded ? `${fundedWallets} / ${wallets.length}` : '—' }}
-        </div>
-      </div>
+    <div class="stat-grid" :aria-busy="loading && !loaded">
+      <StatTile
+        label="Total Balance"
+        :value="loaded ? formatCentavos(totalBalanceCentavos) : '—'"
+      />
+      <StatTile
+        label="Drivers With a Balance"
+        :value="loaded ? `${fundedWallets} / ${wallets.length}` : '—'"
+      />
     </div>
 
     <div class="bg-white border border-neutral-200 overflow-hidden rounded-xl shadow-card">
-      <div
-        class="p-4 border-b border-neutral-100 flex flex-col gap-3 md:flex-row md:items-center md:justify-between"
-      >
+      <div class="table-toolbar">
         <SearchField
           v-model="searchQuery"
           placeholder="Search driver, ID, phone or plate..."
@@ -115,70 +111,73 @@ function exportCsv() {
         </div>
       </div>
 
-      <div class="overflow-x-auto">
-        <table class="min-w-[720px] w-full text-left text-xs" :aria-busy="loading && !loaded">
-          <thead
-            class="bg-neutral-50 text-neutral-500 uppercase border-b border-neutral-100 font-semibold"
+      <DataTable fold="compact" :aria-busy="loading && !loaded">
+        <thead
+          class="bg-neutral-50 text-neutral-500 uppercase border-b border-neutral-100 font-semibold"
+        >
+          <tr>
+            <th class="py-3 px-4">Driver</th>
+            <th class="py-3 px-4">Phone</th>
+            <th class="py-3 px-4 text-end">Balance</th>
+            <th class="py-3 px-4">Last Credit</th>
+            <th class="py-3 px-4">Account</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-neutral-100">
+          <tr
+            v-for="wallet in paginatedItems"
+            :key="wallet.id"
+            class="hover:bg-neutral-50/70 transition-colors"
           >
-            <tr>
-              <th class="py-3 px-4">Driver</th>
-              <th class="py-3 px-4">Phone</th>
-              <th class="py-3 px-4 text-right">Balance</th>
-              <th class="py-3 px-4">Last Credit</th>
-              <th class="py-3 px-4">Account</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-neutral-100">
-            <tr
-              v-for="wallet in paginatedItems"
-              :key="wallet.id"
-              class="hover:bg-neutral-50/70 transition-colors"
+            <td class="py-3 px-4">
+              <div class="font-semibold text-neutral-900">{{ wallet.name }}</div>
+              <div class="text-[11px] font-mono text-neutral-500">
+                {{ [wallet.id, wallet.plateNumber].filter(Boolean).join(' · ') }}
+              </div>
+            </td>
+            <td data-label="Phone" class="py-3 px-4 font-mono text-neutral-600">
+              {{ wallet.phone }}
+            </td>
+            <td
+              data-label="Balance"
+              class="py-3 px-4 text-end font-mono font-bold tabular-nums text-neutral-900"
             >
-              <td class="py-3 px-4">
-                <div class="font-semibold text-neutral-900">{{ wallet.name }}</div>
-                <div class="text-[11px] font-mono text-neutral-500">
-                  {{ [wallet.id, wallet.plateNumber].filter(Boolean).join(' · ') }}
-                </div>
-              </td>
-              <td class="py-3 px-4 font-mono text-neutral-600">{{ wallet.phone }}</td>
-              <td class="py-3 px-4 text-right font-mono font-bold tabular-nums text-neutral-900">
-                {{ formatCentavos(wallet.balanceCentavos) }}
-              </td>
-              <td class="py-3 px-4 text-neutral-600">
-                {{ formatTimestamp(wallet.balanceUpdatedAt) || 'Never' }}
-              </td>
-              <td class="py-3 px-4">
-                <StatusBadge
-                  :label="wallet.suspended ? 'Suspended' : 'Active'"
-                  :tone="wallet.suspended ? 'danger' : 'success'"
-                />
-              </td>
-            </tr>
-            <EmptyTableRow
-              v-if="paginatedItems.length === 0"
-              :colspan="5"
-              :loading="loading && !loaded"
-              :illustration="searchQuery ? 'search' : 'emptyList'"
-              :title="
-                loading && !loaded
-                  ? 'Loading wallets…'
-                  : searchQuery
-                    ? 'No matching wallets'
-                    : 'No driver wallets yet'
-              "
-              :description="
-                loading && !loaded
-                  ? undefined
-                  : searchQuery
-                    ? 'Try another search.'
-                    : 'Driver wallet balances appear here once drivers complete confirmed cash trips.'
-              "
-              :show-reset="Boolean(searchQuery)"
-              @reset="searchQuery = ''"
-            />
-          </tbody>
-        </table>
-      </div>
+              {{ formatCentavos(wallet.balanceCentavos) }}
+            </td>
+            <td data-label="Last Credit" class="py-3 px-4 text-neutral-600">
+              {{ formatTimestamp(wallet.balanceUpdatedAt) || 'Never' }}
+            </td>
+            <td data-label="Account" class="py-3 px-4">
+              <StatusBadge
+                :label="wallet.suspended ? 'Suspended' : 'Active'"
+                :tone="wallet.suspended ? 'danger' : 'success'"
+              />
+            </td>
+          </tr>
+          <EmptyTableRow
+            v-if="paginatedItems.length === 0"
+            :colspan="5"
+            :loading="loading && !loaded"
+            :illustration="searchQuery ? 'search' : 'emptyList'"
+            :title="
+              loading && !loaded
+                ? 'Loading wallets…'
+                : searchQuery
+                  ? 'No matching wallets'
+                  : 'No driver wallets yet'
+            "
+            :description="
+              loading && !loaded
+                ? undefined
+                : searchQuery
+                  ? 'Try another search.'
+                  : 'Driver wallet balances appear here once drivers complete confirmed cash trips.'
+            "
+            :show-reset="Boolean(searchQuery)"
+            @reset="searchQuery = ''"
+          />
+        </tbody>
+      </DataTable>
 
       <TablePagination
         v-model:current-page="currentPage"

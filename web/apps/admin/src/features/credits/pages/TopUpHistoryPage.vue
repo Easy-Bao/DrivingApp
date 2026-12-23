@@ -3,6 +3,7 @@ import { computed, inject, ref, watch } from 'vue'
 import { routeLocationKey } from 'vue-router'
 import {
   BookingIdCell,
+  DataTable,
   EmptyTableRow,
   LoadErrorBanner,
   LoadMoreFooter,
@@ -10,6 +11,7 @@ import {
   PageHeader,
   SearchField,
   SegmentedToggle,
+  StatTile,
   StatusBadge,
   TablePagination,
   exportToCsv,
@@ -198,88 +200,62 @@ function exportHistoryCsv() {
 
     <LoadErrorBanner :message="error" :retrying="loading" @retry="refresh()" />
 
-    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4" :aria-busy="loading && !loaded">
+    <div class="stat-grid" :aria-busy="loading && !loaded">
       <template v-if="statusFilter === 'reviewed'">
-        <div class="bg-white border border-neutral-200 p-4 rounded-xl shadow-card">
-          <span class="text-xs font-medium text-neutral-500">Approved Top-ups</span>
-          <div class="text-xl font-bold font-mono tabular-nums text-neutral-900 mt-1">
-            {{ loaded ? `${approvedRecords.length}${hasMore ? '+' : ''}` : '—' }}
-          </div>
-          <p v-if="loaded" class="text-[11px] font-mono text-emerald-700 mt-0.5 tabular-nums">
-            +{{ formatCredits(approvedCredits) }}
-          </p>
-        </div>
-        <div class="bg-white border border-neutral-200 p-4 rounded-xl shadow-card">
-          <span class="text-xs font-medium text-neutral-500">Rejected Top-ups</span>
-          <div class="text-xl font-bold font-mono tabular-nums text-neutral-900 mt-1">
-            {{ loaded ? `${rejectedRecords.length}${hasMore ? '+' : ''}` : '—' }}
-          </div>
-          <p
-            v-if="loaded"
-            class="text-[11px] font-mono mt-0.5 tabular-nums"
-            :class="rejectedRecords.length > 0 ? 'text-rose-700' : 'text-neutral-500'"
-          >
-            {{ formatPhp(rejectedAmount) }} declined
-          </p>
-        </div>
-        <div class="bg-white border border-neutral-200 p-4 rounded-xl shadow-card">
-          <span class="text-xs font-medium text-neutral-500">Reviewed Shown</span>
-          <div class="text-xl font-bold font-mono tabular-nums text-neutral-900 mt-1">
-            {{ loaded ? `${topUps.length}${hasMore ? '+' : ''}` : '—' }}
-          </div>
-          <p v-if="loaded" class="text-[11px] text-neutral-500 mt-0.5 tabular-nums">
+        <StatTile
+          label="Approved Top-ups"
+          :value="loaded ? `${approvedRecords.length}${hasMore ? '+' : ''}` : '—'"
+          ><template v-if="loaded" #default
+            ><span class="text-emerald-700">+{{ formatCredits(approvedCredits) }}</span></template
+          ></StatTile
+        >
+        <StatTile
+          label="Rejected Top-ups"
+          :value="loaded ? `${rejectedRecords.length}${hasMore ? '+' : ''}` : '—'"
+          ><template v-if="loaded" #default
+            ><span :class="rejectedRecords.length > 0 ? 'text-rose-700' : 'text-neutral-500'"
+              >{{ formatPhp(rejectedAmount) }} declined</span
+            ></template
+          ></StatTile
+        >
+        <StatTile
+          label="Reviewed Shown"
+          :value="loaded ? `${topUps.length}${hasMore ? '+' : ''}` : '—'"
+          ><template v-if="loaded" #default>
             {{ uniqueDriversCount }} {{ uniqueDriversCount === 1 ? 'driver' : 'drivers' }}
-          </p>
-        </div>
+          </template></StatTile
+        >
       </template>
 
       <template v-else-if="statusFilter === 'approved'">
-        <div class="bg-white border border-neutral-200 p-4 rounded-xl shadow-card">
-          <span class="text-xs font-medium text-neutral-500">Approved Shown</span>
-          <div class="text-xl font-bold font-mono tabular-nums text-neutral-900 mt-1">
-            {{ loaded ? `${approvedRecords.length}${hasMore ? '+' : ''}` : '—' }}
-          </div>
-        </div>
-        <div class="bg-white border border-neutral-200 p-4 rounded-xl shadow-card">
-          <span class="text-xs font-medium text-neutral-500">Credits Added</span>
-          <div class="text-xl font-bold font-mono tabular-nums text-emerald-700 mt-1">
-            {{ loaded ? `+${formatCredits(approvedCredits)}` : '—' }}
-          </div>
-        </div>
-        <div class="bg-white border border-neutral-200 p-4 rounded-xl shadow-card">
-          <span class="text-xs font-medium text-neutral-500">Drivers Credited</span>
-          <div class="text-xl font-bold font-mono tabular-nums text-neutral-900 mt-1">
-            {{ loaded ? uniqueDriversCount : '—' }}
-          </div>
-        </div>
+        <StatTile
+          label="Approved Shown"
+          :value="loaded ? `${approvedRecords.length}${hasMore ? '+' : ''}` : '—'"
+        />
+        <StatTile
+          label="Credits Added"
+          :value="loaded ? `+${formatCredits(approvedCredits)}` : '—'"
+          tone="success"
+        />
+        <StatTile label="Drivers Credited" :value="loaded ? uniqueDriversCount : '—'" />
       </template>
 
       <template v-else>
-        <div class="bg-white border border-neutral-200 p-4 rounded-xl shadow-card">
-          <span class="text-xs font-medium text-neutral-500">Rejected Shown</span>
-          <div class="text-xl font-bold font-mono tabular-nums text-neutral-900 mt-1">
-            {{ loaded ? `${rejectedRecords.length}${hasMore ? '+' : ''}` : '—' }}
-          </div>
-        </div>
-        <div class="bg-white border border-neutral-200 p-4 rounded-xl shadow-card">
-          <span class="text-xs font-medium text-neutral-500">Declined Amount</span>
-          <div class="text-xl font-bold font-mono tabular-nums text-rose-700 mt-1">
-            {{ loaded ? formatPhp(rejectedAmount) : '—' }}
-          </div>
-        </div>
-        <div class="bg-white border border-neutral-200 p-4 rounded-xl shadow-card">
-          <span class="text-xs font-medium text-neutral-500">Affected Drivers</span>
-          <div class="text-xl font-bold font-mono tabular-nums text-neutral-900 mt-1">
-            {{ loaded ? uniqueDriversCount : '—' }}
-          </div>
-        </div>
+        <StatTile
+          label="Rejected Shown"
+          :value="loaded ? `${rejectedRecords.length}${hasMore ? '+' : ''}` : '—'"
+        />
+        <StatTile
+          label="Declined Amount"
+          :value="loaded ? formatPhp(rejectedAmount) : '—'"
+          tone="danger"
+        />
+        <StatTile label="Affected Drivers" :value="loaded ? uniqueDriversCount : '—'" />
       </template>
     </div>
 
     <div class="bg-white border border-neutral-200 overflow-hidden rounded-xl shadow-card">
-      <div
-        class="p-4 border-b border-neutral-100 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between"
-      >
+      <div class="table-toolbar">
         <SearchField
           v-model="searchQuery"
           placeholder="Search top-up ID, driver, phone, bank reference..."
@@ -315,111 +291,109 @@ function exportHistoryCsv() {
         </div>
       </div>
 
-      <div class="overflow-x-auto">
-        <table
-          class="min-w-[980px] w-full text-left text-xs"
-          :aria-busy="searching || (loading && !loaded)"
+      <DataTable :aria-busy="searching || (loading && !loaded)">
+        <thead
+          class="bg-neutral-50 text-neutral-500 uppercase border-b border-neutral-100 font-semibold"
         >
-          <thead
-            class="bg-neutral-50 text-neutral-500 uppercase border-b border-neutral-100 font-semibold"
+          <tr>
+            <th class="py-3 px-4">Top-up ID</th>
+            <th class="py-3 px-4">Driver</th>
+            <th class="py-3 px-4">Amount</th>
+            <th class="py-3 px-4">Bank Reference</th>
+            <th class="py-3 px-4">Status</th>
+            <th class="py-3 px-4">Decision &amp; Reviewer</th>
+            <th class="py-3 px-4 text-end">Action</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-neutral-100">
+          <tr
+            v-for="topUp in paginatedItems"
+            :key="topUp.id"
+            class="hover:bg-neutral-50/70 transition-colors"
           >
-            <tr>
-              <th class="py-3 px-4">Top-up ID</th>
-              <th class="py-3 px-4">Driver</th>
-              <th class="py-3 px-4">Amount</th>
-              <th class="py-3 px-4">Bank Reference</th>
-              <th class="py-3 px-4">Status</th>
-              <th class="py-3 px-4">Decision &amp; Reviewer</th>
-              <th class="py-3 px-4 text-right">Action</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-neutral-100">
-            <tr
-              v-for="topUp in paginatedItems"
-              :key="topUp.id"
-              class="hover:bg-neutral-50/70 transition-colors"
+            <td class="py-3 px-4">
+              <BookingIdCell :booking-id="topUp.reference" label="Top-up ID" />
+              <div class="text-[11px] text-neutral-500">
+                {{ formatTimestamp(topUp.createdAt) }}
+              </div>
+            </td>
+            <td data-label="Driver" class="py-3 px-4">
+              <button
+                type="button"
+                class="inline-flex min-h-6 items-center font-semibold text-neutral-900 hover:underline text-start cursor-pointer"
+                :title="`Filter history for ${topUp.driverName}`"
+                @click="filterByDriver(topUp)"
+              >
+                {{ topUp.driverName }}
+              </button>
+              <div class="text-[11px] font-mono text-neutral-500">
+                {{ topUp.driverPhone || '—' }} ·
+                <span :class="topUp.driverBalance < 0 ? 'text-rose-700 font-semibold' : ''">
+                  {{ formatCredits(topUp.driverBalance) }}
+                </span>
+              </div>
+            </td>
+            <td data-label="Amount" class="py-3 px-4">
+              <div class="font-mono font-bold tabular-nums text-neutral-900">
+                {{ formatPhp(topUp.amount) }}
+              </div>
+              <div
+                class="text-[11px] font-mono"
+                :class="topUp.status === 'approved' ? 'text-emerald-700' : 'text-neutral-500'"
+              >
+                {{
+                  topUp.status === 'approved' ? `+${formatCredits(topUp.amount)}` : 'Not credited'
+                }}
+              </div>
+            </td>
+            <td
+              data-label="Bank Reference"
+              class="py-3 px-4 font-mono text-neutral-700 max-w-44 min-w-0 break-all"
             >
-              <td class="py-3 px-4">
-                <BookingIdCell :booking-id="topUp.reference" label="Top-up ID" />
-                <div class="text-[11px] text-neutral-500">
-                  {{ formatTimestamp(topUp.createdAt) }}
-                </div>
-              </td>
-              <td class="py-3 px-4">
-                <button
-                  type="button"
-                  class="font-semibold text-neutral-900 hover:underline text-left cursor-pointer"
-                  :title="`Filter history for ${topUp.driverName}`"
-                  @click="filterByDriver(topUp)"
-                >
-                  {{ topUp.driverName }}
-                </button>
-                <div class="text-[11px] font-mono text-neutral-500">
-                  {{ topUp.driverPhone || '—' }} ·
-                  <span :class="topUp.driverBalance < 0 ? 'text-rose-700 font-semibold' : ''">
-                    {{ formatCredits(topUp.driverBalance) }}
-                  </span>
-                </div>
-              </td>
-              <td class="py-3 px-4">
-                <div class="font-mono font-bold tabular-nums text-neutral-900">
-                  {{ formatPhp(topUp.amount) }}
-                </div>
-                <div
-                  class="text-[11px] font-mono"
-                  :class="topUp.status === 'approved' ? 'text-emerald-700' : 'text-neutral-500'"
-                >
-                  {{
-                    topUp.status === 'approved' ? `+${formatCredits(topUp.amount)}` : 'Not credited'
-                  }}
-                </div>
-              </td>
-              <td class="py-3 px-4 font-mono text-neutral-700 max-w-44 min-w-0 break-all">
-                {{ topUp.payerReference || '—' }}
-              </td>
-              <td class="py-3 px-4">
-                <StatusBadge
-                  :label="TOP_UP_STATUS_LABELS[topUp.status]"
-                  :tone="topUpStatusTone(topUp.status)"
-                />
-              </td>
-              <td class="py-3 px-4 max-w-xs">
-                <div
-                  v-if="topUp.status === 'rejected'"
-                  class="text-rose-800 font-medium line-clamp-2"
-                  :title="topUp.rejectionReason || 'No reason recorded'"
-                >
-                  {{ topUp.rejectionReason || 'No reason recorded' }}
-                </div>
-                <div v-else class="text-emerald-800 font-medium">Credits added to driver</div>
-                <div class="text-[11px] text-neutral-500 mt-0.5">
-                  {{ topUp.reviewerName || 'An admin'
-                  }}{{ topUp.reviewedAt ? ` · ${formatTimestamp(topUp.reviewedAt)}` : '' }}
-                </div>
-              </td>
-              <td class="py-3 px-4 text-right whitespace-nowrap">
-                <button
-                  type="button"
-                  class="px-3 py-1.5 rounded-lg border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-800 font-semibold text-xs cursor-pointer press"
-                  @click="openDetails(topUp)"
-                >
-                  View
-                </button>
-              </td>
-            </tr>
-            <EmptyTableRow
-              v-if="paginatedItems.length === 0"
-              :colspan="7"
-              :loading="searching || (loading && !loaded)"
-              :illustration="searchQuery.trim() ? 'search' : 'emptyList'"
-              :title="emptyTitle"
-              :description="searching || (loading && !loaded) ? undefined : emptyDescription"
-              :show-reset="hasActiveFilters"
-              @reset="resetFilters"
-            />
-          </tbody>
-        </table>
-      </div>
+              {{ topUp.payerReference || '—' }}
+            </td>
+            <td data-label="Status" class="py-3 px-4">
+              <StatusBadge
+                :label="TOP_UP_STATUS_LABELS[topUp.status]"
+                :tone="topUpStatusTone(topUp.status)"
+              />
+            </td>
+            <td data-label="Decision &amp; Reviewer" class="py-3 px-4 max-w-xs">
+              <div
+                v-if="topUp.status === 'rejected'"
+                class="text-rose-800 font-medium line-clamp-2"
+                :title="topUp.rejectionReason || 'No reason recorded'"
+              >
+                {{ topUp.rejectionReason || 'No reason recorded' }}
+              </div>
+              <div v-else class="text-emerald-800 font-medium">Credits added to driver</div>
+              <div class="text-[11px] text-neutral-500 mt-0.5">
+                {{ topUp.reviewerName || 'An admin'
+                }}{{ topUp.reviewedAt ? ` · ${formatTimestamp(topUp.reviewedAt)}` : '' }}
+              </div>
+            </td>
+            <td class="py-3 px-4 text-end whitespace-nowrap">
+              <button
+                type="button"
+                class="px-3 py-1.5 rounded-lg border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-800 font-semibold text-xs cursor-pointer press"
+                @click="openDetails(topUp)"
+              >
+                View
+              </button>
+            </td>
+          </tr>
+          <EmptyTableRow
+            v-if="paginatedItems.length === 0"
+            :colspan="7"
+            :loading="searching || (loading && !loaded)"
+            :illustration="searchQuery.trim() ? 'search' : 'emptyList'"
+            :title="emptyTitle"
+            :description="searching || (loading && !loaded) ? undefined : emptyDescription"
+            :show-reset="hasActiveFilters"
+            @reset="resetFilters"
+          />
+        </tbody>
+      </DataTable>
 
       <TablePagination
         v-model:current-page="currentPage"

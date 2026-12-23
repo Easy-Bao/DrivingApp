@@ -2,15 +2,17 @@
 import { computed, ref } from 'vue'
 import {
   BaseSelect,
+  DataTable,
   EmptyTableRow,
-  exportToCsv,
-  formatCentavos,
-  formatTimestamp,
   LoadErrorBanner,
   PageHeader,
   SearchField,
+  StatTile,
   StatusBadge,
   TablePagination,
+  exportToCsv,
+  formatCentavos,
+  formatTimestamp,
   useDataTable,
 } from '@/shared'
 import { useDriverEarnings } from '@/features/payments'
@@ -101,31 +103,20 @@ function exportCsv() {
 
     <LoadErrorBanner :message="error" :retrying="loading" @retry="refresh()" />
 
-    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4" :aria-busy="loading && !loaded">
-      <div class="bg-white border border-neutral-200 p-4 rounded-xl shadow-card">
-        <span class="text-xs font-medium text-neutral-500">Fares Paid</span>
-        <div class="text-xl font-bold font-mono tabular-nums text-neutral-900 mt-1">
-          {{ loaded ? formatCentavos(totalGrossCentavos) : '—' }}
-        </div>
-      </div>
-      <div class="bg-white border border-neutral-200 p-4 rounded-xl shadow-card">
-        <span class="text-xs font-medium text-neutral-500">Commission</span>
-        <div class="text-xl font-bold font-mono tabular-nums text-neutral-900 mt-1">
-          {{ loaded ? formatCentavos(totalCommissionCentavos) : '—' }}
-        </div>
-      </div>
-      <div class="bg-white border border-neutral-200 p-4 rounded-xl shadow-card">
-        <span class="text-xs font-medium text-neutral-500">Driver Take-Home</span>
-        <div class="text-xl font-bold font-mono tabular-nums text-neutral-900 mt-1">
-          {{ loaded ? formatCentavos(totalPayoutCentavos) : '—' }}
-        </div>
-      </div>
+    <div class="stat-grid" :aria-busy="loading && !loaded">
+      <StatTile label="Fares Paid" :value="loaded ? formatCentavos(totalGrossCentavos) : '—'" />
+      <StatTile
+        label="Commission"
+        :value="loaded ? formatCentavos(totalCommissionCentavos) : '—'"
+      />
+      <StatTile
+        label="Driver Take-Home"
+        :value="loaded ? formatCentavos(totalPayoutCentavos) : '—'"
+      />
     </div>
 
     <div class="bg-white border border-neutral-200 overflow-hidden rounded-xl shadow-card">
-      <div
-        class="p-4 border-b border-neutral-100 flex flex-col gap-3 md:flex-row md:items-center md:justify-between"
-      >
+      <div class="table-toolbar">
         <SearchField
           v-model="searchQuery"
           placeholder="Search driver, ID, phone or plate..."
@@ -161,82 +152,92 @@ function exportCsv() {
         </div>
       </div>
 
-      <div class="overflow-x-auto">
-        <table class="min-w-[900px] w-full text-left text-xs" :aria-busy="loading && !loaded">
-          <thead
-            class="bg-neutral-50 text-neutral-500 uppercase border-b border-neutral-100 font-semibold"
+      <DataTable :aria-busy="loading && !loaded">
+        <thead
+          class="bg-neutral-50 text-neutral-500 uppercase border-b border-neutral-100 font-semibold"
+        >
+          <tr>
+            <th class="py-3 px-4">Driver</th>
+            <th class="py-3 px-4 text-end">Trips</th>
+            <th class="py-3 px-4 text-end">Fares Paid</th>
+            <th class="py-3 px-4 text-end">Commission</th>
+            <th class="py-3 px-4 text-end">Take-Home</th>
+            <th class="py-3 px-4">Unconfirmed</th>
+            <th class="py-3 px-4">Last Trip</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-neutral-100">
+          <tr
+            v-for="row in paginatedItems"
+            :key="row.id"
+            class="hover:bg-neutral-50/70 transition-colors"
           >
-            <tr>
-              <th class="py-3 px-4">Driver</th>
-              <th class="py-3 px-4 text-right">Trips</th>
-              <th class="py-3 px-4 text-right">Fares Paid</th>
-              <th class="py-3 px-4 text-right">Commission</th>
-              <th class="py-3 px-4 text-right">Take-Home</th>
-              <th class="py-3 px-4">Unconfirmed</th>
-              <th class="py-3 px-4">Last Trip</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-neutral-100">
-            <tr
-              v-for="row in paginatedItems"
-              :key="row.id"
-              class="hover:bg-neutral-50/70 transition-colors"
+            <td class="py-3 px-4">
+              <div class="font-semibold text-neutral-900">{{ row.name }}</div>
+              <div class="text-[11px] font-mono text-neutral-500">
+                {{ [row.id, row.plateNumber].filter(Boolean).join(' · ') }}
+              </div>
+            </td>
+            <td
+              data-label="Trips"
+              class="py-3 px-4 text-end font-mono tabular-nums text-neutral-700"
             >
-              <td class="py-3 px-4">
-                <div class="font-semibold text-neutral-900">{{ row.name }}</div>
-                <div class="text-[11px] font-mono text-neutral-500">
-                  {{ [row.id, row.plateNumber].filter(Boolean).join(' · ') }}
-                </div>
-              </td>
-              <td class="py-3 px-4 text-right font-mono tabular-nums text-neutral-700">
-                {{ row.paidTrips }} / {{ row.completedTrips }}
-              </td>
-              <td class="py-3 px-4 text-right font-mono font-bold tabular-nums text-neutral-900">
-                {{ formatCentavos(row.grossPaidCentavos) }}
-              </td>
-              <td class="py-3 px-4 text-right font-mono tabular-nums text-neutral-700">
-                {{ formatCentavos(row.commissionPaidCentavos) }}
-              </td>
-              <td class="py-3 px-4 text-right font-mono font-bold tabular-nums text-neutral-900">
-                {{ formatCentavos(row.payoutPaidCentavos) }}
-              </td>
-              <td class="py-3 px-4">
-                <StatusBadge
-                  v-if="row.unconfirmedTrips > 0"
-                  :label="`${row.unconfirmedTrips} · ${formatCentavos(row.unconfirmedCentavos)}`"
-                  tone="warning"
-                />
-                <span v-else class="text-neutral-400">None</span>
-              </td>
-              <td class="py-3 px-4 text-neutral-600">
-                {{ formatTimestamp(row.lastTripAt) || 'No trips yet' }}
-              </td>
-            </tr>
-            <EmptyTableRow
-              v-if="paginatedItems.length === 0"
-              :colspan="7"
-              :loading="loading && !loaded"
-              :illustration="hasActiveFilters ? 'search' : 'emptyList'"
-              :title="
-                loading && !loaded
-                  ? 'Loading driver earnings…'
-                  : hasActiveFilters
-                    ? 'No matching drivers'
-                    : 'No driver earnings yet'
-              "
-              :description="
-                loading && !loaded
-                  ? undefined
-                  : hasActiveFilters
-                    ? 'Change the filters to see other drivers.'
-                    : 'Confirmed cash trip earnings will appear here automatically.'
-              "
-              :show-reset="hasActiveFilters"
-              @reset="resetFilters"
-            />
-          </tbody>
-        </table>
-      </div>
+              {{ row.paidTrips }} / {{ row.completedTrips }}
+            </td>
+            <td
+              data-label="Fares Paid"
+              class="py-3 px-4 text-end font-mono font-bold tabular-nums text-neutral-900"
+            >
+              {{ formatCentavos(row.grossPaidCentavos) }}
+            </td>
+            <td
+              data-label="Commission"
+              class="py-3 px-4 text-end font-mono tabular-nums text-neutral-700"
+            >
+              {{ formatCentavos(row.commissionPaidCentavos) }}
+            </td>
+            <td
+              data-label="Take-Home"
+              class="py-3 px-4 text-end font-mono font-bold tabular-nums text-neutral-900"
+            >
+              {{ formatCentavos(row.payoutPaidCentavos) }}
+            </td>
+            <td data-label="Unconfirmed" class="py-3 px-4">
+              <StatusBadge
+                v-if="row.unconfirmedTrips > 0"
+                :label="`${row.unconfirmedTrips} · ${formatCentavos(row.unconfirmedCentavos)}`"
+                tone="warning"
+              />
+              <span v-else class="text-neutral-400">None</span>
+            </td>
+            <td data-label="Last Trip" class="py-3 px-4 text-neutral-600">
+              {{ formatTimestamp(row.lastTripAt) || 'No trips yet' }}
+            </td>
+          </tr>
+          <EmptyTableRow
+            v-if="paginatedItems.length === 0"
+            :colspan="7"
+            :loading="loading && !loaded"
+            :illustration="hasActiveFilters ? 'search' : 'emptyList'"
+            :title="
+              loading && !loaded
+                ? 'Loading driver earnings…'
+                : hasActiveFilters
+                  ? 'No matching drivers'
+                  : 'No driver earnings yet'
+            "
+            :description="
+              loading && !loaded
+                ? undefined
+                : hasActiveFilters
+                  ? 'Change the filters to see other drivers.'
+                  : 'Confirmed cash trip earnings will appear here automatically.'
+            "
+            :show-reset="hasActiveFilters"
+            @reset="resetFilters"
+          />
+        </tbody>
+      </DataTable>
 
       <TablePagination
         v-model:current-page="currentPage"

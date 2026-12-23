@@ -2,15 +2,17 @@
 import { computed, ref } from 'vue'
 import {
   BookingIdCell,
+  DataTable,
   EmptyTableRow,
-  exportToCsv,
-  formatCentavos,
-  formatTimestamp,
   LoadErrorBanner,
   LoadMoreFooter,
   PageHeader,
   SearchField,
+  StatTile,
   TablePagination,
+  exportToCsv,
+  formatCentavos,
+  formatTimestamp,
   useDataTable,
 } from '@/shared'
 import { useWalletLedger } from '@/features/payments'
@@ -82,25 +84,19 @@ function exportCsv() {
 
     <LoadErrorBanner :message="error" :retrying="loading" @retry="refresh()" />
 
-    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4" :aria-busy="loading && !loaded">
-      <div class="bg-white border border-neutral-200 p-4 rounded-xl shadow-card">
-        <span class="text-xs font-medium text-neutral-500">Credited to Drivers</span>
-        <div class="text-xl font-bold font-mono tabular-nums text-neutral-900 mt-1">
-          {{ loaded ? formatCentavos(totalCreditedCentavos) : '—' }}
-        </div>
-      </div>
-      <div class="bg-white border border-neutral-200 p-4 rounded-xl shadow-card">
-        <span class="text-xs font-medium text-neutral-500">Commission Kept</span>
-        <div class="text-xl font-bold font-mono tabular-nums text-neutral-900 mt-1">
-          {{ loaded ? formatCentavos(totalCommissionCentavos) : '—' }}
-        </div>
-      </div>
+    <div class="stat-grid" :aria-busy="loading && !loaded">
+      <StatTile
+        label="Credited to Drivers"
+        :value="loaded ? formatCentavos(totalCreditedCentavos) : '—'"
+      />
+      <StatTile
+        label="Commission Kept"
+        :value="loaded ? formatCentavos(totalCommissionCentavos) : '—'"
+      />
     </div>
 
     <div class="bg-white border border-neutral-200 overflow-hidden rounded-xl shadow-card">
-      <div
-        class="p-4 border-b border-neutral-100 flex flex-col gap-3 md:flex-row md:items-center md:justify-between"
-      >
+      <div class="table-toolbar">
         <SearchField
           v-model="searchQuery"
           placeholder="Search entry, trip or driver..."
@@ -117,74 +113,75 @@ function exportCsv() {
         </button>
       </div>
 
-      <div class="overflow-x-auto">
-        <table
-          class="min-w-[760px] w-full text-left text-xs"
-          :aria-busy="searching || (loading && !loaded)"
+      <DataTable fold="compact" :aria-busy="searching || (loading && !loaded)">
+        <thead
+          class="bg-neutral-50 text-neutral-500 uppercase border-b border-neutral-100 font-semibold"
         >
-          <thead
-            class="bg-neutral-50 text-neutral-500 uppercase border-b border-neutral-100 font-semibold"
+          <tr>
+            <th class="py-3 px-4">Entry &amp; Trip</th>
+            <th class="py-3 px-4">Driver</th>
+            <th class="py-3 px-4">Kind</th>
+            <th class="py-3 px-4 text-end">Driver Credit</th>
+            <th class="py-3 px-4 text-end">Commission</th>
+            <th class="py-3 px-4">Recorded</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-neutral-100">
+          <tr
+            v-for="entry in paginatedItems"
+            :key="entry.id"
+            class="hover:bg-neutral-50/70 transition-colors"
           >
-            <tr>
-              <th class="py-3 px-4">Entry &amp; Trip</th>
-              <th class="py-3 px-4">Driver</th>
-              <th class="py-3 px-4">Kind</th>
-              <th class="py-3 px-4 text-right">Driver Credit</th>
-              <th class="py-3 px-4 text-right">Commission</th>
-              <th class="py-3 px-4">Recorded</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-neutral-100">
-            <tr
-              v-for="entry in paginatedItems"
-              :key="entry.id"
-              class="hover:bg-neutral-50/70 transition-colors"
+            <td class="py-3 px-4">
+              <div class="font-mono font-bold text-neutral-900">{{ entry.id }}</div>
+              <BookingIdCell v-if="entry.tripId" :booking-id="entry.tripId" label="Booking ID" />
+            </td>
+            <td data-label="Driver" class="py-3 px-4">
+              <div class="font-semibold text-neutral-900">{{ entry.driverName }}</div>
+              <div class="text-[11px] font-mono text-neutral-500">{{ entry.driverId }}</div>
+            </td>
+            <td data-label="Kind" class="py-3 px-4 text-neutral-700">{{ entry.kind }}</td>
+            <td
+              data-label="Driver Credit"
+              class="py-3 px-4 text-end font-mono font-bold tabular-nums"
+              :class="entry.amountCentavos < 0 ? 'text-rose-700' : 'text-neutral-900'"
             >
-              <td class="py-3 px-4">
-                <div class="font-mono font-bold text-neutral-900">{{ entry.id }}</div>
-                <BookingIdCell v-if="entry.tripId" :booking-id="entry.tripId" label="Booking ID" />
-              </td>
-              <td class="py-3 px-4">
-                <div class="font-semibold text-neutral-900">{{ entry.driverName }}</div>
-                <div class="text-[11px] font-mono text-neutral-500">{{ entry.driverId }}</div>
-              </td>
-              <td class="py-3 px-4 text-neutral-700">{{ entry.kind }}</td>
-              <td
-                class="py-3 px-4 text-right font-mono font-bold tabular-nums"
-                :class="entry.amountCentavos < 0 ? 'text-rose-700' : 'text-neutral-900'"
-              >
-                {{ formatSignedCentavos(entry.amountCentavos) }}
-              </td>
-              <td class="py-3 px-4 text-right font-mono tabular-nums text-neutral-700">
-                {{ formatCentavos(entry.commissionCentavos) }}
-              </td>
-              <td class="py-3 px-4 text-neutral-600">{{ formatTimestamp(entry.createdAt) }}</td>
-            </tr>
-            <EmptyTableRow
-              v-if="paginatedItems.length === 0"
-              :colspan="6"
-              :loading="searching || (loading && !loaded)"
-              :illustration="searchQuery ? 'search' : 'emptyList'"
-              :title="
-                searching || (loading && !loaded)
-                  ? 'Loading wallet entries…'
-                  : searchQuery
-                    ? 'No matching wallet entries'
-                    : 'No wallet entries yet'
-              "
-              :description="
-                searching || (loading && !loaded)
-                  ? undefined
-                  : searchQuery
-                    ? 'Try another search.'
-                    : 'Entries appear once a driver confirms cash payment for a trip.'
-              "
-              :show-reset="Boolean(searchQuery)"
-              @reset="searchQuery = ''"
-            />
-          </tbody>
-        </table>
-      </div>
+              {{ formatSignedCentavos(entry.amountCentavos) }}
+            </td>
+            <td
+              data-label="Commission"
+              class="py-3 px-4 text-end font-mono tabular-nums text-neutral-700"
+            >
+              {{ formatCentavos(entry.commissionCentavos) }}
+            </td>
+            <td data-label="Recorded" class="py-3 px-4 text-neutral-600">
+              {{ formatTimestamp(entry.createdAt) }}
+            </td>
+          </tr>
+          <EmptyTableRow
+            v-if="paginatedItems.length === 0"
+            :colspan="6"
+            :loading="searching || (loading && !loaded)"
+            :illustration="searchQuery ? 'search' : 'emptyList'"
+            :title="
+              searching || (loading && !loaded)
+                ? 'Loading wallet entries…'
+                : searchQuery
+                  ? 'No matching wallet entries'
+                  : 'No wallet entries yet'
+            "
+            :description="
+              searching || (loading && !loaded)
+                ? undefined
+                : searchQuery
+                  ? 'Try another search.'
+                  : 'Entries appear once a driver confirms cash payment for a trip.'
+            "
+            :show-reset="Boolean(searchQuery)"
+            @reset="searchQuery = ''"
+          />
+        </tbody>
+      </DataTable>
 
       <TablePagination
         v-model:current-page="currentPage"

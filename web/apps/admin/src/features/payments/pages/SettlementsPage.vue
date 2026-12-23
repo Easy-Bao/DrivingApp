@@ -4,16 +4,18 @@ import { useRouter } from 'vue-router'
 import {
   BaseSelect,
   BookingIdCell,
+  DataTable,
   EmptyTableRow,
-  exportToCsv,
-  formatCentavos,
-  formatTimestamp,
   LoadErrorBanner,
   LoadMoreFooter,
   PageHeader,
   SearchField,
+  StatTile,
   StatusBadge,
   TablePagination,
+  exportToCsv,
+  formatCentavos,
+  formatTimestamp,
   useDataTable,
 } from '@/shared'
 import {
@@ -122,33 +124,20 @@ function exportCsv() {
 
     <LoadErrorBanner :message="error" :retrying="loading" @retry="refresh()" />
 
-    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4" :aria-busy="loading && !loaded">
-      <div class="bg-white border border-neutral-200 p-4 rounded-xl shadow-card">
-        <span class="text-xs font-medium text-neutral-500">Fares Paid</span>
-        <div class="text-xl font-bold font-mono tabular-nums text-neutral-900 mt-1">
-          {{ loaded ? formatCentavos(totalPaidCentavos) : '—' }}
-        </div>
-      </div>
-      <div class="bg-white border border-neutral-200 p-4 rounded-xl shadow-card">
-        <span class="text-xs font-medium text-neutral-500 tabular-nums">
-          Unconfirmed Cash ({{ loaded ? pendingSettlements.length : '—' }})
-        </span>
-        <div class="text-xl font-bold font-mono tabular-nums text-neutral-900 mt-1">
-          {{ loaded ? formatCentavos(totalShortfallCentavos) : '—' }}
-        </div>
-      </div>
-      <div class="bg-white border border-neutral-200 p-4 rounded-xl shadow-card">
-        <span class="text-xs font-medium text-neutral-500">Commission Earned</span>
-        <div class="text-xl font-bold font-mono tabular-nums text-neutral-900 mt-1">
-          {{ loaded ? formatCentavos(totalCommissionCentavos) : '—' }}
-        </div>
-      </div>
+    <div class="stat-grid" :aria-busy="loading && !loaded">
+      <StatTile label="Fares Paid" :value="loaded ? formatCentavos(totalPaidCentavos) : '—'" />
+      <StatTile
+        :label="`Unconfirmed Cash (${loaded ? pendingSettlements.length : '—'})`"
+        :value="loaded ? formatCentavos(totalShortfallCentavos) : '—'"
+      />
+      <StatTile
+        label="Commission Earned"
+        :value="loaded ? formatCentavos(totalCommissionCentavos) : '—'"
+      />
     </div>
 
     <div class="bg-white border border-neutral-200 overflow-hidden rounded-xl shadow-card">
-      <div
-        class="p-4 border-b border-neutral-100 flex flex-col gap-3 md:flex-row md:items-center md:justify-between"
-      >
+      <div class="table-toolbar">
         <SearchField
           v-model="searchQuery"
           placeholder="Search settlement, trip, driver, rider..."
@@ -200,107 +189,103 @@ function exportCsv() {
         </div>
       </div>
 
-      <div class="overflow-x-auto">
-        <table
-          class="min-w-[920px] w-full text-left text-xs"
-          :aria-busy="searching || (loading && !loaded)"
+      <DataTable :aria-busy="searching || (loading && !loaded)">
+        <thead
+          class="bg-neutral-50 text-neutral-500 uppercase border-b border-neutral-100 font-semibold"
         >
-          <thead
-            class="bg-neutral-50 text-neutral-500 uppercase border-b border-neutral-100 font-semibold"
+          <tr>
+            <th class="py-3 px-4">Settlement &amp; Trip</th>
+            <th class="py-3 px-4">Driver &amp; Rider</th>
+            <th class="py-3 px-4">Fare</th>
+            <th class="py-3 px-4">Unpaid</th>
+            <th class="py-3 px-4">Commission</th>
+            <th class="py-3 px-4">Cash</th>
+            <th class="py-3 px-4">Status</th>
+            <th class="py-3 px-4 text-end">Action</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-neutral-100">
+          <tr
+            v-for="record in paginatedItems"
+            :key="record.id"
+            class="hover:bg-neutral-50/70 transition-colors"
           >
-            <tr>
-              <th class="py-3 px-4">Settlement &amp; Trip</th>
-              <th class="py-3 px-4">Driver &amp; Rider</th>
-              <th class="py-3 px-4">Fare</th>
-              <th class="py-3 px-4">Unpaid</th>
-              <th class="py-3 px-4">Commission</th>
-              <th class="py-3 px-4">Cash</th>
-              <th class="py-3 px-4">Status</th>
-              <th class="py-3 px-4 text-right">Action</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-neutral-100">
-            <tr
-              v-for="record in paginatedItems"
-              :key="record.id"
-              class="hover:bg-neutral-50/70 transition-colors"
+            <td class="py-3 px-4">
+              <div class="font-mono font-bold text-neutral-900">{{ record.id }}</div>
+              <div class="flex flex-wrap items-center gap-1 text-[11px] font-mono text-neutral-500">
+                <BookingIdCell :booking-id="record.tripId" label="Booking ID" />
+                <span>· {{ formatTimestamp(record.completedAt || record.recordedAt) }}</span>
+              </div>
+            </td>
+            <td data-label="Driver &amp; Rider" class="py-3 px-4">
+              <div class="font-semibold text-neutral-900">{{ record.driverName }}</div>
+              <div class="text-[11px] text-neutral-500">Rider: {{ record.passengerName }}</div>
+            </td>
+            <td
+              data-label="Fare"
+              class="py-3 px-4 font-mono font-bold tabular-nums text-neutral-900"
             >
-              <td class="py-3 px-4">
-                <div class="font-mono font-bold text-neutral-900">{{ record.id }}</div>
-                <div
-                  class="flex flex-wrap items-center gap-1 text-[11px] font-mono text-neutral-500"
-                >
-                  <BookingIdCell :booking-id="record.tripId" label="Booking ID" />
-                  <span>· {{ formatTimestamp(record.completedAt || record.recordedAt) }}</span>
-                </div>
-              </td>
-              <td class="py-3 px-4">
-                <div class="font-semibold text-neutral-900">{{ record.driverName }}</div>
-                <div class="text-[11px] text-neutral-500">Rider: {{ record.passengerName }}</div>
-              </td>
-              <td class="py-3 px-4 font-mono font-bold tabular-nums text-neutral-900">
-                {{ formatCentavos(record.grossFareCentavos) }}
-              </td>
-              <td class="py-3 px-4 font-mono tabular-nums text-neutral-900">
-                {{ formatCentavos(record.shortfallCentavos) }}
-              </td>
-              <td class="py-3 px-4 font-mono tabular-nums text-neutral-700">
-                {{ formatCentavos(record.commissionCentavos) }}
-              </td>
-              <td class="py-3 px-4">
-                <StatusBadge
-                  :label="CASH_OUTCOME_LABELS[record.cashOutcome]"
-                  :tone="cashOutcomeTone(record.cashOutcome)"
-                />
-              </td>
-              <td class="py-3 px-4">
-                <StatusBadge
-                  :label="SETTLEMENT_STATE_LABELS[record.state]"
-                  :tone="settlementStateTone(record.state)"
-                />
-              </td>
-              <td class="py-3 px-4 text-right whitespace-nowrap">
-                <button
-                  type="button"
-                  class="px-3 py-1.5 rounded-lg font-semibold text-xs cursor-pointer press"
-                  :class="
-                    record.state === 'needs_review'
-                      ? 'bg-neutral-900 hover:bg-neutral-800 text-white'
-                      : 'border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-800'
-                  "
-                  @click="router.push(`/payments/settlements/${record.settlementId}`)"
-                >
-                  {{ record.state === 'needs_review' ? 'Review' : 'View' }}
-                </button>
-              </td>
-            </tr>
-            <EmptyTableRow
-              v-if="paginatedItems.length === 0"
-              :colspan="8"
-              :loading="searching || (loading && !loaded)"
-              :illustration="
-                stateFilter === 'needs_review' && !searchQuery && outcomeFilter === 'all'
-                  ? 'caughtUp'
-                  : 'search'
-              "
-              :title="
-                searching || (loading && !loaded)
-                  ? 'Loading settlements…'
-                  : stateFilter === 'needs_review' && !searchQuery && outcomeFilter === 'all'
-                    ? 'Nothing needs review'
-                    : 'No matching settlements'
-              "
-              :description="
-                searching || (loading && !loaded)
-                  ? undefined
-                  : 'Change the filters to see other settlements.'
-              "
-              :show-reset="hasActiveFilters"
-              @reset="resetFilters"
-            />
-          </tbody>
-        </table>
-      </div>
+              {{ formatCentavos(record.grossFareCentavos) }}
+            </td>
+            <td data-label="Unpaid" class="py-3 px-4 font-mono tabular-nums text-neutral-900">
+              {{ formatCentavos(record.shortfallCentavos) }}
+            </td>
+            <td data-label="Commission" class="py-3 px-4 font-mono tabular-nums text-neutral-700">
+              {{ formatCentavos(record.commissionCentavos) }}
+            </td>
+            <td data-label="Cash" class="py-3 px-4">
+              <StatusBadge
+                :label="CASH_OUTCOME_LABELS[record.cashOutcome]"
+                :tone="cashOutcomeTone(record.cashOutcome)"
+              />
+            </td>
+            <td data-label="Status" class="py-3 px-4">
+              <StatusBadge
+                :label="SETTLEMENT_STATE_LABELS[record.state]"
+                :tone="settlementStateTone(record.state)"
+              />
+            </td>
+            <td class="py-3 px-4 text-end whitespace-nowrap">
+              <button
+                type="button"
+                class="px-3 py-1.5 rounded-lg font-semibold text-xs cursor-pointer press"
+                :class="
+                  record.state === 'needs_review'
+                    ? 'bg-neutral-900 hover:bg-neutral-800 text-white'
+                    : 'border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-800'
+                "
+                @click="router.push(`/payments/settlements/${record.settlementId}`)"
+              >
+                {{ record.state === 'needs_review' ? 'Review' : 'View' }}
+              </button>
+            </td>
+          </tr>
+          <EmptyTableRow
+            v-if="paginatedItems.length === 0"
+            :colspan="8"
+            :loading="searching || (loading && !loaded)"
+            :illustration="
+              stateFilter === 'needs_review' && !searchQuery && outcomeFilter === 'all'
+                ? 'caughtUp'
+                : 'search'
+            "
+            :title="
+              searching || (loading && !loaded)
+                ? 'Loading settlements…'
+                : stateFilter === 'needs_review' && !searchQuery && outcomeFilter === 'all'
+                  ? 'Nothing needs review'
+                  : 'No matching settlements'
+            "
+            :description="
+              searching || (loading && !loaded)
+                ? undefined
+                : 'Change the filters to see other settlements.'
+            "
+            :show-reset="hasActiveFilters"
+            @reset="resetFilters"
+          />
+        </tbody>
+      </DataTable>
 
       <TablePagination
         v-model:current-page="currentPage"

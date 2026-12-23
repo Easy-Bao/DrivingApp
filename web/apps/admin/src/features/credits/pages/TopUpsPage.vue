@@ -4,6 +4,7 @@ import { routeLocationKey } from 'vue-router'
 import {
   BaseSelect,
   BookingIdCell,
+  DataTable,
   EmptyTableRow,
   LoadErrorBanner,
   LoadMoreFooter,
@@ -229,9 +230,7 @@ async function rejectReviewed() {
     <LoadErrorBanner :message="error" :retrying="loading" @retry="refresh()" />
 
     <div class="bg-white border border-neutral-200 overflow-hidden rounded-xl shadow-card">
-      <div
-        class="p-4 border-b border-neutral-100 flex flex-col gap-3 md:flex-row md:items-center md:justify-between"
-      >
+      <div class="table-toolbar">
         <SearchField
           v-model="searchQuery"
           placeholder="Search top-up ID, driver, phone, bank reference..."
@@ -268,118 +267,124 @@ async function rejectReviewed() {
         </div>
       </div>
 
-      <div class="overflow-x-auto">
-        <table
-          class="min-w-[880px] w-full text-left text-xs"
-          :aria-busy="searching || (loading && !loaded)"
+      <DataTable :aria-busy="searching || (loading && !loaded)">
+        <thead
+          class="bg-neutral-50 text-neutral-500 uppercase border-b border-neutral-100 font-semibold"
         >
-          <thead
-            class="bg-neutral-50 text-neutral-500 uppercase border-b border-neutral-100 font-semibold"
+          <tr>
+            <th class="py-3 px-4">Top-up ID</th>
+            <th class="py-3 px-4">Driver</th>
+            <th class="py-3 px-4">Amount</th>
+            <th class="py-3 px-4">Bank Reference</th>
+            <th class="py-3 px-4">Status</th>
+            <th v-if="showDecisionColumn" class="py-3 px-4">Decision</th>
+            <th class="py-3 px-4 text-end">Action</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-neutral-100">
+          <tr
+            v-for="topUp in paginatedItems"
+            :key="topUp.id"
+            class="hover:bg-neutral-50/70 transition-colors"
           >
-            <tr>
-              <th class="py-3 px-4">Top-up ID</th>
-              <th class="py-3 px-4">Driver</th>
-              <th class="py-3 px-4">Amount</th>
-              <th class="py-3 px-4">Bank Reference</th>
-              <th class="py-3 px-4">Status</th>
-              <th v-if="showDecisionColumn" class="py-3 px-4">Decision</th>
-              <th class="py-3 px-4 text-right">Action</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-neutral-100">
-            <tr
-              v-for="topUp in paginatedItems"
-              :key="topUp.id"
-              class="hover:bg-neutral-50/70 transition-colors"
+            <td class="py-3 px-4">
+              <BookingIdCell :booking-id="topUp.reference" label="Top-up ID" />
+              <div class="text-[11px] text-neutral-500">
+                {{ formatTimestamp(topUp.createdAt) }}
+              </div>
+            </td>
+            <td data-label="Driver" class="py-3 px-4">
+              <div class="font-semibold text-neutral-900">{{ topUp.driverName }}</div>
+              <div class="text-[11px] font-mono text-neutral-500">
+                {{ topUp.driverPhone || '—' }} ·
+                <span :class="topUp.driverBalance < 0 ? 'text-rose-700 font-semibold' : ''">
+                  {{ formatCredits(topUp.driverBalance) }}
+                </span>
+              </div>
+            </td>
+            <td
+              data-label="Amount"
+              class="py-3 px-4 font-mono font-bold tabular-nums text-neutral-900"
             >
-              <td class="py-3 px-4">
-                <BookingIdCell :booking-id="topUp.reference" label="Top-up ID" />
-                <div class="text-[11px] text-neutral-500">
-                  {{ formatTimestamp(topUp.createdAt) }}
-                </div>
-              </td>
-              <td class="py-3 px-4">
-                <div class="font-semibold text-neutral-900">{{ topUp.driverName }}</div>
-                <div class="text-[11px] font-mono text-neutral-500">
-                  {{ topUp.driverPhone || '—' }} ·
-                  <span :class="topUp.driverBalance < 0 ? 'text-rose-700 font-semibold' : ''">
-                    {{ formatCredits(topUp.driverBalance) }}
-                  </span>
-                </div>
-              </td>
-              <td class="py-3 px-4 font-mono font-bold tabular-nums text-neutral-900">
-                {{ formatPhp(topUp.amount) }}
-              </td>
-              <td class="py-3 px-4 font-mono text-neutral-700 max-w-52 min-w-0 break-all">
-                {{ topUp.payerReference || '—' }}
-              </td>
-              <td class="py-3 px-4">
-                <StatusBadge
-                  :label="TOP_UP_STATUS_LABELS[topUp.status]"
-                  :tone="topUpStatusTone(topUp.status)"
-                />
-              </td>
-              <td v-if="showDecisionColumn" class="py-3 px-4 max-w-xs">
-                <template v-if="topUp.status === 'pending'">
-                  <span class="text-neutral-500">Awaiting review</span>
-                </template>
-                <template v-else>
-                  <div
-                    v-if="topUp.status === 'rejected'"
-                    class="text-rose-800 font-medium line-clamp-2"
-                    :title="topUp.rejectionReason || 'No reason recorded'"
-                  >
-                    {{ topUp.rejectionReason || 'No reason recorded' }}
-                  </div>
-                  <div v-else class="text-emerald-800 font-medium">Credits added</div>
-                  <div class="text-[11px] text-neutral-500 mt-0.5">
-                    {{ topUp.reviewerName || 'An admin'
-                    }}{{ topUp.reviewedAt ? ` · ${formatTimestamp(topUp.reviewedAt)}` : '' }}
-                  </div>
-                </template>
-              </td>
-              <td class="py-3 px-4 text-right whitespace-nowrap">
-                <button
-                  type="button"
-                  class="px-3 py-1.5 rounded-lg font-semibold text-xs cursor-pointer press"
-                  :class="
-                    topUp.status === 'pending'
-                      ? 'bg-neutral-900 hover:bg-neutral-800 text-white'
-                      : 'border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-800'
-                  "
-                  @click="openReview(topUp)"
+              {{ formatPhp(topUp.amount) }}
+            </td>
+            <td
+              data-label="Bank Reference"
+              class="py-3 px-4 font-mono text-neutral-700 max-w-52 min-w-0 break-all"
+            >
+              {{ topUp.payerReference || '—' }}
+            </td>
+            <td data-label="Status" class="py-3 px-4">
+              <StatusBadge
+                :label="TOP_UP_STATUS_LABELS[topUp.status]"
+                :tone="topUpStatusTone(topUp.status)"
+              />
+            </td>
+            <td
+              data-wide
+              data-label="Decision"
+              v-if="showDecisionColumn"
+              class="py-3 px-4 max-w-xs"
+            >
+              <template v-if="topUp.status === 'pending'">
+                <span class="text-neutral-500">Awaiting review</span>
+              </template>
+              <template v-else>
+                <div
+                  v-if="topUp.status === 'rejected'"
+                  class="text-rose-800 font-medium line-clamp-2"
+                  :title="topUp.rejectionReason || 'No reason recorded'"
                 >
-                  {{ topUp.status === 'pending' ? 'Review' : 'View' }}
-                </button>
-              </td>
-            </tr>
-            <EmptyTableRow
-              v-if="paginatedItems.length === 0"
-              :colspan="showDecisionColumn ? 7 : 6"
-              :loading="searching || (loading && !loaded)"
-              :illustration="
-                statusFilter === 'pending' && !searchQuery.trim() ? 'caughtUp' : 'search'
-              "
-              :title="
-                searching || (loading && !loaded)
-                  ? 'Loading top-ups…'
-                  : statusFilter === 'pending' && !searchQuery.trim()
-                    ? 'No top-ups waiting for review'
-                    : 'No matching top-ups'
-              "
-              :description="
-                searching || (loading && !loaded)
-                  ? undefined
-                  : statusFilter === 'pending' && !searchQuery.trim()
-                    ? 'New driver bank transfers will appear here for confirmation. Check Top-up History for approved and rejected requests.'
-                    : 'Try clearing the search or switching the status filter.'
-              "
-              :show-reset="hasActiveFilters"
-              @reset="resetFilters"
-            />
-          </tbody>
-        </table>
-      </div>
+                  {{ topUp.rejectionReason || 'No reason recorded' }}
+                </div>
+                <div v-else class="text-emerald-800 font-medium">Credits added</div>
+                <div class="text-[11px] text-neutral-500 mt-0.5">
+                  {{ topUp.reviewerName || 'An admin'
+                  }}{{ topUp.reviewedAt ? ` · ${formatTimestamp(topUp.reviewedAt)}` : '' }}
+                </div>
+              </template>
+            </td>
+            <td class="py-3 px-4 text-end whitespace-nowrap">
+              <button
+                type="button"
+                class="px-3 py-1.5 rounded-lg font-semibold text-xs cursor-pointer press"
+                :class="
+                  topUp.status === 'pending'
+                    ? 'bg-neutral-900 hover:bg-neutral-800 text-white'
+                    : 'border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-800'
+                "
+                @click="openReview(topUp)"
+              >
+                {{ topUp.status === 'pending' ? 'Review' : 'View' }}
+              </button>
+            </td>
+          </tr>
+          <EmptyTableRow
+            v-if="paginatedItems.length === 0"
+            :colspan="showDecisionColumn ? 7 : 6"
+            :loading="searching || (loading && !loaded)"
+            :illustration="
+              statusFilter === 'pending' && !searchQuery.trim() ? 'caughtUp' : 'search'
+            "
+            :title="
+              searching || (loading && !loaded)
+                ? 'Loading top-ups…'
+                : statusFilter === 'pending' && !searchQuery.trim()
+                  ? 'No top-ups waiting for review'
+                  : 'No matching top-ups'
+            "
+            :description="
+              searching || (loading && !loaded)
+                ? undefined
+                : statusFilter === 'pending' && !searchQuery.trim()
+                  ? 'New driver bank transfers will appear here for confirmation. Check Top-up History for approved and rejected requests.'
+                  : 'Try clearing the search or switching the status filter.'
+            "
+            :show-reset="hasActiveFilters"
+            @reset="resetFilters"
+          />
+        </tbody>
+      </DataTable>
 
       <TablePagination
         v-model:current-page="currentPage"

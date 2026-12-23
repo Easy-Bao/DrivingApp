@@ -74,7 +74,7 @@ async function submitResolution() {
   <div class="space-y-6">
     <button
       type="button"
-      class="inline-flex items-center space-x-1.5 text-xs font-semibold text-neutral-700 hover:text-neutral-900 cursor-pointer"
+      class="inline-flex min-h-8 items-center gap-1.5 text-xs font-semibold text-neutral-700 hover:text-neutral-900 cursor-pointer"
       @click="goBack"
     >
       <Icon icon="lucide:arrow-left" class="text-sm" aria-hidden="true" />
@@ -128,7 +128,7 @@ async function submitResolution() {
           </p>
         </div>
 
-        <div class="text-left sm:text-right">
+        <div class="text-start sm:text-end">
           <div class="text-[11px] font-semibold uppercase tracking-wider text-neutral-500">
             Trip Fare
           </div>
