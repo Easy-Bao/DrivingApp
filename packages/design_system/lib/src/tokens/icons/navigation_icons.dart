@@ -53,12 +53,12 @@ abstract final class AppNavigationIcons {
     fontPackage: _fontPackage,
   );
   static const IconData locate = IconData(
-    0xe032,
+    0xe031,
     fontFamily: _fontFamily,
     fontPackage: _fontPackage,
   );
   static const IconData navigation = IconData(
-    0xe03b,
+    0xe03a,
     fontFamily: _fontFamily,
     fontPackage: _fontPackage,
   );

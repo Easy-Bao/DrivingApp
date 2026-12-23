@@ -33,22 +33,22 @@ abstract final class AppPlaceIcons {
     fontPackage: _fontPackage,
   );
   static const IconData heart = IconData(
-    0xe028,
+    0xe027,
     fontFamily: _fontFamily,
     fontPackage: _fontPackage,
   );
   static const IconData home = IconData(
-    0xe029,
+    0xe028,
     fontFamily: _fontFamily,
     fontPackage: _fontPackage,
   );
   static const IconData hospital = IconData(
-    0xe02a,
+    0xe029,
     fontFamily: _fontFamily,
     fontPackage: _fontPackage,
   );
   static const IconData landmark = IconData(
-    0xe02f,
+    0xe02e,
     fontFamily: _fontFamily,
     fontPackage: _fontPackage,
   );

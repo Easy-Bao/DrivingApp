@@ -183,7 +183,7 @@ class _VehicleInformationPageState extends State<VehicleInformationPage> {
                           endIndent: AppSpacing.lg,
                         ),
                         _VehicleField(
-                          icon: AppIcons.hash,
+                          icon: AppIcons.plateNumber,
                           label: 'Plate number',
                           hintText: 'ABC 123',
                           inputFormatters: const [PlateNumberInputFormatter()],

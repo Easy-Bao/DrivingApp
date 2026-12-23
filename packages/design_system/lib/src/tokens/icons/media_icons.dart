@@ -13,12 +13,12 @@ abstract final class AppMediaIcons {
     fontPackage: _fontPackage,
   );
   static const IconData image = IconData(
-    0xe02b,
+    0xe02a,
     fontFamily: _fontFamily,
     fontPackage: _fontPackage,
   );
   static const IconData imageOff = IconData(
-    0xe02c,
+    0xe02b,
     fontFamily: _fontFamily,
     fontPackage: _fontPackage,
   );

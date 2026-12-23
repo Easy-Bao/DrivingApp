@@ -48,12 +48,12 @@ abstract final class AppStatusIcons {
     fontPackage: _fontPackage,
   );
   static const IconData info = IconData(
-    0xe02e,
+    0xe02d,
     fontFamily: _fontFamily,
     fontPackage: _fontPackage,
   );
   static const IconData loader = IconData(
-    0xe031,
+    0xe030,
     fontFamily: _fontFamily,
     fontPackage: _fontPackage,
   );

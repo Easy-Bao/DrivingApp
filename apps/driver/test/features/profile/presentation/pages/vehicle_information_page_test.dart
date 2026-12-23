@@ -90,6 +90,7 @@ void main() {
 
     expect(find.text('Vehicle information'), findsOneWidget);
     expect(find.text('Full Name'), findsNothing);
+    expect(find.byIcon(AppIcons.plateNumber), findsOneWidget);
     expect(
       tester.widget<AppSelectField<String>>(find.byKey(_vehicleKey)).value,
       isNull,
