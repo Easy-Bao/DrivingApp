@@ -270,10 +270,7 @@ class _HomePageState extends State<HomePage> {
       final result = await trackRepository.fetchRideResult(activeRideId.trim());
       switch (result) {
         case Err(:final failure):
-          final failureMessage = failure.message.toLowerCase();
-          if ((failure is ServerFailure && failure.statusCode == 404) ||
-              failureMessage.contains('not found') ||
-              failureMessage.contains('incomplete')) {
+          if (failure is ServerFailure && failure.statusCode == 404) {
             await session.saveActiveRideId('');
           }
         case Ok(value: final snapshot):
