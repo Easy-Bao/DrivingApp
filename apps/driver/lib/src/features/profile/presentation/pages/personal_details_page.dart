@@ -1,7 +1,11 @@
+import 'dart:async';
+import 'dart:typed_data';
+
 import 'package:design_system/design_system.dart';
 import 'package:driver/src/features/profile/domain/entities/account_snapshot.dart';
 import 'package:driver/src/features/profile/presentation/bloc/account/account_cubit.dart';
 import 'package:driver/src/features/profile/presentation/bloc/account/account_state.dart';
+import 'package:driver/src/features/profile/presentation/bloc/photo/driver_photo_cubit.dart';
 import 'package:driver/src/features/profile/presentation/widgets/account_detail_row.dart';
 import 'package:driver/src/features/profile/presentation/widgets/driver_avatar.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -138,35 +142,93 @@ class const PersonalDetailsPage({super.key, this.onBack})
 }
 
 class const _PersonalDetailsHeader({required this.account})
-    extends StatelessWidget {
+    extends StatefulWidget {
   final AccountSnapshot account;
 
   @override
-  Widget build(BuildContext context) {
-    final textStyles = context.textStyles;
+  State<_PersonalDetailsHeader> createState() => _PersonalDetailsHeaderState();
+}
 
-    return Center(
-      child: ExcludeSemantics(
-        child: DriverAvatar(
-          size: 72,
-          photoSize: 144,
-          child: Container(
-            decoration: const BoxDecoration(
-              color: AppPalette.amber,
-              shape: BoxShape.circle,
-            ),
-            alignment: Alignment.center,
-            padding: const EdgeInsets.all(AppSpacing.md),
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(
-                account.initials.isEmpty ? 'D' : account.initials,
-                style: textStyles.headlineSmall?.copyWith(
-                  color: AppPalette.obsidian,
-                  letterSpacing: -0.3,
-                ),
+class _PersonalDetailsHeaderState extends State<_PersonalDetailsHeader> {
+  static const double _photoSize = 144;
+
+  final _avatarKey = GlobalKey();
+  bool _isViewingPhoto = false;
+
+  Rect? _avatarRect() {
+    final box = _avatarKey.currentContext?.findRenderObject();
+    if (box is! RenderBox || !box.hasSize) return null;
+    return box.localToGlobal(Offset.zero) & box.size;
+  }
+
+  Future<void> _viewPhoto(Uint8List photo) async {
+    if (_isViewingPhoto) return;
+    setState(() => _isViewingPhoto = true);
+    await showProfilePhotoViewer(
+      context,
+      imagePath: '',
+      bytes: photo,
+      alignment: DriverAvatar.photoAlignment,
+      resolveSourceRect: _avatarRect,
+      previewCacheWidth: DriverAvatar.cacheWidthFor(context, _photoSize),
+    );
+    if (mounted) setState(() => _isViewingPhoto = false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final photo = context.watch<DriverPhotoCubit?>()?.state;
+    final initials = widget.account.initials;
+    final avatar = Visibility(
+      visible: !_isViewingPhoto,
+      maintainSize: true,
+      maintainAnimation: true,
+      maintainState: true,
+      child: DriverAvatar(
+        key: _avatarKey,
+        size: 72,
+        photoSize: _photoSize,
+        child: Container(
+          decoration: const BoxDecoration(
+            color: AppPalette.amber,
+            shape: BoxShape.circle,
+          ),
+          alignment: Alignment.center,
+          padding: const EdgeInsets.all(AppSpacing.md),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              initials.isEmpty ? 'D' : initials,
+              style: context.textStyles.headlineSmall?.copyWith(
+                color: AppPalette.obsidian,
+                letterSpacing: -0.3,
               ),
             ),
+          ),
+        ),
+      ),
+    );
+    if (photo == null) return Center(child: ExcludeSemantics(child: avatar));
+    void viewPhoto() => unawaited(_viewPhoto(photo));
+    return Center(
+      child: Semantics(
+        button: true,
+        label: 'View profile photo',
+        onTap: viewPhoto,
+        excludeSemantics: true,
+        child: AppPressable(
+          child: InkWell(
+            key: const ValueKey<String>('driver-view-photo'),
+            onTap: viewPhoto,
+            customBorder: const CircleBorder(),
+            enableFeedback: false,
+            splashFactory: NoSplash.splashFactory,
+            highlightColor: Colors.transparent,
+            hoverColor: Colors.transparent,
+            overlayColor: AppQuietInteraction.focusOverlay(
+              context.colorScheme.primary,
+            ),
+            child: avatar,
           ),
         ),
       ),

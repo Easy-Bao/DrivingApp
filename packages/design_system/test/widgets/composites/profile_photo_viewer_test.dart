@@ -1,23 +1,19 @@
 import 'dart:convert';
+import 'dart:typed_data';
 import 'dart:ui' show DisplayFeature, DisplayFeatureState, DisplayFeatureType;
 
-import 'package:core_domain/core_domain.dart';
 import 'package:design_system/design_system.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:passenger/src/features/profile/presentation/widgets/profile_photo_viewer.dart';
 
 void main() {
-  final validPng = AvatarImage(
-    base64Decode(
-      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
-    ),
-    version: 1,
+  final validPng = base64Decode(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
   );
 
   Widget buildHost({
     required String imagePath,
-    required AvatarImage? image,
+    required Uint8List? image,
     Rect? sourceRect,
     Rect? Function()? resolveSourceRect,
     int? previewCacheWidth,
@@ -44,7 +40,9 @@ void main() {
                   onPressed: () => showProfilePhotoViewer(
                     context,
                     imagePath: imagePath,
-                    image: image,
+                    bytes: image,
+                    ringOutlineWidth: 1,
+                    ringInset: 3,
                     sourceRect: sourceRect,
                     resolveSourceRect: resolveSourceRect,
                     previewCacheWidth: previewCacheWidth,
@@ -80,13 +78,13 @@ void main() {
       expect(tester.getRect(hostFinder), hostRect);
 
       final viewerFinder = find.byKey(
-        const ValueKey<String>('passenger-photo-viewer'),
+        const ValueKey<String>('profile-photo-viewer'),
       );
       final circleFinder = find.byKey(
-        const ValueKey<String>('passenger-photo-viewer-circle'),
+        const ValueKey<String>('profile-photo-viewer-circle'),
       );
       final backdropFinder = find.byKey(
-        const ValueKey<String>('passenger-photo-viewer-backdrop'),
+        const ValueKey<String>('profile-photo-viewer-backdrop'),
       );
 
       expect(viewerFinder, findsOneWidget);
@@ -130,7 +128,7 @@ void main() {
       expect(tester.getSize(find.byType(Image)).width, greaterThan(340));
 
       final closeButton = tester.widget<IconButton>(
-        find.byKey(const ValueKey<String>('passenger-photo-viewer-close')),
+        find.byKey(const ValueKey<String>('profile-photo-viewer-close')),
       );
       expect(
         closeButton.style?.backgroundColor?.resolve(<WidgetState>{}),
@@ -164,7 +162,7 @@ void main() {
       await tester.pumpAndSettle();
 
       final scrimFinder = find.byKey(
-        const ValueKey<String>('passenger-photo-viewer-chrome-scrim'),
+        const ValueKey<String>('profile-photo-viewer-chrome-scrim'),
       );
       final gradient =
           (tester.widget<DecoratedBox>(scrimFinder).decoration as BoxDecoration)
@@ -178,7 +176,7 @@ void main() {
       );
 
       final closeRect = tester.getRect(
-        find.byKey(const ValueKey<String>('passenger-photo-viewer-close')),
+        find.byKey(const ValueKey<String>('profile-photo-viewer-close')),
       );
       final scrimRect = tester.getRect(scrimFinder);
       expect(scrimRect.bottom, greaterThan(closeRect.bottom));
@@ -188,7 +186,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(
-        find.byKey(const ValueKey<String>('passenger-photo-viewer')),
+        find.byKey(const ValueKey<String>('profile-photo-viewer')),
         findsNothing,
       );
     },
@@ -200,12 +198,12 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           theme: AppTheme.main,
-          home: const ProfilePhotoViewer(imagePath: '', image: null),
+          home: const ProfilePhotoViewer(imagePath: '', bytes: null),
         ),
       );
 
       final circleFinder = find.byKey(
-        const ValueKey<String>('passenger-photo-viewer-circle'),
+        const ValueKey<String>('profile-photo-viewer-circle'),
       );
       expect(circleFinder, findsOneWidget);
       expect(
@@ -243,10 +241,10 @@ void main() {
       expect(tester.getRect(hostFinder), hostRect);
 
       final viewerRect = tester.getRect(
-        find.byKey(const ValueKey<String>('passenger-photo-viewer')),
+        find.byKey(const ValueKey<String>('profile-photo-viewer')),
       );
       final circleFinder = find.byKey(
-        const ValueKey<String>('passenger-photo-viewer-circle'),
+        const ValueKey<String>('profile-photo-viewer-circle'),
       );
       final openingRect = tester.getRect(circleFinder);
       expect(openingRect.width, greaterThan(sourceRect.width));
@@ -260,7 +258,7 @@ void main() {
       expect(settledRect.center.dy, closeTo(viewerRect.center.dy, 0.5));
 
       await tester.tap(
-        find.byKey(const ValueKey<String>('passenger-photo-viewer-close')),
+        find.byKey(const ValueKey<String>('profile-photo-viewer-close')),
       );
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 60));
@@ -271,7 +269,7 @@ void main() {
 
       await tester.pumpAndSettle();
       expect(
-        find.byKey(const ValueKey<String>('passenger-photo-viewer')),
+        find.byKey(const ValueKey<String>('profile-photo-viewer')),
         findsNothing,
       );
     },
@@ -299,12 +297,12 @@ void main() {
     await tester.pump();
 
     final circleFinder = find.byKey(
-      const ValueKey<String>('passenger-photo-viewer-circle'),
+      const ValueKey<String>('profile-photo-viewer-circle'),
     );
     expect(tester.getRect(circleFinder).width, closeTo(1050, 0.5));
 
     await tester.tap(
-      find.byKey(const ValueKey<String>('passenger-photo-viewer-close')),
+      find.byKey(const ValueKey<String>('profile-photo-viewer-close')),
     );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 60));
@@ -316,13 +314,13 @@ void main() {
     await tester.pump(const Duration(milliseconds: 60));
     expect(controller.value.getMaxScaleOnAxis(), closeTo(1, 0.001));
     expect(
-      find.byKey(const ValueKey<String>('passenger-photo-viewer')),
+      find.byKey(const ValueKey<String>('profile-photo-viewer')),
       findsOneWidget,
     );
 
     await tester.pumpAndSettle();
     expect(
-      find.byKey(const ValueKey<String>('passenger-photo-viewer')),
+      find.byKey(const ValueKey<String>('profile-photo-viewer')),
       findsNothing,
     );
   });
@@ -350,9 +348,9 @@ void main() {
       await tester.pump();
 
       final previewFinder = find.descendant(
-        of: find.byKey(const ValueKey<String>('passenger-photo-viewer-circle')),
+        of: find.byKey(const ValueKey<String>('profile-photo-viewer-circle')),
         matching: find.byKey(
-          const ValueKey<String>('passenger-photo-viewer-preview'),
+          const ValueKey<String>('profile-photo-viewer-preview'),
         ),
       );
       expect(previewFinder, findsOneWidget);
@@ -384,7 +382,7 @@ void main() {
       await tester.pump();
 
       final circleFinder = find.byKey(
-        const ValueKey<String>('passenger-photo-viewer-circle'),
+        const ValueKey<String>('profile-photo-viewer-circle'),
       );
       double borderAlpha() {
         final decoration =
@@ -443,24 +441,24 @@ void main() {
     await tester.pumpAndSettle();
 
     final viewerRect = tester.getRect(
-      find.byKey(const ValueKey<String>('passenger-photo-viewer')),
+      find.byKey(const ValueKey<String>('profile-photo-viewer')),
     );
     avatarRect = const Rect.fromLTWH(147, 640, 96, 96);
 
     await tester.tap(
-      find.byKey(const ValueKey<String>('passenger-photo-viewer-close')),
+      find.byKey(const ValueKey<String>('profile-photo-viewer-close')),
     );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 120));
 
     final closingRect = tester.getRect(
-      find.byKey(const ValueKey<String>('passenger-photo-viewer-circle')),
+      find.byKey(const ValueKey<String>('profile-photo-viewer-circle')),
     );
     expect(closingRect.center.dy, greaterThan(viewerRect.center.dy));
 
     await tester.pumpAndSettle();
     expect(
-      find.byKey(const ValueKey<String>('passenger-photo-viewer')),
+      find.byKey(const ValueKey<String>('profile-photo-viewer')),
       findsNothing,
     );
   });
@@ -500,10 +498,10 @@ void main() {
     await tester.pump();
 
     final viewerRect = tester.getRect(
-      find.byKey(const ValueKey<String>('passenger-photo-viewer')),
+      find.byKey(const ValueKey<String>('profile-photo-viewer')),
     );
     final circleRect = tester.getRect(
-      find.byKey(const ValueKey<String>('passenger-photo-viewer-circle')),
+      find.byKey(const ValueKey<String>('profile-photo-viewer-circle')),
     );
     expect(circleRect.width, closeTo(350, 0.5));
     expect(circleRect.center.dy, closeTo(viewerRect.center.dy, 0.5));
@@ -538,7 +536,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 60));
 
       final viewerFinder = find.byKey(
-        const ValueKey<String>('passenger-photo-viewer'),
+        const ValueKey<String>('profile-photo-viewer'),
       );
       final routeSemantics = tester
           .widgetList<Semantics>(
@@ -556,7 +554,7 @@ void main() {
       expect(viewerRect.width, closeTo(390, 0.5));
 
       final circleFinder = find.byKey(
-        const ValueKey<String>('passenger-photo-viewer-circle'),
+        const ValueKey<String>('profile-photo-viewer-circle'),
       );
       final openingRect = tester.getRect(circleFinder);
       expect(openingRect.left, greaterThanOrEqualTo(viewerRect.left));

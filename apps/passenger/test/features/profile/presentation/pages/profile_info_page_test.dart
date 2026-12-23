@@ -620,7 +620,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(
-        find.byKey(const ValueKey<String>('passenger-photo-viewer')),
+        find.byKey(const ValueKey<String>('profile-photo-viewer')),
         findsOneWidget,
       );
       expect(find.byType(InteractiveViewer), findsOneWidget);
@@ -628,7 +628,7 @@ void main() {
       expect(find.text('Profile picture'), findsOneWidget);
 
       final closeButton = tester.widget<IconButton>(
-        find.byKey(const ValueKey<String>('passenger-photo-viewer-close')),
+        find.byKey(const ValueKey<String>('profile-photo-viewer-close')),
       );
       expect(
         closeButton.style?.backgroundColor?.resolve(<WidgetState>{}),
@@ -636,10 +636,10 @@ void main() {
       );
 
       final viewerRect = tester.getRect(
-        find.byKey(const ValueKey<String>('passenger-photo-viewer')),
+        find.byKey(const ValueKey<String>('profile-photo-viewer')),
       );
       final circleFinder = find.byKey(
-        const ValueKey<String>('passenger-photo-viewer-circle'),
+        const ValueKey<String>('profile-photo-viewer-circle'),
       );
       expect(circleFinder, findsOneWidget);
       expect(
@@ -658,7 +658,7 @@ void main() {
       expect(photoImage.fit, BoxFit.cover);
 
       await tester.tap(
-        find.byKey(const ValueKey<String>('passenger-photo-viewer-close')),
+        find.byKey(const ValueKey<String>('profile-photo-viewer-close')),
       );
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 60));
@@ -674,7 +674,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(
-        find.byKey(const ValueKey<String>('passenger-photo-viewer')),
+        find.byKey(const ValueKey<String>('profile-photo-viewer')),
         findsNothing,
       );
       final sourceVisibilityAfterDismiss = tester.widget<Visibility>(
@@ -725,7 +725,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(
-        find.byKey(const ValueKey<String>('passenger-photo-viewer')),
+        find.byKey(const ValueKey<String>('profile-photo-viewer')),
         findsOneWidget,
       );
     },
