@@ -92,10 +92,10 @@ Future<Place?> Function() _pumpPinPage(
           placeFromCoordinates: placeFromCoordinates,
           searchPlaces: (query, {latitude, longitude}) async =>
               const Ok<List<Place>, PlaceFailure>([_searchResult]),
-          mapBuilder: (_, onPoiTap) => Center(
+          mapBuilder: (_, config) => Center(
             child: TextButton(
               key: const ValueKey<String>('fake-poi'),
-              onPressed: () => onPoiTap(_poi),
+              onPressed: () => config.onPoiTap!(_poi),
               child: const Text('POI'),
             ),
           ),

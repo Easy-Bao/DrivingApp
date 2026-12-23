@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:maps/maps.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:passenger/src/features/booking/presentation/pages/map_pin_page.dart';
+import 'package:passenger/src/features/booking/presentation/widgets/map_pin_map.dart';
 
 void main() {
   testWidgets(
@@ -93,4 +94,56 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets('the search keeps focus when the keyboard opens and the map '
+      'reports a camera change', (tester) async {
+    addTearDown(tester.view.resetViewInsets);
+    late MapPinMapConfig map;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.main,
+        home: MapPinPage(
+          flow: MapPinFlow.savedPlace,
+          initialLatitude: 7.828,
+          initialLongitude: 123.434,
+          placeFromCoordinates: (_, _) async => null,
+          mapBuilder: (_, config) {
+            map = config;
+            return const ColoredBox(
+              key: ValueKey<String>('fake-map'),
+              color: Colors.transparent,
+              child: SizedBox.expand(),
+            );
+          },
+        ),
+      ),
+    );
+    await tester.pump();
+    final search = find.byKey(
+      const ValueKey<String>('map-pin-saved-place-search'),
+    );
+    final mapView = find.byKey(const ValueKey<String>('fake-map'));
+    final mapSize = tester.getSize(mapView);
+
+    await tester.tap(search);
+    tester.view.viewInsets = FakeViewPadding(
+      bottom: 280 * tester.view.devicePixelRatio,
+    );
+    await tester.pump();
+    expect(tester.getSize(mapView), mapSize);
+
+    map.onCameraChanged!(_FakeMapController());
+    await tester.pump();
+    expect(tester.widget<TextField>(search).focusNode!.hasFocus, isTrue);
+    expect(tester.testTextInput.isVisible, isTrue);
+
+    await tester.tapAt(const Offset(40, 200));
+    await tester.pump();
+    expect(tester.widget<TextField>(search).focusNode!.hasFocus, isFalse);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(seconds: 1));
+  });
 }
+
+class _FakeMapController extends Fake implements AppMapController {}

@@ -57,7 +57,7 @@ class const MapPinPage({
   final Future<Place?> Function(double latitude, double longitude)?
   placeFromCoordinates;
 
-  final Widget Function(BuildContext context, ValueChanged<Place> onPoiTap)?
+  final Widget Function(BuildContext context, MapPinMapConfig config)?
   mapBuilder;
 
   @override
@@ -423,12 +423,15 @@ class _MapPinPageState()
   void _onCameraChanged(AppMapController controller) {
     if (_isProgrammaticCameraMove) return;
     _poiSelectionId++;
-    if (_savedPlaceSearchFocusNode.hasFocus || _showSavedPlaceResults) {
-      _savedPlaceSearchFocusNode.unfocus();
-      setState(() => _showSavedPlaceResults = false);
-    }
     _hasUserPannedMap = true;
     _liftPin();
+  }
+
+  void _closeSavedPlaceSearch() {
+    _savedPlaceSearchFocusNode.unfocus();
+    if (_showSavedPlaceResults) {
+      setState(() => _showSavedPlaceResults = false);
+    }
   }
 
   void _onMapIdle(AppMapController controller) {
@@ -599,10 +602,6 @@ class _MapPinPageState()
   }
 
   Widget _buildMap(double lat, double lng) {
-    final customBuilder = widget.mapBuilder;
-    if (customBuilder != null) {
-      return customBuilder(context, _onPoiTap);
-    }
     final config = _mapConfig ??= MapPinMapConfig(
       latitude: lat,
       longitude: lng,
@@ -611,7 +610,8 @@ class _MapPinPageState()
       onMapIdle: _onMapIdle,
       onPoiTap: _onPoiTap,
     );
-    return MapPinMap(config: config, retention: widget.mapRetention);
+    return widget.mapBuilder?.call(context, config) ??
+        MapPinMap(config: config, retention: widget.mapRetention);
   }
 
   @override
@@ -643,9 +643,13 @@ class _MapPinPageState()
 
     return Scaffold(
       backgroundColor: context.colorScheme.surface,
+      resizeToAvoidBottomInset: false,
       body: Stack(
         children: [
-          _buildMap(lat, lng),
+          Listener(
+            onPointerDown: (_) => _closeSavedPlaceSearch(),
+            child: _buildMap(lat, lng),
+          ),
           Center(
             child: AnimatedBuilder(
               animation: _pinLiftAnimation,
