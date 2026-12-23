@@ -33,6 +33,36 @@ void main() {
     });
   }
 
+  testWidgets('shows the offline picture when the connection is lost', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.main,
+        home: AppNetworkStatusScope(
+          isUnavailable: true,
+          child: Scaffold(
+            body: ChatEmptyState(
+              state: const ChatState(
+                errorMessage: 'Check your internet and try again.',
+              ),
+              onRetry: () {},
+            ),
+          ),
+        ),
+      ),
+    );
+
+    expect(
+      tester
+          .widget<AppIllustrationPicture>(find.byType(AppIllustrationPicture))
+          .illustration,
+      AppIllustration.offline,
+    );
+    expect(find.text('Check your internet and try again.'), findsOneWidget);
+    expect(find.text('No messages yet'), findsNothing);
+  });
+
   testWidgets('drops the skeleton once the conversation is ready', (
     tester,
   ) async {

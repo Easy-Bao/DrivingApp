@@ -42,9 +42,7 @@ class const ChatEmptyState({
     if (state.isConnecting || state.isLoadingHistory) {
       return const ChatMessagesSkeleton();
     }
-    if (!state.isAccessDenied &&
-        state.errorMessage != null &&
-        !AppNetworkStatusScope.isUnavailableOf(context)) {
+    if (!state.isAccessDenied && state.errorMessage != null) {
       return Center(
         child: Padding(
           padding: const EdgeInsets.all(AppSpacing.xxl),
