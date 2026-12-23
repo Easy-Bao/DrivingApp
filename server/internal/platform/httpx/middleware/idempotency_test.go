@@ -165,6 +165,46 @@ func TestIdempotencyRejectsKeyReuseWithDifferentBody(t *testing.T) {
 	if response.Code != http.StatusConflict {
 		t.Fatalf("status = %d, want %d", response.Code, http.StatusConflict)
 	}
+	if code := problemCode(t, response); code != "idempotency_key_reused" {
+		t.Fatalf("code = %q", code)
+	}
+}
+
+func problemCode(t *testing.T, response *httptest.ResponseRecorder) string {
+	t.Helper()
+	var problem struct {
+		Code string `json:"code"`
+	}
+	if err := json.Unmarshal(response.Body.Bytes(), &problem); err != nil {
+		t.Fatal(err)
+	}
+	return problem.Code
+}
+
+func TestIdempotencyTellsARunningDuplicateToWait(t *testing.T) {
+	idempotency := newTestIdempotency(NewMemoryIdempotencyStore(), WithIdempotencyExpiration(time.Minute))
+	send := func(handler http.Handler) *httptest.ResponseRecorder {
+		request := httptest.NewRequest(http.MethodPost, "/api/v1/rides", strings.NewReader(`{"fare_amount":100}`))
+		request.Header.Set("Idempotency-Key", "ride-key-running")
+		recorder := httptest.NewRecorder()
+		handler.ServeHTTP(recorder, request)
+		return recorder
+	}
+	var duplicate *httptest.ResponseRecorder
+	var calls int
+	var handler http.Handler
+	handler = idempotency.Middleware(http.HandlerFunc(func(writer http.ResponseWriter, _ *http.Request) {
+		calls++
+		duplicate = send(handler)
+		writer.WriteHeader(http.StatusCreated)
+	}))
+
+	if first := send(handler); first.Code != http.StatusCreated {
+		t.Fatalf("first status = %d", first.Code)
+	}
+	if calls != 1 || duplicate.Code != http.StatusConflict || problemCode(t, duplicate) != "request_in_progress" {
+		t.Fatalf("calls = %d, duplicate = %d %s", calls, duplicate.Code, duplicate.Body.String())
+	}
 }
 
 func TestIdempotencyFailsClosedWhenStoreIsUnavailable(t *testing.T) {

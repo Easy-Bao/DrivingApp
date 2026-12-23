@@ -14,6 +14,8 @@ import (
 	"net/http"
 	"strings"
 	"time"
+
+	"github.com/Easy-Bao/DrivingApp/server/internal/platform/httpx/response"
 )
 
 type Idempotency struct {
@@ -142,7 +144,7 @@ func (idempotency *Idempotency) Middleware(next http.Handler) http.Handler {
 			return
 		}
 		if !acquired {
-			writeSecurityError(writer, http.StatusConflict, "request with this idempotency key is already in progress")
+			writeIdempotencyConflict(writer, "request_in_progress", "request with this idempotency key is already in progress")
 			return
 		}
 		keepLock := false
@@ -317,11 +319,11 @@ func replayIdempotentResponse(writer http.ResponseWriter, encoded []byte, finger
 	response, err := decodeIdempotentResponse(encoded)
 	if err != nil {
 		slog.Debug("decode cached idempotency response failed", "error", err)
-		writeSecurityError(writer, http.StatusConflict, "idempotency key was used with a different request")
+		writeIdempotencyConflict(writer, "idempotency_key_reused", "idempotency key was used with a different request")
 		return
 	}
 	if response.Fingerprint != fingerprint {
-		writeSecurityError(writer, http.StatusConflict, "idempotency key was used with a different request")
+		writeIdempotencyConflict(writer, "idempotency_key_reused", "idempotency key was used with a different request")
 		return
 	}
 	for key, values := range response.Headers {
@@ -333,6 +335,14 @@ func replayIdempotentResponse(writer http.ResponseWriter, encoded []byte, finger
 			slog.Debug("replay idempotent response failed", "error", err)
 		}
 	}
+}
+
+func writeIdempotencyConflict(writer http.ResponseWriter, code, message string) {
+	response.WriteProblem(writer, response.Problem{
+		Status: http.StatusConflict,
+		Code:   code,
+		Detail: message,
+	})
 }
 
 func authorizationScope(request *http.Request) string {
