@@ -255,9 +255,11 @@ class _AppState extends State<App> with WidgetsBindingObserver {
     });
   }
 
-  bool get _requiresLocationAccess => driverRouteRequiresLocationAccess(
-    _router.routerDelegate.currentConfiguration.uri.path,
-  );
+  bool get _requiresLocationAccess {
+    final delegate = _router.routerDelegate;
+    return delegate.currentConfiguration.isNotEmpty &&
+        driverRouteRequiresLocationAccess(delegate.state.uri.path);
+  }
 }
 
 bool driverRouteRequiresLocationAccess(String path) {

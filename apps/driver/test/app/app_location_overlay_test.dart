@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:driver/src/app/app.dart';
 import 'package:driver/src/app/dependencies.dart';
 import 'package:driver/src/core/session/session_store.dart';
@@ -73,6 +75,10 @@ void main() {
           builder: (context, state) => const SizedBox.shrink(),
         ),
         GoRoute(
+          path: ProfileRoutes.fullDocumentsPath,
+          builder: (context, state) => const SizedBox.shrink(),
+        ),
+        GoRoute(
           path: DashboardRoutes.fullDashboardPath,
           builder: (context, state) => const SizedBox.shrink(),
         ),
@@ -97,6 +103,18 @@ void main() {
 
     router.go(const DashboardRoute().location);
     await tester.pump();
+    await tester.pump();
+    expect(overlayEnabled(), isTrue);
+
+    unawaited(router.push<void>(ProfileRoutes.fullDocumentsPath));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump();
+    expect(overlayEnabled(), isFalse);
+
+    router.pop();
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
     await tester.pump();
     expect(overlayEnabled(), isTrue);
 
