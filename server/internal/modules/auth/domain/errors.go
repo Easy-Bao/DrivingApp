@@ -12,6 +12,7 @@ var (
 	ErrEmailTaken                  = errors.New("email already registered")
 	ErrInvalidEmail                = errors.New("email address is invalid")
 	ErrEmailUnchanged              = errors.New("email address is unchanged")
+	ErrDriverEmailLocked           = errors.New("verified driver email cannot change")
 	ErrEmailChangeStale            = errors.New("email change request is no longer valid")
 	ErrPasswordResetStale          = errors.New("password reset request is no longer valid")
 	ErrCurrentPasswordIncorrect    = errors.New("current password is incorrect")

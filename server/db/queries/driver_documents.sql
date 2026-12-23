@@ -65,6 +65,19 @@ FROM users
 WHERE id = $1
   AND role = 'driver';
 
+-- name: IsDriverDocumentLocked :one
+SELECT COALESCE((
+    SELECT account.is_verified
+        AND document.status = 'approved'
+        AND (document.expires_on IS NULL OR document.expires_on > sqlc.arg(renewable_by)::date)
+    FROM driver_documents AS document
+    JOIN users AS account ON account.id = document.driver_id
+    WHERE document.driver_id = sqlc.arg(driver_id)
+      AND document.document_type = sqlc.arg(document_type)
+    ORDER BY document.created_at DESC, document.id DESC
+    LIMIT 1
+), false)::boolean;
+
 -- name: DriverHasUsableDocument :one
 SELECT COALESCE((
     SELECT document.status <> 'rejected'

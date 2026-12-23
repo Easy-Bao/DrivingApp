@@ -65,6 +65,8 @@ func writeEmailChangeError(writer http.ResponseWriter, request *http.Request, er
 	switch {
 	case errors.Is(err, domain.ErrAccountSuspended):
 		response.Error(writer, http.StatusForbidden, "Your account has been suspended.")
+	case errors.Is(err, domain.ErrDriverEmailLocked):
+		response.Error(writer, http.StatusForbidden, "Your account is verified, so your email can no longer be changed.")
 	case errors.Is(err, domain.ErrInvalidCredentials):
 		response.Error(writer, http.StatusUnauthorized, "current credentials are invalid")
 	case errors.Is(err, domain.ErrEmailTaken):

@@ -11,6 +11,7 @@ import (
 	platformdatabase "github.com/Easy-Bao/DrivingApp/server/internal/platform/database"
 	"github.com/Easy-Bao/DrivingApp/server/internal/platform/database/pgutil"
 	databasepostgres "github.com/Easy-Bao/DrivingApp/server/internal/platform/database/sqlc"
+	"github.com/Easy-Bao/DrivingApp/server/internal/platform/legalname"
 	platformstorage "github.com/Easy-Bao/DrivingApp/server/internal/platform/storage"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -207,6 +208,9 @@ func (repository *ProfileRepository) Save(ctx context.Context, profile domain.Pr
 			}
 			return domain.Profile{}, fmt.Errorf("lock driver profile: %w", lockErr)
 		}
+		if err := checkDriverDetails(account.IsVerified, currentDriver, profile.Name, profile.VehicleType, profile.PlateNumber); err != nil {
+			return domain.Profile{}, err
+		}
 		vehicleChanged := currentDriver.VehicleType != profile.VehicleType ||
 			currentDriver.PlateNumber != profile.PlateNumber
 		if currentDriver.IsOnline && vehicleChanged {
@@ -321,6 +325,9 @@ func (repository *ProfileRepository) Patch(
 		if patch.PlateNumber != nil {
 			plateNumber = *patch.PlateNumber
 		}
+		if err := checkDriverDetails(account.IsVerified, currentDriver, name, vehicleType, plateNumber); err != nil {
+			return domain.Profile{}, err
+		}
 		vehicleChanged := currentDriver.VehicleType != vehicleType ||
 			currentDriver.PlateNumber != plateNumber
 		if currentDriver.IsOnline && vehicleChanged {
@@ -410,6 +417,27 @@ func (repository *ProfileRepository) Patch(
 		return domain.Profile{}, fmt.Errorf("commit profile patch transaction: %w", err)
 	}
 	return updated, nil
+}
+
+func checkDriverDetails(
+	isVerified bool,
+	current databasepostgres.DriverProfile,
+	name string,
+	vehicleType string,
+	plateNumber string,
+) error {
+	nameChanged := current.Name != name
+	vehicleChanged := current.VehicleType != vehicleType || current.PlateNumber != plateNumber
+	if isVerified && (nameChanged || vehicleChanged) {
+		return domain.ErrDriverDetailsLocked
+	}
+	if !nameChanged {
+		return nil
+	}
+	if fullName, valid := legalname.Normalize(name); !valid || fullName != name {
+		return domain.ErrInvalidDriverName
+	}
+	return nil
 }
 
 func (repository *ProfileRepository) UpdateOnlineStatus(

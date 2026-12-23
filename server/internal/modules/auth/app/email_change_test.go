@@ -342,3 +342,20 @@ func TestRequestEmailChangeDeletesOTPWhenDeliveryFails(t *testing.T) {
 func (store *emailChangeUsers) UpgradePasswordHash(_ context.Context, id int, expectedHash, passwordHash string) (bool, error) {
 	return false, nil
 }
+
+func TestEmailChangeIsRefusedForDrivers(t *testing.T) {
+	service, users, sender, _ := newEmailChangeService(t)
+	account := users.accounts[42]
+	account.Role = domain.Driver
+	users.accounts[42] = account
+
+	if err := service.RequestEmailChange(t.Context(), 42, "current-password", "new@example.test"); !errors.Is(err, domain.ErrDriverEmailLocked) {
+		t.Fatalf("RequestEmailChange() error = %v, want driver email locked", err)
+	}
+	if err := service.ConfirmEmailChange(t.Context(), 42, "new@example.test", "123456"); !errors.Is(err, domain.ErrDriverEmailLocked) {
+		t.Fatalf("ConfirmEmailChange() error = %v, want driver email locked", err)
+	}
+	if sender.recipient != "" {
+		t.Fatalf("sent a code to %q for a locked email", sender.recipient)
+	}
+}

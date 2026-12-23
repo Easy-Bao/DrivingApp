@@ -43,6 +43,9 @@ func (service *OTPService) RequestEmailChange(
 	if !account.IsActive() {
 		return domain.ErrAccountSuspended
 	}
+	if account.Role == domain.Driver {
+		return domain.ErrDriverEmailLocked
+	}
 	if strings.EqualFold(strings.TrimSpace(account.Email), newEmail) {
 		return domain.ErrEmailUnchanged
 	}
@@ -101,6 +104,9 @@ func (service *OTPService) ConfirmEmailChange(
 	}
 	if !account.IsActive() {
 		return domain.ErrAccountSuspended
+	}
+	if account.Role == domain.Driver {
+		return domain.ErrDriverEmailLocked
 	}
 	if strings.EqualFold(strings.TrimSpace(account.Email), newEmail) {
 		return domain.ErrEmailUnchanged

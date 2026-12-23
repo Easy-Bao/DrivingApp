@@ -178,6 +178,33 @@ func (q *Queries) GetDriverDocumentByID(ctx context.Context, id int32) (DriverDo
 	return i, err
 }
 
+const isDriverDocumentLocked = `-- name: IsDriverDocumentLocked :one
+SELECT COALESCE((
+    SELECT account.is_verified
+        AND document.status = 'approved'
+        AND (document.expires_on IS NULL OR document.expires_on > $1::date)
+    FROM driver_documents AS document
+    JOIN users AS account ON account.id = document.driver_id
+    WHERE document.driver_id = $2
+      AND document.document_type = $3
+    ORDER BY document.created_at DESC, document.id DESC
+    LIMIT 1
+), false)::boolean
+`
+
+type IsDriverDocumentLockedParams struct {
+	RenewableBy  pgtype.Date `db:"renewable_by"`
+	DriverID     int32       `db:"driver_id"`
+	DocumentType string      `db:"document_type"`
+}
+
+func (q *Queries) IsDriverDocumentLocked(ctx context.Context, arg IsDriverDocumentLockedParams) (bool, error) {
+	row := q.db.QueryRow(ctx, isDriverDocumentLocked, arg.RenewableBy, arg.DriverID, arg.DocumentType)
+	var column_1 bool
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
 const isDriverVerified = `-- name: IsDriverVerified :one
 SELECT is_verified
 FROM users

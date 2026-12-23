@@ -14,6 +14,7 @@ import (
 	"github.com/Easy-Bao/DrivingApp/server/internal/platform/httpx/middleware"
 	sharedrequest "github.com/Easy-Bao/DrivingApp/server/internal/platform/httpx/request"
 	"github.com/Easy-Bao/DrivingApp/server/internal/platform/httpx/response"
+	"github.com/Easy-Bao/DrivingApp/server/internal/platform/legalname"
 	"github.com/Easy-Bao/DrivingApp/server/internal/platform/security"
 	"github.com/Easy-Bao/DrivingApp/server/internal/platform/vehicle"
 	"github.com/go-chi/chi/v5"
@@ -124,6 +125,10 @@ func (handler *Handler) Update(w http.ResponseWriter, r *http.Request) {
 			response.Error(w, http.StatusUnprocessableEntity, "Use the email verification flow to change your email.")
 		case errors.Is(err, domain.ErrPhoneChangeNotAllowed):
 			response.Error(w, http.StatusUnprocessableEntity, "Phone changes require verification and cannot be made here.")
+		case errors.Is(err, domain.ErrDriverDetailsLocked):
+			response.Error(w, http.StatusForbidden, domain.DriverDetailsLockedMessage)
+		case errors.Is(err, domain.ErrInvalidDriverName):
+			response.Error(w, http.StatusUnprocessableEntity, legalname.FormatMessage)
 		case errors.Is(err, domain.ErrDriverVehicleChangeWhileOnline):
 			response.Error(w, http.StatusConflict, "Go offline before changing vehicle information.")
 		case errors.Is(err, domain.ErrInvalidRole):
