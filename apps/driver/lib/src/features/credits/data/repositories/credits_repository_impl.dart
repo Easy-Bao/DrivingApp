@@ -55,6 +55,7 @@ final class CreditsRepositoryImpl({required this._dataSource})
     required String payerReference,
     required Uint8List proof,
     required String proofContentType,
+    required String idempotencyKey,
   }) async {
     try {
       final json = await _dataSource.requestTopUp(
@@ -62,6 +63,7 @@ final class CreditsRepositoryImpl({required this._dataSource})
         payerReference: payerReference.trim(),
         proof: proof,
         proofContentType: proofContentType,
+        idempotencyKey: idempotencyKey,
       );
       return Ok(parseCreditTopUp(json));
     } on DioException catch (error) {
@@ -69,6 +71,10 @@ final class CreditsRepositoryImpl({required this._dataSource})
         404 => const BusinessRuleFailure(
           'Top ups are not available yet. Try again later.',
         ),
+        409 when _isStillSending(error.response?.data) =>
+          const BusinessRuleFailure(
+            'Your top up is still being sent. Try again in a moment.',
+          ),
         409 => const BusinessRuleFailure(
           'Wait for your pending top ups to be reviewed.',
         ),
@@ -114,6 +120,9 @@ final class CreditsRepositoryImpl({required this._dataSource})
       validationMessage: _loadMessage,
     );
   }
+
+  bool _isStillSending(Object? data) =>
+      data is Map && data['code'] == 'request_in_progress';
 
   String? _extractServerMessage(Object? data) {
     if (data is! Map) return null;

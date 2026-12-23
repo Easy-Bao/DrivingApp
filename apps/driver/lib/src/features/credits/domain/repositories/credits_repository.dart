@@ -21,5 +21,6 @@ abstract interface class CreditsRepository {
     required String payerReference,
     required Uint8List proof,
     required String proofContentType,
+    required String idempotencyKey,
   });
 }

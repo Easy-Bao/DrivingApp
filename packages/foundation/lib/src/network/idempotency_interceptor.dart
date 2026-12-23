@@ -3,6 +3,13 @@ import 'dart:math';
 
 import 'package:dio/dio.dart';
 
+final _random = Random.secure();
+
+String newIdempotencyKey() {
+  final bytes = List<int>.generate(16, (_) => _random.nextInt(256));
+  return '${DateTime.now().microsecondsSinceEpoch}-${base64Url.encode(bytes)}';
+}
+
 class IdempotencyInterceptor extends Interceptor {
   static const _stateChangingMethods = {'POST', 'PUT', 'PATCH', 'DELETE'};
   static const _fareQueryPaths = {
@@ -10,7 +17,6 @@ class IdempotencyInterceptor extends Interceptor {
     '/api/v1/fares/estimate',
     '/api/v1/fares/calculate-final',
   };
-  final Random _random = Random.secure();
 
   @override
   void onRequest(RequestOptions options, RequestInterceptorHandler handler) {
@@ -21,9 +27,7 @@ class IdempotencyInterceptor extends Interceptor {
     if (_supportsIdempotency(options, method) &&
         !hasKey &&
         options.extra['skipIdempotency'] != true) {
-      final bytes = List<int>.generate(16, (_) => _random.nextInt(256));
-      options.headers['Idempotency-Key'] =
-          '${DateTime.now().microsecondsSinceEpoch}-${base64Url.encode(bytes)}';
+      options.headers['Idempotency-Key'] = newIdempotencyKey();
     }
     handler.next(options);
   }

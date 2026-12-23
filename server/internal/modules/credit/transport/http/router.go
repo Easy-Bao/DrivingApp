@@ -3,6 +3,7 @@ package http
 import (
 	"log/slog"
 	"net/http"
+	"time"
 
 	creditapp "github.com/Easy-Bao/DrivingApp/server/internal/modules/credit/app"
 	"github.com/Easy-Bao/DrivingApp/server/internal/platform/api"
@@ -20,6 +21,8 @@ type Dependencies struct {
 	Audit         middleware.AuditRecorder
 	Logger        *slog.Logger
 }
+
+const _topUpKeyRetention = 24 * time.Hour
 
 type Router struct {
 	handler       *Handler
@@ -54,7 +57,9 @@ func (router *Router) RegisterRoutes(mux chi.Router) {
 	withPolicy(middleware.RouteRead, driverOnly).Get(basePath+"/payment-details", router.topUps.PaymentDetails)
 	withPolicy(middleware.RouteRead, driverOnly).Get(basePath+"/payment-details/qr", router.topUps.PaymentQRCode)
 	withPolicy(middleware.RouteRead, driverOnly).Get(basePath+"/top-ups", router.topUps.DriverTopUps)
-	withPolicy(middleware.RouteDocumentUpload, driverOnly).Post(basePath+"/top-ups", router.topUps.RequestTopUp)
+	withPolicy(middleware.RouteDocumentUpload, driverOnly).
+		With(router.routeSecurity.HonorIdempotencyKey(_topUpKeyRetention)).
+		Post(basePath+"/top-ups", router.topUps.RequestTopUp)
 
 	if router.authorizer == nil {
 		return

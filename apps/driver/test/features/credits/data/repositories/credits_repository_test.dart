@@ -161,6 +161,7 @@ void main() {
         payerReference: 'BDO-778',
         proof: proof,
         proofContentType: 'image/jpeg',
+        idempotencyKey: 'top-up-draft-1',
       ),
     ).thenAnswer(
       (_) async => <String, dynamic>{
@@ -179,6 +180,7 @@ void main() {
       payerReference: '  BDO-778 ',
       proof: proof,
       proofContentType: 'image/jpeg',
+      idempotencyKey: 'top-up-draft-1',
     );
 
     final topUp = _valueOf(result);
@@ -198,6 +200,7 @@ void main() {
           payerReference: '',
           proof: Uint8List(1),
           proofContentType: 'image/png',
+          idempotencyKey: 'top-up-draft-1',
         ),
       ).thenThrow(httpFailure(status));
 
@@ -206,11 +209,47 @@ void main() {
         payerReference: '',
         proof: Uint8List(1),
         proofContentType: 'image/png',
+        idempotencyKey: 'top-up-draft-1',
       );
 
       expect(_failureOf(result)?.message, message);
     });
   }
+
+  test('asks to wait while the same top up is still being sent', () async {
+    final options = RequestOptions(path: '/api/v1/drivers/me/credits/top-ups');
+    when(
+      () => dataSource.requestTopUp(
+        amount: 200,
+        payerReference: '',
+        proof: Uint8List(1),
+        proofContentType: 'image/png',
+        idempotencyKey: 'top-up-draft-1',
+      ),
+    ).thenThrow(
+      DioException(
+        requestOptions: options,
+        response: Response<Object?>(
+          requestOptions: options,
+          statusCode: 409,
+          data: const <String, dynamic>{'code': 'request_in_progress'},
+        ),
+      ),
+    );
+
+    final result = await repository.requestTopUp(
+      amount: 200,
+      payerReference: '',
+      proof: Uint8List(1),
+      proofContentType: 'image/png',
+      idempotencyKey: 'top-up-draft-1',
+    );
+
+    expect(
+      _failureOf(result)?.message,
+      'Your top up is still being sent. Try again in a moment.',
+    );
+  });
 
   test('preserves server validation detail on 422 top up errors', () async {
     when(
@@ -219,6 +258,7 @@ void main() {
         payerReference: 'bad',
         proof: Uint8List(1),
         proofContentType: 'image/png',
+        idempotencyKey: 'top-up-draft-1',
       ),
     ).thenThrow(
       DioException(
@@ -242,6 +282,7 @@ void main() {
       payerReference: 'bad',
       proof: Uint8List(1),
       proofContentType: 'image/png',
+      idempotencyKey: 'top-up-draft-1',
     );
 
     expect(

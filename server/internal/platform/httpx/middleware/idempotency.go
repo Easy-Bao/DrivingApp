@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"mime"
 	"net/http"
 	"strings"
 	"time"
@@ -367,9 +368,19 @@ func requestFingerprint(request *http.Request, body []byte) string {
 	value = append(value, '\n')
 	value = append(value, authorization...)
 	value = append(value, '\n')
-	value = append(value, body...)
+	value = append(value, stableRequestBody(request, body)...)
 	hash := sha256.Sum256(value)
 	return hex.EncodeToString(hash[:])
+}
+
+// Clients pick a new multipart boundary on every attempt, so a retry only matches without it.
+func stableRequestBody(request *http.Request, body []byte) []byte {
+	mediaType, parameters, err := mime.ParseMediaType(request.Header.Get("Content-Type"))
+	boundary := parameters["boundary"]
+	if err != nil || mediaType != "multipart/form-data" || boundary == "" {
+		return body
+	}
+	return bytes.ReplaceAll(body, []byte("--"+boundary), []byte("--"))
 }
 
 func newLockToken() ([]byte, error) {

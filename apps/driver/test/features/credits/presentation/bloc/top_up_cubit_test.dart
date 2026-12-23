@@ -54,6 +54,7 @@ void main() {
         payerReference: 'BDO-778',
         proof: any(named: 'proof'),
         proofContentType: 'image/png',
+        idempotencyKey: any(named: 'idempotencyKey'),
       ),
     ).thenAnswer((_) async => Ok(created));
     final cubit = TopUpCubit(repository: repository);
@@ -102,6 +103,7 @@ void main() {
         payerReference: any(named: 'payerReference'),
         proof: any(named: 'proof'),
         proofContentType: any(named: 'proofContentType'),
+        idempotencyKey: any(named: 'idempotencyKey'),
       ),
     ).thenAnswer((_) async => const Err(failure));
     final cubit = TopUpCubit(repository: repository);
@@ -117,6 +119,35 @@ void main() {
       cubit.state.submitErrorMessage,
       ErrorHandler.getErrorMessage(failure),
     );
+  });
+
+  test('retries the same top up with the same key', () async {
+    final keys = <String>[];
+    when(
+      () => repository.requestTopUp(
+        amount: any(named: 'amount'),
+        payerReference: any(named: 'payerReference'),
+        proof: any(named: 'proof'),
+        proofContentType: any(named: 'proofContentType'),
+        idempotencyKey: any(named: 'idempotencyKey'),
+      ),
+    ).thenAnswer((invocation) async {
+      keys.add(invocation.namedArguments[#idempotencyKey] as String);
+      return const Err(NetworkFailure('Check your connection.'));
+    });
+    final cubit = TopUpCubit(repository: repository);
+    addTearDown(cubit.close);
+    await cubit.load();
+    cubit.attachProof(_png);
+
+    await cubit.submit(payerReference: 'BDO-778');
+    await cubit.submit(payerReference: 'BDO-778');
+    cubit.selectAmount(500);
+    await cubit.submit(payerReference: 'BDO-778');
+
+    expect(keys, hasLength(3));
+    expect(keys[1], keys[0]);
+    expect(keys[2], isNot(keys[0]));
   });
 
   test('shows why top ups cannot load', () async {

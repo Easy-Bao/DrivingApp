@@ -101,6 +101,16 @@ func (security *RouteSecurity) Authenticated(
 	return chain
 }
 
+// HonorIdempotencyKey is for creates outside RouteCommand and must run after authentication.
+func (security *RouteSecurity) HonorIdempotencyKey(retention time.Duration) func(http.Handler) http.Handler {
+	if security == nil || security.idempotency == nil {
+		return func(next http.Handler) http.Handler { return next }
+	}
+	idempotency := *security.idempotency
+	WithIdempotencyExpiration(retention)(&idempotency)
+	return idempotency.Middleware
+}
+
 func (security *RouteSecurity) AuthenticatedRouter(
 	mux chi.Router,
 	authenticate func(http.Handler) http.Handler,

@@ -113,6 +113,7 @@ void main() {
         payerReference: '',
         proof: any(named: 'proof'),
         proofContentType: 'image/png',
+        idempotencyKey: any(named: 'idempotencyKey'),
       ),
     ).thenAnswer(
       (_) async => Ok(
@@ -253,6 +254,7 @@ void main() {
           payerReference: '',
           proof: any(named: 'proof'),
           proofContentType: 'image/png',
+          idempotencyKey: any(named: 'idempotencyKey'),
         ),
       ).thenAnswer(
         (_) async => Ok(

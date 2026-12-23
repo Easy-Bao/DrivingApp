@@ -18,6 +18,7 @@ abstract interface class CreditsRemoteDataSource {
     required String payerReference,
     required Uint8List proof,
     required String proofContentType,
+    required String idempotencyKey,
   });
 }
 
@@ -77,6 +78,7 @@ class CreditsRemoteDataSourceImpl(this._dio)
     required String payerReference,
     required Uint8List proof,
     required String proofContentType,
+    required String idempotencyKey,
   }) async {
     final response = await _dio.post<Map<String, dynamic>>(
       '$_basePath/top-ups',
@@ -89,6 +91,7 @@ class CreditsRemoteDataSourceImpl(this._dio)
           contentType: DioMediaType.parse(proofContentType),
         ),
       }),
+      options: Options(headers: {'Idempotency-Key': idempotencyKey}),
     );
     return response.data ?? const <String, dynamic>{};
   }

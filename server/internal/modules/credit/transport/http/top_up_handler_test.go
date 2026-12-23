@@ -14,6 +14,7 @@ import (
 
 	creditapp "github.com/Easy-Bao/DrivingApp/server/internal/modules/credit/app"
 	"github.com/Easy-Bao/DrivingApp/server/internal/modules/credit/domain"
+	"github.com/Easy-Bao/DrivingApp/server/internal/platform/httpx/middleware"
 	"github.com/Easy-Bao/DrivingApp/server/internal/platform/security"
 	"github.com/go-chi/chi/v5"
 )
@@ -160,6 +161,42 @@ func TestDriverRequestsATopUpWithProof(t *testing.T) {
 	}
 	if len(store.created) != 1 || store.created[0].Request.DriverID != 41 || store.created[0].Request.PayerReference != "BDO-778" {
 		t.Fatalf("created = %+v", store.created)
+	}
+}
+
+func TestRepeatedTopUpWithTheSameKeyIsSentOnce(t *testing.T) {
+	t.Parallel()
+
+	store := &stubTopUpStore{}
+	verifier := security.NewTokenManager("test-secret")
+	mux := chi.NewRouter()
+	NewRouter(Dependencies{
+		Service:  creditapp.NewService(&stubStore{}),
+		TopUps:   creditapp.NewTopUpService(store, &stubObjects{}, http.DetectContentType),
+		Verifier: verifier,
+		RouteSecurity: middleware.NewRouteSecurity(middleware.RouteSecurityDependencies{
+			Idempotency: middleware.NewIdempotency(middleware.IdempotencyDependencies{Store: middleware.NewMemoryIdempotencyStore()}),
+		}),
+	}).RegisterRoutes(mux)
+	send := func(amount string) *httptest.ResponseRecorder {
+		body, contentType := topUpForm(t, map[string]string{"amount": amount}, testPNG)
+		request := httptest.NewRequest(http.MethodPost, "/api/v1/drivers/me/credits/top-ups", body)
+		request.Header.Set("Content-Type", contentType)
+		request.Header.Set("Idempotency-Key", "top-up-draft-1")
+		recorder := httptest.NewRecorder()
+		mux.ServeHTTP(recorder, signed(t, verifier, request, security.RoleDriver))
+		return recorder
+	}
+
+	first, retry := send("200"), send("200")
+	if first.Code != http.StatusCreated || retry.Code != http.StatusCreated {
+		t.Fatalf("first = %d, retry = %d; body = %s", first.Code, retry.Code, retry.Body.String())
+	}
+	if len(store.created) != 1 || first.Body.String() != retry.Body.String() {
+		t.Fatalf("created = %d, first = %s, retry = %s", len(store.created), first.Body.String(), retry.Body.String())
+	}
+	if changed := send("300"); changed.Code != http.StatusConflict || len(store.created) != 1 {
+		t.Fatalf("changed = %d, created = %d", changed.Code, len(store.created))
 	}
 }
 

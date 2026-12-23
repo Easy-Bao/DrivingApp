@@ -10,6 +10,8 @@ class TopUpCubit({required this._repository}) extends Cubit<TopUpState> {
   static const maxProofBytes = 5 * 1024 * 1024;
 
   final CreditsRepository _repository;
+  (int, String, Uint8List)? _sentDraft;
+  String _idempotencyKey = '';
 
   this : super(const TopUpState());
 
@@ -226,11 +228,17 @@ class TopUpCubit({required this._repository}) extends Cubit<TopUpState> {
       return;
     }
     emit(state.copyWith(isSubmitting: true, submitErrorMessage: null));
+    final draft = (state.amount, payerReference.trim(), proof);
+    if (draft != _sentDraft) {
+      _sentDraft = draft;
+      _idempotencyKey = newIdempotencyKey();
+    }
     final result = await _repository.requestTopUp(
       amount: state.amount,
       payerReference: payerReference,
       proof: proof,
       proofContentType: contentType,
+      idempotencyKey: _idempotencyKey,
     );
     if (isClosed) return;
     switch (result) {
