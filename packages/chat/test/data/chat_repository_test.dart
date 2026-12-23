@@ -436,7 +436,7 @@ void main() {
     final event = await repository.chatEventsStream.first;
 
     event.fold((failure) {
-      expect(failure.message, 'Unable to read chat message.');
+      expect(failure.message, 'Unable to load messages. Try again.');
       expect(failure.message, isNot(contains('malformed')));
     }, (_) => fail('Expected malformed history to be rejected.'));
   });

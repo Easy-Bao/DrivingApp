@@ -88,7 +88,10 @@ void main() {
         expect(result.isErr, isTrue);
         result.fold((failure) {
           expect(failure, isA<PlaceNetworkError>());
-          expect(failure.message, 'Something went wrong. Try again in a moment.');
+          expect(
+            failure.message,
+            'Something went wrong. Try again in a moment.',
+          );
         }, (_) => fail('Expected failure for HTTP 503'));
       },
     );

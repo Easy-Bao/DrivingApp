@@ -83,14 +83,14 @@ extension ChatRepositoryResultApi on ChatRepository {
         chatUri: chatUri,
         token: token,
       ),
-      message: 'Unable to connect to chat right now.',
+      message: 'Unable to open the chat. Try again.',
     );
   }
 
   Future<Result<void, DomainFailure>> terminateChatConnectionResult() {
     return captureResult(
       terminateChatConnection,
-      message: 'Unable to disconnect chat right now.',
+      message: 'Unable to close the chat. Try again.',
     );
   }
 
@@ -99,7 +99,7 @@ extension ChatRepositoryResultApi on ChatRepository {
   }) {
     return captureResult(
       () => initializeChatRoom(roomId: roomId),
-      message: 'Unable to initialize chat right now.',
+      message: 'Unable to open the chat. Try again.',
     );
   }
 
@@ -121,7 +121,7 @@ extension ChatRepositoryResultApi on ChatRepository {
   Future<Result<void, DomainFailure>> sendTypingStatusResult(bool isTyping) {
     return captureResult(
       () => sendTypingStatus(isTyping),
-      message: 'Unable to update chat status right now.',
+      message: 'Something went wrong. Try again.',
     );
   }
 
@@ -148,7 +148,7 @@ extension ChatRepositoryResultApi on ChatRepository {
           Err<ChatEvent, DomainFailure>(
             FailureMapper.fromException(
               error,
-              serverMessage: 'The chat connection ended unexpectedly.',
+              serverMessage: 'Connection lost. Try again.',
             ),
           ),
         ),

@@ -48,7 +48,7 @@ final class ChatRepositoryImpl({
       await remoteDataSource.connect(chatUri, token: resolvedToken);
       return const Ok(null);
     } catch (error) {
-      return Err(_mapChatFailure(error, 'Unable to connect to chat server.'));
+      return Err(_mapChatFailure(error, 'Unable to open the chat. Try again.'));
     }
   }
 
@@ -58,7 +58,7 @@ final class ChatRepositoryImpl({
       await remoteDataSource.disconnect();
       return const Ok(null);
     } catch (_) {
-      return const Err(NetworkFailure('Unable to disconnect chat session.'));
+      return const Err(NetworkFailure('Unable to close the chat. Try again.'));
     }
   }
 
@@ -68,7 +68,9 @@ final class ChatRepositoryImpl({
   }) async {
     final rideId = roomId.trim();
     if (rideId.isEmpty) {
-      return const Err(ValidationFailure('Ride ID is required.'));
+      return const Err(
+        ValidationFailure('Unable to open the chat. Try again.'),
+      );
     }
 
     try {
@@ -84,12 +86,12 @@ final class ChatRepositoryImpl({
       }
       return Err(
         ServerFailure.withStatusCode(
-          'Unable to initialize chat room.',
+          'Unable to open the chat. Try again.',
           response.statusCode ?? 500,
         ),
       );
     } catch (error) {
-      return Err(_mapChatFailure(error, 'Unable to initialize chat room.'));
+      return Err(_mapChatFailure(error, 'Unable to open the chat. Try again.'));
     }
   }
 
@@ -138,14 +140,14 @@ final class ChatRepositoryImpl({
   @override
   Future<Result<void, Failure>> sendTypingStatus(bool isTyping) async {
     if (!isSessionConnected) {
-      return const Err(NetworkFailure('Chat session is disconnected.'));
+      return const Err(NetworkFailure('Connection lost. Try again.'));
     }
 
     try {
       remoteDataSource.sendTypingStatus(isTyping);
       return const Ok(null);
     } catch (error) {
-      return Err(_mapChatFailure(error, 'Unable to update chat status.'));
+      return Err(_mapChatFailure(error, 'Something went wrong. Try again.'));
     }
   }
 
@@ -333,7 +335,9 @@ final class ChatRepositoryImpl({
         final decoded = decodeObjectMap(jsonDecode(rawString));
         final type = decoded['type'];
         if (type is! String) {
-          return const Err(ServerFailure('Unable to read chat event.'));
+          return const Err(
+            ServerFailure('Unable to load messages. Try again.'),
+          );
         }
 
         return switch (type) {
@@ -359,10 +363,10 @@ final class ChatRepositoryImpl({
           'room_locked' || 'locked' => Ok(
             ChatRoomLocked(_stringValueOr(decoded['reason'], 'Trip completed')),
           ),
-          _ => const Err(ServerFailure('Unable to read chat event.')),
+          _ => const Err(ServerFailure('Unable to load messages. Try again.')),
         };
       } catch (_) {
-        return const Err(ServerFailure('Unable to read chat message.'));
+        return const Err(ServerFailure('Unable to load messages. Try again.'));
       }
     });
   }
@@ -401,7 +405,7 @@ final class ChatRepositoryImpl({
       },
     };
     if (senderId.isEmpty || isTyping == null) {
-      return const Err(ServerFailure('Unable to read chat status.'));
+      return const Err(ServerFailure('Unable to load messages. Try again.'));
     }
     return Ok(
       ChatTypingChanged(
@@ -420,8 +424,8 @@ Failure _mapChatFailure(Object error, String message) {
   return FailureMapper.fromException(
     error,
     serverMessage: message,
-    networkMessage: 'Unable to connect to chat. Check your connection.',
-    timeoutMessage: 'Chat timed out. Try again.',
+    networkMessage: 'Unable to open the chat. Check your connection.',
+    timeoutMessage: 'This is taking too long. Try again.',
   );
 }
 

@@ -5,7 +5,7 @@ sealed class const PlaceFailure([
 ]) extends Failure {}
 
 final class const PlaceNetworkError({String? message}) extends PlaceFailure {
-  this : super(message ?? 'Network error occurred in place service.');
+  this : super(message ?? 'Unable to load places. Check your connection.');
 }
 
 final class const PlaceParseError({String? message}) extends PlaceFailure {
