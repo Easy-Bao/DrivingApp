@@ -71,7 +71,7 @@ describe('users/drivers page', () => {
 
     expect(wrapper.text()).toContain('Brandon Lee')
     expect(wrapper.text()).not.toContain('Danilo Mendoza')
-    expect(wrapper.text()).toContain('Showing 1 drivers. Older ones are available.')
+    expect(wrapper.text()).toContain('Showing 1 drivers. More are available.')
 
     await wrapper
       .findAll('button')

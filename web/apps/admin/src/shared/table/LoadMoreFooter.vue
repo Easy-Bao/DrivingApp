@@ -19,7 +19,7 @@ const emit = defineEmits<{
   >
     <span v-if="error" role="alert" class="text-rose-700">{{ error }}</span>
     <span v-else class="tabular-nums">
-      Showing {{ shownCount }} {{ noun }}. Older ones are available.
+      Showing {{ shownCount }} {{ noun }}. More are available.
     </span>
     <button
       type="button"
