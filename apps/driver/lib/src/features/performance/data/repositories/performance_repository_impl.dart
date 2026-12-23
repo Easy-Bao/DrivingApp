@@ -1,3 +1,4 @@
+import 'package:core_domain/core_domain.dart';
 import 'package:driver/src/features/performance/data/datasources/performance_remote_data_source.dart';
 import 'package:driver/src/features/performance/domain/entities/performance_stats.dart';
 import 'package:driver/src/features/performance/domain/repositories/performance_repository.dart';
@@ -5,6 +6,8 @@ import 'package:foundation/foundation.dart';
 
 final class PerformanceRepositoryImpl({required this._dataSource})
     implements PerformanceRepository {
+  static const int _ratingsPageSize = 20;
+
   final PerformanceRemoteDataSource _dataSource;
 
   @override
@@ -34,8 +37,35 @@ final class PerformanceRepositoryImpl({required this._dataSource})
     }
   }
 
+  @override
+  Future<Result<OffsetPage<DriverReview>, Failure>> fetchRatings(
+    String driverId, {
+    String? cursor,
+  }) async {
+    try {
+      final page = await _dataSource.fetchRatings(
+        driverId,
+        cursor: cursor ?? '',
+        limit: _ratingsPageSize,
+      );
+      return Ok(
+        OffsetPage<DriverReview>(
+          items: page.items
+              .map(DriverReview.fromJson)
+              .where((review) => review.hasValidRating)
+              .toList(growable: false),
+          hasMore: page.hasMore,
+          nextOffset: page.nextOffset,
+          nextCursor: page.nextCursor,
+        ),
+      );
+    } catch (error) {
+      return Err(_mapExceptionToFailure(error));
+    }
+  }
+
   Failure _mapExceptionToFailure(Object error) {
-    if (error is DataParsingException) {
+    if (error is DataParsingException || error is FormatException) {
       return const ValidationFailure(
         'Unable to load your performance. Try again.',
       );

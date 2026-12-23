@@ -4,7 +4,6 @@ import 'package:foundation/foundation.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:passenger/src/core/session/session_store.dart';
 import 'package:passenger/src/features/active_ride/domain/repositories/track_repository.dart';
-import 'package:passenger/src/features/driver_profile/domain/entities/driver_review.dart';
 import 'package:passenger/src/features/driver_profile/domain/repositories/driver_profile_repository.dart';
 
 part 'ride_details_cubit.freezed.dart';

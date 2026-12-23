@@ -24,6 +24,7 @@ export 'package:design_system/src/widgets/composites/emergency_stop_sheet.dart';
 export 'package:design_system/src/widgets/composites/location_access_overlay.dart';
 export 'package:design_system/src/widgets/composites/password_reset_flow.dart';
 export 'package:design_system/src/widgets/composites/profile_photo_viewer.dart';
+export 'package:design_system/src/widgets/composites/review_tile.dart';
 export 'package:design_system/src/widgets/composites/settings_navigation.dart';
 export 'package:design_system/src/widgets/composites/trip_reference.dart';
 export 'package:design_system/src/widgets/composites/trip_safety_report_form.dart';

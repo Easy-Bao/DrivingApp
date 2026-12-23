@@ -1,8 +1,8 @@
 import 'dart:async';
 
+import 'package:core_domain/core_domain.dart';
 import 'package:design_system/design_system.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:passenger/src/features/driver_profile/domain/entities/driver_review.dart';
 import 'package:passenger/src/features/driver_profile/domain/repositories/driver_profile_repository.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
@@ -427,87 +427,14 @@ class _DriverProfileDetailsSheetState extends State<DriverProfileDetailsSheet> {
             ),
           );
         }
-        return _buildReviewCard(_driverReviewsList[index]);
+        final review = _driverReviewsList[index];
+        return AppReviewTile(
+          authorName: review.passengerName,
+          rating: review.rating,
+          comment: review.comment,
+          dateLabel: review.displayDate,
+        );
       },
-    );
-  }
-
-  Widget _buildReviewCard(DriverReview reviewItem) {
-    final colors = context.colorScheme;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Expanded(
-                child: Text(
-                  reviewItem.passengerName,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: context.textStyles.titleSmall?.copyWith(
-                    color: colors.onSurface,
-                  ),
-                ),
-              ),
-              const SizedBox(width: AppSpacing.sm),
-              Text(
-                reviewItem.displayDate,
-                style: context.textStyles.labelSmall?.tabular.copyWith(
-                  color: colors.onSurfaceVariant,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 4),
-          Semantics(
-            label: '${reviewItem.rating.toStringAsFixed(1)} out of 5 stars',
-            excludeSemantics: true,
-            child: Row(
-              children: [
-                ...List.generate(5, (starIndex) {
-                  final ratingValue = reviewItem.rating;
-                  if (ratingValue >= starIndex + 1) {
-                    return AppIcon(
-                      AppIcons.starFilled,
-                      color: context.semanticColors.rating,
-                      size: 14,
-                    );
-                  } else if (ratingValue >= starIndex + 0.5) {
-                    return AppIcon(
-                      AppIcons.starHalf,
-                      color: context.semanticColors.rating,
-                      size: 14,
-                    );
-                  }
-                  return AppIcon(
-                    AppIcons.starFilled,
-                    color: colors.outlineVariant,
-                    size: 14,
-                  );
-                }),
-                const SizedBox(width: 6),
-                Text(
-                  reviewItem.rating.toStringAsFixed(1),
-                  style: context.textStyles.labelSmall?.tabular.copyWith(
-                    color: colors.onSurfaceVariant,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            reviewItem.comment,
-            style: context.textStyles.bodySmall?.copyWith(
-              height: 1.45,
-              color: colors.onSurfaceVariant,
-            ),
-          ),
-        ],
-      ),
     );
   }
 

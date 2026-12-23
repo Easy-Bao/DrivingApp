@@ -4,7 +4,9 @@ import 'package:design_system/design_system.dart';
 import 'package:driver/src/features/performance/domain/entities/performance_stats.dart';
 import 'package:driver/src/features/performance/presentation/bloc/performance_cubit.dart';
 import 'package:driver/src/features/performance/presentation/bloc/performance_state.dart';
+import 'package:driver/src/features/performance/presentation/bloc/ride_ratings_cubit.dart';
 import 'package:driver/src/features/performance/presentation/widgets/performance_sections.dart';
+import 'package:driver/src/features/performance/presentation/widgets/ride_ratings_section.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -31,6 +33,11 @@ class const PerformancePage({super.key, this.onBack, this.onRefresh})
   final VoidCallback? onBack;
   final Future<void> Function()? onRefresh;
 
+  Future<void> _load(BuildContext context) => Future.wait([
+    BlocProvider.of<PerformanceCubit>(context).load(),
+    BlocProvider.of<RideRatingsCubit>(context).load(),
+  ]);
+
   @override
   Widget build(BuildContext context) {
     return AppSecondaryPage(
@@ -40,9 +47,7 @@ class const PerformancePage({super.key, this.onBack, this.onRefresh})
       child: BlocBuilder<PerformanceCubit, PerformanceState>(
         builder: (context, state) => RefreshIndicator(
           color: context.colorScheme.onSurface,
-          onRefresh:
-              onRefresh ??
-              () => BlocProvider.of<PerformanceCubit>(context).load(),
+          onRefresh: onRefresh ?? () => _load(context),
           child: LayoutBuilder(
             builder: (context, constraints) {
               final horizontalPadding = constraints.maxWidth < 360
@@ -76,10 +81,7 @@ class const PerformancePage({super.key, this.onBack, this.onRefresh})
                               ),
                               child: AppErrorBanner(
                                 message: state.errorMessage!,
-                                onRetry: () => unawaited(
-                                  BlocProvider.of<PerformanceCubit>(context)
-                                      .load(),
-                                ),
+                                onRetry: () => unawaited(_load(context)),
                                 onDismiss: () =>
                                     BlocProvider.of<PerformanceCubit>(context)
                                         .dismissError(),
@@ -87,9 +89,10 @@ class const PerformancePage({super.key, this.onBack, this.onRefresh})
                             )
                           : const SizedBox.shrink(),
                     ),
-                  if (stats != null)
-                    ..._buildStatsSections(stats)
-                  else if (state.isLoading)
+                  if (stats != null) ...[
+                    ..._buildStatsSections(stats),
+                    const RideRatingsSection(),
+                  ] else if (state.isLoading)
                     ExcludeSemantics(
                       child: Skeletonizer(
                         key: const ValueKey<String>(
@@ -109,9 +112,7 @@ class const PerformancePage({super.key, this.onBack, this.onRefresh})
                       child: AppRetryErrorView(
                         title: 'Unable to load performance',
                         message: errorMessage,
-                        onRetry: () => unawaited(
-                          BlocProvider.of<PerformanceCubit>(context).load(),
-                        ),
+                        onRetry: () => unawaited(_load(context)),
                       ),
                     )
                   else

@@ -31,13 +31,25 @@ class DriverPerformanceRoute extends GoRouteData with $DriverPerformanceRoute {
       AppTransitionPage<void>.push(
         key: state.pageKey,
         name: state.name,
-        child: BlocProvider(
-          create: (_) {
-            final cubit = context.dependencies.performance
-                .createPerformanceCubit();
-            unawaited(cubit.load());
-            return cubit;
-          },
+        child: MultiBlocProvider(
+          providers: [
+            BlocProvider(
+              create: (_) {
+                final cubit = context.dependencies.performance
+                    .createPerformanceCubit();
+                unawaited(cubit.load());
+                return cubit;
+              },
+            ),
+            BlocProvider(
+              create: (_) {
+                final cubit = context.dependencies.performance
+                    .createRideRatingsCubit();
+                unawaited(cubit.load());
+                return cubit;
+              },
+            ),
+          ],
           child: const PerformancePage(),
         ),
       );
