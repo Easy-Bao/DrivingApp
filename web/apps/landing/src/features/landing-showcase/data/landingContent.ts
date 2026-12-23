@@ -1,3 +1,4 @@
+import type { IllustrationName } from '@web/ui/atoms/AppIllustration.vue'
 import type { RideTier } from '@/features/fare-estimation/types'
 
 export interface FleetTierSummary {
@@ -10,6 +11,7 @@ export interface FleetTierSummary {
 
 export interface StepSummary {
   number: string
+  illustration: IllustrationName
   title: string
   description: string
 }
@@ -55,16 +57,19 @@ export const FLEET_TIERS: FleetTierSummary[] = [
 export const HOW_IT_WORKS_STEPS: StepSummary[] = [
   {
     number: '01',
+    illustration: 'mapRoute',
     title: 'Route',
     description: 'Enter pickup and drop-off to preview the upfront PHP floor.',
   },
   {
     number: '02',
+    illustration: 'search',
     title: 'Bid',
     description: 'Choose a nearby Taxicle bid by price and arrival time.',
   },
   {
     number: '03',
+    illustration: 'baoBao',
     title: 'Cash',
     description: 'Arrive safely and pay the exact agreed fare in cash.',
   },

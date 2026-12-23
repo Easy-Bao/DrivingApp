@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { motion } from 'motion-v'
+import AppIllustration from '@web/ui/atoms/AppIllustration.vue'
 import { HOW_IT_WORKS_STEPS } from '@/features/landing-showcase/data/landingContent'
 
 const EASE = [0.22, 1, 0.36, 1] as const
@@ -26,12 +27,7 @@ const EASE = [0.22, 1, 0.36, 1] as const
         <p class="text-sm text-neutral-500">From pickup pin to cash drop-off in three steps.</p>
       </motion.div>
 
-      <div class="relative mt-12 grid gap-8 md:grid-cols-3 md:gap-10">
-        <div
-          class="pointer-events-none absolute top-[1.125rem] right-12 left-12 hidden h-px bg-neutral-200/80 md:block"
-          aria-hidden="true"
-        />
-
+      <div class="relative mt-12 grid gap-8 md:grid-cols-3 md:gap-6">
         <motion.div
           v-for="(step, index) in HOW_IT_WORKS_STEPS"
           :key="step.number"
@@ -39,8 +35,9 @@ const EASE = [0.22, 1, 0.36, 1] as const
           :while-in-view="{ opacity: 1, y: 0 }"
           :viewport="{ once: true, amount: 0.25 }"
           :transition="{ duration: 0.45, delay: index * 0.08, ease: EASE }"
-          class="relative"
+          class="relative rounded-3xl bg-neutral-50 p-6"
         >
+          <AppIllustration :name="step.illustration" class="mb-6 h-32" />
           <span
             class="relative inline-flex h-9 w-9 items-center justify-center rounded-full border border-neutral-200/90 bg-white font-mono text-xs font-bold tabular-nums text-neutral-900 shadow-[0_1px_2px_rgba(9,13,22,0.04)]"
           >

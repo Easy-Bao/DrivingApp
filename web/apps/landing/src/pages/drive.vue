@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { motion } from 'motion-v'
+import AppIllustration from '@web/ui/atoms/AppIllustration.vue'
 import { RouterLink } from 'vue-router'
 import { DriverEarningsCalculator } from '@/features/landing-showcase'
 import LandingLayout from '@/shared/layouts/LandingLayout.vue'
@@ -32,14 +33,15 @@ const DRIVER_STEPS = [
             <p class="mt-3 max-w-lg text-base leading-relaxed text-neutral-500">
               Keep 85%–90% of cash fares in Pagadian City with prepaid QRPh fees.
             </p>
+            <RouterLink
+              :to="{ path: '/download', query: { role: 'driver' } }"
+              class="mt-6 inline-flex min-h-12 w-fit items-center rounded-full bg-neutral-950 px-6 py-3 text-sm font-semibold text-white shadow-[0_8px_20px_-8px_rgba(9,13,22,0.45)] transition-all duration-150 hover:bg-neutral-800 active:scale-[0.98]"
+            >
+              Get Driver App
+            </RouterLink>
           </div>
 
-          <RouterLink
-            :to="{ path: '/download', query: { role: 'driver' } }"
-            class="inline-flex min-h-12 w-fit items-center rounded-full bg-neutral-950 px-6 py-3 text-sm font-semibold text-white shadow-[0_8px_20px_-8px_rgba(9,13,22,0.45)] transition-all duration-150 hover:bg-neutral-800 active:scale-[0.98]"
-          >
-            Get Driver App
-          </RouterLink>
+          <AppIllustration name="tricycle" class="w-44 shrink-0 sm:w-56" />
         </motion.div>
 
         <motion.div

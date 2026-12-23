@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { motion } from 'motion-v'
+import AppIllustration from '@web/ui/atoms/AppIllustration.vue'
 import { RouterLink } from 'vue-router'
 
 const EASE = [0.22, 1, 0.36, 1] as const
@@ -16,7 +17,7 @@ const EASE = [0.22, 1, 0.36, 1] as const
         class="relative overflow-hidden rounded-3xl bg-[#090d16] px-7 py-12 text-white shadow-[0_24px_60px_-24px_rgba(9,13,22,0.45)] ring-1 ring-inset ring-white/10 sm:px-12 sm:py-14 lg:px-14"
       >
         <div
-          class="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_60%_70%_at_92%_10%,rgba(5,150,105,0.18),transparent_62%)]"
+          class="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_60%_70%_at_92%_10%,rgba(31,122,83,0.18),transparent_62%)]"
           aria-hidden="true"
         />
 
@@ -42,6 +43,16 @@ const EASE = [0.22, 1, 0.36, 1] as const
               <span>10%–15% commission tiers</span>
             </div>
           </div>
+
+          <motion.div
+            :initial="{ opacity: 0, x: -48 }"
+            :while-in-view="{ opacity: 1, x: 0 }"
+            :viewport="{ once: true, amount: 0.4 }"
+            :transition="{ duration: 0.8, delay: 0.15, ease: EASE }"
+            class="hidden w-44 shrink-0 md:block lg:w-56"
+          >
+            <AppIllustration name="tricycle" class="w-full" />
+          </motion.div>
 
           <RouterLink
             to="/drive"

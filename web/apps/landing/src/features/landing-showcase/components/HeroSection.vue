@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { motion } from 'motion-v'
+import AppIllustration from '@web/ui/atoms/AppIllustration.vue'
 import { RouterLink } from 'vue-router'
 
 const EASE = [0.22, 1, 0.36, 1] as const
@@ -90,17 +91,17 @@ const EASE = [0.22, 1, 0.36, 1] as const
         />
 
         <div
-          class="relative w-[18.25rem] rounded-[2.75rem] bg-[#0b0f19] p-[10px] shadow-[0_36px_80px_-24px_rgba(9,13,22,0.28),0_8px_24px_-8px_rgba(9,13,22,0.1)] ring-1 ring-neutral-900/15 sm:w-[19.5rem]"
+          class="relative w-[18.25rem] rounded-[2.75rem] bg-[#090d16] p-[10px] shadow-[0_36px_80px_-24px_rgba(9,13,22,0.28),0_8px_24px_-8px_rgba(9,13,22,0.1)] ring-1 ring-neutral-900/15 sm:w-[19.5rem]"
         >
           <div
-            class="overflow-hidden rounded-[2.15rem] bg-[#f4f5f7] ring-1 ring-inset ring-black/5"
+            class="overflow-hidden rounded-[2.15rem] bg-[#f1f5f9] ring-1 ring-inset ring-black/5"
           >
             <!-- Status bar & minimalist dynamic pill -->
             <div
               class="relative z-10 flex items-center justify-between px-5 pt-3 pb-1 text-[10px] font-semibold text-neutral-800"
             >
               <span class="tabular-nums">9:41</span>
-              <span class="h-4 w-16 rounded-full bg-[#0b0f19]" />
+              <span class="h-4 w-16 rounded-full bg-[#090d16]" />
               <span class="text-[9px] font-bold tracking-tight text-neutral-600">5G</span>
             </div>
 
@@ -112,7 +113,7 @@ const EASE = [0.22, 1, 0.36, 1] as const
                 fill="none"
                 preserveAspectRatio="xMidYMid slice"
               >
-                <rect width="280" height="256" fill="#f3f4f6" />
+                <rect width="280" height="256" fill="#f1f5f9" />
                 <path d="M0 198 C55 208, 92 224, 138 256 L0 256 Z" fill="#e6edf3" />
                 <rect x="24" y="108" width="44" height="36" rx="8" fill="#e7efe9" />
                 <rect x="184" y="34" width="54" height="38" rx="8" fill="#e7efe9" />
@@ -167,7 +168,7 @@ const EASE = [0.22, 1, 0.36, 1] as const
                   cx="100"
                   cy="160"
                   r="4"
-                  fill="#52525b"
+                  fill="#5a697d"
                   stroke="#ffffff"
                   stroke-width="1.8"
                 />
@@ -180,16 +181,16 @@ const EASE = [0.22, 1, 0.36, 1] as const
                   cx="210"
                   cy="180"
                   r="13"
-                  fill="#059669"
+                  fill="#1f7a53"
                   :initial="{ scale: 0.85, opacity: 0.14 }"
                   :animate="{ scale: [0.85, 1.15, 0.85], opacity: [0.14, 0.28, 0.14] }"
-                  :transition="{ duration: 2.8, repeat: Infinity, ease: 'easeInOut' }"
+                  :transition="{ duration: 2.4, delay: 1.2, ease: 'easeInOut' }"
                 />
                 <circle
                   cx="210"
                   cy="180"
                   r="6"
-                  fill="#059669"
+                  fill="#1f7a53"
                   stroke="#ffffff"
                   stroke-width="2.5"
                 />
@@ -252,6 +253,15 @@ const EASE = [0.22, 1, 0.36, 1] as const
             </div>
           </div>
         </div>
+
+        <motion.div
+          :initial="{ opacity: 0, x: -72 }"
+          :animate="{ opacity: 1, x: 0 }"
+          :transition="{ duration: 0.9, delay: 0.45, ease: EASE }"
+          class="absolute -bottom-12 left-0 w-36 sm:left-4 sm:w-48 lg:-bottom-14 lg:-left-20 lg:w-56"
+        >
+          <AppIllustration name="baoBao" class="w-full drop-shadow-xl" />
+        </motion.div>
       </motion.div>
     </div>
   </section>
