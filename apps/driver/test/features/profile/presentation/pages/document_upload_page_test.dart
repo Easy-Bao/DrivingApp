@@ -243,7 +243,7 @@ void main() {
     final repository = _FakeDocumentRepository();
     final photo = _CountingXFile(_pngBytes);
     await pumpPage(tester, repository, pickPhoto: () async => photo);
-    expect(find.text('0 of 3 sent'), findsOneWidget);
+    expect(find.text('0 of 4 sent'), findsOneWidget);
     expect(find.text('Add driver license'), findsOneWidget);
 
     await _tap(tester, _next);
@@ -256,7 +256,7 @@ void main() {
     await _tap(tester, _send);
     expect(repository.uploads, [DriverDocumentType.driverLicense]);
     expect(photo.readCount, 1);
-    expect(find.text('1 of 3 sent'), findsOneWidget);
+    expect(find.text('1 of 4 sent'), findsOneWidget);
     expect(find.text('In review'), findsOneWidget);
     expect(find.text('Add vehicle papers'), findsOneWidget);
   });
@@ -293,7 +293,7 @@ void main() {
 
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
-    expect(find.text('0 of 3 sent'), findsOneWidget);
+    expect(find.text('0 of 4 sent'), findsOneWidget);
     await _tap(tester, _papers);
 
     expect(_preview, findsNothing);
@@ -331,8 +331,8 @@ void main() {
       find.text('Plate number does not match the vehicle'),
       findsOneWidget,
     );
-    expect(find.text('Not sent yet'), findsOneWidget);
-    expect(find.text('1 of 3 sent'), findsOneWidget);
+    expect(find.text('Not sent yet'), findsNWidgets(2));
+    expect(find.text('1 of 4 sent'), findsOneWidget);
     expect(find.text('Add vehicle papers'), findsOneWidget);
 
     await _tap(tester, _papers);
@@ -556,7 +556,7 @@ void main() {
       onSignOut: () async {},
       onContinue: () => continued = true,
     );
-    expect(find.text('3 of 3 sent'), findsOneWidget);
+    expect(find.text('4 of 4 sent'), findsOneWidget);
     expect(find.text('We’re checking your documents'), findsOneWidget);
     expect(find.textContaining('1–3 days'), findsOneWidget);
 

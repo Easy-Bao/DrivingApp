@@ -3,20 +3,32 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 part 'driver_document.freezed.dart';
 part 'driver_document.g.dart';
 
-enum DriverDocumentType { driverLicense, vehicleRegistration, facePhoto }
+enum DriverDocumentType {
+  driverLicense,
+  vehicleRegistration,
+  vehiclePhoto,
+  facePhoto;
+
+  bool get isPictureOnly => this == vehiclePhoto || this == facePhoto;
+}
 
 extension DriverDocumentTypeValues on DriverDocumentType {
   String get apiValue => switch (this) {
     DriverDocumentType.driverLicense => 'driver_license',
     DriverDocumentType.vehicleRegistration => 'vehicle_registration',
+    DriverDocumentType.vehiclePhoto => 'vehicle_photo',
     DriverDocumentType.facePhoto => 'face_photo',
   };
 
   String get label => switch (this) {
     DriverDocumentType.driverLicense => 'Driver license',
     DriverDocumentType.vehicleRegistration => 'Vehicle papers',
+    DriverDocumentType.vehiclePhoto => 'Vehicle photo',
     DriverDocumentType.facePhoto => 'Face photo',
   };
+
+  String get photoLabel =>
+      isPictureOnly ? label.toLowerCase() : '${label.toLowerCase()} photo';
 
   List<String> get photoTips => switch (this) {
     DriverDocumentType.driverLicense => const [
@@ -28,6 +40,11 @@ extension DriverDocumentTypeValues on DriverDocumentType {
       'Show the full page of your OR/CR.',
       'Lay it flat in good light so every line is readable.',
       'The plate number must match your vehicle.',
+    ],
+    DriverDocumentType.vehiclePhoto => const [
+      'Show the whole vehicle in daylight.',
+      'Stand where the plate number is easy to read.',
+      'Keep people out of the photo.',
     ],
     DriverDocumentType.facePhoto => const [
       'Look straight at the front camera in good light.',

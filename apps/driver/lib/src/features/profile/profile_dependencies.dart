@@ -9,6 +9,7 @@ import 'package:driver/src/features/profile/domain/repositories/profile_reposito
 import 'package:driver/src/features/profile/presentation/bloc/account/account_cubit.dart';
 import 'package:driver/src/features/profile/presentation/bloc/document_upload/document_upload_cubit.dart';
 import 'package:driver/src/features/profile/presentation/bloc/photo/driver_photo_cubit.dart';
+import 'package:driver/src/features/profile/presentation/bloc/photo/vehicle_photo_cubit.dart';
 import 'package:driver/src/features/profile/presentation/bloc/verification/driver_verification_cubit.dart';
 
 final class ProfileDependencies {
@@ -46,6 +47,9 @@ final class ProfileDependencies {
       DriverVerificationCubit(documentRepository, onSummary: photoCubit.sync);
 
   late final DriverPhotoCubit photoCubit = DriverPhotoCubit(documentRepository);
+
+  VehiclePhotoCubit createVehiclePhotoCubit() =>
+      VehiclePhotoCubit(documentRepository);
 
   void resetForSignOut() {
     _accountCubit?.reset();

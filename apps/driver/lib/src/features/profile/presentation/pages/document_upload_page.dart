@@ -362,7 +362,7 @@ class _DocumentUploadPageState extends State<DocumentUploadPage> {
 
   static const (String, String) _sendHeading = (
     'Send your documents',
-    'You can go online once all three are approved.',
+    'You can go online once all of them are approved.',
   );
 
   Widget _buildDocument(
