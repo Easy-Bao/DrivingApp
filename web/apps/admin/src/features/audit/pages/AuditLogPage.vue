@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import {
+  DataTable,
   EmptyTableRow,
   LoadErrorBanner,
   LoadMoreFooter,
@@ -74,9 +75,7 @@ function exportEntries() {
     <LoadErrorBanner :message="error" :retrying="loading" @retry="refresh()" />
 
     <div class="bg-white border border-neutral-200 overflow-hidden rounded-xl shadow-card">
-      <div
-        class="p-4 border-b border-neutral-100 flex flex-col md:flex-row md:items-center md:justify-between gap-3"
-      >
+      <div class="table-toolbar">
         <div class="w-full sm:w-64">
           <SearchField
             v-model="searchQuery"
@@ -99,61 +98,58 @@ function exportEntries() {
         </div>
       </div>
 
-      <div class="overflow-x-auto">
-        <table
-          class="w-full min-w-[720px] text-left text-xs"
-          :aria-busy="searching || (loading && !loaded)"
-        >
-          <thead class="bg-neutral-50 text-neutral-500 uppercase border-b border-neutral-100">
-            <tr>
-              <th class="py-3 px-4">Time</th>
-              <th class="py-3 px-4">Who</th>
-              <th class="py-3 px-4">Action</th>
-              <th class="py-3 px-4">Record</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-neutral-100 text-neutral-700">
-            <tr v-for="entry in paginatedItems" :key="entry.id" class="hover:bg-neutral-50/50">
-              <td class="py-3 px-4 whitespace-nowrap">{{ formatTimestamp(entry.createdAt) }}</td>
-              <td class="py-3 px-4">
-                <div class="font-semibold text-neutral-900">{{ entry.actorName }}</div>
-                <div class="text-[11px] text-neutral-500">{{ entry.actorRoleLabel }}</div>
-              </td>
-              <td class="py-3 px-4">
-                <StatusBadge
-                  v-if="entry.tone === 'warning'"
-                  :label="entry.actionLabel"
-                  tone="warning"
-                />
-                <span v-else class="text-neutral-800">{{ entry.actionLabel }}</span>
-              </td>
-              <td class="py-3 px-4 font-mono max-w-xs break-all">{{ entry.target }}</td>
-            </tr>
-            <EmptyTableRow
-              v-if="paginatedItems.length === 0"
-              :colspan="4"
-              :loading="searching || (loading && !loaded)"
-              :illustration="searchQuery.trim() ? 'search' : 'emptyList'"
-              :title="
-                loaded && !searching
-                  ? searchQuery.trim()
-                    ? 'No matching entries'
-                    : 'No changes recorded yet'
-                  : 'Loading audit log…'
-              "
-              :description="
-                loaded && !searching
-                  ? searchQuery.trim()
-                    ? 'Try adjusting your search query.'
-                    : 'Admin changes and console activity will appear here automatically.'
-                  : undefined
-              "
-              :show-reset="Boolean(searchQuery.trim())"
-              @reset="searchQuery = ''"
-            />
-          </tbody>
-        </table>
-      </div>
+      <DataTable fold="compact" :aria-busy="searching || (loading && !loaded)">
+        <thead class="bg-neutral-50 text-neutral-500 uppercase border-b border-neutral-100">
+          <tr>
+            <th class="py-3 px-4">Time</th>
+            <th class="py-3 px-4">Who</th>
+            <th class="py-3 px-4">Action</th>
+            <th class="py-3 px-4">Record</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-neutral-100 text-neutral-700">
+          <tr v-for="entry in paginatedItems" :key="entry.id" class="hover:bg-neutral-50/50">
+            <td class="py-3 px-4 whitespace-nowrap">{{ formatTimestamp(entry.createdAt) }}</td>
+            <td data-label="Who" class="py-3 px-4">
+              <div class="font-semibold text-neutral-900">{{ entry.actorName }}</div>
+              <div class="text-[11px] text-neutral-500">{{ entry.actorRoleLabel }}</div>
+            </td>
+            <td data-wide data-label="Action" class="py-3 px-4">
+              <StatusBadge
+                v-if="entry.tone === 'warning'"
+                :label="entry.actionLabel"
+                tone="warning"
+              />
+              <span v-else class="text-neutral-800">{{ entry.actionLabel }}</span>
+            </td>
+            <td data-label="Record" class="py-3 px-4 font-mono max-w-xs break-all">
+              {{ entry.target }}
+            </td>
+          </tr>
+          <EmptyTableRow
+            v-if="paginatedItems.length === 0"
+            :colspan="4"
+            :loading="searching || (loading && !loaded)"
+            :illustration="searchQuery.trim() ? 'search' : 'emptyList'"
+            :title="
+              loaded && !searching
+                ? searchQuery.trim()
+                  ? 'No matching entries'
+                  : 'No changes recorded yet'
+                : 'Loading audit log…'
+            "
+            :description="
+              loaded && !searching
+                ? searchQuery.trim()
+                  ? 'Try adjusting your search query.'
+                  : 'Admin changes and console activity will appear here automatically.'
+                : undefined
+            "
+            :show-reset="Boolean(searchQuery.trim())"
+            @reset="searchQuery = ''"
+          />
+        </tbody>
+      </DataTable>
 
       <TablePagination
         v-model:current-page="currentPage"

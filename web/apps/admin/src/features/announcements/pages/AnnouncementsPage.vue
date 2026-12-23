@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import {
   ConfirmDialog,
+  DataTable,
   EmptyTableRow,
   LoadErrorBanner,
   PageHeader,
@@ -170,46 +171,47 @@ async function confirmSend() {
       <div class="px-4 py-3 border-b border-neutral-100">
         <h2 class="text-sm font-semibold text-neutral-900">Sent Announcements</h2>
       </div>
-      <div class="overflow-x-auto">
-        <table class="w-full min-w-[640px] text-left text-xs" :aria-busy="loading && !loaded">
-          <thead class="bg-neutral-50 text-neutral-500 uppercase border-b border-neutral-100">
-            <tr>
-              <th class="py-3 px-4">Sent</th>
-              <th class="py-3 px-4">To</th>
-              <th class="py-3 px-4">Announcement</th>
-              <th class="py-3 px-4 text-right">Recipients</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-neutral-100 text-neutral-700">
-            <tr v-for="announcement in announcements" :key="announcement.id" class="align-top">
-              <td class="py-3 px-4 whitespace-nowrap">
-                <div>{{ formatTimestamp(announcement.createdAt) }}</div>
-                <div class="text-neutral-500">{{ announcement.sentByName }}</div>
-              </td>
-              <td class="py-3 px-4">
-                <StatusBadge :label="announcement.audienceLabel" tone="neutral" />
-              </td>
-              <td class="py-3 px-4">
-                <div class="font-semibold text-neutral-900">{{ announcement.title }}</div>
-                <div class="text-neutral-600 whitespace-pre-line break-words">
-                  {{ announcement.body }}
-                </div>
-              </td>
-              <td class="py-3 px-4 text-right font-mono tabular-nums whitespace-nowrap">
-                {{ announcement.recipientCount }}
-              </td>
-            </tr>
-            <EmptyTableRow
-              v-if="announcements.length === 0 && (loaded || !error)"
-              :colspan="4"
-              :loading="loading && !loaded"
-              illustration="emptyList"
-              :title="loaded ? 'No announcements yet' : 'Loading announcements…'"
-              :description="loaded ? 'Announcements you send appear here.' : undefined"
-            />
-          </tbody>
-        </table>
-      </div>
+      <DataTable fold="compact" :aria-busy="loading && !loaded">
+        <thead class="bg-neutral-50 text-neutral-500 uppercase border-b border-neutral-100">
+          <tr>
+            <th class="py-3 px-4">Sent</th>
+            <th class="py-3 px-4">To</th>
+            <th class="py-3 px-4">Announcement</th>
+            <th class="py-3 px-4 text-end">Recipients</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-neutral-100 text-neutral-700">
+          <tr v-for="announcement in announcements" :key="announcement.id" class="align-top">
+            <td class="py-3 px-4 whitespace-nowrap">
+              <div>{{ formatTimestamp(announcement.createdAt) }}</div>
+              <div class="text-neutral-500">{{ announcement.sentByName }}</div>
+            </td>
+            <td data-label="To" class="py-3 px-4">
+              <StatusBadge :label="announcement.audienceLabel" tone="neutral" />
+            </td>
+            <td data-wide data-label="Announcement" class="py-3 px-4">
+              <div class="font-semibold text-neutral-900">{{ announcement.title }}</div>
+              <div class="text-neutral-600 whitespace-pre-line break-words">
+                {{ announcement.body }}
+              </div>
+            </td>
+            <td
+              data-label="Recipients"
+              class="py-3 px-4 text-end font-mono tabular-nums whitespace-nowrap"
+            >
+              {{ announcement.recipientCount }}
+            </td>
+          </tr>
+          <EmptyTableRow
+            v-if="announcements.length === 0 && (loaded || !error)"
+            :colspan="4"
+            :loading="loading && !loaded"
+            illustration="emptyList"
+            :title="loaded ? 'No announcements yet' : 'Loading announcements…'"
+            :description="loaded ? 'Announcements you send appear here.' : undefined"
+          />
+        </tbody>
+      </DataTable>
     </div>
 
     <ConfirmDialog

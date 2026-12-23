@@ -8,6 +8,7 @@ import {
 import type { LostItemStatus } from '@/features/support/types'
 import {
   BaseSelect,
+  DataTable,
   EmptyTableRow,
   LoadErrorBanner,
   PageHeader,
@@ -68,9 +69,7 @@ const {
     <LoadErrorBanner :message="error" :retrying="loading" @retry="refresh()" />
 
     <div class="bg-white border border-neutral-200 overflow-hidden rounded-xl shadow-card">
-      <div
-        class="p-4 border-b border-neutral-200 flex flex-col gap-3 md:flex-row md:items-center md:justify-between"
-      >
+      <div class="table-toolbar">
         <div class="w-full md:max-w-sm">
           <SearchField
             v-model="searchQuery"
@@ -108,86 +107,81 @@ const {
         </div>
       </div>
 
-      <div class="overflow-x-auto">
-        <table
-          class="min-w-[820px] w-full text-left border-collapse"
-          :aria-busy="loading && !loaded"
+      <DataTable :aria-busy="loading && !loaded">
+        <thead
+          class="bg-neutral-50 text-neutral-500 uppercase border-b border-neutral-100 font-semibold"
         >
-          <thead>
-            <tr
-              class="border-b border-neutral-200 bg-neutral-50/70 text-[11px] font-semibold uppercase tracking-wider text-neutral-500"
-            >
-              <th class="py-3 px-4">Reported &amp; Trip</th>
-              <th class="py-3 px-4">Item</th>
-              <th class="py-3 px-4">Rider</th>
-              <th class="py-3 px-4">Driver</th>
-              <th class="py-3 px-4">Driver's Answer</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-neutral-100 text-xs">
-            <tr
-              v-for="item in paginatedReports"
-              :key="item.id"
-              class="align-top hover:bg-neutral-50/70 transition-colors"
-            >
-              <td class="py-3.5 px-4 whitespace-nowrap">
-                <div class="text-neutral-900">{{ formatTimestamp(item.reportedAt) }}</div>
-                <div class="text-[11px] text-neutral-500 font-mono">{{ item.tripReference }}</div>
-                <div v-if="item.route" class="text-[11px] text-neutral-500">{{ item.route }}</div>
-              </td>
-              <td class="py-3.5 px-4 max-w-[240px]">
-                <div class="text-neutral-900 whitespace-pre-line break-words">
-                  {{ item.description }}
-                </div>
-              </td>
-              <td class="py-3.5 px-4">
-                <div class="font-medium text-neutral-900">{{ item.riderName }}</div>
-                <div class="text-[11px] text-neutral-500 font-mono">{{ item.riderPhone }}</div>
-              </td>
-              <td class="py-3.5 px-4">
-                <div class="font-medium text-neutral-900">{{ item.driverName }}</div>
-                <div class="text-[11px] text-neutral-500 font-mono">{{ item.driverPhone }}</div>
-              </td>
-              <td class="py-3.5 px-4 max-w-[260px]">
-                <StatusBadge
-                  :label="LOST_ITEM_STATUS_LABELS[item.status]"
-                  :tone="lostItemStatusTone(item.status)"
-                />
-                <div v-if="item.driverNote" class="mt-1 text-neutral-700 break-words">
-                  {{ item.driverNote }}
-                </div>
-                <div v-if="item.respondedAt" class="mt-0.5 text-[11px] text-neutral-500">
-                  {{ formatTimestamp(item.respondedAt) }}
-                </div>
-              </td>
-            </tr>
-            <EmptyTableRow
-              v-if="paginatedReports.length === 0 && (loaded || !error)"
-              :colspan="5"
-              :loading="loading && !loaded"
-              :illustration="hasActiveFilters ? 'search' : 'emptyList'"
-              :title="
-                !loaded
-                  ? 'Loading lost item reports…'
-                  : hasActiveFilters
-                    ? hasMore
-                      ? 'No loaded reports match these filters'
-                      : 'No reports match these filters'
-                    : 'No lost items reported'
-              "
-              :description="
-                !loaded
-                  ? undefined
-                  : hasActiveFilters
-                    ? 'Try adjusting your search or status filter.'
-                    : 'When a rider reports leaving something in a vehicle, it appears here.'
-              "
-              :show-reset="hasActiveFilters"
-              @reset="resetFilters"
-            />
-          </tbody>
-        </table>
-      </div>
+          <tr>
+            <th class="py-3 px-4">Reported &amp; Trip</th>
+            <th class="py-3 px-4">Item</th>
+            <th class="py-3 px-4">Rider</th>
+            <th class="py-3 px-4">Driver</th>
+            <th class="py-3 px-4">Driver's Answer</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-neutral-100 text-xs">
+          <tr
+            v-for="item in paginatedReports"
+            :key="item.id"
+            class="align-top hover:bg-neutral-50/70 transition-colors"
+          >
+            <td class="py-3.5 px-4 max-w-56">
+              <div class="text-neutral-900">{{ formatTimestamp(item.reportedAt) }}</div>
+              <div class="text-[11px] text-neutral-500 font-mono">{{ item.tripReference }}</div>
+              <div v-if="item.route" class="text-[11px] text-neutral-500">{{ item.route }}</div>
+            </td>
+            <td data-wide data-label="Item" class="py-3.5 px-4 max-w-[240px]">
+              <div class="text-neutral-900 whitespace-pre-line break-words">
+                {{ item.description }}
+              </div>
+            </td>
+            <td data-label="Rider" class="py-3.5 px-4">
+              <div class="font-medium text-neutral-900">{{ item.riderName }}</div>
+              <div class="text-[11px] text-neutral-500 font-mono">{{ item.riderPhone }}</div>
+            </td>
+            <td data-label="Driver" class="py-3.5 px-4">
+              <div class="font-medium text-neutral-900">{{ item.driverName }}</div>
+              <div class="text-[11px] text-neutral-500 font-mono">{{ item.driverPhone }}</div>
+            </td>
+            <td data-wide data-label="Driver's Answer" class="py-3.5 px-4 max-w-[260px]">
+              <StatusBadge
+                :label="LOST_ITEM_STATUS_LABELS[item.status]"
+                :tone="lostItemStatusTone(item.status)"
+              />
+              <div v-if="item.driverNote" class="mt-1 text-neutral-700 break-words">
+                {{ item.driverNote }}
+              </div>
+              <div v-if="item.respondedAt" class="mt-0.5 text-[11px] text-neutral-500">
+                {{ formatTimestamp(item.respondedAt) }}
+              </div>
+            </td>
+          </tr>
+          <EmptyTableRow
+            v-if="paginatedReports.length === 0 && (loaded || !error)"
+            :colspan="5"
+            :loading="loading && !loaded"
+            :illustration="hasActiveFilters ? 'search' : 'emptyList'"
+            :title="
+              !loaded
+                ? 'Loading lost item reports…'
+                : hasActiveFilters
+                  ? hasMore
+                    ? 'No loaded reports match these filters'
+                    : 'No reports match these filters'
+                  : 'No lost items reported'
+            "
+            :description="
+              !loaded
+                ? undefined
+                : hasActiveFilters
+                  ? 'Try adjusting your search or status filter.'
+                  : 'When a rider reports leaving something in a vehicle, it appears here.'
+            "
+            :show-reset="hasActiveFilters"
+            @reset="resetFilters"
+          />
+        </tbody>
+      </DataTable>
 
       <TablePagination
         v-model:current-page="currentPage"

@@ -4,8 +4,8 @@ import { useReviews, type ReviewAbout, type ReviewRecord } from '@/features/supp
 import {
   BaseSelect,
   ConfirmDialog,
+  DataTable,
   EmptyTableRow,
-  formatTimestamp,
   LoadErrorBanner,
   LoadMoreFooter,
   PageHeader,
@@ -13,6 +13,7 @@ import {
   StatusBadge,
   TablePagination,
   ToastBanner,
+  formatTimestamp,
   useDataTable,
   useToast,
 } from '@/shared'
@@ -122,9 +123,7 @@ function stars(rating: number): string {
     <LoadErrorBanner :message="error" :retrying="loading" @retry="refresh()" />
 
     <div class="bg-white border border-neutral-200 overflow-hidden rounded-xl shadow-card">
-      <div
-        class="p-4 border-b border-neutral-100 flex flex-col gap-3 md:flex-row md:items-center md:justify-between"
-      >
+      <div class="table-toolbar">
         <div class="flex flex-wrap items-center gap-3">
           <SearchField
             v-model="searchQuery"
@@ -174,109 +173,105 @@ function stars(rating: number): string {
         </div>
       </div>
 
-      <div class="overflow-x-auto">
-        <table
-          class="min-w-[840px] w-full text-left text-xs"
-          :aria-busy="searching || (loading && !loaded)"
+      <DataTable :aria-busy="searching || (loading && !loaded)">
+        <thead
+          class="bg-neutral-50 text-neutral-500 uppercase border-b border-neutral-100 font-semibold"
         >
-          <thead
-            class="bg-neutral-50 text-neutral-500 uppercase border-b border-neutral-100 font-semibold"
+          <tr>
+            <th class="py-3 px-4">Review &amp; Trip</th>
+            <th class="py-3 px-4">Rated</th>
+            <th class="py-3 px-4">Rating</th>
+            <th class="py-3 px-4">Comment</th>
+            <th class="py-3 px-4 text-end">Action</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-neutral-100">
+          <tr
+            v-for="review in paginatedItems"
+            :key="review.id"
+            class="hover:bg-neutral-50/70 transition-colors"
           >
-            <tr>
-              <th class="py-3 px-4">Review &amp; Trip</th>
-              <th class="py-3 px-4">Rated</th>
-              <th class="py-3 px-4">Rating</th>
-              <th class="py-3 px-4">Comment</th>
-              <th class="py-3 px-4 text-right">Action</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-neutral-100">
-            <tr
-              v-for="review in paginatedItems"
-              :key="review.id"
-              class="hover:bg-neutral-50/70 transition-colors"
+            <td class="py-3.5 px-4">
+              <div class="font-mono font-bold text-neutral-900">{{ review.id }}</div>
+              <div class="text-[11px] font-mono text-neutral-500">
+                {{ [review.tripId, formatTimestamp(review.createdAt)].filter(Boolean).join(' · ') }}
+              </div>
+            </td>
+            <td data-label="Rated" class="py-3.5 px-4">
+              <div class="font-semibold text-neutral-900">{{ review.subject }}</div>
+              <div class="text-[11px] text-neutral-500">
+                {{ review.about === 'driver' ? 'Driver' : 'Rider' }} · by {{ review.author }}
+              </div>
+            </td>
+            <td
+              data-label="Rating"
+              class="py-3.5 px-4 font-mono font-bold text-neutral-900 whitespace-nowrap"
             >
-              <td class="py-3.5 px-4">
-                <div class="font-mono font-bold text-neutral-900">{{ review.id }}</div>
-                <div class="text-[11px] font-mono text-neutral-500">
-                  {{
-                    [review.tripId, formatTimestamp(review.createdAt)].filter(Boolean).join(' · ')
-                  }}
-                </div>
-              </td>
-              <td class="py-3.5 px-4">
-                <div class="font-semibold text-neutral-900">{{ review.subject }}</div>
-                <div class="text-[11px] text-neutral-500">
-                  {{ review.about === 'driver' ? 'Driver' : 'Rider' }} · by {{ review.author }}
-                </div>
-              </td>
-              <td class="py-3.5 px-4 font-mono font-bold text-neutral-900 whitespace-nowrap">
-                {{ stars(review.rating) }}
-              </td>
-              <td class="py-3.5 px-4 max-w-sm text-neutral-700">
-                <div
-                  v-if="review.comment"
-                  class="line-clamp-3"
-                  :class="review.hidden ? 'line-through text-neutral-400' : ''"
-                  :title="review.comment"
+              {{ stars(review.rating) }}
+            </td>
+            <td data-wide data-label="Comment" class="py-3.5 px-4 max-w-sm text-neutral-700">
+              <div
+                v-if="review.comment"
+                class="line-clamp-3"
+                :class="review.hidden ? 'line-through text-neutral-400' : ''"
+                :title="review.comment"
+              >
+                {{ review.comment }}
+              </div>
+              <div v-else class="text-neutral-400">No comment</div>
+              <div v-if="review.hidden" class="mt-1 flex flex-wrap items-center gap-1.5">
+                <StatusBadge label="Hidden" tone="danger" />
+                <span class="text-[11px] text-neutral-500">
+                  {{ review.hiddenReason }}
+                  <template v-if="review.hiddenBy"> · {{ review.hiddenBy }}</template>
+                </span>
+              </div>
+            </td>
+            <td class="py-3.5 px-4 text-end whitespace-nowrap">
+              <template v-if="review.canModerate">
+                <button
+                  v-if="review.hidden"
+                  type="button"
+                  class="px-2.5 py-1 rounded-lg border border-neutral-300 bg-white text-neutral-700 text-xs font-medium hover:bg-neutral-50 cursor-pointer press"
+                  @click="openModeration(review, 'restore')"
                 >
-                  {{ review.comment }}
-                </div>
-                <div v-else class="text-neutral-400">No comment</div>
-                <div v-if="review.hidden" class="mt-1 flex flex-wrap items-center gap-1.5">
-                  <StatusBadge label="Hidden" tone="danger" />
-                  <span class="text-[11px] text-neutral-500">
-                    {{ review.hiddenReason }}
-                    <template v-if="review.hiddenBy"> · {{ review.hiddenBy }}</template>
-                  </span>
-                </div>
-              </td>
-              <td class="py-3.5 px-4 text-right whitespace-nowrap">
-                <template v-if="review.canModerate">
-                  <button
-                    v-if="review.hidden"
-                    type="button"
-                    class="px-2.5 py-1 rounded-lg border border-neutral-300 bg-white text-neutral-700 text-xs font-medium hover:bg-neutral-50 cursor-pointer press"
-                    @click="openModeration(review, 'restore')"
-                  >
-                    Restore
-                  </button>
-                  <button
-                    v-else
-                    type="button"
-                    class="px-2.5 py-1 rounded-lg border border-neutral-300 bg-white text-neutral-700 text-xs font-medium hover:bg-neutral-50 cursor-pointer press"
-                    @click="openModeration(review, 'hide')"
-                  >
-                    Hide Comment
-                  </button>
-                </template>
-              </td>
-            </tr>
-            <EmptyTableRow
-              v-if="paginatedItems.length === 0"
-              :colspan="5"
-              :loading="searching || (loading && !loaded)"
-              :illustration="hasActiveFilters ? 'search' : 'emptyList'"
-              :title="
-                searching || (loading && !loaded)
-                  ? 'Loading reviews…'
-                  : hasActiveFilters
-                    ? 'No matching reviews'
-                    : 'No reviews yet'
-              "
-              :description="
-                searching || (loading && !loaded)
-                  ? undefined
-                  : hasActiveFilters
-                    ? 'Change the filters to see other reviews.'
-                    : 'Reviews appear once riders and drivers rate a trip.'
-              "
-              :show-reset="hasActiveFilters"
-              @reset="resetFilters"
-            />
-          </tbody>
-        </table>
-      </div>
+                  Restore
+                </button>
+                <button
+                  v-else
+                  type="button"
+                  class="px-2.5 py-1 rounded-lg border border-neutral-300 bg-white text-neutral-700 text-xs font-medium hover:bg-neutral-50 cursor-pointer press"
+                  @click="openModeration(review, 'hide')"
+                >
+                  Hide Comment
+                </button>
+              </template>
+            </td>
+          </tr>
+          <EmptyTableRow
+            v-if="paginatedItems.length === 0"
+            :colspan="5"
+            :loading="searching || (loading && !loaded)"
+            :illustration="hasActiveFilters ? 'search' : 'emptyList'"
+            :title="
+              searching || (loading && !loaded)
+                ? 'Loading reviews…'
+                : hasActiveFilters
+                  ? 'No matching reviews'
+                  : 'No reviews yet'
+            "
+            :description="
+              searching || (loading && !loaded)
+                ? undefined
+                : hasActiveFilters
+                  ? 'Change the filters to see other reviews.'
+                  : 'Reviews appear once riders and drivers rate a trip.'
+            "
+            :show-reset="hasActiveFilters"
+            @reset="resetFilters"
+          />
+        </tbody>
+      </DataTable>
 
       <TablePagination
         v-model:current-page="currentPage"
