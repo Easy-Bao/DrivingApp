@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:collection';
 import 'dart:math' as math;
 import 'dart:typed_data';
@@ -8,49 +9,59 @@ import 'package:foundation/foundation.dart';
 import 'package:maps/src/presentation/marker_style_and_motion.dart';
 import 'package:material_ui/material_ui.dart';
 
-class MarkerBitmapRenderer._() {
-  static const _markerImageCacheCapacity = 32;
-  static final LinkedHashMap<String, Uint8List> _markerImageCache =
+/// The marker images shown on maps. Each one is drawn on first use, at the
+/// pixel ratio of the screen, and then shared by every marker that shows it.
+class MapMarkerCache._() {
+  static const _capacity = 32;
+  static final LinkedHashMap<String, Future<Uint8List>> _images =
       LinkedHashMap();
 
-  static String cacheKey(Color color, {String? vehicleType}) {
+  static String keyFor(Color color, {String? vehicleType}) {
     final vehicle = AppVehiclePicture.assetName(vehicleType);
-    if (vehicle != null) return 'vehicle_$vehicle';
+    if (vehicle != null) return 'vehicle_$vehicle@$_pixelRatio';
     return 'pin_${color.toARGB32()}';
   }
 
-  static Future<Uint8List> getOrRender(
-    Color color, {
-    String? vehicleType,
-  }) async {
-    final key = cacheKey(color, vehicleType: vehicleType);
-    final cachedImage = _markerImageCache.remove(key);
-    if (cachedImage != null) {
-      _markerImageCache[key] = cachedImage;
-      return cachedImage;
+  static Future<Uint8List> imageFor(Color color, {String? vehicleType}) async {
+    final key = keyFor(color, vehicleType: vehicleType);
+    final image = _images.remove(key) ?? _draw(color, vehicleType: vehicleType);
+    _images[key] = image;
+    if (_images.length > _capacity) {
+      unawaited(_images.remove(_images.keys.first));
     }
-
-    final image = await traceTimelineStage(
-      'maps.marker.rasterize_png',
-      () async =>
-          await _renderVehicleImage(vehicleType) ??
-          await _createPinImage(color),
-    );
-    if (_markerImageCache.length >= _markerImageCacheCapacity) {
-      _markerImageCache.remove(_markerImageCache.keys.first);
+    try {
+      return await image;
+    } catch (_) {
+      if (identical(_images[key], image)) unawaited(_images.remove(key));
+      rethrow;
     }
-    _markerImageCache[key] = image;
-    return image;
   }
 
-  static Future<Uint8List?> _renderVehicleImage(String? vehicleType) async {
+  @visibleForTesting
+  static void clear() => _images.clear();
+
+  static double get _pixelRatio =>
+      WidgetsBinding
+          .instance
+          .platformDispatcher
+          .views
+          .firstOrNull
+          ?.devicePixelRatio ??
+      1;
+
+  static Future<Uint8List> _draw(Color color, {String? vehicleType}) =>
+      traceTimelineStage(
+        'maps.marker.rasterize_png',
+        () async =>
+            await _createVehicleImage(vehicleType) ??
+            await _createPinImage(color),
+      );
+
+  static Future<Uint8List?> _createVehicleImage(String? vehicleType) async {
+    final size = TripMapMarkerStyle.vehicleSize * _pixelRatio;
     final vehicle = await AppVehiclePicture.loadMapMarker(vehicleType);
     if (vehicle == null) return null;
     try {
-      final pixelRatio =
-          ui.PlatformDispatcher.instance.views.firstOrNull?.devicePixelRatio ??
-          1;
-      final size = TripMapMarkerStyle.vehicleSize * pixelRatio;
       final recorder = ui.PictureRecorder();
       Canvas(recorder)
         ..scale(size / vehicle.size.longestSide)

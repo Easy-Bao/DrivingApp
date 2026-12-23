@@ -9,7 +9,7 @@ import 'package:foundation/foundation.dart';
 import 'package:mapbox_maps_flutter/mapbox_maps_flutter.dart' as mapbox;
 import 'package:maps/src/domain/geo_math.dart';
 import 'package:maps/src/presentation/camera_service.dart';
-import 'package:maps/src/presentation/marker_bitmap_renderer.dart';
+import 'package:maps/src/presentation/map_marker_cache.dart';
 import 'package:maps/src/presentation/marker_style_and_motion.dart';
 import 'package:maps/src/presentation/polyline_annotation_controller.dart';
 import 'package:material_ui/material_ui.dart';
@@ -85,7 +85,7 @@ class MapAnnotationService._() {
     _registerOwner(annotationManager, mapController);
 
     try {
-      final imageKey = MarkerBitmapRenderer.cacheKey(
+      final imageKey = MapMarkerCache.keyFor(
         color ?? TripMapMarkerStyle.colorFor(isOrigin: isOrigin),
         vehicleType: vehicleType,
       );
@@ -138,7 +138,7 @@ class MapAnnotationService._() {
     final generation =
         (_animationGenerationByManager[annotationManager] ?? 0) + 1;
     _animationGenerationByManager[annotationManager] = generation;
-    final imageKey = MarkerBitmapRenderer.cacheKey(
+    final imageKey = MapMarkerCache.keyFor(
       color ?? TripMapMarkerStyle.colorFor(isOrigin: isOrigin),
       vehicleType: vehicleType,
     );
@@ -205,7 +205,7 @@ class MapAnnotationService._() {
     if (imageChanged) {
       final markerColor =
           color ?? TripMapMarkerStyle.colorFor(isOrigin: isOrigin);
-      annotation.image = await MarkerBitmapRenderer.getOrRender(
+      annotation.image = await MapMarkerCache.imageFor(
         markerColor,
         vehicleType: vehicleType,
       );
@@ -373,7 +373,7 @@ class MapAnnotationService._() {
     final isVehicle = _isVehicle(vehicleType);
     return mapbox.PointAnnotationOptions(
       geometry: mapbox.Point(coordinates: mapbox.Position(longitude, latitude)),
-      image: await MarkerBitmapRenderer.getOrRender(
+      image: await MapMarkerCache.imageFor(
         markerColor,
         vehicleType: vehicleType,
       ),

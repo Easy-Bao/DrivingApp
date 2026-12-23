@@ -253,7 +253,7 @@ void main() {
       expect(created.iconSize, TripMapMarkerStyle.pinIconSize);
       expect(
         created.image,
-        await MarkerBitmapRenderer.getOrRender(TripMapMarkerStyle.tripLocation),
+        await MapMarkerCache.imageFor(TripMapMarkerStyle.tripLocation),
       );
     });
 
@@ -286,7 +286,7 @@ void main() {
     test('draws each vehicle differently', () async {
       final [tricycle, baoBao] = await Future.wait([
         for (final type in ['Tricycle', 'Bao Bao'])
-          MarkerBitmapRenderer.getOrRender(
+          MapMarkerCache.imageFor(
             TripMapMarkerStyle.ownLocation,
             vehicleType: type,
           ),
