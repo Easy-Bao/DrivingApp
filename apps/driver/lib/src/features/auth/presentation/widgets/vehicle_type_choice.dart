@@ -89,11 +89,16 @@ class const _VehicleTypeOption({
             constraints: const BoxConstraints(minHeight: AppSize.controlHeight),
             child: Padding(
               padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.xxl,
+                horizontal: AppSpacing.lg,
                 vertical: AppSpacing.md,
               ),
               child: Row(
                 children: [
+                  if (AppVehiclePicture.of(type, width: 56)
+                      case final picture?) ...[
+                    picture,
+                    const SizedBox(width: AppSpacing.lg),
+                  ],
                   Expanded(
                     child: Text(type, style: context.textStyles.bodyLarge),
                   ),

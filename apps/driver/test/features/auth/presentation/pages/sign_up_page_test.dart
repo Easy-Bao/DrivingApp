@@ -24,6 +24,7 @@ Future<void> _submit(WidgetTester tester) async {
 }
 
 Future<void> _chooseVehicle(WidgetTester tester, String type) async {
+  expect(find.byType(AppVehiclePicture), findsNWidgets(2));
   await tester.ensureVisible(_field('vehicleType-$type'));
   await tester.pumpAndSettle();
   await tester.tap(_field('vehicleType-$type'));

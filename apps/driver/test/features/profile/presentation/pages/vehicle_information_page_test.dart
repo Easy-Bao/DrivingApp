@@ -208,6 +208,7 @@ void main() {
       tester.widget<AppSelectField<String>>(find.byKey(_vehicleKey)).value,
       'Tricycle',
     );
+    expect(find.byType(AppVehiclePicture), findsOneWidget);
     expect(tester.widget<FilledButton>(find.byKey(_saveKey)).onPressed, isNull);
   });
 

@@ -4,8 +4,12 @@ import 'package:driver/src/features/profile/presentation/bloc/photo/vehicle_phot
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
-class const VehiclePhotoHeader({super.key, required this.onAddPhoto})
-    extends StatelessWidget {
+class const VehiclePhotoHeader({
+  super.key,
+  required this.vehicleType,
+  required this.onAddPhoto,
+}) extends StatelessWidget {
+  final String? vehicleType;
   final VoidCallback? onAddPhoto;
 
   @override
@@ -24,7 +28,8 @@ class const VehiclePhotoHeader({super.key, required this.onAddPhoto})
     if (photo == null) {
       return Column(
         children: [
-          const AppIconTile(AppIcons.carFront, size: 72),
+          AppVehiclePicture.of(vehicleType, width: 148) ??
+              const AppIconTile(AppIcons.carFront, size: 72),
           const SizedBox(height: AppSpacing.md),
           caption,
           if (state.isNeeded && onAddPhoto != null) ...[

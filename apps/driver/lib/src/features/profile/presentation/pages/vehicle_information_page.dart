@@ -151,7 +151,10 @@ class _VehicleInformationPageState extends State<VehicleInformationPage> {
                   AppSpacing.xxxl,
                 ),
                 children: [
-                  VehiclePhotoHeader(onAddPhoto: widget.onAddPhoto),
+                  VehiclePhotoHeader(
+                    vehicleType: state.account.vehicleType,
+                    onAddPhoto: widget.onAddPhoto,
+                  ),
                   const SizedBox(height: AppSpacing.xxxl),
                   if (widget.verification.allowsDetailChanges)
                     ..._editableDetails(state)
