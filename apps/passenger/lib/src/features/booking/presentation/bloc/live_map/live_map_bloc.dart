@@ -103,6 +103,7 @@ class LiveMapBloc extends Bloc<LiveMapEvent, LiveMapState> {
       event.lng,
       isOrigin: event.isOrigin,
       vehicleType: event.vehicleType,
+      bearing: event.bearing,
       color:
           event.color ?? TripMapMarkerStyle.colorFor(isOrigin: event.isOrigin),
       onTap: event.onTap,

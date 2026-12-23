@@ -1,7 +1,9 @@
 import 'dart:math' as math;
+import 'dart:typed_data';
 
 import 'package:design_system/design_system.dart'
     show AppPalette, AppStatusColors;
+import 'package:maps/src/domain/geo_math.dart';
 import 'package:material_ui/material_ui.dart';
 
 class TripMapMarkerStyle._() {
@@ -18,6 +20,39 @@ class TripMapMarkerStyle._() {
 }
 
 class MapMarkerMotion._() {
+  static const _arrivedDistanceMeters = 15.0;
+
+  /// The direction a vehicle faces on its way to a target: along [route] when
+  /// it is on it, otherwise straight to the target. Null once it has arrived,
+  /// so that the vehicle keeps its last direction.
+  static double? vehicleBearing({
+    required double latitude,
+    required double longitude,
+    required double targetLatitude,
+    required double targetLongitude,
+    Float64List? route,
+  }) {
+    final alongRoute = route == null
+        ? null
+        : GeoMath.bearingAlongPolyline(latitude, longitude, route);
+    if (alongRoute != null) return alongRoute;
+    final distanceMeters =
+        GeoMath.haversineKm(
+          latitude,
+          longitude,
+          targetLatitude,
+          targetLongitude,
+        ) *
+        1000;
+    if (distanceMeters < _arrivedDistanceMeters) return null;
+    return bearingBetween(
+      startLatitude: latitude,
+      startLongitude: longitude,
+      targetLatitude: targetLatitude,
+      targetLongitude: targetLongitude,
+    );
+  }
+
   static double bearingBetween({
     required double startLatitude,
     required double startLongitude,

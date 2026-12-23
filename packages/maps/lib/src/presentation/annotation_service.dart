@@ -187,7 +187,7 @@ class MapAnnotationService._() {
             reported: bearing,
             current: startBearing,
           )
-        : bearing ?? 0;
+        : 0.0;
     final imageChanged =
         _markerImageKeyByManager[annotationManager] != imageKey;
     final iconSize = _iconSize(isVehicle: isVehicle);
@@ -378,7 +378,7 @@ class MapAnnotationService._() {
         vehicleType: vehicleType,
       ),
       iconAnchor: _iconAnchor(isVehicle: isVehicle),
-      iconRotate: bearing,
+      iconRotate: isVehicle ? bearing : 0,
       iconSize: _iconSize(isVehicle: isVehicle),
       symbolSortKey: isOrigin ? 10 : 20,
     );

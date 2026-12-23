@@ -1,6 +1,7 @@
 // ignore_for_file: invalid_use_of_internal_member
 
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:design_system/design_system.dart'
     show AppPalette, AppStatusColors;
@@ -96,6 +97,23 @@ void main() {
       ),
       closeTo(89.99, 0.5),
     );
+  });
+
+  test('a vehicle faces its route, then its target, until it arrives', () {
+    double? bearing({double latitude = 7.8, Float64List? route}) =>
+        MapMarkerMotion.vehicleBearing(
+          latitude: latitude,
+          longitude: 123.4,
+          targetLatitude: 7.7,
+          targetLongitude: 123.4,
+          route: route,
+        );
+    final eastFirst = Float64List.fromList([123.4, 7.8, 123.5, 7.8]);
+
+    expect(bearing(route: eastFirst), closeTo(90, 0.1));
+    expect(bearing(), closeTo(180, 0.1));
+    expect(bearing(latitude: 7.75, route: eastFirst), closeTo(180, 0.1));
+    expect(bearing(latitude: 7.70001), isNull);
   });
 
   group('polyline annotations', () {
@@ -249,9 +267,20 @@ void main() {
         7.8,
         123.4,
         isOrigin: true,
+        bearing: 90,
       );
+      expect(annotations.point.createdOptions.single.iconRotate, 0);
       await MapAnnotationService.replaceMarker(manager, 7.8, 123.3);
-      expect(annotations.point.updatedAnnotations.single.iconRotate, 0);
+      await MapAnnotationService.replaceMarker(
+        manager,
+        7.8,
+        123.2,
+        bearing: 90,
+      );
+      expect(
+        annotations.point.updatedAnnotations.map((move) => move.iconRotate),
+        [0, 0],
+      );
     });
 
     test('draws each vehicle differently', () async {

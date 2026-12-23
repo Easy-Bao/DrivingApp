@@ -60,6 +60,7 @@ class TrackDriverMapController {
   double? _lastTargetLng;
   bool? _lastTargetIsInTransit;
   List<List<double>>? _lastRoutePoints;
+  Float64List? _routeCoordinates;
   RideStatus? _lastFittedStatus;
 
   void onMapCreated(AppMapController controller) {
@@ -94,6 +95,7 @@ class TrackDriverMapController {
     _lastTargetLng = null;
     _lastTargetIsInTransit = null;
     _lastRoutePoints = null;
+    _routeCoordinates = null;
     _lastFittedStatus = null;
   }
 
@@ -155,6 +157,7 @@ class TrackDriverMapController {
         }
         if (!isMounted() || !identical(_mapController, mapController)) return;
         _lastRoutePoints = request.routePoints;
+        _routeCoordinates = routeCoordinates;
       }
 
       if (targetChanged) {
@@ -175,7 +178,7 @@ class TrackDriverMapController {
         _lastTargetIsInTransit = isInTransit;
       }
 
-      if (driverMoved || vehicleChanged) {
+      if (driverMoved || vehicleChanged || routeChanged || targetChanged) {
         _driverMarkerManager = await _upsertMarker(
           _driverMarkerManager,
           mapController,
@@ -184,6 +187,13 @@ class TrackDriverMapController {
           isOrigin: false,
           color: TripMapMarkerStyle.tripLocation,
           vehicleType: request.vehicleType,
+          bearing: MapMarkerMotion.vehicleBearing(
+            latitude: request.driverLatitude,
+            longitude: request.driverLongitude,
+            targetLatitude: targetLatitude,
+            targetLongitude: targetLongitude,
+            route: _routeCoordinates,
+          ),
           animate: _lastDriverLat != null,
         );
         if (!isMounted() || !identical(_mapController, mapController)) return;
@@ -238,6 +248,7 @@ class TrackDriverMapController {
     required bool isOrigin,
     required Color color,
     String? vehicleType,
+    double? bearing,
     bool animate = false,
   }) async {
     if (annotationManager == null) {
@@ -248,6 +259,7 @@ class TrackDriverMapController {
         isOrigin: isOrigin,
         color: color,
         vehicleType: vehicleType,
+        bearing: bearing,
       );
       if (!isMounted() || !identical(_mapController, mapController)) {
         await MapProvider.clearAnnotations(manager);
@@ -262,6 +274,7 @@ class TrackDriverMapController {
       isOrigin: isOrigin,
       color: color,
       vehicleType: vehicleType,
+      bearing: bearing,
       animate: animate,
     );
     return annotationManager;

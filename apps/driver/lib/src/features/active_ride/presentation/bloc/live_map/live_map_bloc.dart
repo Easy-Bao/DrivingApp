@@ -168,6 +168,14 @@ class LiveMapBloc({
     final targetLongitude =
         event.routeTargetLongitude ?? event.passengerLongitude;
     if (targetLatitude == null || targetLongitude == null) return;
+    final targetKey = '$targetLatitude:$targetLongitude';
+    double? driverBearing() => MapMarkerMotion.vehicleBearing(
+      latitude: event.driverLatitude,
+      longitude: event.driverLongitude,
+      targetLatitude: targetLatitude,
+      targetLongitude: targetLongitude,
+      route: _routeTargetKey == targetKey ? _routeCoordinates : null,
+    );
 
     try {
       final driverPosition = (event.driverLatitude, event.driverLongitude);
@@ -189,6 +197,7 @@ class LiveMapBloc({
           isOrigin: true,
           color: TripMapMarkerStyle.ownLocation,
           vehicleType: vehicleType,
+          bearing: driverBearing(),
           animate: true,
         );
         if (!_isCurrentRouteOperation(
@@ -318,7 +327,6 @@ class LiveMapBloc({
         return;
       }
 
-      final targetKey = '$targetLatitude:$targetLongitude';
       final shouldRefreshRoute = shouldRefreshDriverRoute(
         targetChanged: _routeTargetKey != targetKey,
         routeCoordinates: _routeCoordinates,
@@ -404,6 +412,20 @@ class LiveMapBloc({
             durationSeconds: _routeDurationSeconds,
           ),
         );
+        final driverMarkerManager = _driverMarkerManager;
+        if (shouldRefreshRoute && driverMarkerManager != null) {
+          await _upsertMarker(
+            driverMarkerManager,
+            mapController,
+            event.driverLatitude,
+            event.driverLongitude,
+            isOrigin: true,
+            color: TripMapMarkerStyle.ownLocation,
+            vehicleType: _vehicleType,
+            bearing: driverBearing(),
+            animate: true,
+          );
+        }
       }
     } catch (error, stackTrace) {
       dev.log(
@@ -434,6 +456,7 @@ class LiveMapBloc({
     bool isOrigin = false,
     Color? color,
     String? vehicleType,
+    double? bearing,
     bool animate = false,
   }) async {
     if (annotationManager == null) {
@@ -444,6 +467,7 @@ class LiveMapBloc({
         isOrigin: isOrigin,
         color: color,
         vehicleType: vehicleType,
+        bearing: bearing,
       );
     }
     await MapProvider.replaceMarker(
@@ -453,6 +477,7 @@ class LiveMapBloc({
       isOrigin: isOrigin,
       color: color,
       vehicleType: vehicleType,
+      bearing: bearing,
       animate: animate,
     );
     return annotationManager;
