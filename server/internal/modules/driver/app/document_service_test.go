@@ -46,6 +46,7 @@ func TestDocumentUploadRequiresContentTypeDetector(t *testing.T) {
 }
 
 type documentRepositoryFake struct {
+	approved  *domain.ApprovedDriver
 	documents map[int]domain.Document
 	createErr error
 	nextID    int
@@ -135,13 +136,13 @@ func (repository *documentRepositoryFake) Review(
 	id int,
 	reviewerID int,
 	decision domain.ReviewDecision,
-) (domain.Document, error) {
+) (domain.Document, *domain.ApprovedDriver, error) {
 	document, ok := repository.documents[id]
 	if !ok {
-		return domain.Document{}, domain.ErrDocumentNotFound
+		return domain.Document{}, nil, domain.ErrDocumentNotFound
 	}
 	if document.Status != domain.Pending {
-		return domain.Document{}, domain.ErrDocumentFinalized
+		return domain.Document{}, nil, domain.ErrDocumentFinalized
 	}
 	now := time.Now().UTC()
 	document.Status = decision.Status
@@ -150,7 +151,7 @@ func (repository *documentRepositoryFake) Review(
 	document.Reason = decision.Reason
 	document.ExpiresOn = decision.ExpiresOn
 	repository.documents[id] = document
-	return document, nil
+	return document, repository.approved, nil
 }
 
 func (repository *documentRepositoryFake) Reopen(_ context.Context, id int) (domain.Document, error) {
@@ -582,5 +583,40 @@ func TestRejectingNeedsAReasonAndReopenAndRemindersFollowTheDocumentState(t *tes
 	reminded, err := service.RemindExpiry(context.Background(), document.ID)
 	if err != nil || reminded.RemindedAt == nil || !reminded.RemindedAt.Equal(now) {
 		t.Fatalf("reminded = %+v, %v", reminded, err)
+	}
+}
+
+type approvalNotifierFake struct {
+	sent []domain.ApprovedDriver
+	err  error
+}
+
+func (notifier *approvalNotifierFake) NotifyDriverApproved(_ context.Context, email, name string) error {
+	notifier.sent = append(notifier.sent, domain.ApprovedDriver{Name: name, Email: email})
+	return notifier.err
+}
+
+func TestReviewNotifiesTheDriverOnlyWhenTheRegistrationIsApproved(t *testing.T) {
+	repository := newDocumentRepositoryFake()
+	notifier := &approvalNotifierFake{err: errors.New("mail server is down")}
+	service := documentapp.NewDocumentService(documentapp.DocumentServiceDependencies{
+		Repository: repository, Storage: newDocumentStorageFake(), Approvals: notifier,
+	})
+	approve := func(id int) {
+		t.Helper()
+		repository.documents[id] = domain.Document{ID: id, DriverID: 7, Type: domain.DriverLicense, Status: domain.Pending}
+		if _, err := service.Review(t.Context(), id, 42, domain.ReviewDecision{Status: domain.Approved}); err != nil {
+			t.Fatalf("review %d: %v", id, err)
+		}
+	}
+
+	approve(1)
+	if len(notifier.sent) != 0 {
+		t.Fatalf("notified after one document: %+v", notifier.sent)
+	}
+	repository.approved = &domain.ApprovedDriver{Name: "Juan D. Cruz", Email: "juan@example.test"}
+	approve(2)
+	if len(notifier.sent) != 1 || notifier.sent[0] != *repository.approved {
+		t.Fatalf("notified = %+v, want the approved driver once", notifier.sent)
 	}
 }

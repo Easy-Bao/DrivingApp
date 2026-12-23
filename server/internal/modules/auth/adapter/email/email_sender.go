@@ -166,6 +166,38 @@ func (gateway *MailGateway) NotifyEmailChanged(ctx context.Context, previousEmai
 	return nil
 }
 
+func (gateway *MailGateway) NotifyDriverApproved(ctx context.Context, recipient, name string) error {
+	if err := gateway.Ready(); err != nil {
+		return err
+	}
+	if ctx == nil {
+		return errors.New("mail delivery context is nil")
+	}
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	recipient = strings.TrimSpace(recipient)
+	if recipient == "" {
+		return fmt.Errorf("%w: recipient is empty", ErrInvalidConfig)
+	}
+	outbound := outboundMessage{
+		recipient: recipient,
+		subject:   driverApprovedSubject(gateway.config.FromName),
+		textBody:  driverApprovedTextBody(gateway.config.FromName, name),
+		htmlBody:  driverApprovedHTMLBody(gateway.config.FromName, name),
+	}
+	if err := gateway.breaker.Do(ctx, func(ctx context.Context) error {
+		err := gateway.deliver(ctx, gateway.config, outbound)
+		if isPermanentRecipientError(err) {
+			return resilience.NonTripError{Err: err}
+		}
+		return err
+	}); err != nil {
+		return fmt.Errorf("send driver approval email: %w", err)
+	}
+	return nil
+}
+
 func isPermanentRecipientError(err error) bool {
 	if err == nil {
 		return false

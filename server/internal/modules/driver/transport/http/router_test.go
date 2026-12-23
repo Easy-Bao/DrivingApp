@@ -43,8 +43,8 @@ func (store *stubDocumentStore) ListForReview(context.Context, domain.Status, in
 	return nil, nil
 }
 
-func (store *stubDocumentStore) Review(context.Context, int, int, domain.ReviewDecision) (domain.Document, error) {
-	return domain.Document{}, nil
+func (store *stubDocumentStore) Review(context.Context, int, int, domain.ReviewDecision) (domain.Document, *domain.ApprovedDriver, error) {
+	return domain.Document{}, nil, nil
 }
 
 func (store *stubDocumentStore) Reopen(_ context.Context, id int) (domain.Document, error) {

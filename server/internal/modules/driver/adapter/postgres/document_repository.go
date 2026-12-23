@@ -227,22 +227,22 @@ func (repository *DocumentRepository) Review(
 	id int,
 	reviewerID int,
 	decision domain.ReviewDecision,
-) (domain.Document, error) {
+) (domain.Document, *domain.ApprovedDriver, error) {
 	status := decision.Status
 	if err := repository.validate(); err != nil {
-		return domain.Document{}, err
+		return domain.Document{}, nil, err
 	}
 	documentID, err := pgutil.ToPositiveInt32(id, "document id")
 	if err != nil {
-		return domain.Document{}, err
+		return domain.Document{}, nil, err
 	}
 	dbReviewerID, err := pgutil.ToPositiveInt32(reviewerID, "reviewer id")
 	if err != nil {
-		return domain.Document{}, err
+		return domain.Document{}, nil, err
 	}
 	transaction, err := repository.pool.Begin(ctx)
 	if err != nil {
-		return domain.Document{}, fmt.Errorf("begin driver document review transaction: %w", err)
+		return domain.Document{}, nil, fmt.Errorf("begin driver document review transaction: %w", err)
 	}
 	defer platformdatabase.Rollback(ctx, transaction)
 	txQueries := repository.queries.WithTx(transaction)
@@ -255,20 +255,29 @@ func (repository *DocumentRepository) Review(
 		ExpiresOn:       toDate(decision.ExpiresOn),
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
-		return repository.reviewMiss(ctx, documentID)
+		return domain.Document{}, nil, repository.reviewMiss(ctx, documentID)
 	}
 	if err != nil {
-		return domain.Document{}, fmt.Errorf("review driver document: %w", err)
+		return domain.Document{}, nil, fmt.Errorf("review driver document: %w", err)
 	}
+	var approved *domain.ApprovedDriver
 	if status == domain.Approved {
-		if _, err := txQueries.MarkDriverVerifiedWhenDocumentsApproved(
+		verifiedCount, err := txQueries.MarkDriverVerifiedWhenDocumentsApproved(
 			ctx,
 			databasepostgres.MarkDriverVerifiedWhenDocumentsApprovedParams{
 				DriverID:      updated.DriverID,
 				RequiredTypes: requiredTypeNames(),
 			},
-		); err != nil {
-			return domain.Document{}, fmt.Errorf("verify driver after document approval: %w", err)
+		)
+		if err != nil {
+			return domain.Document{}, nil, fmt.Errorf("verify driver after document approval: %w", err)
+		}
+		if verifiedCount > 0 {
+			account, err := txQueries.GetUserByID(ctx, updated.DriverID)
+			if err != nil {
+				return domain.Document{}, nil, fmt.Errorf("load approved driver: %w", err)
+			}
+			approved = &domain.ApprovedDriver{Name: pgutil.TextValue(account.Name), Email: account.Email}
 		}
 	}
 	reviewedType := domain.Type(updated.DocumentType)
@@ -278,16 +287,16 @@ func (repository *DocumentRepository) Review(
 		Title:  title,
 		Body:   body,
 	}); err != nil {
-		return domain.Document{}, fmt.Errorf("notify driver of document review: %w", err)
+		return domain.Document{}, nil, fmt.Errorf("notify driver of document review: %w", err)
 	}
 	if err := transaction.Commit(ctx); err != nil {
-		return domain.Document{}, fmt.Errorf("commit driver document review: %w", err)
+		return domain.Document{}, nil, fmt.Errorf("commit driver document review: %w", err)
 	}
 	document, err := fromPostgresDocument(updated)
 	if err != nil {
-		return domain.Document{}, fmt.Errorf("map reviewed driver document: %w", err)
+		return domain.Document{}, nil, fmt.Errorf("map reviewed driver document: %w", err)
 	}
-	return document, nil
+	return document, approved, nil
 }
 
 func requiredTypeNames() []string {
@@ -299,15 +308,15 @@ func requiredTypeNames() []string {
 	return names
 }
 
-func (repository *DocumentRepository) reviewMiss(ctx context.Context, documentID int32) (domain.Document, error) {
+func (repository *DocumentRepository) reviewMiss(ctx context.Context, documentID int32) error {
 	_, err := repository.queries.GetDriverDocumentByID(ctx, documentID)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return domain.Document{}, domain.ErrDocumentNotFound
+		return domain.ErrDocumentNotFound
 	}
 	if err != nil {
-		return domain.Document{}, fmt.Errorf("check driver document review state: %w", err)
+		return fmt.Errorf("check driver document review state: %w", err)
 	}
-	return domain.Document{}, domain.ErrDocumentFinalized
+	return domain.ErrDocumentFinalized
 }
 
 func (repository *DocumentRepository) validate() error {

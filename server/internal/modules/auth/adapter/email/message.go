@@ -91,3 +91,49 @@ func emailChangedHTMLBody(fromName, newEmail string) string {
 		brand,
 	)
 }
+
+func driverApprovedSubject(fromName string) string {
+	return fmt.Sprintf("You are approved to drive with %s", senderBrand(fromName))
+}
+
+func greeting(name string) string {
+	if trimmed := strings.TrimSpace(name); trimmed != "" {
+		return "Hi " + trimmed + ","
+	}
+	return "Hi,"
+}
+
+func driverApprovedTextBody(fromName, name string) string {
+	brand := senderBrand(fromName)
+	return fmt.Sprintf(
+		"%s\n\n"+
+			"Your driver registration is approved. All your documents were checked and your account is verified.\n\n"+
+			"Open the app and go online to start receiving ride requests.\n\n"+
+			"Your name, email, vehicle and plate number are now final. Contact support if any of them is wrong.\n\n"+
+			"--\n%s\n",
+		greeting(name),
+		brand,
+	)
+}
+
+func driverApprovedHTMLBody(fromName, name string) string {
+	return fmt.Sprintf(
+		"<!DOCTYPE html>\n"+
+			"<html lang=\"en\">\n"+
+			"<head><meta charset=\"UTF-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"></head>\n"+
+			"<body style=\"margin:0;padding:24px;background-color:#f6f7f9;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#111827;\">\n"+
+			"<table role=\"presentation\" width=\"100%%\" cellspacing=\"0\" cellpadding=\"0\" style=\"max-width:480px;margin:0 auto;background-color:#ffffff;border:1px solid #e5e7eb;border-radius:12px;\">\n"+
+			"<tr><td style=\"padding:28px 24px;\">\n"+
+			"<p style=\"margin:0 0 16px;font-size:15px;line-height:1.5;color:#111827;\">%s</p>\n"+
+			"<p style=\"margin:0 0 16px;font-size:15px;line-height:1.5;color:#111827;\"><strong>Your driver registration is approved.</strong> All your documents were checked and your account is verified.</p>\n"+
+			"<p style=\"margin:0 0 16px;font-size:14px;line-height:1.5;color:#374151;\">Open the app and go online to start receiving ride requests.</p>\n"+
+			"<p style=\"margin:0 0 20px;font-size:13px;line-height:1.5;color:#6b7280;\">Your name, email, vehicle and plate number are now final. Contact support if any of them is wrong.</p>\n"+
+			"<p style=\"margin:0;font-size:13px;line-height:1.5;color:#6b7280;\">%s</p>\n"+
+			"</td></tr>\n"+
+			"</table>\n"+
+			"</body>\n"+
+			"</html>\n",
+		html.EscapeString(greeting(name)),
+		html.EscapeString(senderBrand(fromName)),
+	)
+}

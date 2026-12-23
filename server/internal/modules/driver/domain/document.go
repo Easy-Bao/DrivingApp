@@ -82,6 +82,11 @@ type Document struct {
 	RemindedAt     *time.Time
 }
 
+type ApprovedDriver struct {
+	Name  string
+	Email string
+}
+
 type Verification struct {
 	Documents []Document
 	Verified  bool

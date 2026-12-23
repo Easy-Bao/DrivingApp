@@ -560,3 +560,43 @@ func readAlternativeParts(t *testing.T, message *stdmail.Message) map[string]str
 	}
 	return parts
 }
+
+func TestMailGatewayTellsADriverTheRegistrationIsApproved(t *testing.T) {
+	server := startFakeSMTPServer(t)
+	gateway := email.NewMailGateway(email.Config{
+		Host:     "127.0.0.1",
+		Port:     server.port,
+		Username: "noreply@example.test",
+		Password: "secret",
+		From:     "noreply@example.test",
+		FromName: "RideCo",
+		Subject:  "Verification code",
+		HELO:     "mail.example.test",
+		Security: "none",
+		Timeout:  5 * time.Second,
+	})
+
+	if err := gateway.NotifyDriverApproved(t.Context(), "juan@recipient.test", "Juan <D.> Cruz"); err != nil {
+		t.Fatalf("NotifyDriverApproved() error = %v", err)
+	}
+	if err := gateway.NotifyDriverApproved(t.Context(), " ", "Juan"); !errors.Is(err, email.ErrInvalidConfig) {
+		t.Fatalf("empty recipient error = %v, want ErrInvalidConfig", err)
+	}
+
+	deliveries := server.deliveries()
+	if len(deliveries) != 1 || len(deliveries[0].rcptTo) != 1 || deliveries[0].rcptTo[0] != "<juan@recipient.test>" {
+		t.Fatalf("deliveries = %+v, want one to the driver", deliveries)
+	}
+	parsed := parseCapturedMessage(t, deliveries[0].data)
+	if subject := parsed.Header.Get("Subject"); subject != "You are approved to drive with RideCo" {
+		t.Errorf("subject = %q", subject)
+	}
+	parts := readAlternativeParts(t, parsed)
+	for part, greeting := range map[string]string{
+		"text/plain": "Hi Juan <D.> Cruz,", "text/html": "Hi Juan &lt;D.&gt; Cruz,",
+	} {
+		if body := parts[part]; !strings.Contains(body, greeting) || !strings.Contains(body, "Your driver registration is approved.") {
+			t.Errorf("%s body = %q", part, body)
+		}
+	}
+}
