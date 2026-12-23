@@ -69,6 +69,13 @@ class SessionStore({FlutterSecureStorage? storage, this._preferences})
     return profile;
   }
 
+  Future<String?> readVehicleType() async {
+    final driverId = await readDriverId();
+    if (driverId == null || driverId.isEmpty) return null;
+    final profile = await readProfile(driverId);
+    return SafeParse.toStringValue(profile[StorageKeys.vehicleType]);
+  }
+
   Map<String, dynamic>? _decodeProfile(String? raw) {
     if (raw == null) return null;
     try {

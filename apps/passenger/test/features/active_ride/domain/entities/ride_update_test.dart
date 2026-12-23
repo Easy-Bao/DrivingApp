@@ -34,7 +34,7 @@ void main() {
     expect(update.driverId, isNull);
     expect(update.driverName, 'Driver');
     expect(update.vehiclePlate, '—');
-    expect(update.vehicleType, 'Bao Bao');
+    expect(update.vehicleType, isEmpty);
     expect(update.pickupLat, isNull);
     expect(update.destinationLng, isNull);
   });

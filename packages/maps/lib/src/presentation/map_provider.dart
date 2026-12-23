@@ -185,6 +185,7 @@ class MapProvider._() {
     double lat,
     double lng, {
     String? label,
+    String? vehicleType,
     bool isOrigin = false,
     Color? color,
     double? bearing,
@@ -194,6 +195,7 @@ class MapProvider._() {
     lat,
     lng,
     label: label,
+    vehicleType: vehicleType,
     isOrigin: isOrigin,
     color: color,
     bearing: bearing,
@@ -205,6 +207,7 @@ class MapProvider._() {
     double lat,
     double lng, {
     String? label,
+    String? vehicleType,
     bool isOrigin = false,
     Color? color,
     double? bearing,
@@ -214,6 +217,7 @@ class MapProvider._() {
     lat,
     lng,
     label: label,
+    vehicleType: vehicleType,
     isOrigin: isOrigin,
     color: color,
     bearing: bearing,

@@ -230,6 +230,7 @@ class _TrackDriverPageState extends State<TrackDriverPage> {
     return previous.driverLatitude != current.driverLatitude ||
         previous.driverLongitude != current.driverLongitude ||
         previous.trackingStatus != current.trackingStatus ||
+        previous.activeVehicleType != current.activeVehicleType ||
         !identical(previous.activeRoutePoints, current.activeRoutePoints);
   }
 
@@ -245,6 +246,11 @@ class _TrackDriverPageState extends State<TrackDriverPage> {
         previous.activeVehicleType != current.activeVehicleType ||
         previous.activeVehiclePlate != current.activeVehiclePlate;
   }
+
+  String _vehicleTypeOf(TrackDriverState state) =>
+      state.activeVehicleType.isNotEmpty
+      ? state.activeVehicleType
+      : widget.ride.vehicleType ?? '';
 
   void _handleTrackState(BuildContext context, TrackDriverState state) {
     switch (state) {
@@ -275,6 +281,7 @@ class _TrackDriverPageState extends State<TrackDriverPage> {
               driverLongitude: driverLng,
               routePoints: routePoints,
               status: status,
+              vehicleType: _vehicleTypeOf(state),
             ),
           ),
         );
@@ -459,9 +466,7 @@ class _TrackDriverPageState extends State<TrackDriverPage> {
         driverName: state.activeDriverName.isNotEmpty
             ? state.activeDriverName
             : widget.ride.displayDriverName,
-        vehicleType: state.activeVehicleType.isNotEmpty
-            ? state.activeVehicleType
-            : widget.ride.vehicleType ?? '',
+        vehicleType: _vehicleTypeOf(state),
         plateNumber: state.activeVehiclePlate.isNotEmpty
             ? state.activeVehiclePlate
             : widget.ride.plateNumber ?? '',
@@ -482,9 +487,7 @@ class _TrackDriverPageState extends State<TrackDriverPage> {
       vehiclePlate: state.activeVehiclePlate.isNotEmpty
           ? state.activeVehiclePlate
           : widget.ride.plateNumber ?? '',
-      vehicleType: state.activeVehicleType.isNotEmpty
-          ? state.activeVehicleType
-          : widget.ride.vehicleType ?? '',
+      vehicleType: _vehicleTypeOf(state),
       trackRepository: widget.trackRepository,
     );
   }
@@ -571,7 +574,7 @@ class _TrackDriverPageState extends State<TrackDriverPage> {
                           ? state.activeDriverName
                           : null;
                       final vehicleSummary = state.isTracking
-                          ? [state.activeVehicleType, state.activeVehiclePlate]
+                          ? [_vehicleTypeOf(state), state.activeVehiclePlate]
                                 .where((value) => value.trim().isNotEmpty)
                                 .join(' · ')
                           : null;

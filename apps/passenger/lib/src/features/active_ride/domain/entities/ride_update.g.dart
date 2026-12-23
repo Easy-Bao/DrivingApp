@@ -16,7 +16,7 @@ _RideUpdate _$RideUpdateFromJson(Map<String, dynamic> json) => _RideUpdate(
       ? '—'
       : _vehiclePlate(_readVehiclePlate(json, 'vehiclePlate')),
   vehicleType: _readVehicleType(json, 'vehicleType') == null
-      ? 'Bao Bao'
+      ? ''
       : _vehicleType(_readVehicleType(json, 'vehicleType')),
   pickupLat: SafeParse.toNullableDouble(json['pickup_latitude']),
   pickupLng: SafeParse.toNullableDouble(json['pickup_longitude']),

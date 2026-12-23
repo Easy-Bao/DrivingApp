@@ -173,6 +173,7 @@ final class AppDependencies {
 
   late final ActiveRideDependencies activeRide = ActiveRideDependencies(
     rideRepository: () => rideRepository,
+    readVehicleType: sessionStore.readVehicleType,
   );
 
   late final ChatDependencies chat = ChatDependencies(

@@ -195,7 +195,7 @@ class _RideUpdate implements RideUpdate {
     @JsonKey(readValue: _readVehiclePlate, fromJson: _vehiclePlate)
     this.vehiclePlate = '—',
     @JsonKey(readValue: _readVehicleType, fromJson: _vehicleType)
-    this.vehicleType = 'Bao Bao',
+    this.vehicleType = '',
     @JsonKey(name: 'pickup_latitude', fromJson: SafeParse.toNullableDouble)
     this.pickupLat,
     @JsonKey(name: 'pickup_longitude', fromJson: SafeParse.toNullableDouble)

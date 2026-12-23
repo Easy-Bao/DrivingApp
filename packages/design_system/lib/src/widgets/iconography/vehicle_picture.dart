@@ -11,9 +11,24 @@ class const AppVehiclePicture._(this._asset, this.width)
   static final _notLetters = RegExp('[^a-z]');
 
   static AppVehiclePicture? of(String? vehicleType, {double width = 34}) {
-    final asset =
-        _assets[vehicleType?.toLowerCase().replaceAll(_notLetters, '')];
+    final asset = assetName(vehicleType);
     return asset == null ? null : AppVehiclePicture._(asset, width);
+  }
+
+  static String? assetName(String? vehicleType) =>
+      _assets[vehicleType?.toLowerCase().replaceAll(_notLetters, '')];
+
+  /// The caller must dispose the returned picture.
+  static Future<PictureInfo?> load(String? vehicleType) async {
+    final asset = assetName(vehicleType);
+    if (asset == null) return null;
+    return vg.loadPicture(
+      SvgAssetLoader(
+        'assets/vehicles/$asset.svg',
+        packageName: 'design_system',
+      ),
+      null,
+    );
   }
 
   @override

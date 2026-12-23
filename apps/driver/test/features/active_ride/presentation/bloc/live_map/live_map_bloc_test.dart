@@ -158,7 +158,10 @@ void main() {
   });
 
   test('stops framing the route after a manual pan until recentered', () async {
-    final bloc = LiveMapBloc(rideRepository: _RideRepository());
+    final bloc = LiveMapBloc(
+      rideRepository: _RideRepository(),
+      readVehicleType: () async => null,
+    );
     addTearDown(bloc.close);
     expect(bloc.isFollowingRoute, isTrue);
 

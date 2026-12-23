@@ -41,12 +41,17 @@ bool shouldRefreshDriverRoute({
       driverOffRouteThresholdMeters;
 }
 
-class LiveMapBloc({required this._rideRepository, DateTime Function()? now})
-    extends Bloc<LiveMapEvent, LiveMapState> {
+class LiveMapBloc({
+  required this._rideRepository,
+  required this._readVehicleType,
+  DateTime Function()? now,
+}) extends Bloc<LiveMapEvent, LiveMapState> {
   final RideRepository _rideRepository;
+  final Future<String?> Function() _readVehicleType;
   final DateTime Function() _now;
 
   AppMapController? _mapController;
+  String? _vehicleType;
   MapPointAnnotationManager? _driverMarkerManager;
   MapPointAnnotationManager? _passengerMarkerManager;
   MapPointAnnotationManager? _destinationMarkerManager;
@@ -168,6 +173,14 @@ class LiveMapBloc({required this._rideRepository, DateTime Function()? now})
       final driverPosition = (event.driverLatitude, event.driverLongitude);
       if (_driverMarkerManager == null ||
           !_isSamePosition(_lastDriverPosition, driverPosition)) {
+        final vehicleType = await _loadVehicleType();
+        if (!_isCurrentRouteOperation(
+          routeOperationGeneration,
+          viewGeneration,
+          mapController,
+        )) {
+          return;
+        }
         final driverMarkerManager = await _upsertMarker(
           _driverMarkerManager,
           mapController,
@@ -175,6 +188,7 @@ class LiveMapBloc({required this._rideRepository, DateTime Function()? now})
           event.driverLongitude,
           isOrigin: true,
           color: TripMapMarkerStyle.ownLocation,
+          vehicleType: vehicleType,
           animate: true,
         );
         if (!_isCurrentRouteOperation(
@@ -399,6 +413,18 @@ class LiveMapBloc({required this._rideRepository, DateTime Function()? now})
     }
   }
 
+  Future<String?> _loadVehicleType() async {
+    final known = _vehicleType;
+    if (known != null) return known;
+    try {
+      final vehicleType = (await _readVehicleType())?.trim() ?? '';
+      return _vehicleType = vehicleType.isEmpty ? null : vehicleType;
+    } catch (error) {
+      dev.log('Unable to read the vehicle type for the map', error: error);
+      return null;
+    }
+  }
+
   Future<MapPointAnnotationManager> _upsertMarker(
     MapPointAnnotationManager? annotationManager,
     AppMapController mapController,
@@ -407,6 +433,7 @@ class LiveMapBloc({required this._rideRepository, DateTime Function()? now})
     bool isOrigin = false,
     Color? color,
     String? label,
+    String? vehicleType,
     bool animate = false,
   }) async {
     if (annotationManager == null) {
@@ -417,6 +444,7 @@ class LiveMapBloc({required this._rideRepository, DateTime Function()? now})
         isOrigin: isOrigin,
         color: color,
         label: label,
+        vehicleType: vehicleType,
       );
     }
     await MapProvider.replaceMarker(
@@ -426,6 +454,7 @@ class LiveMapBloc({required this._rideRepository, DateTime Function()? now})
       isOrigin: isOrigin,
       color: color,
       label: label,
+      vehicleType: vehicleType,
       animate: animate,
     );
     return annotationManager;

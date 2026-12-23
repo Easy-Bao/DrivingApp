@@ -11,12 +11,14 @@ class TrackDriverMapUpdate {
     required this.driverLongitude,
     required this.routePoints,
     required this.status,
+    this.vehicleType,
   });
 
   final double driverLatitude;
   final double driverLongitude;
   final List<List<double>>? routePoints;
   final RideStatus status;
+  final String? vehicleType;
 }
 
 class TrackDriverMapController {
@@ -53,6 +55,7 @@ class TrackDriverMapController {
 
   double? _lastDriverLat;
   double? _lastDriverLng;
+  String? _lastVehicleType;
   double? _lastTargetLat;
   double? _lastTargetLng;
   bool? _lastTargetIsInTransit;
@@ -86,6 +89,7 @@ class TrackDriverMapController {
     _driverMarkerManager = null;
     _lastDriverLat = null;
     _lastDriverLng = null;
+    _lastVehicleType = null;
     _lastTargetLat = null;
     _lastTargetLng = null;
     _lastTargetIsInTransit = null;
@@ -124,11 +128,13 @@ class TrackDriverMapController {
         _driverMarkerManager == null ||
         _lastDriverLat != request.driverLatitude ||
         _lastDriverLng != request.driverLongitude;
+    final vehicleChanged = _lastVehicleType != request.vehicleType;
     final statusChanged = _lastFittedStatus != request.status;
 
     if (!routeChanged &&
         !targetChanged &&
         !driverMoved &&
+        !vehicleChanged &&
         _hasFittedInitialMap) {
       return;
     }
@@ -169,7 +175,7 @@ class TrackDriverMapController {
         _lastTargetIsInTransit = isInTransit;
       }
 
-      if (driverMoved) {
+      if (driverMoved || vehicleChanged) {
         _driverMarkerManager = await _upsertMarker(
           _driverMarkerManager,
           mapController,
@@ -177,11 +183,13 @@ class TrackDriverMapController {
           request.driverLongitude,
           isOrigin: false,
           color: TripMapMarkerStyle.tripLocation,
+          vehicleType: request.vehicleType,
           animate: _lastDriverLat != null,
         );
         if (!isMounted() || !identical(_mapController, mapController)) return;
         _lastDriverLat = request.driverLatitude;
         _lastDriverLng = request.driverLongitude;
+        _lastVehicleType = request.vehicleType;
       }
 
       final now = DateTime.now();
@@ -229,6 +237,7 @@ class TrackDriverMapController {
     double lng, {
     required bool isOrigin,
     required Color color,
+    String? vehicleType,
     bool animate = false,
   }) async {
     if (annotationManager == null) {
@@ -238,6 +247,7 @@ class TrackDriverMapController {
         lng,
         isOrigin: isOrigin,
         color: color,
+        vehicleType: vehicleType,
       );
       if (!isMounted() || !identical(_mapController, mapController)) {
         await MapProvider.clearAnnotations(manager);
@@ -251,6 +261,7 @@ class TrackDriverMapController {
       lng,
       isOrigin: isOrigin,
       color: color,
+      vehicleType: vehicleType,
       animate: animate,
     );
     return annotationManager;

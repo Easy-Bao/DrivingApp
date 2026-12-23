@@ -13,13 +13,19 @@ class MarkerBitmapRenderer._() {
   static final LinkedHashMap<String, Uint8List> _markerImageCache =
       LinkedHashMap();
 
-  static String cacheKey(Color color, {String? label}) {
+  static String cacheKey(Color color, {String? label, String? vehicleType}) {
+    final vehicle = AppVehiclePicture.assetName(vehicleType);
+    if (vehicle != null) return 'vehicle_$vehicle';
     final cacheLabel = label == null || label.trim().isEmpty ? '' : label;
     return '${color.toARGB32()}_$cacheLabel';
   }
 
-  static Future<Uint8List> getOrRender(Color color, {String? label}) async {
-    final key = cacheKey(color, label: label);
+  static Future<Uint8List> getOrRender(
+    Color color, {
+    String? label,
+    String? vehicleType,
+  }) async {
+    final key = cacheKey(color, label: label, vehicleType: vehicleType);
     final cachedImage = _markerImageCache.remove(key);
     if (cachedImage != null) {
       _markerImageCache[key] = cachedImage;
@@ -28,13 +34,61 @@ class MarkerBitmapRenderer._() {
 
     final image = await traceTimelineStage(
       'maps.marker.rasterize_png',
-      () => _renderMarkerImage(color, label: label),
+      () async =>
+          await _renderVehicleImage(vehicleType) ??
+          await _renderMarkerImage(color, label: label),
     );
     if (_markerImageCache.length >= _markerImageCacheCapacity) {
       _markerImageCache.remove(_markerImageCache.keys.first);
     }
     _markerImageCache[key] = image;
     return image;
+  }
+
+  static Future<Uint8List?> _renderVehicleImage(String? vehicleType) async {
+    final vehicle = await AppVehiclePicture.load(vehicleType);
+    if (vehicle == null) return null;
+    try {
+      final pixelRatio =
+          ui.PlatformDispatcher.instance.views.firstOrNull?.devicePixelRatio ??
+          1;
+      final outline = 1.5 * pixelRatio;
+      final width = TripMapMarkerStyle.vehicleWidth * pixelRatio;
+      final scale = (width - outline * 2) / vehicle.size.width;
+      final height = vehicle.size.height * scale + outline * 2;
+      final recorder = ui.PictureRecorder();
+      final canvas = Canvas(recorder);
+
+      void drawVehicle() => canvas
+        ..save()
+        ..translate(outline, outline)
+        ..scale(scale)
+        ..drawPicture(vehicle.picture)
+        ..restore();
+
+      canvas.saveLayer(
+        null,
+        Paint()
+          ..imageFilter = ui.ImageFilter.dilate(
+            radiusX: outline,
+            radiusY: outline,
+          )
+          ..colorFilter = const ColorFilter.mode(
+            TripMapMarkerStyle.markerSurface,
+            BlendMode.srcIn,
+          ),
+      );
+      drawVehicle();
+      canvas.restore();
+      drawVehicle();
+      return await _encodePictureAsPng(
+        recorder.endRecording(),
+        width: width.ceil(),
+        height: height.ceil(),
+      );
+    } finally {
+      vehicle.picture.dispose();
+    }
   }
 
   static Future<Uint8List> _renderMarkerImage(

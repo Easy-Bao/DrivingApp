@@ -17,7 +17,7 @@ abstract class RideUpdate with _$RideUpdate {
     @Default('—')
     @JsonKey(readValue: _readVehiclePlate, fromJson: _vehiclePlate)
     String vehiclePlate,
-    @Default('Bao Bao')
+    @Default('')
     @JsonKey(readValue: _readVehicleType, fromJson: _vehicleType)
     String vehicleType,
     @JsonKey(name: 'pickup_latitude', fromJson: SafeParse.toNullableDouble)
@@ -53,7 +53,7 @@ String _driverName(Object? value) => SafeParse.toStringValue(value, 'Driver');
 
 String _vehiclePlate(Object? value) => SafeParse.toStringValue(value, '—');
 
-String _vehicleType(Object? value) => SafeParse.toStringValue(value, 'Bao Bao');
+String _vehicleType(Object? value) => SafeParse.toStringValue(value);
 
 String? _nullableString(Object? value) {
   final normalized = SafeParse.toStringValue(value).trim();

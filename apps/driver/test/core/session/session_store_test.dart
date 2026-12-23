@@ -71,6 +71,23 @@ void main() {
     expect(await session.readProfile('driver-2'), isEmpty);
   });
 
+  test('reads the vehicle type of the signed in driver only', () async {
+    when(() => storage.read(key: StorageKeys.driverProfile)).thenAnswer(
+      (_) async => '{"driver_id":"driver-1","vehicle_type":"Tricycle"}',
+    );
+    when(() => storage.read(key: StorageKeys.driverId))
+        .thenAnswer((_) async => 'driver-1');
+    expect(await sessionService.readVehicleType(), 'Tricycle');
+
+    when(() => storage.read(key: StorageKeys.driverId))
+        .thenAnswer((_) async => 'driver-2');
+    expect(await sessionService.readVehicleType(), isEmpty);
+
+    when(() => storage.read(key: StorageKeys.driverId))
+        .thenAnswer((_) async => null);
+    expect(await sessionService.readVehicleType(), isNull);
+  });
+
   test('deletes the cached active ride ID', () async {
     await sessionService.clearActiveRideId();
 

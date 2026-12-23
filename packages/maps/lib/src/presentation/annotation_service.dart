@@ -68,6 +68,7 @@ class MapAnnotationService._() {
     double latitude,
     double longitude, {
     String? label,
+    String? vehicleType,
     bool isOrigin = false,
     Color? color,
     double? bearing,
@@ -82,11 +83,13 @@ class MapAnnotationService._() {
       final imageKey = MarkerBitmapRenderer.cacheKey(
         color ?? TripMapMarkerStyle.colorFor(isOrigin: isOrigin),
         label: label,
+        vehicleType: vehicleType,
       );
       final options = await _markerOptions(
         latitude,
         longitude,
         label: label,
+        vehicleType: vehicleType,
         isOrigin: isOrigin,
         color: color,
         bearing: bearing ?? 0,
@@ -113,6 +116,7 @@ class MapAnnotationService._() {
     double latitude,
     double longitude, {
     String? label,
+    String? vehicleType,
     bool isOrigin = false,
     Color? color,
     double? bearing,
@@ -124,7 +128,9 @@ class MapAnnotationService._() {
     final imageKey = MarkerBitmapRenderer.cacheKey(
       color ?? TripMapMarkerStyle.colorFor(isOrigin: isOrigin),
       label: label,
+      vehicleType: vehicleType,
     );
+    final isVehicle = _isVehicle(vehicleType);
 
     final remembered = _markerByManager[annotationManager];
     final annotations = remembered != null
@@ -141,6 +147,7 @@ class MapAnnotationService._() {
         latitude,
         longitude,
         label: label,
+        vehicleType: vehicleType,
         isOrigin: isOrigin,
         color: color,
         bearing: bearing ?? 0,
@@ -161,20 +168,21 @@ class MapAnnotationService._() {
     final startLatitude = annotation.geometry.coordinates.lat.toDouble();
     final startLongitude = annotation.geometry.coordinates.lng.toDouble();
     final startBearing = annotation.iconRotate ?? 0;
-    final targetBearing =
-        bearing ??
-        ((startLatitude - latitude).abs() < 0.000001 &&
-                (startLongitude - longitude).abs() < 0.000001
-            ? annotation.iconRotate ?? 0
-            : MapMarkerMotion.bearingBetween(
-                startLatitude: startLatitude,
-                startLongitude: startLongitude,
-                targetLatitude: latitude,
-                targetLongitude: longitude,
-              ));
+    final targetBearing = isVehicle
+        ? 0.0
+        : bearing ??
+              ((startLatitude - latitude).abs() < 0.000001 &&
+                      (startLongitude - longitude).abs() < 0.000001
+                  ? annotation.iconRotate ?? 0
+                  : MapMarkerMotion.bearingBetween(
+                      startLatitude: startLatitude,
+                      startLongitude: startLongitude,
+                      targetLatitude: latitude,
+                      targetLongitude: longitude,
+                    ));
     final imageChanged =
         _markerImageKeyByManager[annotationManager] != imageKey;
-    final iconSize = label == null ? TripMapMarkerStyle.pinIconSize : 1.0;
+    final iconSize = _iconSize(label: label, isVehicle: isVehicle);
     final sortKey = isOrigin ? 10.0 : 20.0;
     final unchanged =
         remembered != null &&
@@ -192,13 +200,14 @@ class MapAnnotationService._() {
       annotation.image = await MarkerBitmapRenderer.getOrRender(
         markerColor,
         label: label,
+        vehicleType: vehicleType,
       );
       if (_animationGenerationByManager[annotationManager] != generation) {
         return;
       }
       _markerImageKeyByManager[annotationManager] = imageKey;
     }
-    annotation.iconAnchor = mapbox.IconAnchor.BOTTOM;
+    annotation.iconAnchor = _iconAnchor(isVehicle: isVehicle);
     annotation.iconSize = iconSize;
     annotation.iconRotate = targetBearing;
     annotation.symbolSortKey = sortKey;
@@ -238,6 +247,15 @@ class MapAnnotationService._() {
       );
     }
   });
+
+  static bool _isVehicle(String? vehicleType) =>
+      AppVehiclePicture.assetName(vehicleType) != null;
+
+  static mapbox.IconAnchor _iconAnchor({required bool isVehicle}) =>
+      isVehicle ? mapbox.IconAnchor.CENTER : mapbox.IconAnchor.BOTTOM;
+
+  static double _iconSize({required String? label, required bool isVehicle}) =>
+      label == null && !isVehicle ? TripMapMarkerStyle.pinIconSize : 1.0;
 
   static Future<void> _animateMarker(
     mapbox.PointAnnotationManager annotationManager,
@@ -286,18 +304,24 @@ class MapAnnotationService._() {
     double latitude,
     double longitude, {
     String? label,
+    String? vehicleType,
     required bool isOrigin,
     Color? color,
     required double bearing,
   }) async {
     final markerColor =
         color ?? TripMapMarkerStyle.colorFor(isOrigin: isOrigin);
+    final isVehicle = _isVehicle(vehicleType);
     return mapbox.PointAnnotationOptions(
       geometry: mapbox.Point(coordinates: mapbox.Position(longitude, latitude)),
-      image: await MarkerBitmapRenderer.getOrRender(markerColor, label: label),
-      iconAnchor: mapbox.IconAnchor.BOTTOM,
-      iconRotate: bearing,
-      iconSize: label == null ? TripMapMarkerStyle.pinIconSize : 1.0,
+      image: await MarkerBitmapRenderer.getOrRender(
+        markerColor,
+        label: label,
+        vehicleType: vehicleType,
+      ),
+      iconAnchor: _iconAnchor(isVehicle: isVehicle),
+      iconRotate: isVehicle ? 0 : bearing,
+      iconSize: _iconSize(label: label, isVehicle: isVehicle),
       symbolSortKey: isOrigin ? 10 : 20,
     );
   }

@@ -135,6 +135,90 @@ void main() {
     );
   });
 
+  group('vehicle marker', () {
+    test('shows a known vehicle upright and centered while it moves', () async {
+      final annotations = _TestAnnotations();
+      final controller = AppMapController(
+        mapbox.MapboxMap(_TestMap(annotations)),
+      );
+      final manager = await MapAnnotationService.addMarker(
+        controller,
+        7.8,
+        123.4,
+        vehicleType: 'Tricycle',
+        bearing: 180,
+      );
+      final created = annotations.point.createdOptions.single;
+      expect(created.iconAnchor, mapbox.IconAnchor.CENTER);
+      expect(created.iconRotate, 0);
+      expect(created.iconSize, 1);
+
+      await MapAnnotationService.replaceMarker(
+        manager,
+        7.7,
+        123.3,
+        vehicleType: 'Tricycle',
+        animate: true,
+      );
+      final moves = annotations.point.updatedAnnotations;
+      expect(moves, isNotEmpty);
+      expect(moves.map((move) => move.iconRotate), everyElement(0));
+      expect(moves.map((move) => move.image), everyElement(isNull));
+    });
+
+    test('changes the pin once the vehicle becomes known', () async {
+      final annotations = _TestAnnotations();
+      final controller = AppMapController(
+        mapbox.MapboxMap(_TestMap(annotations)),
+      );
+      final manager = await MapAnnotationService.addMarker(
+        controller,
+        7.8,
+        123.4,
+      );
+      await MapAnnotationService.replaceMarker(
+        manager,
+        7.8,
+        123.4,
+        vehicleType: 'Bao Bao',
+      );
+      final update = annotations.point.updatedAnnotations.single;
+      expect(update.image, isNotNull);
+      expect(update.iconAnchor, mapbox.IconAnchor.CENTER);
+    });
+
+    test('keeps the pin for an unknown vehicle', () async {
+      final annotations = _TestAnnotations();
+      final controller = AppMapController(
+        mapbox.MapboxMap(_TestMap(annotations)),
+      );
+      await MapAnnotationService.addMarker(
+        controller,
+        7.8,
+        123.4,
+        vehicleType: 'Sedan',
+      );
+      final created = annotations.point.createdOptions.single;
+      expect(created.iconAnchor, mapbox.IconAnchor.BOTTOM);
+      expect(created.iconSize, TripMapMarkerStyle.pinIconSize);
+      expect(
+        created.image,
+        await MarkerBitmapRenderer.getOrRender(TripMapMarkerStyle.tripLocation),
+      );
+    });
+
+    test('draws each vehicle differently', () async {
+      final [tricycle, baoBao] = await Future.wait([
+        for (final type in ['Tricycle', 'Bao Bao'])
+          MarkerBitmapRenderer.getOrRender(
+            TripMapMarkerStyle.ownLocation,
+            vehicleType: type,
+          ),
+      ]);
+      expect(tricycle, isNot(baoBao));
+    });
+  });
+
   group('marker replacement', () {
     test('skips redundant image upload when marker style is unchanged and isolates concurrent maps', () async {
       final annotationsA = _TestAnnotations();
@@ -303,12 +387,14 @@ class _TestPoint implements PointAnnotationManagerPlatformInterface {
   int deleteAllCalls = 0;
   final List<PointAnnotation> _annotations = [];
   final List<PointAnnotation> updatedAnnotations = [];
+  final List<PointAnnotationOptions> createdOptions = [];
 
   @override
   String get id => '2';
 
   @override
   Future<PointAnnotation> create(PointAnnotationOptions options) async {
+    createdOptions.add(options);
     final annotation = PointAnnotation(id: 'point', geometry: options.geometry);
     _annotations.add(annotation);
     return annotation;
@@ -331,6 +417,7 @@ class _TestPoint implements PointAnnotationManagerPlatformInterface {
         geometry: annotation.geometry,
         image: annotation.image,
         iconRotate: annotation.iconRotate,
+        iconAnchor: annotation.iconAnchor,
       ),
     );
   }

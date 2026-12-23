@@ -12,6 +12,7 @@ final class const AddMapMarkerEvent({
   required final double lat,
   required final double lng,
   final String? label,
+  final String? vehicleType,
   final Color? color,
   final bool isOrigin = false,
   final void Function()? onTap,
