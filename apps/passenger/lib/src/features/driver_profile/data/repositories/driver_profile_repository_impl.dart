@@ -1,8 +1,8 @@
+import 'package:core_domain/core_domain.dart';
 import 'package:dio/dio.dart';
 import 'package:foundation/foundation.dart';
 import 'package:passenger/src/features/driver_profile/data/datasources/driver_profile_remote_data_source.dart';
 import 'package:passenger/src/features/driver_profile/domain/entities/driver_profile_stats.dart';
-import 'package:passenger/src/features/driver_profile/domain/entities/driver_review.dart';
 import 'package:passenger/src/features/driver_profile/domain/repositories/driver_profile_repository.dart';
 
 final class DriverProfileRepositoryImpl({required this._dataSource})
@@ -54,7 +54,7 @@ final class DriverProfileRepositoryImpl({required this._dataSource})
         OffsetPage<DriverReview>(
           items: raw.items
               .map(DriverReview.fromJson)
-              .where((review) => review.rating > 0 && review.rating <= 5)
+              .where((review) => review.hasValidRating)
               .toList(growable: false),
           hasMore: raw.hasMore,
           nextOffset: raw.nextOffset,

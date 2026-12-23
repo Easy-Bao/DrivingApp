@@ -1,3 +1,4 @@
+export 'src/driver/driver_review.dart';
 export 'src/profile/avatar_image.dart';
 export 'src/profile/profile.dart';
 export 'src/ride/booking_state.dart';

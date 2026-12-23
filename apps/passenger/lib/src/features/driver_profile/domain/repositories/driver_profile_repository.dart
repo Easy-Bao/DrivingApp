@@ -1,6 +1,6 @@
+import 'package:core_domain/core_domain.dart';
 import 'package:foundation/foundation.dart';
 import 'package:passenger/src/features/driver_profile/domain/entities/driver_profile_stats.dart';
-import 'package:passenger/src/features/driver_profile/domain/entities/driver_review.dart';
 
 abstract interface class DriverProfileRepository {
   Future<Result<DriverProfileStats, Failure>> fetchStats(String driverId);
