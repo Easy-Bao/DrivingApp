@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120" fill="none">
+  <defs>
+    <!-- Soft ground shadow -->
+    <radialGradient id="shadow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#0B0C0F" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#0B0C0F" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Coral-red megaphone cone gradient (matches app brand palette) -->
+    <linearGradient id="coneGrad" x1="32" y1="30" x2="88" y2="76" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F65646"/>
+      <stop offset="55%" stop-color="#DE3728"/>
+      <stop offset="100%" stop-color="#B02216"/>
+    </linearGradient>
+
+    <!-- Matte charcoal handle & back cap -->
+    <linearGradient id="darkGrad" x1="20" y1="48" x2="54" y2="92" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#4A4E56"/>
+      <stop offset="55%" stop-color="#2D3036"/>
+      <stop offset="100%" stop-color="#1A1C20"/>
+    </linearGradient>
+
+    <!-- Soft light interior mouth rim -->
+    <linearGradient id="rimGrad" x1="78" y1="22" x2="94" y2="82" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#D8DEE6"/>
+    </linearGradient>
+
+    <!-- Subtle warm sound-wave gradient -->
+    <linearGradient id="waveGrad" x1="92" y1="30" x2="108" y2="70" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFA940"/>
+      <stop offset="100%" stop-color="#F24B3B"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Soft grounded shadow -->
+  <ellipse cx="56" cy="99" rx="34" ry="6" fill="url(#shadow)"/>
+
+  <!-- Tilted soft-3D megaphone -->
+  <g transform="rotate(-12 58 58)">
+    <!-- Handle grip -->
+    <path d="M35 66 L47 64 L52 92 C52.5 95 50 97.5 47 98 C44 98.5 41.2 96.5 40.6 93.5 Z" fill="url(#darkGrad)"/>
+
+    <!-- Rear body collar / mouthpiece -->
+    <rect x="20" y="51" width="17" height="19" rx="5.5" fill="url(#darkGrad)"/>
+
+    <!-- Main coral-red megaphone horn cone -->
+    <path d="
+      M34 50
+      L80 28
+      C83 26.6 86 28.8 86 32.2
+      V80.8
+      C86 84.2 83 86.4 80 85
+      L34 69 Z"
+      fill="url(#coneGrad)"/>
+
+    <!-- Subtle top highlight sheen on horn cone -->
+    <path d="M37 51.5 L78 32 L78 40 L37 55.5 Z" fill="#FFFFFF" opacity="0.22"/>
+
+    <!-- Subtle bottom shadow band on horn cone -->
+    <path d="M36 63 L78 75 L78 82.5 L36 67.5 Z" fill="#000000" opacity="0.16"/>
+
+    <!-- Rounded white front mouth rim -->
+    <ellipse cx="83.5" cy="56.5" rx="6.5" ry="27.5" fill="url(#rimGrad)"/>
+    <!-- Inner dark speaker depth -->
+    <ellipse cx="84.5" cy="56.5" rx="3.8" ry="21.5" fill="#9E1E14" opacity="0.88"/>
+    <ellipse cx="85" cy="56.5" rx="2.4" ry="8" fill="#5A140E"/>
+
+    <!-- Crisp sound-wave arcs radiating out -->
+    <path d="M96 44 C101 48 103 52 103 56.5 C103 61 101 65 96 69" stroke="url(#waveGrad)" stroke-width="4.2" stroke-linecap="round"/>
+    <path d="M103 36 C110 42 113 49 113 56.5 C113 64 110 71 103 77" stroke="url(#waveGrad)" stroke-width="3.8" stroke-linecap="round" opacity="0.72"/>
+  </g>
+</svg>

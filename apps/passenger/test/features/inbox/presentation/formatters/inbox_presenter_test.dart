@@ -32,6 +32,15 @@ void main() {
     );
   }
 
+  test('pictures announcements', () {
+    expect(
+      InboxPresenter(referenceTime).illustrationOf(
+        buildNotification(type: 'announcement', title: 'New service area'),
+      ),
+      AppIllustration.announcement,
+    );
+  });
+
   test('pictures searches that ended without a driver', () {
     final presenter = InboxPresenter(referenceTime);
 

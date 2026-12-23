@@ -113,6 +113,36 @@ void main() {
     expect(find.text('1 unread'), findsNothing);
   });
 
+  testWidgets('shows the announcement picture on announcements only', (
+    tester,
+  ) async {
+    await show(tester, [
+      DriverNotification(
+        id: 6,
+        title: 'New service area',
+        body: 'Rides are open in more places.',
+        type: 'announcement',
+        isRead: false,
+        createdAt: DateTime(2026, 12, 3, 14),
+      ),
+      DriverNotification(
+        id: 5,
+        title: 'Document approved',
+        body: 'Your face photo was approved.',
+        type: 'document',
+        isRead: false,
+        createdAt: DateTime(2026, 12, 3, 9),
+      ),
+    ]);
+
+    expect(
+      tester
+          .widget<AppIllustrationPicture>(find.byType(AppIllustrationPicture))
+          .illustration,
+      AppIllustration.announcement,
+    );
+  });
+
   testWidgets('groups notifications into today and earlier', (tester) async {
     await show(tester, [
       DriverNotification(

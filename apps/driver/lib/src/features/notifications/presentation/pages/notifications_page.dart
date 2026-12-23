@@ -321,6 +321,8 @@ class const _NotificationRow({
     final textStyles = context.textStyles;
     final unread = !notification.isRead;
     final interactive = unread || hasDestination;
+    final isAnnouncement = notification.type == 'announcement';
+    final isHighlighted = unread && !isAnnouncement;
     return Semantics(
       button: interactive,
       label: unread ? 'Unread' : null,
@@ -339,8 +341,14 @@ class const _NotificationRow({
               children: [
                 AppIconTile(
                   _notificationIcon(notification.type),
-                  color: unread ? colorScheme.onPrimary : null,
-                  backgroundColor: unread ? colorScheme.primary : null,
+                  color: isHighlighted ? colorScheme.onPrimary : null,
+                  backgroundColor: isHighlighted ? colorScheme.primary : null,
+                  picture: isAnnouncement
+                      ? const AppIllustrationPicture(
+                          AppIllustration.announcement,
+                          height: 36,
+                        )
+                      : null,
                 ),
                 const SizedBox(width: AppSpacing.lg),
                 Expanded(

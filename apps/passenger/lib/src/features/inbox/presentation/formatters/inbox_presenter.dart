@@ -33,6 +33,9 @@ final class InboxPresenter(
   }
 
   AppIllustration? illustrationOf(InboxNotification notification) {
+    if (notification.type == 'announcement') {
+      return AppIllustration.announcement;
+    }
     if (notification.type != 'ride') return null;
     return switch (notification.title.trim().toLowerCase()) {
       'no drivers nearby' ||

@@ -3,6 +3,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 
 enum AppIllustration {
+  announcement('announcement'),
   caughtUp('caught_up'),
   driverNoResponse('driver_no_response'),
   driverNotFound('driver_not_found'),
