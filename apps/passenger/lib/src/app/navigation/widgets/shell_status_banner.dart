@@ -8,6 +8,7 @@ class ShellStatusBanner extends StatelessWidget {
     required this.title,
     required this.subtitle,
     required this.icon,
+    this.picture,
     required this.badgeColor,
     required this.iconColor,
     this.statusDotColor,
@@ -25,6 +26,7 @@ class ShellStatusBanner extends StatelessWidget {
   final String title;
   final String subtitle;
   final IconData icon;
+  final Widget? picture;
   final Color badgeColor;
   final Color iconColor;
   final Color? statusDotColor;
@@ -64,6 +66,7 @@ class ShellStatusBanner extends StatelessWidget {
                 color: badgeColor,
                 iconColor: iconColor,
                 icon: icon,
+                picture: picture,
                 showSpinner: showSpinner,
               ),
               const SizedBox(width: AppSpacing.md),
@@ -141,12 +144,14 @@ class _ShellBannerBadge extends StatelessWidget {
     required this.color,
     required this.iconColor,
     required this.icon,
+    required this.picture,
     required this.showSpinner,
   });
 
   final Color color;
   final Color iconColor;
   final IconData icon;
+  final Widget? picture;
   final bool showSpinner;
 
   @override
@@ -169,7 +174,7 @@ class _ShellBannerBadge extends StatelessWidget {
                 color: colors.onSurface,
               ),
             )
-          : AppIcon(icon, color: iconColor, size: 20),
+          : picture ?? AppIcon(icon, color: iconColor, size: 20),
     );
   }
 }

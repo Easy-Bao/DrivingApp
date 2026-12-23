@@ -30,6 +30,7 @@ const _ride = RideSnapshot(
   dropoffName: 'Destination',
   driverId: 'driver-1',
   driverName: 'Alex Driver',
+  vehicleType: 'Bao Bao',
   fareAmount: 18500,
 );
 
@@ -135,6 +136,7 @@ void main() {
   ) async {
     await open(tester);
     expect(find.text('Ride completed'), findsOneWidget);
+    expect(find.byType(AppVehiclePicture), findsOneWidget);
     final routeTimeline = tester.widget<CompactRouteTimeline>(
       find.byType(CompactRouteTimeline),
     );

@@ -38,6 +38,7 @@ export 'package:design_system/src/widgets/feedback/snack_bar.dart';
 export 'package:design_system/src/widgets/feedback/step_progress.dart';
 export 'package:design_system/src/widgets/iconography/app_icon.dart';
 export 'package:design_system/src/widgets/iconography/icon_tile.dart';
+export 'package:design_system/src/widgets/iconography/vehicle_picture.dart';
 export 'package:design_system/src/widgets/inputs/select_field.dart';
 export 'package:design_system/src/widgets/inputs/verification_code_field.dart';
 export 'package:design_system/src/widgets/layout/auth_layout.dart';

@@ -128,6 +128,9 @@ class _TripCompletionPageState extends State<TripCompletionPage> {
         final ride = state.ride ?? widget.ride;
         final colors = context.colorScheme;
         final review = state.submittedReview;
+        final picture = widget.returnToReceipt
+            ? null
+            : AppVehiclePicture.of(ride.vehicleType, width: 54);
         final canRate =
             ride.status == 'completed' && ride.driverId?.isNotEmpty == true;
         final reviewReady =
@@ -193,23 +196,26 @@ class _TripCompletionPageState extends State<TripCompletionPage> {
                                 width: 72,
                                 height: 72,
                                 decoration: BoxDecoration(
-                                  color: widget.returnToReceipt
+                                  color:
+                                      widget.returnToReceipt || picture != null
                                       ? colors.surfaceContainerHighest
                                       : context.semanticColors.successContainer,
                                   shape: BoxShape.circle,
                                 ),
                                 alignment: Alignment.center,
-                                child: AppIcon(
-                                  widget.returnToReceipt
-                                      ? AppIcons.star
-                                      : AppIcons.check,
-                                  size: 32,
-                                  color: widget.returnToReceipt
-                                      ? context.semanticColors.rating
-                                      : context
-                                            .semanticColors
-                                            .onSuccessContainer,
-                                ),
+                                child:
+                                    picture ??
+                                    AppIcon(
+                                      widget.returnToReceipt
+                                          ? AppIcons.star
+                                          : AppIcons.check,
+                                      size: 32,
+                                      color: widget.returnToReceipt
+                                          ? context.semanticColors.rating
+                                          : context
+                                                .semanticColors
+                                                .onSuccessContainer,
+                                    ),
                               ),
                             ),
                           ),

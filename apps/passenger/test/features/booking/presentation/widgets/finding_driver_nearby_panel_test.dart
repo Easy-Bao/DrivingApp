@@ -372,4 +372,22 @@ void main() {
       isNot(contains(AppIcons.checkCircle)),
     );
   });
+
+  testWidgets('shows the vehicle of each driver in place of a check', (
+    tester,
+  ) async {
+    final other = _driver.copyWith(id: '2', vehicleType: 'Bao Bao');
+    final unknown = _driver.copyWith(id: '3', vehicleType: '');
+    await _pump(
+      tester,
+      isChoosingDriver: true,
+      availability: NearbyDriversState(
+        drivers: [_driver, other, unknown],
+        hasLoaded: true,
+      ),
+    );
+    expect(find.byType(AppVehiclePicture), findsNWidgets(2));
+    expect(find.byIcon(AppIcons.circleEmpty), findsOneWidget);
+    expect(find.byIcon(AppIcons.checkCircle), findsNothing);
+  });
 }

@@ -876,6 +876,7 @@ class _FindingDriverPageContentState() extends State<FindingDriverPageContent> {
       ),
       BookingDriverMatched(:final matchResult) => _DriverMatchedTransitionSheet(
         driverName: matchResult.driverName,
+        vehicleType: matchResult.vehicleType,
       ),
       BookingRideRecovered() => const _DriverMatchedTransitionSheet(),
       BookingCanceled() => const SizedBox.shrink(),
@@ -1007,13 +1008,15 @@ class _FindingDriverPageContentState() extends State<FindingDriverPageContent> {
   }
 }
 
-class const _DriverMatchedTransitionSheet({this.driverName})
+class const _DriverMatchedTransitionSheet({this.driverName, this.vehicleType})
     extends StatelessWidget {
   final String? driverName;
+  final String? vehicleType;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colorScheme;
+    final picture = AppVehiclePicture.of(vehicleType);
     final semanticColors = context.semanticColors;
     final resolvedDriver = driverName?.trim() ?? '';
     final subtitle = resolvedDriver.isNotEmpty
@@ -1040,15 +1043,19 @@ class const _DriverMatchedTransitionSheet({this.driverName})
                   width: 44,
                   height: 44,
                   decoration: BoxDecoration(
-                    color: semanticColors.successContainer,
+                    color: picture == null
+                        ? semanticColors.successContainer
+                        : colors.surfaceContainerHighest,
                     shape: BoxShape.circle,
                   ),
                   alignment: Alignment.center,
-                  child: AppIcon(
-                    AppIcons.check,
-                    size: 22,
-                    color: semanticColors.onSuccessContainer,
-                  ),
+                  child:
+                      picture ??
+                      AppIcon(
+                        AppIcons.check,
+                        size: 22,
+                        color: semanticColors.onSuccessContainer,
+                      ),
                 ),
               ),
             ),
