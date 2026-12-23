@@ -27,6 +27,18 @@ String formatPlateNumber(String value) {
   return [letters, digits].where((part) => part.isNotEmpty).join(' ');
 }
 
+final _plateInText = RegExp(
+  r'(?<![A-Z0-9])(?:[A-Z]{3}[ .·-]*[0-9]{3}|[A-Z]{4}[ .·-]*[0-9]{4})(?![A-Z0-9])',
+);
+
+String? findPlateNumber(Iterable<String> lines) {
+  final text = lines.map((line) => line.toUpperCase().trim()).join('\n');
+  final match =
+      _plateInText.firstMatch(text) ??
+      _plateInText.firstMatch(text.replaceAll('\n', ' '));
+  return match == null ? null : formatPlateNumber(match[0]!);
+}
+
 class const PlateNumberInputFormatter() extends TextInputFormatter {
   @override
   TextEditingValue formatEditUpdate(

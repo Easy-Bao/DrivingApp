@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:design_system/design_system.dart';
 import 'package:driver/src/core/vehicle/plate_number.dart';
+import 'package:driver/src/core/vehicle/plate_scan_button.dart';
 import 'package:driver/src/features/auth/auth_routes.dart';
 import 'package:driver/src/features/auth/domain/entities/google_sign_in_outcome.dart';
 import 'package:driver/src/features/auth/domain/validators/phone_number_validator.dart';
@@ -99,6 +100,14 @@ class _SignUpFormState extends State<_SignUpForm> {
       node.dispose();
     }
     super.dispose();
+  }
+
+  void _usePlate(String plate) {
+    _controllers[_Field.plateNumber]!.text = plate;
+    setState(() {
+      _errors[_Field.plateNumber] = null;
+      _submissionError = null;
+    });
   }
 
   void _scrollToTop() {
@@ -409,6 +418,9 @@ class _SignUpFormState extends State<_SignUpForm> {
       capitalization: TextCapitalization.characters,
       inputFormatters: const [PlateNumberInputFormatter()],
       useTabular: true,
+      suffix: PlateScanButton.isSupported
+          ? PlateScanButton(enabled: enabled, onPlateFound: _usePlate)
+          : null,
     ),
   ];
 
