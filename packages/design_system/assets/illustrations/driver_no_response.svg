@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180" width="180" height="180" fill="none">
+  <defs>
+    <!-- Soft ground shadow -->
+    <radialGradient id="shadowGrad" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#0B0C0F" stop-opacity="0.22"/>
+      <stop offset="62%" stop-color="#0B0C0F" stop-opacity="0.1"/>
+      <stop offset="100%" stop-color="#0B0C0F" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Matte charcoal phone / booking card frame (matching vehicle set) -->
+    <linearGradient id="cardFrame" x1="40" y1="28" x2="128" y2="146" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#4A4E56"/>
+      <stop offset="50%" stop-color="#2E3137"/>
+      <stop offset="100%" stop-color="#1B1D21"/>
+    </linearGradient>
+
+    <!-- Soft light screen face inside booking card -->
+    <linearGradient id="screenFace" x1="48" y1="40" x2="120" y2="132" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#E4E8EE"/>
+    </linearGradient>
+
+    <!-- Coral-red notification accent bar -->
+    <linearGradient id="coralAccent" x1="56" y1="54" x2="108" y2="86" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F24B3B"/>
+      <stop offset="100%" stop-color="#C92E20"/>
+    </linearGradient>
+
+    <!-- Amber-orange timeout clock badge -->
+    <linearGradient id="timeBadge" x1="116" y1="24" x2="162" y2="70" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFA940"/>
+      <stop offset="100%" stop-color="#E67700"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Soft ground contact shadow -->
+  <ellipse cx="86" cy="148" rx="50" ry="9" fill="url(#shadowGrad)"/>
+
+  <!-- === CENTERED BOOKING REQUEST CARD / PHONE (Matte charcoal + soft light screen) === -->
+
+  <!-- Card body -->
+  <rect x="42" y="34" width="84" height="110" rx="18" fill="url(#cardFrame)"/>
+  <!-- Subtle left edge highlight for 3D feel -->
+  <path d="M44 52 C44 43 51 36 60 36 L66 36 C56 36 48 43 48 53 L48 126 C48 135 55 142 64 142 L60 142 C51 142 44 135 44 126 Z" fill="#FFFFFF" opacity="0.1"/>
+
+  <!-- Screen inner face -->
+  <rect x="50" y="44" width="68" height="90" rx="11" fill="url(#screenFace)"/>
+
+  <!-- Tiny top speaker pill -->
+  <rect x="74" y="38.2" width="20" height="2.8" rx="1.4" fill="#636770"/>
+
+  <!-- Soft coral-red driver booking avatar card inside screen -->
+  <rect x="58" y="54" width="52" height="36" rx="8" fill="url(#coralAccent)"/>
+  <!-- Minimalist driver silhouette waiting inside booking request -->
+  <circle cx="84" cy="67" r="6.5" fill="#FFFFFF"/>
+  <path d="M71.5 83.5 C73.2 77.5 77.8 75 84 75 C90.2 75 94.8 77.5 96.5 83.5" fill="#FFFFFF"/>
+
+  <!-- Subtle muted request skeleton bars below avatar -->
+  <rect x="59" y="99" width="48" height="6" rx="3" fill="#B5BDC7"/>
+  <rect x="59" y="110" width="34" height="5" rx="2.5" fill="#CBD2DC"/>
+
+  <!-- Small subtle ellipsis / unanswered indicator pills -->
+  <circle cx="71" cy="124" r="2.6" fill="#9AA3AF"/>
+  <circle cx="84" cy="124" r="2.6" fill="#9AA3AF"/>
+  <circle cx="97" cy="124" r="2.6" fill="#F04636"/>
+
+  <!-- Crisp amber-orange timeout clock badge overlapping top-right -->
+  <circle cx="132" cy="48" r="26" fill="#FFFFFF"/>
+  <circle cx="132" cy="48" r="22" fill="url(#timeBadge)"/>
+  <!-- Inner white clock ring & hands -->
+  <circle cx="132" cy="48" r="12.5" stroke="#FFFFFF" stroke-width="3.2"/>
+  <path d="M132 40.5 V48.2 L137.5 52" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

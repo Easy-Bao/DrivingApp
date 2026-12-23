@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 enum AppIllustration {
   caughtUp('caught_up'),
+  driverNoResponse('driver_no_response'),
   driverNotFound('driver_not_found'),
   mapRoute('map_route'),
   messages('messages'),

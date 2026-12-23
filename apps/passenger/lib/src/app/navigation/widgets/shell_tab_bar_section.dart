@@ -362,7 +362,7 @@ class ShellTabBarSection extends StatelessWidget {
           subtitle = destination == null
               ? 'No driver accepted your request in time.'
               : 'No driver responded for $destination.';
-          illustration = null;
+          illustration = AppIllustration.driverNoResponse;
           tone = ActiveBookingBannerTone.warning;
         } else {
           title = 'Driver declined';
@@ -374,7 +374,7 @@ class ShellTabBarSection extends StatelessWidget {
           title: title,
           subtitle: subtitle,
           tone: tone,
-          icon: state.isRequestExpired ? AppIcons.timer : AppIcons.alertCircle,
+          icon: AppIcons.alertCircle,
           illustration: illustration,
           announceLiveRegion: true,
           actionLabel: retrySearch != null ? 'Retry' : null,

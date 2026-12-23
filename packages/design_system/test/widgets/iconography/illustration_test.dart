@@ -44,7 +44,7 @@ void main() {
         color.toARGB32().toRadixString(16).substring(2).toUpperCase(),
       'FFF',
     };
-    const suppliedArtwork = {'driver_not_found.svg'};
+    const suppliedArtwork = {'driver_no_response.svg', 'driver_not_found.svg'};
     final hexColor = RegExp('#([0-9A-Fa-f]{3,6})');
     for (final file in Directory('assets/illustrations').listSync()) {
       if (suppliedArtwork.contains(file.uri.pathSegments.last)) continue;
