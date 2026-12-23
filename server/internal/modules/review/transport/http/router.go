@@ -28,6 +28,7 @@ func (router *Router) RegisterRoutes(mux chi.Router) {
 	withAuthenticatedPolicy := router.routeSecurity.AuthenticatedRouter(mux, authenticate)
 
 	withAuthenticatedPolicy(middleware.RouteRead).Get(api.V1Prefix+"/drivers/{id}/reviews", router.handler.DriverReviews)
+	withAuthenticatedPolicy(middleware.RouteRead, passengerOnly).Get(api.V1Prefix+"/drivers/{id}/summary", router.handler.DriverSummary)
 	withAuthenticatedPolicy(middleware.RouteRead, passengerOnly).Get(
 		api.V1Prefix+"/rides/{id}/my-review",
 		router.handler.PassengerDriverReviewForRide,

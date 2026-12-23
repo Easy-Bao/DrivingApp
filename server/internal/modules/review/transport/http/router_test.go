@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	application "github.com/Easy-Bao/DrivingApp/server/internal/modules/review/app"
 	"github.com/Easy-Bao/DrivingApp/server/internal/modules/review/domain"
@@ -42,6 +43,16 @@ func (reviewRepositoryStub) DriverReviews(context.Context, int, domain.ReviewQue
 		PassengerName: "Ada Passenger", Rating: 5,
 		Comment: "Great trip", CreatedAt: "2026-10-12T14:00:00Z",
 	}}, nil
+}
+
+func (reviewRepositoryStub) DriverSummary(_ context.Context, driverID int) (domain.DriverSummary, error) {
+	if driverID != 9 {
+		return domain.DriverSummary{}, domain.ErrDriverNotFound
+	}
+	return domain.DriverSummary{
+		DriverID: 9, IsVerified: true, AverageRating: 4.5, RatingCount: 2, CompletedRides: 7,
+		DrivingSince: time.Date(2026, time.March, 4, 22, 30, 0, 0, time.UTC),
+	}, nil
 }
 
 func (reviewRepositoryStub) CreateReview(_ context.Context, review domain.Review) (domain.Review, error) {
@@ -213,5 +224,47 @@ func TestDriverCannotSubmitPassengerReview(t *testing.T) {
 	mux.ServeHTTP(response, request)
 	if response.Code != http.StatusForbidden {
 		t.Fatalf("wrong-role status = %d, want %d", response.Code, http.StatusForbidden)
+	}
+}
+
+func TestDriverSummaryIsPublicToPassengersOnly(t *testing.T) {
+	verifier := security.NewTokenManager("review-route-test-secret")
+	mux := chi.NewRouter()
+	reviewhttp.NewRouter(reviewhttp.Dependencies{
+		Service:  application.NewService(reviewRepositoryStub{}),
+		Verifier: verifier,
+	}).RegisterRoutes(mux)
+	get := func(path, role string) *httptest.ResponseRecorder {
+		t.Helper()
+		request := httptest.NewRequest(http.MethodGet, api.V1Prefix+path, nil)
+		if role != "" {
+			token, err := verifier.IssueWithRole("4", role)
+			if err != nil {
+				t.Fatalf("issue token: %v", err)
+			}
+			request.Header.Set("Authorization", "Bearer "+token)
+		}
+		response := httptest.NewRecorder()
+		mux.ServeHTTP(response, request)
+		return response
+	}
+
+	response := get("/drivers/9/summary", security.RolePassenger)
+	want := `{"driver_id":9,"is_verified":true,"average_rating":4.5,"rating_count":2,"completed_rides":7,"driving_since":"2026-03-04"}`
+	if response.Code != http.StatusOK || strings.TrimSpace(response.Body.String()) != want {
+		t.Fatalf("summary = %d %s, want %s", response.Code, response.Body.String(), want)
+	}
+	for _, test := range []struct {
+		path, role string
+		status     int
+	}{
+		{"/drivers/8/summary", security.RolePassenger, http.StatusNotFound},
+		{"/drivers/x/summary", security.RolePassenger, http.StatusBadRequest},
+		{"/drivers/9/summary", security.RoleDriver, http.StatusForbidden},
+		{"/drivers/9/summary", "", http.StatusUnauthorized},
+	} {
+		if got := get(test.path, test.role).Code; got != test.status {
+			t.Errorf("%s as %q = %d, want %d", test.path, test.role, got, test.status)
+		}
 	}
 }

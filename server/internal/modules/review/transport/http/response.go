@@ -65,6 +65,30 @@ func NewPassengerReviewResponse(review domain.PassengerReview) PassengerReviewRe
 	}
 }
 
+type DriverSummaryResponse struct {
+	DriverID       int     `json:"driver_id"`
+	IsVerified     bool    `json:"is_verified"`
+	AverageRating  float64 `json:"average_rating"`
+	RatingCount    int     `json:"rating_count"`
+	CompletedRides int     `json:"completed_rides"`
+	DrivingSince   string  `json:"driving_since,omitempty"`
+}
+
+func NewDriverSummaryResponse(summary domain.DriverSummary) DriverSummaryResponse {
+	drivingSince := ""
+	if !summary.DrivingSince.IsZero() {
+		drivingSince = summary.DrivingSince.UTC().Format(time.DateOnly)
+	}
+	return DriverSummaryResponse{
+		DriverID:       summary.DriverID,
+		IsVerified:     summary.IsVerified,
+		AverageRating:  summary.AverageRating,
+		RatingCount:    summary.RatingCount,
+		CompletedRides: summary.CompletedRides,
+		DrivingSince:   drivingSince,
+	}
+}
+
 type PublicReviewResponse struct {
 	ID            int     `json:"id"`
 	DriverID      int     `json:"driver_id"`

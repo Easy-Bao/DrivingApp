@@ -14,6 +14,7 @@ var (
 	ErrInvalidRating    = errors.New("rating must be between 1 and 5")
 	ErrInvalidComment   = errors.New("review comment exceeds maximum length")
 	ErrReviewNotFound   = errors.New("passenger review not found")
+	ErrDriverNotFound   = errors.New("driver not found")
 )
 
 type Review struct {
@@ -26,6 +27,15 @@ type Review struct {
 	Comment          string
 	CreatedAt        string
 	AlreadySubmitted bool
+}
+
+type DriverSummary struct {
+	DriverID       int
+	IsVerified     bool
+	AverageRating  float64
+	RatingCount    int
+	CompletedRides int
+	DrivingSince   time.Time
 }
 
 type PassengerReview struct {

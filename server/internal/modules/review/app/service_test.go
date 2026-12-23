@@ -32,6 +32,10 @@ func (repository *reviewRepositoryStub) DriverReviewForRide(
 	return repository.review, nil
 }
 
+func (repository *reviewRepositoryStub) DriverSummary(context.Context, int) (domain.DriverSummary, error) {
+	return domain.DriverSummary{}, nil
+}
+
 func (repository *reviewRepositoryStub) DriverReviews(
 	context.Context,
 	int,
