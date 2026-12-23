@@ -5,12 +5,14 @@ import 'package:passenger/src/app/navigation/widgets/shell_status_banner.dart';
 class const ActiveRideBanner({
   required this.statusText,
   required this.driverName,
+  required this.vehicleType,
   required this.vehicleInfo,
   required this.onResume,
   super.key,
 }) extends StatelessWidget {
   final String statusText;
   final String driverName;
+  final String vehicleType;
   final String vehicleInfo;
   final VoidCallback onResume;
 
@@ -24,6 +26,7 @@ class const ActiveRideBanner({
       title: statusText,
       subtitle: '$driverName$vehicleSummary',
       icon: AppIcons.tuktuk,
+      picture: AppVehiclePicture.of(vehicleType, width: 32),
       badgeColor: colors.surfaceContainerHighest,
       iconColor: colors.onSurface,
       statusDotColor: context.semanticColors.success,

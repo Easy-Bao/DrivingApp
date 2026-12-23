@@ -10,6 +10,7 @@ class const ActiveBookingBanner({
   required this.tone,
   this.isLoading = false,
   this.icon = AppIcons.clock,
+  this.vehicleType,
   this.actionLabel,
   this.onAction,
   this.onDismiss,
@@ -21,6 +22,7 @@ class const ActiveBookingBanner({
   final ActiveBookingBannerTone tone;
   final bool isLoading;
   final IconData icon;
+  final String? vehicleType;
   final String? actionLabel;
   final VoidCallback? onAction;
   final VoidCallback? onDismiss;
@@ -59,6 +61,7 @@ class const ActiveBookingBanner({
       title: title,
       subtitle: subtitle,
       icon: icon,
+      picture: AppVehiclePicture.of(vehicleType, width: 32),
       badgeColor: badgeColor,
       iconColor: iconColor,
       statusDotColor: indicatorColor,

@@ -82,6 +82,7 @@ void main() {
       expect(find.text('Grand Terrace Homes'), findsOneWidget);
       expect(find.text('Aikido of Mountain View'), findsNothing);
       expect(find.text('Vista Slope'), findsNothing);
+      expect(find.byType(AppVehiclePicture), findsNothing);
       expect(find.text('₱107.36'), findsOneWidget);
 
       await tester.tap(
@@ -91,6 +92,8 @@ void main() {
 
       expect(find.text('Grand Terrace Homes'), findsNothing);
       expect(find.text('Aikido of Mountain View'), findsOneWidget);
+      expect(find.byType(AppVehiclePicture), findsWidgets);
+      expect(find.byIcon(AppIcons.check), findsNothing);
     },
   );
 
@@ -335,7 +338,7 @@ RideHistory _ride({
     driverId: 'driver-1',
     driverName: 'Driver',
     vehiclePlate: 'ABC-123',
-    vehicleType: 'Solo',
+    vehicleType: 'Tricycle',
   );
 }
 

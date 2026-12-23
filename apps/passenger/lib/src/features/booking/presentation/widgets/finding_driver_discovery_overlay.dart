@@ -117,17 +117,6 @@ class const _NearbyDriverSelectionChip({
   final bool isSelected;
   final VoidCallback onTap;
 
-  IconData get _vehicleIcon {
-    final vehicleType = driver.vehicleType.toLowerCase();
-    if (vehicleType.contains('tricycle') || vehicleType.contains('tuk')) {
-      return AppIcons.tuktuk;
-    }
-    if (vehicleType.contains('suv') || vehicleType.contains('sedan')) {
-      return AppIcons.carFront;
-    }
-    return AppIcons.car;
-  }
-
   @override
   Widget build(BuildContext context) {
     final scheme = context.colorScheme;
@@ -166,7 +155,20 @@ class const _NearbyDriverSelectionChip({
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  AppIcon(_vehicleIcon, size: 20, color: foregroundColor),
+                  if (AppVehiclePicture.of(driver.vehicleType, width: 30)
+                      case final picture?)
+                    DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: scheme.surfaceContainerLowest,
+                        borderRadius: BorderRadius.circular(AppRadius.sm),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.all(3),
+                        child: picture,
+                      ),
+                    )
+                  else
+                    AppIcon(AppIcons.car, size: 20, color: foregroundColor),
                   const SizedBox(width: AppSpacing.sm),
                   Column(
                     mainAxisSize: MainAxisSize.min,

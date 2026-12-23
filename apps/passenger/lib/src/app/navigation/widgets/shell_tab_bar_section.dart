@@ -169,6 +169,7 @@ class ShellTabBarSection extends StatelessWidget {
       driverName: trackState.activeDriverName.isNotEmpty
           ? trackState.activeDriverName
           : 'Driver',
+      vehicleType: trackState.activeVehicleType,
       vehicleInfo: [
         trackState.activeVehicleType,
         trackState.activeVehiclePlate,
@@ -191,6 +192,7 @@ class ShellTabBarSection extends StatelessWidget {
           subtitle: '${matchResult.driverName} is on the way.',
           tone: ActiveBookingBannerTone.matched,
           icon: AppIcons.car,
+          vehicleType: matchResult.vehicleType,
           announceLiveRegion: true,
           actionLabel: 'Resume trip',
           onAction: () => unawaited(onResumeMatchedRide(rideId)),

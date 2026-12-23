@@ -11,11 +11,13 @@ class const AppIconTile(
   this.size = 44,
   this.color,
   this.backgroundColor,
+  this.picture,
 }) extends StatelessWidget {
   final IconData icon;
   final double size;
   final Color? color;
   final Color? backgroundColor;
+  final Widget? picture;
 
   @override
   Widget build(BuildContext context) {
@@ -31,11 +33,9 @@ class const AppIconTile(
             ),
           ),
           child: Center(
-            child: AppIcon(
-              icon,
-              size: size / 2,
-              color: color ?? colors.onSurface,
-            ),
+            child:
+                picture ??
+                AppIcon(icon, size: size / 2, color: color ?? colors.onSurface),
           ),
         ),
       ),

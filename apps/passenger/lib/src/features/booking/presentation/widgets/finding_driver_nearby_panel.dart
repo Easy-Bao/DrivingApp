@@ -417,6 +417,9 @@ class const _DriverRow({
     final resolvedDriver = driver;
     final resolvedOffer = offer;
     final selectCallback = onSelectDriver;
+    final picture =
+        AppVehiclePicture.of(resolvedOffer?.vehicleType, width: 44) ??
+        AppVehiclePicture.of(resolvedDriver?.vehicleType, width: 44);
     final rating = resolvedOffer?.driverRating ?? resolvedDriver?.rating;
     final canSelect = selectCallback != null && resolvedDriver != null;
     final driverDisplayName =
@@ -478,7 +481,10 @@ class const _DriverRow({
                 ],
               ),
             ),
-            if (canSelect) ...[
+            if (picture != null) ...[
+              const SizedBox(width: AppSpacing.sm),
+              picture,
+            ] else if (canSelect) ...[
               const SizedBox(width: AppSpacing.sm),
               ExcludeSemantics(
                 child: AppIcon(
@@ -558,7 +564,12 @@ class const _DriverRow({
       label: 'Select ${resolvedDriver.displayName}',
       child: Material(
         color: isSelected ? colors.surfaceContainerHighest : Colors.transparent,
-        borderRadius: radius,
+        shape: RoundedRectangleBorder(
+          borderRadius: radius,
+          side: isSelected
+              ? BorderSide(color: colors.primary, width: 1.5)
+              : BorderSide.none,
+        ),
         child: InkWell(
           onTap: isBusy ? null : () => selectCallback(resolvedDriver),
           borderRadius: radius,

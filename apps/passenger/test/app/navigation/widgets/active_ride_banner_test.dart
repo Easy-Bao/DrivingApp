@@ -14,7 +14,8 @@ void main() {
           body: ActiveRideBanner(
             statusText: 'Driver arrived',
             driverName: 'Alex',
-            vehicleInfo: 'Sedan • ABC-123',
+            vehicleType: 'Tricycle',
+            vehicleInfo: 'Tricycle • ABC 123',
             onResume: () => resumeCount++,
           ),
         ),
@@ -22,7 +23,8 @@ void main() {
     );
 
     expect(find.text('Driver arrived'), findsOneWidget);
-    expect(find.text('Alex • Sedan • ABC-123'), findsOneWidget);
+    expect(find.text('Alex • Tricycle • ABC 123'), findsOneWidget);
+    expect(find.byType(AppVehiclePicture), findsOneWidget);
     expect(find.text('Resume trip'), findsOneWidget);
 
     await tester.tap(find.text('Resume trip'));
