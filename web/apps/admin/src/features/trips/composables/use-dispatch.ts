@@ -1,10 +1,10 @@
-import { computed } from 'vue'
+import { computed, type Ref } from 'vue'
 import { fetchBidSessions, type BidSessionView } from '@/features/trips/data/trips-api'
 import { toBidSession } from '@/features/trips/domain/trip-records'
 import { TRIPS_REFRESH_MS, useTripList } from '@/features/trips/composables/use-trips'
 import type { BidSession, BidSessionStatus } from '@/features/trips/types'
 import { useDrivers } from '@/features/users'
-import { useSharedLiveResource, type BadgeTone } from '@/shared'
+import { pagedListState, usePagedList, type BadgeTone } from '@/shared'
 
 export function bidSessionStatusTone(status: BidSessionStatus): BadgeTone {
   switch (status) {
@@ -20,28 +20,28 @@ export function bidSessionStatusTone(status: BidSessionStatus): BadgeTone {
   }
 }
 
-function useBidSessionList(view: BidSessionView) {
-  const resource = useSharedLiveResource(`bid-sessions:${view}`, () => fetchBidSessions(view), {
+export interface BidSessionListOptions {
+  search?: Ref<string>
+}
+
+function useBidSessionList(view: BidSessionView, options: BidSessionListOptions = {}) {
+  const list = usePagedList((request) => fetchBidSessions(view, request), {
+    sharedKey: `bid-sessions:${view}`,
+    idOf: (session) => session.id,
+    search: options.search,
     intervalMs: TRIPS_REFRESH_MS,
     fallbackError: 'Unable to load bidding sessions. Check your connection and try again.',
   })
+  const updatedAt = list.firstPage.updatedAt
   const sessions = computed<BidSession[]>(() => {
-    const now = resource.updatedAt.value?.getTime() ?? Date.now()
-    return (resource.data.value?.items ?? []).map((item) => toBidSession(item, now))
+    const now = updatedAt.value?.getTime() ?? Date.now()
+    return list.items.value.map((item) => toBidSession(item, now))
   })
-  return {
-    sessions,
-    hasMore: computed(() => resource.data.value?.has_more ?? false),
-    loaded: computed(() => resource.data.value !== null),
-    loading: resource.loading,
-    error: resource.error,
-    updatedAt: resource.updatedAt,
-    refresh: resource.refresh,
-  }
+  return { sessions, ...pagedListState(list), updatedAt }
 }
 
-export function useBiddingSessions() {
-  const list = useBidSessionList('all')
+export function useBiddingSessions(options: BidSessionListOptions = {}) {
+  const list = useBidSessionList('all', options)
   const { sessions } = list
 
   const openSessionCount = computed(

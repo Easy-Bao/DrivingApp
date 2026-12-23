@@ -110,12 +110,27 @@ SELECT
 FROM bid_sessions AS session
 JOIN users AS passenger ON passenger.id = session.passenger_id
 LEFT JOIN users AS target ON target.id = session.target_driver_id
-WHERE sqlc.arg(view)::text = 'all'
-   OR (
-       sqlc.arg(view)::text = 'open'
-       AND session.status = 'open'
-       AND session.expires_at > sqlc.arg(now)::timestamptz
-   )
+WHERE (
+      sqlc.arg(view)::text = 'all'
+      OR (
+          sqlc.arg(view)::text = 'open'
+          AND session.status = 'open'
+          AND session.expires_at > sqlc.arg(now)::timestamptz
+      )
+  )
+  AND (
+      sqlc.narg(cursor_at)::timestamptz IS NULL
+      OR (session.created_at, session.id) < (sqlc.narg(cursor_at)::timestamptz, sqlc.narg(cursor_id)::bigint)
+  )
+  AND (
+      sqlc.arg(search)::text = ''
+      OR session.booking_reference ILIKE sqlc.arg(search)::text
+      OR COALESCE(passenger.name, '') ILIKE sqlc.arg(search)::text
+      OR passenger.phone ILIKE sqlc.arg(search)::text
+      OR session.pickup_name ILIKE sqlc.arg(search)::text
+      OR session.dropoff_name ILIKE sqlc.arg(search)::text
+      OR session.id = sqlc.arg(search_id)::bigint
+  )
 ORDER BY session.created_at DESC, session.id DESC
 LIMIT sqlc.arg(row_limit)::int;
 

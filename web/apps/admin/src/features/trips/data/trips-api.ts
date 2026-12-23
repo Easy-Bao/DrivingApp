@@ -91,12 +91,6 @@ export interface BidSessionPayload {
   offers: BidOfferPayload[]
 }
 
-export interface ListPayload<T> {
-  view: string
-  items: T[]
-  has_more: boolean
-}
-
 export type TripView = 'all' | 'active' | 'cancelled' | 'pending_review'
 export type BidSessionView = 'all' | 'open'
 
@@ -113,6 +107,11 @@ export function fetchTrip(rideId: number): Promise<TripDetailPayload> {
   return httpClient<TripDetailPayload>(`/v1/admin/trips/${rideId}`)
 }
 
-export function fetchBidSessions(view: BidSessionView): Promise<ListPayload<BidSessionPayload>> {
-  return httpClient<ListPayload<BidSessionPayload>>(`/v1/admin/bid-sessions?view=${view}`)
+export function fetchBidSessions(
+  view: BidSessionView,
+  request: ListPageRequest = {},
+): Promise<ListPagePayload<BidSessionPayload>> {
+  return httpClient<ListPagePayload<BidSessionPayload>>(
+    withListQuery('/v1/admin/bid-sessions', request, { view }),
+  )
 }

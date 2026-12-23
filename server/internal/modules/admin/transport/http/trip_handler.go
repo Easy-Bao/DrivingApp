@@ -238,45 +238,51 @@ func (handler *Handler) BidSessions(w http.ResponseWriter, r *http.Request) {
 		response.Error(w, http.StatusBadRequest, "view must be all or open")
 		return
 	}
-	sessions, hasMore, err := handler.trips.BidSessions(r.Context(), view)
+	query, ok := listQueryFromRequest(w, r)
+	if !ok {
+		return
+	}
+	page, err := handler.trips.BidSessions(r.Context(), view, query)
 	if err != nil {
 		response.Error(w, http.StatusInternalServerError, "Bidding is temporarily unavailable.")
 		return
 	}
-	items := make([]bidSessionResponse, 0, len(sessions))
-	for _, session := range sessions {
-		offers := make([]bidOfferResponse, 0, len(session.Offers))
-		for _, offer := range session.Offers {
-			offers = append(offers, bidOfferResponse{
-				ID:          offer.ID,
-				DriverID:    offer.DriverID,
-				DriverName:  offer.DriverName,
-				PlateNumber: offer.PlateNumber,
-				VehicleType: offer.VehicleType,
-				FareAmount:  offer.Fare,
-				Status:      offer.Status,
-				CreatedAt:   offer.CreatedAt.UTC().Format(time.RFC3339),
-			})
-		}
-		items = append(items, bidSessionResponse{
-			ID:               session.ID,
-			Reference:        session.Reference,
-			Status:           session.Status,
-			RideType:         session.RideType,
-			Pickup:           session.Pickup,
-			Dropoff:          session.Dropoff,
-			Note:             session.Note,
-			DistanceKm:       session.DistanceKm,
-			DurationMinutes:  session.DurationMinutes,
-			OfferedFare:      session.OfferedFare,
-			FareDiscount:     session.FareDiscount,
-			ExpiresAt:        session.ExpiresAt.UTC().Format(time.RFC3339),
-			CreatedAt:        session.CreatedAt.UTC().Format(time.RFC3339),
-			Passenger:        *newParty(&session.Passenger),
-			TargetDriver:     newParty(session.TargetDriver),
-			AcceptedDriverID: session.AcceptedDriverID,
-			Offers:           offers,
+	body := listPageBody(page, newBidSessionResponse)
+	body["view"] = view
+	response.JSON(w, http.StatusOK, body)
+}
+
+func newBidSessionResponse(session domain.BidSession) bidSessionResponse {
+	offers := make([]bidOfferResponse, 0, len(session.Offers))
+	for _, offer := range session.Offers {
+		offers = append(offers, bidOfferResponse{
+			ID:          offer.ID,
+			DriverID:    offer.DriverID,
+			DriverName:  offer.DriverName,
+			PlateNumber: offer.PlateNumber,
+			VehicleType: offer.VehicleType,
+			FareAmount:  offer.Fare,
+			Status:      offer.Status,
+			CreatedAt:   offer.CreatedAt.UTC().Format(time.RFC3339),
 		})
 	}
-	response.JSON(w, http.StatusOK, map[string]any{"view": view, "items": items, "has_more": hasMore})
+	return bidSessionResponse{
+		ID:               session.ID,
+		Reference:        session.Reference,
+		Status:           session.Status,
+		RideType:         session.RideType,
+		Pickup:           session.Pickup,
+		Dropoff:          session.Dropoff,
+		Note:             session.Note,
+		DistanceKm:       session.DistanceKm,
+		DurationMinutes:  session.DurationMinutes,
+		OfferedFare:      session.OfferedFare,
+		FareDiscount:     session.FareDiscount,
+		ExpiresAt:        session.ExpiresAt.UTC().Format(time.RFC3339),
+		CreatedAt:        session.CreatedAt.UTC().Format(time.RFC3339),
+		Passenger:        *newParty(&session.Passenger),
+		TargetDriver:     newParty(session.TargetDriver),
+		AcceptedDriverID: session.AcceptedDriverID,
+		Offers:           offers,
+	}
 }

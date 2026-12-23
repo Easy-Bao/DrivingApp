@@ -7,6 +7,7 @@ import {
   DataTable,
   EmptyTableRow,
   LoadErrorBanner,
+  LoadMoreFooter,
   ModalDialog,
   PageHeader,
   RouteTimeline,
@@ -18,9 +19,14 @@ import {
   useDataTable,
 } from '@/shared'
 
+const searchQuery = ref('')
+
 const {
   sessions,
-  hasMore,
+  canLoadMore,
+  loadingMore,
+  loadMoreError,
+  loadMore,
   loaded,
   loading,
   error,
@@ -29,26 +35,16 @@ const {
   openSessionCount,
   acceptanceRateLabel,
   bidSessionStatusTone,
-} = useBiddingSessions()
+} = useBiddingSessions({ search: searchQuery })
 
-const searchQuery = ref('')
 const statusFilter = ref<'all' | BidSessionStatus>('all')
 const inspectedSession = ref<BidSession | null>(null)
 
-const filteredSessions = computed(() => {
-  const query = searchQuery.value.trim().toLowerCase()
-  return sessions.value.filter((session) => {
-    const matchesStatus = statusFilter.value === 'all' || session.status === statusFilter.value
-    const matchesQuery =
-      !query ||
-      session.id.toLowerCase().includes(query) ||
-      session.bookingRef.toLowerCase().includes(query) ||
-      session.passenger.toLowerCase().includes(query) ||
-      session.pickup.toLowerCase().includes(query) ||
-      session.dropoff.toLowerCase().includes(query)
-    return matchesStatus && matchesQuery
-  })
-})
+const filteredSessions = computed(() =>
+  statusFilter.value === 'all'
+    ? sessions.value
+    : sessions.value.filter((session) => session.status === statusFilter.value),
+)
 
 const {
   currentPage,
@@ -242,9 +238,14 @@ function formatStatusLabel(status: string): string {
         :total-items="filteredSessions.length"
         :items-per-page="itemsPerPage"
       />
-      <p v-if="hasMore" class="px-4 pb-3 text-[11px] text-neutral-500">
-        Showing the newest 200 sessions.
-      </p>
+      <LoadMoreFooter
+        :can-load-more="canLoadMore"
+        :loading="loadingMore"
+        :error="loadMoreError"
+        :shown-count="sessions.length"
+        noun="sessions"
+        @load-more="loadMore()"
+      />
     </div>
 
     <ModalDialog

@@ -141,15 +141,21 @@ func (reader *StatsReader) TripEvents(ctx context.Context, rideID int) ([]domain
 func (reader *StatsReader) BidSessions(
 	ctx context.Context,
 	view domain.BidSessionView,
+	query domain.ListQuery,
 	now time.Time,
 	limit int,
 ) ([]domain.BidSession, error) {
 	if err := reader.validate(); err != nil {
 		return nil, err
 	}
+	cursorAt, cursorID := listCursorParams(query)
 	rows, err := reader.queries.ListAdminBidSessions(ctx, databasepostgres.ListAdminBidSessionsParams{
 		View:     string(view),
 		Now:      pgutil.ToTimestamptz(now),
+		CursorAt: cursorAt,
+		CursorID: cursorID,
+		Search:   query.SearchPattern(),
+		SearchID: query.SearchRecordID(),
 		RowLimit: clampRowLimit(limit, adminapp.TripListLimit+1),
 	})
 	if err != nil {

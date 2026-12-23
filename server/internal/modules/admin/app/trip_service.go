@@ -13,7 +13,7 @@ const TripListLimit = 200
 type TripReader interface {
 	Trips(ctx context.Context, view domain.TripView, rideID int, query domain.ListQuery, limit int) ([]domain.Trip, error)
 	TripEvents(ctx context.Context, rideID int) ([]domain.TripEvent, error)
-	BidSessions(ctx context.Context, view domain.BidSessionView, now time.Time, limit int) ([]domain.BidSession, error)
+	BidSessions(ctx context.Context, view domain.BidSessionView, query domain.ListQuery, now time.Time, limit int) ([]domain.BidSession, error)
 }
 
 type TripService struct {
@@ -71,14 +71,16 @@ func (service *TripService) Trip(ctx context.Context, rideID int) (domain.TripDe
 func (service *TripService) BidSessions(
 	ctx context.Context,
 	view domain.BidSessionView,
-) ([]domain.BidSession, bool, error) {
+	query domain.ListQuery,
+) (domain.ListPage[domain.BidSession], error) {
 	if service == nil || service.reader == nil {
-		return nil, false, fmt.Errorf("list bid sessions: %w", errStoreNotConfigured)
+		return domain.ListPage[domain.BidSession]{}, fmt.Errorf("list bid sessions: %w", errStoreNotConfigured)
 	}
-	sessions, err := service.reader.BidSessions(ctx, view, service.now(), TripListLimit+1)
+	sessions, err := service.reader.BidSessions(ctx, view, query, service.now(), TripListLimit+1)
 	if err != nil {
-		return nil, false, fmt.Errorf("list bid sessions: %w", err)
+		return domain.ListPage[domain.BidSession]{}, fmt.Errorf("list bid sessions: %w", err)
 	}
-	items, more := trimPage(sessions, TripListLimit)
-	return items, more, nil
+	return domain.NewListPage(sessions, TripListLimit, func(session domain.BidSession) domain.ListCursor {
+		return domain.ListCursor{At: session.CreatedAt, ID: int64(session.ID)}
+	}), nil
 }

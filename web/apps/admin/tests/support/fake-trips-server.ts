@@ -9,6 +9,7 @@ import type {
   TripPayload,
 } from '@/features/trips'
 import type { ManagedDriverPayload } from '@/features/users'
+import { fakeListPage } from './fake-list-page'
 
 export function tripPayload(overrides: Partial<TripPayload> = {}): TripPayload {
   return {
@@ -130,6 +131,7 @@ export function installFakeTripsServer(
     emergencies?: EmergencyStopPayload[]
     settlements?: SettlementPayload[]
     topUps?: TopUpPayload[]
+    pageSize?: number
   } = {},
 ) {
   const trips = structuredClone(initial.trips ?? [])
@@ -218,7 +220,13 @@ export function installFakeTripsServer(
     }
     if (path === '/v1/admin/bid-sessions') {
       const items = view === 'open' ? sessions.filter((item) => item.status === 'open') : sessions
-      return json({ view, items, has_more: false })
+      const page = fakeListPage(
+        items,
+        url.searchParams,
+        (item) => [item.reference, item.passenger.name, item.pickup, item.dropoff],
+        initial.pageSize,
+      )
+      return json({ view, ...page })
     }
     if (path === '/v1/admin/drivers') {
       return json({ items: initial.drivers ?? [], has_more: false })

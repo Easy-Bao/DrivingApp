@@ -56,6 +56,7 @@ func (stub *stubTripReader) TripEvents(_ context.Context, rideID int) ([]domain.
 func (stub *stubTripReader) BidSessions(
 	_ context.Context,
 	view domain.BidSessionView,
+	_ domain.ListQuery,
 	now time.Time,
 	limit int,
 ) ([]domain.BidSession, error) {
@@ -79,7 +80,7 @@ func TestTripServiceNilGuards(t *testing.T) {
 		if _, err := service.Trip(t.Context(), 1); err == nil {
 			t.Fatalf("case %d: Trip() error = nil, want error", i)
 		}
-		if _, _, err := service.BidSessions(t.Context(), domain.BidSessionViewAll); err == nil {
+		if _, err := service.BidSessions(t.Context(), domain.BidSessionViewAll, domain.ListQuery{}); err == nil {
 			t.Fatalf("case %d: BidSessions() error = nil, want error", i)
 		}
 	}
@@ -150,17 +151,22 @@ func TestTripServiceBidSessions(t *testing.T) {
 
 	now := time.Date(2026, 9, 2, 11, 30, 0, 0, time.UTC)
 	sessions := make([]domain.BidSession, adminapp.TripListLimit+1)
+	for i := range sessions {
+		sessions[i] = domain.BidSession{ID: len(sessions) - i, CreatedAt: now.Add(-time.Duration(i) * time.Minute)}
+	}
 	reader := &stubTripReader{sessions: sessions}
 	service := adminapp.NewTripService(reader).WithClock(func() time.Time { return now })
 
-	items, more, err := service.BidSessions(t.Context(), domain.BidSessionViewOpen)
+	page, err := service.BidSessions(t.Context(), domain.BidSessionViewOpen, domain.ListQuery{})
 	if err != nil {
 		t.Fatalf("BidSessions() error = %v", err)
 	}
 	if reader.gotBidView != domain.BidSessionViewOpen || !reader.gotNow.Equal(now) || reader.gotLimit != adminapp.TripListLimit+1 {
 		t.Fatalf("reader args = (%q, %v, %d)", reader.gotBidView, reader.gotNow, reader.gotLimit)
 	}
-	if len(items) != adminapp.TripListLimit || !more {
-		t.Fatalf("BidSessions() = (%d items, more=%v)", len(items), more)
+	last := sessions[adminapp.TripListLimit-1]
+	want := domain.ListCursor{At: last.CreatedAt, ID: int64(last.ID)}.String()
+	if len(page.Items) != adminapp.TripListLimit || page.NextCursor != want {
+		t.Fatalf("BidSessions() = (%d items, next=%q), want next %q", len(page.Items), page.NextCursor, want)
 	}
 }

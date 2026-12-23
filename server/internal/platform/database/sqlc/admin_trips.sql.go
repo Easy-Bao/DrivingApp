@@ -94,19 +94,38 @@ SELECT
 FROM bid_sessions AS session
 JOIN users AS passenger ON passenger.id = session.passenger_id
 LEFT JOIN users AS target ON target.id = session.target_driver_id
-WHERE $1::text = 'all'
-   OR (
-       $1::text = 'open'
-       AND session.status = 'open'
-       AND session.expires_at > $2::timestamptz
-   )
+WHERE (
+      $1::text = 'all'
+      OR (
+          $1::text = 'open'
+          AND session.status = 'open'
+          AND session.expires_at > $2::timestamptz
+      )
+  )
+  AND (
+      $3::timestamptz IS NULL
+      OR (session.created_at, session.id) < ($3::timestamptz, $4::bigint)
+  )
+  AND (
+      $5::text = ''
+      OR session.booking_reference ILIKE $5::text
+      OR COALESCE(passenger.name, '') ILIKE $5::text
+      OR passenger.phone ILIKE $5::text
+      OR session.pickup_name ILIKE $5::text
+      OR session.dropoff_name ILIKE $5::text
+      OR session.id = $6::bigint
+  )
 ORDER BY session.created_at DESC, session.id DESC
-LIMIT $3::int
+LIMIT $7::int
 `
 
 type ListAdminBidSessionsParams struct {
 	View     string             `db:"view"`
 	Now      pgtype.Timestamptz `db:"now"`
+	CursorAt pgtype.Timestamptz `db:"cursor_at"`
+	CursorID pgtype.Int8        `db:"cursor_id"`
+	Search   string             `db:"search"`
+	SearchID int64              `db:"search_id"`
 	RowLimit int32              `db:"row_limit"`
 }
 
@@ -133,7 +152,15 @@ type ListAdminBidSessionsRow struct {
 }
 
 func (q *Queries) ListAdminBidSessions(ctx context.Context, arg ListAdminBidSessionsParams) ([]ListAdminBidSessionsRow, error) {
-	rows, err := q.db.Query(ctx, listAdminBidSessions, arg.View, arg.Now, arg.RowLimit)
+	rows, err := q.db.Query(ctx, listAdminBidSessions,
+		arg.View,
+		arg.Now,
+		arg.CursorAt,
+		arg.CursorID,
+		arg.Search,
+		arg.SearchID,
+		arg.RowLimit,
+	)
 	if err != nil {
 		return nil, err
 	}

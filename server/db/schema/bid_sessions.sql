@@ -61,6 +61,9 @@ CREATE INDEX bid_sessions_target_driver_created_idx
     ON bid_sessions (target_driver_id, created_at)
     WHERE target_driver_id IS NOT NULL;
 
+CREATE INDEX bid_sessions_created_at_id_idx
+    ON bid_sessions (created_at DESC, id DESC);
+
 CREATE INDEX bidsession_accepted_driver_id_idx
     ON bid_sessions (accepted_driver_id)
     WHERE accepted_driver_id IS NOT NULL;

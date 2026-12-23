@@ -49,8 +49,9 @@ func (stub *tripReaderStub) TripEvents(context.Context, int) ([]domain.TripEvent
 	return []domain.TripEvent{{ID: 1, Type: "ride.cancelled", ToStatus: "cancelled", ActorRole: "passenger"}}, nil
 }
 
-func (stub *tripReaderStub) BidSessions(_ context.Context, view domain.BidSessionView, now time.Time, _ int) ([]domain.BidSession, error) {
+func (stub *tripReaderStub) BidSessions(_ context.Context, view domain.BidSessionView, query domain.ListQuery, now time.Time, _ int) ([]domain.BidSession, error) {
 	stub.bidView = view
+	stub.query = query
 	stub.now = now
 	return []domain.BidSession{{
 		ID:          3,
@@ -101,6 +102,26 @@ func TestTripAndBiddingEndpoints(t *testing.T) {
 	if bids.Code != http.StatusOK || stub.bidView != domain.BidSessionViewOpen || !stub.now.Equal(now) ||
 		!strings.Contains(bids.Body.String(), `"offers":[{"id":9,"driver_id":0,"driver_name":"Brandon"`) {
 		t.Fatalf("bids = %d %s", bids.Code, bids.Body.String())
+	}
+}
+
+func TestBidSessionListPassesSearchAndCursor(t *testing.T) {
+	stub := &tripReaderStub{}
+	handler := NewHandler(Services{Trips: adminapp.NewTripService(stub)})
+	cursor := domain.ListCursor{At: time.Date(2026, 12, 15, 0, 0, 0, 0, time.UTC), ID: 90}.String()
+	recorder := httptest.NewRecorder()
+	handler.BidSessions(recorder, httptest.NewRequest(http.MethodGet, "/bid-sessions?view=all&q=market&cursor="+cursor, nil))
+	if recorder.Code != http.StatusOK || !strings.Contains(recorder.Body.String(), `"next_cursor":""`) {
+		t.Fatalf("list = %d %s", recorder.Code, recorder.Body.String())
+	}
+	if stub.query.Search != "market" || stub.query.After == nil || stub.query.After.ID != 90 {
+		t.Fatalf("query = %+v", stub.query)
+	}
+
+	recorder = httptest.NewRecorder()
+	handler.BidSessions(recorder, httptest.NewRequest(http.MethodGet, "/bid-sessions?cursor=nope", nil))
+	if recorder.Code != http.StatusBadRequest {
+		t.Fatalf("invalid cursor = %d", recorder.Code)
 	}
 }
 
