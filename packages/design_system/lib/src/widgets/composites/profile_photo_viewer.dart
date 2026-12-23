@@ -4,16 +4,17 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' show ImageFilter, lerpDouble;
 
-import 'package:core_domain/core_domain.dart';
 import 'package:design_system/design_system.dart';
 import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 import 'package:material_ui/material_ui.dart';
-import 'package:passenger/src/features/profile/presentation/widgets/profile_avatar.dart';
 
 Future<void> showProfilePhotoViewer(
   BuildContext context, {
   required String imagePath,
-  required AvatarImage? image,
+  required Uint8List? bytes,
+  Alignment alignment = Alignment.center,
+  double ringOutlineWidth = 0,
+  double ringInset = 0,
   Rect? sourceRect,
   Rect? Function()? resolveSourceRect,
   int? previewCacheWidth,
@@ -28,7 +29,10 @@ Future<void> showProfilePhotoViewer(
     barrierLabel: barrierLabel,
     reduceMotion: reduceMotion,
     imagePath: imagePath,
-    image: image,
+    bytes: bytes,
+    alignment: alignment,
+    ringOutlineWidth: ringOutlineWidth,
+    ringInset: ringInset,
     sourceRect: sourceRect ?? resolveSourceRect?.call(),
     resolveSourceRect: resolveSourceRect,
     previewCacheWidth: previewCacheWidth,
@@ -43,7 +47,10 @@ class _ProfilePhotoViewerRoute extends PopupRoute<void> {
     required this.barrierLabel,
     required this.reduceMotion,
     required this.imagePath,
-    required this.image,
+    required this.bytes,
+    required this.alignment,
+    required this.ringOutlineWidth,
+    required this.ringInset,
     required this.sourceRect,
     required this.resolveSourceRect,
     required this.previewCacheWidth,
@@ -54,7 +61,10 @@ class _ProfilePhotoViewerRoute extends PopupRoute<void> {
   final String barrierLabel;
   final bool reduceMotion;
   final String imagePath;
-  final AvatarImage? image;
+  final Uint8List? bytes;
+  final Alignment alignment;
+  final double ringOutlineWidth;
+  final double ringInset;
   final Rect? sourceRect;
   final Rect? Function()? resolveSourceRect;
   final int? previewCacheWidth;
@@ -179,7 +189,10 @@ class _ProfilePhotoViewerRoute extends PopupRoute<void> {
           builder: (context, currentSourceRect, _) => themes.wrap(
             ProfilePhotoViewer(
               imagePath: imagePath,
-              image: image,
+              bytes: bytes,
+              alignment: alignment,
+              ringOutlineWidth: ringOutlineWidth,
+              ringInset: ringInset,
               sourceRect: currentSourceRect?.shift(-subScreen.topLeft),
               previewCacheWidth: previewCacheWidth,
               flightAnimation: _flightAnimation,
@@ -197,7 +210,10 @@ class ProfilePhotoViewer extends StatelessWidget {
   const ProfilePhotoViewer({
     super.key,
     required this.imagePath,
-    required this.image,
+    required this.bytes,
+    this.alignment = Alignment.center,
+    this.ringOutlineWidth = 0,
+    this.ringInset = 0,
     this.sourceRect,
     this.previewCacheWidth,
     this.flightAnimation,
@@ -214,7 +230,10 @@ class ProfilePhotoViewer extends StatelessWidget {
   static const double _chromeScrimOverhang = AppSpacing.xxxl;
 
   final String imagePath;
-  final AvatarImage? image;
+  final Uint8List? bytes;
+  final Alignment alignment;
+  final double ringOutlineWidth;
+  final double ringInset;
   final Rect? sourceRect;
   final int? previewCacheWidth;
   final Animation<double>? flightAnimation;
@@ -227,7 +246,7 @@ class ProfilePhotoViewer extends StatelessWidget {
     final scrimColor = colors.scrim;
     const foregroundColor = AppPalette.white;
     final mutedForeground = foregroundColor.withValues(alpha: 0.7);
-    final decodedBytes = image?.bytes;
+    final decodedBytes = bytes;
     final trimmedPath = imagePath.trim();
     final reduceMotion = AppMotion.reduceMotion(context);
     final effectiveBackdrop = reduceMotion ? null : backdropAnimation;
@@ -242,8 +261,9 @@ class ProfilePhotoViewer extends StatelessWidget {
       if (trimmedPath.isNotEmpty) {
         return Image.file(
           File(trimmedPath),
-          key: const ValueKey<String>('passenger-photo-viewer-preview'),
+          key: const ValueKey<String>('profile-photo-viewer-preview'),
           fit: BoxFit.cover,
+          alignment: alignment,
           cacheWidth: cacheWidth,
           errorBuilder: hideOnError,
         );
@@ -251,8 +271,9 @@ class ProfilePhotoViewer extends StatelessWidget {
       if (decodedBytes == null || decodedBytes.isEmpty) return null;
       return Image.memory(
         decodedBytes,
-        key: const ValueKey<String>('passenger-photo-viewer-preview'),
+        key: const ValueKey<String>('profile-photo-viewer-preview'),
         fit: BoxFit.cover,
+        alignment: alignment,
         cacheWidth: cacheWidth,
         errorBuilder: hideOnError,
       );
@@ -268,6 +289,7 @@ class ProfilePhotoViewer extends StatelessWidget {
         return Image.file(
           File(trimmedPath),
           fit: BoxFit.cover,
+          alignment: alignment,
           gaplessPlayback: true,
           frameBuilder: frameBuilder,
           errorBuilder: (_, _, _) => _buildMemoryOrFallback(
@@ -285,7 +307,7 @@ class ProfilePhotoViewer extends StatelessWidget {
     }
 
     final backdrop = GestureDetector(
-      key: const ValueKey<String>('passenger-photo-viewer-backdrop'),
+      key: const ValueKey<String>('profile-photo-viewer-backdrop'),
       behavior: HitTestBehavior.opaque,
       onTap: () => Navigator.of(context).maybePop(),
       child: ClipRect(
@@ -308,7 +330,7 @@ class ProfilePhotoViewer extends StatelessWidget {
       bottom: -_chromeScrimOverhang,
       child: IgnorePointer(
         child: DecoratedBox(
-          key: const ValueKey<String>('passenger-photo-viewer-chrome-scrim'),
+          key: const ValueKey<String>('profile-photo-viewer-chrome-scrim'),
           decoration: BoxDecoration(
             gradient: LinearGradient(
               begin: Alignment.topCenter,
@@ -340,7 +362,7 @@ class ProfilePhotoViewer extends StatelessWidget {
               children: [
                 AppPressable(
                   child: IconButton(
-                    key: const ValueKey<String>('passenger-photo-viewer-close'),
+                    key: const ValueKey<String>('profile-photo-viewer-close'),
                     tooltip: MaterialLocalizations.of(context)
                         .closeButtonTooltip,
                     onPressed: () => Navigator.of(context).maybePop(),
@@ -386,7 +408,7 @@ class ProfilePhotoViewer extends StatelessWidget {
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
       child: Scaffold(
-        key: const ValueKey<String>('passenger-photo-viewer'),
+        key: const ValueKey<String>('profile-photo-viewer'),
         backgroundColor: Colors.transparent,
         body: Stack(
           children: [
@@ -459,15 +481,12 @@ class ProfilePhotoViewer extends StatelessWidget {
                             );
                             final pixel = 1 / startScale;
                             final avatarInset =
-                                (ProfileAvatar.ringOutlineWidth +
-                                    ProfileAvatar.ringInset) *
-                                pixel;
+                                (ringOutlineWidth + ringInset) * pixel;
                             return CustomPaint(
                               foregroundPainter: _AvatarRingPainter(
                                 opacity: 1 - blend,
-                                outlineWidth:
-                                    ProfileAvatar.ringOutlineWidth * pixel,
-                                insetWidth: ProfileAvatar.ringInset * pixel,
+                                outlineWidth: ringOutlineWidth * pixel,
+                                insetWidth: ringInset * pixel,
                                 outlineColor: colors.outlineVariant,
                                 insetColor: colors.surfaceContainerLowest,
                               ),
@@ -497,7 +516,7 @@ class ProfilePhotoViewer extends StatelessWidget {
                         child: RepaintBoundary(
                           child: SizedBox.square(
                             key: const ValueKey<String>(
-                              'passenger-photo-viewer-circle',
+                              'profile-photo-viewer-circle',
                             ),
                             dimension: circleDiameter,
                             child: framedPhoto,
@@ -598,6 +617,7 @@ class ProfilePhotoViewer extends StatelessWidget {
     return Image.memory(
       bytes,
       fit: BoxFit.cover,
+      alignment: alignment,
       gaplessPlayback: true,
       frameBuilder: frameBuilder,
       errorBuilder: (_, _, _) => _buildUnavailableState(context),
@@ -731,7 +751,7 @@ class _AvatarRingPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    if (opacity <= 0) return;
+    if (opacity <= 0 || outlineWidth + insetWidth <= 0) return;
     final center = size.center(Offset.zero);
     final radius = size.shortestSide / 2;
     canvas

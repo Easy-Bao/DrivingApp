@@ -16,7 +16,6 @@ import 'package:passenger/src/features/profile/presentation/bloc/profile_cubit.d
 import 'package:passenger/src/features/profile/presentation/profile_display.dart';
 import 'package:passenger/src/features/profile/presentation/widgets/profile_avatar.dart';
 import 'package:passenger/src/features/profile/presentation/widgets/profile_info_sections.dart';
-import 'package:passenger/src/features/profile/presentation/widgets/profile_photo_viewer.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
 class ProfileInfoPage extends StatefulWidget {
@@ -191,7 +190,9 @@ class _ProfileInfoPageState extends State<ProfileInfoPage> {
           await showProfilePhotoViewer(
             context,
             imagePath: _avatarPath,
-            image: _avatar,
+            bytes: _avatar?.bytes,
+            ringOutlineWidth: ProfileAvatar.ringOutlineWidth,
+            ringInset: ProfileAvatar.ringInset,
             resolveSourceRect: _resolveAvatarRect,
             previewCacheWidth: ProfileAvatar.cacheWidthFor(
               context,
