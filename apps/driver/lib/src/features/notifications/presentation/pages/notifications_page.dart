@@ -147,7 +147,7 @@ class const NotificationsPage({super.key, this.now, this.onOpenNotification})
                         state.items.isEmpty &&
                         state.lostItems.isEmpty)
                       const AppEmptyView(
-                        illustration: AppIllustration.caughtUp,
+                        illustration: AppIllustration.notifications,
                         title: 'No notifications yet',
                         message: 'Document reviews and account updates will show up here.',
                       ),

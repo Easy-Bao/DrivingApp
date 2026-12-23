@@ -23,17 +23,17 @@ class InboxEmptyState extends StatelessWidget {
     final String description;
 
     if (isGuest) {
-      illustration = AppIllustration.messages;
+      illustration = AppIllustration.notifications;
       title = 'Stay up to date';
       description = 'Sign in or create an account to receive ride updates and account notifications.';
     } else {
       switch (filter) {
         case InboxFilter.all:
-          illustration = AppIllustration.emptyBox;
+          illustration = AppIllustration.notifications;
           title = 'No notifications yet';
           description = "We'll notify you about rides and account activity.";
         case InboxFilter.unread:
-          illustration = AppIllustration.caughtUp;
+          illustration = AppIllustration.notifications;
           title = 'All caught up';
           description = 'You have read all of your notifications.';
         case InboxFilter.messages:
@@ -41,7 +41,7 @@ class InboxEmptyState extends StatelessWidget {
           title = 'No messages yet';
           description = 'Messages from your driver will appear here.';
         case InboxFilter.rides:
-          illustration = AppIllustration.emptyList;
+          illustration = AppIllustration.mapRoute;
           title = 'No ride updates yet';
           description = 'Ride updates and receipts will appear here.';
       }

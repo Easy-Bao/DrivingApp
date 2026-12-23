@@ -380,7 +380,7 @@ class _TripHistoryPageState extends State<TripHistoryPage>
       horizontalPadding: horizontalPadding,
       title: title,
       message: message,
-      illustration: AppIllustration.emptyList,
+      illustration: AppIllustration.mapRoute,
       actionLabel: isFiltered ? 'Show all trips' : null,
       onAction: isFiltered ? _clearFilters : null,
       onRefresh: () => BlocProvider.of<TripHistoryCubit>(context).load(),

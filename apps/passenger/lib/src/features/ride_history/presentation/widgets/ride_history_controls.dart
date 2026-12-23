@@ -147,7 +147,7 @@ class RideHistoryFilteredEmpty extends StatelessWidget {
       ),
     };
     return AppEmptyView(
-      illustration: AppIllustration.emptyList,
+      illustration: AppIllustration.mapRoute,
       title: title,
       message: message,
     );

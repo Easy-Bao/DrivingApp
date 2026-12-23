@@ -4,14 +4,15 @@ import 'package:material_ui/material_ui.dart';
 
 enum AppIllustration {
   caughtUp('caught_up'),
-  emptyBox('empty_box'),
-  emptyList('empty_list'),
   mapRoute('map_route'),
   messages('messages'),
+  notifications('notifications'),
   offline('offline'),
+  ratings('ratings'),
   savedPlaces('saved_places'),
   search('search'),
-  secureSignIn('secure_sign_in');
+  secureSignIn('secure_sign_in'),
+  wallet('wallet');
 
   const AppIllustration(this._asset);
 
@@ -21,9 +22,9 @@ enum AppIllustration {
 class const AppIllustrationPicture(
   this.illustration, {
   super.key,
-  this.height = 132,
+  this.height = 96,
 }) extends StatelessWidget {
-  static const _compactScreenHeight = 640.0;
+  static const _compactScreenHeight = 700.0;
   static const _compactScale = 0.72;
 
   final AppIllustration illustration;

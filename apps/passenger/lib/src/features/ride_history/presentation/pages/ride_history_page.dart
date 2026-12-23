@@ -187,7 +187,7 @@ class _RideHistoryPageState extends State<RideHistoryPage> {
                           subtitle: widget.subtitle,
                           title: 'No rides yet',
                           message: 'Your completed and cancelled rides will appear here.',
-                          illustration: AppIllustration.emptyList,
+                          illustration: AppIllustration.mapRoute,
                           showBackButton: widget.showBackButton,
                           showSubtitle: widget.showHeaderSubtitle,
                         ),

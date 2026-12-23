@@ -188,7 +188,7 @@ class const CreditsPage({super.key, this.onBack, this.onTopUp})
       const SizedBox(height: AppSpacing.sm),
       if (state.entries.isEmpty)
         const AppEmptyView(
-          illustration: AppIllustration.emptyBox,
+          illustration: AppIllustration.wallet,
           title: 'No credit activity yet',
           message:
               'Booking fees, approved top ups, and refunds will appear here.',

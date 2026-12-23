@@ -9,7 +9,7 @@ class AppRideScene extends StatefulWidget {
   const AppRideScene({
     super.key,
     this.vehicleType,
-    this.height = 148,
+    this.height = 104,
     this.isDriving = false,
   });
 

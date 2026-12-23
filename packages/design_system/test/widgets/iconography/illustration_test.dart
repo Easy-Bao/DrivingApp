@@ -63,7 +63,7 @@ void main() {
       host(
         const AppEmptyView(
           icon: AppIcons.route,
-          illustration: AppIllustration.emptyList,
+          illustration: AppIllustration.mapRoute,
           title: 'No rides yet',
           message: 'Your rides will appear here.',
         ),
