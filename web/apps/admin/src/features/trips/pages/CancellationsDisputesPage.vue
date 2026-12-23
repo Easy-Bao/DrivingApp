@@ -10,6 +10,7 @@ import TripDetailsModal from '@/features/trips/components/TripDetailsModal.vue'
 import {
   BaseSelect,
   BookingIdCell,
+  DataTable,
   EmptyTableRow,
   LoadErrorBanner,
   LoadMoreFooter,
@@ -202,9 +203,7 @@ async function applyResolution() {
     <LoadErrorBanner :message="error" :retrying="loading" @retry="refresh()" />
 
     <div class="bg-white border border-neutral-200 overflow-hidden rounded-xl shadow-card">
-      <div
-        class="p-4 border-b border-neutral-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-      >
+      <div class="table-toolbar">
         <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
           <div class="w-full sm:w-64">
             <SearchField
@@ -244,113 +243,110 @@ async function applyResolution() {
         </span>
       </div>
 
-      <div class="overflow-x-auto">
-        <table
-          class="w-full min-w-[880px] text-left text-xs"
-          :aria-busy="searching || (loading && !loaded)"
+      <DataTable :aria-busy="searching || (loading && !loaded)">
+        <thead
+          class="bg-neutral-50 text-neutral-500 uppercase border-b border-neutral-100 font-semibold"
         >
-          <thead
-            class="bg-neutral-50 text-neutral-500 uppercase border-b border-neutral-100 font-semibold"
+          <tr>
+            <th class="py-3 px-4">Trip</th>
+            <th class="py-3 px-4">Cancelled By</th>
+            <th class="py-3 px-4">Reason &amp; Route</th>
+            <th class="py-3 px-4">Responsibility</th>
+            <th class="py-3 px-4">Decision</th>
+            <th class="py-3 px-4 text-end">Action</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-neutral-100">
+          <tr
+            v-for="dispute in paginatedCases"
+            :key="dispute.id"
+            class="hover:bg-neutral-50/70 transition-colors"
           >
-            <tr>
-              <th class="py-3 px-4">Trip</th>
-              <th class="py-3 px-4">Cancelled By</th>
-              <th class="py-3 px-4">Reason &amp; Route</th>
-              <th class="py-3 px-4">Responsibility</th>
-              <th class="py-3 px-4">Decision</th>
-              <th class="py-3 px-4 text-right">Action</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-neutral-100">
-            <tr
-              v-for="dispute in paginatedCases"
-              :key="dispute.id"
-              class="hover:bg-neutral-50/70 transition-colors"
-            >
-              <td class="py-3 px-4">
-                <BookingIdCell :booking-id="dispute.tripId" label="Booking ID" />
-                <div class="text-[11px] text-neutral-500">
-                  {{ formatTimestamp(dispute.requestedAt) }}
+            <td class="py-3 px-4">
+              <BookingIdCell :booking-id="dispute.tripId" label="Booking ID" />
+              <div class="text-[11px] text-neutral-500">
+                {{ formatTimestamp(dispute.requestedAt) }}
+              </div>
+            </td>
+            <td data-label="Cancelled By" class="py-3 px-4 font-medium text-neutral-900">
+              {{ dispute.cancelledBy }}
+            </td>
+            <td data-label="Reason &amp; Route" class="py-3 px-4 text-neutral-600 max-w-xs">
+              <div>{{ dispute.reason }}</div>
+              <div
+                v-if="dispute.details"
+                class="text-neutral-700 mt-0.5 line-clamp-2"
+                :title="dispute.details"
+              >
+                “{{ dispute.details }}”
+              </div>
+              <div class="text-[11px] text-neutral-500 mt-0.5 truncate" :title="dispute.route">
+                {{ dispute.route }}
+              </div>
+            </td>
+            <td data-label="Responsibility" class="py-3 px-4">
+              <StatusBadge
+                :label="responsibilityLabels[dispute.responsibility]"
+                :tone="responsibilityTone(dispute)"
+              />
+            </td>
+            <td data-wide data-label="Decision" class="py-3 px-4 max-w-xs">
+              <template v-if="dispute.reviewNote">
+                <div class="text-neutral-800 line-clamp-2" :title="dispute.reviewNote">
+                  {{ dispute.reviewNote }}
                 </div>
-              </td>
-              <td class="py-3 px-4 font-medium text-neutral-900">{{ dispute.cancelledBy }}</td>
-              <td class="py-3 px-4 text-neutral-600 max-w-xs">
-                <div>{{ dispute.reason }}</div>
-                <div
-                  v-if="dispute.details"
-                  class="text-neutral-700 mt-0.5 line-clamp-2"
-                  :title="dispute.details"
+                <div class="text-[11px] text-neutral-500 mt-0.5">
+                  {{ dispute.reviewedBy || 'Admin'
+                  }}{{ dispute.reviewedAt ? ` · ${formatTimestamp(dispute.reviewedAt)}` : '' }}
+                </div>
+              </template>
+              <span v-else class="text-neutral-500">—</span>
+            </td>
+            <td class="py-3 px-4 text-end whitespace-nowrap">
+              <div class="inline-flex items-center gap-1.5">
+                <button
+                  type="button"
+                  class="px-2.5 py-1 rounded-lg border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-700 text-xs font-semibold cursor-pointer press"
+                  @click="openTripDetails(dispute.trip)"
                 >
-                  “{{ dispute.details }}”
-                </div>
-                <div class="text-[11px] text-neutral-500 mt-0.5 truncate" :title="dispute.route">
-                  {{ dispute.route }}
-                </div>
-              </td>
-              <td class="py-3 px-4">
-                <StatusBadge
-                  :label="responsibilityLabels[dispute.responsibility]"
-                  :tone="responsibilityTone(dispute)"
-                />
-              </td>
-              <td class="py-3 px-4 max-w-xs">
-                <template v-if="dispute.reviewNote">
-                  <div class="text-neutral-800 line-clamp-2" :title="dispute.reviewNote">
-                    {{ dispute.reviewNote }}
-                  </div>
-                  <div class="text-[11px] text-neutral-500 mt-0.5">
-                    {{ dispute.reviewedBy || 'Admin'
-                    }}{{ dispute.reviewedAt ? ` · ${formatTimestamp(dispute.reviewedAt)}` : '' }}
-                  </div>
-                </template>
-                <span v-else class="text-neutral-500">—</span>
-              </td>
-              <td class="py-3 px-4 text-right whitespace-nowrap">
-                <div class="inline-flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    class="px-2.5 py-1 rounded-lg border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-700 text-xs font-semibold cursor-pointer press"
-                    @click="openTripDetails(dispute.trip)"
-                  >
-                    View Trip
-                  </button>
-                  <button
-                    type="button"
-                    class="px-2.5 py-1 rounded-lg bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-semibold cursor-pointer press"
-                    @click="openResolutionModal(dispute)"
-                  >
-                    {{ dispute.needsReview ? 'Review' : 'Change' }}
-                  </button>
-                </div>
-              </td>
-            </tr>
-            <EmptyTableRow
-              v-if="paginatedCases.length === 0"
-              :colspan="6"
-              :loading="searching || (loading && !loaded)"
-              :illustration="
-                statusFilter === 'NEEDS_REVIEW' && !searchQuery.trim() ? 'caughtUp' : 'search'
-              "
-              :title="
-                searching || (loading && !loaded)
-                  ? 'Loading cancelled trips…'
-                  : statusFilter === 'NEEDS_REVIEW' && !searchQuery.trim()
-                    ? 'No cancelled trip needs a review.'
-                    : 'No cancelled trips match these filters'
-              "
-              :description="
-                searching || (loading && !loaded)
-                  ? undefined
-                  : statusFilter === 'NEEDS_REVIEW' && !searchQuery.trim()
-                    ? 'Disputed cancellations waiting for a fault decision will appear here.'
-                    : 'Try clearing the search or switching the status filter.'
-              "
-              :show-reset="hasActiveFilters"
-              @reset="resetFilters"
-            />
-          </tbody>
-        </table>
-      </div>
+                  View Trip
+                </button>
+                <button
+                  type="button"
+                  class="px-2.5 py-1 rounded-lg bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-semibold cursor-pointer press"
+                  @click="openResolutionModal(dispute)"
+                >
+                  {{ dispute.needsReview ? 'Review' : 'Change' }}
+                </button>
+              </div>
+            </td>
+          </tr>
+          <EmptyTableRow
+            v-if="paginatedCases.length === 0"
+            :colspan="6"
+            :loading="searching || (loading && !loaded)"
+            :illustration="
+              statusFilter === 'NEEDS_REVIEW' && !searchQuery.trim() ? 'caughtUp' : 'search'
+            "
+            :title="
+              searching || (loading && !loaded)
+                ? 'Loading cancelled trips…'
+                : statusFilter === 'NEEDS_REVIEW' && !searchQuery.trim()
+                  ? 'No cancelled trip needs a review.'
+                  : 'No cancelled trips match these filters'
+            "
+            :description="
+              searching || (loading && !loaded)
+                ? undefined
+                : statusFilter === 'NEEDS_REVIEW' && !searchQuery.trim()
+                  ? 'Disputed cancellations waiting for a fault decision will appear here.'
+                  : 'Try clearing the search or switching the status filter.'
+            "
+            :show-reset="hasActiveFilters"
+            @reset="resetFilters"
+          />
+        </tbody>
+      </DataTable>
 
       <TablePagination
         v-model:current-page="currentPage"

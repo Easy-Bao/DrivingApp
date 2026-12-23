@@ -10,12 +10,14 @@ import {
 import {
   BaseSelect,
   BookingIdCell,
+  DataTable,
   EmptyTableRow,
   LoadErrorBanner,
   LoadMoreFooter,
   PageHeader,
   SearchField,
   SortableHeader,
+  StatTile,
   StatusBadge,
   TablePagination,
   ToastBanner,
@@ -129,37 +131,18 @@ const handleExport = () => {
     <ToastBanner :message="toastMessage" :tone="toastTone" @dismiss="dismissToast" />
     <LoadErrorBanner :message="error" :retrying="loading" @retry="refresh()" />
 
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4" :aria-busy="!statsLoaded">
-      <div class="bg-white p-4 border border-neutral-200 rounded-xl shadow-card">
-        <span class="text-xs text-neutral-500 font-medium">Completed</span>
-        <div class="text-xl font-bold tabular-nums text-neutral-900 mt-1">
-          {{ statsLoaded ? completedCount : '—' }}
-        </div>
-      </div>
-      <div class="bg-white p-4 border border-neutral-200 rounded-xl shadow-card">
-        <span class="text-xs text-neutral-500 font-medium">Active</span>
-        <div class="text-xl font-bold tabular-nums text-neutral-900 mt-1">
-          {{ statsLoaded ? activeCount : '—' }}
-        </div>
-      </div>
-      <div class="bg-white p-4 border border-neutral-200 rounded-xl shadow-card">
-        <span class="text-xs text-neutral-500 font-medium">Avg Completed Fare</span>
-        <div class="text-xl font-bold tabular-nums text-neutral-900 mt-1">
-          {{ statsLoaded ? formatCentavos(averageFareCentavos) : '—' }}
-        </div>
-      </div>
-      <div class="bg-white p-4 border border-neutral-200 rounded-xl shadow-card">
-        <span class="text-xs text-neutral-500 font-medium">Completion Rate</span>
-        <div class="text-xl font-bold tabular-nums text-neutral-900 mt-1">
-          {{ statsLoaded ? completionRateLabel : '—' }}
-        </div>
-      </div>
+    <div class="stat-grid" :aria-busy="!statsLoaded">
+      <StatTile label="Completed" :value="statsLoaded ? completedCount : '—'" />
+      <StatTile label="Active" :value="statsLoaded ? activeCount : '—'" />
+      <StatTile
+        label="Avg Completed Fare"
+        :value="statsLoaded ? formatCentavos(averageFareCentavos) : '—'"
+      />
+      <StatTile label="Completion Rate" :value="statsLoaded ? completionRateLabel : '—'" />
     </div>
 
     <div class="bg-white border border-neutral-200 overflow-hidden rounded-xl shadow-card">
-      <div
-        class="p-4 border-b border-neutral-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-      >
+      <div class="table-toolbar">
         <div class="w-full sm:w-72">
           <SearchField
             v-model="searchQuery"
@@ -198,115 +181,111 @@ const handleExport = () => {
         </div>
       </div>
 
-      <div class="overflow-x-auto">
-        <table
-          class="w-full min-w-[840px] text-left text-xs"
-          :aria-busy="searching || (loading && !loaded)"
+      <DataTable :aria-busy="searching || (loading && !loaded)">
+        <thead
+          class="bg-neutral-50 text-neutral-500 uppercase border-b border-neutral-100 font-semibold"
         >
-          <thead
-            class="bg-neutral-50 text-neutral-500 uppercase border-b border-neutral-100 font-semibold"
-          >
-            <tr>
-              <th class="py-3 px-4">Booking ID</th>
-              <SortableHeader
-                label="Requested"
-                :direction="getSortDirection('requested')"
-                @sort="toggleSort('requested')"
-              />
-              <SortableHeader
-                label="Rider"
-                :direction="getSortDirection('passenger')"
-                @sort="toggleSort('passenger')"
-              />
-              <SortableHeader
-                label="Driver & Unit"
-                :direction="getSortDirection('driver')"
-                @sort="toggleSort('driver')"
-              />
-              <th class="py-3 px-4">Route</th>
-              <SortableHeader
-                label="Trip Fare"
-                :direction="getSortDirection('fare')"
-                @sort="toggleSort('fare')"
-              />
-              <th class="py-3 px-4">Status</th>
-              <th class="py-3 px-4 text-right">Action</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-neutral-100">
-            <tr
-              v-for="trip in paginatedTrips"
-              :key="trip.id"
-              class="hover:bg-neutral-50/70 transition-colors"
-            >
-              <td class="py-3 px-4 whitespace-nowrap">
-                <BookingIdCell :booking-id="trip.id" />
-              </td>
-              <td class="py-3 px-4 whitespace-nowrap text-neutral-600">
-                {{ formatTimestamp(trip.requestedAt) }}
-              </td>
-              <td class="py-3 px-4">
-                <div class="font-semibold text-neutral-900">{{ trip.rider }}</div>
-                <div class="text-[11px] font-mono text-neutral-500">{{ trip.riderPhone }}</div>
-              </td>
-              <td class="py-3 px-4">
-                <div class="font-medium text-neutral-800">{{ trip.driver ?? 'Unassigned' }}</div>
-                <div class="text-[11px] text-neutral-500">
-                  {{ trip.vehicleModel
-                  }}<template v-if="trip.plateNumber"> ({{ trip.plateNumber }})</template>
-                </div>
-              </td>
-              <td class="py-3 px-4 max-w-xs truncate" :title="`${trip.pickup} → ${trip.dropoff}`">
-                <div class="truncate text-neutral-800 font-medium">{{ trip.pickup }}</div>
-                <div class="truncate text-[11px] text-neutral-500">→ {{ trip.dropoff }}</div>
-              </td>
-              <td class="py-3 px-4 font-mono font-bold text-neutral-900 tabular-nums">
-                {{ formatCentavos(trip.fareCentavos) }}
-              </td>
-              <td class="py-3 px-4">
-                <StatusBadge :label="trip.status" :tone="tripStatusTone(trip.status)" />
-                <div
-                  v-if="trip.status === 'In Progress'"
-                  class="text-[11px] text-neutral-500 mt-0.5"
-                >
-                  {{ trip.stage }}
-                </div>
-              </td>
-              <td class="py-3 px-4 text-right whitespace-nowrap">
-                <button
-                  type="button"
-                  class="text-xs text-neutral-700 hover:text-neutral-900 font-semibold cursor-pointer"
-                  @click="selectedTrip = trip"
-                >
-                  View Details
-                </button>
-              </td>
-            </tr>
-            <EmptyTableRow
-              v-if="paginatedTrips.length === 0"
-              :colspan="8"
-              :loading="searching || (loading && !loaded)"
-              :illustration="hasActiveFilters ? 'search' : 'emptyList'"
-              :title="
-                searching || (loading && !loaded)
-                  ? 'Loading trips…'
-                  : hasActiveFilters
-                    ? 'No trips match these filters'
-                    : 'No trips recorded yet'
-              "
-              :description="
-                searching || (loading && !loaded)
-                  ? undefined
-                  : hasActiveFilters
-                    ? 'Try adjusting your search query or status filter.'
-                    : 'Booked passenger trips will appear here automatically.'
-              "
-              :show-reset="hasActiveFilters"
-              @reset="resetFilters"
+          <tr>
+            <th class="py-3 px-4">Booking ID</th>
+            <SortableHeader
+              label="Requested"
+              :direction="getSortDirection('requested')"
+              @sort="toggleSort('requested')"
             />
-          </tbody>
-        </table>
-      </div>
+            <SortableHeader
+              label="Rider"
+              :direction="getSortDirection('passenger')"
+              @sort="toggleSort('passenger')"
+            />
+            <SortableHeader
+              label="Driver & Unit"
+              :direction="getSortDirection('driver')"
+              @sort="toggleSort('driver')"
+            />
+            <th class="py-3 px-4">Route</th>
+            <SortableHeader
+              label="Trip Fare"
+              :direction="getSortDirection('fare')"
+              @sort="toggleSort('fare')"
+            />
+            <th class="py-3 px-4">Status</th>
+            <th class="py-3 px-4 text-end">Action</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-neutral-100">
+          <tr
+            v-for="trip in paginatedTrips"
+            :key="trip.id"
+            class="hover:bg-neutral-50/70 transition-colors"
+          >
+            <td class="py-3 px-4 whitespace-nowrap">
+              <BookingIdCell :booking-id="trip.id" />
+            </td>
+            <td data-label="Requested" class="py-3 px-4 text-neutral-600">
+              {{ formatTimestamp(trip.requestedAt) }}
+            </td>
+            <td data-label="Rider" class="py-3 px-4">
+              <div class="font-semibold text-neutral-900">{{ trip.rider }}</div>
+              <div class="text-[11px] font-mono text-neutral-500">{{ trip.riderPhone }}</div>
+            </td>
+            <td data-label="Driver & Unit" class="py-3 px-4">
+              <div class="font-medium text-neutral-800">{{ trip.driver ?? 'Unassigned' }}</div>
+              <div class="text-[11px] text-neutral-500">
+                {{ trip.vehicleModel
+                }}<template v-if="trip.plateNumber"> ({{ trip.plateNumber }})</template>
+              </div>
+            </td>
+            <td
+              data-label="Route"
+              data-wide
+              class="py-3 px-4 max-w-48 2xl:max-w-xs truncate"
+              :title="`${trip.pickup} → ${trip.dropoff}`"
+            >
+              <div class="truncate text-neutral-800 font-medium">{{ trip.pickup }}</div>
+              <div class="truncate text-[11px] text-neutral-500">→ {{ trip.dropoff }}</div>
+            </td>
+            <td
+              data-label="Trip Fare"
+              class="py-3 px-4 font-mono font-bold text-neutral-900 tabular-nums"
+            >
+              {{ formatCentavos(trip.fareCentavos) }}
+            </td>
+            <td data-label="Status" class="py-3 px-4">
+              <StatusBadge :label="trip.status" :tone="tripStatusTone(trip.status)" />
+              <div v-if="trip.status === 'In Progress'" class="text-[11px] text-neutral-500 mt-0.5">
+                {{ trip.stage }}
+              </div>
+            </td>
+            <td class="py-3 px-4 text-end whitespace-nowrap">
+              <button type="button" class="row-action press" @click="selectedTrip = trip">
+                View Details
+              </button>
+            </td>
+          </tr>
+          <EmptyTableRow
+            v-if="paginatedTrips.length === 0"
+            :colspan="8"
+            :loading="searching || (loading && !loaded)"
+            :illustration="hasActiveFilters ? 'search' : 'emptyList'"
+            :title="
+              searching || (loading && !loaded)
+                ? 'Loading trips…'
+                : hasActiveFilters
+                  ? 'No trips match these filters'
+                  : 'No trips recorded yet'
+            "
+            :description="
+              searching || (loading && !loaded)
+                ? undefined
+                : hasActiveFilters
+                  ? 'Try adjusting your search query or status filter.'
+                  : 'Booked passenger trips will appear here automatically.'
+            "
+            :show-reset="hasActiveFilters"
+            @reset="resetFilters"
+          />
+        </tbody>
+      </DataTable>
 
       <TablePagination
         v-model:current-page="currentPage"

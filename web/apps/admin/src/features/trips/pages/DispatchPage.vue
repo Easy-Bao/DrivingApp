@@ -3,8 +3,10 @@ import { computed, ref } from 'vue'
 import { TripDetailsModal, useLiveDispatch, type TripRecord } from '@/features/trips'
 import {
   BookingIdCell,
+  DataTable,
   LoadErrorBanner,
   PageHeader,
+  StatTile,
   StatusBadge,
   formatCentavos,
   formatTimestamp,
@@ -61,29 +63,15 @@ function closesIn(expiresAt: string): string {
 
     <LoadErrorBanner :message="error" :retrying="loading" @retry="refresh()" />
 
-    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-      <div class="bg-white p-4 border border-neutral-200 rounded-xl shadow-card">
-        <span class="text-xs text-neutral-500 font-medium">Waiting for a driver</span>
-        <div class="text-xl font-bold tabular-nums text-neutral-900 mt-1">
-          {{ loaded ? waitingRequests.length : '—' }}
-        </div>
-      </div>
-      <div class="bg-white p-4 border border-neutral-200 rounded-xl shadow-card">
-        <span class="text-xs text-neutral-500 font-medium">Rides underway</span>
-        <div class="text-xl font-bold tabular-nums text-neutral-900 mt-1">
-          {{ loaded ? activeRides.length : '—' }}
-        </div>
-      </div>
-      <div class="bg-white p-4 border border-neutral-200 rounded-xl shadow-card">
-        <span class="text-xs text-neutral-500 font-medium">Drivers online</span>
-        <div class="text-xl font-bold tabular-nums text-neutral-900 mt-1">
-          {{ loaded ? onlineDrivers.length : '—' }}
-        </div>
-        <div v-if="loaded" class="text-[11px] text-neutral-500 mt-0.5 tabular-nums">
+    <div class="stat-grid">
+      <StatTile label="Waiting for a driver" :value="loaded ? waitingRequests.length : '—'" />
+      <StatTile label="Rides underway" :value="loaded ? activeRides.length : '—'" />
+      <StatTile label="Drivers online" :value="loaded ? onlineDrivers.length : '—'"
+        ><template v-if="loaded" #default>
           {{ availableDriverCount }} free · {{ onlineDrivers.length - availableDriverCount }} on a
           trip
-        </div>
-      </div>
+        </template></StatTile
+      >
     </div>
 
     <section
@@ -95,60 +83,66 @@ function closesIn(expiresAt: string): string {
           Waiting for a Driver
         </h2>
       </div>
-      <div class="overflow-x-auto">
-        <table class="w-full min-w-[720px] text-left text-xs" :aria-busy="loading && !loaded">
-          <thead
-            class="bg-neutral-50 text-neutral-500 uppercase border-b border-neutral-100 font-semibold"
+      <DataTable :aria-busy="loading && !loaded">
+        <thead
+          class="bg-neutral-50 text-neutral-500 uppercase border-b border-neutral-100 font-semibold"
+        >
+          <tr>
+            <th class="py-3 px-4">Reference</th>
+            <th class="py-3 px-4">Rider</th>
+            <th class="py-3 px-4">Route</th>
+            <th class="py-3 px-4">Offer</th>
+            <th class="py-3 px-4">Driver Offers</th>
+            <th class="py-3 px-4">Closes In</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-neutral-100">
+          <tr
+            v-for="request in waitingRequests"
+            :key="request.id"
+            class="hover:bg-neutral-50/60 transition-colors"
           >
-            <tr>
-              <th class="py-3 px-4">Reference</th>
-              <th class="py-3 px-4">Rider</th>
-              <th class="py-3 px-4">Route</th>
-              <th class="py-3 px-4">Offer</th>
-              <th class="py-3 px-4">Driver Offers</th>
-              <th class="py-3 px-4">Closes In</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-neutral-100">
-            <tr
-              v-for="request in waitingRequests"
-              :key="request.id"
-              class="hover:bg-neutral-50/60 transition-colors"
+            <td class="py-3 px-4 whitespace-nowrap">
+              <BookingIdCell :booking-id="request.bookingRef" label="Booking Reference" />
+            </td>
+            <td data-label="Rider" class="py-3 px-4">
+              <div class="font-semibold text-neutral-900">{{ request.passenger }}</div>
+              <div class="text-[11px] font-mono text-neutral-500">
+                {{ request.passengerPhone }}
+              </div>
+            </td>
+            <td
+              data-wide
+              data-label="Route"
+              class="py-3 px-4 max-w-[260px]"
+              :title="`${request.pickup} → ${request.dropoff}`"
             >
-              <td class="py-3 px-4 whitespace-nowrap">
-                <BookingIdCell :booking-id="request.bookingRef" label="Booking Reference" />
-              </td>
-              <td class="py-3 px-4">
-                <div class="font-semibold text-neutral-900">{{ request.passenger }}</div>
-                <div class="text-[11px] font-mono text-neutral-500">
-                  {{ request.passengerPhone }}
-                </div>
-              </td>
-              <td class="py-3 px-4 max-w-[260px]" :title="`${request.pickup} → ${request.dropoff}`">
-                <div class="truncate font-medium text-neutral-800">{{ request.pickup }}</div>
-                <div class="truncate text-neutral-500">→ {{ request.dropoff }}</div>
-              </td>
-              <td class="py-3 px-4 font-mono font-bold text-neutral-900 tabular-nums">
-                {{ formatCentavos(request.passengerOfferCentavos) }}
-              </td>
-              <td class="py-3 px-4 tabular-nums">
-                {{ request.offers.length }}
-                <span v-if="request.targetDriver" class="text-neutral-500">
-                  · asked {{ request.targetDriver }}
-                </span>
-              </td>
-              <td class="py-3 px-4 font-semibold tabular-nums">
-                {{ closesIn(request.expiresAt) }}
-              </td>
-            </tr>
-            <tr v-if="waitingRequests.length === 0">
-              <td colspan="6" class="py-6 px-4 text-center text-neutral-500">
-                {{ loaded ? 'No rider is waiting right now.' : 'Loading requests…' }}
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+              <div class="truncate font-medium text-neutral-800">{{ request.pickup }}</div>
+              <div class="truncate text-neutral-500">→ {{ request.dropoff }}</div>
+            </td>
+            <td
+              data-label="Offer"
+              class="py-3 px-4 font-mono font-bold text-neutral-900 tabular-nums"
+            >
+              {{ formatCentavos(request.passengerOfferCentavos) }}
+            </td>
+            <td data-label="Driver Offers" class="py-3 px-4 tabular-nums">
+              {{ request.offers.length }}
+              <span v-if="request.targetDriver" class="text-neutral-500">
+                · asked {{ request.targetDriver }}
+              </span>
+            </td>
+            <td data-label="Closes In" class="py-3 px-4 font-semibold tabular-nums">
+              {{ closesIn(request.expiresAt) }}
+            </td>
+          </tr>
+          <tr v-if="waitingRequests.length === 0">
+            <td colspan="6" class="py-6 px-4 text-center text-neutral-500">
+              {{ loaded ? 'No rider is waiting right now.' : 'Loading requests…' }}
+            </td>
+          </tr>
+        </tbody>
+      </DataTable>
     </section>
 
     <section
@@ -158,64 +152,65 @@ function closesIn(expiresAt: string): string {
       <div class="p-4 border-b border-neutral-100">
         <h2 id="underway-heading" class="font-bold text-sm text-neutral-900">Rides Underway</h2>
       </div>
-      <div class="overflow-x-auto">
-        <table class="w-full min-w-[780px] text-left text-xs" :aria-busy="loading && !loaded">
-          <thead
-            class="bg-neutral-50 text-neutral-500 uppercase border-b border-neutral-100 font-semibold"
+      <DataTable :aria-busy="loading && !loaded">
+        <thead
+          class="bg-neutral-50 text-neutral-500 uppercase border-b border-neutral-100 font-semibold"
+        >
+          <tr>
+            <th class="py-3 px-4">Booking ID</th>
+            <th class="py-3 px-4">Rider</th>
+            <th class="py-3 px-4">Driver</th>
+            <th class="py-3 px-4">Route</th>
+            <th class="py-3 px-4">Stage</th>
+            <th class="py-3 px-4 text-end">Action</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-neutral-100">
+          <tr
+            v-for="ride in activeRides"
+            :key="ride.rideId"
+            class="hover:bg-neutral-50/60 transition-colors"
           >
-            <tr>
-              <th class="py-3 px-4">Booking ID</th>
-              <th class="py-3 px-4">Rider</th>
-              <th class="py-3 px-4">Driver</th>
-              <th class="py-3 px-4">Route</th>
-              <th class="py-3 px-4">Stage</th>
-              <th class="py-3 px-4 text-right">Action</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-neutral-100">
-            <tr
-              v-for="ride in activeRides"
-              :key="ride.rideId"
-              class="hover:bg-neutral-50/60 transition-colors"
+            <td class="py-3 px-4 whitespace-nowrap">
+              <BookingIdCell :booking-id="ride.id" />
+            </td>
+            <td data-label="Rider" class="py-3 px-4 font-medium text-neutral-900">
+              {{ ride.rider }}
+            </td>
+            <td data-label="Driver" class="py-3 px-4">
+              <div class="text-neutral-800">{{ ride.driver ?? 'Unassigned' }}</div>
+              <div class="text-[11px] font-mono text-neutral-500">
+                {{ ride.plateNumber ?? '—' }}
+              </div>
+            </td>
+            <td
+              data-wide
+              data-label="Route"
+              class="py-3 px-4 max-w-[260px]"
+              :title="`${ride.pickup} → ${ride.dropoff}`"
             >
-              <td class="py-3 px-4 whitespace-nowrap">
-                <BookingIdCell :booking-id="ride.id" />
-              </td>
-              <td class="py-3 px-4 font-medium text-neutral-900">{{ ride.rider }}</td>
-              <td class="py-3 px-4">
-                <div class="text-neutral-800">{{ ride.driver ?? 'Unassigned' }}</div>
-                <div class="text-[11px] font-mono text-neutral-500">
-                  {{ ride.plateNumber ?? '—' }}
-                </div>
-              </td>
-              <td class="py-3 px-4 max-w-[260px]" :title="`${ride.pickup} → ${ride.dropoff}`">
-                <div class="truncate font-medium text-neutral-800">{{ ride.pickup }}</div>
-                <div class="truncate text-neutral-500">→ {{ ride.dropoff }}</div>
-              </td>
-              <td class="py-3 px-4">
-                <StatusBadge :label="ride.stage" tone="info" />
-                <div class="text-[11px] text-neutral-500 mt-0.5">
-                  Requested {{ formatTimestamp(ride.requestedAt) }}
-                </div>
-              </td>
-              <td class="py-3 px-4 text-right whitespace-nowrap">
-                <button
-                  type="button"
-                  class="text-xs text-neutral-700 hover:text-neutral-900 font-semibold cursor-pointer"
-                  @click="selectedTrip = ride"
-                >
-                  View Details
-                </button>
-              </td>
-            </tr>
-            <tr v-if="activeRides.length === 0">
-              <td colspan="6" class="py-6 px-4 text-center text-neutral-500">
-                {{ loaded ? 'No ride is underway right now.' : 'Loading rides…' }}
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+              <div class="truncate font-medium text-neutral-800">{{ ride.pickup }}</div>
+              <div class="truncate text-neutral-500">→ {{ ride.dropoff }}</div>
+            </td>
+            <td data-label="Stage" class="py-3 px-4">
+              <StatusBadge :label="ride.stage" tone="info" />
+              <div class="text-[11px] text-neutral-500 mt-0.5">
+                Requested {{ formatTimestamp(ride.requestedAt) }}
+              </div>
+            </td>
+            <td class="py-3 px-4 text-end whitespace-nowrap">
+              <button type="button" class="row-action press" @click="selectedTrip = ride">
+                View Details
+              </button>
+            </td>
+          </tr>
+          <tr v-if="activeRides.length === 0">
+            <td colspan="6" class="py-6 px-4 text-center text-neutral-500">
+              {{ loaded ? 'No ride is underway right now.' : 'Loading rides…' }}
+            </td>
+          </tr>
+        </tbody>
+      </DataTable>
     </section>
 
     <section

@@ -10,6 +10,7 @@ import {
 } from '@/features/trips'
 import {
   BaseSelect,
+  DataTable,
   EmptyTableRow,
   LoadErrorBanner,
   ModalDialog,
@@ -171,9 +172,7 @@ const exportReports = () => {
     <LoadErrorBanner :message="error" :retrying="loading" @retry="refresh()" />
 
     <div class="bg-white border border-neutral-200 overflow-hidden rounded-xl shadow-card">
-      <div
-        class="p-4 border-b border-neutral-200 flex flex-col gap-3 md:flex-row md:items-center md:justify-between"
-      >
+      <div class="table-toolbar">
         <div class="w-full md:max-w-sm">
           <SearchField
             v-model="searchQuery"
@@ -229,98 +228,93 @@ const exportReports = () => {
         </div>
       </div>
 
-      <div class="overflow-x-auto">
-        <table
-          class="min-w-[820px] w-full text-left border-collapse"
-          :aria-busy="loading && !loaded"
+      <DataTable :aria-busy="loading && !loaded">
+        <thead
+          class="bg-neutral-50 text-neutral-500 uppercase border-b border-neutral-100 font-semibold"
         >
-          <thead>
-            <tr
-              class="border-b border-neutral-200 bg-neutral-50/70 text-[11px] font-semibold uppercase tracking-wider text-neutral-500"
-            >
-              <th class="py-3 px-4">Report &amp; Trip</th>
-              <th class="py-3 px-4">Reporter</th>
-              <th class="py-3 px-4">Category &amp; Party</th>
-              <th class="py-3 px-4">Severity</th>
-              <th class="py-3 px-4">Status</th>
-              <th class="py-3 px-4 text-right">Action</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-neutral-100 text-xs">
-            <tr
-              v-for="item in paginatedReports"
-              :key="item.id"
-              class="hover:bg-neutral-50/70 transition-colors"
-            >
-              <td class="py-3.5 px-4">
-                <div class="font-mono font-semibold text-neutral-900">{{ item.id }}</div>
-                <div class="text-[11px] text-neutral-500 font-mono">
-                  {{ item.tripId }} · {{ formatTimestamp(item.submittedAt) }}
-                </div>
-              </td>
-              <td class="py-3.5 px-4">
-                <div class="font-medium text-neutral-900">
-                  {{ item.reporterName }}
-                  <span class="text-[10px] uppercase font-mono text-neutral-500 ml-1">
-                    ({{ item.reporterRole === 'passenger' ? 'rider' : 'driver' }})
-                  </span>
-                </div>
-                <div class="text-[11px] text-neutral-500 font-mono">{{ item.reporterPhone }}</div>
-              </td>
-              <td class="py-3.5 px-4">
-                <div class="font-semibold text-neutral-900">
-                  {{ SAFETY_CATEGORY_LABELS[item.category] }}
-                </div>
-                <div class="text-[11px] text-neutral-600">About {{ item.reportedParty }}</div>
-                <div class="text-[11px] text-neutral-500">{{ item.corridor }}</div>
-              </td>
-              <td class="py-3.5 px-4">
-                <StatusBadge
-                  :label="formatSeverityLabel(item.severity)"
-                  :tone="safetySeverityTone(item.severity)"
-                />
-              </td>
-              <td class="py-3.5 px-4">
-                <StatusBadge
-                  :label="formatSafetyStatusLabel(item.status)"
-                  :tone="safetyStatusTone(item.status)"
-                />
-              </td>
-              <td class="py-3.5 px-4 text-right">
-                <button
-                  type="button"
-                  class="px-3 py-1 rounded-lg bg-neutral-900 text-white text-xs font-medium hover:bg-neutral-800 cursor-pointer press"
-                  @click="openModerationModal(item)"
-                >
-                  Review
-                </button>
-              </td>
-            </tr>
-            <EmptyTableRow
-              v-if="paginatedReports.length === 0"
-              :colspan="6"
-              :loading="!loaded"
-              :illustration="hasActiveFilters ? 'search' : 'caughtUp'"
-              :title="
-                !loaded
-                  ? 'Loading safety reports…'
-                  : hasActiveFilters
-                    ? 'No safety reports match these filters'
-                    : 'No safety reports filed'
-              "
-              :description="
-                !loaded
-                  ? undefined
-                  : hasActiveFilters
-                    ? 'Try adjusting your search query, severity, or status filter.'
-                    : 'Rider and driver safety incident reports will appear here.'
-              "
-              :show-reset="hasActiveFilters"
-              @reset="resetFilters"
-            />
-          </tbody>
-        </table>
-      </div>
+          <tr>
+            <th class="py-3 px-4">Report &amp; Trip</th>
+            <th class="py-3 px-4">Reporter</th>
+            <th class="py-3 px-4">Category &amp; Party</th>
+            <th class="py-3 px-4">Severity</th>
+            <th class="py-3 px-4">Status</th>
+            <th class="py-3 px-4 text-end">Action</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-neutral-100 text-xs">
+          <tr
+            v-for="item in paginatedReports"
+            :key="item.id"
+            class="hover:bg-neutral-50/70 transition-colors"
+          >
+            <td class="py-3.5 px-4">
+              <div class="font-mono font-semibold text-neutral-900">{{ item.id }}</div>
+              <div class="text-[11px] text-neutral-500 font-mono">
+                {{ item.tripId }} · {{ formatTimestamp(item.submittedAt) }}
+              </div>
+            </td>
+            <td data-label="Reporter" class="py-3.5 px-4">
+              <div class="font-medium text-neutral-900">
+                {{ item.reporterName }}
+                <span class="text-[10px] uppercase font-mono text-neutral-500 ml-1">
+                  ({{ item.reporterRole === 'passenger' ? 'rider' : 'driver' }})
+                </span>
+              </div>
+              <div class="text-[11px] text-neutral-500 font-mono">{{ item.reporterPhone }}</div>
+            </td>
+            <td data-label="Category &amp; Party" class="py-3.5 px-4">
+              <div class="font-semibold text-neutral-900">
+                {{ SAFETY_CATEGORY_LABELS[item.category] }}
+              </div>
+              <div class="text-[11px] text-neutral-600">About {{ item.reportedParty }}</div>
+              <div class="text-[11px] text-neutral-500">{{ item.corridor }}</div>
+            </td>
+            <td data-label="Severity" class="py-3.5 px-4">
+              <StatusBadge
+                :label="formatSeverityLabel(item.severity)"
+                :tone="safetySeverityTone(item.severity)"
+              />
+            </td>
+            <td data-label="Status" class="py-3.5 px-4">
+              <StatusBadge
+                :label="formatSafetyStatusLabel(item.status)"
+                :tone="safetyStatusTone(item.status)"
+              />
+            </td>
+            <td class="py-3.5 px-4 text-end">
+              <button
+                type="button"
+                class="px-3 py-1 rounded-lg bg-neutral-900 text-white text-xs font-medium hover:bg-neutral-800 cursor-pointer press"
+                @click="openModerationModal(item)"
+              >
+                Review
+              </button>
+            </td>
+          </tr>
+          <EmptyTableRow
+            v-if="paginatedReports.length === 0"
+            :colspan="6"
+            :loading="!loaded"
+            :illustration="hasActiveFilters ? 'search' : 'caughtUp'"
+            :title="
+              !loaded
+                ? 'Loading safety reports…'
+                : hasActiveFilters
+                  ? 'No safety reports match these filters'
+                  : 'No safety reports filed'
+            "
+            :description="
+              !loaded
+                ? undefined
+                : hasActiveFilters
+                  ? 'Try adjusting your search query, severity, or status filter.'
+                  : 'Rider and driver safety incident reports will appear here.'
+            "
+            :show-reset="hasActiveFilters"
+            @reset="resetFilters"
+          />
+        </tbody>
+      </DataTable>
 
       <TablePagination
         v-model:current-page="currentPage"

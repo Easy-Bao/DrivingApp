@@ -4,6 +4,7 @@ import { useBiddingSessions, type BidSession, type BidSessionStatus } from '@/fe
 import {
   BaseSelect,
   BookingIdCell,
+  DataTable,
   EmptyTableRow,
   LoadErrorBanner,
   ModalDialog,
@@ -94,9 +95,7 @@ function formatStatusLabel(status: string): string {
     <LoadErrorBanner :message="error" :retrying="loading" @retry="refresh()" />
 
     <div class="bg-white border border-neutral-200 overflow-hidden rounded-xl shadow-card">
-      <div
-        class="p-4 border-b border-neutral-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
-      >
+      <div class="table-toolbar">
         <div class="w-full sm:w-80">
           <SearchField
             v-model="searchQuery"
@@ -139,110 +138,104 @@ function formatStatusLabel(status: string): string {
         </div>
       </div>
 
-      <div class="overflow-x-auto">
-        <table class="w-full min-w-[840px] text-left text-xs" :aria-busy="loading && !loaded">
-          <thead
-            class="bg-neutral-50 text-neutral-500 uppercase border-b border-neutral-100 font-semibold"
+      <DataTable :aria-busy="loading && !loaded">
+        <thead
+          class="bg-neutral-50 text-neutral-500 uppercase border-b border-neutral-100 font-semibold"
+        >
+          <tr>
+            <th class="py-3 px-4">Session / Ref</th>
+            <th class="py-3 px-4">Rider</th>
+            <th class="py-3 px-4">Route</th>
+            <th class="py-3 px-4">Rider Offer</th>
+            <th class="py-3 px-4">Request</th>
+            <th class="py-3 px-4">Status</th>
+            <th class="py-3 px-4 text-end">Actions</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-neutral-100">
+          <tr
+            v-for="session in paginatedSessions"
+            :key="session.id"
+            class="hover:bg-neutral-50/70 transition-colors"
           >
-            <tr>
-              <th class="py-3 px-4">Session / Ref</th>
-              <th class="py-3 px-4">Rider</th>
-              <th class="py-3 px-4">Route</th>
-              <th class="py-3 px-4">Rider Offer</th>
-              <th class="py-3 px-4">Request</th>
-              <th class="py-3 px-4">Status</th>
-              <th class="py-3 px-4 text-right">Actions</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-neutral-100">
-            <tr
-              v-for="session in paginatedSessions"
-              :key="session.id"
-              class="hover:bg-neutral-50/70 transition-colors"
+            <td class="py-3 px-4 whitespace-nowrap">
+              <div class="font-mono font-bold text-neutral-900">{{ session.id }}</div>
+              <BookingIdCell
+                v-if="session.bookingRef"
+                :booking-id="session.bookingRef"
+                label="Booking Reference"
+              />
+            </td>
+            <td data-label="Rider" class="py-3 px-4">
+              <div class="font-semibold text-neutral-900">{{ session.passenger }}</div>
+              <div class="text-[11px] text-neutral-500 font-mono">
+                {{ session.passengerPhone }}
+              </div>
+            </td>
+            <td
+              data-wide
+              data-label="Route"
+              class="py-3 px-4 text-neutral-600 max-w-[260px]"
+              :title="`${session.pickup} → ${session.dropoff}`"
             >
-              <td class="py-3 px-4 whitespace-nowrap">
-                <div class="font-mono font-bold text-neutral-900">{{ session.id }}</div>
-                <BookingIdCell
-                  v-if="session.bookingRef"
-                  :booking-id="session.bookingRef"
-                  label="Booking Reference"
-                />
-              </td>
-              <td class="py-3 px-4">
-                <div class="font-semibold text-neutral-900">{{ session.passenger }}</div>
-                <div class="text-[11px] text-neutral-500 font-mono">
-                  {{ session.passengerPhone }}
-                </div>
-              </td>
-              <td
-                class="py-3 px-4 text-neutral-600 max-w-[260px]"
-                :title="`${session.pickup} → ${session.dropoff}`"
-              >
-                <div class="truncate font-medium text-neutral-800">{{ session.pickup }}</div>
-                <div class="truncate text-neutral-500">→ {{ session.dropoff }}</div>
-              </td>
-              <td class="py-3 px-4 tabular-nums">
-                <div class="font-bold text-neutral-900">
-                  {{ formatCentavos(session.passengerOfferCentavos) }}
-                </div>
-                <div class="text-[11px] text-neutral-500">
-                  {{ session.distanceKm.toFixed(1) }} km
-                  <span v-if="session.discount"> · {{ session.discount }} discount</span>
-                </div>
-              </td>
-              <td class="py-3 px-4">
-                <div class="font-medium text-neutral-800">
-                  {{
-                    session.targetDriver ? `Asked ${session.targetDriver}` : 'All nearby drivers'
-                  }}
-                </div>
-                <div class="text-[11px] text-neutral-500">
-                  {{ session.offers.length }}
-                  {{ session.offers.length === 1 ? 'offer' : 'offers' }} ·
-                  {{ expiryLabel(session) }}
-                </div>
-              </td>
-              <td class="py-3 px-4">
-                <StatusBadge
-                  :label="formatStatusLabel(session.status)"
-                  :tone="bidSessionStatusTone(session.status)"
-                />
-              </td>
-              <td class="py-3 px-4 text-right whitespace-nowrap">
-                <button
-                  type="button"
-                  class="text-xs font-semibold text-neutral-900 hover:underline cursor-pointer"
-                  @click="inspectedSession = session"
-                >
-                  View Offers
-                </button>
-              </td>
-            </tr>
-            <EmptyTableRow
-              v-if="paginatedSessions.length === 0"
-              :colspan="7"
-              :loading="!loaded"
-              :illustration="hasActiveFilters ? 'search' : 'emptyList'"
-              :title="
-                !loaded
-                  ? 'Loading bidding sessions…'
-                  : hasActiveFilters
-                    ? 'No bidding sessions match the selected filters'
-                    : 'No bidding sessions yet'
-              "
-              :description="
-                !loaded
-                  ? undefined
-                  : hasActiveFilters
-                    ? 'Try adjusting your search query or session status filter.'
-                    : 'Live rider fare offers will appear here automatically.'
-              "
-              :show-reset="hasActiveFilters"
-              @reset="resetFilters"
-            />
-          </tbody>
-        </table>
-      </div>
+              <div class="truncate font-medium text-neutral-800">{{ session.pickup }}</div>
+              <div class="truncate text-neutral-500">→ {{ session.dropoff }}</div>
+            </td>
+            <td data-label="Rider Offer" class="py-3 px-4 tabular-nums">
+              <div class="font-bold text-neutral-900">
+                {{ formatCentavos(session.passengerOfferCentavos) }}
+              </div>
+              <div class="text-[11px] text-neutral-500">
+                {{ session.distanceKm.toFixed(1) }} km
+                <span v-if="session.discount"> · {{ session.discount }} discount</span>
+              </div>
+            </td>
+            <td data-label="Request" class="py-3 px-4">
+              <div class="font-medium text-neutral-800">
+                {{ session.targetDriver ? `Asked ${session.targetDriver}` : 'All nearby drivers' }}
+              </div>
+              <div class="text-[11px] text-neutral-500">
+                {{ session.offers.length }}
+                {{ session.offers.length === 1 ? 'offer' : 'offers' }} ·
+                {{ expiryLabel(session) }}
+              </div>
+            </td>
+            <td data-label="Status" class="py-3 px-4">
+              <StatusBadge
+                :label="formatStatusLabel(session.status)"
+                :tone="bidSessionStatusTone(session.status)"
+              />
+            </td>
+            <td class="py-3 px-4 text-end whitespace-nowrap">
+              <button type="button" class="row-action press" @click="inspectedSession = session">
+                View Offers
+              </button>
+            </td>
+          </tr>
+          <EmptyTableRow
+            v-if="paginatedSessions.length === 0"
+            :colspan="7"
+            :loading="!loaded"
+            :illustration="hasActiveFilters ? 'search' : 'emptyList'"
+            :title="
+              !loaded
+                ? 'Loading bidding sessions…'
+                : hasActiveFilters
+                  ? 'No bidding sessions match the selected filters'
+                  : 'No bidding sessions yet'
+            "
+            :description="
+              !loaded
+                ? undefined
+                : hasActiveFilters
+                  ? 'Try adjusting your search query or session status filter.'
+                  : 'Live rider fare offers will appear here automatically.'
+            "
+            :show-reset="hasActiveFilters"
+            @reset="resetFilters"
+          />
+        </tbody>
+      </DataTable>
 
       <TablePagination
         v-model:current-page="currentPage"
