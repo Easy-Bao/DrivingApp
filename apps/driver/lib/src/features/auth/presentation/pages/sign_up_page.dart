@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:design_system/design_system.dart';
+import 'package:driver/src/core/vehicle/plate_number.dart';
 import 'package:driver/src/features/auth/auth_routes.dart';
 import 'package:driver/src/features/auth/domain/entities/google_sign_in_outcome.dart';
 import 'package:driver/src/features/auth/domain/validators/phone_number_validator.dart';
@@ -402,14 +403,11 @@ class _SignUpFormState extends State<_SignUpForm> {
     _field(
       field: _Field.plateNumber,
       label: 'Plate number',
-      hint: 'ABC 1234',
+      hint: 'ABC 123',
+      helper: plateNumberFormatMessage,
       enabled: enabled,
       capitalization: TextCapitalization.characters,
-      inputFormatters: [
-        LengthLimitingTextInputFormatter(
-          AuthFormValidator.maximumPlateNumberLength,
-        ),
-      ],
+      inputFormatters: const [PlateNumberInputFormatter()],
       useTabular: true,
     ),
   ];

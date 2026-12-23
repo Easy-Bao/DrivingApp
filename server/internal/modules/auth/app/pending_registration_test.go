@@ -582,7 +582,7 @@ func driverInput(email string) authapp.RegisterInput {
 		Name:        "Driver",
 		Password:    "secret-8",
 		VehicleType: "Tricycle",
-		PlateNumber: "ABC 1234",
+		PlateNumber: "ABC 123",
 	}
 }
 
@@ -602,7 +602,7 @@ func TestDriverRegistrationCreatesAccountOnlyAfterOTP(t *testing.T) {
 		t.Fatalf("verify driver: %v", err)
 	}
 	if account.Role != domain.Driver || account.IsVerified ||
-		account.VehicleType != "Tricycle" || account.PlateNumber != "ABC 1234" {
+		account.VehicleType != "Tricycle" || account.PlateNumber != "ABC 123" {
 		t.Fatalf("driver = %#v, want vehicle details and documents still to review", account)
 	}
 	if tokens.AccessToken == "" || tokens.RefreshToken == "" {

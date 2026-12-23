@@ -22,7 +22,7 @@ void main() {
     phone: '+639171234567',
     password: 'secret-password',
     vehicleType: 'Tricycle',
-    plateNumber: 'abc 1234',
+    plateNumber: 'abc 123',
   );
 
   test('rejects invalid details without calling the repository', () async {
@@ -41,7 +41,7 @@ void main() {
       driverName: 'Test Driver',
       driverEmail: 'driver@example.com',
       vehicleType: 'Tricycle',
-      plateNumber: 'ABC 1234',
+      plateNumber: 'ABC 123',
       rating: 0,
     );
     when(
@@ -67,7 +67,7 @@ void main() {
         phone: '+639171234567',
         password: 'secret-password',
         vehicleType: 'Tricycle',
-        plateNumber: 'ABC 1234',
+        plateNumber: 'ABC 123',
       ),
     ).called(1);
   });
@@ -117,7 +117,7 @@ void main() {
       phone: '09171234567',
       password: 'secret-password',
       vehicleType: 'Tricycle',
-      plateNumber: 'abc 1234',
+      plateNumber: 'abc 123',
     );
 
     verify(
@@ -127,7 +127,7 @@ void main() {
         phone: '+639171234567',
         password: 'secret-password',
         vehicleType: 'Tricycle',
-        plateNumber: 'ABC 1234',
+        plateNumber: 'ABC 123',
       ),
     ).called(1);
   });
@@ -142,7 +142,7 @@ void main() {
       phone: '09171234567',
       password: 'a' * 73,
       vehicleType: 'Tricycle',
-      plateNumber: 'ABC 1234',
+      plateNumber: 'ABC 123',
     );
 
     expect(cubit.state, const SignUpFailure('Use 72 characters or fewer.'));

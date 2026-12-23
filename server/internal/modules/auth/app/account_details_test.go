@@ -11,10 +11,10 @@ func TestNormalizeAccountDetailsCleansDriverDetails(t *testing.T) {
 	t.Parallel()
 
 	got, valid := normalizeAccountDetails(accountDetails{
-		Name: "  María  O'Neil-Santos Jr. ", Phone: " +639171234567 ", VehicleType: "bao bao", PlateNumber: "abc  1234",
+		Name: "  María  O'Neil-Santos Jr. ", Phone: " +639171234567 ", VehicleType: "bao bao", PlateNumber: "abc  123",
 	}, domain.Driver)
 	want := accountDetails{
-		Name: "María O'Neil-Santos Jr.", Phone: "+639171234567", VehicleType: "Bao Bao", PlateNumber: "ABC 1234",
+		Name: "María O'Neil-Santos Jr.", Phone: "+639171234567", VehicleType: "Bao Bao", PlateNumber: "ABC 123",
 	}
 	if !valid || got != want {
 		t.Fatalf("details = %+v, %v; want %+v", got, valid, want)
@@ -24,7 +24,7 @@ func TestNormalizeAccountDetailsCleansDriverDetails(t *testing.T) {
 func TestNormalizeAccountDetailsRefusesUnusableDriverDetails(t *testing.T) {
 	t.Parallel()
 
-	valid := accountDetails{Name: "Juan Cruz", Phone: "+639171234567", VehicleType: "Tricycle", PlateNumber: "ABC 1234"}
+	valid := accountDetails{Name: "Juan Cruz", Phone: "+639171234567", VehicleType: "Tricycle", PlateNumber: "ABC 123"}
 	for name, change := range map[string]func(*accountDetails){
 		"digits in the name":      func(details *accountDetails) { details.Name = "Juan 2" },
 		"control characters":      func(details *accountDetails) { details.Name = "Juan\x00Cruz" },

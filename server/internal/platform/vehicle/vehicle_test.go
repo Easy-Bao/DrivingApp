@@ -1,9 +1,6 @@
 package vehicle
 
-import (
-	"strings"
-	"testing"
-)
+import "testing"
 
 func TestNormalizeTypeAcceptsOnlySupportedVehicles(t *testing.T) {
 	t.Parallel()
@@ -22,17 +19,20 @@ func TestNormalizeTypeAcceptsOnlySupportedVehicles(t *testing.T) {
 	}
 }
 
-func TestNormalizePlateUppercasesAndRefusesOtherCharacters(t *testing.T) {
+func TestNormalizePlateAcceptsOnlyTheTwoPlateFormats(t *testing.T) {
 	t.Parallel()
 
 	for raw, want := range map[string]string{
-		" abc   1234 ": "ABC 1234", "ab-12345": "AB-12345", "1301-000001234567": "1301-000001234567",
+		"ABC 123": "ABC 123", " abc   123 ": "ABC 123", "abcd1234": "ABCD 1234", "ABCD-1234": "ABCD 1234",
 	} {
 		if got, ok := NormalizePlate(raw); !ok || got != want {
 			t.Errorf("NormalizePlate(%q) = %q, %v; want %q", raw, got, ok, want)
 		}
 	}
-	for _, raw := range []string{"", "   ", "A1", "ABCDEF", "--- ---", "ABC\x001234", "ABC_1234", "ÅBC 1234", strings.Repeat("1", 33)} {
+	for _, raw := range []string{
+		"", "   ", "ABC 1234", "ABCD 123", "AB 123", "ABCDE 1234", "123 ABC", "1301-000001234567",
+		"ABC\x00123", "ABC_123", "ÅBC 123", "ABC 123\nX",
+	} {
 		if got, ok := NormalizePlate(raw); ok {
 			t.Errorf("NormalizePlate(%q) = %q, want it refused", raw, got)
 		}
