@@ -279,6 +279,17 @@ class DriverBackgroundTelemetrySession {
       statusCode != 408 &&
       statusCode != 429;
 
+  static bool _isAvailabilityRefusal(int? statusCode) =>
+      statusCode == 402 || statusCode == 403 || statusCode == 422;
+
+  Future<void> _goOfflineAfterRefusal() async {
+    final activeRideId = await _sessionStore.readActiveRideId();
+    if (_isStopping || (activeRideId?.trim().isNotEmpty ?? false)) return;
+    await _sessionStore.saveDriverOnlineStatus(false);
+    await _sessionStore.clearDriverLastActive();
+    await shutdown();
+  }
+
   static const _idleNotification = (
     title: 'You are online',
     content: 'Waiting for ride requests.',
@@ -537,9 +548,14 @@ class DriverBackgroundTelemetrySession {
         );
       }
     } on DioException catch (error) {
+      final statusCode = error.response?.statusCode;
       dev.log(
-        'Driver presence heartbeat failed: ${error.type.name}/${error.response?.statusCode ?? 'network'}',
+        'Driver presence heartbeat failed: ${error.type.name}/${statusCode ?? 'network'}',
       );
+      if (_isAvailabilityRefusal(statusCode) &&
+          _canContinueWith(client, provider)) {
+        await _goOfflineAfterRefusal();
+      }
     } catch (_) {
       dev.log('Driver presence heartbeat failed.');
     } finally {

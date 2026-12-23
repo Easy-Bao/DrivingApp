@@ -329,6 +329,40 @@ void main() {
       verify(() => service.stopSelf()).called(1);
     });
 
+    for (final (statusCode, activeRideId, goesOffline) in [
+      (422, '', true),
+      (402, '', true),
+      (403, null, true),
+      (422, 'ride-42', false),
+      (500, '', false),
+    ]) {
+      test('status $statusCode for a refused online check with ride '
+          '$activeRideId goes offline: $goesOffline', () async {
+        when(() => sessionStore.readActiveRideId())
+            .thenAnswer((_) async => activeRideId);
+        adapter.onFetch = (_) async => ResponseBody.fromString(
+          '{}',
+          statusCode,
+          headers: {
+            Headers.contentTypeHeader: [Headers.jsonContentType],
+          },
+        );
+        final session = createSession();
+        session.configure({'baseUrl': 'https://api.example.com'});
+
+        await session.sendOnlinePresence();
+
+        if (goesOffline) {
+          verify(() => sessionStore.saveDriverOnlineStatus(false)).called(1);
+          verify(() => sessionStore.clearDriverLastActive()).called(1);
+          verify(() => service.stopSelf()).called(1);
+        } else {
+          verifyNever(() => sessionStore.saveDriverOnlineStatus(any()));
+          verifyNever(() => service.stopSelf());
+        }
+      });
+    }
+
     test(
       'skips GPS read when app becomes visible while token read is suspended',
       () async {
