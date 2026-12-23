@@ -38,6 +38,7 @@ void main() {
       expect(find.text('Home'), findsOneWidget);
       expect(find.text('Activity'), findsOneWidget);
       expect(find.text('Account'), findsOneWidget);
+      expect(tester.getSize(find.byType(AppFloatingTabBar)).height, 58);
 
       await tester.tap(find.text('Activity'));
       await tester.pumpAndSettle();

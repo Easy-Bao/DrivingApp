@@ -4,7 +4,6 @@ import 'package:design_system/src/tokens/motion.dart';
 import 'package:design_system/src/tokens/radius.dart';
 import 'package:design_system/src/tokens/shadow.dart';
 import 'package:design_system/src/tokens/size.dart';
-import 'package:design_system/src/tokens/spacing.dart';
 import 'package:design_system/src/widgets/iconography/app_icon.dart';
 import 'package:design_system/src/widgets/navigation/swipe_tab_indicator.dart';
 import 'package:flutter/foundation.dart';
@@ -154,7 +153,7 @@ class AppFloatingTabBar extends StatelessWidget {
           color: colorScheme.surface,
           borderRadius: BorderRadius.circular(AppRadius.sheet),
           border: Border.all(color: colorScheme.outlineVariant),
-          boxShadow: AppShadow.floating,
+          boxShadow: AppShadow.control,
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -172,11 +171,8 @@ class AppFloatingTabBar extends StatelessWidget {
       decoration: BoxDecoration(
         color: colorScheme.surface,
         borderRadius: BorderRadius.circular(AppRadius.pill),
-        border: Border.all(
-          color: colorScheme.outlineVariant.withValues(alpha: 0.6),
-          width: 0.5,
-        ),
-        boxShadow: AppShadow.floating,
+        border: Border.all(color: colorScheme.outlineVariant),
+        boxShadow: AppShadow.control,
       ),
       child: inner,
     );
@@ -258,7 +254,7 @@ class _AppFloatingTabItem extends StatelessWidget {
                       size: AppSize.navigationIcon,
                       color: targetColor,
                     ),
-                const SizedBox(height: AppSpacing.xs),
+                const SizedBox(height: 2),
                 Flexible(
                   child: Text(
                     destination.label,
