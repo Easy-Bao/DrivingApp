@@ -533,6 +533,7 @@ class _TripDetailLoaderState extends State<TripDetailLoader> {
       onBack: () => context.pop(),
       child: Center(
         child: AppRetryErrorView(
+          illustration: AppIllustration.offline,
           title: 'Couldn’t load trip',
           message: error,
           actionLabel: 'Try again',

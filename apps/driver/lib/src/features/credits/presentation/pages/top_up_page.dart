@@ -187,6 +187,7 @@ class _TopUpPageState extends State<TopUpPage> {
     if (details == null) {
       if (state.loadErrorMessage case final message?) {
         return AppRetryErrorView(
+          illustration: AppIllustration.offline,
           title: 'Top ups are unavailable',
           message: message,
           onRetry: () => unawaited(cubit.load()),

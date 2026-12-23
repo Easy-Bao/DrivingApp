@@ -83,6 +83,8 @@ void main() {
     expect(find.text('Booking'), findsOneWidget);
     expect(find.textContaining('Trip RIDE-7Q2M'), findsOneWidget);
     expect(find.text('−5'), findsOneWidget);
+
+    await tester.scrollUntilVisible(find.text('Welcome credits'), 80);
     expect(find.text('Welcome credits'), findsOneWidget);
     expect(find.text('+100'), findsOneWidget);
     expect(tester.takeException(), isNull);

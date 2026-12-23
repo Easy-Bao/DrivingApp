@@ -214,7 +214,7 @@ class _TripHistoryPageState extends State<TripHistoryPage>
         horizontalPadding: horizontalPadding,
         title: 'You are offline',
         message: 'Your trips will load when you are back online.',
-        icon: AppIcons.wifiOff,
+        illustration: AppIllustration.offline,
         actionLabel: 'Try again',
         onAction: () => BlocProvider.of<TripHistoryCubit>(context).load(),
         onRefresh: () => BlocProvider.of<TripHistoryCubit>(context).load(),
@@ -225,7 +225,7 @@ class _TripHistoryPageState extends State<TripHistoryPage>
         horizontalPadding: horizontalPadding,
         title: 'Couldn’t load trips',
         message: errorMessage,
-        icon: AppIcons.alertCircle,
+        illustration: AppIllustration.offline,
         actionLabel: 'Try again',
         onAction: () => BlocProvider.of<TripHistoryCubit>(context).load(),
         onRefresh: () => BlocProvider.of<TripHistoryCubit>(context).load(),
@@ -361,21 +361,18 @@ class _TripHistoryPageState extends State<TripHistoryPage>
     required DriverTripHistoryFilter filter,
     required double horizontalPadding,
   }) {
-    final (title, message, icon) = switch (filter) {
+    final (title, message) = switch (filter) {
       DriverTripHistoryFilter.all => (
         'No trips yet',
         'Completed and canceled trips will appear here.',
-        AppIcons.activity,
       ),
       DriverTripHistoryFilter.completed => (
         'No completed trips yet',
         'Completed trips will appear here.',
-        AppIcons.checkCircle,
       ),
       DriverTripHistoryFilter.cancelled => (
         'No canceled trips',
         'Canceled trips will appear here.',
-        AppIcons.closeCircle,
       ),
     };
     final isFiltered = filter != DriverTripHistoryFilter.all;
@@ -383,7 +380,7 @@ class _TripHistoryPageState extends State<TripHistoryPage>
       horizontalPadding: horizontalPadding,
       title: title,
       message: message,
-      icon: icon,
+      illustration: AppIllustration.emptyList,
       actionLabel: isFiltered ? 'Show all trips' : null,
       onAction: isFiltered ? _clearFilters : null,
       onRefresh: () => BlocProvider.of<TripHistoryCubit>(context).load(),

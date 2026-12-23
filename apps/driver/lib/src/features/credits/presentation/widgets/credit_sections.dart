@@ -7,9 +7,13 @@ import 'package:driver/src/features/credits/domain/entities/credit_top_up.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
-class const CreditBalanceSummary({super.key, required this.summary})
-    extends StatelessWidget {
+class const CreditBalanceSummary({
+  super.key,
+  required this.summary,
+  required this.onTopUp,
+}) extends StatelessWidget {
   final CreditSummary summary;
+  final VoidCallback? onTopUp;
 
   @override
   Widget build(BuildContext context) {
@@ -30,10 +34,10 @@ class const CreditBalanceSummary({super.key, required this.summary})
         : '${summary.bookingFee} credits per booking · '
               '${summary.bookingsLeft} bookings left';
     final captionColor = !summary.canTakeBookings
-        ? colorScheme.error
+        ? colorScheme.errorContainer
         : summary.isLow
-        ? semantic.warning
-        : colorScheme.onSurfaceVariant;
+        ? semantic.warningContainer
+        : colorScheme.inversePrimary;
     final emphasizeCaption = !summary.canTakeBookings || summary.isLow;
 
     final (statusLabel, statusIcon, badgeBg, badgeFg) = !summary.canTakeBookings
@@ -57,74 +61,112 @@ class const CreditBalanceSummary({super.key, required this.summary})
             semantic.onSuccessContainer,
           );
 
-    return Semantics(
-      container: true,
-      label: '${summary.balance} credits. $statusLabel. $caption',
-      excludeSemantics: true,
-      child: AppSurfaceCard(
-        color: colorScheme.surfaceContainerHighest,
-        showBorder: false,
-        padding: const EdgeInsets.all(AppSpacing.xl),
-        child: Column(
-          children: [
-            Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.md,
-                vertical: AppSpacing.xs,
-              ),
-              decoration: BoxDecoration(
-                color: badgeBg,
-                borderRadius: BorderRadius.circular(AppRadius.sm),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  AppIcon(statusIcon, size: 16, color: badgeFg),
-                  const SizedBox(width: AppSpacing.xs),
-                  Flexible(
-                    child: Text(
-                      statusLabel,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: textStyles.labelMedium?.copyWith(
-                        color: badgeFg,
-                        fontWeight: AppFontWeight.strong,
+    return AppHeroCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Semantics(
+            container: true,
+            label: '${summary.balance} credits. $statusLabel. $caption',
+            excludeSemantics: true,
+            child: Column(
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.md,
+                    vertical: AppSpacing.xs,
+                  ),
+                  decoration: BoxDecoration(
+                    color: badgeBg,
+                    borderRadius: BorderRadius.circular(AppRadius.sm),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      AppIcon(statusIcon, size: 16, color: badgeFg),
+                      const SizedBox(width: AppSpacing.xs),
+                      Flexible(
+                        child: Text(
+                          statusLabel,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: textStyles.labelMedium?.copyWith(
+                            color: badgeFg,
+                            fontWeight: AppFontWeight.strong,
+                          ),
+                        ),
                       ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.md),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    formattedBalance,
+                    key: const ValueKey<String>('driver-credit-balance'),
+                    style: textStyles.displayLarge?.tabular.copyWith(
+                      fontSize: 48,
+                      letterSpacing: -1.4,
+                      color: isNegative
+                          ? colorScheme.errorContainer
+                          : colorScheme.onPrimary,
                     ),
                   ),
-                ],
-              ),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(
-                formattedBalance,
-                key: const ValueKey<String>('driver-credit-balance'),
-                style: textStyles.displayLarge?.tabular.copyWith(
-                  fontSize: 48,
-                  letterSpacing: -1.4,
-                  color: isNegative ? colorScheme.error : colorScheme.onSurface,
                 ),
-              ),
+                Text(
+                  'credits',
+                  style: textStyles.bodyMedium?.copyWith(
+                    color: colorScheme.inversePrimary,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.md),
+                Text(
+                  caption,
+                  textAlign: TextAlign.center,
+                  style: textStyles.bodyMedium?.tabular.copyWith(
+                    color: captionColor,
+                    fontWeight: emphasizeCaption ? AppFontWeight.strong : null,
+                  ),
+                ),
+              ],
             ),
-            Text(
-              'credits',
-              style: textStyles.bodyMedium?.copyWith(
-                color: colorScheme.onSurfaceVariant,
-              ),
+          ),
+          const SizedBox(height: AppSpacing.xl),
+          FilledButton(
+            key: const ValueKey<String>('driver-credits-top-up'),
+            onPressed: onTopUp,
+            style: _topUpStyle(context),
+            child: const Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                AppIcon(AppIcons.plus, size: 16),
+                SizedBox(width: AppSpacing.sm),
+                Text('Top up'),
+              ],
             ),
-            const SizedBox(height: AppSpacing.md),
-            Text(
-              caption,
-              textAlign: TextAlign.center,
-              style: textStyles.bodyMedium?.tabular.copyWith(
-                color: captionColor,
-                fontWeight: emphasizeCaption ? AppFontWeight.strong : null,
-              ),
-            ),
-          ],
-        ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  ButtonStyle _topUpStyle(BuildContext context) {
+    final colors = context.colorScheme;
+    return AppQuietInteraction.filledButtonStyle(context).copyWith(
+      backgroundColor: WidgetStateProperty.resolveWith(
+        (states) => states.contains(WidgetState.disabled)
+            ? colors.onPrimary.withValues(alpha: 0.12)
+            : colors.onPrimary,
+      ),
+      foregroundColor: WidgetStateProperty.resolveWith(
+        (states) => states.contains(WidgetState.disabled)
+            ? colors.onPrimary.withValues(alpha: 0.5)
+            : colors.primary,
+      ),
+      overlayColor: AppQuietInteraction.focusOverlay(
+        colors.primary,
+        alpha: 0.16,
       ),
     );
   }

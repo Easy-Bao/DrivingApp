@@ -155,7 +155,7 @@ class const TripHistoryMessageState({
   required this.horizontalPadding,
   required this.title,
   required this.message,
-  required this.icon,
+  required this.illustration,
   required this.onRefresh,
   this.actionLabel,
   this.onAction,
@@ -163,7 +163,7 @@ class const TripHistoryMessageState({
   final double horizontalPadding;
   final String title;
   final String message;
-  final IconData icon;
+  final AppIllustration illustration;
   final RefreshCallback onRefresh;
   final String? actionLabel;
   final VoidCallback? onAction;
@@ -181,7 +181,7 @@ class const TripHistoryMessageState({
           SliverFillRemaining(
             hasScrollBody: false,
             child: AppEmptyView(
-              icon: icon,
+              illustration: illustration,
               title: title,
               message: message,
               actionLabel: actionLabel,

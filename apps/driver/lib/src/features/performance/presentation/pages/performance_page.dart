@@ -110,6 +110,7 @@ class const PerformancePage({super.key, this.onBack, this.onRefresh})
                         vertical: AppSpacing.xxxl,
                       ),
                       child: AppRetryErrorView(
+                        illustration: AppIllustration.offline,
                         title: 'Unable to load performance',
                         message: errorMessage,
                         onRetry: () => unawaited(_load(context)),
@@ -117,7 +118,7 @@ class const PerformancePage({super.key, this.onBack, this.onRefresh})
                     )
                   else
                     const AppEmptyView(
-                      icon: AppIcons.chartBars,
+                      illustration: AppIllustration.emptyList,
                       title: 'No performance data yet',
                       message: 'Finish trips to see your rating and completion here.',
                     ),

@@ -77,6 +77,7 @@ class _EarningsPageState extends State<EarningsPage> {
                                     vertical: AppSpacing.xxxl,
                                   ),
                                   child: AppRetryErrorView(
+                                    illustration: AppIllustration.offline,
                                     title: 'Unable to load earnings',
                                     message: errorMessage,
                                     onRetry: context.read<EarningsCubit>().load,

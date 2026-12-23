@@ -36,84 +36,86 @@ class const EarningsSummaryHeader({
     final colorScheme = context.colorScheme;
     final textStyles = context.textStyles;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          _periodCaption(context),
-          style: textStyles.bodyMedium?.tabular.copyWith(
-            color: colorScheme.onSurfaceVariant,
-          ),
-        ),
-        const SizedBox(height: AppSpacing.xs),
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          alignment: Alignment.centerLeft,
-          child: Text(
-            formatPesoAmount(summary.total),
-            style: textStyles.displayLarge?.tabular.copyWith(
-              fontSize: 48,
-              letterSpacing: -1.4,
-              color: summary.total < 0
-                  ? colorScheme.error
-                  : colorScheme.onSurface,
+    return AppHeroCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            _periodCaption(context),
+            style: textStyles.bodyMedium?.tabular.copyWith(
+              color: colorScheme.inversePrimary,
             ),
           ),
-        ),
-        const SizedBox(height: AppSpacing.xs),
-        Text(
-          'From ${_rideCountLabel(summary.tripsCount)}',
-          style: textStyles.bodyMedium?.tabular.copyWith(
-            color: colorScheme.onSurfaceVariant,
-          ),
-        ),
-        if (summary.total < 0) ...[
-          const SizedBox(height: AppSpacing.md),
-          Container(
-            padding: const EdgeInsets.all(AppSpacing.md),
-            decoration: BoxDecoration(
-              color: colorScheme.errorContainer,
-              borderRadius: BorderRadius.circular(AppRadius.md),
+          const SizedBox(height: AppSpacing.xs),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              formatPesoAmount(summary.total),
+              style: textStyles.displayLarge?.tabular.copyWith(
+                fontSize: 48,
+                letterSpacing: -1.4,
+                color: summary.total < 0
+                    ? colorScheme.errorContainer
+                    : colorScheme.onPrimary,
+              ),
             ),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.only(top: 2),
-                  child: ExcludeSemantics(
-                    child: AppIcon(
-                      AppIcons.alertCircle,
-                      size: 18,
-                      color: colorScheme.onErrorContainer,
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            'From ${_rideCountLabel(summary.tripsCount)}',
+            style: textStyles.bodyMedium?.tabular.copyWith(
+              color: colorScheme.inversePrimary,
+            ),
+          ),
+          if (summary.total < 0) ...[
+            const SizedBox(height: AppSpacing.md),
+            Container(
+              padding: const EdgeInsets.all(AppSpacing.md),
+              decoration: BoxDecoration(
+                color: colorScheme.errorContainer,
+                borderRadius: BorderRadius.circular(AppRadius.md),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: ExcludeSemantics(
+                      child: AppIcon(
+                        AppIcons.alertCircle,
+                        size: 18,
+                        color: colorScheme.onErrorContainer,
+                      ),
                     ),
                   ),
-                ),
-                const SizedBox(width: AppSpacing.sm + 2),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Adjustment',
-                        style: textStyles.titleSmall?.copyWith(
-                          color: colorScheme.onErrorContainer,
+                  const SizedBox(width: AppSpacing.sm + 2),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Adjustment',
+                          style: textStyles.titleSmall?.copyWith(
+                            color: colorScheme.onErrorContainer,
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        'Fee deductions or dispute adjustments applied',
-                        style: textStyles.bodySmall?.copyWith(
-                          color: colorScheme.onErrorContainer,
+                        const SizedBox(height: 2),
+                        Text(
+                          'Fee deductions or dispute adjustments applied',
+                          style: textStyles.bodySmall?.copyWith(
+                            color: colorScheme.onErrorContainer,
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
+          ],
         ],
-      ],
+      ),
     );
   }
 }

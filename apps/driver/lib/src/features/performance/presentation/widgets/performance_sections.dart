@@ -28,39 +28,41 @@ class const PerformanceRatingSummary({super.key, required this.stats})
       container: true,
       label: hasRating ? 'Rating $rating out of 5. $caption' : caption,
       excludeSemantics: true,
-      child: Column(
-        children: [
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  rating,
-                  style: textStyles.displayLarge?.tabular.copyWith(
-                    fontSize: 48,
-                    letterSpacing: -1.4,
-                    color: colorScheme.onSurface,
+      child: AppHeroCard(
+        child: Column(
+          children: [
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    rating,
+                    style: textStyles.displayLarge?.tabular.copyWith(
+                      fontSize: 48,
+                      letterSpacing: -1.4,
+                      color: colorScheme.onPrimary,
+                    ),
                   ),
-                ),
-                const SizedBox(width: AppSpacing.sm),
-                AppIcon(
-                  AppIcons.starFilled,
-                  size: 28,
-                  color: context.semanticColors.rating,
-                ),
-              ],
+                  const SizedBox(width: AppSpacing.sm),
+                  AppIcon(
+                    AppIcons.starFilled,
+                    size: 28,
+                    color: colorScheme.onPrimary,
+                  ),
+                ],
+              ),
             ),
-          ),
-          const SizedBox(height: AppSpacing.xs),
-          Text(
-            caption,
-            textAlign: TextAlign.center,
-            style: textStyles.bodyMedium?.tabular.copyWith(
-              color: colorScheme.onSurfaceVariant,
+            const SizedBox(height: AppSpacing.xs),
+            Text(
+              caption,
+              textAlign: TextAlign.center,
+              style: textStyles.bodyMedium?.tabular.copyWith(
+                color: colorScheme.inversePrimary,
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

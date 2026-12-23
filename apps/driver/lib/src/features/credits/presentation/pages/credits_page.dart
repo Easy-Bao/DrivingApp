@@ -95,6 +95,7 @@ class const CreditsPage({super.key, this.onBack, this.onTopUp})
           Padding(
             padding: const EdgeInsets.symmetric(vertical: AppSpacing.xxxl),
             child: AppRetryErrorView(
+              illustration: AppIllustration.offline,
               title: 'Unable to load credits',
               message: errorMessage,
               onRetry: () => unawaited(cubit.load()),
@@ -106,7 +107,10 @@ class const CreditsPage({super.key, this.onBack, this.onTopUp})
         ExcludeSemantics(
           child: Skeletonizer(
             key: ValueKey<String>('driver-credits-loading-skeleton'),
-            child: CreditBalanceSummary(summary: _loadingSummary),
+            child: CreditBalanceSummary(
+              summary: _loadingSummary,
+              onTopUp: null,
+            ),
           ),
         ),
       ];
@@ -127,28 +131,11 @@ class const CreditsPage({super.key, this.onBack, this.onTopUp})
             onDismiss: cubit.dismissError,
           ),
         ),
-      CreditBalanceSummary(summary: summary),
-      const SizedBox(height: AppSpacing.md),
-      FilledButton(
-        key: const ValueKey<String>('driver-credits-top-up'),
-        onPressed: hasPendingLimit
+      CreditBalanceSummary(
+        summary: summary,
+        onTopUp: hasPendingLimit
             ? null
             : () => unawaited(_openTopUp(context, cubit)),
-        style: AppQuietInteraction.filledButtonStyle(context),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            AppIcon(
-              AppIcons.plus,
-              size: 16,
-              color: hasPendingLimit
-                  ? colorScheme.onSurfaceVariant.withValues(alpha: 0.45)
-                  : colorScheme.onPrimary,
-            ),
-            const SizedBox(width: AppSpacing.sm),
-            const Text('Top up'),
-          ],
-        ),
       ),
       if (hasPendingLimit) ...[
         const SizedBox(height: AppSpacing.sm),
@@ -201,7 +188,7 @@ class const CreditsPage({super.key, this.onBack, this.onTopUp})
       const SizedBox(height: AppSpacing.sm),
       if (state.entries.isEmpty)
         const AppEmptyView(
-          icon: AppIcons.receipt,
+          illustration: AppIllustration.emptyBox,
           title: 'No credit activity yet',
           message:
               'Booking fees, approved top ups, and refunds will appear here.',
