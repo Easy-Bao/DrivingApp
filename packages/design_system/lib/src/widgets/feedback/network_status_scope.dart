@@ -116,7 +116,7 @@ class _AppNetworkStatusBanner extends StatelessWidget {
     final isOffline = status.isConnectionUnavailable;
     final message = isOffline
         ? 'No internet connection'
-        : 'Service unavailable';
+        : 'We are having trouble. Try again soon.';
     final backgroundColor = isOffline
         ? colorScheme.errorContainer
         : colorScheme.inverseSurface;

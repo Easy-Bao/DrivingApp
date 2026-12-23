@@ -12,13 +12,13 @@ void main() {
     await tester.pumpWidget(
       SafeClientErrorApp(
         theme: ThemeData(),
-        title: 'App configuration error',
-        message: 'API_BASE_URL is required.',
+        title: 'Unable to open the app',
+        message: 'Close the app and open it again.',
       ),
     );
 
-    expect(find.text('App configuration error'), findsOneWidget);
-    expect(find.text('API_BASE_URL is required.'), findsOneWidget);
+    expect(find.text('Unable to open the app'), findsOneWidget);
+    expect(find.text('Close the app and open it again.'), findsOneWidget);
   });
 
   testWidgets('SafeClientErrorView renders safely without Directionality', (
@@ -35,53 +35,44 @@ void main() {
     expect(find.text('Missing provider'), findsOneWidget);
   });
 
-  test(
-    'resolveStartupErrorPresentation surfaces configuration and stage errors',
-    () {
-      final configError = resolveStartupErrorPresentation(
-        error: const ConfigurationException(
-          'API_BASE_URL is required, and no .env entries were loaded.',
-        ),
-        stackTrace: StackTrace.empty,
-        stage: 'reading API configuration',
-        includeDebugDetails: false,
-      );
-      expect(configError.title, 'App configuration error');
-      expect(configError.message, contains('API_BASE_URL is required'));
+  test('startup errors stay plain outside debug builds', () {
+    final configError = resolveStartupErrorPresentation(
+      error: const ConfigurationException('API_BASE_URL is required.'),
+      stackTrace: StackTrace.empty,
+      stage: 'reading API configuration',
+      includeDebugDetails: false,
+    );
+    expect(configError.title, 'Unable to open the app');
+    expect(configError.message, 'Update the app or try again later.');
 
-      final releaseStageError = resolveStartupErrorPresentation(
-        error: StateError('secret internal path'),
-        stackTrace: StackTrace.empty,
-        stage: 'initializing map services',
-        includeDebugDetails: false,
-      );
-      expect(
-        releaseStageError.title,
-        'Startup failed (initializing map services)',
-      );
-      expect(
-        releaseStageError.message,
-        'Failed while initializing map services (StateError). '
-        'Try reopening the app.',
-      );
-      expect(
-        releaseStageError.message,
-        isNot(contains('secret internal path')),
-      );
+    final stageError = resolveStartupErrorPresentation(
+      error: StateError('secret internal path'),
+      stackTrace: StackTrace.empty,
+      stage: 'initializing map services',
+      includeDebugDetails: false,
+    );
+    expect(stageError.title, 'Unable to open the app');
+    expect(stageError.message, 'Close the app and open it again.');
+  });
 
-      final debugStageError = resolveStartupErrorPresentation(
-        error: StateError('missing mapbox plugin'),
-        stackTrace: StackTrace.empty,
-        stage: 'initializing map services',
-        includeDebugDetails: true,
-      );
-      expect(
-        debugStageError.message,
-        contains('Failed while initializing map services:'),
-      );
-      expect(debugStageError.message, contains('missing mapbox plugin'));
-    },
-  );
+  test('startup errors keep the details in debug builds', () {
+    final configError = resolveStartupErrorPresentation(
+      error: const ConfigurationException('API_BASE_URL is required.'),
+      stackTrace: StackTrace.empty,
+      stage: 'reading API configuration',
+      includeDebugDetails: true,
+    );
+    expect(configError.message, contains('API_BASE_URL is required.'));
+
+    final stageError = resolveStartupErrorPresentation(
+      error: StateError('missing mapbox plugin'),
+      stackTrace: StackTrace.empty,
+      stage: 'initializing map services',
+      includeDebugDetails: true,
+    );
+    expect(stageError.title, 'Startup failed (initializing map services)');
+    expect(stageError.message, contains('missing mapbox plugin'));
+  });
 
   testWidgets('configureClientErrorBoundary surfaces widget error context', (
     tester,

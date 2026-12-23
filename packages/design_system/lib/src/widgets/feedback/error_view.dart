@@ -61,11 +61,7 @@ void configureClientErrorBoundary({required String appName}) {
         message: details.exceptionAsString(),
       );
     }
-    return SafeClientErrorView(
-      title: 'Display error',
-      message:
-          'This section could not be rendered (${details.exception.runtimeType}).',
-    );
+    return const SafeClientErrorView();
   };
 }
 
@@ -76,19 +72,25 @@ void configureClientErrorBoundary({required String appName}) {
   bool includeDebugDetails = kDebugMode,
 }) {
   final failure = ErrorHandler.getAppFailure(error, stackTrace);
-  if (failure.type != ErrorType.unknown) {
+  final isTechnical =
+      failure.type == ErrorType.unknown ||
+      failure.type == ErrorType.configuration;
+  if (includeDebugDetails && isTechnical) {
+    final step = stage == null ? 'during startup' : 'while $stage';
     return (
-      title: failure.title ?? 'Startup failed',
-      message: failure.userMessage,
+      title: stage == null ? 'Startup failed' : 'Startup failed ($stage)',
+      message: 'Failed $step: $error',
     );
   }
-
-  final step = stage == null ? 'during startup' : 'while $stage';
+  if (failure.type == ErrorType.unknown) {
+    return (
+      title: 'Unable to open the app',
+      message: 'Close the app and open it again.',
+    );
+  }
   return (
-    title: stage == null ? 'Startup failed' : 'Startup failed ($stage)',
-    message: includeDebugDetails
-        ? 'Failed $step: $error'
-        : 'Failed $step (${error.runtimeType}). Try reopening the app.',
+    title: failure.title ?? 'Unable to open the app',
+    message: failure.userMessage,
   );
 }
 
