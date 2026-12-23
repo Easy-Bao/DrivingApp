@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:design_system/design_system.dart';
+import 'package:driver/src/core/vehicle/plate_scan_button.dart';
 import 'package:driver/src/features/profile/domain/entities/account_snapshot.dart';
 import 'package:driver/src/features/profile/domain/entities/driver_document.dart';
 import 'package:driver/src/features/profile/domain/repositories/document_repository.dart';
@@ -373,5 +374,27 @@ void main() {
       }
       expect(added, 2);
     });
+  });
+
+  testWidgets('fills the plate number from a scan, ready to correct', (
+    tester,
+  ) async {
+    final cubit = AccountCubit(
+      repository: _FakeProfileRepository(const AccountSnapshot()),
+    );
+    addTearDown(cubit.close);
+    await tester.pumpWidget(_page(cubit));
+
+    tester
+        .widget<PlateScanButton>(find.byType(PlateScanButton))
+        .onPlateFound('XYZ 987');
+    await tester.pump();
+
+    final plate = find.byKey(
+      const ValueKey<String>('driver-account-field-Plate number'),
+    );
+    expect(tester.widget<TextField>(plate).controller?.text, 'XYZ 987');
+    await tester.enterText(plate, 'abc 123');
+    expect(tester.widget<TextField>(plate).controller?.text, 'ABC 123');
   });
 }

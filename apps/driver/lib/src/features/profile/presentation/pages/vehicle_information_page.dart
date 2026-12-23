@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:design_system/design_system.dart';
 import 'package:driver/src/core/vehicle/plate_number.dart';
+import 'package:driver/src/core/vehicle/plate_scan_button.dart';
 import 'package:driver/src/core/vehicle/vehicle_types.dart';
 import 'package:driver/src/features/profile/domain/entities/account_snapshot.dart';
 import 'package:driver/src/features/profile/presentation/bloc/account/account_cubit.dart';
@@ -222,6 +223,10 @@ class _VehicleInformationPageState extends State<VehicleInformationPage> {
               textInputAction: TextInputAction.done,
               textCapitalization: TextCapitalization.characters,
               useTabular: true,
+              trailing: PlateScanButton(
+                enabled: !state.isSaving,
+                onPlateFound: (plate) => _plateNumberController.text = plate,
+              ),
               onSubmitted: (_) {
                 if (!state.isSaving) unawaited(_submitSave());
               },
@@ -399,6 +404,7 @@ class const _VehicleField({
   this.textInputAction,
   this.textCapitalization = TextCapitalization.words,
   this.useTabular = false,
+  this.trailing,
   this.onSubmitted,
 }) extends StatefulWidget {
   final IconData icon;
@@ -410,6 +416,7 @@ class const _VehicleField({
   final TextInputAction? textInputAction;
   final TextCapitalization textCapitalization;
   final bool useTabular;
+  final Widget? trailing;
   final ValueChanged<String>? onSubmitted;
 
   @override
@@ -528,6 +535,7 @@ class _VehicleFieldState extends State<_VehicleField> {
               ],
             ),
           ),
+          ?widget.trailing,
         ],
       ),
     );

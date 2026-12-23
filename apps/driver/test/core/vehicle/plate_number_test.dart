@@ -44,4 +44,19 @@ void main() {
     expect(value.text, 'AB 123');
     expect(value.selection.end, 2);
   });
+
+  test('finds a plate number among the other text in a photo', () {
+    for (final (lines, plate) in const [
+      (['TOYOTA', 'abc 123', 'PILIPINAS'], 'ABC 123'),
+      (['ABCD-1234'], 'ABCD 1234'),
+      (['REGION IV-A', 'XYZ', '987'], 'XYZ 987'),
+      (['ABC123'], 'ABC 123'),
+      (['ABC 1234'], null),
+      (['XABC 123'], null),
+      (['0917 123 4567', 'FOR HIRE'], null),
+      (<String>[], null),
+    ]) {
+      expect(findPlateNumber(lines), plate, reason: '$lines');
+    }
+  });
 }

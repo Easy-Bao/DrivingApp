@@ -13,6 +13,7 @@ import android.os.Looper
 import android.util.Log
 import android.view.WindowManager
 import com.zervx.easyride.driver.face.bridge.FaceCaptureChannel
+import com.zervx.easyride.driver.plate.PlateTextChannel
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -79,6 +80,7 @@ class MainActivity : FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         faceCapture.register(flutterEngine.dartExecutor.binaryMessenger)
+        PlateTextChannel(applicationContext).register(flutterEngine.dartExecutor.binaryMessenger)
         MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
             DRIVER_ALERT_CHANNEL,
