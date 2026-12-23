@@ -337,8 +337,14 @@ class _SavedPlacePageState extends State<SavedPlacePage> {
           ),
           const SizedBox(height: AppSpacing.lg),
         ],
-        SavedPlacesSection(
-          title: 'Shortcuts',
+        if (state.places.isEmpty && state.errorMessage == null) ...[
+          const Center(
+            child: AppIllustrationPicture(AppIllustration.savedPlaces),
+          ),
+          const SizedBox(height: AppSpacing.xl),
+        ],
+        AppSettingsSection(
+          label: 'Shortcuts',
           children: [
             SavedPlaceTile(
               icon: AppIcons.home,
@@ -371,8 +377,8 @@ class _SavedPlacePageState extends State<SavedPlacePage> {
           ],
         ),
         const SizedBox(height: AppSpacing.xxl),
-        SavedPlacesSection(
-          title: 'Other places',
+        AppSettingsSection(
+          label: 'Other places',
           children: [
             for (final place in customPlaces)
               SavedPlaceTile(

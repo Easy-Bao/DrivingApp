@@ -128,27 +128,6 @@ Future<void> showSavedPlaceOptionsSheet(
   );
 }
 
-class const SavedPlacesSection({
-  super.key,
-  required this.title,
-  required this.children,
-}) extends StatelessWidget {
-  final String title;
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        AppSectionHeader(title),
-        const SizedBox(height: AppSpacing.xs),
-        ...children,
-      ],
-    );
-  }
-}
-
 class const SavedPlaceTile({
   super.key,
   this.placeId,
@@ -181,6 +160,8 @@ class const SavedPlaceTile({
         onTap: onTap,
         leading: AppIconTile(
           icon,
+          size: 40,
+          backgroundColor: colorScheme.surfaceContainerLowest,
           color: isConfigured ? null : colorScheme.onSurfaceVariant,
         ),
         trailing: isConfigured
@@ -248,7 +229,11 @@ class const SavedPlacesAddTile({super.key, required this.onTap})
       child: _SavedPlaceRow(
         key: const ValueKey<String>('saved-places-add-button'),
         onTap: onTap,
-        leading: const AppIconTile(AppIcons.plus),
+        leading: AppIconTile(
+          AppIcons.plus,
+          size: 40,
+          backgroundColor: colorScheme.surfaceContainerLowest,
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -294,7 +279,7 @@ class const _SavedPlaceRow({
       type: MaterialType.transparency,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(AppRadius.md),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         enableFeedback: false,
         splashFactory: NoSplash.splashFactory,
         splashColor: Colors.transparent,
@@ -308,11 +293,14 @@ class const _SavedPlaceRow({
             minHeight: AppSize.minimumTouchTarget + AppSpacing.lg,
           ),
           child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.lg,
+              vertical: AppSpacing.md,
+            ),
             child: Row(
               children: [
                 leading,
-                const SizedBox(width: AppSpacing.lg),
+                const SizedBox(width: AppSpacing.md),
                 Expanded(child: child),
                 if (trailing != null) ...[
                   const SizedBox(width: AppSpacing.sm),
