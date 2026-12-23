@@ -381,12 +381,12 @@ async function handleReject() {
       :open="Boolean(viewingDoc)"
       :title="viewingDoc?.docType ?? ''"
       :subtitle="application?.applicant"
-      size="lg"
+      size="md"
       :dismissible="!submitting"
       close-label="Close"
       @update:open="!$event && closeDocument()"
     >
-      <div v-if="viewingDoc" class="space-y-4 text-xs">
+      <div v-if="viewingDoc" class="space-y-3 text-xs">
         <DocumentPreviewPane
           :url="preview.url.value"
           :loading="preview.loading.value"

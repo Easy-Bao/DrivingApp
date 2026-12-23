@@ -319,7 +319,7 @@ async function rejectReviewedDocument() {
       :subtitle="
         reviewedDocument ? `${reviewedDocument.driver} · ${reviewedDocument.docType}` : undefined
       "
-      size="lg"
+      size="2xl"
       :dismissible="!submitting"
       close-label="Close"
       @update:open="!$event && closeReview()"
@@ -341,101 +341,107 @@ async function rejectReviewedDocument() {
           </div>
         </div>
 
-        <DocumentPreviewPane
-          :url="preview.url.value"
-          :loading="preview.loading.value"
-          :error="preview.error.value"
-          :content-type="reviewedDocument.contentType"
-          :title="reviewedDocument.docType"
-          :alt="`${reviewedDocument.docType} from ${reviewedDocument.driver}`"
-          @retry="preview.open(reviewedDocument.id)"
-        />
-
-        <div
-          v-if="!rejectingMode"
-          class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 bg-neutral-50 border border-neutral-200 p-3 rounded-lg"
-        >
-          <label class="flex items-center space-x-2 cursor-pointer">
-            <input
-              v-model="checklist.clearScan"
-              type="checkbox"
-              :disabled="submitting"
-              class="accent-neutral-900"
-            />
-            <span class="text-neutral-800">Clear and readable</span>
-          </label>
-          <label class="flex items-center space-x-2 cursor-pointer">
-            <input
-              v-model="checklist.nameMatches"
-              type="checkbox"
-              :disabled="submitting"
-              class="accent-neutral-900"
-            />
-            <span class="text-neutral-800">Matches the driver</span>
-          </label>
-          <label class="flex items-center space-x-2 cursor-pointer">
-            <input
-              v-model="checklist.notEdited"
-              type="checkbox"
-              :disabled="submitting"
-              class="accent-neutral-900"
-            />
-            <span class="text-neutral-800">Original, not edited</span>
-          </label>
-        </div>
-
-        <label
-          v-if="reviewedDocument.needsExpiry && !rejectingMode"
-          class="flex flex-col gap-1.5 bg-neutral-50 border border-neutral-200 p-3 rounded-lg"
-        >
-          <span class="text-[11px] font-semibold uppercase text-neutral-600">
-            Expiry date (required)
-          </span>
-          <input
-            id="document-expiry"
-            v-model="expiresOn"
-            type="date"
-            required
-            :min="minExpiryDate"
-            :disabled="submitting"
-            class="h-9 px-2.5 border border-neutral-300 rounded-lg bg-white text-neutral-900 focus:outline-none focus:border-neutral-900 focus:ring-1 focus:ring-neutral-900 disabled:bg-neutral-100 disabled:cursor-not-allowed"
+        <div class="grid items-start gap-4 sm:grid-cols-2">
+          <DocumentPreviewPane
+            :url="preview.url.value"
+            :loading="preview.loading.value"
+            :error="preview.error.value"
+            :content-type="reviewedDocument.contentType"
+            :title="reviewedDocument.docType"
+            :alt="`${reviewedDocument.docType} from ${reviewedDocument.driver}`"
+            @retry="preview.open(reviewedDocument.id)"
           />
-          <span v-if="expiryError" role="alert" class="text-[11px] text-rose-700">
-            {{ expiryError }}
-          </span>
-          <span v-else class="text-[11px] text-neutral-500">
-            As printed on the document. Drivers can be reminded from the Expiring queue 14 days
-            before expiry.
-          </span>
-        </label>
 
-        <div
-          v-if="rejectingMode"
-          class="p-3 bg-rose-50 border border-rose-200 space-y-2 rounded-lg"
-        >
-          <div class="text-[11px] font-semibold uppercase text-rose-900">Reason for rejection</div>
-          <BaseSelect
-            v-model="rejectionGround"
-            aria-label="Reason for rejection"
-            placeholder="Choose a reason..."
-            :disabled="submitting"
-            :options="activeRejectionGrounds"
-          />
-          <label for="rejection-note" class="block text-[11px] font-medium text-rose-900">
-            Additional details (optional)
-          </label>
-          <textarea
-            id="rejection-note"
-            v-model="rejectionNote"
-            rows="2"
-            maxlength="300"
-            :disabled="submitting"
-            placeholder="Add details for the driver (optional)"
-            class="w-full px-2.5 py-2 border border-rose-200 rounded-lg bg-white text-neutral-900 focus:outline-none focus:border-rose-700 focus:ring-1 focus:ring-rose-700 disabled:bg-neutral-100 disabled:cursor-not-allowed"
-          />
-          <div class="flex items-center justify-between text-[11px] text-rose-900/80">
-            <span>The driver sees this reason on their Documents screen.</span>
-            <span class="tabular-nums">{{ rejectionNote.length }}/300</span>
+          <div class="min-w-0 space-y-4">
+            <div
+              v-if="!rejectingMode"
+              class="grid gap-2.5 bg-neutral-50 border border-neutral-200 p-3 rounded-lg"
+            >
+              <label class="flex items-center space-x-2 cursor-pointer">
+                <input
+                  v-model="checklist.clearScan"
+                  type="checkbox"
+                  :disabled="submitting"
+                  class="accent-neutral-900"
+                />
+                <span class="text-neutral-800">Clear and readable</span>
+              </label>
+              <label class="flex items-center space-x-2 cursor-pointer">
+                <input
+                  v-model="checklist.nameMatches"
+                  type="checkbox"
+                  :disabled="submitting"
+                  class="accent-neutral-900"
+                />
+                <span class="text-neutral-800">Matches the driver</span>
+              </label>
+              <label class="flex items-center space-x-2 cursor-pointer">
+                <input
+                  v-model="checklist.notEdited"
+                  type="checkbox"
+                  :disabled="submitting"
+                  class="accent-neutral-900"
+                />
+                <span class="text-neutral-800">Original, not edited</span>
+              </label>
+            </div>
+
+            <label
+              v-if="reviewedDocument.needsExpiry && !rejectingMode"
+              class="flex flex-col gap-1.5 bg-neutral-50 border border-neutral-200 p-3 rounded-lg"
+            >
+              <span class="text-[11px] font-semibold uppercase text-neutral-600">
+                Expiry date (required)
+              </span>
+              <input
+                id="document-expiry"
+                v-model="expiresOn"
+                type="date"
+                required
+                :min="minExpiryDate"
+                :disabled="submitting"
+                class="h-9 px-2.5 border border-neutral-300 rounded-lg bg-white text-neutral-900 focus:outline-none focus:border-neutral-900 focus:ring-1 focus:ring-neutral-900 disabled:bg-neutral-100 disabled:cursor-not-allowed"
+              />
+              <span v-if="expiryError" role="alert" class="text-[11px] text-rose-700">
+                {{ expiryError }}
+              </span>
+              <span v-else class="text-[11px] text-neutral-500">
+                As printed on the document. Drivers can be reminded from the Expiring queue 14 days
+                before expiry.
+              </span>
+            </label>
+
+            <div
+              v-if="rejectingMode"
+              class="p-3 bg-rose-50 border border-rose-200 space-y-2 rounded-lg"
+            >
+              <div class="text-[11px] font-semibold uppercase text-rose-900">
+                Reason for rejection
+              </div>
+              <BaseSelect
+                v-model="rejectionGround"
+                aria-label="Reason for rejection"
+                placeholder="Choose a reason..."
+                :disabled="submitting"
+                :options="activeRejectionGrounds"
+              />
+              <label for="rejection-note" class="block text-[11px] font-medium text-rose-900">
+                Additional details (optional)
+              </label>
+              <textarea
+                id="rejection-note"
+                v-model="rejectionNote"
+                rows="2"
+                maxlength="300"
+                :disabled="submitting"
+                placeholder="Add details for the driver (optional)"
+                class="w-full px-2.5 py-2 border border-rose-200 rounded-lg bg-white text-neutral-900 focus:outline-none focus:border-rose-700 focus:ring-1 focus:ring-rose-700 disabled:bg-neutral-100 disabled:cursor-not-allowed"
+              />
+              <div class="flex items-center justify-between text-[11px] text-rose-900/80">
+                <span>The driver sees this reason on their Documents screen.</span>
+                <span class="tabular-nums">{{ rejectionNote.length }}/300</span>
+              </div>
+            </div>
           </div>
         </div>
       </div>
