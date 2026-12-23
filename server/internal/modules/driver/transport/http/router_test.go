@@ -35,8 +35,8 @@ func (store *stubDocumentStore) ListByDriver(context.Context, int, int) ([]domai
 	return nil, nil
 }
 
-func (store *stubDocumentStore) IsDriverVerified(context.Context, int) (bool, error) {
-	return false, nil
+func (store *stubDocumentStore) DriverStanding(context.Context, int) (domain.Standing, error) {
+	return domain.Standing{Verified: false, CanGoOnline: false}, nil
 }
 
 func (store *stubDocumentStore) ListForReview(context.Context, domain.Status, int, int) ([]domain.Document, error) {

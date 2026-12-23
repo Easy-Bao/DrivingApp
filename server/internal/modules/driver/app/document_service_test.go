@@ -105,8 +105,8 @@ func (repository *documentRepositoryFake) ListByDriver(
 	return items, nil
 }
 
-func (repository *documentRepositoryFake) IsDriverVerified(context.Context, int) (bool, error) {
-	return repository.verified, nil
+func (repository *documentRepositoryFake) DriverStanding(context.Context, int) (domain.Standing, error) {
+	return domain.Standing{Verified: repository.verified, CanGoOnline: repository.verified}, nil
 }
 
 func (repository *documentRepositoryFake) ListForReview(

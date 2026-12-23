@@ -3,13 +3,17 @@ package app_test
 import (
 	"context"
 	"errors"
+	"slices"
 	"testing"
 
 	"github.com/Easy-Bao/DrivingApp/server/internal/modules/user/app"
 	"github.com/Easy-Bao/DrivingApp/server/internal/modules/user/domain"
 )
 
-type repository struct{ profile domain.Profile }
+type repository struct {
+	profile       domain.Profile
+	lapsedDrivers []int
+}
 
 func newProfileService(
 	repository *repository,
@@ -44,6 +48,10 @@ func (r *repository) UpdateOnlineStatus(
 	r.profile.ID = targetID
 	r.profile.IsOnline = isOnline
 	return r.profile, nil
+}
+
+func (r *repository) TakeDriversWithoutDocumentsOffline(context.Context) ([]int, error) {
+	return r.lapsedDrivers, nil
 }
 
 func (r *repository) SaveAvatar(
@@ -133,5 +141,28 @@ func TestGoingOfflineRemovesTheDriverFromTheNearbyMap(t *testing.T) {
 	}
 	if len(locations.removed) != 1 || locations.removed[0] != "41" {
 		t.Fatalf("removed = %v, want driver 41", locations.removed)
+	}
+}
+
+func TestDriversWithoutDocumentsLeaveTheMap(t *testing.T) {
+	locations := &locationRemoverStub{}
+	presence := map[int]bool{}
+	service := app.NewProfileService(app.ProfileServiceDependencies{
+		Repository: &repository{lapsedDrivers: []int{7, 9}},
+		Locations:  locations,
+		PresenceCache: app.PresenceCacheNotifierFunc(func(_ context.Context, driverID int, isOnline bool) {
+			presence[driverID] = isOnline
+		}),
+	})
+
+	count, err := service.TakeDriversWithoutDocumentsOffline(t.Context())
+	if err != nil || count != 2 {
+		t.Fatalf("taken offline = %d, %v; want 2", count, err)
+	}
+	if !slices.Equal(locations.removed, []string{"7", "9"}) {
+		t.Fatalf("removed locations = %v", locations.removed)
+	}
+	if online, known := presence[7]; !known || online || len(presence) != 2 {
+		t.Fatalf("presence = %v; want both drivers offline", presence)
 	}
 }

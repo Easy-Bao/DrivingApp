@@ -59,6 +59,7 @@ type applicationModules struct {
 	dispatchService           *dispatchapplication.Service
 	checkDriverSearches       func(context.Context) (int64, error)
 	sweepDriverLocations      func(context.Context) (int64, error)
+	checkDriverDocuments      func(context.Context) (int64, error)
 	reviewRouter              *reviewhttp.Router
 	pushRouter                *pushhttp.Router
 	adminRouter               *adminhttp.Router
@@ -154,18 +155,19 @@ func buildApplicationModules(dependencies httpRouterDependencies) applicationMod
 		applicationLogger,
 	)
 
+	profileService := userapplication.NewProfileService(
+		userapplication.ProfileServiceDependencies{
+			Repository:    profileStore,
+			Avatars:       profileStore,
+			Notifications: profileStore,
+			PresenceCache: driverPresenceCache,
+			Locations:     driverLocationStore,
+		},
+		userapplication.WithContentTypeDetector(http.DetectContentType),
+	)
 	usersRouter := userhttp.NewRouter(
 		userhttp.Dependencies{
-			Service: userapplication.NewProfileService(
-				userapplication.ProfileServiceDependencies{
-					Repository:    profileStore,
-					Avatars:       profileStore,
-					Notifications: profileStore,
-					PresenceCache: driverPresenceCache,
-					Locations:     driverLocationStore,
-				},
-				userapplication.WithContentTypeDetector(http.DetectContentType),
-			),
+			Service:       profileService,
 			Verifier:      verifier,
 			RouteSecurity: routeSecurity,
 		},
@@ -461,6 +463,7 @@ func buildApplicationModules(dependencies httpRouterDependencies) applicationMod
 		dispatchService:           dispatchService,
 		checkDriverSearches:       driverSearches.CheckRunning,
 		sweepDriverLocations:      driverLocationStore.SweepExpired,
+		checkDriverDocuments:      profileService.TakeDriversWithoutDocumentsOffline,
 		reviewRouter:              reviewRouter,
 		pushRouter:                pushRouter,
 		adminRouter:               adminRouter,

@@ -313,34 +313,47 @@ func TestProfileUpdateValidatesBlankNameAndVehicleFields(t *testing.T) {
 	}
 }
 
-type photoRequiredStoreStub struct {
+type onlineRefusedStoreStub struct {
 	profileUpdateStoreStub
+	refusal error
 }
 
-func (*photoRequiredStoreStub) UpdateOnlineStatus(context.Context, int, int, bool) (domain.Profile, error) {
-	return domain.Profile{}, domain.ErrDriverPhotoRequired
+func (store *onlineRefusedStoreStub) UpdateOnlineStatus(context.Context, int, int, bool) (domain.Profile, error) {
+	return domain.Profile{}, store.refusal
 }
 
-func TestGoingOnlineWithoutAPhotoTellsTheDriverWhatIsMissing(t *testing.T) {
+func TestGoingOnlineTellsTheDriverWhatIsMissing(t *testing.T) {
 	manager := security.NewTokenManager("user-handler-test-secret")
 	token, err := manager.IssueWithRole("9", "driver")
 	if err != nil {
 		t.Fatal(err)
 	}
-	service := app.NewProfileService(app.ProfileServiceDependencies{Repository: &photoRequiredStoreStub{}})
-	router := chi.NewRouter()
-	router.Post("/drivers/{id}/online", NewHandler(Dependencies{Service: service, Verifier: manager}).Online)
+	for _, test := range []struct {
+		refusal       error
+		code, message string
+	}{
+		{domain.ErrDriverPhotoRequired, domain.DriverPhotoRequiredCode, domain.DriverPhotoRequiredMessage},
+		{domain.ErrDriverDocumentsRequired, domain.DriverDocumentsRequiredCode, domain.DriverDocumentsRequiredMessage},
+		{domain.ErrDriverDocumentsInReview, domain.DriverDocumentsInReviewCode, domain.DriverDocumentsInReviewMessage},
+	} {
+		t.Run(test.code, func(t *testing.T) {
+			service := app.NewProfileService(app.ProfileServiceDependencies{
+				Repository: &onlineRefusedStoreStub{refusal: test.refusal},
+			})
+			router := chi.NewRouter()
+			router.Post("/drivers/{id}/online", NewHandler(Dependencies{Service: service, Verifier: manager}).Online)
 
-	req := httptest.NewRequest(http.MethodPost, "/drivers/9/online", strings.NewReader(`{"is_online":true}`))
-	req.Header.Set("Authorization", "Bearer "+token)
-	rec := httptest.NewRecorder()
-	router.ServeHTTP(rec, req)
+			req := httptest.NewRequest(http.MethodPost, "/drivers/9/online", strings.NewReader(`{"is_online":true}`))
+			req.Header.Set("Authorization", "Bearer "+token)
+			rec := httptest.NewRecorder()
+			router.ServeHTTP(rec, req)
 
-	body := rec.Body.String()
-	if rec.Code != http.StatusUnprocessableEntity ||
-		!strings.Contains(body, domain.DriverPhotoRequiredCode) ||
-		!strings.Contains(body, domain.DriverPhotoRequiredMessage) {
-		t.Fatalf("status = %d, body = %s", rec.Code, body)
+			body := rec.Body.String()
+			if rec.Code != http.StatusUnprocessableEntity ||
+				!strings.Contains(body, test.code) || !strings.Contains(body, test.message) {
+				t.Fatalf("status = %d, body = %s", rec.Code, body)
+			}
+		})
 	}
 }
 

@@ -136,22 +136,32 @@ func (repository *DocumentRepository) Get(ctx context.Context, id int) (domain.D
 	return document, nil
 }
 
-func (repository *DocumentRepository) IsDriverVerified(ctx context.Context, driverID int) (bool, error) {
+func (repository *DocumentRepository) DriverStanding(ctx context.Context, driverID int) (domain.Standing, error) {
 	if err := repository.validate(); err != nil {
-		return false, err
+		return domain.Standing{}, err
 	}
 	dbDriverID, err := pgutil.ToPositiveInt32(driverID, "driver id")
 	if err != nil {
-		return false, err
+		return domain.Standing{}, err
 	}
 	verified, err := repository.queries.IsDriverVerified(ctx, dbDriverID)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return false, nil
+		return domain.Standing{}, nil
 	}
 	if err != nil {
-		return false, fmt.Errorf("read driver verification: %w", err)
+		return domain.Standing{}, fmt.Errorf("read driver verification: %w", err)
 	}
-	return verified, nil
+	if !verified {
+		return domain.Standing{}, nil
+	}
+	unmet, err := repository.queries.ListUnmetDriverDocuments(ctx, databasepostgres.ListUnmetDriverDocumentsParams{
+		RequiredTypes: domain.RequiredTypeNames(),
+		DriverID:      dbDriverID,
+	})
+	if err != nil {
+		return domain.Standing{}, fmt.Errorf("check required driver documents: %w", err)
+	}
+	return domain.Standing{Verified: true, CanGoOnline: len(unmet) == 0}, nil
 }
 
 func (repository *DocumentRepository) ListByDriver(
@@ -266,7 +276,7 @@ func (repository *DocumentRepository) Review(
 			ctx,
 			databasepostgres.MarkDriverVerifiedWhenDocumentsApprovedParams{
 				DriverID:      updated.DriverID,
-				RequiredTypes: requiredTypeNames(),
+				RequiredTypes: domain.RequiredTypeNames(),
 			},
 		)
 		if err != nil {
@@ -297,15 +307,6 @@ func (repository *DocumentRepository) Review(
 		return domain.Document{}, nil, fmt.Errorf("map reviewed driver document: %w", err)
 	}
 	return document, approved, nil
-}
-
-func requiredTypeNames() []string {
-	required := domain.RequiredTypes()
-	names := make([]string, 0, len(required))
-	for _, documentType := range required {
-		names = append(names, string(documentType))
-	}
-	return names
 }
 
 func (repository *DocumentRepository) reviewMiss(ctx context.Context, documentID int32) error {

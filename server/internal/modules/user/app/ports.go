@@ -16,6 +16,7 @@ type ProfileStore interface {
 		targetID int,
 		isOnline bool,
 	) (domain.Profile, error)
+	TakeDriversWithoutDocumentsOffline(ctx context.Context) ([]int, error)
 }
 
 type AvatarStore interface {

@@ -493,7 +493,7 @@ func (repository *ProfileRepository) UpdateOnlineStatus(
 			startsTakingRides = activeRideCount == 0
 		}
 		if startsTakingRides {
-			if err := repository.requireDriverPhoto(ctx, transactionQueries, lockedProfile.UserID); err != nil {
+			if err := repository.requireDriverDocuments(ctx, transactionQueries, lockedProfile.UserID); err != nil {
 				return domain.Profile{}, err
 			}
 			if err := creditpostgres.RequireBookingBalance(ctx, transactionQueries, int(lockedProfile.UserID)); err != nil {
@@ -545,7 +545,7 @@ func (repository *ProfileRepository) UpdateOnlineStatus(
 	), nil
 }
 
-func (repository *ProfileRepository) requireDriverPhoto(
+func (repository *ProfileRepository) requireDriverDocuments(
 	ctx context.Context,
 	queries *databasepostgres.Queries,
 	driverID int32,
@@ -553,17 +553,60 @@ func (repository *ProfileRepository) requireDriverPhoto(
 	if repository.allowUnverifiedTestDrivers {
 		return nil
 	}
-	hasPhoto, err := queries.DriverHasUsableDocument(ctx, databasepostgres.DriverHasUsableDocumentParams{
-		DriverID:     driverID,
-		DocumentType: string(driverdomain.FacePhoto),
+	unmet, err := queries.ListUnmetDriverDocuments(ctx, databasepostgres.ListUnmetDriverDocumentsParams{
+		RequiredTypes: driverdomain.RequiredTypeNames(),
+		DriverID:      driverID,
 	})
 	if err != nil {
-		return fmt.Errorf("check driver face photo: %w", err)
+		return fmt.Errorf("check required driver documents: %w", err)
 	}
-	if !hasPhoto {
+	needed := make([]string, 0, len(unmet))
+	for _, document := range unmet {
+		if !document.InReview {
+			needed = append(needed, document.DocumentType)
+		}
+	}
+	switch {
+	case len(needed) == 1 && needed[0] == string(driverdomain.FacePhoto):
 		return domain.ErrDriverPhotoRequired
+	case len(needed) > 0:
+		return domain.ErrDriverDocumentsRequired
+	case len(unmet) > 0:
+		return domain.ErrDriverDocumentsInReview
+	}
+	verified, err := queries.IsDriverVerified(ctx, driverID)
+	if err != nil {
+		return fmt.Errorf("check driver verification: %w", err)
+	}
+	if !verified {
+		return domain.ErrDriverDocumentsInReview
 	}
 	return nil
+}
+
+func (repository *ProfileRepository) TakeDriversWithoutDocumentsOffline(ctx context.Context) ([]int, error) {
+	if err := repository.validate(); err != nil {
+		return nil, fmt.Errorf("validate profile repository: %w", err)
+	}
+	if repository.allowUnverifiedTestDrivers {
+		return nil, nil
+	}
+	rows, err := repository.queries.TakeDriversWithoutDocumentsOffline(
+		ctx,
+		databasepostgres.TakeDriversWithoutDocumentsOfflineParams{
+			RequiredTypes: driverdomain.RequiredTypeNames(),
+			Title:         domain.DocumentsLapsedTitle,
+			Body:          domain.DocumentsLapsedBody,
+		},
+	)
+	if err != nil {
+		return nil, fmt.Errorf("take drivers without documents offline: %w", err)
+	}
+	driverIDs := make([]int, 0, len(rows))
+	for _, driverID := range rows {
+		driverIDs = append(driverIDs, int(driverID))
+	}
+	return driverIDs, nil
 }
 
 func (repository *ProfileRepository) validate() error {

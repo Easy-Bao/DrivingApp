@@ -78,15 +78,68 @@ SELECT COALESCE((
     LIMIT 1
 ), false)::boolean;
 
--- name: DriverHasUsableDocument :one
-SELECT COALESCE((
-    SELECT document.status <> 'rejected'
+-- name: ListUnmetDriverDocuments :many
+SELECT
+    required.document_type::text AS document_type,
+    COALESCE(latest.status = 'pending', false)::boolean AS in_review
+FROM unnest(sqlc.arg(required_types)::text[]) WITH ORDINALITY AS required(document_type, position)
+LEFT JOIN LATERAL (
+    SELECT document.status
     FROM driver_documents AS document
     WHERE document.driver_id = sqlc.arg(driver_id)
-      AND document.document_type = sqlc.arg(document_type)
+      AND document.document_type = required.document_type
     ORDER BY document.created_at DESC, document.id DESC
     LIMIT 1
-), false)::boolean;
+) AS latest ON true
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM driver_documents AS document
+    WHERE document.driver_id = sqlc.arg(driver_id)
+      AND document.document_type = required.document_type
+      AND document.status = 'approved'
+      AND (document.expires_on IS NULL OR document.expires_on >= CURRENT_DATE)
+)
+ORDER BY required.position;
+
+-- name: TakeDriversWithoutDocumentsOffline :many
+WITH lapsed AS (
+    SELECT profile.user_id
+    FROM driver_profiles AS profile
+    WHERE profile.is_online = true
+      AND NOT EXISTS (
+          SELECT 1
+          FROM rides AS ride
+          WHERE ride.driver_id = profile.user_id
+            AND ride.status IN ('assigned', 'accepted', 'arrived', 'in_transit')
+      )
+      AND EXISTS (
+          SELECT 1
+          FROM unnest(sqlc.arg(required_types)::text[]) AS required(document_type)
+          WHERE NOT EXISTS (
+              SELECT 1
+              FROM driver_documents AS document
+              WHERE document.driver_id = profile.user_id
+                AND document.document_type = required.document_type
+                AND document.status = 'approved'
+                AND (document.expires_on IS NULL OR document.expires_on >= CURRENT_DATE)
+          )
+      )
+    FOR UPDATE OF profile SKIP LOCKED
+), offline AS (
+    UPDATE driver_profiles AS profile
+    SET is_online = false,
+        online_last_seen_at = NULL,
+        updated_at = CURRENT_TIMESTAMP
+    FROM lapsed
+    WHERE profile.user_id = lapsed.user_id
+    RETURNING profile.user_id
+), notice AS (
+    INSERT INTO notifications (user_id, type, title, body)
+    SELECT offline.user_id, 'document', sqlc.arg(title)::text, sqlc.arg(body)::text
+    FROM offline
+)
+SELECT offline.user_id
+FROM offline;
 
 -- name: MarkDriverVerifiedWhenDocumentsApproved :execrows
 UPDATE users AS account

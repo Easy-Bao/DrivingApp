@@ -38,6 +38,7 @@ const (
 	_defaultSweepBidInterval     = 10 * time.Second
 	_driverSearchInterval        = 5 * time.Second
 	_defaultSweepDriverInterval  = 5 * time.Second
+	_driverDocumentInterval      = time.Minute
 	_defaultSweepObjectInterval  = time.Hour
 	_defaultPricingRefresh       = 30 * time.Second
 	_objectSweepTimeout          = 2 * time.Minute
@@ -61,6 +62,7 @@ type Application struct {
 	checkDriverSearches  func(context.Context) (int64, error)
 	sweepDriverLocations func(context.Context) (int64, error)
 	sweepDriverInterval  time.Duration
+	checkDriverDocuments func(context.Context) (int64, error)
 	sweepPrivateObjects  func(context.Context) (int64, error)
 	sweepObjectInterval  time.Duration
 	refreshPricing       func(context.Context) (int64, error)
@@ -286,6 +288,7 @@ func New(ctx context.Context, config Config) (*Application, error) {
 		checkDriverSearches:  modules.checkDriverSearches,
 		sweepDriverLocations: modules.sweepDriverLocations,
 		sweepDriverInterval:  _defaultSweepDriverInterval,
+		checkDriverDocuments: modules.checkDriverDocuments,
 		sweepPrivateObjects:  privateObjectStore.SweepOrphans,
 		sweepObjectInterval:  _defaultSweepObjectInterval,
 		refreshPricing: func(taskCtx context.Context) (int64, error) {
@@ -393,6 +396,15 @@ func (application *Application) Run(ctx context.Context) error {
 		_defaultBackgroundTimeout,
 		application.sweepDriverLocations,
 	)
+	driverDocumentsDone := startPeriodicTask(
+		monitorContext,
+		applicationLogger,
+		"check driver documents",
+		_driverDocumentInterval,
+		_driverDocumentInterval,
+		_defaultBackgroundTimeout,
+		application.checkDriverDocuments,
+	)
 	sweepObjectsDone := startPeriodicTask(
 		monitorContext,
 		applicationLogger,
@@ -429,6 +441,7 @@ func (application *Application) Run(ctx context.Context) error {
 		<-sweepBidsDone
 		<-driverSearchesDone
 		<-sweepDriversDone
+		<-driverDocumentsDone
 		<-sweepObjectsDone
 		<-refreshPricingDone
 	}()

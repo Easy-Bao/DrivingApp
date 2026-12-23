@@ -20,11 +20,22 @@ var ErrDriverAvailabilityBlocked = errors.New(
 	"driver cannot go offline with an active ride",
 )
 
-var ErrDriverPhotoRequired = errors.New("driver needs a face photo to go online")
+var (
+	ErrDriverPhotoRequired     = errors.New("driver needs a face photo to go online")
+	ErrDriverDocumentsRequired = errors.New("driver needs every required document to go online")
+	ErrDriverDocumentsInReview = errors.New("driver documents are still under review")
+)
 
 const (
-	DriverPhotoRequiredCode    = "profile_photo_required"
-	DriverPhotoRequiredMessage = "Add your profile photo to go online."
+	DriverPhotoRequiredCode        = "profile_photo_required"
+	DriverPhotoRequiredMessage     = "Add your profile photo to go online."
+	DriverDocumentsRequiredCode    = "driver_documents_required"
+	DriverDocumentsRequiredMessage = "Upload your missing documents to go online."
+	DriverDocumentsInReviewCode    = "driver_documents_in_review"
+	DriverDocumentsInReviewMessage = "Your documents are under review. You can go online once they are approved."
+
+	DocumentsLapsedTitle = "You are offline"
+	DocumentsLapsedBody  = "Update your documents to take rides again."
 )
 
 var ErrProfileNotFound = errors.New("profile not found")

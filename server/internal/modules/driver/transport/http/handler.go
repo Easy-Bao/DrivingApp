@@ -178,8 +178,9 @@ func (handler *Handler) Status(writer http.ResponseWriter, request *http.Request
 		return
 	}
 	response.JSON(writer, http.StatusOK, map[string]any{
-		"documents": NewDocumentResponses(verification.Documents),
-		"verified":  verification.Verified,
+		"documents":     NewDocumentResponses(verification.Documents),
+		"verified":      verification.Verified,
+		"can_go_online": verification.CanGoOnline,
 	})
 }
 

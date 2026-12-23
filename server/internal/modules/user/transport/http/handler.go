@@ -414,6 +414,24 @@ func (handler *Handler) DeleteNotification(w http.ResponseWriter, r *http.Reques
 	w.WriteHeader(http.StatusNoContent)
 }
 
+func driverDocumentProblem(err error) (response.Problem, bool) {
+	problem := response.Problem{Status: http.StatusUnprocessableEntity}
+	switch {
+	case errors.Is(err, domain.ErrDriverPhotoRequired):
+		problem.Code = domain.DriverPhotoRequiredCode
+		problem.Message = domain.DriverPhotoRequiredMessage
+	case errors.Is(err, domain.ErrDriverDocumentsRequired):
+		problem.Code = domain.DriverDocumentsRequiredCode
+		problem.Message = domain.DriverDocumentsRequiredMessage
+	case errors.Is(err, domain.ErrDriverDocumentsInReview):
+		problem.Code = domain.DriverDocumentsInReviewCode
+		problem.Message = domain.DriverDocumentsInReviewMessage
+	default:
+		return response.Problem{}, false
+	}
+	return problem, true
+}
+
 func (handler *Handler) Online(w http.ResponseWriter, r *http.Request) {
 	actorID, ok := handler.identity(r)
 	if !ok {
@@ -456,12 +474,8 @@ func (handler *Handler) Online(w http.ResponseWriter, r *http.Request) {
 			response.Error(w, http.StatusConflict, "Finish your active ride before going offline.")
 			return
 		}
-		if errors.Is(err, domain.ErrDriverPhotoRequired) {
-			response.WriteProblem(w, response.Problem{
-				Status:  http.StatusUnprocessableEntity,
-				Code:    domain.DriverPhotoRequiredCode,
-				Message: domain.DriverPhotoRequiredMessage,
-			})
+		if problem, ok := driverDocumentProblem(err); ok {
+			response.WriteProblem(w, problem)
 			return
 		}
 		if errors.Is(err, creditdomain.ErrInsufficientCredits) {

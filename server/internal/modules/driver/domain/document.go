@@ -41,6 +41,15 @@ func RequiredTypes() []Type {
 	return []Type{DriverLicense, VehicleRegistration, VehiclePhoto, FacePhoto}
 }
 
+func RequiredTypeNames() []string {
+	required := RequiredTypes()
+	names := make([]string, 0, len(required))
+	for _, documentType := range required {
+		names = append(names, string(documentType))
+	}
+	return names
+}
+
 func ParseType(value string) (Type, error) {
 	documentType := Type(strings.TrimSpace(value))
 	switch documentType {
@@ -88,9 +97,14 @@ type ApprovedDriver struct {
 	Email string
 }
 
+type Standing struct {
+	Verified    bool
+	CanGoOnline bool
+}
+
 type Verification struct {
 	Documents []Document
-	Verified  bool
+	Standing
 }
 
 type Content struct {

@@ -124,29 +124,6 @@ func (q *Queries) DriverDocumentReusedAcrossTypes(ctx context.Context, arg Drive
 	return exists, err
 }
 
-const driverHasUsableDocument = `-- name: DriverHasUsableDocument :one
-SELECT COALESCE((
-    SELECT document.status <> 'rejected'
-    FROM driver_documents AS document
-    WHERE document.driver_id = $1
-      AND document.document_type = $2
-    ORDER BY document.created_at DESC, document.id DESC
-    LIMIT 1
-), false)::boolean
-`
-
-type DriverHasUsableDocumentParams struct {
-	DriverID     int32  `db:"driver_id"`
-	DocumentType string `db:"document_type"`
-}
-
-func (q *Queries) DriverHasUsableDocument(ctx context.Context, arg DriverHasUsableDocumentParams) (bool, error) {
-	row := q.db.QueryRow(ctx, driverHasUsableDocument, arg.DriverID, arg.DocumentType)
-	var column_1 bool
-	err := row.Scan(&column_1)
-	return column_1, err
-}
-
 const getDriverDocumentByID = `-- name: GetDriverDocumentByID :one
 SELECT id, driver_id, document_type, storage_key, status, content_type,
     size_bytes, checksum_sha256, created_at, reviewed_at, reviewed_by,
@@ -317,6 +294,60 @@ func (q *Queries) ListDriverDocumentsForReview(ctx context.Context, arg ListDriv
 			&i.ExpiresOn,
 			&i.ExpiryReminderSentAt,
 		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listUnmetDriverDocuments = `-- name: ListUnmetDriverDocuments :many
+SELECT
+    required.document_type::text AS document_type,
+    COALESCE(latest.status = 'pending', false)::boolean AS in_review
+FROM unnest($1::text[]) WITH ORDINALITY AS required(document_type, position)
+LEFT JOIN LATERAL (
+    SELECT document.status
+    FROM driver_documents AS document
+    WHERE document.driver_id = $2
+      AND document.document_type = required.document_type
+    ORDER BY document.created_at DESC, document.id DESC
+    LIMIT 1
+) AS latest ON true
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM driver_documents AS document
+    WHERE document.driver_id = $2
+      AND document.document_type = required.document_type
+      AND document.status = 'approved'
+      AND (document.expires_on IS NULL OR document.expires_on >= CURRENT_DATE)
+)
+ORDER BY required.position
+`
+
+type ListUnmetDriverDocumentsParams struct {
+	RequiredTypes []string `db:"required_types"`
+	DriverID      int32    `db:"driver_id"`
+}
+
+type ListUnmetDriverDocumentsRow struct {
+	DocumentType string `db:"document_type"`
+	InReview     bool   `db:"in_review"`
+}
+
+func (q *Queries) ListUnmetDriverDocuments(ctx context.Context, arg ListUnmetDriverDocumentsParams) ([]ListUnmetDriverDocumentsRow, error) {
+	rows, err := q.db.Query(ctx, listUnmetDriverDocuments, arg.RequiredTypes, arg.DriverID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListUnmetDriverDocumentsRow{}
+	for rows.Next() {
+		var i ListUnmetDriverDocumentsRow
+		if err := rows.Scan(&i.DocumentType, &i.InReview); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -586,4 +617,71 @@ func (q *Queries) ReviewDriverDocument(ctx context.Context, arg ReviewDriverDocu
 		&i.ExpiryReminderSentAt,
 	)
 	return i, err
+}
+
+const takeDriversWithoutDocumentsOffline = `-- name: TakeDriversWithoutDocumentsOffline :many
+WITH lapsed AS (
+    SELECT profile.user_id
+    FROM driver_profiles AS profile
+    WHERE profile.is_online = true
+      AND NOT EXISTS (
+          SELECT 1
+          FROM rides AS ride
+          WHERE ride.driver_id = profile.user_id
+            AND ride.status IN ('assigned', 'accepted', 'arrived', 'in_transit')
+      )
+      AND EXISTS (
+          SELECT 1
+          FROM unnest($1::text[]) AS required(document_type)
+          WHERE NOT EXISTS (
+              SELECT 1
+              FROM driver_documents AS document
+              WHERE document.driver_id = profile.user_id
+                AND document.document_type = required.document_type
+                AND document.status = 'approved'
+                AND (document.expires_on IS NULL OR document.expires_on >= CURRENT_DATE)
+          )
+      )
+    FOR UPDATE OF profile SKIP LOCKED
+), offline AS (
+    UPDATE driver_profiles AS profile
+    SET is_online = false,
+        online_last_seen_at = NULL,
+        updated_at = CURRENT_TIMESTAMP
+    FROM lapsed
+    WHERE profile.user_id = lapsed.user_id
+    RETURNING profile.user_id
+), notice AS (
+    INSERT INTO notifications (user_id, type, title, body)
+    SELECT offline.user_id, 'document', $2::text, $3::text
+    FROM offline
+)
+SELECT offline.user_id
+FROM offline
+`
+
+type TakeDriversWithoutDocumentsOfflineParams struct {
+	RequiredTypes []string `db:"required_types"`
+	Title         string   `db:"title"`
+	Body          string   `db:"body"`
+}
+
+func (q *Queries) TakeDriversWithoutDocumentsOffline(ctx context.Context, arg TakeDriversWithoutDocumentsOfflineParams) ([]int32, error) {
+	rows, err := q.db.Query(ctx, takeDriversWithoutDocumentsOffline, arg.RequiredTypes, arg.Title, arg.Body)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []int32{}
+	for rows.Next() {
+		var user_id int32
+		if err := rows.Scan(&user_id); err != nil {
+			return nil, err
+		}
+		items = append(items, user_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }

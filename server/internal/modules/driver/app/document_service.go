@@ -205,11 +205,11 @@ func (service *DocumentService) Status(ctx context.Context, driverID int) (domai
 	if err != nil {
 		return domain.Verification{}, fmt.Errorf("load driver document status: %w", err)
 	}
-	verified, err := service.repository.IsDriverVerified(ctx, driverID)
+	standing, err := service.repository.DriverStanding(ctx, driverID)
 	if err != nil {
 		return domain.Verification{}, fmt.Errorf("load driver verification: %w", err)
 	}
-	return domain.Verification{Documents: slices.Clone(documents), Verified: verified}, nil
+	return domain.Verification{Documents: slices.Clone(documents), Standing: standing}, nil
 }
 
 func (service *DocumentService) ReviewQueue(

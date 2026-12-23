@@ -65,7 +65,6 @@ type Querier interface {
 	DeleteUserPushDevice(ctx context.Context, arg DeleteUserPushDeviceParams) error
 	DriverDocumentReusedAcrossTypes(ctx context.Context, arg DriverDocumentReusedAcrossTypesParams) (bool, error)
 	DriverHasUploadedDocuments(ctx context.Context, driverID int32) (bool, error)
-	DriverHasUsableDocument(ctx context.Context, arg DriverHasUsableDocumentParams) (bool, error)
 	DriverWalletBalance(ctx context.Context, driverID int32) (int64, error)
 	EmergencyStopExists(ctx context.Context, eventID int64) (bool, error)
 	EnsureDriverCreditAccount(ctx context.Context, driverID int32) error
@@ -167,6 +166,7 @@ type Querier interface {
 	ListPushPoolDriverIDs(ctx context.Context, arg ListPushPoolDriverIDsParams) ([]int32, error)
 	ListRecentPassengerRides(ctx context.Context, arg ListRecentPassengerRidesParams) ([]ListRecentPassengerRidesRow, error)
 	ListTargetedActiveBidSessions(ctx context.Context, arg ListTargetedActiveBidSessionsParams) ([]BidSession, error)
+	ListUnmetDriverDocuments(ctx context.Context, arg ListUnmetDriverDocumentsParams) ([]ListUnmetDriverDocumentsRow, error)
 	ListUserPushDevices(ctx context.Context, userIds []int32) ([]ListUserPushDevicesRow, error)
 	LockActiveBidSessionForOffer(ctx context.Context, arg LockActiveBidSessionForOfferParams) (BidSession, error)
 	LockAdminSetup(ctx context.Context) error
@@ -254,6 +254,7 @@ type Querier interface {
 	SettlementExists(ctx context.Context, settlementID int32) (bool, error)
 	StartRide(ctx context.Context, arg StartRideParams) (Ride, error)
 	SuspendManagedUser(ctx context.Context, arg SuspendManagedUserParams) (int32, error)
+	TakeDriversWithoutDocumentsOffline(ctx context.Context, arg TakeDriversWithoutDocumentsOfflineParams) ([]int32, error)
 	TakeSuspendedDriverOffline(ctx context.Context, driverID int32) error
 	TouchDriverOnlineLastSeen(ctx context.Context, userID int32) (int64, error)
 	UpdateAdminAccountName(ctx context.Context, arg UpdateAdminAccountNameParams) (int32, error)

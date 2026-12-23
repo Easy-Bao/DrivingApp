@@ -129,6 +129,25 @@ func (service *ProfileService) UpdateOnlineStatus(
 	return updated, nil
 }
 
+func (service *ProfileService) TakeDriversWithoutDocumentsOffline(ctx context.Context) (int64, error) {
+	if service == nil || service.repository == nil {
+		return 0, ErrProfileUnavailable
+	}
+	driverIDs, err := service.repository.TakeDriversWithoutDocumentsOffline(ctx)
+	if err != nil {
+		return 0, fmt.Errorf("take drivers without documents offline: %w", err)
+	}
+	for _, driverID := range driverIDs {
+		if service.presenceCache != nil {
+			service.presenceCache.SetOnline(ctx, driverID, false)
+		}
+		if service.locations != nil {
+			service.removeDriverLocation(ctx, driverID, driverID)
+		}
+	}
+	return int64(len(driverIDs)), nil
+}
+
 func (service *ProfileService) removeDriverLocation(ctx context.Context, driverID, fallbackID int) {
 	if driverID <= 0 {
 		driverID = fallbackID

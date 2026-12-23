@@ -68,6 +68,10 @@ func (repository *avatarRepository) Patch(_ context.Context, _ int, patch domain
 	return updated, nil
 }
 
+func (*avatarRepository) TakeDriversWithoutDocumentsOffline(context.Context) ([]int, error) {
+	return nil, nil
+}
+
 func (repository *avatarRepository) UpdateOnlineStatus(
 	_ context.Context,
 	userID int,
@@ -119,6 +123,10 @@ func (repository *onlineRepository) Patch(_ context.Context, _ int, patch domain
 	repository.saved = updated
 	repository.profile = updated
 	return updated, nil
+}
+
+func (*onlineRepository) TakeDriversWithoutDocumentsOffline(context.Context) ([]int, error) {
+	return nil, nil
 }
 
 func (repository *onlineRepository) UpdateOnlineStatus(
