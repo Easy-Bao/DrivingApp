@@ -201,7 +201,7 @@ void main() {
     )();
 
     await tester.enterText(
-      find.byKey(const ValueKey<String>('map-pin-saved-place-search')),
+      find.byKey(const ValueKey<String>('map-pin-search')),
       'Plaza',
     );
     await tester.pump(const Duration(milliseconds: 350));

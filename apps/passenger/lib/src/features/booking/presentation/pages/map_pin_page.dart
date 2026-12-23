@@ -10,7 +10,7 @@ import 'package:passenger/src/features/booking/booking_routes.dart';
 import 'package:passenger/src/features/booking/presentation/formatters/map_pin_address_formatter.dart';
 import 'package:passenger/src/features/booking/presentation/widgets/map_pin_bottom_sheet.dart';
 import 'package:passenger/src/features/booking/presentation/widgets/map_pin_map.dart';
-import 'package:passenger/src/features/booking/presentation/widgets/map_pin_saved_place_search.dart';
+import 'package:passenger/src/features/booking/presentation/widgets/map_pin_search_bar.dart';
 import 'package:passenger/src/features/booking/presentation/widgets/map_selection_marker.dart';
 
 enum MapPinFlow { pickup, destination, savedPlace }
@@ -82,17 +82,16 @@ class _MapPinPageState()
   bool _geocodeFailed = false;
   bool _locationUnavailable = false;
   Timer? _idleGeocodeTimer;
-  final TextEditingController _savedPlaceSearchController =
-      TextEditingController();
-  final FocusNode _savedPlaceSearchFocusNode = FocusNode();
-  Timer? _savedPlaceSearchTimer;
-  int _savedPlaceSearchRequestId = 0;
-  bool _isSearchingSavedPlaces = false;
-  bool _showSavedPlaceResults = false;
-  List<Place> _savedPlaceResults = const <Place>[];
-  String? _savedPlaceSearchError;
+  final TextEditingController _searchController = TextEditingController();
+  final FocusNode _searchFocusNode = FocusNode();
+  Timer? _searchTimer;
+  int _searchRequestId = 0;
+  bool _isSearching = false;
+  bool _showSearchResults = false;
+  List<Place> _searchResults = const <Place>[];
+  String? _searchError;
 
-  static const _savedPlaceSearchDelay = Duration(milliseconds: 300);
+  static const _searchDelay = Duration(milliseconds: 300);
 
   static const _idleGeocodeDelay = Duration(milliseconds: 200);
   late final AnimationController _pinAnimationController;
@@ -118,8 +117,8 @@ class _MapPinPageState()
       curve: AppMotion.easeOut,
       reverseCurve: AppMotion.easeOutReverse,
     );
-    _savedPlaceSearchController.addListener(_onSavedPlaceSearchChanged);
-    _savedPlaceSearchFocusNode.addListener(_onSavedPlaceSearchFocusChanged);
+    _searchController.addListener(_onSearchChanged);
+    _searchFocusNode.addListener(_onSearchFocusChanged);
     final lat = _centerLat;
     final lng = _centerLng;
     if (lat != null && lng != null) {
@@ -131,12 +130,12 @@ class _MapPinPageState()
   @override
   void dispose() {
     _idleGeocodeTimer?.cancel();
-    _savedPlaceSearchTimer?.cancel();
-    _savedPlaceSearchController
-      ..removeListener(_onSavedPlaceSearchChanged)
+    _searchTimer?.cancel();
+    _searchController
+      ..removeListener(_onSearchChanged)
       ..dispose();
-    _savedPlaceSearchFocusNode
-      ..removeListener(_onSavedPlaceSearchFocusChanged)
+    _searchFocusNode
+      ..removeListener(_onSearchFocusChanged)
       ..dispose();
     _pinLiftAnimation.dispose();
     _pinAnimationController.dispose();
@@ -161,82 +160,84 @@ class _MapPinPageState()
     unawaited(_pinAnimationController.reverse());
   }
 
-  void _onSavedPlaceSearchFocusChanged() {
+  void _onSearchFocusChanged() {
     if (!mounted) return;
-    final hasQuery = _savedPlaceSearchController.text.trim().isNotEmpty;
-    final nextShow = _savedPlaceSearchFocusNode.hasFocus && hasQuery;
-    if (nextShow != _showSavedPlaceResults) {
-      setState(() => _showSavedPlaceResults = nextShow);
+    final hasQuery = _searchController.text.trim().isNotEmpty;
+    final nextShow = _searchFocusNode.hasFocus && hasQuery;
+    if (nextShow != _showSearchResults) {
+      setState(() => _showSearchResults = nextShow);
     }
   }
 
-  void _onSavedPlaceSearchChanged() {
-    if (!mounted || widget.flow != MapPinFlow.savedPlace) return;
-    _savedPlaceSearchTimer?.cancel();
-    final query = _savedPlaceSearchController.text.trim();
+  void _onSearchChanged() {
+    if (!mounted || widget.flow == MapPinFlow.pickup) return;
+    _searchTimer?.cancel();
+    final query = _searchController.text.trim();
     if (query.isEmpty) {
-      _savedPlaceSearchRequestId++;
+      _searchRequestId++;
       setState(() {
-        _isSearchingSavedPlaces = false;
-        _showSavedPlaceResults = false;
-        _savedPlaceResults = const <Place>[];
-        _savedPlaceSearchError = null;
+        _isSearching = false;
+        _showSearchResults = false;
+        _searchResults = const <Place>[];
+        _searchError = null;
       });
       return;
     }
 
     setState(() {
-      _isSearchingSavedPlaces = true;
-      _showSavedPlaceResults = true;
-      _savedPlaceSearchError = null;
+      _isSearching = true;
+      _showSearchResults = true;
+      _searchError = null;
     });
-    _savedPlaceSearchTimer = Timer(_savedPlaceSearchDelay, () {
-      unawaited(_runSavedPlaceSearch(query));
+    _searchTimer = Timer(_searchDelay, () {
+      unawaited(_runSearch(query));
     });
   }
 
-  Future<void> _runSavedPlaceSearch(String query) async {
-    final requestId = ++_savedPlaceSearchRequestId;
+  Future<void> _runSearch(String query) async {
+    final requestId = ++_searchRequestId;
     final search = widget.searchPlaces ?? MapProvider.searchPlacesResult;
     final result = await search(
       query,
       latitude: _centerLat,
       longitude: _centerLng,
     );
-    if (!mounted || requestId != _savedPlaceSearchRequestId) return;
+    if (!mounted || requestId != _searchRequestId) return;
     result.fold(
       (_) => setState(() {
-        _isSearchingSavedPlaces = false;
-        _savedPlaceResults = const <Place>[];
-        _savedPlaceSearchError =
+        _isSearching = false;
+        _searchResults = const <Place>[];
+        _searchError =
             'Unable to search right now. Move the map to choose a location.';
       }),
       (places) => setState(() {
-        _isSearchingSavedPlaces = false;
-        _savedPlaceResults = places;
-        _savedPlaceSearchError = null;
+        _isSearching = false;
+        _searchResults = places;
+        _searchError = null;
       }),
     );
   }
 
-  void _clearSavedPlaceSearch() {
-    _savedPlaceSearchTimer?.cancel();
-    _savedPlaceSearchRequestId++;
-    _savedPlaceSearchController.clear();
+  void _clearSearch() {
+    _searchTimer?.cancel();
+    _searchRequestId++;
+    _searchController.clear();
     setState(() {
-      _isSearchingSavedPlaces = false;
-      _showSavedPlaceResults = false;
-      _savedPlaceResults = const <Place>[];
-      _savedPlaceSearchError = null;
+      _isSearching = false;
+      _showSearchResults = false;
+      _searchResults = const <Place>[];
+      _searchError = null;
     });
   }
 
-  Future<void> _selectSavedPlaceSearchResult(Place place) async {
+  Future<void> _selectSearchResult(Place place) async {
     _poiSelectionId++;
-    _savedPlaceSearchTimer?.cancel();
-    _savedPlaceSearchRequestId++;
-    _savedPlaceSearchFocusNode.unfocus();
-    _savedPlaceSearchController.clear();
+    _geocodeRequestId++;
+    _idleGeocodeTimer?.cancel();
+    _searchTimer?.cancel();
+    _searchRequestId++;
+    _searchFocusNode.unfocus();
+    _searchController.clear();
     final placeName = place.displayName.trim();
     final fullAddress = place.fullAddress.trim();
     final title = placeName.isNotEmpty
@@ -255,8 +256,8 @@ class _MapPinPageState()
       _address = title.isEmpty ? 'Pinned location' : title;
       _subAddress = formatMapPinSubtitle(place);
       _isGeocoding = false;
-      _isSearchingSavedPlaces = false;
-      _showSavedPlaceResults = false;
+      _isSearching = false;
+      _showSearchResults = false;
     });
     final controller = _mapController;
     if (controller == null) return;
@@ -278,7 +279,7 @@ class _MapPinPageState()
     if (!mounted || _isPopping) return;
     unawaited(HapticFeedback.selectionClick());
     _idleGeocodeTimer?.cancel();
-    _savedPlaceSearchFocusNode.unfocus();
+    _searchFocusNode.unfocus();
     final requestId = ++_geocodeRequestId;
     final selectionId = ++_poiSelectionId;
     bool isCurrent() =>
@@ -297,7 +298,7 @@ class _MapPinPageState()
       _address = poi.name;
       _subAddress = poi.category ?? '';
       _isGeocoding = false;
-      _showSavedPlaceResults = false;
+      _showSearchResults = false;
     });
     _settlePin();
     final area = _poiArea(poi);
@@ -427,10 +428,10 @@ class _MapPinPageState()
     _liftPin();
   }
 
-  void _closeSavedPlaceSearch() {
-    _savedPlaceSearchFocusNode.unfocus();
-    if (_showSavedPlaceResults) {
-      setState(() => _showSavedPlaceResults = false);
+  void _closeSearch() {
+    _searchFocusNode.unfocus();
+    if (_showSearchResults) {
+      setState(() => _showSearchResults = false);
     }
   }
 
@@ -647,7 +648,7 @@ class _MapPinPageState()
       body: Stack(
         children: [
           Listener(
-            onPointerDown: (_) => _closeSavedPlaceSearch(),
+            onPointerDown: (_) => _closeSearch(),
             child: _buildMap(lat, lng),
           ),
           Center(
@@ -678,25 +679,19 @@ class _MapPinPageState()
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
               child: switch (widget.flow) {
-                MapPinFlow.savedPlace => MapPinSavedPlaceSearchBar(
-                  controller: _savedPlaceSearchController,
-                  focusNode: _savedPlaceSearchFocusNode,
-                  hasQuery: _savedPlaceSearchController.text.isNotEmpty,
-                  isSearching: _isSearchingSavedPlaces,
-                  showResults: _showSavedPlaceResults,
-                  results: _savedPlaceResults,
-                  errorMessage: _savedPlaceSearchError,
+                MapPinFlow.savedPlace ||
+                MapPinFlow.destination => MapPinSearchBar(
+                  controller: _searchController,
+                  focusNode: _searchFocusNode,
+                  hasQuery: _searchController.text.isNotEmpty,
+                  isSearching: _isSearching,
+                  showResults: _showSearchResults,
+                  results: _searchResults,
+                  errorMessage: _searchError,
                   onBack: _popOnce,
-                  onClear: _clearSavedPlaceSearch,
+                  onClear: _clearSearch,
                   onSelectPlace: (place) =>
-                      unawaited(_selectSavedPlaceSearchResult(place)),
-                ),
-                MapPinFlow.destination => SizedBox(
-                  height: 52,
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: AppMapBackButton(onPressed: _popOnce),
-                  ),
+                      unawaited(_selectSearchResult(place)),
                 ),
                 MapPinFlow.pickup => SizedBox(
                   height: 52,

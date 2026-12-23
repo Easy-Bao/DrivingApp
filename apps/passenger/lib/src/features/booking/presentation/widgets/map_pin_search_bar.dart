@@ -2,8 +2,8 @@ import 'package:design_system/design_system.dart';
 import 'package:maps/maps.dart';
 import 'package:material_ui/material_ui.dart';
 
-class MapPinSavedPlaceSearchBar extends StatelessWidget {
-  const MapPinSavedPlaceSearchBar({
+class MapPinSearchBar extends StatelessWidget {
+  const MapPinSearchBar({
     super.key,
     required this.controller,
     required this.focusNode,
@@ -59,9 +59,7 @@ class MapPinSavedPlaceSearchBar extends StatelessWidget {
                       const SizedBox(width: 10),
                       Expanded(
                         child: TextField(
-                          key: const ValueKey<String>(
-                            'map-pin-saved-place-search',
-                          ),
+                          key: const ValueKey<String>('map-pin-search'),
                           controller: controller,
                           focusNode: focusNode,
                           textInputAction: TextInputAction.search,
@@ -97,9 +95,7 @@ class MapPinSavedPlaceSearchBar extends StatelessWidget {
                         )
                       else if (hasQuery)
                         IconButton(
-                          key: const ValueKey<String>(
-                            'map-pin-saved-place-clear',
-                          ),
+                          key: const ValueKey<String>('map-pin-clear'),
                           tooltip: 'Clear search',
                           onPressed: onClear,
                           style: AppQuietInteraction.iconButtonStyle(
@@ -120,7 +116,7 @@ class MapPinSavedPlaceSearchBar extends StatelessWidget {
         if (showResults) ...[
           const SizedBox(height: AppSpacing.sm),
           _FloatingSurface(
-            key: const ValueKey<String>('map-pin-saved-place-results'),
+            key: const ValueKey<String>('map-pin-results'),
             radius: AppRadius.lg,
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxHeight: 240),
