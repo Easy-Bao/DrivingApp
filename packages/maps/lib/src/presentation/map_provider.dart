@@ -184,7 +184,6 @@ class MapProvider._() {
     AppMapController controller,
     double lat,
     double lng, {
-    String? label,
     String? vehicleType,
     bool isOrigin = false,
     Color? color,
@@ -194,7 +193,6 @@ class MapProvider._() {
     controller,
     lat,
     lng,
-    label: label,
     vehicleType: vehicleType,
     isOrigin: isOrigin,
     color: color,
@@ -206,7 +204,6 @@ class MapProvider._() {
     mapbox.PointAnnotationManager annotationManager,
     double lat,
     double lng, {
-    String? label,
     String? vehicleType,
     bool isOrigin = false,
     Color? color,
@@ -216,7 +213,6 @@ class MapProvider._() {
     annotationManager,
     lat,
     lng,
-    label: label,
     vehicleType: vehicleType,
     isOrigin: isOrigin,
     color: color,

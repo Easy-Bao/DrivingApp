@@ -216,8 +216,9 @@ class LiveMapBloc({
             mapController,
             passengerLat,
             passengerLng,
-            color: TripMapMarkerStyle.tripLocation,
-            label: event.routeTargetLatitude != null ? 'Passenger' : null,
+            color: event.routeTargetLatitude != null
+                ? TripMapMarkerStyle.ownLocation
+                : TripMapMarkerStyle.tripLocation,
           );
           if (!_isCurrentRouteOperation(
             routeOperationGeneration,
@@ -432,7 +433,6 @@ class LiveMapBloc({
     double lng, {
     bool isOrigin = false,
     Color? color,
-    String? label,
     String? vehicleType,
     bool animate = false,
   }) async {
@@ -443,7 +443,6 @@ class LiveMapBloc({
         lng,
         isOrigin: isOrigin,
         color: color,
-        label: label,
         vehicleType: vehicleType,
       );
     }
@@ -453,7 +452,6 @@ class LiveMapBloc({
       lng,
       isOrigin: isOrigin,
       color: color,
-      label: label,
       vehicleType: vehicleType,
       animate: animate,
     );

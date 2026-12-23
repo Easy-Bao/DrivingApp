@@ -13,19 +13,17 @@ class MarkerBitmapRenderer._() {
   static final LinkedHashMap<String, Uint8List> _markerImageCache =
       LinkedHashMap();
 
-  static String cacheKey(Color color, {String? label, String? vehicleType}) {
+  static String cacheKey(Color color, {String? vehicleType}) {
     final vehicle = AppVehiclePicture.assetName(vehicleType);
     if (vehicle != null) return 'vehicle_$vehicle';
-    final cacheLabel = label == null || label.trim().isEmpty ? '' : label;
-    return '${color.toARGB32()}_$cacheLabel';
+    return 'pin_${color.toARGB32()}';
   }
 
   static Future<Uint8List> getOrRender(
     Color color, {
-    String? label,
     String? vehicleType,
   }) async {
-    final key = cacheKey(color, label: label, vehicleType: vehicleType);
+    final key = cacheKey(color, vehicleType: vehicleType);
     final cachedImage = _markerImageCache.remove(key);
     if (cachedImage != null) {
       _markerImageCache[key] = cachedImage;
@@ -36,7 +34,7 @@ class MarkerBitmapRenderer._() {
       'maps.marker.rasterize_png',
       () async =>
           await _renderVehicleImage(vehicleType) ??
-          await _renderMarkerImage(color, label: label),
+          await _createPinImage(color),
     );
     if (_markerImageCache.length >= _markerImageCacheCapacity) {
       _markerImageCache.remove(_markerImageCache.keys.first);
@@ -89,100 +87,6 @@ class MarkerBitmapRenderer._() {
     } finally {
       vehicle.picture.dispose();
     }
-  }
-
-  static Future<Uint8List> _renderMarkerImage(
-    Color color, {
-    String? label,
-  }) async {
-    if (label == null || label.trim().isEmpty) {
-      return _createPinImage(color);
-    }
-
-    const width = 360.0;
-    const height = 104.0;
-    final recorder = ui.PictureRecorder();
-    final canvas = Canvas(recorder);
-    final background = Paint()..color = TripMapMarkerStyle.markerSurface;
-    final shadow = Paint()
-      ..color = TripMapMarkerStyle.labelForeground.withValues(alpha: 0.12);
-    final cardRect = RRect.fromRectAndRadius(
-      const Rect.fromLTWH(8, 8, width - 16, 78),
-      const Radius.circular(22),
-    );
-    canvas.drawRRect(cardRect.shift(const Offset(0, 6)), shadow);
-    canvas.drawRRect(cardRect, background);
-    final pointer = Path()
-      ..moveTo(width / 2 - 14, 84)
-      ..lineTo(width / 2, height - 4)
-      ..lineTo(width / 2 + 14, 84)
-      ..close();
-    canvas.drawPath(pointer, background);
-
-    canvas.drawCircle(const Offset(48, 47), 20, Paint()..color = color);
-    canvas.drawCircle(
-      const Offset(48, 47),
-      8,
-      Paint()..color = TripMapMarkerStyle.markerSurface,
-    );
-
-    final lines = label.split('\n');
-    _drawLabelText(
-      canvas,
-      lines.first,
-      const Offset(82, 25),
-      width: 250,
-      fontSize: 23,
-      fontWeight: AppFontWeight.strong,
-      color: TripMapMarkerStyle.labelForeground,
-    );
-    if (lines.length > 1) {
-      _drawLabelText(
-        canvas,
-        lines.skip(1).join(' '),
-        const Offset(82, 55),
-        width: 250,
-        fontSize: 18,
-        fontWeight: AppFontWeight.regular,
-        color: AppPalette.gray600,
-        tabularFigures: true,
-      );
-    }
-
-    return _encodePictureAsPng(
-      recorder.endRecording(),
-      width: width.toInt(),
-      height: height.toInt(),
-    );
-  }
-
-  static void _drawLabelText(
-    Canvas canvas,
-    String text,
-    Offset offset, {
-    required double width,
-    required double fontSize,
-    required FontWeight fontWeight,
-    required Color color,
-    bool tabularFigures = false,
-  }) {
-    final paragraphBuilder =
-        ui.ParagraphBuilder(ui.ParagraphStyle(maxLines: 1, ellipsis: '…'))
-          ..pushStyle(
-            ui.TextStyle(
-              color: color,
-              fontFamily: AppTypography.resolvedFontFamily,
-              fontSize: fontSize,
-              fontWeight: fontWeight,
-              fontFeatures: tabularFigures
-                  ? const [ui.FontFeature.tabularFigures()]
-                  : null,
-            ),
-          )
-          ..addText(text);
-    final paragraph = paragraphBuilder.build()
-      ..layout(ui.ParagraphConstraints(width: width));
-    canvas.drawParagraph(paragraph, offset);
   }
 
   static Future<Uint8List> _createPinImage(Color color) async {

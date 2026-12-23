@@ -15,7 +15,6 @@ typedef AddMapMarkerFn = Future<MapPointAnnotationManager> Function(
   AppMapController controller,
   double lat,
   double lng, {
-  String? label,
   String? vehicleType,
   bool isOrigin,
   Color? color,
@@ -103,7 +102,6 @@ class LiveMapBloc extends Bloc<LiveMapEvent, LiveMapState> {
       event.lat,
       event.lng,
       isOrigin: event.isOrigin,
-      label: event.label,
       vehicleType: event.vehicleType,
       color:
           event.color ?? TripMapMarkerStyle.colorFor(isOrigin: event.isOrigin),

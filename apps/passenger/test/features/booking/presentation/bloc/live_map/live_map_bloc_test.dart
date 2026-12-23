@@ -57,7 +57,6 @@ void main() {
               ctrl,
               lat,
               lng, {
-              String? label,
               String? vehicleType,
               bool isOrigin = false,
               Color? color,
@@ -139,7 +138,6 @@ void main() {
             ctrl,
             lat,
             lng, {
-            String? label,
             String? vehicleType,
             bool isOrigin = false,
             Color? color,
@@ -222,7 +220,6 @@ void main() {
             ctrl,
             lat,
             lng, {
-            String? label,
             String? vehicleType,
             bool isOrigin = false,
             Color? color,
