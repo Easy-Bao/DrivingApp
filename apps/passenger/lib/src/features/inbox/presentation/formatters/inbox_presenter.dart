@@ -1,3 +1,4 @@
+import 'package:design_system/design_system.dart';
 import 'package:passenger/src/features/inbox/domain/entities/inbox_notification.dart';
 
 enum InboxFilter { all, unread, messages, rides }
@@ -29,6 +30,17 @@ final class InboxPresenter(
       return InboxNotificationCategory.ride;
     }
     return InboxNotificationCategory.general;
+  }
+
+  AppIllustration? illustrationOf(InboxNotification notification) {
+    if (notification.type != 'ride') return null;
+    return switch (notification.title.trim().toLowerCase()) {
+      'no drivers nearby' ||
+      'no nearby driver found' => AppIllustration.driverNotFound,
+      'driver timed out' ||
+      'ride request timed out' => AppIllustration.driverNoResponse,
+      _ => null,
+    };
   }
 
   bool isOpenableChat(InboxNotification notification) {

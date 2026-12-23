@@ -32,6 +32,7 @@ class InboxNotificationCard extends StatelessWidget {
         );
     final message = resolvedPresenter.normalizedMessage(notification);
     final category = resolvedPresenter.categoryOf(notification);
+    final illustration = resolvedPresenter.illustrationOf(notification);
     final isOpenableChat = resolvedPresenter.isOpenableChat(notification);
     final isUnread = !notification.isRead;
     final timestampLabel = resolvedPresenter.formatTimestamp(
@@ -142,6 +143,9 @@ class InboxNotificationCard extends StatelessWidget {
                     AppIconTile(
                       icon,
                       color: isUnread ? null : colorScheme.onSurfaceVariant,
+                      picture: illustration == null
+                          ? null
+                          : AppIllustrationPicture(illustration, height: 36),
                     ),
                     const SizedBox(width: AppSpacing.lg),
                     Expanded(

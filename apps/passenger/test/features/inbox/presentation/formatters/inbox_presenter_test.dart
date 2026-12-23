@@ -1,3 +1,4 @@
+import 'package:design_system/design_system.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:passenger/src/features/inbox/domain/entities/inbox_notification.dart';
 import 'package:passenger/src/features/inbox/presentation/formatters/inbox_presenter.dart';
@@ -30,6 +31,30 @@ void main() {
       userId: userId,
     );
   }
+
+  test('pictures searches that ended without a driver', () {
+    final presenter = InboxPresenter(referenceTime);
+
+    for (final (title, illustration) in const [
+      ('No drivers nearby', AppIllustration.driverNotFound),
+      ('No nearby driver found', AppIllustration.driverNotFound),
+      ('Driver timed out', AppIllustration.driverNoResponse),
+      ('Ride request timed out', AppIllustration.driverNoResponse),
+      ('Trip completed', null),
+    ]) {
+      expect(
+        presenter.illustrationOf(buildNotification(title: title)),
+        illustration,
+        reason: title,
+      );
+    }
+    expect(
+      presenter.illustrationOf(
+        buildNotification(type: 'chat', title: 'Driver timed out'),
+      ),
+      isNull,
+    );
+  });
 
   test('categorizes notifications by type and receipt wording', () {
     final presenter = InboxPresenter(referenceTime);
