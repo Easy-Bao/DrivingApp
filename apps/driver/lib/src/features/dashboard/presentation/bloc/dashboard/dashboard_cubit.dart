@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:developer' as dev;
 
 import 'package:driver/src/features/active_ride/active_ride.dart';
@@ -19,6 +20,7 @@ class DashboardCubit({
   final Duration _silentDispatchFailureCooldown;
   late final DashboardOfferStore _offerStore = DashboardOfferStore(now: _now);
   bool _isDispatchRequestInFlight = false;
+  bool _loadDispatchAgain = false;
   bool _isTogglingOnline = false;
   int _activeRideRevision = 0;
   int _submittedOfferRevision = 0;
@@ -55,6 +57,7 @@ class DashboardCubit({
     _initialization = null;
     _statsRequestInFlight = null;
     _isDispatchRequestInFlight = false;
+    _loadDispatchAgain = false;
     _isTogglingOnline = false;
     _silentDispatchRetryAfter = null;
     if (!isClosed) emit(const DashboardState());
@@ -144,7 +147,10 @@ class DashboardCubit({
     bool force = false,
   }) async {
     if (silent && !force && _isSilentDispatchCoolingDown) return false;
-    if (_isDispatchRequestInFlight) return false;
+    if (_isDispatchRequestInFlight) {
+      _loadDispatchAgain = _loadDispatchAgain || force;
+      return false;
+    }
     _isDispatchRequestInFlight = true;
     if (!silent) {
       emit(state.copyWith(isLoadingDispatch: true, errorMessage: null));
@@ -260,6 +266,12 @@ class DashboardCubit({
     } finally {
       if (sessionGeneration == _sessionGeneration) {
         _isDispatchRequestInFlight = false;
+        if (_loadDispatchAgain) {
+          _loadDispatchAgain = false;
+          if (!isClosed) {
+            unawaited(loadDispatchSnapshot(silent: true, force: true));
+          }
+        }
       }
     }
   }

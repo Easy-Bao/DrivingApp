@@ -475,7 +475,7 @@ class _DashboardPageState extends State<DashboardPage>
 
     if (event is RideOfferCreatedEvent) {
       unawaited(IncomingRequestAlert.play());
-      unawaited(_pollRideData(_pollGeneration));
+      unawaited(_pollRideData(_pollGeneration, force: true));
       return;
     }
     if (event is RideOfferUpdatedEvent) {
@@ -485,7 +485,7 @@ class _DashboardPageState extends State<DashboardPage>
             .resolveSubmittedOffer(resolvedSessionId);
       }
 
-      unawaited(_pollRideData(_pollGeneration));
+      unawaited(_pollRideData(_pollGeneration, force: true));
       return;
     }
     if (event is! RideMatchedEvent) return;
@@ -493,7 +493,7 @@ class _DashboardPageState extends State<DashboardPage>
     final matched = parseMatchedRideEvent(event);
     if (matched == null) {
       if (event.envelope.payload['ride'] is! Map) {
-        unawaited(_pollRideData(_pollGeneration));
+        unawaited(_pollRideData(_pollGeneration, force: true));
       }
       return;
     }
@@ -578,7 +578,7 @@ class _DashboardPageState extends State<DashboardPage>
     }
   }
 
-  Future<void> _pollRideData(int pollGeneration) async {
+  Future<void> _pollRideData(int pollGeneration, {bool force = false}) async {
     if (!mounted ||
         !_isForeground ||
         pollGeneration != _pollGeneration ||
@@ -588,7 +588,7 @@ class _DashboardPageState extends State<DashboardPage>
     _lastRideDataPollAt = DateTime.now();
 
     await BlocProvider.of<DashboardCubit>(context)
-        .loadDispatchSnapshot(silent: true);
+        .loadDispatchSnapshot(silent: true, force: force);
     if (mounted && pollGeneration != _pollGeneration) {
       unawaited(_pollRideData(_pollGeneration));
     }

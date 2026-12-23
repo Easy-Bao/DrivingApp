@@ -647,6 +647,35 @@ void main() {
       expect(requests, 2);
     });
 
+    test(
+      'a request that arrives during a refresh is loaded after it',
+      () async {
+        final firstResponse = Completer<Result<DispatchSnapshot, Failure>>();
+        const newOffer = {'id': 'new-offer'};
+        var requests = 0;
+        when(() => repo.getDispatchSnapshot(includeOffers: true)).thenAnswer(
+          (_) async => ++requests == 1
+              ? firstResponse.future
+              : const Ok(DispatchSnapshot(rideOffers: [newOffer])),
+        );
+        final cubit = _makeCubit(repo);
+        addTearDown(cubit.close);
+        final refresh = cubit.loadDispatchSnapshot(silent: true);
+
+        expect(await cubit.loadDispatchSnapshot(silent: true), isFalse);
+        expect(
+          await cubit.loadDispatchSnapshot(silent: true, force: true),
+          isFalse,
+        );
+        firstResponse.complete(const Ok(DispatchSnapshot(rideOffers: [])));
+        await refresh;
+        await pumpEventQueue();
+
+        expect(cubit.state.activeBids, [newOffer]);
+        expect(requests, 2);
+      },
+    );
+
     test('clears the matched session from submitted offers when realtime ride is matched', () async {
       final now = DateTime.utc(2026, 10, 12, 10);
       final expiresAt = now.add(const Duration(seconds: 90)).toIso8601String();
