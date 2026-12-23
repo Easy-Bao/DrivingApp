@@ -136,7 +136,7 @@ void main() {
   });
 
   group('vehicle marker', () {
-    test('shows a known vehicle upright and centered while it moves', () async {
+    test('turns a known vehicle in the direction it moves', () async {
       final annotations = _TestAnnotations();
       final controller = AppMapController(
         mapbox.MapboxMap(_TestMap(annotations)),
@@ -150,20 +150,52 @@ void main() {
       );
       final created = annotations.point.createdOptions.single;
       expect(created.iconAnchor, mapbox.IconAnchor.CENTER);
-      expect(created.iconRotate, 0);
+      expect(created.iconRotate, 180);
+      expect(
+        annotations.point.rotationAlignment,
+        mapbox.IconRotationAlignment.MAP,
+      );
       expect(created.iconSize, 1);
 
       await MapAnnotationService.replaceMarker(
         manager,
-        7.7,
-        123.3,
+        7.8,
+        123.5,
         vehicleType: 'Tricycle',
         animate: true,
       );
       final moves = annotations.point.updatedAnnotations;
       expect(moves, isNotEmpty);
-      expect(moves.map((move) => move.iconRotate), everyElement(0));
+      expect(moves.last.iconRotate, closeTo(90, 0.1));
       expect(moves.map((move) => move.image), everyElement(isNull));
+    });
+
+    test('ignores GPS drift but follows a slow vehicle', () async {
+      const metre = 1 / 111194.9;
+      final annotations = _TestAnnotations();
+      final controller = AppMapController(
+        mapbox.MapboxMap(_TestMap(annotations)),
+      );
+      final manager = await MapAnnotationService.addMarker(
+        controller,
+        7.8,
+        123.4,
+        vehicleType: 'Bao Bao',
+        bearing: 90,
+      );
+      Future<double?> moveSouth(double metres) async {
+        await MapAnnotationService.replaceMarker(
+          manager,
+          7.8 - metres * metre,
+          123.4,
+          vehicleType: 'Bao Bao',
+        );
+        return annotations.point.updatedAnnotations.last.iconRotate;
+      }
+
+      expect(await moveSouth(2), 90);
+      expect(await moveSouth(4), 90);
+      expect(await moveSouth(6), closeTo(180, 0.1));
     });
 
     test('changes the pin once the vehicle becomes known', () async {
@@ -407,6 +439,12 @@ class _TestPoint implements PointAnnotationManagerPlatformInterface {
   }
 
   int readCalls = 0;
+  mapbox.IconRotationAlignment? rotationAlignment;
+
+  @override
+  Future<void> setIconRotationAlignment(
+    mapbox.IconRotationAlignment iconRotationAlignment,
+  ) async => rotationAlignment = iconRotationAlignment;
 
   @override
   Future<void> update(PointAnnotation annotation) async {

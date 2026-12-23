@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart'
     show PlatformDispatcher, defaultTargetPlatform;
 import 'package:foundation/foundation.dart';
 import 'package:mapbox_maps_flutter/mapbox_maps_flutter.dart' as mapbox;
+import 'package:maps/src/domain/geo_math.dart';
 import 'package:maps/src/presentation/camera_service.dart';
 import 'package:maps/src/presentation/marker_bitmap_renderer.dart';
 import 'package:maps/src/presentation/marker_style_and_motion.dart';
@@ -38,6 +39,11 @@ class MapAnnotationService._() {
   static final Expando<mapbox.PointAnnotation> _markerByManager = Expando(
     'MapAnnotationService.markerByManager',
   );
+  // The direction of each vehicle and where it was last worked out. GPS drifts
+  // by a few meters while a vehicle stands still, which must not turn it.
+  static final Expando<({double latitude, double longitude, double bearing})>
+  _headingByManager = Expando('MapAnnotationService.headingByManager');
+  static const _minimumHeadingDistanceMeters = 5.0;
   static final Expando<mapbox.Cancelable> _tapSubscriptionByManager = Expando(
     'MapAnnotationService.tapSubscriptionByManager',
   );
@@ -91,11 +97,22 @@ class MapAnnotationService._() {
         color: color,
         bearing: bearing ?? 0,
       );
+      await _alignRotation(
+        annotationManager,
+        isVehicle: _isVehicle(vehicleType),
+      );
       final marker = await traceTimelineStage(
         'maps.marker.platform_create',
         () => annotationManager.create(options),
       );
       _rememberMarker(annotationManager, marker);
+      if (_isVehicle(vehicleType)) {
+        _headingByManager[annotationManager] = (
+          latitude: latitude,
+          longitude: longitude,
+          bearing: bearing ?? 0,
+        );
+      }
       _markerImageKeyByManager[annotationManager] = imageKey;
       if (onTap != null) {
         _tapSubscriptionByManager[annotationManager] = annotationManager
@@ -163,7 +180,13 @@ class MapAnnotationService._() {
     final startLongitude = annotation.geometry.coordinates.lng.toDouble();
     final startBearing = annotation.iconRotate ?? 0;
     final targetBearing = isVehicle
-        ? 0.0
+        ? _vehicleBearing(
+            annotationManager,
+            latitude,
+            longitude,
+            reported: bearing,
+            current: startBearing,
+          )
         : bearing ??
               ((startLatitude - latitude).abs() < 0.000001 &&
                       (startLongitude - longitude).abs() < 0.000001
@@ -195,6 +218,10 @@ class MapAnnotationService._() {
         markerColor,
         vehicleType: vehicleType,
       );
+      if (_animationGenerationByManager[annotationManager] != generation) {
+        return;
+      }
+      await _alignRotation(annotationManager, isVehicle: isVehicle);
       if (_animationGenerationByManager[annotationManager] != generation) {
         return;
       }
@@ -243,6 +270,55 @@ class MapAnnotationService._() {
 
   static bool _isVehicle(String? vehicleType) =>
       AppVehiclePicture.assetName(vehicleType) != null;
+
+  static double _vehicleBearing(
+    mapbox.PointAnnotationManager manager,
+    double latitude,
+    double longitude, {
+    required double? reported,
+    required double current,
+  }) {
+    final last = _headingByManager[manager];
+    if (reported == null &&
+        last != null &&
+        GeoMath.haversineKm(
+                  last.latitude,
+                  last.longitude,
+                  latitude,
+                  longitude,
+                ) *
+                1000 <
+            _minimumHeadingDistanceMeters) {
+      return last.bearing;
+    }
+    final bearing =
+        reported ??
+        (last == null
+            ? current
+            : MapMarkerMotion.bearingBetween(
+                startLatitude: last.latitude,
+                startLongitude: last.longitude,
+                targetLatitude: latitude,
+                targetLongitude: longitude,
+              ));
+    _headingByManager[manager] = (
+      latitude: latitude,
+      longitude: longitude,
+      bearing: bearing,
+    );
+    return bearing;
+  }
+
+  // A vehicle points along the road, so it turns together with the map. Pins
+  // stay upright on the screen.
+  static Future<void> _alignRotation(
+    mapbox.PointAnnotationManager manager, {
+    required bool isVehicle,
+  }) => manager.setIconRotationAlignment(
+    isVehicle
+        ? mapbox.IconRotationAlignment.MAP
+        : mapbox.IconRotationAlignment.VIEWPORT,
+  );
 
   static mapbox.IconAnchor _iconAnchor({required bool isVehicle}) =>
       isVehicle ? mapbox.IconAnchor.CENTER : mapbox.IconAnchor.BOTTOM;
@@ -311,7 +387,7 @@ class MapAnnotationService._() {
         vehicleType: vehicleType,
       ),
       iconAnchor: _iconAnchor(isVehicle: isVehicle),
-      iconRotate: isVehicle ? 0 : bearing,
+      iconRotate: bearing,
       iconSize: _iconSize(isVehicle: isVehicle),
       symbolSortKey: isOrigin ? 10 : 20,
     );
@@ -384,6 +460,7 @@ class MapAnnotationService._() {
           (_animationGenerationByManager[manager] ?? 0) + 1;
       _markerImageKeyByManager[manager] = null;
       _markerByManager[manager] = null;
+      _headingByManager[manager] = null;
       _tapSubscriptionByManager[manager]?.cancel();
       _tapSubscriptionByManager[manager] = null;
     }
