@@ -53,6 +53,10 @@ class const NotificationsPage({super.key, this.now, this.onOpenNotification})
         builder: (context, state) {
           final clock = (now ?? DateTime.now)();
           final colorScheme = context.colorScheme;
+          final hasLoadError =
+              state.errorMessage != null &&
+              state.items.isEmpty &&
+              state.lostItems.isEmpty;
           return LayoutBuilder(
             builder: (context, constraints) {
               final horizontalPadding = constraints.maxWidth < 360
@@ -79,7 +83,7 @@ class const NotificationsPage({super.key, this.now, this.onOpenNotification})
                       ),
                       curve: AppMotion.easeOut,
                       alignment: Alignment.topCenter,
-                      child: state.errorMessage != null
+                      child: state.errorMessage != null && !hasLoadError
                           ? Padding(
                               padding: const EdgeInsets.only(
                                 bottom: AppSpacing.lg,
@@ -143,6 +147,17 @@ class const NotificationsPage({super.key, this.now, this.onOpenNotification})
                     ),
                     if (state.isLoading && state.items.isEmpty)
                       const _NotificationsLoadingSkeleton()
+                    else if (state.errorMessage case final message?
+                        when hasLoadError)
+                      AppEmptyView(
+                        illustration: AppIllustration.offline,
+                        title: AppNetworkStatusScope.isUnavailableOf(context)
+                            ? 'No internet connection'
+                            : 'Unable to load notifications',
+                        message: message,
+                        actionLabel: 'Retry',
+                        onAction: () => unawaited(cubit.load()),
+                      )
                     else if (state.hasLoaded &&
                         state.items.isEmpty &&
                         state.lostItems.isEmpty)

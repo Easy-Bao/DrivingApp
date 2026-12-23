@@ -55,6 +55,42 @@ void main() {
     expect(find.text('Mark all read'), findsNothing);
   });
 
+  testWidgets('shows the offline picture when nothing could load', (
+    tester,
+  ) async {
+    final repository = _MockRepository();
+    when(() => repository.fetchPage()).thenAnswer(
+      (_) async => const Err(
+        NetworkFailure.offline('Check your internet and try again.'),
+      ),
+    );
+    final cubit = NotificationsCubit(repository: repository);
+    addTearDown(cubit.close);
+    await cubit.load();
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.main,
+        home: AppNetworkStatusScope(
+          isUnavailable: true,
+          child: BlocProvider.value(
+            value: cubit,
+            child: const NotificationsPage(),
+          ),
+        ),
+      ),
+    );
+
+    expect(
+      tester
+          .widget<AppIllustrationPicture>(find.byType(AppIllustrationPicture))
+          .illustration,
+      AppIllustration.offline,
+    );
+    expect(find.text('No internet connection'), findsOneWidget);
+    expect(find.text('Check your internet and try again.'), findsOneWidget);
+    expect(find.text('Retry'), findsOneWidget);
+  });
+
   testWidgets('opening a notification marks it read', (tester) async {
     final cubit = await show(tester, [
       DriverNotification(
