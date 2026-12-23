@@ -30,6 +30,7 @@ type PoolDriverDirectory interface {
 
 type RealtimeConfig struct {
 	MinDriverCredits int64
+	MaxActiveRides   int
 }
 
 type RealtimeNotifications struct {
@@ -119,6 +120,7 @@ func (notifications *RealtimeNotifications) rideRequest(envelope event.Envelope)
 	query := domain.PoolQuery{
 		OnlineSince:      notifications.now().Add(-_poolOnlineWindow),
 		MinCreditBalance: notifications.config.MinDriverCredits,
+		MaxActiveRides:   notifications.config.MaxActiveRides,
 		Limit:            _poolDriverLimit,
 	}
 	notifications.notifier.NotifyResolved(message, func(ctx context.Context) ([]int, error) {

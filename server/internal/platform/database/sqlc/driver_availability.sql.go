@@ -74,8 +74,14 @@ WITH eligible_profiles AS (
             AND credit.balance >= $3::bigint
       )
       AND profile.user_id = ANY($4::int[])
+      AND (
+          SELECT COUNT(*)
+          FROM rides AS active
+          WHERE active.driver_id = profile.user_id
+            AND active.status IN ('assigned', 'accepted', 'arrived', 'in_transit')
+      ) < $5::bigint
     ORDER BY profile.id
-    LIMIT $5::int
+    LIMIT $6::int
 ), onboard_counts AS (
     SELECT
         ride.driver_id,
@@ -103,6 +109,7 @@ type ListOnlineDriversParams struct {
 	OnlineCutoff               pgtype.Timestamptz `db:"online_cutoff"`
 	MinCreditBalance           int64              `db:"min_credit_balance"`
 	DriverIds                  []int32            `db:"driver_ids"`
+	MaxActiveRides             int64              `db:"max_active_rides"`
 	Limit                      int32              `db:"limit"`
 }
 
@@ -122,6 +129,7 @@ func (q *Queries) ListOnlineDrivers(ctx context.Context, arg ListOnlineDriversPa
 		arg.OnlineCutoff,
 		arg.MinCreditBalance,
 		arg.DriverIds,
+		arg.MaxActiveRides,
 		arg.Limit,
 	)
 	if err != nil {

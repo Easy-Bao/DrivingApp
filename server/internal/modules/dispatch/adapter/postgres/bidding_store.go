@@ -100,6 +100,13 @@ func (repository *Store) CreateSession(
 				dispatchdomain.ErrDriverUnavailable,
 			)
 		}
+		activeRides, err := transactionQueries.CountActiveRidesForDriver(ctx, targetDriverID)
+		if err != nil {
+			return dispatchdomain.BidSession{}, fmt.Errorf("count active rides of chosen driver: %w", err)
+		}
+		if activeRides >= domain.MaxActiveRidesPerDriver {
+			return dispatchdomain.BidSession{}, dispatchdomain.ErrDriverUnavailable
+		}
 	}
 
 	created, err := transactionQueries.CreateBidSession(ctx, databasepostgres.CreateBidSessionParams{

@@ -9,6 +9,7 @@ import (
 
 	"github.com/Easy-Bao/DrivingApp/server/internal/modules/dispatch/app"
 	dispatchdomain "github.com/Easy-Bao/DrivingApp/server/internal/modules/dispatch/domain"
+	ridedomain "github.com/Easy-Bao/DrivingApp/server/internal/modules/ride/domain"
 	"github.com/Easy-Bao/DrivingApp/server/internal/platform/database/pgutil"
 	databasepostgres "github.com/Easy-Bao/DrivingApp/server/internal/platform/database/sqlc"
 	"github.com/jackc/pgx/v5"
@@ -34,6 +35,7 @@ func (store *Store) OnlineDrivers(
 
 	items, err := store.queries.ListOnlineDrivers(ctx, databasepostgres.ListOnlineDriversParams{
 		DriverIds:                  dbDriverIDs,
+		MaxActiveRides:             ridedomain.MaxActiveRidesPerDriver,
 		Limit:                      dbLimit,
 		OnlineCutoff:               store.onlinePresenceCutoff(),
 		AllowUnverifiedTestDrivers: store.allowUnverifiedTestDrivers,

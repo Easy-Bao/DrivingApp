@@ -170,6 +170,7 @@ func (store *Store) PoolDriverIDs(ctx context.Context, query domain.PoolQuery) (
 		OnlineCutoff:               pgutil.ToTimestamptz(query.OnlineSince.UTC()),
 		ExcludeDriverID:            excludeDriverID,
 		MinCreditBalance:           query.MinCreditBalance,
+		MaxActiveRides:             int64(query.MaxActiveRides),
 		Limit:                      limit,
 	})
 	if err != nil {

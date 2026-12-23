@@ -5,6 +5,7 @@ package database_test
 import (
 	"context"
 	creditdomain "github.com/Easy-Bao/DrivingApp/server/internal/modules/credit/domain"
+	ridedomain "github.com/Easy-Bao/DrivingApp/server/internal/modules/ride/domain"
 	"testing"
 	"time"
 
@@ -169,6 +170,7 @@ INSERT INTO driver_credit_accounts (driver_id, balance) VALUES
 		DriverIds:        []int32{11, 12, 13},
 		Limit:            3,
 		MinCreditBalance: creditdomain.BookingFee,
+		MaxActiveRides:   ridedomain.MaxActiveRidesPerDriver,
 	})
 	if err != nil {
 		t.Fatalf("list online drivers: %v", err)

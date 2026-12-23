@@ -10,6 +10,9 @@ import (
 
 	dispatchapplication "github.com/Easy-Bao/DrivingApp/server/internal/modules/dispatch/app"
 	dispatchdomain "github.com/Easy-Bao/DrivingApp/server/internal/modules/dispatch/domain"
+	pushpostgres "github.com/Easy-Bao/DrivingApp/server/internal/modules/push/adapter/postgres"
+	pushdomain "github.com/Easy-Bao/DrivingApp/server/internal/modules/push/domain"
+	ridedomain "github.com/Easy-Bao/DrivingApp/server/internal/modules/ride/domain"
 )
 
 func targetedSession(passengerID, targetID int) dispatchdomain.BidSession {
@@ -76,6 +79,48 @@ func TestRequestToOneOnlineDriverIsCreated(t *testing.T) {
 	}
 	if session.TargetDriverID == nil || *session.TargetDriverID != 301 {
 		t.Fatalf("target driver = %v, want 301", session.TargetDriverID)
+	}
+}
+
+func TestDriverWithEveryRideTakenIsLeftOut(t *testing.T) {
+	fixture := newPostgresRideFixture(t)
+	ctx := t.Context()
+	fixture.seedPassenger(t, ctx, 101)
+	fixture.seedDriver(t, ctx, 301)
+	if _, err := fixture.pool.Exec(ctx, "INSERT INTO push_devices (token, user_id, platform) VALUES ('device-301', 301, 'android')"); err != nil {
+		t.Fatal(err)
+	}
+	pushStore, err := pushpostgres.NewStore(fixture.pool)
+	if err != nil {
+		t.Fatal(err)
+	}
+	assertListed := func(want int) {
+		t.Helper()
+		online, err := fixture.dispatchStore.OnlineDrivers(ctx, []int{301})
+		if err != nil || len(online) != want {
+			t.Fatalf("OnlineDrivers() = %v, %v, want %d", online, err, want)
+		}
+		alerted, err := pushStore.PoolDriverIDs(ctx, pushdomain.PoolQuery{
+			OnlineSince:    time.Now().Add(-time.Hour),
+			MaxActiveRides: ridedomain.MaxActiveRidesPerDriver,
+			Limit:          10,
+		})
+		if err != nil || len(alerted) != want {
+			t.Fatalf("PoolDriverIDs() = %v, %v, want %d", alerted, err, want)
+		}
+	}
+
+	for index := range ridedomain.MaxActiveRidesPerDriver {
+		assertListed(1)
+		passengerID := 401 + index
+		fixture.seedPassenger(t, ctx, passengerID)
+		fixture.createRide(t, ctx, passengerID, 301, "accepted", 5000)
+	}
+	assertListed(0)
+
+	_, err = fixture.dispatchStore.CreateSession(ctx, targetedSession(101, 301))
+	if !errors.Is(err, dispatchdomain.ErrDriverUnavailable) {
+		t.Fatalf("CreateSession() error = %v, want ErrDriverUnavailable", err)
 	}
 }
 

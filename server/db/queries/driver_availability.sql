@@ -23,6 +23,12 @@ WITH eligible_profiles AS (
             AND credit.balance >= sqlc.arg('min_credit_balance')::bigint
       )
       AND profile.user_id = ANY(sqlc.arg('driver_ids')::int[])
+      AND (
+          SELECT COUNT(*)
+          FROM rides AS active
+          WHERE active.driver_id = profile.user_id
+            AND active.status IN ('assigned', 'accepted', 'arrived', 'in_transit')
+      ) < sqlc.arg('max_active_rides')::bigint
     ORDER BY profile.id
     LIMIT sqlc.arg('limit')::int
 ), onboard_counts AS (

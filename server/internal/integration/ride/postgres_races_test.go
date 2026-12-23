@@ -759,6 +759,7 @@ func newPostgresRideFixture(t *testing.T) *postgresRideFixture {
 		"driver_wallet_accounts.sql",
 		"wallet_ledgers.sql",
 		"audit_events.sql",
+		"push_devices.sql",
 	} {
 		schema, err := os.ReadFile(filepath.Join("../../../db/schema", filename))
 		if err != nil {
