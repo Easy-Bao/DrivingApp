@@ -170,8 +170,7 @@ class const TripHistoryMessageState({
 
   @override
   Widget build(BuildContext context) {
-    return RefreshIndicator(
-      color: context.colorScheme.onSurface,
+    return AppRefreshIndicator(
       onRefresh: onRefresh,
       child: CustomScrollView(
         physics: const AlwaysScrollableScrollPhysics(

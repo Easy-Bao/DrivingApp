@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120" fill="none">
+  <defs>
+    <linearGradient id="ringCoral" x1="20" y1="16" x2="100" y2="104" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F24B3B"/>
+      <stop offset="55%" stop-color="#DC3627"/>
+      <stop offset="100%" stop-color="#A82116"/>
+    </linearGradient>
+  </defs>
+    <g stroke="url(#ringCoral)" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M 22.8 45.2 A 40 40 0 0 1 91.2 35.1"/>
+        <path d="M 97.2 74.8 A 40 40 0 0 1 28.8 84.9"/>
+  </g>
+    <path d="M 95.8 26.8 L 95.5 39.2 L 83.2 36.6 Z" fill="#DC3627"/>
+    <path d="M 24.2 93.2 L 24.5 80.8 L 36.8 83.4 Z" fill="#A82116"/>
+</svg>

@@ -202,10 +202,7 @@ class _InboxPageState extends State<InboxPage>
                       horizontalPadding: horizontalPadding,
                       contentWidth: contentWidth,
                     ),
-                    AuthenticatedSession() => RefreshIndicator(
-                      color: context.colorScheme.onSurface,
-                      backgroundColor:
-                          context.colorScheme.surfaceContainerLowest,
+                    AuthenticatedSession() => AppRefreshIndicator(
                       onRefresh: _initializeInbox,
                       child: BlocBuilder<InboxCubit, InboxState>(
                         builder: (context, state) {

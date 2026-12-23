@@ -269,8 +269,7 @@ class _TripHistoryPageState extends State<TripHistoryPage>
                 filter: state.filter,
                 horizontalPadding: horizontalPadding,
               )
-            : RefreshIndicator(
-                color: context.colorScheme.onSurface,
+            : AppRefreshIndicator(
                 onRefresh: () =>
                     BlocProvider.of<TripHistoryCubit>(context).load(),
                 child: NotificationListener<ScrollNotification>(

@@ -268,9 +268,7 @@ class _SavedPlacePageState extends State<SavedPlacePage> {
               alignment: Alignment.topCenter,
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 560),
-                child: RefreshIndicator(
-                  color: colorScheme.onSurface,
-                  backgroundColor: colorScheme.surfaceContainerLowest,
+                child: AppRefreshIndicator(
                   onRefresh: _refreshPlaces,
                   child: BlocBuilder<SavedPlacesCubit, SavedPlacesState>(
                     builder: (context, state) {

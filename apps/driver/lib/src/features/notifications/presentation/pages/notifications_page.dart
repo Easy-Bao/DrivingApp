@@ -52,7 +52,6 @@ class const NotificationsPage({super.key, this.now, this.onOpenNotification})
       child: BlocBuilder<NotificationsCubit, NotificationsState>(
         builder: (context, state) {
           final clock = (now ?? DateTime.now)();
-          final colorScheme = context.colorScheme;
           final hasLoadError =
               state.errorMessage != null &&
               state.items.isEmpty &&
@@ -62,8 +61,7 @@ class const NotificationsPage({super.key, this.now, this.onOpenNotification})
               final horizontalPadding = constraints.maxWidth < 360
                   ? AppLayout.pagePadding
                   : AppLayout.pagePaddingWide;
-              return RefreshIndicator(
-                color: colorScheme.onSurface,
+              return AppRefreshIndicator(
                 onRefresh: cubit.load,
                 child: ListView(
                   physics: const AlwaysScrollableScrollPhysics(

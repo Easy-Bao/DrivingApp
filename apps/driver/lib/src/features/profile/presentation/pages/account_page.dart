@@ -50,8 +50,7 @@ class _AccountPageState extends State<AccountPage> {
                   builder: (context, state) {
                     final showProfileSkeleton =
                         state.isLoading && state.account.isEmpty;
-                    return RefreshIndicator(
-                      color: context.colorScheme.onSurface,
+                    return AppRefreshIndicator(
                       onRefresh: () =>
                           BlocProvider.of<AccountCubit>(context).load(),
                       child: SingleChildScrollView(

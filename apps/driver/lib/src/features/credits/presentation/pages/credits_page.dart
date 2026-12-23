@@ -40,8 +40,7 @@ class const CreditsPage({super.key, this.onBack, this.onTopUp})
       child: BlocBuilder<CreditsCubit, CreditsState>(
         builder: (context, state) {
           final cubit = BlocProvider.of<CreditsCubit>(context);
-          return RefreshIndicator(
-            color: context.colorScheme.onSurface,
+          return AppRefreshIndicator(
             onRefresh: cubit.load,
             child: NotificationListener<ScrollNotification>(
               onNotification: (notification) {

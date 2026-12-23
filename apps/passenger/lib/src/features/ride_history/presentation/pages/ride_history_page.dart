@@ -87,8 +87,7 @@ class _RideHistoryPageState extends State<RideHistoryPage> {
       backgroundColor: context.canvasColor,
       body: SafeArea(
         bottom: false,
-        child: RefreshIndicator(
-          color: context.colorScheme.onSurface,
+        child: AppRefreshIndicator(
           onRefresh: _refreshRideHistory,
           child: BlocListener<SessionBloc, SessionState>(
             listenWhen: (_, current) => current is AuthenticatedSession,

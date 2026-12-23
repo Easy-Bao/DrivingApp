@@ -45,8 +45,7 @@ class const PerformancePage({super.key, this.onBack, this.onRefresh})
       onBack: onBack ?? () => context.pop(),
       maxWidth: AppLayout.pageMaxWidth,
       child: BlocBuilder<PerformanceCubit, PerformanceState>(
-        builder: (context, state) => RefreshIndicator(
-          color: context.colorScheme.onSurface,
+        builder: (context, state) => AppRefreshIndicator(
           onRefresh: onRefresh ?? () => _load(context),
           child: LayoutBuilder(
             builder: (context, constraints) {

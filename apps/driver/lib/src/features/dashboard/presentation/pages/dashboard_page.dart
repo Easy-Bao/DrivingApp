@@ -1084,8 +1084,7 @@ class _DashboardPageState extends State<DashboardPage>
                           constraints: const BoxConstraints(
                             maxWidth: AppLayout.contentMaxWidth,
                           ),
-                          child: RefreshIndicator(
-                            color: context.colorScheme.onSurface,
+                          child: AppRefreshIndicator(
                             onRefresh: () async {
                               await Future.wait([
                                 BlocProvider.of<DashboardCubit>(context)

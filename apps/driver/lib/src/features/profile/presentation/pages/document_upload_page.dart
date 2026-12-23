@@ -289,8 +289,7 @@ class _DocumentUploadPageState extends State<DocumentUploadPage> {
     final next = state.hasLoadedSummary ? summary.nextNeeded : null;
     final canContinue =
         widget.isRequiredStep && state.hasLoadedSummary && next == null;
-    return RefreshIndicator(
-      color: context.colorScheme.onSurface,
+    return AppRefreshIndicator(
       onRefresh: BlocProvider.of<DocumentUploadCubit>(context).loadSummary,
       child: _page([
         if (state.hasLoadedSummary) ...[

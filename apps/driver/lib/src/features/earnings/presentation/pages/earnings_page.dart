@@ -42,8 +42,7 @@ class _EarningsPageState extends State<EarningsPage> {
           builder: (context, state) {
             final summary = state.data?.summaryFor(_selectedPeriod);
             final errorMessage = state.errorMessage;
-            return RefreshIndicator(
-              color: context.colorScheme.onSurface,
+            return AppRefreshIndicator(
               onRefresh: context.read<EarningsCubit>().load,
               child: LayoutBuilder(
                 builder: (context, constraints) {

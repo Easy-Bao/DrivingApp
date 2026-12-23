@@ -38,8 +38,7 @@ class const PersonalDetailsPage({super.key, this.onBack})
           final isInitialLoading = state.isLoading && account.isEmpty;
           final displayedAccount = isInitialLoading ? _loadingAccount : account;
 
-          return RefreshIndicator(
-            color: colorScheme.onSurface,
+          return AppRefreshIndicator(
             onRefresh: () => BlocProvider.of<AccountCubit>(context).load(),
             child: LayoutBuilder(
               builder: (context, constraints) {
