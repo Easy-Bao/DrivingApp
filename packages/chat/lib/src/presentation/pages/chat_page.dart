@@ -34,6 +34,7 @@ class const ChatPage({
   this.peerName,
   this.token,
   this.peerAvatarBuilder,
+  this.onShown,
   this.onBack,
   this.onContactSupport,
 }) extends StatefulWidget {
@@ -46,6 +47,9 @@ class const ChatPage({
   final ChatRepositoryFactory chatRepositoryFactory;
   final ChatWebSocketUriBuilder chatUriBuilder;
   final ChatPageConfig config;
+
+  /// Called when the chat opens and when the app returns to it.
+  final VoidCallback? onShown;
   final VoidCallback? onBack;
   final VoidCallback? onContactSupport;
 
@@ -85,6 +89,7 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
       throw ArgumentError('User ID must be supplied and cannot be empty.');
     }
 
+    widget.onShown?.call();
     _chatCubit = ChatCubit(
       currentUserId: currentUserId,
       chatRepository: widget.chatRepositoryFactory.create(
@@ -175,7 +180,9 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) _markVisibleMessagesRead();
+    if (state != AppLifecycleState.resumed) return;
+    if (ModalRoute.of(context)?.isCurrent ?? false) widget.onShown?.call();
+    _markVisibleMessagesRead();
   }
 
   void _markVisibleMessagesRead() {

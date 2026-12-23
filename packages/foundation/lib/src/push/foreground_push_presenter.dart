@@ -13,6 +13,8 @@ abstract interface class LocalNotifications {
   Future<void> initialize(void Function(String? payload) onTap);
 
   Future<void> show(ForegroundPush push);
+
+  Future<void> clear(String tag);
 }
 
 final class PluginLocalNotifications implements LocalNotifications {
@@ -40,15 +42,24 @@ final class PluginLocalNotifications implements LocalNotifications {
   Future<void> show(ForegroundPush push) {
     final channelId = _channelId(push);
     return _plugin.show(
-      id:
-          (push.tag ?? '$channelId:${push.title}:${push.body}').hashCode &
-          0x7fffffff,
+      id: notificationId(push),
       title: push.title,
       body: push.body,
       notificationDetails: NotificationDetails(android: androidDetails(push)),
       payload: jsonEncode(push.data),
     );
   }
+
+  @override
+  Future<void> clear(String tag) => _plugin.cancel(id: _taggedId, tag: tag);
+
+  /// Notifications the system shows for a push with a tag use this id, so the
+  /// same id lets a newer one replace it.
+  static const _taggedId = 0;
+
+  static int notificationId(ForegroundPush push) => push.tag == null
+      ? '${_channelId(push)}:${push.title}:${push.body}'.hashCode & 0x7fffffff
+      : _taggedId;
 
   AndroidNotificationDetails androidDetails(ForegroundPush push) {
     final channelId = _channelId(push);
@@ -121,6 +132,18 @@ final class ForegroundPushPresenter {
   Future<void> stop() async {
     await _subscription?.cancel();
     _subscription = null;
+  }
+
+  Future<void> clear(String tag) async {
+    try {
+      await _notifications.clear(tag);
+    } catch (error, stackTrace) {
+      developer.log(
+        'Unable to clear a notification.',
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
   }
 
   Future<void> _show(ForegroundPush push) async {

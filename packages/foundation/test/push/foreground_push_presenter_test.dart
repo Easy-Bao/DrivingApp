@@ -43,6 +43,11 @@ class _Notifications implements LocalNotifications {
 
   @override
   Future<void> show(ForegroundPush push) async => shown.add(push);
+
+  final cleared = <String>[];
+
+  @override
+  Future<void> clear(String tag) async => cleared.add(tag);
 }
 
 void main() {
@@ -116,6 +121,12 @@ void main() {
     ]);
   });
 
+  test('clears a notification by its tag', () async {
+    await presenter.clear('chat-7');
+
+    expect(notifications.cleared, ['chat-7']);
+  });
+
   group('PluginLocalNotifications', () {
     const push = ForegroundPush(
       title: 'Ana',
@@ -138,6 +149,16 @@ void main() {
       final style = details.styleInformation;
       expect(style, isA<BigTextStyleInformation>());
       expect((style! as BigTextStyleInformation).bigText, push.body);
+    });
+
+    test('a tagged push replaces the one the system already shows', () {
+      expect(PluginLocalNotifications.notificationId(push), 0);
+      expect(
+        PluginLocalNotifications.notificationId(
+          const ForegroundPush(title: 'Credits', body: 'Top up approved.'),
+        ),
+        isNot(0),
+      );
     });
 
     test('falls back to the general channel without a category', () {

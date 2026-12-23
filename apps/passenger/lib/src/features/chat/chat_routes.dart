@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:chat/chat.dart';
 import 'package:design_system/design_system.dart';
 import 'package:go_router/go_router.dart';
@@ -77,6 +79,9 @@ class DriverChatRoute extends GoRouteData with $DriverChatRoute {
               queryParameters: {'roomId': id},
             ),
             config: ChatPageConfig.passenger,
+            onShown: () => unawaited(
+              context.dependencies.pushPresenter.clear('chat-$roomId'),
+            ),
             peerAvatarBuilder: (peerId, initials) =>
                 DriverPhoto(driverId: peerId, size: 38, fallback: initials),
             onBack: () => context.popOrGoRoute(const HomeRoute()),

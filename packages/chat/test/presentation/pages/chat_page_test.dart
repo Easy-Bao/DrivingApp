@@ -330,10 +330,12 @@ void main() {
     when(() => repository.terminateChatConnection())
         .thenAnswer((_) async => const Ok(null));
     when(() => repository.dispose()).thenAnswer((_) async {});
+    var shown = 0;
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.main,
         home: ChatPage(
+          onShown: () => shown++,
           peerAvatarBuilder: (peerId, initials) =>
               Tooltip(message: 'photo of $peerId', child: initials),
           roomId: 'ride-1',
@@ -347,6 +349,18 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Previous conversation'), findsOneWidget);
     expect(find.byTooltip('photo of 8'), findsOneWidget);
+    expect(shown, 1);
+    for (final state in [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.paused,
+      AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ]) {
+      tester.binding.handleAppLifecycleStateChanged(state);
+    }
+    expect(shown, 2);
     expect(find.text('No messages yet'), findsNothing);
     expect(find.text('This conversation has ended'), findsOneWidget);
     expect(find.text('Chat is closed for this trip.'), findsOneWidget);
