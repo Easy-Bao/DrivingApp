@@ -132,4 +132,29 @@ void main() {
       isNot(Colors.transparent),
     );
   });
+
+  testWidgets('shows the vehicle type under the destination', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: RecentRideHistoryPreview(
+            rides: [
+              rides[0].copyWith(vehicleType: 'Tricycle'),
+              rides[1].copyWith(vehicleType: 'Bao Bao'),
+              rides[2].copyWith(driverName: 'Driver Three'),
+              rides[3].copyWith(driverName: ''),
+            ],
+            onRideTap: (_) {},
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Tricycle'), findsOneWidget);
+    expect(find.text('Bao Bao'), findsOneWidget);
+    expect(find.text('Driver Three'), findsOneWidget);
+    expect(find.text('Mountain View'), findsNothing);
+    expect(find.text(''), findsNothing);
+  });
 }

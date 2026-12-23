@@ -26,9 +26,11 @@ class const RecentRideHistoryPreview({
       ),
       itemBuilder: (context, index) {
         final ride = rides[index];
-        final pickup = ride.pickup.trim();
+        final vehicleType = ride.vehicleType.trim();
         final price = ride.price.trim();
-        final subtitle = pickup.isEmpty ? ride.displayDriverName : pickup;
+        final subtitle = vehicleType.isEmpty
+            ? ride.driverName.trim()
+            : vehicleType;
 
         return Material(
           type: MaterialType.transparency,
@@ -66,15 +68,17 @@ class const RecentRideHistoryPreview({
                             color: colors.onSurface,
                           ),
                         ),
-                        const SizedBox(height: 2),
-                        Text(
-                          subtitle,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: context.textStyles.bodySmall?.copyWith(
-                            color: colors.onSurfaceVariant,
+                        if (subtitle.isNotEmpty) ...[
+                          const SizedBox(height: 2),
+                          Text(
+                            subtitle,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: context.textStyles.bodySmall?.copyWith(
+                              color: colors.onSurfaceVariant,
+                            ),
                           ),
-                        ),
+                        ],
                       ],
                     ),
                   ),
