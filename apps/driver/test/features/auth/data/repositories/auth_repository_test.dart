@@ -590,6 +590,27 @@ void main() {
     );
   });
 
+  test('tells a suspended account why it cannot sign in', () async {
+    when(
+      () => remoteDataSource.postData(
+        AccountAuthEndpoints.login,
+        requestBody: any(named: 'requestBody'),
+      ),
+    ).thenThrow(const ServerException(message: 'forbidden', statusCode: 403));
+
+    final result = await repository.authenticate(
+      email: 'driver@example.com',
+      password: 'correct-password',
+    );
+
+    expect(
+      result,
+      const Err<AuthCredentials, Failure>(
+        BusinessRuleFailure('This account is suspended.'),
+      ),
+    );
+  });
+
   test('maps a rejected sign-in to InvalidCredentialsFailure', () async {
     when(
       () => remoteDataSource.postData(

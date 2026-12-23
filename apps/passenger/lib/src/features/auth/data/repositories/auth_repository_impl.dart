@@ -70,8 +70,11 @@ final class AuthRepositoryImpl({
       await _persistSession(credentials);
       return Ok(credentials);
     } catch (error) {
-      if (error case ServerException(statusCode: 401 || 403)) {
+      if (error case ServerException(statusCode: 401)) {
         return const Err(InvalidCredentialsFailure());
+      }
+      if (error case ServerException(statusCode: 403)) {
+        return const Err(BusinessRuleFailure(_accountSuspended));
       }
       return Err(
         FailureMapper.fromException(error, serverMessage: _signInFailed),

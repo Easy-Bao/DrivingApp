@@ -50,8 +50,11 @@ final class AuthRepositoryImpl({
       );
       return Ok(await _startSession(response, remember: rememberMe));
     } catch (error) {
-      if (error case ServerException(statusCode: 401 || 403)) {
+      if (error case ServerException(statusCode: 401)) {
         return const Err(InvalidCredentialsFailure());
+      }
+      if (error case ServerException(statusCode: 403)) {
+        return const Err(BusinessRuleFailure(_accountSuspended));
       }
       final failure = FailureMapper.fromException(
         error,
