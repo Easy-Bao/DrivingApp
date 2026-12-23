@@ -12,6 +12,9 @@ import 'package:material_ui/material_ui.dart';
 ///
 /// It is fully colored exactly when letting go starts the refresh. The page
 /// stays still from the moment the badge is out until the finger lifts.
+///
+/// It fills the space it is given, so a pull never lays out or paints the rest
+/// of the screen again.
 class const AppRefreshIndicator({
   super.key,
   required this.onRefresh,
@@ -146,58 +149,64 @@ class _AppRefreshIndicatorState extends State<AppRefreshIndicator>
 
   @override
   Widget build(BuildContext context) {
-    return Stack(
-      children: [
-        NotificationListener<ScrollNotification>(
-          onNotification: _onScroll,
-          child: NotificationListener<OverscrollIndicatorNotification>(
-            onNotification: _onOverscrollEffect,
-            child: RefreshIndicator.noSpinner(
-              onRefresh: _refresh,
-              onStatusChange: _onStatusChange,
-              child: ScrollConfiguration(
-                behavior: _scrollBehavior,
-                child: widget.child,
+    return SizedBox.expand(
+      child: RepaintBoundary(
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            NotificationListener<ScrollNotification>(
+              onNotification: _onScroll,
+              child: NotificationListener<OverscrollIndicatorNotification>(
+                onNotification: _onOverscrollEffect,
+                child: RefreshIndicator.noSpinner(
+                  onRefresh: _refresh,
+                  onStatusChange: _onStatusChange,
+                  child: ScrollConfiguration(
+                    behavior: _scrollBehavior,
+                    child: widget.child,
+                  ),
+                ),
               ),
             ),
-          ),
-        ),
-        Positioned(
-          top: 0,
-          left: 0,
-          right: 0,
-          child: IgnorePointer(
-            child: Offstage(
-              offstage: !_isVisible,
-              child: Semantics(
-                liveRegion: _isRefreshing,
-                label: _isRefreshing
-                    ? MaterialLocalizations.of(context)
-                          .refreshIndicatorSemanticLabel
-                    : null,
-                child: Center(
-                  child: AnimatedBuilder(
-                    animation: _motion,
-                    builder: (context, _) => Transform.translate(
-                      offset: Offset(
-                        0,
-                        lerpDouble(
-                          -AppRefreshBadge.size,
-                          _restingTop,
-                          Curves.easeOutCubic.transform(_pull.value),
-                        )!,
-                      ),
-                      child: Opacity(
-                        opacity: 1 - AppMotion.easeOut.transform(_leave.value),
-                        child: Transform.scale(
-                          scale: lerpDouble(
-                            1,
-                            AppMotion.subtleScale,
-                            _leave.value,
-                          )!,
-                          child: AppRefreshBadge(
-                            pull: _pull.value,
-                            drive: _drive,
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              child: IgnorePointer(
+                child: Offstage(
+                  offstage: !_isVisible,
+                  child: Semantics(
+                    liveRegion: _isRefreshing,
+                    label: _isRefreshing
+                        ? MaterialLocalizations.of(context)
+                              .refreshIndicatorSemanticLabel
+                        : null,
+                    child: Center(
+                      child: AnimatedBuilder(
+                        animation: _motion,
+                        builder: (context, _) => Transform.translate(
+                          offset: Offset(
+                            0,
+                            lerpDouble(
+                              -AppRefreshBadge.size,
+                              _restingTop,
+                              Curves.easeOutCubic.transform(_pull.value),
+                            )!,
+                          ),
+                          child: Opacity(
+                            opacity:
+                                1 - AppMotion.easeOut.transform(_leave.value),
+                            child: Transform.scale(
+                              scale: lerpDouble(
+                                1,
+                                AppMotion.subtleScale,
+                                _leave.value,
+                              )!,
+                              child: AppRefreshBadge(
+                                pull: _pull.value,
+                                drive: _drive,
+                              ),
+                            ),
                           ),
                         ),
                       ),
@@ -206,9 +215,9 @@ class _AppRefreshIndicatorState extends State<AppRefreshIndicator>
                 ),
               ),
             ),
-          ),
+          ],
         ),
-      ],
+      ),
     );
   }
 }
@@ -374,7 +383,8 @@ class const _RefreshPicture({
     );
   }
 
-  static Widget _picture(String name) => AppSvg('refresh/$name');
+  static Widget _picture(String name) =>
+      AppSvg('refresh/$name', isCached: true);
 }
 
 class const _FillClipper(this.fraction) extends CustomClipper<Rect> {

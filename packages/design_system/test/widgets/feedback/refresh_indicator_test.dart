@@ -133,6 +133,44 @@ void main() {
     semantics.dispose();
   });
 
+  testWidgets('the screen is not painted again while the badge is pulled', (
+    tester,
+  ) async {
+    var screenPaints = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.main,
+        home: Scaffold(
+          body: CustomPaint(
+            painter: _CountingPainter(() => screenPaints++),
+            child: AppRefreshIndicator(
+              onRefresh: () async {},
+              child: ListView(
+                physics: const AlwaysScrollableScrollPhysics(
+                  parent: ClampingScrollPhysics(),
+                ),
+                children: const [SizedBox(height: 200)],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    final gesture = await tester.startGesture(pullStart);
+    await pullTo(tester, gesture, triggerDistance * 0.4);
+
+    final paintsBefore = screenPaints;
+    final fillBefore = badge(tester).fill;
+    for (final part in [0.5, 0.6, 0.7, 0.8, 0.9]) {
+      await pullTo(tester, gesture, triggerDistance * part);
+    }
+    expect(badge(tester).fill, greaterThan(fillBefore));
+    expect(screenPaints, paintsBefore);
+
+    await gesture.up();
+    await tester.pumpAndSettle();
+  });
+
   testWidgets('can be pulled again after a refresh', (tester) async {
     var refreshes = 0;
     await pumpList(tester, onRefresh: () async => refreshes++);
@@ -245,4 +283,14 @@ void main() {
     await gesture.up();
     await tester.pumpAndSettle();
   });
+}
+
+class _CountingPainter(this.onPaint) extends CustomPainter {
+  final VoidCallback onPaint;
+
+  @override
+  void paint(Canvas canvas, Size size) => onPaint();
+
+  @override
+  bool shouldRepaint(_CountingPainter oldDelegate) => false;
 }
