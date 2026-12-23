@@ -1,4 +1,5 @@
 import { httpClient } from '@/core/http/http-client'
+import { withListQuery, type ListPagePayload, type ListPageRequest } from '@/core/http/list-query'
 import type { LostItemStatus } from '@/features/support/types'
 
 interface LostItemPartyPayload {
@@ -22,11 +23,10 @@ export interface LostItemReportPayload {
   dropoff: string
 }
 
-export interface LostItemReportPagePayload {
-  items: LostItemReportPayload[]
-  has_more: boolean
-}
-
-export function fetchLostItemReports(): Promise<LostItemReportPagePayload> {
-  return httpClient<LostItemReportPagePayload>('/v1/admin/lost-item-reports')
+export function fetchLostItemReports(
+  request: ListPageRequest = {},
+): Promise<ListPagePayload<LostItemReportPayload>> {
+  return httpClient<ListPagePayload<LostItemReportPayload>>(
+    withListQuery('/v1/admin/lost-item-reports', request),
+  )
 }

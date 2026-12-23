@@ -40,6 +40,17 @@ func (cursor ListCursor) String() string {
 	return strings.Join(parts, listCursorSeparator)
 }
 
+func newRankedCursor(rank int, at time.Time, id int64) ListCursor {
+	return ListCursor{At: at, ID: id, Tag: string(rune('a' + rank))}
+}
+
+func (cursor ListCursor) Rank() int {
+	if len(cursor.Tag) != 1 {
+		return 0
+	}
+	return int(cursor.Tag[0] - 'a')
+}
+
 func ParseListCursor(raw string) (*ListCursor, error) {
 	raw = strings.TrimSpace(raw)
 	if raw == "" {

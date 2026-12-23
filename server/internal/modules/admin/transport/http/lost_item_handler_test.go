@@ -20,7 +20,7 @@ type lostItemStoreStub struct {
 	err error
 }
 
-func (stub lostItemStoreStub) LostItemReports(context.Context, int) ([]domain.LostItemReport, error) {
+func (stub lostItemStoreStub) LostItemReports(context.Context, domain.ListQuery, int) ([]domain.LostItemReport, error) {
 	if stub.err != nil {
 		return nil, stub.err
 	}

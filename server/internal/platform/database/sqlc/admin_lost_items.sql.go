@@ -33,9 +33,33 @@ FROM lost_item_reports AS report
 JOIN rides AS ride ON ride.id = report.ride_id
 JOIN users AS passenger ON passenger.id = report.passenger_id
 JOIN users AS driver ON driver.id = report.driver_id
-ORDER BY (report.status = 'pending') DESC, report.created_at DESC, report.id DESC
-LIMIT $1::int
+WHERE (
+      $1::timestamptz IS NULL
+      OR ((report.status = 'pending')::int, report.created_at, report.id)
+          < ($2::int, $1::timestamptz, $3::bigint)
+  )
+  AND (
+      $4::text = ''
+      OR COALESCE(ride.booking_reference, '') ILIKE $4::text
+      OR report.description ILIKE $4::text
+      OR COALESCE(passenger.name, '') ILIKE $4::text
+      OR passenger.phone ILIKE $4::text
+      OR COALESCE(driver.name, '') ILIKE $4::text
+      OR driver.phone ILIKE $4::text
+      OR report.ride_id = $5::bigint
+  )
+ORDER BY (report.status = 'pending')::int DESC, report.created_at DESC, report.id DESC
+LIMIT $6::int
 `
+
+type ListAdminLostItemReportsParams struct {
+	CursorAt   pgtype.Timestamptz `db:"cursor_at"`
+	CursorRank int32              `db:"cursor_rank"`
+	CursorID   pgtype.Int8        `db:"cursor_id"`
+	Search     string             `db:"search"`
+	SearchID   int64              `db:"search_id"`
+	RowLimit   int32              `db:"row_limit"`
+}
 
 type ListAdminLostItemReportsRow struct {
 	ID               int32              `db:"id"`
@@ -56,8 +80,15 @@ type ListAdminLostItemReportsRow struct {
 	DropoffName      string             `db:"dropoff_name"`
 }
 
-func (q *Queries) ListAdminLostItemReports(ctx context.Context, rowLimit int32) ([]ListAdminLostItemReportsRow, error) {
-	rows, err := q.db.Query(ctx, listAdminLostItemReports, rowLimit)
+func (q *Queries) ListAdminLostItemReports(ctx context.Context, arg ListAdminLostItemReportsParams) ([]ListAdminLostItemReportsRow, error) {
+	rows, err := q.db.Query(ctx, listAdminLostItemReports,
+		arg.CursorAt,
+		arg.CursorRank,
+		arg.CursorID,
+		arg.Search,
+		arg.SearchID,
+		arg.RowLimit,
+	)
 	if err != nil {
 		return nil, err
 	}

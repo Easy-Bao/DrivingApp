@@ -24,3 +24,12 @@ type LostItemReport struct {
 	Pickup      string
 	Dropoff     string
 }
+
+// The rank must match the order of the lost item query: waiting reports come first.
+func (report LostItemReport) ListCursor() ListCursor {
+	rank := 0
+	if report.Status == LostItemPending {
+		rank = 1
+	}
+	return newRankedCursor(rank, report.ReportedAt, int64(report.ID))
+}

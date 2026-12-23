@@ -20,5 +20,20 @@ FROM lost_item_reports AS report
 JOIN rides AS ride ON ride.id = report.ride_id
 JOIN users AS passenger ON passenger.id = report.passenger_id
 JOIN users AS driver ON driver.id = report.driver_id
-ORDER BY (report.status = 'pending') DESC, report.created_at DESC, report.id DESC
+WHERE (
+      sqlc.narg(cursor_at)::timestamptz IS NULL
+      OR ((report.status = 'pending')::int, report.created_at, report.id)
+          < (sqlc.arg(cursor_rank)::int, sqlc.narg(cursor_at)::timestamptz, sqlc.narg(cursor_id)::bigint)
+  )
+  AND (
+      sqlc.arg(search)::text = ''
+      OR COALESCE(ride.booking_reference, '') ILIKE sqlc.arg(search)::text
+      OR report.description ILIKE sqlc.arg(search)::text
+      OR COALESCE(passenger.name, '') ILIKE sqlc.arg(search)::text
+      OR passenger.phone ILIKE sqlc.arg(search)::text
+      OR COALESCE(driver.name, '') ILIKE sqlc.arg(search)::text
+      OR driver.phone ILIKE sqlc.arg(search)::text
+      OR report.ride_id = sqlc.arg(search_id)::bigint
+  )
+ORDER BY (report.status = 'pending')::int DESC, report.created_at DESC, report.id DESC
 LIMIT sqlc.arg(row_limit)::int;

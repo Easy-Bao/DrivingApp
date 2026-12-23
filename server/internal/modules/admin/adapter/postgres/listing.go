@@ -14,6 +14,13 @@ func listCursorParams(query domain.ListQuery) (pgtype.Timestamptz, pgtype.Int8) 
 		pgtype.Int8{Int64: query.After.ID, Valid: true}
 }
 
+func listCursorRank(query domain.ListQuery) int32 {
+	if query.After == nil {
+		return 0
+	}
+	return int32(query.After.Rank())
+}
+
 func clampRowLimit(limit, ceiling int) int32 {
 	if limit <= 0 {
 		return 0

@@ -10,7 +10,7 @@ import (
 const LostItemListLimit = 200
 
 type LostItemStore interface {
-	LostItemReports(ctx context.Context, limit int) ([]domain.LostItemReport, error)
+	LostItemReports(ctx context.Context, query domain.ListQuery, limit int) ([]domain.LostItemReport, error)
 }
 
 type LostItemService struct {
@@ -21,14 +21,16 @@ func NewLostItemService(store LostItemStore) *LostItemService {
 	return &LostItemService{store: store}
 }
 
-func (service *LostItemService) LostItemReports(ctx context.Context) ([]domain.LostItemReport, bool, error) {
+func (service *LostItemService) LostItemReports(
+	ctx context.Context,
+	query domain.ListQuery,
+) (domain.ListPage[domain.LostItemReport], error) {
 	if service == nil || service.store == nil {
-		return nil, false, fmt.Errorf("list lost item reports: %w", errStoreNotConfigured)
+		return domain.ListPage[domain.LostItemReport]{}, fmt.Errorf("list lost item reports: %w", errStoreNotConfigured)
 	}
-	reports, err := service.store.LostItemReports(ctx, LostItemListLimit+1)
+	reports, err := service.store.LostItemReports(ctx, query, LostItemListLimit+1)
 	if err != nil {
-		return nil, false, fmt.Errorf("list lost item reports: %w", err)
+		return domain.ListPage[domain.LostItemReport]{}, fmt.Errorf("list lost item reports: %w", err)
 	}
-	items, more := trimPage(reports, LostItemListLimit)
-	return items, more, nil
+	return domain.NewListPage(reports, LostItemListLimit, domain.LostItemReport.ListCursor), nil
 }

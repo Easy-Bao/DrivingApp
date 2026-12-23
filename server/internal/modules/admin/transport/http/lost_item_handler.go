@@ -55,14 +55,14 @@ func (handler *Handler) LostItemReports(w http.ResponseWriter, r *http.Request) 
 		response.Error(w, http.StatusInternalServerError, lostItemsUnavailable)
 		return
 	}
-	reports, hasMore, err := handler.lostItems.LostItemReports(r.Context())
+	query, ok := listQueryFromRequest(w, r)
+	if !ok {
+		return
+	}
+	page, err := handler.lostItems.LostItemReports(r.Context(), query)
 	if err != nil {
 		response.Error(w, http.StatusInternalServerError, lostItemsUnavailable)
 		return
 	}
-	items := make([]lostItemReportResponse, 0, len(reports))
-	for _, report := range reports {
-		items = append(items, newLostItemReportResponse(report))
-	}
-	response.JSON(w, http.StatusOK, map[string]any{"items": items, "has_more": hasMore})
+	writeListPage(w, page, newLostItemReportResponse)
 }

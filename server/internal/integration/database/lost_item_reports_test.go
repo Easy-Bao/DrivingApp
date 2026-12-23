@@ -32,7 +32,7 @@ INSERT INTO lost_item_reports(id,ride_id,passenger_id,driver_id,description,stat
 		t.Fatal(err)
 	}
 
-	rows, err := databasepostgres.New(conn).ListAdminLostItemReports(ctx, 10)
+	rows, err := databasepostgres.New(conn).ListAdminLostItemReports(ctx, databasepostgres.ListAdminLostItemReportsParams{RowLimit: 10})
 	if err != nil {
 		t.Fatalf("list lost item reports: %v", err)
 	}
@@ -51,7 +51,7 @@ INSERT INTO lost_item_reports(id,ride_id,passenger_id,driver_id,description,stat
 		t.Fatalf("a rider without a name must come back empty, got %+v", rows[1])
 	}
 
-	limited, err := databasepostgres.New(conn).ListAdminLostItemReports(ctx, 1)
+	limited, err := databasepostgres.New(conn).ListAdminLostItemReports(ctx, databasepostgres.ListAdminLostItemReportsParams{RowLimit: 1})
 	if err != nil || len(limited) != 1 || limited[0].ID != 2 {
 		t.Fatalf("limited = %+v, %v", limited, err)
 	}

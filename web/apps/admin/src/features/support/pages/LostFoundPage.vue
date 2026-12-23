@@ -11,6 +11,7 @@ import {
   DataTable,
   EmptyTableRow,
   LoadErrorBanner,
+  LoadMoreFooter,
   PageHeader,
   SearchField,
   StatusBadge,
@@ -19,28 +20,29 @@ import {
   useDataTable,
 } from '@/shared'
 
-const { reports, waitingCount, hasMore, loaded, loading, error, refresh } = useLostItems()
-
 const searchQuery = ref('')
+
+const {
+  reports,
+  waitingCount,
+  hasMore,
+  canLoadMore,
+  loadingMore,
+  loadMoreError,
+  loadMore,
+  loaded,
+  loading,
+  error,
+  refresh,
+} = useLostItems({ search: searchQuery })
+
 const statusFilter = ref<'all' | LostItemStatus>('all')
 
-const filteredReports = computed(() => {
-  const query = searchQuery.value.trim().toLowerCase()
-  return reports.value.filter((item) => {
-    const matchesStatus = statusFilter.value === 'all' || item.status === statusFilter.value
-    const matchesSearch =
-      !query ||
-      [
-        item.tripReference,
-        item.description,
-        item.riderName,
-        item.riderPhone,
-        item.driverName,
-        item.driverPhone,
-      ].some((field) => field.toLowerCase().includes(query))
-    return matchesStatus && matchesSearch
-  })
-})
+const filteredReports = computed(() =>
+  statusFilter.value === 'all'
+    ? reports.value
+    : reports.value.filter((item) => item.status === statusFilter.value),
+)
 
 const hasActiveFilters = computed(() => searchQuery.value !== '' || statusFilter.value !== 'all')
 
@@ -188,10 +190,14 @@ const {
         :total-items="filteredReports.length"
         :items-per-page="itemsPerPage"
       />
-      <p v-if="hasMore" class="px-4 pb-3 text-[11px] text-neutral-500">
-        Search, filters, and counts cover the first {{ reports.length }} reports, waiting ones
-        first.
-      </p>
+      <LoadMoreFooter
+        :can-load-more="canLoadMore"
+        :loading="loadingMore"
+        :error="loadMoreError"
+        :shown-count="reports.length"
+        noun="reports"
+        @load-more="loadMore()"
+      />
     </div>
   </div>
 </template>

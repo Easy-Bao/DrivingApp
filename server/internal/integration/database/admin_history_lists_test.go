@@ -112,3 +112,34 @@ INSERT INTO ride_settlements(ride_id,gross_fare) VALUES (1,1000),(2,1000);`); er
 	expectAdminOrder(t, "by phone", walk("0000004"), 4)
 	expectAdminOrder(t, "by number", walk("DRV-1"), 1)
 }
+
+func TestAdminLostItemReportsPageAndSearch(t *testing.T) {
+	ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
+	defer cancel()
+	pool := openIsolatedSchemaPool(t, ctx, "admin_lost_item_pages", "users", "booking_references", "bid_sessions", "rides", "lost_item_reports")
+	if _, err := pool.Exec(ctx, `
+INSERT INTO users(id,name,phone,email,password_hash,role) VALUES
+(1,'Rider A','+639170000001','a@example.test','x','passenger'),(2,'Driver A','+639170000002','b@example.test','x','driver');
+INSERT INTO rides(id,passenger_id,driver_id,status,fare_amount,created_at)
+SELECT id,1,2,'completed',1000,'2026-12-20 10:00:00+00' FROM generate_series(1,5) id;
+INSERT INTO lost_item_reports(id,ride_id,passenger_id,driver_id,description,status,driver_note,created_at,responded_at) OVERRIDING SYSTEM VALUE VALUES
+(1,1,1,2,'Blue wallet','found','Kept it.','2026-12-21 09:00:00+00','2026-12-21 10:00:00+00'),
+(2,2,1,2,'Black umbrella','pending','','2026-12-20 09:00:00+00',NULL),
+(3,3,1,2,'Phone charger','not_found','Checked.','2026-12-21 11:00:00+00','2026-12-21 12:00:00+00'),
+(4,4,1,2,'Red umbrella','pending','','2026-12-20 09:00:00+00',NULL),
+(5,5,1,2,'Umbrella case','found','Kept it.','2026-12-19 09:00:00+00','2026-12-21 10:00:00+00');`); err != nil {
+		t.Fatal(err)
+	}
+	reader, err := adminpostgres.NewStatsReader(pool)
+	if err != nil {
+		t.Fatal(err)
+	}
+	walk := func(search string) []int64 {
+		return walkAdminList(t, search, func(query domain.ListQuery) ([]domain.LostItemReport, error) {
+			return reader.LostItemReports(ctx, query, 2)
+		}, domain.LostItemReport.ListCursor)
+	}
+
+	expectAdminOrder(t, "all", walk(""), 4, 2, 3, 1, 5)
+	expectAdminOrder(t, "by item", walk("umbrella"), 4, 2, 5)
+}
