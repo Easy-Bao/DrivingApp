@@ -44,13 +44,14 @@ const {
 
     <ul
       v-if="entries.length > 0"
-      class="divide-y divide-neutral-100 border border-neutral-200 rounded-lg"
+      tabindex="0"
+      class="max-h-[min(15rem,34dvh)] overflow-y-auto divide-y divide-neutral-100 border border-neutral-200 rounded-lg"
       aria-label="Credit history, newest first"
     >
       <li
         v-for="entry in entries"
         :key="entry.id"
-        class="flex items-baseline justify-between gap-3 px-3 py-2"
+        class="flex items-baseline justify-between gap-3 px-3 py-1.5"
       >
         <div class="min-w-0">
           <div class="font-semibold text-neutral-900">{{ entry.label }}</div>

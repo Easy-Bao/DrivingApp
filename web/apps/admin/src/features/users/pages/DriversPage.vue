@@ -280,7 +280,7 @@ async function confirmStatusUpdate() {
       :open="Boolean(inspectedDriver)"
       :title="inspectedDriver ? `Driver Profile · ${inspectedDriver.id}` : ''"
       :subtitle="inspectedDriver ? `${inspectedDriver.name} · ${inspectedDriver.email}` : undefined"
-      size="md"
+      size="2xl"
       close-label="Close"
       @update:open="!$event && (inspectedDriver = null)"
     >
@@ -288,72 +288,75 @@ async function confirmStatusUpdate() {
         <StatusBadge :label="inspectedDriver.status" :tone="statusTone(inspectedDriver.status)" />
       </template>
 
-      <div v-if="inspectedDriver" class="detail-grid text-xs">
-        <div>
-          <div class="text-[11px] text-neutral-500">Phone</div>
-          <div class="font-mono font-semibold text-neutral-900">{{ inspectedDriver.phone }}</div>
-        </div>
-        <div>
-          <div class="text-[11px] text-neutral-500">Wallet Balance</div>
+      <div v-if="inspectedDriver" class="grid items-start gap-5 sm:grid-cols-2">
+        <div class="grid grid-cols-2 gap-x-4 gap-y-3 text-xs">
+          <div>
+            <div class="text-[11px] text-neutral-500">Phone</div>
+            <div class="font-mono font-semibold text-neutral-900">{{ inspectedDriver.phone }}</div>
+          </div>
+          <div>
+            <div class="text-[11px] text-neutral-500">Wallet Balance</div>
+            <div
+              class="font-mono font-bold tabular-nums"
+              :class="
+                inspectedDriver.walletBalanceCentavos < 0 ? 'text-rose-700' : 'text-neutral-900'
+              "
+            >
+              {{ formatCentavos(inspectedDriver.walletBalanceCentavos) }}
+            </div>
+          </div>
+          <div>
+            <div class="text-[11px] text-neutral-500">Vehicle</div>
+            <div class="font-semibold text-neutral-900">
+              {{ inspectedDriver.vehicle || '—' }}
+              <span v-if="inspectedDriver.plate" class="font-mono text-neutral-500">
+                · {{ inspectedDriver.plate }}
+              </span>
+            </div>
+          </div>
+          <div>
+            <div class="text-[11px] text-neutral-500">Availability</div>
+            <div class="font-semibold text-neutral-900">
+              {{ inspectedDriver.online ? 'Online' : 'Offline' }}
+            </div>
+          </div>
+          <div>
+            <div class="text-[11px] text-neutral-500">Completed Trips</div>
+            <div class="font-semibold text-neutral-900 tabular-nums">
+              {{ inspectedDriver.trips }}
+            </div>
+          </div>
+          <div>
+            <div class="text-[11px] text-neutral-500">Rating</div>
+            <div class="font-semibold text-neutral-900 tabular-nums">
+              {{
+                inspectedDriver.ratingCount > 0
+                  ? `★ ${inspectedDriver.rating.toFixed(2)} (${inspectedDriver.ratingCount})`
+                  : 'No ratings yet'
+              }}
+            </div>
+          </div>
+          <div class="col-span-2">
+            <div class="text-[11px] text-neutral-500">Joined</div>
+            <div class="text-neutral-800">{{ formatTimestamp(inspectedDriver.joinedAt) }}</div>
+          </div>
           <div
-            class="font-mono font-bold tabular-nums"
-            :class="
-              inspectedDriver.walletBalanceCentavos < 0 ? 'text-rose-700' : 'text-neutral-900'
-            "
+            v-if="inspectedDriver.suspensionReason"
+            class="col-span-2 p-2.5 bg-rose-50 border border-rose-200 text-rose-800 rounded-lg"
           >
-            {{ formatCentavos(inspectedDriver.walletBalanceCentavos) }}
+            <span class="font-semibold"
+              >Suspended {{ formatTimestamp(inspectedDriver.suspendedAt) }}:</span
+            >
+            {{ inspectedDriver.suspensionReason }}
           </div>
         </div>
-        <div>
-          <div class="text-[11px] text-neutral-500">Vehicle</div>
-          <div class="font-semibold text-neutral-900">
-            {{ inspectedDriver.vehicle || '—' }}
-            <span v-if="inspectedDriver.plate" class="font-mono text-neutral-500">
-              · {{ inspectedDriver.plate }}
-            </span>
-          </div>
-        </div>
-        <div>
-          <div class="text-[11px] text-neutral-500">Availability</div>
-          <div class="font-semibold text-neutral-900">
-            {{ inspectedDriver.online ? 'Online' : 'Offline' }}
-          </div>
-        </div>
-        <div>
-          <div class="text-[11px] text-neutral-500">Completed Trips</div>
-          <div class="font-semibold text-neutral-900 tabular-nums">{{ inspectedDriver.trips }}</div>
-        </div>
-        <div>
-          <div class="text-[11px] text-neutral-500">Rating</div>
-          <div class="font-semibold text-neutral-900 tabular-nums">
-            {{
-              inspectedDriver.ratingCount > 0
-                ? `★ ${inspectedDriver.rating.toFixed(2)} (${inspectedDriver.ratingCount})`
-                : 'No ratings yet'
-            }}
-          </div>
-        </div>
-        <div class="col-span-2">
-          <div class="text-[11px] text-neutral-500">Joined</div>
-          <div class="text-neutral-800">{{ formatTimestamp(inspectedDriver.joinedAt) }}</div>
-        </div>
-        <div
-          v-if="inspectedDriver.suspensionReason"
-          class="col-span-2 p-2.5 bg-rose-50 border border-rose-200 text-rose-800 rounded-lg"
-        >
-          <span class="font-semibold"
-            >Suspended {{ formatTimestamp(inspectedDriver.suspendedAt) }}:</span
-          >
-          {{ inspectedDriver.suspensionReason }}
-        </div>
-      </div>
 
-      <DriverCreditHistory
-        v-if="inspectedDriver"
-        :key="inspectedDriver.driverId"
-        :driver-id="inspectedDriver.driverId"
-        class="mt-5 pt-4 border-t border-neutral-100"
-      />
+        <DriverCreditHistory
+          :key="inspectedDriver.driverId"
+          :driver-id="inspectedDriver.driverId"
+          class="min-w-0"
+        />
+      </div>
 
       <template #footer>
         <div

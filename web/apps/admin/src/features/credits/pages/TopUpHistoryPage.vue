@@ -418,67 +418,11 @@ function exportHistoryCsv() {
           ? `${inspected.driverName}${inspected.driverPhone ? ` (${inspected.driverPhone})` : ''} · ${formatPhp(inspected.amount)}`
           : undefined
       "
-      size="lg"
+      size="2xl"
       close-label="Close"
       @update:open="!$event && closeDetails()"
     >
-      <div v-if="inspected" class="space-y-4 text-xs">
-        <div
-          class="p-3 border rounded-lg space-y-1.5"
-          :class="
-            inspected.status === 'approved'
-              ? 'bg-emerald-50/70 border-emerald-200'
-              : 'bg-rose-50/80 border-rose-200'
-          "
-        >
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <StatusBadge
-              :label="TOP_UP_STATUS_LABELS[inspected.status]"
-              :tone="topUpStatusTone(inspected.status)"
-            />
-            <span class="text-[11px] text-neutral-600">
-              {{ inspected.reviewerName || 'An admin'
-              }}{{ inspected.reviewedAt ? ` · ${formatTimestamp(inspected.reviewedAt)}` : '' }}
-            </span>
-          </div>
-          <p v-if="inspected.status === 'approved'" class="text-emerald-900 font-medium">
-            Added {{ formatCredits(inspected.amount) }} to {{ inspected.driverName }}.
-          </p>
-          <p v-else class="text-rose-900 font-medium">
-            {{ inspected.rejectionReason || 'No rejection reason recorded.' }}
-          </p>
-        </div>
-
-        <dl class="detail-grid">
-          <div>
-            <dt class="text-[11px] text-neutral-500">Credits</dt>
-            <dd class="font-mono font-bold text-neutral-900">
-              {{ formatCredits(inspected.amount) }}
-            </dd>
-          </div>
-          <div class="min-w-0">
-            <dt class="text-[11px] text-neutral-500">Bank reference</dt>
-            <dd class="font-mono text-neutral-900 break-all">
-              {{ inspected.payerReference || '—' }}
-            </dd>
-          </div>
-          <div>
-            <dt class="text-[11px] text-neutral-500">Current driver balance</dt>
-            <dd
-              class="font-mono"
-              :class="
-                inspected.driverBalance < 0 ? 'text-rose-700 font-semibold' : 'text-neutral-900'
-              "
-            >
-              {{ formatCredits(inspected.driverBalance) }}
-            </dd>
-          </div>
-          <div>
-            <dt class="text-[11px] text-neutral-500">Submitted</dt>
-            <dd class="text-neutral-900">{{ formatTimestamp(inspected.createdAt) }}</dd>
-          </div>
-        </dl>
-
+      <div v-if="inspected" class="grid items-start gap-4 sm:grid-cols-2 text-xs">
         <DocumentPreviewPane
           :url="proof.url.value"
           :loading="proof.loading.value"
@@ -487,6 +431,64 @@ function exportHistoryCsv() {
           loading-text="Opening screenshot…"
           @retry="proof.open(inspected.id)"
         />
+
+        <div class="min-w-0 space-y-4">
+          <div
+            class="p-3 border rounded-lg space-y-1.5"
+            :class="
+              inspected.status === 'approved'
+                ? 'bg-emerald-50/70 border-emerald-200'
+                : 'bg-rose-50/80 border-rose-200'
+            "
+          >
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <StatusBadge
+                :label="TOP_UP_STATUS_LABELS[inspected.status]"
+                :tone="topUpStatusTone(inspected.status)"
+              />
+              <span class="text-[11px] text-neutral-600">
+                {{ inspected.reviewerName || 'An admin'
+                }}{{ inspected.reviewedAt ? ` · ${formatTimestamp(inspected.reviewedAt)}` : '' }}
+              </span>
+            </div>
+            <p v-if="inspected.status === 'approved'" class="text-emerald-900 font-medium">
+              Added {{ formatCredits(inspected.amount) }} to {{ inspected.driverName }}.
+            </p>
+            <p v-else class="text-rose-900 font-medium">
+              {{ inspected.rejectionReason || 'No rejection reason recorded.' }}
+            </p>
+          </div>
+
+          <dl class="grid grid-cols-2 gap-x-4 gap-y-3">
+            <div>
+              <dt class="text-[11px] text-neutral-500">Credits</dt>
+              <dd class="font-mono font-bold text-neutral-900">
+                {{ formatCredits(inspected.amount) }}
+              </dd>
+            </div>
+            <div class="min-w-0">
+              <dt class="text-[11px] text-neutral-500">Bank reference</dt>
+              <dd class="font-mono text-neutral-900 break-all">
+                {{ inspected.payerReference || '—' }}
+              </dd>
+            </div>
+            <div>
+              <dt class="text-[11px] text-neutral-500">Current driver balance</dt>
+              <dd
+                class="font-mono"
+                :class="
+                  inspected.driverBalance < 0 ? 'text-rose-700 font-semibold' : 'text-neutral-900'
+                "
+              >
+                {{ formatCredits(inspected.driverBalance) }}
+              </dd>
+            </div>
+            <div>
+              <dt class="text-[11px] text-neutral-500">Submitted</dt>
+              <dd class="text-neutral-900">{{ formatTimestamp(inspected.createdAt) }}</dd>
+            </div>
+          </dl>
+        </div>
       </div>
 
       <template #footer>

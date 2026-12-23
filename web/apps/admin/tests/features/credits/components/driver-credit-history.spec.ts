@@ -74,6 +74,7 @@ describe('credits/driver credit history', () => {
     expect(wrapper.text()).toContain('95 credits')
     expect(wrapper.text()).toContain('Can take bookings')
     expect(wrapper.findAll('li')).toHaveLength(2)
+    expect(wrapper.get('ul').attributes('tabindex')).toBe('0')
     expect(wrapper.text()).toContain('Trip 709')
     expect(wrapper.text()).toContain('−5')
     expect(server.paths).toEqual(['/v1/admin/credits/drivers/32/entries'])

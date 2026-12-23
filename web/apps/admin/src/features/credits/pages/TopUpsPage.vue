@@ -410,7 +410,7 @@ async function rejectReviewed() {
           ? `${reviewed.driverName}${reviewed.driverPhone ? ` (${reviewed.driverPhone})` : ''} · ${formatPhp(reviewed.amount)}`
           : undefined
       "
-      size="lg"
+      size="2xl"
       close-label="Close"
       @update:open="!$event && closeReview()"
     >
@@ -421,40 +421,7 @@ async function rejectReviewed() {
         />
       </template>
 
-      <div v-if="reviewed" class="space-y-4 text-xs">
-        <dl class="detail-grid">
-          <div>
-            <dt class="text-[11px] text-neutral-500">Credits</dt>
-            <dd class="font-mono font-bold text-neutral-900">
-              {{ formatCredits(reviewed.amount) }}
-            </dd>
-          </div>
-          <div class="min-w-0">
-            <dt class="text-[11px] text-neutral-500">Bank reference</dt>
-            <dd class="font-mono text-neutral-900 break-all">
-              {{ reviewed.payerReference || '—' }}
-            </dd>
-          </div>
-          <div>
-            <dt class="text-[11px] text-neutral-500">Driver balance</dt>
-            <dd
-              class="font-mono"
-              :class="
-                reviewed.driverBalance < 0 ? 'text-rose-700 font-semibold' : 'text-neutral-900'
-              "
-            >
-              {{ formatCredits(reviewed.driverBalance) }}
-            </dd>
-            <dd v-if="isPending" class="text-[11px] font-mono text-emerald-700">
-              After approval: {{ formatCredits(balanceAfterApproval) }}
-            </dd>
-          </div>
-          <div>
-            <dt class="text-[11px] text-neutral-500">Sent</dt>
-            <dd class="text-neutral-900">{{ formatTimestamp(reviewed.createdAt) }}</dd>
-          </div>
-        </dl>
-
+      <div v-if="reviewed" class="grid items-start gap-4 sm:grid-cols-2 text-xs">
         <DocumentPreviewPane
           :url="proof.url.value"
           :loading="proof.loading.value"
@@ -464,79 +431,114 @@ async function rejectReviewed() {
           @retry="proof.open(reviewed.id)"
         />
 
-        <div
-          v-if="!isPending"
-          class="p-3 bg-neutral-50 border border-neutral-200 rounded-lg space-y-1"
-        >
-          <StatusBadge
-            :label="TOP_UP_STATUS_LABELS[reviewed.status]"
-            :tone="topUpStatusTone(reviewed.status)"
-          />
-          <p v-if="reviewed.rejectionReason" class="text-neutral-800">
-            {{ reviewed.rejectionReason }}
-          </p>
-          <p class="text-[11px] text-neutral-500">
-            {{ reviewed.reviewerName || 'An admin'
-            }}{{ reviewed.reviewedAt ? ` · ${formatTimestamp(reviewed.reviewedAt)}` : '' }}
-          </p>
-        </div>
+        <div class="min-w-0 space-y-4">
+          <dl class="grid grid-cols-2 gap-x-4 gap-y-3">
+            <div>
+              <dt class="text-[11px] text-neutral-500">Credits</dt>
+              <dd class="font-mono font-bold text-neutral-900">
+                {{ formatCredits(reviewed.amount) }}
+              </dd>
+            </div>
+            <div class="min-w-0">
+              <dt class="text-[11px] text-neutral-500">Bank reference</dt>
+              <dd class="font-mono text-neutral-900 break-all">
+                {{ reviewed.payerReference || '—' }}
+              </dd>
+            </div>
+            <div>
+              <dt class="text-[11px] text-neutral-500">Driver balance</dt>
+              <dd
+                class="font-mono"
+                :class="
+                  reviewed.driverBalance < 0 ? 'text-rose-700 font-semibold' : 'text-neutral-900'
+                "
+              >
+                {{ formatCredits(reviewed.driverBalance) }}
+              </dd>
+              <dd v-if="isPending" class="text-[11px] font-mono text-emerald-700">
+                After approval: {{ formatCredits(balanceAfterApproval) }}
+              </dd>
+            </div>
+            <div>
+              <dt class="text-[11px] text-neutral-500">Sent</dt>
+              <dd class="text-neutral-900">{{ formatTimestamp(reviewed.createdAt) }}</dd>
+            </div>
+          </dl>
 
-        <template v-else>
           <div
-            v-if="!rejectingMode"
-            class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 bg-neutral-50 border border-neutral-200 p-3 rounded-lg"
+            v-if="!isPending"
+            class="p-3 bg-neutral-50 border border-neutral-200 rounded-lg space-y-1"
           >
-            <label class="flex items-center space-x-2 cursor-pointer">
-              <input
-                v-model="checklist.received"
-                type="checkbox"
-                :disabled="submitting"
-                class="accent-neutral-900"
-              />
-              <span class="text-neutral-800">Payment is in the bank account</span>
-            </label>
-            <label class="flex items-center space-x-2 cursor-pointer">
-              <input
-                v-model="checklist.amountMatches"
-                type="checkbox"
-                :disabled="submitting"
-                class="accent-neutral-900"
-              />
-              <span class="text-neutral-800">Amount is {{ formatPhp(reviewed.amount) }}</span>
-            </label>
+            <StatusBadge
+              :label="TOP_UP_STATUS_LABELS[reviewed.status]"
+              :tone="topUpStatusTone(reviewed.status)"
+            />
+            <p v-if="reviewed.rejectionReason" class="text-neutral-800">
+              {{ reviewed.rejectionReason }}
+            </p>
+            <p class="text-[11px] text-neutral-500">
+              {{ reviewed.reviewerName || 'An admin'
+              }}{{ reviewed.reviewedAt ? ` · ${formatTimestamp(reviewed.reviewedAt)}` : '' }}
+            </p>
           </div>
 
-          <div v-else class="p-3 bg-rose-50 border border-rose-200 space-y-2 rounded-lg">
-            <div class="text-[11px] font-semibold uppercase text-rose-900">
-              Reason for rejection
-            </div>
-            <BaseSelect
-              v-model="rejectionGround"
-              :disabled="submitting"
-              aria-label="Reason for rejection"
-              placeholder="Choose a reason..."
-              :options="TOP_UP_REJECTION_GROUNDS"
-            />
-            <div class="flex items-center justify-between gap-2 pt-0.5">
-              <label for="top-up-rejection-note" class="text-[11px] font-medium text-rose-900">
-                Additional details (optional)
+          <template v-else>
+            <div
+              v-if="!rejectingMode"
+              class="grid gap-2.5 bg-neutral-50 border border-neutral-200 p-3 rounded-lg"
+            >
+              <label class="flex items-center space-x-2 cursor-pointer">
+                <input
+                  v-model="checklist.received"
+                  type="checkbox"
+                  :disabled="submitting"
+                  class="accent-neutral-900"
+                />
+                <span class="text-neutral-800">Payment is in the bank account</span>
               </label>
-              <span class="text-[11px] font-mono tabular-nums text-rose-900/75">
-                {{ rejectionNote.length }}/300
-              </span>
+              <label class="flex items-center space-x-2 cursor-pointer">
+                <input
+                  v-model="checklist.amountMatches"
+                  type="checkbox"
+                  :disabled="submitting"
+                  class="accent-neutral-900"
+                />
+                <span class="text-neutral-800">Amount is {{ formatPhp(reviewed.amount) }}</span>
+              </label>
             </div>
-            <textarea
-              id="top-up-rejection-note"
-              v-model="rejectionNote"
-              :disabled="submitting"
-              rows="2"
-              maxlength="300"
-              placeholder="Add details for the driver (optional)"
-              class="w-full px-2.5 py-2 border border-rose-200 rounded-lg bg-white text-neutral-900 focus:outline-none focus:border-rose-700 focus:ring-1 focus:ring-rose-700 disabled:opacity-60 disabled:cursor-not-allowed"
-            />
-            <p class="text-[11px] text-rose-900/80">The driver sees this reason.</p>
-          </div>
-        </template>
+
+            <div v-else class="p-3 bg-rose-50 border border-rose-200 space-y-2 rounded-lg">
+              <div class="text-[11px] font-semibold uppercase text-rose-900">
+                Reason for rejection
+              </div>
+              <BaseSelect
+                v-model="rejectionGround"
+                :disabled="submitting"
+                aria-label="Reason for rejection"
+                placeholder="Choose a reason..."
+                :options="TOP_UP_REJECTION_GROUNDS"
+              />
+              <div class="flex items-center justify-between gap-2 pt-0.5">
+                <label for="top-up-rejection-note" class="text-[11px] font-medium text-rose-900">
+                  Additional details (optional)
+                </label>
+                <span class="text-[11px] font-mono tabular-nums text-rose-900/75">
+                  {{ rejectionNote.length }}/300
+                </span>
+              </div>
+              <textarea
+                id="top-up-rejection-note"
+                v-model="rejectionNote"
+                :disabled="submitting"
+                rows="2"
+                maxlength="300"
+                placeholder="Add details for the driver (optional)"
+                class="w-full px-2.5 py-2 border border-rose-200 rounded-lg bg-white text-neutral-900 focus:outline-none focus:border-rose-700 focus:ring-1 focus:ring-rose-700 disabled:opacity-60 disabled:cursor-not-allowed"
+              />
+              <p class="text-[11px] text-rose-900/80">The driver sees this reason.</p>
+            </div>
+          </template>
+        </div>
       </div>
 
       <template #footer>
