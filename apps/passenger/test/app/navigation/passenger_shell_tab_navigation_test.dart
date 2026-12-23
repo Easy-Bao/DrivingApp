@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:bloc_test/bloc_test.dart';
 import 'package:design_system/design_system.dart';
@@ -24,11 +25,13 @@ import 'package:passenger/src/features/booking/domain/entities/booking_draft.dar
 import 'package:passenger/src/features/booking/domain/entities/driver.dart';
 import 'package:passenger/src/features/booking/presentation/bloc/booking/booking_bloc.dart';
 import 'package:passenger/src/features/booking/presentation/bloc/booking_draft/booking_draft_cubit.dart';
+import 'package:passenger/src/features/chat/chat_routes.dart';
 import 'package:passenger/src/features/home/home_routes.dart';
 import 'package:passenger/src/features/inbox/domain/entities/inbox_notification.dart';
 import 'package:passenger/src/features/inbox/domain/repositories/inbox_repository.dart';
 import 'package:passenger/src/features/inbox/inbox_routes.dart';
 import 'package:passenger/src/features/inbox/presentation/bloc/inbox_cubit.dart';
+import 'package:passenger/src/features/inbox/presentation/bloc/inbox_state.dart';
 import 'package:passenger/src/features/profile/profile_routes.dart';
 import 'package:passenger/src/features/ride_history/ride_history_routes.dart';
 
@@ -1323,6 +1326,76 @@ void main() {
     },
   );
 
+  testWidgets('a message for the open chat is not added to the inbox', (
+    tester,
+  ) async {
+    final sessionBloc = SessionBloc(sessionRepository: _SessionRepositoryStub())
+      ..add(const SessionAuthenticatedRequested(passengerId: 'passenger-1'));
+    final inboxCubit = InboxCubit(inboxRepository: _InboxRepositoryStub());
+    final connector = _MessageSocketConnector();
+    final realtimeClient = RealtimeWebSocketClient(
+      uri: Uri.parse('ws://localhost/realtime'),
+      tokenProvider: () async => 'test-token',
+      connector: connector,
+    );
+    final navigationCoordinator = TabNavigationCoordinator();
+    final lifecycleCoordinator = AppLifecycleCoordinator();
+    final router = _createRouter(
+      inboxCubit,
+      realtimeClient,
+      navigationCoordinator,
+      lifecycleCoordinator,
+    );
+    addTearDown(() async {
+      router.dispose();
+      await sessionBloc.close();
+      await inboxCubit.close();
+      await realtimeClient.dispose();
+      navigationCoordinator.dispose();
+      await lifecycleCoordinator.dispose();
+    });
+    await tester.pumpWidget(
+      BlocProvider<SessionBloc>.value(
+        value: sessionBloc,
+        child: MaterialApp.router(theme: AppTheme.main, routerConfig: router),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await realtimeClient.start();
+
+    List<(String, String)> inbox() => switch (inboxCubit.state) {
+      InboxLoadedState(:final notifications) => [
+        for (final item in notifications) (item.title, item.message),
+      ],
+      _ => const [],
+    };
+
+    connector.send(_chatEvent('message-1', text: '', hasImage: true));
+    await tester.pumpAndSettle();
+    expect(inbox(), [('New message from your driver', 'Sent a photo')]);
+
+    unawaited(
+      router.push<void>(
+        ChatRoutes.fullDriverChatPath,
+        extra: const DriverChatRouteExtra(
+          roomId: 'ride-1',
+          userId: 'passenger-1',
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    connector.send(_chatEvent('message-2', text: 'I am here'));
+    await tester.pumpAndSettle();
+    expect(inbox(), hasLength(1));
+
+    router.pop();
+    await tester.pumpAndSettle();
+    connector.send(_chatEvent('message-3', text: 'I am here'));
+    await tester.pumpAndSettle();
+    expect(inbox(), hasLength(2));
+    expect(inbox(), contains(('New message from your driver', 'I am here')));
+  });
+
   testWidgets('warns on session expiry but stays quiet after a sign-out', (
     tester,
   ) async {
@@ -1376,6 +1449,29 @@ void main() {
   });
 }
 
+Map<String, Object?> _chatEvent(
+  String id, {
+  required String text,
+  bool hasImage = false,
+}) => {
+  'id': id,
+  'type': 'chat.message.created',
+  'version': 1,
+  'occurred_at': '2026-12-23T12:00:00Z',
+  'scope': {
+    'room_id': 'ride-1',
+    'passenger_id': 'passenger-1',
+    'driver_id': '8',
+  },
+  'payload': {
+    'id': id,
+    'room_id': 'ride-1',
+    'sender_id': '8',
+    'text': text,
+    'has_image': hasImage,
+  },
+};
+
 GoRouter _createRouter(
   InboxCubit inboxCubit,
   RealtimeWebSocketClient realtimeClient,
@@ -1421,6 +1517,10 @@ GoRouter _createRouter(
           onTrackDriverOpened?.call(extra?.rideId ?? extra?.snapshot?.id);
           return const Scaffold(body: Text('Track Driver Screen'));
         },
+      ),
+      GoRoute(
+        path: ChatRoutes.fullDriverChatPath,
+        builder: (_, _) => const Scaffold(body: Text('Chat Screen')),
       ),
       StatefulShellRoute(
         builder: (context, state, navigationShell) => ShellLayout(
@@ -1570,6 +1670,19 @@ class _RealtimeSocketStub implements RealtimeSocket {
 
   @override
   Future<void> close() => _messages.close();
+}
+
+class _MessageSocketConnector implements RealtimeSocketConnector {
+  final _socket = _RealtimeSocketStub();
+
+  void send(Map<String, Object?> event) =>
+      _socket._messages.add(jsonEncode(event));
+
+  @override
+  Future<RealtimeSocket> connect(
+    Uri uri, {
+    required Map<String, String> headers,
+  }) async => _socket;
 }
 
 class _TrackingRealtimeSocketConnector implements RealtimeSocketConnector {

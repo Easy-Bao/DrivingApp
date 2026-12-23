@@ -22,6 +22,7 @@ import 'package:passenger/src/features/booking/domain/entities/booking_draft.dar
 import 'package:passenger/src/features/booking/presentation/bloc/booking/booking_bloc.dart';
 import 'package:passenger/src/features/booking/presentation/bloc/booking_draft/booking_draft_cubit.dart';
 import 'package:passenger/src/features/booking/presentation/widgets/cancel_booking_dialog.dart';
+import 'package:passenger/src/features/chat/chat_routes.dart';
 import 'package:passenger/src/features/inbox/domain/entities/inbox_notification.dart';
 import 'package:passenger/src/features/inbox/presentation/bloc/inbox_cubit.dart';
 import 'package:passenger/src/features/profile/presentation/bloc/profile_cubit.dart';
@@ -230,17 +231,19 @@ class _ShellLayoutState extends State<ShellLayout> {
       event.envelope.payload['sender_id'],
     );
     if (senderId.isEmpty || senderId == passengerId) return;
-    final message = SafeParse.toStringValue(
-      event.envelope.payload['text'],
-      'You have a new message from your driver.',
-    );
     final roomId = event.envelope.scope.roomId?.trim() ?? '';
-    if (roomId.isEmpty) return;
+    if (roomId.isEmpty || GoRouter.of(context).isChatOpen(roomId)) return;
+    final text = SafeParse.toStringValue(event.envelope.payload['text']).trim();
+    final message = switch (text) {
+      '' when event.envelope.payload['has_image'] == true => 'Sent a photo',
+      '' => 'Tap to read it.',
+      _ => text,
+    };
     final receivedAt = event.envelope.occurredAt.toLocal();
     widget.inboxCubit.addLocalNotification(
       InboxNotification(
         id: event.envelope.id,
-        title: 'New Message From Your Driver',
+        title: 'New message from your driver',
         message: message,
         timestamp: receivedAt,
         type: 'chat',
