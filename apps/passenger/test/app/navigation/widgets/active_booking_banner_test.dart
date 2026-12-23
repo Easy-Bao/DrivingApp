@@ -88,7 +88,7 @@ void main() {
               child: SizedBox(
                 width: 275,
                 child: ActiveBookingBanner(
-                  title: 'Driver timed out',
+                  title: 'No driver accepted',
                   subtitle: 'No driver responded for Robinsons Place Mall.',
                   tone: ActiveBookingBannerTone.warning,
                   icon: AppIcons.timer,
@@ -103,7 +103,7 @@ void main() {
         ),
       );
 
-      expect(find.text('Driver timed out'), findsOneWidget);
+      expect(find.text('No driver accepted'), findsOneWidget);
       expect(find.text('Retry'), findsOneWidget);
       expect(
         find.byKey(const Key('active-booking-banner-dismiss')),

@@ -43,7 +43,7 @@ void main() {
     expect(retryCount, 1);
   });
 
-  testWidgets('displays Driver timed out when request has expired', (
+  testWidgets('displays No driver accepted when request has expired', (
     tester,
   ) async {
     var retryCount = 0;
@@ -64,7 +64,7 @@ void main() {
     );
 
     expect(find.byType(NoDriverPicture), findsOneWidget);
-    expect(find.text('Driver timed out'), findsOneWidget);
+    expect(find.text('No driver accepted'), findsOneWidget);
     expect(find.text('Search again or choose another driver.'), findsOneWidget);
     expect(find.text('No drivers nearby'), findsNothing);
     expect(find.text('No driver found'), findsNothing);

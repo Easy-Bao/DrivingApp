@@ -731,7 +731,7 @@ void main() {
       await tester.pump();
       await tester.pump();
 
-      expect(find.text('Driver timed out'), findsOneWidget);
+      expect(find.text('No driver accepted'), findsOneWidget);
       expect(find.text('No driver responded for City Hall.'), findsOneWidget);
       expect(find.text('Retry'), findsOneWidget);
       expect(inboxRepo.fetchCount, greaterThan(initialFetches));

@@ -25,7 +25,7 @@ class const FindingDriverNoDriverPanel({
   Widget build(BuildContext context) {
     return FindingDriverStatusSheet(
       picture: const NoDriverPicture(),
-      title: requestExpired ? 'Driver timed out' : 'No drivers nearby',
+      title: requestExpired ? 'No driver accepted' : 'No drivers nearby',
       message: requestExpired
           ? 'Search again or choose another driver.'
           : 'Try again in a moment.',

@@ -358,7 +358,7 @@ class ShellTabBarSection extends StatelessWidget {
           icon = AppIcons.searchOff;
           tone = ActiveBookingBannerTone.error;
         } else if (state.isRequestExpired) {
-          title = 'Driver timed out';
+          title = 'No driver accepted';
           subtitle = destination == null
               ? 'No driver accepted your request in time.'
               : 'No driver responded for $destination.';
