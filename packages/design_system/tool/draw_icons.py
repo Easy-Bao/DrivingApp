@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Draws the EasyRide signature icons and expands them into fill-only SVG sources.
+"""Draws the RideCo signature icons and expands them into fill-only SVG sources.
 
 The set follows two rules taken from the brand mark:
 - one solid core: a single heavy filled part carries each icon

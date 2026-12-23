@@ -103,7 +103,7 @@ class _LaunchSplashOverlayState extends State<LaunchSplashOverlay>
           child: FadeTransition(opacity: _fade, child: child),
         ),
         child: Semantics(
-          label: 'EasyRide Driver',
+          label: 'RideCo Driver',
           child: ColoredBox(
             color: brandSplashBackground,
             child: Center(

@@ -363,7 +363,7 @@ void main() {
       (_) async => const Ok(
         CreditPaymentDetails(
           bankName: 'Bank of the Philippine Islands',
-          accountName: 'EasyRide Mobility Operations Inc.',
+          accountName: 'RideCo Mobility Operations Inc.',
           accountNumber: '0012 3456 7890',
         ),
       ),

@@ -27,7 +27,7 @@ const DRIVER_STEPS = [
             <h1
               class="text-4xl leading-tight font-bold tracking-[-0.035em] text-neutral-950 sm:text-5xl"
             >
-              Drive EasyRide
+              Drive RideCo
             </h1>
             <p class="mt-3 max-w-lg text-base leading-relaxed text-neutral-500">
               Keep 85%–90% of cash fares in Pagadian City with prepaid QRPh fees.

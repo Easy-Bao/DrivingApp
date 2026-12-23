@@ -151,7 +151,7 @@ class AccountPage extends StatelessWidget {
                           AppSettingsNavigationTile(
                             icon: AppIcons.fileText,
                             title: 'Terms of Service',
-                            subtitle: 'Rules for using EasyRide',
+                            subtitle: 'Rules for using RideCo',
                             onTap: () => unawaited(
                               const TermsOfServiceRoute().push<void>(context),
                             ),

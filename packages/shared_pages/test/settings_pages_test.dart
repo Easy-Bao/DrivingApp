@@ -18,7 +18,7 @@ void main() {
       ),
     );
 
-    expect(find.text('EasyRide Terms of Service'), findsOneWidget);
+    expect(find.text('RideCo Terms of Service'), findsOneWidget);
     expect(find.text('Effective $legalDocumentsEffectiveDate'), findsOneWidget);
     expect(
       find.text('Fares and cash payment', skipOffstage: false),
@@ -32,7 +32,7 @@ void main() {
   testWidgets('privacy policy explains location and deletion', (tester) async {
     await tester.pumpWidget(_app(AppPrivacyPolicyPage(onBack: () {})));
 
-    expect(find.text('EasyRide Privacy Policy'), findsOneWidget);
+    expect(find.text('RideCo Privacy Policy'), findsOneWidget);
     expect(find.text('Location', skipOffstage: false), findsOneWidget);
     expect(tester.takeException(), isNull);
   });

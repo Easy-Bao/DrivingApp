@@ -120,14 +120,14 @@ class _SigninPageContentState extends State<_SigninPageContent> {
         final isGoogleLoading = state is SignInLoading && state.viaGoogle;
         return AppAuthLayout(
           onBack: () => const HomeRoute().go(context),
-          title: 'Sign in to EasyRide',
+          title: 'Sign in to RideCo',
           description: 'Sign in to book and manage your rides.',
           footer: TextButton(
             onPressed: () =>
                 unawaited(const TermsOfServiceRoute().push<void>(context)),
             child: Text.rich(
               TextSpan(
-                text: 'By signing in, you agree to the EasyRide ',
+                text: 'By signing in, you agree to the RideCo ',
                 children: [
                   TextSpan(
                     text: 'Terms of Service.',

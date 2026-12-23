@@ -48,7 +48,7 @@ func TestLoadApplicationUsesDefaults(t *testing.T) {
 	if config.Bidding.SessionDuration != 30*time.Second {
 		t.Fatalf("bid session duration = %s, want 30s", config.Bidding.SessionDuration)
 	}
-	if config.Mail.FromName != "DriveApp" || config.Mail.Subject != "DriveApp verification code" ||
+	if config.Mail.FromName != "RideCo" || config.Mail.Subject != "RideCo verification code" ||
 		config.Mail.Security != "starttls" || config.Mail.Timeout != 10*time.Second {
 		t.Fatalf("mail defaults = sender %q, subject %q, security %q, timeout %s",
 			config.Mail.FromName, config.Mail.Subject, config.Mail.Security, config.Mail.Timeout)
@@ -83,8 +83,8 @@ func TestLoadApplicationReadsOverrides(t *testing.T) {
 		"MAIL_USERNAME":                           "mailer@example.test",
 		"MAIL_PASSWORD":                           "test-mail-password",
 		"MAIL_FROM":                               "noreply@example.test",
-		"MAIL_FROM_NAME":                          "EasyRide",
-		"MAIL_SUBJECT":                            "Sign in to EasyRide",
+		"MAIL_FROM_NAME":                          "RideCo",
+		"MAIL_SUBJECT":                            "Sign in to RideCo",
 		"MAIL_HELO_HOST":                          "mail.easyride.test",
 		"MAIL_SECURITY":                           "ssl",
 		"MAIL_TIMEOUT":                            "4s",

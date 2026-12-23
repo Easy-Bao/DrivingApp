@@ -18,6 +18,6 @@ withDefaults(defineProps<BrandLogoProps>(), {
       surface === 'dark' ? 'text-white' : 'text-neutral-950',
     ]"
   >
-    EasyRide
+    RideCo
   </span>
 </template>

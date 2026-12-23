@@ -8,7 +8,7 @@ func TestGuessablePasswords(t *testing.T) {
 	personal := []string{"juan.cruz@example.test", "Juan Dela Cruz", "+639171234567"}
 	for _, password := range []string{
 		"password", "Password123", "P@ssw0rd!", "12345678", "87654321", "aaaaaaaa", "abababab", "qwertyuiop",
-		"qwerty123", "iloveyou2026", "mahalkita1", "1q2w3e4r", "abcdefgh", "easyride1", "123driver123",
+		"qwerty123", "iloveyou2026", "mahalkita1", "1q2w3e4r", "abcdefgh", "easyride1", "rideco2026", "123driver123",
 		"juan.cruz", "JuanCruz1", "juandelacruz", "09171234567", "9171234567", "+639171234567",
 	} {
 		if !isGuessablePassword(password, personal...) {

@@ -472,7 +472,7 @@ class _SignUpFormState extends State<_SignUpForm> {
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         Text(
-          'By creating an account, you agree to the EasyRide',
+          'By creating an account, you agree to the RideCo',
           style: mutedStyle,
         ),
         TextButton(

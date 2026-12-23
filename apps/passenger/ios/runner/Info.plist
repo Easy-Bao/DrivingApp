@@ -7,7 +7,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>EasyRide</string>
+	<string>RideCo</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -64,15 +64,15 @@
 		<string>UIInterfaceOrientationPortrait</string>
 	</array>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>EasyRide uses your location to find nearby destinations and set an accurate pickup.</string>
+	<string>RideCo uses your location to find nearby destinations and set an accurate pickup.</string>
 	<key>NSLocationAlwaysUsageDescription</key>
-	<string>EasyRide uses your location to track an active ride in the background.</string>
+	<string>RideCo uses your location to track an active ride in the background.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
-	<string>EasyRide uses your location for ride booking, pickup, and navigation.</string>
+	<string>RideCo uses your location for ride booking, pickup, and navigation.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>EasyRide uses your photo library for your profile photo and trip chat photos.</string>
+	<string>RideCo uses your photo library for your profile photo and trip chat photos.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>EasyRide uses your camera to share a photo in your trip chat.</string>
+	<string>RideCo uses your camera to share a photo in your trip chat.</string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>location</string>

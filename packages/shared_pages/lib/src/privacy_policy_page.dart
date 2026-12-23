@@ -82,7 +82,7 @@ class const AppPrivacyPolicyPage({
   Widget build(BuildContext context) {
     return LegalDocumentPage(
       pageTitle: 'Privacy Policy',
-      heading: 'EasyRide Privacy Policy',
+      heading: 'RideCo Privacy Policy',
       sections: sections,
       onBack: onBack,
       supportEmail: supportEmail,

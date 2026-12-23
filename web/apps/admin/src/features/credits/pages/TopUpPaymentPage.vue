@@ -221,7 +221,7 @@ async function executeSave() {
             :disabled="saving"
             maxlength="80"
             autocomplete="off"
-            placeholder="e.g. EasyRide Operations"
+            placeholder="e.g. RideCo Operations"
             class="h-9 px-2.5 border border-neutral-300 rounded-lg bg-white text-neutral-900 placeholder:text-neutral-400 focus:outline-none focus:border-neutral-900 focus:ring-1 focus:ring-neutral-900 disabled:opacity-60 disabled:cursor-not-allowed"
           />
         </label>

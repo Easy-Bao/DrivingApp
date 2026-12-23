@@ -67,7 +67,7 @@ class const GuestHelpBottomSheet({super.key}) extends StatelessWidget {
                       ),
                       const SizedBox(height: AppSpacing.xs),
                       Text(
-                        'Recover your account or review EasyRide terms.',
+                        'Recover your account or review RideCo terms.',
                         style: textStyles.bodySmall?.copyWith(
                           color: colors.onSurfaceVariant,
                           height: 1.45,

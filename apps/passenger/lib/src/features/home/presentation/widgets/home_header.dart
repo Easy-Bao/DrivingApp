@@ -47,7 +47,7 @@ class const HomeHeader({
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Text(
-                      'EasyRide',
+                      'RideCo',
                       style: textStyles.titleMedium?.copyWith(
                         color: colors.onSurface,
                       ),

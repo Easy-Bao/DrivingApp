@@ -1,4 +1,4 @@
-name: DriveApp CI
+name: RideCo CI
 
 on:
   pull_request:

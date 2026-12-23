@@ -14,7 +14,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 
-const _welcomeTitle = 'Drive with EasyRide';
+const _welcomeTitle = 'Drive with RideCo';
 
 class _SignedOutSessionStore extends SessionStore {
   @override

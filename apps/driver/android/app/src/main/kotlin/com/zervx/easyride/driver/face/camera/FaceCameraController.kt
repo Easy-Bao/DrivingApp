@@ -142,7 +142,7 @@ class FaceCameraController(
     }
 
     private companion object {
-        const val LOG_TAG = "EasyRideFaceCamera"
+        const val LOG_TAG = "RideCoFaceCamera"
         val PHOTO_SIZE = Size(1920, 1440)
     }
 }

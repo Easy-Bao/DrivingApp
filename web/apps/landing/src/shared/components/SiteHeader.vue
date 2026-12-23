@@ -63,7 +63,7 @@ onBeforeUnmount(() => {
     <div class="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-5 sm:px-6">
       <RouterLink
         to="/"
-        aria-label="EasyRide Home"
+        aria-label="RideCo Home"
         class="rounded-md py-1 transition-opacity hover:opacity-75"
       >
         <BrandLogo />

@@ -138,7 +138,7 @@ class _SigninPageContentState extends State<_SigninPageContent> {
             ),
             child: Text.rich(
               TextSpan(
-                text: 'By signing in, you agree to the EasyRide ',
+                text: 'By signing in, you agree to the RideCo ',
                 children: [
                   TextSpan(
                     text: 'Terms of Service.',

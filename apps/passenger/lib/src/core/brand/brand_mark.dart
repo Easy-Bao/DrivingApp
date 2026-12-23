@@ -1,7 +1,7 @@
 import 'package:lottie/lottie.dart';
 import 'package:material_ui/material_ui.dart';
 
-const String brandMarkAsset = 'assets/lottie/easyride_mark.json';
+const String brandMarkAsset = 'assets/lottie/rideco_mark.json';
 
 const double brandMarkCanvasSize = 288;
 

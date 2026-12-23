@@ -20,7 +20,7 @@ const FOOTER_LINKS: FooterLink[] = [
     <div class="mx-auto max-w-6xl px-5 py-10 sm:px-6 sm:py-12">
       <div class="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
         <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <RouterLink to="/" aria-label="EasyRide Home">
+          <RouterLink to="/" aria-label="RideCo Home">
             <BrandLogo size="sm" />
           </RouterLink>
           <span class="hidden h-3.5 w-px bg-neutral-200 sm:inline-block" aria-hidden="true" />
@@ -43,7 +43,7 @@ const FOOTER_LINKS: FooterLink[] = [
         class="mt-8 flex flex-col gap-2 border-t border-neutral-200/70 pt-6 text-xs text-neutral-400 sm:flex-row sm:items-center sm:justify-between"
       >
         <p>Upfront Taxicle, TukTuk, and e-BaoBao fares across Pagadian.</p>
-        <p>Cash on arrival · Android &amp; iOS</p>
+        <p>Cash on arrival · Android &amp; iOS · A FourLoop service</p>
       </div>
     </div>
   </footer>

@@ -28,7 +28,7 @@ const EASE = [0.22, 1, 0.36, 1] as const
               For Drivers
             </p>
             <h2 class="mt-2.5 text-2xl font-bold tracking-[-0.025em] text-white sm:text-3xl">
-              Drive EasyRide
+              Drive RideCo
             </h2>
             <p class="mt-3 text-sm leading-relaxed text-neutral-300 sm:text-base">
               Keep 85%–90% of cash fares across Pagadian with prepaid wallet top-ups.

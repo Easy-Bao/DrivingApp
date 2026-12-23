@@ -32,7 +32,7 @@ describe('Landing Home Page', () => {
     expect(wrapper.text()).toContain('Fare Estimate')
     expect(wrapper.text()).toContain('Our Rides')
     expect(wrapper.text()).toContain('How It Works')
-    expect(wrapper.text()).toContain('Drive EasyRide')
+    expect(wrapper.text()).toContain('Drive RideCo')
   })
 
   it('selects Uphill tier in calculator when clicking Check rate on Uphill card', async () => {

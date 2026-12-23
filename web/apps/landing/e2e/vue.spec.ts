@@ -6,5 +6,5 @@ test('visits the landing home root url and navigates to drive page', async ({ pa
 
   await page.getByRole('link', { name: 'Drive', exact: true }).click()
   await expect(page).toHaveURL(/\/drive$/)
-  await expect(page.locator('h1')).toHaveText('Drive EasyRide')
+  await expect(page.locator('h1')).toHaveText('Drive RideCo')
 })

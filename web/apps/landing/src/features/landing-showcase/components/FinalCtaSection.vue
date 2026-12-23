@@ -20,7 +20,7 @@ const EASE = [0.22, 1, 0.36, 1] as const
         Ready to ride?
       </h2>
       <p class="mt-3.5 text-base leading-relaxed text-neutral-500">
-        Get EasyRide and book your first Taxicle today.
+        Get RideCo and book your first Taxicle today.
       </p>
 
       <div class="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">

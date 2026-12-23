@@ -7,7 +7,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>EasyRide Driver</string>
+	<string>RideCo Driver</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -64,16 +64,16 @@
 		<string>UIInterfaceOrientationPortrait</string>
 	</array>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>EasyRide Driver needs your location to find rides and navigate to passengers.</string>
+	<string>RideCo Driver needs your location to find rides and navigate to passengers.</string>
 	<key>NSLocationAlwaysUsageDescription</key>
-	<string>EasyRide Driver needs background location access to update ride position for passengers.</string>
+	<string>RideCo Driver needs background location access to update ride position for passengers.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
-	<string>EasyRide Driver needs location services to navigate and track driver movement in real time.</string>
+	<string>RideCo Driver needs location services to navigate and track driver movement in real time.</string>
 
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>EasyRide uses your photo library to share photos in trip chat and to submit your driver documents.</string>
+	<string>RideCo uses your photo library to share photos in trip chat and to submit your driver documents.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>EasyRide uses your camera to share photos in trip chat and to photograph your driver documents.</string>
+	<string>RideCo uses your camera to share photos in trip chat and to photograph your driver documents.</string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>location</string>
