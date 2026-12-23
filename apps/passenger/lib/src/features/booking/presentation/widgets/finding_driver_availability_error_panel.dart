@@ -1,3 +1,4 @@
+import 'package:design_system/design_system.dart';
 import 'package:maps/maps.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:passenger/src/features/booking/presentation/widgets/finding_driver_status_sheet.dart';
@@ -21,6 +22,7 @@ class const FindingDriverAvailabilityErrorPanel({
   @override
   Widget build(BuildContext context) {
     return FindingDriverStatusSheet(
+      illustration: AppIllustration.offline,
       title: 'Unable to find drivers',
       message: message,
       destination: destination.name,

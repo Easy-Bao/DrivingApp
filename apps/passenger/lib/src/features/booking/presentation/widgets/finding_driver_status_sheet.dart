@@ -5,6 +5,7 @@ import 'package:passenger/src/features/booking/presentation/widgets/finding_driv
 
 class const FindingDriverStatusSheet({
   super.key,
+  required this.illustration,
   required this.title,
   required this.message,
   required this.destination,
@@ -15,6 +16,7 @@ class const FindingDriverStatusSheet({
   required this.primaryActionLabel,
   this.isCanceling = false,
 }) extends StatelessWidget {
+  final AppIllustration illustration;
   final String title;
   final String message;
   final String destination;
@@ -43,7 +45,11 @@ class const FindingDriverStatusSheet({
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            FindingDriverSheetHeader(title: Text(title), subtitle: message),
+            FindingDriverSheetHeader(
+              title: Text(title),
+              subtitle: message,
+              trailing: AppIllustrationPicture(illustration, height: 76),
+            ),
             const SizedBox(height: AppSpacing.lg),
             FindingDriverTripCard(
               key: const ValueKey('finding-driver-trip-context'),

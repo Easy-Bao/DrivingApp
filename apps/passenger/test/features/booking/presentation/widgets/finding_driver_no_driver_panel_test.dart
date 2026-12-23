@@ -62,6 +62,7 @@ void main() {
       ),
     );
 
+    expect(find.byType(AppIllustrationPicture), findsOneWidget);
     expect(find.text('Driver timed out'), findsOneWidget);
     expect(find.text('Search again or choose another driver.'), findsOneWidget);
     expect(find.text('No drivers nearby'), findsNothing);

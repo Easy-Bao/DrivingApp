@@ -30,6 +30,7 @@ void main() {
       ),
     );
 
+    expect(find.byType(AppRideScene), findsOneWidget);
     expect(find.text('Finding a driver...'), findsOneWidget);
     expect(find.textContaining('Booking ID'), findsNothing);
     expect(find.byKey(const ValueKey('copy-booking-id-button')), findsNothing);

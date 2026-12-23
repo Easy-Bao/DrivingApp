@@ -1,3 +1,4 @@
+import 'package:design_system/design_system.dart';
 import 'package:maps/maps.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:passenger/src/features/booking/presentation/widgets/finding_driver_status_sheet.dart';
@@ -23,6 +24,7 @@ class const FindingDriverNoDriverPanel({
   @override
   Widget build(BuildContext context) {
     return FindingDriverStatusSheet(
+      illustration: AppIllustration.search,
       title: requestExpired ? 'Driver timed out' : 'No drivers nearby',
       message: requestExpired
           ? 'Search again or choose another driver.'

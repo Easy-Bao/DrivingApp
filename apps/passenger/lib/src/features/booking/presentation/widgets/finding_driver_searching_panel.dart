@@ -100,6 +100,7 @@ class FindingDriverSearchingPanel extends StatelessWidget {
             FindingDriverSheetHeader(
               title: _SearchingDriverTitle(animate: animate),
               subtitle: message,
+              trailing: AppRideScene(height: 76, isDriving: animate),
             ),
             const SizedBox(height: AppSpacing.lg),
             Container(
