@@ -10,7 +10,8 @@ import 'package:material_ui/material_ui.dart';
 
 /// Pull to refresh with a bao bao that fills with color from top to bottom.
 ///
-/// It is fully colored exactly when letting go starts the refresh.
+/// It is fully colored exactly when letting go starts the refresh. The page
+/// stays still from the moment the badge is out until the finger lifts.
 class const AppRefreshIndicator({
   super.key,
   required this.onRefresh,
@@ -39,11 +40,24 @@ class _AppRefreshIndicatorState extends State<AppRefreshIndicator>
   );
   late final Listenable _motion = Listenable.merge([_pull, _leave]);
 
-  double _dragOffset = 0;
-  bool _isPulling = false;
+  final _Pull _finger = _Pull();
+  late ScrollBehavior _scrollBehavior;
+
   bool _skipsNextScroll = false;
   bool _isVisible = false;
   bool _isRefreshing = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final behavior = ScrollConfiguration.of(context);
+    _scrollBehavior = behavior.copyWith(
+      physics: _HoldPagePhysics(
+        _finger,
+        parent: behavior.getScrollPhysics(context),
+      ),
+    );
+  }
 
   @override
   void dispose() {
@@ -56,15 +70,14 @@ class _AppRefreshIndicatorState extends State<AppRefreshIndicator>
   void _onStatusChange(RefreshIndicatorStatus? status) {
     switch (status) {
       case RefreshIndicatorStatus.drag:
-        _dragOffset = 0;
-        _isPulling = true;
+        _finger.start();
         _skipsNextScroll = true;
         _pull.value = 0;
         _leave.value = 0;
         _drive.reset();
         setState(() => _isVisible = true);
       case RefreshIndicatorStatus.snap:
-        _isPulling = false;
+        _finger.end();
         unawaited(
           _pull.animateTo(
             1,
@@ -76,7 +89,7 @@ class _AppRefreshIndicatorState extends State<AppRefreshIndicator>
         setState(() => _isRefreshing = false);
         unawaited(_leave.forward(from: 0).then((_) => _hide()));
       case RefreshIndicatorStatus.canceled:
-        _isPulling = false;
+        _finger.end();
         unawaited(
           _pull
               .animateTo(0, duration: AppMotion.fast, curve: AppMotion.easeOut)
@@ -100,7 +113,8 @@ class _AppRefreshIndicatorState extends State<AppRefreshIndicator>
       _skipsNextScroll = false;
       return false;
     }
-    if (!_isPulling || !defaultScrollNotificationPredicate(notification)) {
+    if (!_finger.isActive ||
+        !defaultScrollNotificationPredicate(notification)) {
       return false;
     }
     final delta = switch (notification) {
@@ -110,9 +124,18 @@ class _AppRefreshIndicatorState extends State<AppRefreshIndicator>
     };
     final viewport = notification.metrics.viewportDimension;
     if (delta == 0 || viewport <= 0) return false;
-    _dragOffset -= delta;
-    _pull.value = (_dragOffset / (viewport * _triggerExtent)).clamp(0.0, 1.0);
+    _finger.offset -= delta;
+    final pull = _finger.offset / (viewport * _triggerExtent);
+    if (pull >= AppRefreshBadge._fillStart) _finger.isLocked = true;
+    _pull.value = pull.clamp(0.0, 1.0);
     return false;
+  }
+
+  bool _onOverscrollEffect(OverscrollIndicatorNotification notification) {
+    if (notification.depth != 0 || !_finger.isActive) return false;
+    if (!notification.leading && !_finger.holdsPage) return false;
+    notification.disallowIndicator();
+    return true;
   }
 
   Future<void> _refresh() {
@@ -127,10 +150,16 @@ class _AppRefreshIndicatorState extends State<AppRefreshIndicator>
       children: [
         NotificationListener<ScrollNotification>(
           onNotification: _onScroll,
-          child: RefreshIndicator.noSpinner(
-            onRefresh: _refresh,
-            onStatusChange: _onStatusChange,
-            child: widget.child,
+          child: NotificationListener<OverscrollIndicatorNotification>(
+            onNotification: _onOverscrollEffect,
+            child: RefreshIndicator.noSpinner(
+              onRefresh: _refresh,
+              onStatusChange: _onStatusChange,
+              child: ScrollConfiguration(
+                behavior: _scrollBehavior,
+                child: widget.child,
+              ),
+            ),
           ),
         ),
         Positioned(
@@ -182,6 +211,63 @@ class _AppRefreshIndicatorState extends State<AppRefreshIndicator>
       ],
     );
   }
+}
+
+class _Pull {
+  bool isActive = false;
+  bool isLocked = false;
+  double offset = 0;
+
+  bool get holdsPage => isActive && (isLocked || offset > 0);
+
+  void start() {
+    isActive = true;
+    isLocked = false;
+    offset = 0;
+  }
+
+  void end() {
+    isActive = false;
+    isLocked = false;
+  }
+}
+
+/// Gives upward finger movement back to the pull before the page can scroll.
+class _HoldPagePhysics extends ScrollPhysics {
+  const _HoldPagePhysics(this.pull, {super.parent});
+
+  final _Pull pull;
+
+  @override
+  _HoldPagePhysics applyTo(ScrollPhysics? ancestor) =>
+      _HoldPagePhysics(pull, parent: buildParent(ancestor));
+
+  @override
+  double applyPhysicsToUserOffset(ScrollMetrics position, double offset) {
+    if (offset >= 0 ||
+        !pull.holdsPage ||
+        position is! ScrollPosition ||
+        position.axisDirection != AxisDirection.down) {
+      return super.applyPhysicsToUserOffset(position, offset);
+    }
+    final bounce = position.minScrollExtent - position.pixels;
+    final upward = -offset - bounce;
+    final held = pull.isLocked
+        ? upward
+        : math.min(upward, pull.offset - bounce);
+    if (bounce < 0 || held <= 0) {
+      return super.applyPhysicsToUserOffset(position, offset);
+    }
+    position.didOverscrollBy(held);
+    final rest = offset + held;
+    return rest == 0 ? 0 : super.applyPhysicsToUserOffset(position, rest);
+  }
+
+  /// Letting go never flings the page while it is held.
+  @override
+  Tolerance toleranceFor(ScrollMetrics metrics) => pull.holdsPage
+      ? const Tolerance(velocity: double.infinity)
+      : super.toleranceFor(metrics);
 }
 
 /// The round badge of [AppRefreshIndicator]. A [pull] of 1 is fully colored.

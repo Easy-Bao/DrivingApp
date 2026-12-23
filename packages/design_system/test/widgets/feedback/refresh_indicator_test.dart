@@ -12,6 +12,8 @@ void main() {
     WidgetTester tester, {
     required RefreshCallback onRefresh,
     bool reduceMotion = false,
+    double contentHeight = 200,
+    ScrollController? controller,
   }) => tester.pumpWidget(
     MaterialApp(
       theme: AppTheme.main,
@@ -24,10 +26,13 @@ void main() {
           body: AppRefreshIndicator(
             onRefresh: onRefresh,
             child: ListView(
+              controller: controller,
               physics: const AlwaysScrollableScrollPhysics(
                 parent: ClampingScrollPhysics(),
               ),
-              children: const [SizedBox(height: 200, child: Text('Trips'))],
+              children: [
+                SizedBox(height: contentHeight, child: const Text('Trips')),
+              ],
             ),
           ),
         ),
@@ -158,6 +163,86 @@ void main() {
     expect(badge(tester).fill, 1);
     expect(badge(tester).drive.value, 0);
     work.complete();
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('the page stays still while the pull is held', (tester) async {
+    final controller = ScrollController();
+    addTearDown(controller.dispose);
+    await pumpList(
+      tester,
+      onRefresh: () async {},
+      contentHeight: 2000,
+      controller: controller,
+    );
+    final restingPlace = tester.getRect(find.text('Trips'));
+
+    final gesture = await tester.startGesture(pullStart);
+    for (final distance in const [0.5, 1.0, 1.4, 0.9, 1.2, 0.6, 0.1, -0.4]) {
+      await pullTo(tester, gesture, triggerDistance * distance);
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(controller.offset, 0, reason: 'scrolled at $distance');
+      expect(
+        tester.getRect(find.text('Trips')),
+        restingPlace,
+        reason: 'moved at $distance',
+      );
+    }
+    await pullTo(tester, gesture, triggerDistance * 0.65);
+    expect(badge(tester).fill, closeTo(0.5, 0.001));
+
+    await gesture.up();
+    await tester.pumpAndSettle();
+    expect(controller.offset, 0);
+  });
+
+  testWidgets('a flick back up closes the pull without scrolling', (
+    tester,
+  ) async {
+    var refreshes = 0;
+    final controller = ScrollController();
+    addTearDown(controller.dispose);
+    await pumpList(
+      tester,
+      onRefresh: () async => refreshes++,
+      contentHeight: 2000,
+      controller: controller,
+    );
+
+    final gesture = await tester.startGesture(pullStart);
+    await pullTo(tester, gesture, triggerDistance * 1.2);
+    for (var step = 1; step <= 6; step++) {
+      await gesture.moveTo(
+        pullStart + Offset(0, triggerDistance * (1.2 - step * 0.15)),
+        timeStamp: Duration(milliseconds: 100 + step * 8),
+      );
+      await tester.pump(const Duration(milliseconds: 8));
+    }
+    await gesture.up(timeStamp: const Duration(milliseconds: 150));
+    await tester.pumpAndSettle();
+
+    expect(controller.offset, 0);
+    expect(refreshes, 0);
+    expect(badgeFinder(), findsNothing);
+  });
+
+  testWidgets('a small nudge down still lets the page scroll', (tester) async {
+    final controller = ScrollController();
+    addTearDown(controller.dispose);
+    await pumpList(
+      tester,
+      onRefresh: () async {},
+      contentHeight: 2000,
+      controller: controller,
+    );
+
+    final gesture = await tester.startGesture(pullStart);
+    await pullTo(tester, gesture, 12);
+    await pullTo(tester, gesture, 0);
+    expect(controller.offset, 0);
+    await pullTo(tester, gesture, -80);
+    expect(controller.offset, 80);
+    await gesture.up();
     await tester.pumpAndSettle();
   });
 }
