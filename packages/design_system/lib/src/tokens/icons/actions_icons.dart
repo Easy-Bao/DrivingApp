@@ -33,17 +33,17 @@ abstract final class AppActionIcons {
     fontPackage: _fontPackage,
   );
   static const IconData logOut = IconData(
-    0xe034,
+    0xe033,
     fontFamily: _fontFamily,
     fontPackage: _fontPackage,
   );
   static const IconData minus = IconData(
-    0xe03a,
+    0xe039,
     fontFamily: _fontFamily,
     fontPackage: _fontPackage,
   );
   static const IconData pencil = IconData(
-    0xe03c,
+    0xe03b,
     fontFamily: _fontFamily,
     fontPackage: _fontPackage,
   );

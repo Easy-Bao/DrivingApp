@@ -13,37 +13,37 @@ abstract final class AppCommunicationIcons {
     fontPackage: _fontPackage,
   );
   static const IconData inbox = IconData(
-    0xe02d,
+    0xe02c,
     fontFamily: _fontFamily,
     fontPackage: _fontPackage,
   );
   static const IconData mail = IconData(
-    0xe035,
+    0xe034,
     fontFamily: _fontFamily,
     fontPackage: _fontPackage,
   );
   static const IconData messageCircle = IconData(
-    0xe036,
+    0xe035,
     fontFamily: _fontFamily,
     fontPackage: _fontPackage,
   );
   static const IconData messageCircleOff = IconData(
-    0xe037,
+    0xe036,
     fontFamily: _fontFamily,
     fontPackage: _fontPackage,
   );
   static const IconData messageSquare = IconData(
-    0xe038,
+    0xe037,
     fontFamily: _fontFamily,
     fontPackage: _fontPackage,
   );
   static const IconData messagesSquare = IconData(
-    0xe039,
+    0xe038,
     fontFamily: _fontFamily,
     fontPackage: _fontPackage,
   );
   static const IconData phone = IconData(
-    0xe03d,
+    0xe03c,
     fontFamily: _fontFamily,
     fontPackage: _fontPackage,
   );

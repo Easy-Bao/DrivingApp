@@ -23,21 +23,26 @@ abstract final class AppTransportIcons {
     fontPackage: _fontPackage,
   );
   static const IconData pickup = IconData(
-    0xe03e,
+    0xe03d,
     fontFamily: _fontFamily,
     fontPackage: _fontPackage,
   );
   static const IconData pin = IconData(
-    0xe03f,
+    0xe03e,
     fontFamily: _fontFamily,
     fontPackage: _fontPackage,
   );
   static const IconData pinFilled = IconData(
-    0xe040,
+    0xe03f,
     fontFamily: _fontFamily,
     fontPackage: _fontPackage,
   );
   static const IconData pinOff = IconData(
+    0xe040,
+    fontFamily: _fontFamily,
+    fontPackage: _fontPackage,
+  );
+  static const IconData plateNumber = IconData(
     0xe041,
     fontFamily: _fontFamily,
     fontPackage: _fontPackage,
@@ -56,6 +61,7 @@ abstract final class AppTransportIcons {
     'pin': pin,
     'pin_filled': pinFilled,
     'pin_off': pinOff,
+    'plate_number': plateNumber,
     'tuktuk': tuktuk,
   };
 }

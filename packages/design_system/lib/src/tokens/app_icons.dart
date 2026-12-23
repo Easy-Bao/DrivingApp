@@ -63,6 +63,7 @@ abstract final class AppIcons {
   static const IconData pin = AppTransportIcons.pin;
   static const IconData pinFilled = AppTransportIcons.pinFilled;
   static const IconData pinOff = AppTransportIcons.pinOff;
+  static const IconData plateNumber = AppTransportIcons.plateNumber;
   static const IconData tuktuk = AppTransportIcons.tuktuk;
 
   static const IconData bell = AppCommunicationIcons.bell;
@@ -109,7 +110,6 @@ abstract final class AppIcons {
   static const IconData accountOff = AppAccountIcons.accountOff;
   static const IconData fileCheck = AppAccountIcons.fileCheck;
   static const IconData fileText = AppAccountIcons.fileText;
-  static const IconData hash = AppAccountIcons.hash;
   static const IconData lifeBuoy = AppAccountIcons.lifeBuoy;
   static const IconData lock = AppAccountIcons.lock;
   static const IconData shield = AppAccountIcons.shield;
@@ -166,7 +166,6 @@ abstract final class AppIcons {
     'file_text': fileText,
     'flag': flag,
     'graduation_cap': graduationCap,
-    'hash': hash,
     'heart': heart,
     'home': home,
     'hospital': hospital,
@@ -193,6 +192,7 @@ abstract final class AppIcons {
     'pin': pin,
     'pin_filled': pinFilled,
     'pin_off': pinOff,
+    'plate_number': plateNumber,
     'plus': plus,
     'radio': radio,
     'receipt': receipt,
@@ -230,8 +230,7 @@ abstract final class AppIcons {
     'media': AppMediaIcons.all,
   };
 
-  static const Map<int, IconData> secondaryByCodePoint = {
-  };
+  static const Map<int, IconData> secondaryByCodePoint = {};
 
   static IconData? secondaryOf(IconData icon) {
     if (icon.fontFamily != fontFamily || icon.fontPackage != fontPackage) {

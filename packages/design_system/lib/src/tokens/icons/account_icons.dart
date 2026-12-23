@@ -32,18 +32,13 @@ abstract final class AppAccountIcons {
     fontFamily: _fontFamily,
     fontPackage: _fontPackage,
   );
-  static const IconData hash = IconData(
-    0xe027,
-    fontFamily: _fontFamily,
-    fontPackage: _fontPackage,
-  );
   static const IconData lifeBuoy = IconData(
-    0xe030,
+    0xe02f,
     fontFamily: _fontFamily,
     fontPackage: _fontPackage,
   );
   static const IconData lock = IconData(
-    0xe033,
+    0xe032,
     fontFamily: _fontFamily,
     fontPackage: _fontPackage,
   );
@@ -64,7 +59,6 @@ abstract final class AppAccountIcons {
     'account_off': accountOff,
     'file_check': fileCheck,
     'file_text': fileText,
-    'hash': hash,
     'life_buoy': lifeBuoy,
     'lock': lock,
     'shield': shield,
