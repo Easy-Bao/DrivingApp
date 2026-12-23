@@ -3,6 +3,7 @@ package ws
 import (
 	"context"
 	"fmt"
+	"slices"
 	"sync"
 	"testing"
 	"time"
@@ -550,6 +551,36 @@ func TestAsyncHubSkipsDroppableEventsWhenTheQueueIsFull(t *testing.T) {
 	}
 	if queued := <-hub.dispatch; queued.ID != "filler" {
 		t.Fatalf("queued %s, want the event already waiting", queued.ID)
+	}
+}
+
+func TestAsyncHubCloseDeliversQueuedEvents(t *testing.T) {
+	t.Parallel()
+
+	hub := NewHub(WithAsyncDelivery(4))
+	subscription := hub.Subscribe("driver:1")
+	shard := hub.shard("driver:1")
+	shard.mutex.Lock()
+	for _, id := range []string{"first", "second", "third"} {
+		hub.Publish(newTestEnvelope(t, id, event.RideStatusChanged))
+	}
+	closed := make(chan struct{})
+	go func() {
+		defer close(closed)
+		hub.Close()
+	}()
+	for !hub.closed.Load() {
+		time.Sleep(time.Millisecond)
+	}
+	shard.mutex.Unlock()
+	<-closed
+
+	var received []string
+	for envelope := range subscription.Events() {
+		received = append(received, envelope.ID)
+	}
+	if want := []string{"first", "second", "third"}; !slices.Equal(received, want) {
+		t.Fatalf("received %v, want %v", received, want)
 	}
 }
 

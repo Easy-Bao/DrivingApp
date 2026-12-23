@@ -265,7 +265,9 @@ func (hub *Hub) Close() {
 
 func (hub *Hub) Publish(envelope event.Envelope) {
 	if hub.dispatch == nil {
-		hub.deliver(envelope)
+		if !hub.closed.Load() {
+			hub.deliver(envelope)
+		}
 		return
 	}
 	hub.lifecycle.RLock()
@@ -283,9 +285,10 @@ func (hub *Hub) Publish(envelope event.Envelope) {
 	hub.dispatch <- envelope
 }
 
+// deliver also runs after closed is set, so that Close can empty the queue.
 func (hub *Hub) deliver(envelope event.Envelope) {
 	topics := envelope.Topics()
-	if len(topics) == 0 || hub.closed.Load() {
+	if len(topics) == 0 {
 		return
 	}
 
