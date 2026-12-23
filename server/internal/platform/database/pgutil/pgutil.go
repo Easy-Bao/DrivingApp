@@ -14,6 +14,7 @@ import (
 const (
 	_uniqueViolationCode     = "23505"
 	_foreignKeyViolationCode = "23503"
+	_restrictViolationCode   = "23001"
 )
 
 func ToPositiveInt32(value int, field string) (int32, error) {
@@ -126,5 +127,8 @@ func IsUniqueViolation(err error) bool {
 
 func IsForeignKeyViolation(err error) bool {
 	databaseError, ok := errors.AsType[*pgconn.PgError](err)
-	return ok && databaseError.Code == _foreignKeyViolationCode
+	if !ok {
+		return false
+	}
+	return databaseError.Code == _foreignKeyViolationCode || databaseError.Code == _restrictViolationCode
 }

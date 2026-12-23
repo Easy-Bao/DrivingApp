@@ -126,3 +126,15 @@ func TestLikeContainsPattern(t *testing.T) {
 		t.Fatalf("LikeContainsPattern = %q", got)
 	}
 }
+
+func TestIsForeignKeyViolation(t *testing.T) {
+	for _, code := range []string{"23503", "23001"} {
+		err := fmt.Errorf("delete driver: %w", &pgconn.PgError{Code: code})
+		if !IsForeignKeyViolation(err) {
+			t.Errorf("IsForeignKeyViolation(%s) = false, want true", code)
+		}
+	}
+	if IsForeignKeyViolation(&pgconn.PgError{Code: "23505"}) || IsForeignKeyViolation(errors.New("closed")) {
+		t.Error("IsForeignKeyViolation accepted an unrelated error")
+	}
+}
