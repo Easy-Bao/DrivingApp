@@ -1326,6 +1326,74 @@ void main() {
     },
   );
 
+  testWidgets('a trip update shows up in the inbox while the app is open', (
+    tester,
+  ) async {
+    final sessionBloc = SessionBloc(sessionRepository: _SessionRepositoryStub())
+      ..add(const SessionAuthenticatedRequested(passengerId: 'passenger-1'));
+    final inboxRepository = _InboxRepositoryStub();
+    final inboxCubit = InboxCubit(inboxRepository: inboxRepository);
+    final connector = _MessageSocketConnector();
+    final realtimeClient = RealtimeWebSocketClient(
+      uri: Uri.parse('ws://localhost/realtime'),
+      tokenProvider: () async => 'test-token',
+      connector: connector,
+    );
+    final navigationCoordinator = TabNavigationCoordinator();
+    final lifecycleCoordinator = AppLifecycleCoordinator();
+    final router = _createRouter(
+      inboxCubit,
+      realtimeClient,
+      navigationCoordinator,
+      lifecycleCoordinator,
+    );
+    addTearDown(() async {
+      router.dispose();
+      await sessionBloc.close();
+      await inboxCubit.close();
+      await realtimeClient.dispose();
+      navigationCoordinator.dispose();
+      await lifecycleCoordinator.dispose();
+    });
+    await tester.pumpWidget(
+      BlocProvider<SessionBloc>.value(
+        value: sessionBloc,
+        child: MaterialApp.router(theme: AppTheme.main, routerConfig: router),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await realtimeClient.start();
+
+    inboxRepository.notifications = [
+      InboxNotification(
+        id: '1',
+        title: 'Driver arrived',
+        message: 'Your driver is waiting at the pickup.',
+        timestamp: DateTime(2026, 12, 23),
+        type: 'ride',
+        isRead: false,
+      ),
+    ];
+    connector.send({
+      'id': 'status-1',
+      'type': 'ride.status.changed',
+      'version': 1,
+      'occurred_at': '2026-12-23T12:00:00Z',
+      'scope': {'ride_id': '70', 'passenger_id': 'passenger-1'},
+      'payload': {
+        'ride': {'id': 70, 'status': 'arrived'},
+      },
+    });
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pumpAndSettle();
+
+    expect(
+      (inboxCubit.state as InboxLoadedState).notifications.single.title,
+      'Driver arrived',
+    );
+  });
+
   testWidgets('a message for the open chat is not added to the inbox', (
     tester,
   ) async {
@@ -1641,6 +1709,8 @@ class _CountingInboxRepositoryStub implements InboxRepository {
 }
 
 class _InboxRepositoryStub implements InboxRepository {
+  List<InboxNotification> notifications = const [];
+
   @override
   Future<Result<void, Failure>> markAllPassengerNotificationsAsRead(
     String passengerId,
@@ -1650,7 +1720,7 @@ class _InboxRepositoryStub implements InboxRepository {
   Future<Result<List<InboxNotification>, Failure>> fetchPassengerNotifications(
     String passengerId,
   ) async {
-    return const Ok(<InboxNotification>[]);
+    return Ok(notifications);
   }
 }
 

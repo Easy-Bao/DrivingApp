@@ -87,6 +87,9 @@ class ShellLayout extends StatefulWidget {
 }
 
 class _ShellLayoutState extends State<ShellLayout> {
+  static const _tripNoticeDelay = Duration(seconds: 2);
+
+  Timer? _tripNoticeTimer;
   String? _loadedInboxPassengerId;
   String? _activePassengerId;
   StreamSubscription<RealtimeEvent>? _realtimeSubscription;
@@ -127,6 +130,7 @@ class _ShellLayoutState extends State<ShellLayout> {
     widget.navigationCoordinator.removeListener(_onNavigationChanged);
     unawaited(_lifecycleSubscription.cancel());
     unawaited(_realtimeSubscription?.cancel());
+    _tripNoticeTimer?.cancel();
     unawaited(_bookingSubscription.cancel());
     super.dispose();
   }
@@ -222,11 +226,25 @@ class _ShellLayoutState extends State<ShellLayout> {
     await widget.inboxCubit.loadNotifications(sessionState.passengerId);
   }
 
+  void _refreshInboxAfterTripNotice() {
+    _tripNoticeTimer?.cancel();
+    _tripNoticeTimer = Timer(_tripNoticeDelay, () {
+      if (mounted && _isForeground && _activePassengerId != null) {
+        unawaited(_loadInboxNotifications(refresh: true));
+      }
+    });
+  }
+
   void _handleRealtimeEvent(RealtimeEvent event) {
     if (!_isForeground) return;
     final passengerId = _activePassengerId;
-    if (passengerId == null || event is! ChatMessageCreatedEvent) return;
+    if (passengerId == null) return;
     if (event.envelope.scope.passengerId != passengerId) return;
+    if (event is RideMatchedEvent || event is RideStatusChangedEvent) {
+      _refreshInboxAfterTripNotice();
+      return;
+    }
+    if (event is! ChatMessageCreatedEvent) return;
     final senderId = SafeParse.toStringValue(
       event.envelope.payload['sender_id'],
     );
