@@ -33,12 +33,22 @@ func (stub *poolDirectoryStub) PoolDriverIDs(_ context.Context, query domain.Poo
 	return stub.ids, nil
 }
 
+type inboxStub struct {
+	saved []domain.InboxNotification
+	err   error
+}
+
+func (stub *inboxStub) SaveDelivered(_ context.Context, notification domain.InboxNotification) error {
+	stub.saved = append(stub.saved, notification)
+	return stub.err
+}
+
 var _realtimeNow = time.Date(2026, 12, 19, 10, 0, 0, 0, time.UTC)
 
 func newRealtimeTest() (*RealtimeNotifications, *resolvingNotifierStub, *poolDirectoryStub) {
 	notifier := &resolvingNotifierStub{}
 	drivers := &poolDirectoryStub{ids: []int{8, 9}}
-	notifications := NewRealtimeNotifications(notifier, drivers, RealtimeConfig{MinDriverCredits: 5}, nil)
+	notifications := NewRealtimeNotifications(notifier, drivers, nil, RealtimeConfig{MinDriverCredits: 5}, nil)
 	notifications.now = func() time.Time { return _realtimeNow }
 	return notifications, notifier, drivers
 }

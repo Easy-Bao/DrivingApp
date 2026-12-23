@@ -248,6 +248,7 @@ func buildApplicationModules(dependencies httpRouterDependencies) applicationMod
 	realtimeNotifications := pushapplication.NewRealtimeNotifications(
 		dependencies.pushDispatcher,
 		dependencies.pushStore,
+		dependencies.pushStore,
 		pushapplication.RealtimeConfig{
 			MinDriverCredits: creditdomain.BookingFee,
 			MaxActiveRides:   ridedomain.MaxActiveRidesPerDriver,

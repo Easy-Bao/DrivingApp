@@ -35,6 +35,7 @@ type Querier interface {
 	CreateBidOffer(ctx context.Context, arg CreateBidOfferParams) (BidOffer, error)
 	CreateBidSession(ctx context.Context, arg CreateBidSessionParams) (BidSession, error)
 	CreateCreditTopUp(ctx context.Context, arg CreateCreditTopUpParams) (CreditTopUp, error)
+	CreateDeliveredNotification(ctx context.Context, arg CreateDeliveredNotificationParams) error
 	CreateDriverCreditEntry(ctx context.Context, arg CreateDriverCreditEntryParams) (DriverCreditEntry, error)
 	CreateDriverDocument(ctx context.Context, arg CreateDriverDocumentParams) (DriverDocument, error)
 	CreateDriverProfile(ctx context.Context, arg CreateDriverProfileParams) error

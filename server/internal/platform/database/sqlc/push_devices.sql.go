@@ -62,6 +62,30 @@ func (q *Queries) ClaimUnpushedNotifications(ctx context.Context, limit int32) (
 	return items, nil
 }
 
+const createDeliveredNotification = `-- name: CreateDeliveredNotification :exec
+INSERT INTO notifications (user_id, type, title, body, pushed_at)
+VALUES (
+    $1, $2, $3, $4, CURRENT_TIMESTAMP
+)
+`
+
+type CreateDeliveredNotificationParams struct {
+	UserID int32  `db:"user_id"`
+	Type   string `db:"type"`
+	Title  string `db:"title"`
+	Body   string `db:"body"`
+}
+
+func (q *Queries) CreateDeliveredNotification(ctx context.Context, arg CreateDeliveredNotificationParams) error {
+	_, err := q.db.Exec(ctx, createDeliveredNotification,
+		arg.UserID,
+		arg.Type,
+		arg.Title,
+		arg.Body,
+	)
+	return err
+}
+
 const deletePushDevice = `-- name: DeletePushDevice :exec
 DELETE FROM push_devices
 WHERE token = $1

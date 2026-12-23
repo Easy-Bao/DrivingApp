@@ -17,6 +17,7 @@ const (
 	_defaultRequestTTL    = 30 * time.Second
 	_minimumRequestTTL    = 5 * time.Second
 	_poolResolveTimeLimit = 5 * time.Second
+	_inboxSaveTimeLimit   = 3 * time.Second
 )
 
 type ResolvingNotifier interface {
@@ -28,6 +29,12 @@ type PoolDriverDirectory interface {
 	PoolDriverIDs(ctx context.Context, query domain.PoolQuery) ([]int, error)
 }
 
+// InboxWriter keeps a notification that is pushed separately, so the inbox
+// delivery does not push it again.
+type InboxWriter interface {
+	SaveDelivered(ctx context.Context, notification domain.InboxNotification) error
+}
+
 type RealtimeConfig struct {
 	MinDriverCredits int64
 	MaxActiveRides   int
@@ -36,6 +43,7 @@ type RealtimeConfig struct {
 type RealtimeNotifications struct {
 	notifier ResolvingNotifier
 	drivers  PoolDriverDirectory
+	inbox    InboxWriter
 	config   RealtimeConfig
 	logger   *slog.Logger
 	now      func() time.Time
@@ -44,6 +52,7 @@ type RealtimeNotifications struct {
 func NewRealtimeNotifications(
 	notifier ResolvingNotifier,
 	drivers PoolDriverDirectory,
+	inbox InboxWriter,
 	config RealtimeConfig,
 	logger *slog.Logger,
 ) *RealtimeNotifications {
@@ -53,6 +62,7 @@ func NewRealtimeNotifications(
 	return &RealtimeNotifications{
 		notifier: notifier,
 		drivers:  drivers,
+		inbox:    inbox,
 		config:   config,
 		logger:   logger,
 		now:      time.Now,
@@ -75,6 +85,22 @@ func (notifications *RealtimeNotifications) Handle(envelope event.Envelope) {
 	case event.ChatMessageCreated:
 		notifications.chatMessage(envelope)
 	}
+}
+
+func (notifications *RealtimeNotifications) tellPassenger(message domain.Message, passengerID int) {
+	if notifications.inbox != nil && passengerID > 0 {
+		ctx, cancel := context.WithTimeout(context.Background(), _inboxSaveTimeLimit)
+		defer cancel()
+		if err := notifications.inbox.SaveDelivered(ctx, domain.InboxNotification{
+			UserID: passengerID,
+			Type:   _rideNotification,
+			Title:  message.Title,
+			Body:   message.Body,
+		}); err != nil {
+			notifications.logger.WarnContext(ctx, "save passenger notification failed", "error", err)
+		}
+	}
+	notifications.notifier.Notify(message, passengerID)
 }
 
 type sessionPayload struct {

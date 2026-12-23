@@ -76,7 +76,7 @@ func (notifications *RealtimeNotifications) offerUpdate(envelope event.Envelope)
 			},
 		}, passengerID)
 	case payload.Session != nil && payload.Session.Status == "declined":
-		notifications.notifier.Notify(domain.Message{
+		notifications.tellPassenger(domain.Message{
 			Title:   "Driver unavailable",
 			Body:    "Try booking another driver.",
 			Channel: domain.ChannelRides,
@@ -91,25 +91,36 @@ func (notifications *RealtimeNotifications) offerUpdate(envelope event.Envelope)
 }
 
 func (notifications *RealtimeNotifications) DriverNearby(passengerID int) {
-	notifications.driverSearchResult(passengerID, "Driver found", "Tap to book your ride.", "driver_found", _offerTTL)
+	if notifications.canTell(passengerID) {
+		notifications.notifier.Notify(
+			driverSearchMessage("Driver found", "Tap to book your ride.", "driver_found", _offerTTL),
+			passengerID,
+		)
+	}
 }
 
 func (notifications *RealtimeNotifications) NoDriversNearby(passengerID int) {
-	notifications.driverSearchResult(passengerID, "No drivers nearby", "Try again in a moment.", "no_driver", _rideUpdateTTL)
+	if notifications.canTell(passengerID) {
+		notifications.tellPassenger(
+			driverSearchMessage("No drivers nearby", "Try again in a moment.", "no_driver", _rideUpdateTTL),
+			passengerID,
+		)
+	}
 }
 
-func (notifications *RealtimeNotifications) driverSearchResult(passengerID int, title, body, messageType string, ttl time.Duration) {
-	if notifications == nil || notifications.notifier == nil || passengerID <= 0 {
-		return
-	}
-	notifications.notifier.Notify(domain.Message{
+func (notifications *RealtimeNotifications) canTell(passengerID int) bool {
+	return notifications != nil && notifications.notifier != nil && passengerID > 0
+}
+
+func driverSearchMessage(title, body, messageType string, ttl time.Duration) domain.Message {
+	return domain.Message{
 		Title:   title,
 		Body:    body,
 		Channel: domain.ChannelRides,
 		Tag:     "driver-search",
 		TTL:     ttl,
 		Data:    map[string]string{"type": messageType},
-	}, passengerID)
+	}
 }
 
 func (notifications *RealtimeNotifications) rideMatched(envelope event.Envelope) {
@@ -122,7 +133,7 @@ func (notifications *RealtimeNotifications) rideMatched(envelope event.Envelope)
 	if vehicle == "" {
 		vehicle = "Tap to follow your trip."
 	}
-	notifications.notifier.Notify(rideMessage(ride, "Your driver is on the way", vehicle, _rideUpdateTTL), ride.PassengerID)
+	notifications.tellPassenger(rideMessage(ride, "Your driver is on the way", vehicle, _rideUpdateTTL), ride.PassengerID)
 	if len(payload.Offer) == 0 || ride.DriverID == nil {
 		return
 	}
@@ -141,13 +152,13 @@ func (notifications *RealtimeNotifications) rideStatus(envelope event.Envelope) 
 	ride := payload.Ride
 	switch ride.Status {
 	case "arrived":
-		notifications.notifier.Notify(rideMessage(ride, "Driver arrived", "Your driver is waiting at the pickup.", _rideUpdateTTL), ride.PassengerID)
+		notifications.tellPassenger(rideMessage(ride, "Driver arrived", "Your driver is waiting at the pickup.", _rideUpdateTTL), ride.PassengerID)
 	case "completed":
 		body := "Thanks for riding."
 		if ride.FareAmount > 0 {
 			body = "Fare " + formatPeso(ride.FareAmount) + ". Thanks for riding."
 		}
-		notifications.notifier.Notify(rideMessage(ride, "Trip completed", body, _rideResultTTL), ride.PassengerID)
+		notifications.tellPassenger(rideMessage(ride, "Trip completed", body, _rideResultTTL), ride.PassengerID)
 	case "cancelled":
 		notifications.rideCancelled(ride)
 	}
@@ -170,7 +181,7 @@ func (notifications *RealtimeNotifications) rideCancelled(ride *ridePayload) {
 				body = "You were not at the pickup."
 			}
 		}
-		notifications.notifier.Notify(rideMessage(ride, "Trip cancelled", body, _rideResultTTL), ride.PassengerID)
+		notifications.tellPassenger(rideMessage(ride, "Trip cancelled", body, _rideResultTTL), ride.PassengerID)
 	}
 	if driverID > 0 && cancelledBy != driverID {
 		body := "This trip was cancelled."

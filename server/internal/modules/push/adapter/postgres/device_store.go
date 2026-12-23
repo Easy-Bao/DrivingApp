@@ -153,6 +153,25 @@ func (store *Store) ClaimUnpushedNotifications(ctx context.Context, limit int) (
 	return notifications, nil
 }
 
+func (store *Store) SaveDelivered(ctx context.Context, notification domain.InboxNotification) error {
+	if err := store.validate(); err != nil {
+		return err
+	}
+	userID, err := pgutil.ToPositiveInt32(notification.UserID, "user id")
+	if err != nil {
+		return err
+	}
+	if err := store.queries.CreateDeliveredNotification(ctx, databasepostgres.CreateDeliveredNotificationParams{
+		UserID: userID,
+		Type:   notification.Type,
+		Title:  notification.Title,
+		Body:   notification.Body,
+	}); err != nil {
+		return fmt.Errorf("save delivered notification: %w", err)
+	}
+	return nil
+}
+
 func (store *Store) PoolDriverIDs(ctx context.Context, query domain.PoolQuery) ([]int, error) {
 	if err := store.validate(); err != nil {
 		return nil, err

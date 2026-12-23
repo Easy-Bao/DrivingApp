@@ -77,3 +77,9 @@ WHERE account.account_status = 'active'
   )
 ORDER BY profile.online_last_seen_at DESC
 LIMIT sqlc.arg('limit')::int;
+
+-- name: CreateDeliveredNotification :exec
+INSERT INTO notifications (user_id, type, title, body, pushed_at)
+VALUES (
+    sqlc.arg('user_id'), sqlc.arg('type'), sqlc.arg('title'), sqlc.arg('body'), CURRENT_TIMESTAMP
+);

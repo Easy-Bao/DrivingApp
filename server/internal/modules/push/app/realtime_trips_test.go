@@ -1,6 +1,7 @@
 package app
 
 import (
+	"errors"
 	"strings"
 	"testing"
 
@@ -227,5 +228,71 @@ func TestCancellationNotifiesTheOtherSide(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestPassengerTripUpdatesAreKeptInTheInbox(t *testing.T) {
+	notifications, notifier, _ := newRealtimeTest()
+	inbox := &inboxStub{err: errors.New("database is down")}
+	notifications.inbox = inbox
+	status := func(next, previous string, cancelledBy int) {
+		t.Helper()
+		ride := baseRide(next)
+		if cancelledBy > 0 {
+			ride["cancelled_by"] = cancelledBy
+		}
+		notifications.Handle(mustEnvelope(t, event.RideStatusChanged, rideScope(), map[string]any{
+			"ride": ride, "previous_status": previous,
+		}))
+	}
+	notifications.Handle(mustEnvelope(t, event.RideOfferUpdated, event.Scope{PassengerID: "3"}, map[string]any{
+		"session": map[string]any{"id": 41, "status": "declined"},
+	}))
+	notifications.NoDriversNearby(3)
+	notifications.Handle(mustEnvelope(t, event.RideMatched, rideScope(), map[string]any{
+		"ride": baseRide("accepted"), "offer": map[string]any{"id": 1},
+	}))
+	status("arrived", "accepted", 0)
+	status("completed", "in_transit", 0)
+	status("cancelled", "accepted", 12)
+
+	want := []string{
+		"Driver unavailable", "No drivers nearby", "Your driver is on the way",
+		"Driver arrived", "Trip completed", "Trip cancelled",
+	}
+	if len(inbox.saved) != len(want) {
+		t.Fatalf("saved = %+v", inbox.saved)
+	}
+	pushed := 0
+	for _, item := range notifier.sent {
+		if item.userIDs[0] == 3 {
+			pushed++
+		}
+	}
+	if pushed != len(want) {
+		t.Fatalf("pushed %d updates to the passenger although saving fails, want %d", pushed, len(want))
+	}
+	for index, saved := range inbox.saved {
+		if saved.UserID != 3 || saved.Type != "ride" || saved.Title != want[index] || saved.Body == "" {
+			t.Fatalf("saved[%d] = %+v, want %q for passenger 3", index, saved, want[index])
+		}
+	}
+}
+
+func TestShortLivedAndDriverNoticesStayOutOfTheInbox(t *testing.T) {
+	notifications, notifier, _ := newRealtimeTest()
+	inbox := &inboxStub{}
+	notifications.inbox = inbox
+	notifications.DriverNearby(3)
+	notifications.Handle(mustEnvelope(t, event.RideOfferUpdated, event.Scope{PassengerID: "3"}, map[string]any{
+		"offer": map[string]any{"id": 1, "session_id": 41, "proposed_fare": 14000, "status": "pending"},
+	}))
+	ride := baseRide("cancelled")
+	ride["cancelled_by"] = 3
+	notifications.Handle(mustEnvelope(t, event.RideStatusChanged, rideScope(), map[string]any{
+		"ride": ride, "previous_status": "accepted",
+	}))
+	if len(notifier.sent) != 3 || len(inbox.saved) != 0 {
+		t.Fatalf("sent = %d, saved = %+v", len(notifier.sent), inbox.saved)
 	}
 }

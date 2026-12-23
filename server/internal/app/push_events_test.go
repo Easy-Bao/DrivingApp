@@ -36,7 +36,7 @@ func TestPushingEventPublisherPushesEvenWhenRealtimeDeliveryFails(t *testing.T) 
 	notifier := &pushNotifierStub{}
 	publisher := newPushingEventPublisher(
 		inner,
-		pushapplication.NewRealtimeNotifications(notifier, nil, pushapplication.RealtimeConfig{}, nil),
+		pushapplication.NewRealtimeNotifications(notifier, nil, nil, pushapplication.RealtimeConfig{}, nil),
 	)
 	envelope, err := event.New(event.NewID(), event.RideOfferCreated, time.Now(), event.Scope{DriverID: "12"}, map[string]any{
 		"session": map[string]any{"id": 4, "target_driver_id": 12},
