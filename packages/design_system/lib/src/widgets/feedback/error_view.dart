@@ -3,6 +3,7 @@ import 'dart:ui';
 
 import 'package:design_system/src/tokens/spacing.dart';
 import 'package:design_system/src/widgets/iconography/app_icon.dart';
+import 'package:design_system/src/widgets/iconography/illustration.dart';
 import 'package:flutter/foundation.dart';
 import 'package:foundation/foundation.dart';
 import 'package:material_ui/material_ui.dart';
@@ -210,6 +211,7 @@ class AppRetryErrorView extends StatelessWidget {
     this.title,
     this.actionLabel = 'Retry',
     this.icon,
+    this.illustration,
     this.secondaryAction,
   });
 
@@ -218,6 +220,7 @@ class AppRetryErrorView extends StatelessWidget {
   final VoidCallback onRetry;
   final String actionLabel;
   final IconData? icon;
+  final AppIllustration? illustration;
   final Widget? secondaryAction;
 
   @override
@@ -225,9 +228,11 @@ class AppRetryErrorView extends StatelessWidget {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final hasTitle = title != null && title!.trim().isNotEmpty;
+    final illustration = this.illustration;
 
     return Center(
-      child: Padding(
+      child: SingleChildScrollView(
+        primary: false,
         padding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.xl,
           vertical: AppSpacing.lg,
@@ -237,7 +242,10 @@ class AppRetryErrorView extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (icon != null) ...[
+              if (illustration != null) ...[
+                AppIllustrationPicture(illustration),
+                const SizedBox(height: AppSpacing.lg),
+              ] else if (icon != null) ...[
                 ExcludeSemantics(
                   child: AppIcon(
                     icon!,

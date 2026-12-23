@@ -18,37 +18,37 @@ class InboxEmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final IconData icon;
+    final AppIllustration illustration;
     final String title;
     final String description;
 
     if (isGuest) {
-      icon = AppIcons.inbox;
+      illustration = AppIllustration.messages;
       title = 'Stay up to date';
       description = 'Sign in or create an account to receive ride updates and account notifications.';
     } else {
       switch (filter) {
         case InboxFilter.all:
-          icon = AppIcons.inbox;
+          illustration = AppIllustration.emptyBox;
           title = 'No notifications yet';
           description = "We'll notify you about rides and account activity.";
         case InboxFilter.unread:
-          icon = AppIcons.check;
+          illustration = AppIllustration.caughtUp;
           title = 'All caught up';
           description = 'You have read all of your notifications.';
         case InboxFilter.messages:
-          icon = AppIcons.messageCircle;
+          illustration = AppIllustration.messages;
           title = 'No messages yet';
           description = 'Messages from your driver will appear here.';
         case InboxFilter.rides:
-          icon = AppIcons.receipt;
+          illustration = AppIllustration.emptyList;
           title = 'No ride updates yet';
           description = 'Ride updates and receipts will appear here.';
       }
     }
 
     return AppEmptyView(
-      icon: icon,
+      illustration: illustration,
       title: title,
       message: description,
       actionKey: const ValueKey<String>('inbox-reset-filter'),

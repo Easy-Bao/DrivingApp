@@ -54,6 +54,8 @@ class const ChatEmptyState({
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
+                const AppIllustrationPicture(AppIllustration.offline),
+                const SizedBox(height: AppSpacing.xl),
                 Text(
                   state.errorMessage!,
                   textAlign: TextAlign.center,
@@ -77,7 +79,7 @@ class const ChatEmptyState({
       );
     }
     return AppEmptyView(
-      icon: AppIcons.messageCircle,
+      illustration: AppIllustration.messages,
       title: 'No messages yet',
       message: state.isAccessDenied
           ? 'Messages from this trip will appear here.'

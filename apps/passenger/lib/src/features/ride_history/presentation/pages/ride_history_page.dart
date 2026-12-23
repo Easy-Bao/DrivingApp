@@ -109,6 +109,7 @@ class _RideHistoryPageState extends State<RideHistoryPage> {
                   subtitle: 'Your trips and receipts',
                   title: 'Your trips, in one place',
                   message: 'Sign in or create an account to view your trips and receipts.',
+                  picture: const AppRideScene(),
                   showBackButton: widget.showBackButton,
                   showSubtitle: widget.showHeaderSubtitle,
                 ),
@@ -161,9 +162,7 @@ class _RideHistoryPageState extends State<RideHistoryPage> {
                               'Unable to load activity',
                           },
                           message: message,
-                          icon: failureKind == RideHistoryFailureKind.connection
-                              ? AppIcons.wifiOff
-                              : AppIcons.alertCircle,
+                          illustration: AppIllustration.offline,
                           actionLabel: 'Retry',
                           onAction: () => unawaited(_loadRideHistory()),
                           showBackButton: widget.showBackButton,
@@ -188,6 +187,7 @@ class _RideHistoryPageState extends State<RideHistoryPage> {
                           subtitle: widget.subtitle,
                           title: 'No rides yet',
                           message: 'Your completed and cancelled rides will appear here.',
+                          illustration: AppIllustration.emptyList,
                           showBackButton: widget.showBackButton,
                           showSubtitle: widget.showHeaderSubtitle,
                         ),

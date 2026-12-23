@@ -149,7 +149,11 @@ class RideHistoryFilteredEmpty extends StatelessWidget {
         'Rides you cancel will appear here.',
       ),
     };
-    return AppEmptyView(icon: AppIcons.route, title: title, message: message);
+    return AppEmptyView(
+      illustration: AppIllustration.emptyList,
+      title: title,
+      message: message,
+    );
   }
 }
 

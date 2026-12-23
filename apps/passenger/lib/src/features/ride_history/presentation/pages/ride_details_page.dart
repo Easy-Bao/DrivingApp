@@ -629,6 +629,7 @@ class _RideDetailsPageState extends State<RideDetailsPage> {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.xxxl),
       child: AppRetryErrorView(
+        illustration: AppIllustration.offline,
         title: 'Unable to load receipt',
         message:
             state.errorMessage ?? 'Trip details are unavailable right now.',

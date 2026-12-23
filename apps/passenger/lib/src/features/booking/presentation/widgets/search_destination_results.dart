@@ -41,14 +41,12 @@ class const SearchDestinationResults({
           onRetry: onRetry ?? () {},
         );
       }
-      return Center(
-        child: Text(
-          hasQuery ? 'No places found' : 'No nearby places found',
-          style: context.textStyles.bodyMedium?.copyWith(
-            color: context.colorScheme.onSurfaceVariant,
-            fontWeight: AppFontWeight.regular,
-          ),
-        ),
+      return AppEmptyView(
+        illustration: AppIllustration.search,
+        title: hasQuery ? 'No places found' : 'No nearby places found',
+        message: hasQuery
+            ? 'Check the spelling or try another name.'
+            : 'Search for a place by name.',
       );
     }
 

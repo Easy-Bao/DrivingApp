@@ -179,6 +179,7 @@ class _TrackDriverPageLoaderState extends State<TrackDriverPageLoader> {
           ),
         ),
         body: AppRetryErrorView(
+          illustration: AppIllustration.offline,
           title: 'Unable to load trip',
           message: _errorMessage ?? 'No active trip.',
           onRetry: () {

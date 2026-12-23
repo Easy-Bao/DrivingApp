@@ -16,7 +16,8 @@ class RideHistoryMessageView extends StatelessWidget {
     this.headerTitle = 'Activity',
     this.showBackButton = false,
     this.showSubtitle = true,
-    this.icon = AppIcons.route,
+    this.illustration,
+    this.picture,
     this.actionLabel,
     this.onAction,
   });
@@ -27,7 +28,8 @@ class RideHistoryMessageView extends StatelessWidget {
   final String headerTitle;
   final bool showBackButton;
   final bool showSubtitle;
-  final IconData? icon;
+  final AppIllustration? illustration;
+  final Widget? picture;
   final String? actionLabel;
   final VoidCallback? onAction;
 
@@ -58,7 +60,8 @@ class RideHistoryMessageView extends StatelessWidget {
         SliverFillRemaining(
           hasScrollBody: false,
           child: AppEmptyView(
-            icon: icon,
+            illustration: illustration,
+            picture: picture,
             title: title,
             message: message,
             actionLabel: actionLabel,

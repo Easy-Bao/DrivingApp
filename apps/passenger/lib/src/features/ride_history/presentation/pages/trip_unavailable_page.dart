@@ -16,6 +16,8 @@ class const TripUnavailablePage({super.key}) extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
+              const AppIllustrationPicture(AppIllustration.search),
+              const SizedBox(height: AppSpacing.xl),
               Text(
                 'Trip details are unavailable.',
                 textAlign: TextAlign.center,
