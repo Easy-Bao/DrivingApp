@@ -107,11 +107,11 @@ void main() {
 
     expect(await messageFor(422, null), 'Your password is incorrect.');
     expect(
-      await messageFor(409, {'message': 'Settle your wallet balance first.'}),
+      await messageFor(409, {'code': 'wallet_not_settled'}),
       'Settle your wallet balance first.',
     );
     expect(
-      await messageFor(409, {'message': 'Finish or cancel first.'}),
+      await messageFor(409, {'code': 'account_busy'}),
       'Finish or cancel your current ride or request first.',
     );
   });

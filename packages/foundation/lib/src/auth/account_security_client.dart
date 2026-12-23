@@ -64,7 +64,9 @@ final class AccountSecurityClient {
       final status = error.response?.statusCode;
       throw AccountSecurityException(switch (status) {
         422 => 'Your password is incorrect.',
-        409 => _conflictMessage(error.response?.data),
+        409 when _codeOf(error) == 'wallet_not_settled' =>
+          'Settle your wallet balance first.',
+        409 => 'Finish or cancel your current ride or request first.',
         403 => 'Your account has been suspended.',
         429 => 'Too many attempts. Try again later.',
         null => 'Unable to connect. Try again.',
@@ -73,11 +75,8 @@ final class AccountSecurityClient {
     }
   }
 
-  static String _conflictMessage(Object? body) {
-    final message = body is Map ? body['message'] : null;
-    if (message is String && message.toLowerCase().contains('wallet')) {
-      return 'Settle your wallet balance first.';
-    }
-    return 'Finish or cancel your current ride or request first.';
+  static Object? _codeOf(DioException error) {
+    final body = error.response?.data;
+    return body is Map ? body['code'] : null;
   }
 }

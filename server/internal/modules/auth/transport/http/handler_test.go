@@ -225,17 +225,20 @@ func TestChangePasswordRouteRequiresSignIn(t *testing.T) {
 }
 
 func TestDeleteAccountErrorsKeepTheUserSignedInAndExplainTheBlock(t *testing.T) {
-	cases := map[error]int{
-		domain.ErrCurrentPasswordIncorrect: http.StatusUnprocessableEntity,
-		domain.ErrAccountBusy:              http.StatusConflict,
-		domain.ErrWalletNotSettled:         http.StatusConflict,
-		domain.ErrAccountSuspended:         http.StatusForbidden,
+	cases := map[error]struct {
+		status int
+		code   string
+	}{
+		domain.ErrCurrentPasswordIncorrect: {http.StatusUnprocessableEntity, "validation_error"},
+		domain.ErrAccountBusy:              {http.StatusConflict, "account_busy"},
+		domain.ErrWalletNotSettled:         {http.StatusConflict, "wallet_not_settled"},
+		domain.ErrAccountSuspended:         {http.StatusForbidden, "forbidden"},
 	}
 	for err, want := range cases {
 		recorder := httptest.NewRecorder()
 		writeDeleteAccountError(recorder, httptest.NewRequest(http.MethodDelete, "/", nil), err)
-		if recorder.Code != want {
-			t.Fatalf("%v status = %d, want %d", err, recorder.Code, want)
+		if recorder.Code != want.status || !strings.Contains(recorder.Body.String(), `"code":"`+want.code+`"`) {
+			t.Fatalf("%v = %d %s, want %+v", err, recorder.Code, recorder.Body.String(), want)
 		}
 	}
 }

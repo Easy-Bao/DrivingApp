@@ -46,9 +46,9 @@ func writeDeleteAccountError(writer http.ResponseWriter, request *http.Request, 
 	case errors.Is(err, domain.ErrCurrentPasswordIncorrect):
 		response.Error(writer, http.StatusUnprocessableEntity, "Your password is incorrect.")
 	case errors.Is(err, domain.ErrAccountBusy):
-		response.Error(writer, http.StatusConflict, "Finish or cancel your current ride or request first.")
+		writeDeletionBlocked(writer, "account_busy", "Finish or cancel your current ride or request first.")
 	case errors.Is(err, domain.ErrWalletNotSettled):
-		response.Error(writer, http.StatusConflict, "Settle your wallet balance first.")
+		writeDeletionBlocked(writer, "wallet_not_settled", "Settle your wallet balance first.")
 	case errors.Is(err, domain.ErrAccountSuspended):
 		response.Error(writer, http.StatusForbidden, "Your account has been suspended.")
 	case errors.Is(err, domain.ErrRefreshSessionUnavailable):
@@ -57,4 +57,8 @@ func writeDeleteAccountError(writer http.ResponseWriter, request *http.Request, 
 		slog.WarnContext(request.Context(), "account deletion failed", "error", err)
 		response.Error(writer, http.StatusInternalServerError, "Account deletion is temporarily unavailable.")
 	}
+}
+
+func writeDeletionBlocked(writer http.ResponseWriter, code, message string) {
+	response.WriteProblem(writer, response.Problem{Status: http.StatusConflict, Code: code, Detail: message})
 }
