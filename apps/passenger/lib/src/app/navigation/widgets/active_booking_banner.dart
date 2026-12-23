@@ -11,6 +11,7 @@ class const ActiveBookingBanner({
   this.isLoading = false,
   this.icon = AppIcons.clock,
   this.vehicleType,
+  this.illustration,
   this.actionLabel,
   this.onAction,
   this.onDismiss,
@@ -23,6 +24,7 @@ class const ActiveBookingBanner({
   final bool isLoading;
   final IconData icon;
   final String? vehicleType;
+  final AppIllustration? illustration;
   final String? actionLabel;
   final VoidCallback? onAction;
   final VoidCallback? onDismiss;
@@ -41,6 +43,7 @@ class const ActiveBookingBanner({
       ActiveBookingBannerTone.error => colors.error,
     };
 
+    final illustration = this.illustration;
     final (Color badgeColor, Color iconColor) = switch (tone) {
       ActiveBookingBannerTone.active || ActiveBookingBannerTone.matched => (
         colors.surfaceContainerHighest,
@@ -61,8 +64,12 @@ class const ActiveBookingBanner({
       title: title,
       subtitle: subtitle,
       icon: icon,
-      picture: AppVehiclePicture.of(vehicleType, width: 32),
-      badgeColor: badgeColor,
+      picture: illustration == null
+          ? AppVehiclePicture.of(vehicleType, width: 32)
+          : AppIllustrationPicture(illustration, height: 36),
+      badgeColor: illustration == null
+          ? badgeColor
+          : colors.surfaceContainerHighest,
       iconColor: iconColor,
       statusDotColor: indicatorColor,
       showSpinner: isLoading && !reduceMotion,

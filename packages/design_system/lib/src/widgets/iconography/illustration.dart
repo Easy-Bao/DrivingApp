@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 enum AppIllustration {
   caughtUp('caught_up'),
+  driverNotFound('driver_not_found'),
   mapRoute('map_route'),
   messages('messages'),
   notifications('notifications'),
@@ -22,8 +23,9 @@ enum AppIllustration {
 class const AppIllustrationPicture(
   this.illustration, {
   super.key,
-  this.height = 96,
+  this.height = _defaultHeight,
 }) extends StatelessWidget {
+  static const _defaultHeight = 96.0;
   static const _compactScreenHeight = 700.0;
   static const _compactScale = 0.72;
 
@@ -33,8 +35,9 @@ class const AppIllustrationPicture(
   @override
   Widget build(BuildContext context) {
     final isCompact =
-        MediaQuery.sizeOf(context).height < _compactScreenHeight ||
-        MediaQuery.textScalerOf(context).scale(1) > 1.5;
+        height >= _defaultHeight &&
+        (MediaQuery.sizeOf(context).height < _compactScreenHeight ||
+            MediaQuery.textScalerOf(context).scale(1) > 1.5);
     return AppEntranceTransition(
       alignment: Alignment.bottomCenter,
       child: SvgPicture.asset(

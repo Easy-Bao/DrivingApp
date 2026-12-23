@@ -33,6 +33,12 @@ void main() {
     );
 
     expect(find.text('No drivers nearby'), findsOneWidget);
+    expect(
+      tester
+          .widget<AppIllustrationPicture>(find.byType(AppIllustrationPicture))
+          .illustration,
+      AppIllustration.driverNotFound,
+    );
     expect(find.text('Try again in a moment.'), findsOneWidget);
     expect(find.text('Total · Cash'), findsOneWidget);
     expect(find.text('Request a ride anyway'), findsNothing);

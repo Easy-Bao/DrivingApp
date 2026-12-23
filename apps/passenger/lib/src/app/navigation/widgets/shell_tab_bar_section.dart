@@ -348,33 +348,34 @@ class ShellTabBarSection extends StatelessWidget {
         final destination = retrySearch?.trip.destination.name;
         final String title;
         final String subtitle;
-        final IconData icon;
+        final AppIllustration? illustration;
         final ActiveBookingBannerTone tone;
         if (state.isNoDriverFound) {
           title = 'No driver found';
           subtitle = destination == null
               ? 'No drivers available nearby. Try again.'
               : 'No drivers available for $destination.';
-          icon = AppIcons.searchOff;
+          illustration = AppIllustration.driverNotFound;
           tone = ActiveBookingBannerTone.error;
         } else if (state.isRequestExpired) {
           title = 'No driver accepted';
           subtitle = destination == null
               ? 'No driver accepted your request in time.'
               : 'No driver responded for $destination.';
-          icon = AppIcons.timer;
+          illustration = null;
           tone = ActiveBookingBannerTone.warning;
         } else {
           title = 'Driver declined';
           subtitle = state.message;
-          icon = AppIcons.alertCircle;
+          illustration = null;
           tone = ActiveBookingBannerTone.warning;
         }
         return ActiveBookingBanner(
           title: title,
           subtitle: subtitle,
           tone: tone,
-          icon: icon,
+          icon: state.isRequestExpired ? AppIcons.timer : AppIcons.alertCircle,
+          illustration: illustration,
           announceLiveRegion: true,
           actionLabel: retrySearch != null ? 'Retry' : null,
           onAction: retrySearch == null
