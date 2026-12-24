@@ -168,6 +168,7 @@ func (service *BookingService) EstimateFare(
 	originLatitude, originLongitude, destinationLatitude, destinationLongitude *float64,
 	distanceKm, durationMinutes float64,
 	discount domain.FareDiscount,
+	passengerCount int,
 ) (RouteMetrics, int64, error) {
 	if service.calculateFare == nil {
 		return RouteMetrics{}, 0, errUnavailable
@@ -202,6 +203,7 @@ func (service *BookingService) EstimateFare(
 			PickupLatitude:  originLatitude,
 			PickupLongitude: originLongitude,
 			Discount:        discount,
+			PassengerCount:  passengerCount,
 		})
 		if fare <= 0 {
 			return RouteMetrics{}, 0, domain.ErrInvalidTrip
@@ -225,6 +227,7 @@ func (service *BookingService) EstimateFare(
 		PickupLatitude:  originLatitude,
 		PickupLongitude: originLongitude,
 		Discount:        discount,
+		PassengerCount:  passengerCount,
 	})
 	if fare <= 0 {
 		return RouteMetrics{}, 0, domain.ErrInvalidTrip

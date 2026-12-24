@@ -340,6 +340,7 @@ func buildApplicationModules(dependencies httpRouterDependencies) applicationMod
 				distanceKm,
 				durationMinutes,
 				ridedomain.FareDiscountNone,
+				1,
 			)
 			if err != nil {
 				return dispatchapplication.RouteMetrics{}, err
@@ -356,6 +357,7 @@ func buildApplicationModules(dependencies httpRouterDependencies) applicationMod
 				PickupLatitude:  &query.PickupLatitude,
 				PickupLongitude: &query.PickupLongitude,
 				Discount:        query.Discount,
+				PassengerCount:  query.PassengerCount,
 			})
 		},
 		EventPublisher: dispatchEventPublisher,

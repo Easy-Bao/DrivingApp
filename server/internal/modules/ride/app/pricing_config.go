@@ -48,6 +48,7 @@ type FareQuery struct {
 	PickupLatitude  *float64
 	PickupLongitude *float64
 	Discount        domain.FareDiscount
+	PassengerCount  int
 }
 
 type FareBreakdown struct {
@@ -125,10 +126,12 @@ func (config PricingConfig) FareBreakdown(query FareQuery) (FareBreakdown, bool)
 
 	extraKilometers := query.DistanceKm - config.BaseDistanceKm
 	billableKilometers := max(0, math.Ceil(extraKilometers-_billableDistanceToleranceKm))
-	distanceAmount := billableKilometers * float64(config.PerKilometerAmount)
-	timeAmount := math.Round(query.DurationMinutes * float64(config.PerMinuteAmount))
+	people := float64(domain.PassengerCountOrOne(query.PassengerCount))
+	baseAmount := float64(config.BaseFareAmount) * people
+	distanceAmount := billableKilometers * float64(config.PerKilometerAmount) * people
+	timeAmount := math.Round(query.DurationMinutes*float64(config.PerMinuteAmount)) * people
 
-	breakdown := FareBreakdown{BaseAmount: config.BaseFareAmount}
+	var breakdown FareBreakdown
 	if config.AirportSurchargeAmount > 0 && query.PickupLatitude != nil && query.PickupLongitude != nil &&
 		config.AirportPickupZone.Contains(*query.PickupLatitude, *query.PickupLongitude) {
 		breakdown.AirportSurchargeAmount = config.AirportSurchargeAmount
@@ -137,11 +140,12 @@ func (config PricingConfig) FareBreakdown(query FareQuery) (FareBreakdown, bool)
 		breakdown.DiscountAmount = config.FareDiscountAmount
 	}
 
-	total := float64(breakdown.BaseAmount) + distanceAmount + timeAmount +
+	total := baseAmount + distanceAmount + timeAmount +
 		float64(breakdown.AirportSurchargeAmount) - float64(breakdown.DiscountAmount)
 	if math.IsNaN(total) || math.IsInf(total, 0) || total >= float64(math.MaxInt64) || total <= 0 {
 		return FareBreakdown{}, false
 	}
+	breakdown.BaseAmount = int64(baseAmount)
 	breakdown.DistanceAmount = int64(distanceAmount)
 	breakdown.TimeAmount = int64(timeAmount)
 	breakdown.TotalAmount = int64(total)

@@ -243,13 +243,15 @@ func TestCreateSessionPricesPickupAndDeclaredDiscount(t *testing.T) {
 		DropoffLatitude:  7.8257,
 		DropoffLongitude: 123.4370,
 		FareDiscount:     ridedomain.FareDiscountStudent,
+		PassengerCount:   3,
 	})
 	if err != nil {
 		t.Fatalf("CreateSession() error = %v", err)
 	}
 	if priced.PickupLatitude != 7.8256 || priced.PickupLongitude != 123.4596 ||
-		priced.Discount != ridedomain.FareDiscountStudent || priced.DistanceKm != 5.3 {
-		t.Fatalf("fare query = %+v, want pickup, authoritative distance, and student discount", priced)
+		priced.Discount != ridedomain.FareDiscountStudent || priced.DistanceKm != 5.3 ||
+		priced.PassengerCount != 3 {
+		t.Fatalf("fare query = %+v, want pickup, authoritative distance, student discount, and three people", priced)
 	}
 	if created.OfferedFareAmount != 3500 || created.FareDiscount != ridedomain.FareDiscountStudent {
 		t.Fatalf("created session = %+v, want discounted fare and declared category", created)

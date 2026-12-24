@@ -154,6 +154,7 @@ func (service *Service) Fare(
 	distanceKm float64,
 	durationMinutes float64,
 	discount domain.FareDiscount,
+	passengerCount int,
 ) (RouteMetrics, int64, error) {
 	return service.bookingService.EstimateFare(
 		ctx,
@@ -164,6 +165,7 @@ func (service *Service) Fare(
 		distanceKm,
 		durationMinutes,
 		discount,
+		passengerCount,
 	)
 }
 

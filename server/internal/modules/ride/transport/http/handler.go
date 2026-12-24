@@ -156,6 +156,11 @@ func (handler *Handler) Estimate(w http.ResponseWriter, r *http.Request) {
 		response.Error(w, rideErrorStatus(err), safeRideError(err))
 		return
 	}
+	passengerCount, err := domain.ParsePassengerCount(input.PassengerCount)
+	if err != nil {
+		response.Error(w, rideErrorStatus(err), safeRideError(err))
+		return
+	}
 	metrics, total, err := handler.service.Fare(
 		r.Context(),
 		input.OriginLatitude,
@@ -165,6 +170,7 @@ func (handler *Handler) Estimate(w http.ResponseWriter, r *http.Request) {
 		input.DistanceKm,
 		input.DurationMinutes,
 		discount,
+		passengerCount,
 	)
 	if err != nil {
 		response.Error(w, rideErrorStatus(err), safeRideError(err))
@@ -176,6 +182,7 @@ func (handler *Handler) Estimate(w http.ResponseWriter, r *http.Request) {
 		PickupLatitude:  input.OriginLatitude,
 		PickupLongitude: input.OriginLongitude,
 		Discount:        discount,
+		PassengerCount:  passengerCount,
 	})
 	if !ok || breakdown.TotalAmount != total {
 		breakdown = application.FareBreakdown{BaseAmount: total, TotalAmount: total}
@@ -187,6 +194,7 @@ func (handler *Handler) Estimate(w http.ResponseWriter, r *http.Request) {
 		"surge_charge":      float64(0),
 		"airport_surcharge": pesos(breakdown.AirportSurchargeAmount),
 		"fare_discount":     pesos(breakdown.DiscountAmount),
+		"passenger_count":   passengerCount,
 		"distance_km":       metrics.DistanceKm,
 		"fare_amount":       total,
 		"total_fare":        pesos(total),
@@ -234,6 +242,11 @@ func (handler *Handler) CalculateFinal(w http.ResponseWriter, r *http.Request) {
 		response.Error(w, rideErrorStatus(err), safeRideError(err))
 		return
 	}
+	passengerCount, err := domain.ParsePassengerCount(input.PassengerCount)
+	if err != nil {
+		response.Error(w, rideErrorStatus(err), safeRideError(err))
+		return
+	}
 	metrics, fare, err := handler.service.Fare(
 		r.Context(),
 		input.OriginLatitude,
@@ -243,6 +256,7 @@ func (handler *Handler) CalculateFinal(w http.ResponseWriter, r *http.Request) {
 		input.DistanceKm,
 		input.DurationMinutes,
 		discount,
+		passengerCount,
 	)
 	if err != nil {
 		response.Error(w, rideErrorStatus(err), safeRideError(err))
@@ -314,6 +328,7 @@ func rideErrorStatus(err error) int {
 		return http.StatusNotFound
 	case errors.Is(err, domain.ErrInvalidTrip),
 		errors.Is(err, domain.ErrInvalidFareDiscount),
+		errors.Is(err, domain.ErrInvalidPassengerCount),
 		errors.Is(err, domain.ErrInvalidSettlement),
 		errors.Is(err, domain.ErrInvalidCancellation),
 		errors.Is(err, domain.ErrInvalidEmergencyStop),
@@ -368,6 +383,8 @@ func safeRideError(err error) string {
 		return "The route details are invalid."
 	case errors.Is(err, domain.ErrInvalidFareDiscount):
 		return "Choose a valid fare discount."
+	case errors.Is(err, domain.ErrInvalidPassengerCount):
+		return "Choose 1 to 5 passengers."
 	case errors.Is(err, domain.ErrInvalidSettlement):
 		return "The cash amount or payment outcome is invalid."
 	case errors.Is(err, domain.ErrRouteUnavailable):

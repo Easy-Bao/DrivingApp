@@ -93,6 +93,7 @@ func TestServiceEstimateFareValidatesRouteInputs(t *testing.T) {
 		0,
 		0,
 		domain.FareDiscountNone,
+		1,
 	)
 	if !errors.Is(err, domain.ErrInvalidTrip) {
 		t.Fatalf("missing route coordinate error = %v, want invalid trip", err)
@@ -106,6 +107,7 @@ func TestServiceEstimateFareValidatesRouteInputs(t *testing.T) {
 		0,
 		0,
 		domain.FareDiscountNone,
+		1,
 	)
 	if err != nil {
 		t.Fatalf("EstimateFare returned error: %v", err)
@@ -123,6 +125,7 @@ func TestServiceEstimateFareValidatesRouteInputs(t *testing.T) {
 		0,
 		0,
 		domain.FareDiscountNone,
+		1,
 	)
 	if !errors.Is(err, domain.ErrInvalidTrip) {
 		t.Fatalf("identical coordinates error = %v, want invalid trip", err)
@@ -158,6 +161,7 @@ func TestServiceEstimateFareCachesAuthoritativeTrafficMetrics(t *testing.T) {
 			0,
 			0,
 			domain.FareDiscountNone,
+			1,
 		)
 		if err != nil {
 			t.Fatalf("EstimateFare returned error: %v", err)
@@ -284,6 +288,7 @@ func TestServiceFareRouteSingleflightLeaderCancellation(t *testing.T) {
 			0,
 			0,
 			domain.FareDiscountNone,
+			1,
 		)
 		leaderDone <- err
 	}()
@@ -305,6 +310,7 @@ func TestServiceFareRouteSingleflightLeaderCancellation(t *testing.T) {
 			0,
 			0,
 			domain.FareDiscountNone,
+			1,
 		)
 		followerDone <- struct {
 			metrics booking.RouteMetrics
@@ -369,6 +375,7 @@ func TestServiceFareRouteSingleflightPanicSafety(t *testing.T) {
 			0,
 			0,
 			domain.FareDiscountNone,
+			1,
 		)
 		followerDone <- err
 	}()
@@ -386,6 +393,7 @@ func TestServiceFareRouteSingleflightPanicSafety(t *testing.T) {
 			0,
 			0,
 			domain.FareDiscountNone,
+			1,
 		)
 	}()
 
@@ -408,6 +416,7 @@ func TestServiceFareRouteSingleflightPanicSafety(t *testing.T) {
 		0,
 		0,
 		domain.FareDiscountNone,
+		1,
 	)
 	if err != nil {
 		t.Fatalf("retry after panic failed: %v", err)

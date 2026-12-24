@@ -87,6 +87,36 @@ func TestPricingConfigAddsAirportSurchargeOnlyForAirportPickups(t *testing.T) {
 	}
 }
 
+func TestPricingConfigChargesEachPersonAndAddsAdjustmentsOnce(t *testing.T) {
+	config := matrixPricingConfig()
+	config.PerMinuteAmount = 10
+	airportLatitude, airportLongitude := 7.8256, 123.4596
+	query := FareQuery{
+		DistanceKm:      5.3,
+		DurationMinutes: 12,
+		PickupLatitude:  &airportLatitude,
+		PickupLongitude: &airportLongitude,
+		Discount:        domain.FareDiscountStudent,
+	}
+	config.AirportSurchargeAmount = 500
+
+	for _, test := range []struct{ people, base, distance, time, total int64 }{
+		{0, 2000, 1500, 120, 3720},
+		{1, 2000, 1500, 120, 3720},
+		{3, 6000, 4500, 360, 10960},
+		{5, 10000, 7500, 600, 18200},
+	} {
+		query.PassengerCount = int(test.people)
+		want := FareBreakdown{
+			BaseAmount: test.base, DistanceAmount: test.distance, TimeAmount: test.time,
+			AirportSurchargeAmount: 500, DiscountAmount: 400, TotalAmount: test.total,
+		}
+		if got, ok := config.FareBreakdown(query); !ok || got != want {
+			t.Errorf("fare for %d people = %+v, %t, want %+v", test.people, got, ok, want)
+		}
+	}
+}
+
 func TestPricingConfigAppliesDeclaredDiscountAfterSurcharge(t *testing.T) {
 	config := matrixPricingConfig()
 	airportLatitude, airportLongitude := 7.8256, 123.4596

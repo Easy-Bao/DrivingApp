@@ -28,6 +28,7 @@ type FareQuery struct {
 	PickupLatitude  float64
 	PickupLongitude float64
 	Discount        ridedomain.FareDiscount
+	PassengerCount  int
 }
 
 type FareCalculator func(FareQuery) int64
@@ -130,6 +131,7 @@ func (service *Service) CreateSession(ctx context.Context, session dispatchdomai
 		PickupLatitude:  session.PickupLatitude,
 		PickupLongitude: session.PickupLongitude,
 		Discount:        session.FareDiscount,
+		PassengerCount:  session.PassengerCount,
 	})
 	if minimumFare <= 0 {
 		return dispatchdomain.BidSession{}, ridedomain.ErrInvalidTrip
