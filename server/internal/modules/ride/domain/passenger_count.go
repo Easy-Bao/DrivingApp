@@ -2,7 +2,10 @@ package domain
 
 import "errors"
 
-const MaxPassengersPerBooking = 5
+const (
+	SeatsPerDriver          = 5
+	MaxPassengersPerBooking = SeatsPerDriver
+)
 
 var ErrInvalidPassengerCount = errors.New("passenger count must be between one and five")
 
@@ -18,4 +21,8 @@ func ParsePassengerCount(value *int) (int, error) {
 
 func PassengerCountOrOne(value int) int {
 	return max(value, 1)
+}
+
+func FreeSeats(seatsTaken int64) int32 {
+	return int32(min(max(SeatsPerDriver-seatsTaken, 0), SeatsPerDriver))
 }

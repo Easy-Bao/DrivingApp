@@ -131,18 +131,18 @@ WHERE account.account_status = 'active'
         AND credit.balance >= $4::bigint
   )
   AND (
-      SELECT COUNT(*)
+      SELECT COALESCE(SUM(active.passenger_count), 0)
       FROM rides AS active
       WHERE active.driver_id = profile.user_id
         AND active.status IN ('assigned', 'accepted', 'arrived', 'in_transit')
-  ) < $5::bigint
+  ) + $5::bigint <= $6::bigint
   AND EXISTS (
       SELECT 1
       FROM push_devices AS device
       WHERE device.user_id = profile.user_id
   )
 ORDER BY profile.online_last_seen_at DESC
-LIMIT $6::int
+LIMIT $7::int
 `
 
 type ListPushPoolDriverIDsParams struct {
@@ -150,7 +150,8 @@ type ListPushPoolDriverIDsParams struct {
 	OnlineCutoff               pgtype.Timestamptz `db:"online_cutoff"`
 	ExcludeDriverID            int32              `db:"exclude_driver_id"`
 	MinCreditBalance           int64              `db:"min_credit_balance"`
-	MaxActiveRides             int64              `db:"max_active_rides"`
+	PassengerCount             int64              `db:"passenger_count"`
+	SeatLimit                  int64              `db:"seat_limit"`
 	Limit                      int32              `db:"limit"`
 }
 
@@ -160,7 +161,8 @@ func (q *Queries) ListPushPoolDriverIDs(ctx context.Context, arg ListPushPoolDri
 		arg.OnlineCutoff,
 		arg.ExcludeDriverID,
 		arg.MinCreditBalance,
-		arg.MaxActiveRides,
+		arg.PassengerCount,
+		arg.SeatLimit,
 		arg.Limit,
 	)
 	if err != nil {

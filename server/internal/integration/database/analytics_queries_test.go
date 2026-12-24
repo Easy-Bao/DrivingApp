@@ -41,7 +41,8 @@ CREATE TABLE rides (
     status text NOT NULL,
     completed_at timestamptz,
     created_at timestamptz NOT NULL,
-    cancellation_responsibility text NOT NULL DEFAULT ''
+    cancellation_responsibility text NOT NULL DEFAULT '',
+    passenger_count integer NOT NULL DEFAULT 1
 );
 CREATE TABLE ride_settlements (
     ride_id integer PRIMARY KEY,
@@ -84,13 +85,13 @@ INSERT INTO driver_profiles (
 		t.Fatalf("seed analytics driver profiles: %v", err)
 	}
 	if _, err := connection.Exec(ctx, `
-INSERT INTO rides (id, driver_id, status, completed_at, created_at, cancellation_responsibility) VALUES
-    (1, 11, 'completed', $1, $1, ''),
-    (2, 11, 'cancelled', NULL, $2, 'driver_fault'),
-    (3, 11, 'accepted', NULL, $2, ''),
-    (4, 12, 'in_transit', NULL, $2, ''),
-    (5, 12, 'requested', NULL, $2, ''),
-    (6, 13, 'arrived', NULL, $2, '');`, dayStart.Add(time.Hour), dayStart); err != nil {
+INSERT INTO rides (id, driver_id, status, completed_at, created_at, cancellation_responsibility, passenger_count) VALUES
+    (1, 11, 'completed', $1, $1, '', 5),
+    (2, 11, 'cancelled', NULL, $2, 'driver_fault', 5),
+    (3, 11, 'accepted', NULL, $2, '', 3),
+    (4, 12, 'in_transit', NULL, $2, '', 1),
+    (5, 12, 'requested', NULL, $2, '', 2),
+    (6, 13, 'arrived', NULL, $2, '', 1);`, dayStart.Add(time.Hour), dayStart); err != nil {
 		t.Fatalf("seed analytics rides: %v", err)
 	}
 	if _, err := connection.Exec(ctx, "INSERT INTO ride_settlements (ride_id, driver_payout_amount) VALUES (1, 700)"); err != nil {
@@ -170,7 +171,7 @@ INSERT INTO driver_credit_accounts (driver_id, balance) VALUES
 		DriverIds:        []int32{11, 12, 13},
 		Limit:            3,
 		MinCreditBalance: creditdomain.BookingFee,
-		MaxActiveRides:   ridedomain.MaxActiveRidesPerDriver,
+		SeatLimit:        ridedomain.SeatsPerDriver,
 	})
 	if err != nil {
 		t.Fatalf("list online drivers: %v", err)
@@ -178,11 +179,11 @@ INSERT INTO driver_credit_accounts (driver_id, balance) VALUES
 	if len(onlineDrivers) != 2 {
 		t.Fatalf("online driver count = %d, want 2 because driver 13 lacks credits", len(onlineDrivers))
 	}
-	if onlineDrivers[0].ID != 1 || onlineDrivers[0].UserID != 11 || onlineDrivers[0].Rating != 4.5 || onlineDrivers[0].OnboardPassengerCount != 1 {
-		t.Fatalf("first online driver = %+v, want profile 1 with stored rating 4.5 and 1 onboard ride", onlineDrivers[0])
+	if onlineDrivers[0].ID != 1 || onlineDrivers[0].UserID != 11 || onlineDrivers[0].Rating != 4.5 || onlineDrivers[0].OnboardPassengerCount != 3 {
+		t.Fatalf("first online driver = %+v, want profile 1 with stored rating 4.5 and 3 people on board", onlineDrivers[0])
 	}
 	if onlineDrivers[1].ID != 2 || onlineDrivers[1].UserID != 12 || onlineDrivers[1].Rating != 3.25 || onlineDrivers[1].OnboardPassengerCount != 1 {
-		t.Fatalf("second online driver = %+v, want profile 2 with stored rating 3.25 and 1 onboard ride", onlineDrivers[1])
+		t.Fatalf("second online driver = %+v, want profile 2 with stored rating 3.25 and 1 person on board", onlineDrivers[1])
 	}
 
 	publicSummaries, err := queries.ListPublicDriverSummaries(ctx, databasepostgres.ListPublicDriverSummariesParams{

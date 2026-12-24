@@ -65,11 +65,11 @@ WHERE account.account_status = 'active'
         AND credit.balance >= sqlc.arg('min_credit_balance')::bigint
   )
   AND (
-      SELECT COUNT(*)
+      SELECT COALESCE(SUM(active.passenger_count), 0)
       FROM rides AS active
       WHERE active.driver_id = profile.user_id
         AND active.status IN ('assigned', 'accepted', 'arrived', 'in_transit')
-  ) < sqlc.arg('max_active_rides')::bigint
+  ) + sqlc.arg('passenger_count')::bigint <= sqlc.arg('seat_limit')::bigint
   AND EXISTS (
       SELECT 1
       FROM push_devices AS device

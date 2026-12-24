@@ -64,16 +64,6 @@ func (repository *RideRepository) AcceptRide(ctx context.Context, rideID, driver
 			domain.ErrDriverUnavailable,
 		)
 	}
-	activeRides, err := transactionQueries.CountActiveRidesForAcceptance(
-		ctx,
-		pgtype.Int4{Int32: profile.UserID, Valid: true},
-	)
-	if err != nil {
-		return domain.Ride{}, fmt.Errorf("count active driver rides: %w", err)
-	}
-	if activeRides >= domain.MaxActiveRidesPerDriver {
-		return domain.Ride{}, domain.ErrDriverCapacityReached
-	}
 	trip, err := transactionQueries.LockRequestedRideForAcceptance(ctx, dbRideID)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -86,6 +76,17 @@ func (repository *RideRepository) AcceptRide(ctx context.Context, rideID, driver
 			return domain.Ride{}, domain.ErrInvalidStatusTransition
 		}
 		return domain.Ride{}, fmt.Errorf("find requested ride: %w", err)
+	}
+	seatsTaken, err := transactionQueries.CountDriverSeatsTaken(
+		ctx,
+		pgtype.Int4{Int32: profile.UserID, Valid: true},
+	)
+	if err != nil {
+		return domain.Ride{}, fmt.Errorf("count driver seats taken: %w", err)
+	}
+	freeSeats := domain.FreeSeats(seatsTaken)
+	if trip.PassengerCount > freeSeats {
+		return domain.Ride{}, domain.ErrDriverCapacityReached
 	}
 	settlement, err := domain.NewSettlementSnapshot(
 		trip.FareAmount,
@@ -122,13 +123,14 @@ func (repository *RideRepository) AcceptRide(ctx context.Context, rideID, driver
 	if err != nil {
 		return domain.Ride{}, fmt.Errorf("create ride settlement: %w", err)
 	}
-	if activeRides+1 >= domain.MaxActiveRidesPerDriver {
-		if _, err := transactionQueries.RejectDriverPendingBidOffers(
-			ctx,
-			databasepostgres.RejectDriverPendingBidOffersParams{DriverID: profile.UserID},
-		); err != nil {
-			return domain.Ride{}, fmt.Errorf("reject driver's outstanding offers: %w", err)
-		}
+	if _, err := transactionQueries.RejectDriverPendingBidOffers(
+		ctx,
+		databasepostgres.RejectDriverPendingBidOffersParams{
+			DriverID:  profile.UserID,
+			FreeSeats: freeSeats - trip.PassengerCount,
+		},
+	); err != nil {
+		return domain.Ride{}, fmt.Errorf("reject driver's outstanding offers: %w", err)
 	}
 	if err := transaction.Commit(ctx); err != nil {
 		return domain.Ride{}, fmt.Errorf("commit ride acceptance transaction: %w", err)

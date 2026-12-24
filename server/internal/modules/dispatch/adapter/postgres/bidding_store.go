@@ -107,12 +107,12 @@ func (repository *Store) CreateSession(
 				dispatchdomain.ErrDriverUnavailable,
 			)
 		}
-		activeRides, err := transactionQueries.CountActiveRidesForDriver(ctx, targetDriverID)
+		seatsTaken, err := transactionQueries.CountDriverSeatsTaken(ctx, targetDriverID)
 		if err != nil {
-			return dispatchdomain.BidSession{}, fmt.Errorf("count active rides of chosen driver: %w", err)
+			return dispatchdomain.BidSession{}, fmt.Errorf("count seats taken with chosen driver: %w", err)
 		}
-		if activeRides >= domain.MaxActiveRidesPerDriver {
-			return dispatchdomain.BidSession{}, dispatchdomain.ErrDriverUnavailable
+		if passengerCount > domain.FreeSeats(seatsTaken) {
+			return dispatchdomain.BidSession{}, domain.ErrDriverCapacityReached
 		}
 	}
 
@@ -279,16 +279,17 @@ func (repository *Store) loadActiveSessionRows(
 	}
 
 	activeRideCountStartedAt := timings.start()
-	activeRides, countErr := repository.queries.CountActiveRidesForDriver(
+	seatsTaken, countErr := repository.queries.CountDriverSeatsTaken(
 		ctx,
 		pgtype.Int4{Int32: dbDriverID, Valid: true},
 	)
 	timings.activeRideCountDuration = timings.measure(activeRideCountStartedAt)
 	if countErr != nil {
-		return nil, 0, false, fmt.Errorf("count active driver rides: %w", countErr)
+		return nil, 0, false, fmt.Errorf("count driver seats taken: %w", countErr)
 	}
-	if activeRides >= domain.MaxActiveRidesPerDriver {
-		timings.outcome = "active_ride_gate"
+	freeSeats := domain.FreeSeats(seatsTaken)
+	if freeSeats == 0 {
+		timings.outcome = "no_free_seats"
 		return nil, dbDriverID, true, nil
 	}
 
@@ -298,6 +299,7 @@ func (repository *Store) loadActiveSessionRows(
 		databasepostgres.ListTargetedActiveBidSessionsParams{
 			ExpiresAt:      now,
 			TargetDriverID: pgtype.Int4{Int32: dbDriverID, Valid: true},
+			FreeSeats:      freeSeats,
 		},
 	)
 	timings.sessionListDuration = timings.measure(sessionListStartedAt)

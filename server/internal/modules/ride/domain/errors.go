@@ -2,14 +2,12 @@ package domain
 
 import "errors"
 
-const MaxActiveRidesPerDriver = 5
-
 var (
 	ErrInvalidTrip               = errors.New("invalid trip details")
 	ErrInvalidDriverStanding     = errors.New("invalid driver standing")
 	ErrRouteUnavailable          = errors.New("route calculation is unavailable")
 	ErrActiveBooking             = errors.New("passenger already has an active booking")
-	ErrDriverCapacityReached     = errors.New("driver has reached the five active booking limit")
+	ErrDriverCapacityReached     = errors.New("driver does not have enough free seats")
 	ErrUnauthorizedRide          = errors.New("you are not a participant in this ride")
 	ErrCounterpartyUnavailable   = errors.New("ride counterparty is unavailable")
 	ErrInvalidSettlement         = errors.New("invalid settlement terms")

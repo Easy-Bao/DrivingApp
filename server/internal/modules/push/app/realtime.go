@@ -37,7 +37,7 @@ type InboxWriter interface {
 
 type RealtimeConfig struct {
 	MinDriverCredits int64
-	MaxActiveRides   int
+	SeatsPerDriver   int
 }
 
 type RealtimeNotifications struct {
@@ -109,6 +109,7 @@ type sessionPayload struct {
 	PickupName     string    `json:"pickup_name"`
 	DropoffName    string    `json:"dropoff_name"`
 	OfferedFare    int64     `json:"offered_fare"`
+	PassengerCount int       `json:"passenger_count"`
 	Status         string    `json:"status"`
 	TargetDriverID *int      `json:"target_driver_id"`
 	ExpiresAt      time.Time `json:"expires_at"`
@@ -146,7 +147,8 @@ func (notifications *RealtimeNotifications) rideRequest(envelope event.Envelope)
 	query := domain.PoolQuery{
 		OnlineSince:      notifications.now().Add(-_poolOnlineWindow),
 		MinCreditBalance: notifications.config.MinDriverCredits,
-		MaxActiveRides:   notifications.config.MaxActiveRides,
+		PassengerCount:   session.PassengerCount,
+		SeatLimit:        notifications.config.SeatsPerDriver,
 		Limit:            _poolDriverLimit,
 	}
 	notifications.notifier.NotifyResolved(message, func(ctx context.Context) ([]int, error) {

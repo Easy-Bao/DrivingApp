@@ -248,7 +248,7 @@ func TestCrossSessionAcceptancesAtCapacityDoNotDeadlock(t *testing.T) {
 	for iteration := range 20 {
 		firstDriver := newUser(fixture.seedDriver)
 		secondDriver := newUser(fixture.seedDriver)
-		for range domain.MaxActiveRidesPerDriver - 1 {
+		for range domain.SeatsPerDriver - 1 {
 			fixture.createRide(t, ctx, newUser(fixture.seedPassenger), firstDriver, "accepted", 2000)
 			fixture.createRide(t, ctx, newUser(fixture.seedPassenger), secondDriver, "accepted", 2000)
 		}

@@ -80,18 +80,18 @@ func (q *Queries) AcceptRideFromRequest(ctx context.Context, arg AcceptRideFromR
 	return i, err
 }
 
-const countActiveRidesForAcceptance = `-- name: CountActiveRidesForAcceptance :one
-SELECT count(*)
+const countDriverSeatsTaken = `-- name: CountDriverSeatsTaken :one
+SELECT COALESCE(SUM(passenger_count), 0)::bigint
 FROM rides
 WHERE driver_id = $1
   AND status IN ('assigned', 'accepted', 'arrived', 'in_transit')
 `
 
-func (q *Queries) CountActiveRidesForAcceptance(ctx context.Context, driverID pgtype.Int4) (int64, error) {
-	row := q.db.QueryRow(ctx, countActiveRidesForAcceptance, driverID)
-	var count int64
-	err := row.Scan(&count)
-	return count, err
+func (q *Queries) CountDriverSeatsTaken(ctx context.Context, driverID pgtype.Int4) (int64, error) {
+	row := q.db.QueryRow(ctx, countDriverSeatsTaken, driverID)
+	var column_1 int64
+	err := row.Scan(&column_1)
+	return column_1, err
 }
 
 const createAcceptedRide = `-- name: CreateAcceptedRide :one
@@ -370,7 +370,7 @@ SELECT id, passenger_id, driver_id, status, fare_amount, ride_type,
     distance_km, duration_minutes, driver_name, vehicle_type, plate_number,
     driver_rating, created_at, completed_at, arrived_at, waiting_until,
     cancelled_by, cancellation_reason, cancellation_responsibility,
-    cancellation_details, bid_session_id, payment_method
+    cancellation_details, bid_session_id, payment_method, passenger_count
 FROM rides
 WHERE id = $1
   AND status = 'requested'
@@ -407,6 +407,7 @@ type LockRequestedRideForAcceptanceRow struct {
 	CancellationDetails        string             `db:"cancellation_details"`
 	BidSessionID               pgtype.Int4        `db:"bid_session_id"`
 	PaymentMethod              string             `db:"payment_method"`
+	PassengerCount             int32              `db:"passenger_count"`
 }
 
 func (q *Queries) LockRequestedRideForAcceptance(ctx context.Context, id int32) (LockRequestedRideForAcceptanceRow, error) {
@@ -441,6 +442,7 @@ func (q *Queries) LockRequestedRideForAcceptance(ctx context.Context, id int32) 
 		&i.CancellationDetails,
 		&i.BidSessionID,
 		&i.PaymentMethod,
+		&i.PassengerCount,
 	)
 	return i, err
 }
@@ -528,8 +530,13 @@ WITH targets AS (
       AND (
           candidate.session_id = $2
           OR (
-              $3::boolean
-              AND candidate.driver_id = $4
+              candidate.driver_id = $3
+              AND EXISTS (
+                  SELECT 1
+                  FROM bid_sessions AS other
+                  WHERE other.id = candidate.session_id
+                    AND other.passenger_count > $4::int
+              )
           )
       )
     ORDER BY candidate.id
@@ -561,10 +568,10 @@ ORDER BY rejected.id
 `
 
 type RejectCompetingBidOffersParams struct {
-	AcceptedOfferID     int32 `db:"accepted_offer_id"`
-	SessionID           int32 `db:"session_id"`
-	IncludeDriverOffers bool  `db:"include_driver_offers"`
-	DriverID            int32 `db:"driver_id"`
+	AcceptedOfferID int32 `db:"accepted_offer_id"`
+	SessionID       int32 `db:"session_id"`
+	DriverID        int32 `db:"driver_id"`
+	FreeSeats       int32 `db:"free_seats"`
 }
 
 type RejectCompetingBidOffersRow struct {
@@ -580,15 +587,15 @@ type RejectCompetingBidOffersRow struct {
 	BidSession        BidSession         `db:"bid_session"`
 }
 
-// One ordered statement locks the session's competing offers and, at
-// capacity, the driver's offers elsewhere, so two acceptances that touch each
+// One ordered statement locks the session's competing offers and the driver's
+// offers to groups that no longer fit, so two acceptances that touch each
 // other's sessions take row locks in the same order instead of deadlocking.
 func (q *Queries) RejectCompetingBidOffers(ctx context.Context, arg RejectCompetingBidOffersParams) ([]RejectCompetingBidOffersRow, error) {
 	rows, err := q.db.Query(ctx, rejectCompetingBidOffers,
 		arg.AcceptedOfferID,
 		arg.SessionID,
-		arg.IncludeDriverOffers,
 		arg.DriverID,
+		arg.FreeSeats,
 	)
 	if err != nil {
 		return nil, err
@@ -646,7 +653,12 @@ WITH targets AS (
     FROM bid_offers AS candidate
     WHERE candidate.driver_id = $1
       AND candidate.status = 'pending'
-      AND candidate.id <> $2
+      AND EXISTS (
+          SELECT 1
+          FROM bid_sessions AS other
+          WHERE other.id = candidate.session_id
+            AND other.passenger_count > $2::int
+      )
     ORDER BY candidate.id
     FOR UPDATE
 ),
@@ -676,8 +688,8 @@ ORDER BY rejected.id
 `
 
 type RejectDriverPendingBidOffersParams struct {
-	DriverID int32 `db:"driver_id"`
-	ID       int32 `db:"id"`
+	DriverID  int32 `db:"driver_id"`
+	FreeSeats int32 `db:"free_seats"`
 }
 
 type RejectDriverPendingBidOffersRow struct {
@@ -694,7 +706,7 @@ type RejectDriverPendingBidOffersRow struct {
 }
 
 func (q *Queries) RejectDriverPendingBidOffers(ctx context.Context, arg RejectDriverPendingBidOffersParams) ([]RejectDriverPendingBidOffersRow, error) {
-	rows, err := q.db.Query(ctx, rejectDriverPendingBidOffers, arg.DriverID, arg.ID)
+	rows, err := q.db.Query(ctx, rejectDriverPendingBidOffers, arg.DriverID, arg.FreeSeats)
 	if err != nil {
 		return nil, err
 	}

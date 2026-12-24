@@ -143,16 +143,16 @@ func TestDriverWithEveryRideTakenIsLeftOut(t *testing.T) {
 			t.Fatalf("OnlineDrivers() = %v, %v, want %d", online, err, want)
 		}
 		alerted, err := pushStore.PoolDriverIDs(ctx, pushdomain.PoolQuery{
-			OnlineSince:    time.Now().Add(-time.Hour),
-			MaxActiveRides: ridedomain.MaxActiveRidesPerDriver,
-			Limit:          10,
+			OnlineSince: time.Now().Add(-time.Hour),
+			SeatLimit:   ridedomain.SeatsPerDriver,
+			Limit:       10,
 		})
 		if err != nil || len(alerted) != want {
 			t.Fatalf("PoolDriverIDs() = %v, %v, want %d", alerted, err, want)
 		}
 	}
 
-	for index := range ridedomain.MaxActiveRidesPerDriver {
+	for index := range ridedomain.SeatsPerDriver {
 		assertListed(1)
 		passengerID := 401 + index
 		fixture.seedPassenger(t, ctx, passengerID)
@@ -161,8 +161,8 @@ func TestDriverWithEveryRideTakenIsLeftOut(t *testing.T) {
 	assertListed(0)
 
 	_, err = fixture.dispatchStore.CreateSession(ctx, targetedSession(101, 301))
-	if !errors.Is(err, dispatchdomain.ErrDriverUnavailable) {
-		t.Fatalf("CreateSession() error = %v, want ErrDriverUnavailable", err)
+	if !errors.Is(err, ridedomain.ErrDriverCapacityReached) {
+		t.Fatalf("CreateSession() error = %v, want ErrDriverCapacityReached", err)
 	}
 }
 

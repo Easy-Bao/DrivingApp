@@ -121,14 +121,15 @@ func (repository *Store) AcceptOffer(
 	if profile.UserID != offer.DriverID {
 		return dispatchapp.OfferAcceptance{}, dispatchdomain.ErrUnauthorizedSession
 	}
-	activeDriverRides, err := transactionQueries.CountActiveRidesForAcceptance(
+	seatsTaken, err := transactionQueries.CountDriverSeatsTaken(
 		ctx,
 		pgtype.Int4{Int32: profile.UserID, Valid: true},
 	)
 	if err != nil {
-		return dispatchapp.OfferAcceptance{}, fmt.Errorf("count active driver rides: %w", err)
+		return dispatchapp.OfferAcceptance{}, fmt.Errorf("count driver seats taken: %w", err)
 	}
-	if activeDriverRides >= domain.MaxActiveRidesPerDriver {
+	freeSeats := domain.FreeSeats(seatsTaken)
+	if session.PassengerCount > freeSeats {
 		return dispatchapp.OfferAcceptance{}, domain.ErrDriverCapacityReached
 	}
 	activePassengerRide, err := transactionQueries.HasActivePassengerRide(ctx, session.PassengerID)
@@ -146,10 +147,10 @@ func (repository *Store) AcceptOffer(
 		return dispatchapp.OfferAcceptance{}, fmt.Errorf("accept bid offer: %w", err)
 	}
 	competingRows, err := transactionQueries.RejectCompetingBidOffers(ctx, databasepostgres.RejectCompetingBidOffersParams{
-		AcceptedOfferID:     offer.ID,
-		SessionID:           session.ID,
-		IncludeDriverOffers: activeDriverRides+1 >= domain.MaxActiveRidesPerDriver,
-		DriverID:            offer.DriverID,
+		AcceptedOfferID: offer.ID,
+		SessionID:       session.ID,
+		DriverID:        offer.DriverID,
+		FreeSeats:       freeSeats - session.PassengerCount,
 	})
 	if err != nil {
 		return dispatchapp.OfferAcceptance{}, fmt.Errorf("reject competing bid offers: %w", err)

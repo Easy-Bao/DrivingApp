@@ -831,6 +831,7 @@ FROM bid_sessions AS sessions
 WHERE sessions.status = 'open'
   AND sessions.expires_at > $1
   AND (sessions.target_driver_id IS NULL OR sessions.target_driver_id = $2)
+  AND sessions.passenger_count <= $3::int
 ORDER BY EXISTS (
     SELECT 1
     FROM bid_offers AS offers
@@ -844,10 +845,11 @@ LIMIT 50
 type ListTargetedActiveBidSessionsParams struct {
 	ExpiresAt      pgtype.Timestamptz `db:"expires_at"`
 	TargetDriverID pgtype.Int4        `db:"target_driver_id"`
+	FreeSeats      int32              `db:"free_seats"`
 }
 
 func (q *Queries) ListTargetedActiveBidSessions(ctx context.Context, arg ListTargetedActiveBidSessionsParams) ([]BidSession, error) {
-	rows, err := q.db.Query(ctx, listTargetedActiveBidSessions, arg.ExpiresAt, arg.TargetDriverID)
+	rows, err := q.db.Query(ctx, listTargetedActiveBidSessions, arg.ExpiresAt, arg.TargetDriverID, arg.FreeSeats)
 	if err != nil {
 		return nil, err
 	}

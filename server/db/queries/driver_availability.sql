@@ -24,17 +24,17 @@ WITH eligible_profiles AS (
       )
       AND profile.user_id = ANY(sqlc.arg('driver_ids')::int[])
       AND (
-          SELECT COUNT(*)
+          SELECT COALESCE(SUM(active.passenger_count), 0)
           FROM rides AS active
           WHERE active.driver_id = profile.user_id
             AND active.status IN ('assigned', 'accepted', 'arrived', 'in_transit')
-      ) < sqlc.arg('max_active_rides')::bigint
+      ) < sqlc.arg('seat_limit')::bigint
     ORDER BY profile.id
     LIMIT sqlc.arg('limit')::int
 ), onboard_counts AS (
     SELECT
         ride.driver_id,
-        COUNT(*)::bigint AS onboard_passenger_count
+        SUM(ride.passenger_count)::bigint AS onboard_passenger_count
     FROM rides AS ride
     JOIN eligible_profiles AS profile ON profile.user_id = ride.driver_id
     WHERE ride.status IN ('assigned', 'accepted', 'arrived', 'in_transit')

@@ -75,7 +75,7 @@ WITH eligible_profiles AS (
       )
       AND profile.user_id = ANY($4::int[])
       AND (
-          SELECT COUNT(*)
+          SELECT COALESCE(SUM(active.passenger_count), 0)
           FROM rides AS active
           WHERE active.driver_id = profile.user_id
             AND active.status IN ('assigned', 'accepted', 'arrived', 'in_transit')
@@ -85,7 +85,7 @@ WITH eligible_profiles AS (
 ), onboard_counts AS (
     SELECT
         ride.driver_id,
-        COUNT(*)::bigint AS onboard_passenger_count
+        SUM(ride.passenger_count)::bigint AS onboard_passenger_count
     FROM rides AS ride
     JOIN eligible_profiles AS profile ON profile.user_id = ride.driver_id
     WHERE ride.status IN ('assigned', 'accepted', 'arrived', 'in_transit')
@@ -109,7 +109,7 @@ type ListOnlineDriversParams struct {
 	OnlineCutoff               pgtype.Timestamptz `db:"online_cutoff"`
 	MinCreditBalance           int64              `db:"min_credit_balance"`
 	DriverIds                  []int32            `db:"driver_ids"`
-	MaxActiveRides             int64              `db:"max_active_rides"`
+	SeatLimit                  int64              `db:"seat_limit"`
 	Limit                      int32              `db:"limit"`
 }
 
@@ -129,7 +129,7 @@ func (q *Queries) ListOnlineDrivers(ctx context.Context, arg ListOnlineDriversPa
 		arg.OnlineCutoff,
 		arg.MinCreditBalance,
 		arg.DriverIds,
-		arg.MaxActiveRides,
+		arg.SeatLimit,
 		arg.Limit,
 	)
 	if err != nil {

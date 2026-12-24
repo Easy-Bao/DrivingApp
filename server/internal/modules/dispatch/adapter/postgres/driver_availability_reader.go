@@ -35,7 +35,7 @@ func (store *Store) OnlineDrivers(
 
 	items, err := store.queries.ListOnlineDrivers(ctx, databasepostgres.ListOnlineDriversParams{
 		DriverIds:                  dbDriverIDs,
-		MaxActiveRides:             ridedomain.MaxActiveRidesPerDriver,
+		SeatLimit:                  ridedomain.SeatsPerDriver,
 		Limit:                      dbLimit,
 		OnlineCutoff:               store.onlinePresenceCutoff(),
 		AllowUnverifiedTestDrivers: store.allowUnverifiedTestDrivers,

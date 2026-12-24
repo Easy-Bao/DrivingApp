@@ -2,11 +2,14 @@ package http
 
 import (
 	"bytes"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	dispatchapp "github.com/Easy-Bao/DrivingApp/server/internal/modules/dispatch/app"
+	ridedomain "github.com/Easy-Bao/DrivingApp/server/internal/modules/ride/domain"
 	"github.com/Easy-Bao/DrivingApp/server/internal/platform/security"
 	"github.com/go-chi/chi/v5"
 )
@@ -52,4 +55,16 @@ func createSession(t *testing.T, field string) *httptest.ResponseRecorder {
 
 	mux.ServeHTTP(recorder, request)
 	return recorder
+}
+
+func TestFullDriverIsExplainedToThePassenger(t *testing.T) {
+	recorder := httptest.NewRecorder()
+
+	writeDispatchError(recorder, fmt.Errorf("create bid session: %w", ridedomain.ErrDriverCapacityReached))
+
+	body := recorder.Body.String()
+	if recorder.Code != http.StatusConflict || !strings.Contains(body, `"code":"not_enough_seats"`) ||
+		!strings.Contains(body, `"message":"There are not enough free seats for this booking."`) {
+		t.Fatalf("response = %d, %s", recorder.Code, body)
+	}
 }

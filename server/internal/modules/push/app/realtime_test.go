@@ -48,7 +48,7 @@ var _realtimeNow = time.Date(2026, 12, 19, 10, 0, 0, 0, time.UTC)
 func newRealtimeTest() (*RealtimeNotifications, *resolvingNotifierStub, *poolDirectoryStub) {
 	notifier := &resolvingNotifierStub{}
 	drivers := &poolDirectoryStub{ids: []int{8, 9}}
-	notifications := NewRealtimeNotifications(notifier, drivers, nil, RealtimeConfig{MinDriverCredits: 5}, nil)
+	notifications := NewRealtimeNotifications(notifier, drivers, nil, RealtimeConfig{MinDriverCredits: 5, SeatsPerDriver: 5}, nil)
 	notifications.now = func() time.Time { return _realtimeNow }
 	return notifications, notifier, drivers
 }
@@ -67,7 +67,7 @@ func TestPoolRideRequestNotifiesOnlineDrivers(t *testing.T) {
 	notifications.Handle(mustEnvelope(t, event.RideOfferCreated, event.Scope{PassengerID: "3", DriverPool: true}, map[string]any{
 		"session": map[string]any{
 			"id": 41, "passenger_id": 3, "pickup_name": "Plaza", "dropoff_name": "Airport",
-			"offered_fare": 13000, "status": "open", "expires_at": _realtimeNow.Add(25 * time.Second),
+			"offered_fare": 13000, "passenger_count": 3, "status": "open", "expires_at": _realtimeNow.Add(25 * time.Second),
 		},
 	}))
 	if len(notifier.resolved) != 1 || len(notifier.sent) != 0 {
@@ -84,6 +84,7 @@ func TestPoolRideRequestNotifiesOnlineDrivers(t *testing.T) {
 		t.Fatalf("resolve() = %v, %v", ids, err)
 	}
 	if drivers.query.MinCreditBalance != 5 || drivers.query.Limit != _poolDriverLimit ||
+		drivers.query.PassengerCount != 3 || drivers.query.SeatLimit != 5 ||
 		!drivers.query.OnlineSince.Equal(_realtimeNow.Add(-_poolOnlineWindow)) {
 		t.Fatalf("query = %+v", drivers.query)
 	}

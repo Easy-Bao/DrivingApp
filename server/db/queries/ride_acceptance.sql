@@ -5,15 +5,15 @@ SELECT id, passenger_id, driver_id, status, fare_amount, ride_type,
     distance_km, duration_minutes, driver_name, vehicle_type, plate_number,
     driver_rating, created_at, completed_at, arrived_at, waiting_until,
     cancelled_by, cancellation_reason, cancellation_responsibility,
-    cancellation_details, bid_session_id, payment_method
+    cancellation_details, bid_session_id, payment_method, passenger_count
 FROM rides
 WHERE id = $1
   AND status = 'requested'
 LIMIT 1
 FOR UPDATE;
 
--- name: CountActiveRidesForAcceptance :one
-SELECT count(*)
+-- name: CountDriverSeatsTaken :one
+SELECT COALESCE(SUM(passenger_count), 0)::bigint
 FROM rides
 WHERE driver_id = $1
   AND status IN ('assigned', 'accepted', 'arrived', 'in_transit');
@@ -45,8 +45,8 @@ RETURNING id, session_id, driver_id, driver_name, plate_number, vehicle_type,
     proposed_fare, status, created_at;
 
 -- name: RejectCompetingBidOffers :many
--- One ordered statement locks the session's competing offers and, at
--- capacity, the driver's offers elsewhere, so two acceptances that touch each
+-- One ordered statement locks the session's competing offers and the driver's
+-- offers to groups that no longer fit, so two acceptances that touch each
 -- other's sessions take row locks in the same order instead of deadlocking.
 WITH targets AS (
     SELECT candidate.id
@@ -56,8 +56,13 @@ WITH targets AS (
       AND (
           candidate.session_id = sqlc.arg('session_id')
           OR (
-              sqlc.arg('include_driver_offers')::boolean
-              AND candidate.driver_id = sqlc.arg('driver_id')
+              candidate.driver_id = sqlc.arg('driver_id')
+              AND EXISTS (
+                  SELECT 1
+                  FROM bid_sessions AS other
+                  WHERE other.id = candidate.session_id
+                    AND other.passenger_count > sqlc.arg('free_seats')::int
+              )
           )
       )
     ORDER BY candidate.id
@@ -91,9 +96,14 @@ ORDER BY rejected.id;
 WITH targets AS (
     SELECT candidate.id
     FROM bid_offers AS candidate
-    WHERE candidate.driver_id = $1
+    WHERE candidate.driver_id = sqlc.arg('driver_id')
       AND candidate.status = 'pending'
-      AND candidate.id <> $2
+      AND EXISTS (
+          SELECT 1
+          FROM bid_sessions AS other
+          WHERE other.id = candidate.session_id
+            AND other.passenger_count > sqlc.arg('free_seats')::int
+      )
     ORDER BY candidate.id
     FOR UPDATE
 ),

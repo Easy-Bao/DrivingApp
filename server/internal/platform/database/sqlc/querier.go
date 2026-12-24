@@ -23,8 +23,8 @@ type Querier interface {
 	ClearReviewerName(ctx context.Context, passengerID int32) error
 	ClearUserSuspension(ctx context.Context, userID int32) error
 	CompleteRide(ctx context.Context, arg CompleteRideParams) (Ride, error)
-	CountActiveRidesForAcceptance(ctx context.Context, driverID pgtype.Int4) (int64, error)
 	CountActiveRidesForDriver(ctx context.Context, driverID pgtype.Int4) (int64, error)
+	CountDriverSeatsTaken(ctx context.Context, driverID pgtype.Int4) (int64, error)
 	CountPendingCreditTopUps(ctx context.Context, driverID int32) (int32, error)
 	CountPrivateObjectsPendingExternalStorage(ctx context.Context) (int64, error)
 	CountUnreadNotifications(ctx context.Context, userID int32) (int32, error)
@@ -216,8 +216,8 @@ type Querier interface {
 	RecordRideReportReview(ctx context.Context, arg RecordRideReportReviewParams) error
 	RecordUserSuspension(ctx context.Context, arg RecordUserSuspensionParams) error
 	RefreshDriverProfileRating(ctx context.Context, driverID int32) error
-	// One ordered statement locks the session's competing offers and, at
-	// capacity, the driver's offers elsewhere, so two acceptances that touch each
+	// One ordered statement locks the session's competing offers and the driver's
+	// offers to groups that no longer fit, so two acceptances that touch each
 	// other's sessions take row locks in the same order instead of deadlocking.
 	RejectCompetingBidOffers(ctx context.Context, arg RejectCompetingBidOffersParams) ([]RejectCompetingBidOffersRow, error)
 	RejectDriverPendingBidOffers(ctx context.Context, arg RejectDriverPendingBidOffersParams) ([]RejectDriverPendingBidOffersRow, error)

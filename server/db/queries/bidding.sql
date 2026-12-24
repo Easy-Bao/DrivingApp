@@ -194,6 +194,7 @@ FROM bid_sessions AS sessions
 WHERE sessions.status = 'open'
   AND sessions.expires_at > $1
   AND (sessions.target_driver_id IS NULL OR sessions.target_driver_id = $2)
+  AND sessions.passenger_count <= sqlc.arg('free_seats')::int
 ORDER BY EXISTS (
     SELECT 1
     FROM bid_offers AS offers

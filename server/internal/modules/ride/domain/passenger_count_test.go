@@ -29,3 +29,11 @@ func TestParsePassengerCount(t *testing.T) {
 		})
 	}
 }
+
+func TestFreeSeats(t *testing.T) {
+	for taken, want := range map[int64]int32{0: 5, 1: 4, 4: 1, 5: 0, 7: 0} {
+		if got := FreeSeats(taken); got != want {
+			t.Errorf("FreeSeats(%d) = %d, want %d", taken, got, want)
+		}
+	}
+}

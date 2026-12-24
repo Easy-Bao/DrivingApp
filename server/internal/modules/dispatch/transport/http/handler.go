@@ -309,6 +309,14 @@ func writeDispatchError(w http.ResponseWriter, err error) {
 		})
 		return
 	}
+	if errors.Is(err, ridedomain.ErrDriverCapacityReached) {
+		response.WriteProblem(w, response.Problem{
+			Status:  http.StatusConflict,
+			Code:    ridehttp.NotEnoughSeatsCode,
+			Message: ridehttp.NotEnoughSeatsMessage,
+		})
+		return
+	}
 	response.Error(w, dispatchErrorStatus(err), safeDispatchError(err))
 }
 
@@ -322,7 +330,6 @@ func dispatchErrorStatus(err error) int {
 		return http.StatusBadRequest
 	case errors.Is(err, dispatchdomain.ErrSessionClosed),
 		errors.Is(err, ridedomain.ErrActiveBooking),
-		errors.Is(err, ridedomain.ErrDriverCapacityReached),
 		errors.Is(err, dispatchdomain.ErrDriverUnavailable),
 		errors.Is(err, dispatchdomain.ErrDuplicateBid):
 		return http.StatusConflict
@@ -356,8 +363,6 @@ func safeDispatchError(err error) string {
 		return "Incoming ride requests are temporarily unavailable."
 	case errors.Is(err, ridedomain.ErrActiveBooking):
 		return "You already have an active ride."
-	case errors.Is(err, ridedomain.ErrDriverCapacityReached):
-		return "This driver already has five active bookings."
 	case errors.Is(err, dispatchdomain.ErrUnauthorizedSession):
 		return "You do not have access to this ride."
 	case errors.Is(err, dispatchdomain.ErrDriverUnavailable):

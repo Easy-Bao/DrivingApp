@@ -251,7 +251,7 @@ func buildApplicationModules(dependencies httpRouterDependencies) applicationMod
 		dependencies.pushStore,
 		pushapplication.RealtimeConfig{
 			MinDriverCredits: creditdomain.BookingFee,
-			MaxActiveRides:   ridedomain.MaxActiveRidesPerDriver,
+			SeatsPerDriver:   ridedomain.SeatsPerDriver,
 		},
 		applicationLogger,
 	)

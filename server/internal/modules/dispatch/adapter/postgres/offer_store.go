@@ -99,11 +99,11 @@ func (repository *Store) PlaceOffer(ctx context.Context, value dispatchdomain.Bi
 	if err := creditpostgres.RequireBookingBalance(ctx, transactionQueries, int(profile.UserID)); err != nil {
 		return dispatchdomain.BidOffer{}, err
 	}
-	activeRides, err := transactionQueries.CountActiveRidesForDriver(ctx, pgtype.Int4{Int32: profile.UserID, Valid: true})
+	seatsTaken, err := transactionQueries.CountDriverSeatsTaken(ctx, pgtype.Int4{Int32: profile.UserID, Valid: true})
 	if err != nil {
-		return dispatchdomain.BidOffer{}, fmt.Errorf("count active driver rides: %w", err)
+		return dispatchdomain.BidOffer{}, fmt.Errorf("count driver seats taken: %w", err)
 	}
-	if activeRides >= domain.MaxActiveRidesPerDriver {
+	if session.PassengerCount > domain.FreeSeats(seatsTaken) {
 		return dispatchdomain.BidOffer{}, domain.ErrDriverCapacityReached
 	}
 	existing, err := transactionQueries.HasPendingBidOffer(ctx, databasepostgres.HasPendingBidOfferParams{

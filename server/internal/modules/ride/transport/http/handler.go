@@ -392,7 +392,7 @@ func safeRideError(err error) string {
 	case errors.Is(err, domain.ErrActiveBooking):
 		return "You already have an active ride."
 	case errors.Is(err, domain.ErrDriverCapacityReached):
-		return "This driver already has five active bookings."
+		return NotEnoughSeatsMessage
 	case errors.Is(err, domain.ErrUnauthorizedRide):
 		return "You do not have access to this ride."
 	case errors.Is(err, domain.ErrDriverUnavailable):
