@@ -89,7 +89,7 @@ func (service *GoogleSignInService) signInExisting(
 	role domain.Role,
 ) (GoogleSignInResult, error) {
 	if account.Role != role {
-		return GoogleSignInResult{}, domain.ErrAccountRoleMismatch
+		return GoogleSignInResult{}, domain.ErrEmailTaken
 	}
 	if !account.IsActive() {
 		return GoogleSignInResult{}, domain.ErrAccountSuspended

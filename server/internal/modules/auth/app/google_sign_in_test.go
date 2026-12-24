@@ -160,7 +160,7 @@ func TestGoogleSignInRejectsInvalidRequests(t *testing.T) {
 			repository: &googleUserRepository{existing: domain.User{ID: 5, Role: domain.Driver}},
 			identity:   verifiedIdentity(),
 			input:      authapp.GoogleSignInInput{Role: domain.Passenger},
-			want:       domain.ErrAccountRoleMismatch,
+			want:       domain.ErrEmailTaken,
 		},
 		"suspended": {
 			repository: &googleUserRepository{existing: domain.User{ID: 5, Role: domain.Passenger, AccountStatus: "suspended"}},

@@ -763,7 +763,7 @@ void main() {
       verify(() => secureSessionService.saveRememberSession(true)).called(1);
     });
 
-    test('names the other app when the email is a passenger account', () async {
+    test('does not name the other app when the email is taken', () async {
       when(
         () => remoteDataSource.postData(
           AuthEndpoints.google,
@@ -780,9 +780,7 @@ void main() {
       expect(
         first,
         const Err<GoogleSignInOutcome, Failure>(
-          BusinessRuleFailure(
-            'This email belongs to a passenger account. Use the passenger app.',
-          ),
+          BusinessRuleFailure('This email is already registered.'),
         ),
       );
       expect(

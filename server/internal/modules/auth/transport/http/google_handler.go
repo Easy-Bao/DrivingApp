@@ -38,7 +38,7 @@ func (handler *Handler) GoogleSignIn(w http.ResponseWriter, r *http.Request) {
 		PlateNumber: input.PlateNumber,
 	})
 	if err != nil {
-		writeGoogleError(w, r, err, role)
+		writeGoogleError(w, r, err)
 		return
 	}
 	if result.NeedsProfile {
@@ -55,24 +55,18 @@ func (handler *Handler) GoogleSignIn(w http.ResponseWriter, r *http.Request) {
 	response.JSON(w, http.StatusOK, authSessionResponse(result.Account, result.Tokens, false, false))
 }
 
-func writeGoogleError(w http.ResponseWriter, r *http.Request, err error, role domain.Role) {
+func writeGoogleError(w http.ResponseWriter, r *http.Request, err error) {
 	switch {
 	case errors.Is(err, domain.ErrInvalidGoogleToken):
 		response.Error(w, http.StatusUnauthorized, "Google sign-in failed. Please try again.")
 	case errors.Is(err, domain.ErrGoogleSignInUnavailable):
 		slog.WarnContext(r.Context(), "google sign-in unavailable", "error", err)
 		response.Error(w, http.StatusServiceUnavailable, "Google sign-in is not available right now.")
-	case errors.Is(err, domain.ErrAccountRoleMismatch):
-		message := "This email belongs to a passenger account. Use the passenger app."
-		if role == domain.Passenger {
-			message = "This email belongs to a driver account. Use the driver app."
-		}
-		response.Error(w, http.StatusConflict, message)
 	case errors.Is(err, domain.ErrAccountSuspended):
 		response.Error(w, http.StatusForbidden, safeAuthError(err))
 	case errors.Is(err, domain.ErrInvalidProfile), errors.Is(err, domain.ErrInvalidRole):
 		response.Error(w, http.StatusBadRequest, "Check your name, phone number and vehicle details.")
-	case errors.Is(err, domain.ErrAccountConflict):
+	case errors.Is(err, domain.ErrEmailTaken), errors.Is(err, domain.ErrAccountConflict):
 		response.Error(w, http.StatusConflict, safeAuthError(err))
 	default:
 		slog.ErrorContext(r.Context(), "google sign-in failed", "error", err)

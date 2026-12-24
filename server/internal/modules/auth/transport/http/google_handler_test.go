@@ -97,7 +97,6 @@ func TestGoogleSignInErrorStatuses(t *testing.T) {
 		"bad role":     {body: `{"id_token":"token","role":"admin"}`, status: http.StatusBadRequest},
 		"bad token":    {verifier: googleVerifierFake{err: domain.ErrInvalidGoogleToken}, body: `{"id_token":"x","role":"driver"}`, status: http.StatusUnauthorized},
 		"not set up":   {verifier: googleVerifierFake{err: domain.ErrGoogleSignInUnavailable}, body: `{"id_token":"x","role":"driver"}`, status: http.StatusServiceUnavailable},
-		"other app":    {users: googleUsersFake{existing: domain.User{ID: 3, Role: domain.Passenger}}, body: `{"id_token":"x","role":"driver"}`, status: http.StatusConflict, message: "Use the passenger app."},
 		"bad phone":    {body: `{"id_token":"x","role":"passenger","phone":"123"}`, status: http.StatusBadRequest},
 		"unknown json": {body: `{"id_token":"x","role":"passenger","extra":true}`, status: http.StatusBadRequest},
 	}
@@ -106,6 +105,32 @@ func TestGoogleSignInErrorStatuses(t *testing.T) {
 			recorder := serveGoogle(t, input.verifier, input.users, input.body)
 			if recorder.Code != input.status || !strings.Contains(recorder.Body.String(), input.message) {
 				t.Fatalf("status = %d body = %s", recorder.Code, recorder.Body.String())
+			}
+		})
+	}
+}
+
+func TestGoogleSignInNeverRevealsTheRoleOfATakenEmail(t *testing.T) {
+	cases := map[string]struct {
+		existing domain.Role
+		role     string
+	}{
+		"driver email in the passenger app": {domain.Driver, "passenger"},
+		"passenger email in the driver app": {domain.Passenger, "driver"},
+		"admin email in the passenger app":  {domain.Admin, "passenger"},
+	}
+	for name, test := range cases {
+		t.Run(name, func(t *testing.T) {
+			users := googleUsersFake{existing: domain.User{ID: 3, Role: test.existing}}
+			recorder := serveGoogle(t, googleVerifierFake{}, users, `{"id_token":"x","role":"`+test.role+`"}`)
+			body := recorder.Body.String()
+			if recorder.Code != http.StatusConflict || !strings.Contains(body, "That email is already registered.") {
+				t.Fatalf("status = %d body = %s", recorder.Code, body)
+			}
+			for _, role := range []string{"driver", "passenger", "admin"} {
+				if strings.Contains(strings.ToLower(body), role) {
+					t.Fatalf("body names the account type %q: %s", role, body)
+				}
 			}
 		})
 	}

@@ -670,7 +670,7 @@ void main() {
       verify(() => secureSessionService.saveToken('access')).called(1);
     });
 
-    test('names the driver app when the email is a driver account', () async {
+    test('does not name the other app when the email is taken', () async {
       when(
         () => remoteDataSource.postData(
           AuthEndpoints.google,
@@ -687,9 +687,7 @@ void main() {
       expect(
         first,
         const Err<GoogleSignInOutcome, Failure>(
-          BusinessRuleFailure(
-            'This email belongs to a driver account. Use the driver app.',
-          ),
+          BusinessRuleFailure('This email is already registered.'),
         ),
       );
       expect(

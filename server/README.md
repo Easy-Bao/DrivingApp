@@ -326,7 +326,8 @@ audience, and accepts only verified Google emails.
   then sends the same request again with `phone` (and `vehicle_type` and
   `plate_number` for drivers), and the account is created without a password.
   Such users can add a password later with Forgot password.
-- An email registered in the other app is refused with `409`.
+- An email registered in the other app is refused with `409`. The answer only
+  says the email is already registered, never which app it belongs to.
 
 To turn it on, set `GOOGLE_CLIENT_IDS` in `.env` to the OAuth web client ID of
 the Firebase project. It is listed as the `client_type` 3 entry in each app's

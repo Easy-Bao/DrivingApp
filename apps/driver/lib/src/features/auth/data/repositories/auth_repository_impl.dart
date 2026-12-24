@@ -14,8 +14,7 @@ const _signUpInvalid = 'Check your details and try again.';
 const _alreadyRegistered = 'This email or phone number is already registered.';
 const _googleFailed = 'Google sign-in failed. Try again.';
 const _googleUnavailable = 'Google sign-in is unavailable right now.';
-const _passengerAccount =
-    'This email belongs to a passenger account. Use the passenger app.';
+const _emailRegistered = 'This email is already registered.';
 const _phoneRegistered = 'This phone number is already registered.';
 const _accountSuspended = 'This account is suspended.';
 const _resetRequestFailed =
@@ -104,7 +103,7 @@ final class AuthRepositoryImpl({
         ServerException(statusCode: 401) => _googleFailed,
         ServerException(statusCode: 403) => _accountSuspended,
         ServerException(statusCode: 409) =>
-          completingProfile ? _phoneRegistered : _passengerAccount,
+          completingProfile ? _phoneRegistered : _emailRegistered,
         ServerException(statusCode: 400 || 422) => _signUpInvalid,
         ServerException(statusCode: 503) => _googleUnavailable,
         _ => null,
